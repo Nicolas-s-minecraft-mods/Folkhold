@@ -1,26 +1,47 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
+import io.github.nicolasgoyon.folkhold.world.command.VillageGeneration;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
+import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
+import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePens;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -37,6 +58,16 @@ public final class VillagePenGameTests {
     private static final List<String> FOLDERS = List.of("", "desert/", "swamp/", "valeholm/", "valeholm/desert/",
             "sunreach/", "sunreach/swamp/");
     private static final List<String> JOBS = List.of("rancher", "shepherd");
+    /** The position of the source of the command of the generated village: far from the areas of the other tests. */
+    private static final BlockPos GENERATED_ORIGIN = new BlockPos(40000, 0, 40000);
+    /** The noon: the day time of the days of the test. */
+    private static final long NOON = 6000L;
+    /** The start of the night. */
+    private static final long EVENING = 13000L;
+    /** The number of nights and days of the test of the generated village. */
+    private static final int DAYS = 3;
+    /** The length of a night and of a day in the test of the generated village, in ticks. */
+    private static final int HALF_DAY_TICKS = 300;
 
     private VillagePenGameTests() {
     }
@@ -119,6 +150,123 @@ public final class VillagePenGameTests {
             }
         }
         helper.succeed();
+    }
+
+    /**
+     * The pens of a generated village keep their animals by day and by night. The command places a town, and the test
+     * keeps the day time at noon. Each pen of a rancher or a shepherd gets its animals at the first checks of the
+     * heart, by day. The fence gate of a pen is not a gate of the village. Then the village has
+     * {@value #DAYS} nights and days of {@value #HALF_DAY_TICKS} ticks each. At the end, each fence gate of a pen is
+     * closed, and each pen has all its animals in its yard.
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_pen_generated")
+    public static void generatedVillageKeepsTheAnimalsInItsPens(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
+        CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
+                .withPosition(Vec3.atBottomCenterOf(GENERATED_ORIGIN)).withPermission(2).withSuppressedOutput();
+        Set<String> before = new HashSet<>();
+        SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
+        long[] dayTime = {NOON};
+        helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, dayTime[0]));
+        VillageHeartBlockEntity[] heart = {null};
+        List<BoundingBox> forced = new ArrayList<>();
+        List<BlockPos> signs = new ArrayList<>();
+        int target = WorldConfig.PEN_ANIMALS.get();
+        TestSupport.atTestEnd(helper, () -> {
+            if (heart[0] != null) {
+                heart[0].getUnits().forEach(Entity::discard);
+                heart[0].getCats().forEach(Entity::discard);
+                VillageFolk.inhabitants(level, heart[0].getBlockPos()).forEach(Entity::discard);
+                level.getEntitiesOfClass(Animal.class, AABB.of(heart[0].scanArea(level))).forEach(Entity::discard);
+            }
+            forced.forEach(box -> setForced(level, box, false));
+        });
+        GameTestSequence sequence = helper.startSequence().thenExecute(() -> helper.assertTrue(
+                execute(server, "folkhold village generate town", source) == 1, "The command must place a town"));
+        sequence = TestSupport.thenWaitForWorker(helper, sequence, () -> !VillageGeneration.isRunning(),
+                "The generation of the town must end")
+                .thenExecute(() -> {
+                    Settlement settlement = SettlementData.get(server).registry().all().stream()
+                            .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
+                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                            .get(Settlements.VILLAGE_STRUCTURE);
+                    BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
+                            settlement.x(), settlement.z()), settlement.z());
+                    StructureStart start = level.structureManager().getStructureAt(center, structure);
+                    heart[0] = BlockPos.betweenClosedStream(start.getPieces().get(0).getBoundingBox())
+                            .map(level::getBlockEntity).filter(VillageHeartBlockEntity.class::isInstance)
+                            .map(VillageHeartBlockEntity.class::cast).findFirst().orElseThrow();
+                    forced.add(heart[0].scanArea(level));
+                    forced.forEach(box -> setForced(level, box, true));
+                    heart[0].ensureGarrison(level.getGameTime());
+                    heart[0].getLayout().jobSigns().stream().filter(sign -> VillagePens.hasPen(sign.jobId()))
+                            .forEach(sign -> signs.add(sign.pos()));
+                    helper.assertFalse(signs.isEmpty(), "The town must have a pen of a rancher or a shepherd: "
+                            + heart[0].getLayout().jobSigns());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(signs.stream().allMatch(sign -> heart[0].getPens()
+                        .animals(sign) == target), "Waiting for the animals of the pens by day"))
+                .thenExecute(() -> checkPens(helper, heart[0], signs, target, "at the first day"));
+        for (int day = 0; day < DAYS; day++) {
+            sequence = sequence.thenExecute(() -> dayTime[0] = EVENING).thenIdle(HALF_DAY_TICKS)
+                    .thenExecute(() -> dayTime[0] = NOON).thenIdle(HALF_DAY_TICKS);
+        }
+        sequence.thenExecute(() -> checkPens(helper, heart[0], signs, target, "after " + DAYS + " days"))
+                .thenSucceed();
+    }
+
+    /**
+     * Each pen of the job signs has its animals in its yard, and its fence gate is closed and is not a gate of the
+     * village.
+     */
+    private static void checkPens(GameTestHelper helper, VillageHeartBlockEntity heart, List<BlockPos> signs,
+            int target, String when) {
+        ServerLevel level = helper.getLevel();
+        for (BlockPos sign : signs) {
+            BlockPos hay = heart.getPens().hay(sign).orElseThrow();
+            List<BlockPos> cells = VillagePens.find(level, hay);
+            helper.assertFalse(cells.isEmpty(), "The pen of the sign " + sign.toShortString() + " must be closed "
+                    + when);
+            AABB area = new AABB(cells.get(0)).inflate(1.0);
+            for (BlockPos cell : cells) {
+                area = area.minmax(new AABB(cell).inflate(1.0));
+            }
+            long animals = level.getEntitiesOfClass(Animal.class, area, Animal::isAlive).size();
+            helper.assertTrue(animals >= target, "The pen of the sign " + sign.toShortString() + " must have "
+                    + target + " animals " + when + ": " + animals);
+            for (BlockPos cell : cells) {
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    BlockPos gate = cell.relative(direction);
+                    BlockState state = level.getBlockState(gate);
+                    if (state.getBlock() instanceof FenceGateBlock) {
+                        helper.assertFalse(state.getValue(FenceGateBlock.OPEN), "The fence gate of the pen at "
+                                + gate.toShortString() + " must be closed " + when);
+                        helper.assertFalse(heart.getLayout().gates().contains(gate), "The fence gate of the pen at "
+                                + gate.toShortString() + " must not be a gate of the village");
+                    }
+                }
+            }
+        }
+    }
+
+    /** Runs a command. Returns its result, or 0 for a command that is not valid. */
+    private static int execute(MinecraftServer server, String command, CommandSourceStack source) {
+        try {
+            return server.getCommands().getDispatcher().execute(command, source);
+        } catch (CommandSyntaxException e) {
+            return 0;
+        }
+    }
+
+    /** Forces the chunks of a box to stay loaded and to tick, or stops this. */
+    private static void setForced(ServerLevel level, BoundingBox box, boolean forced) {
+        for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
+            for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
+                level.setChunkForced(x, z, forced);
+            }
+        }
     }
 
     private static List<Cow> cows(ServerLevel level, AABB area) {

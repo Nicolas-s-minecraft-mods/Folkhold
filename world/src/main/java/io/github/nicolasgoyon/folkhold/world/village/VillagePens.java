@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -12,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -23,7 +26,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -35,8 +41,11 @@ import net.minecraft.world.phys.AABB;
  *
  * <ul>
  *   <li>The pen of a job sign is the closed yard with the nearest hay block: the positions that an animal can stand
- *       on, under the open sky, around the hay block, with a fence or a wall around them (see {@link #find}). A yard
- *       with an opening is not a pen: a building in construction gets no animals.</li>
+ *       on, under the open sky, around the hay block, with a fence or a wall around them (see {@link #find}). A fence
+ *       gate is a part of the edge, also when it is open. A yard with an opening is not a pen: a building in
+ *       construction gets no animals.</li>
+ *   <li>The fence gate of a pen is not a gate of the village (see {@link #isPenGate}): the heart does not open it by
+ *       day. At each check, the heart closes an open fence gate of the edge of a pen, when no entity is in it.</li>
  *   <li>The first time that the village finds the pen of a job sign, the pen gets its animals:
  *       {@link WorldConfig#PEN_ANIMALS} animals, minus the animals of this type that are already in the pen. The
  *       village keeps the hay block and the ids of its animals. A second construction of the building does not add
@@ -50,9 +59,9 @@ import net.minecraft.world.phys.AABB;
  * <p>The heart of the village calls {@link #check} on the server thread and saves this state.
  */
 public final class VillagePens {
-    /** The animal of each job with a pen. */
-    private static final Map<String, EntityType<? extends Animal>> ANIMALS = Map.of("rancher", EntityType.COW,
-            "shepherd", EntityType.SHEEP);
+    /** The animal of each job with a pen, by job id. */
+    private static final Map<String, EntityType<? extends Animal>> ANIMALS = Map.of(
+            FolkholdWorld.MOD_ID + ":rancher", EntityType.COW, FolkholdWorld.MOD_ID + ":shepherd", EntityType.SHEEP);
     /** The hay block of a pen is this number of blocks or less from the job sign, on each horizontal axis. */
     static final int SEARCH = 16;
     /** The hay block of a pen is this number of blocks or less above or below the job sign. */
@@ -85,9 +94,19 @@ public final class VillagePens {
     /** The pens by the position of their job sign. */
     private final Map<BlockPos, Pen> pens = new HashMap<>();
 
-    /** True if a job has a pen with animals. */
+    /**
+     * True if a job has a pen with animals.
+     *
+     * @param jobId the job id, for example {@code folkhold_world:rancher}. A job id with no namespace gets the
+     *              namespace of the mod (see {@link JobPosts#jobId}).
+     */
     public static boolean hasPen(String jobId) {
-        return ANIMALS.containsKey(jobId);
+        return animalOf(jobId) != null;
+    }
+
+    @Nullable
+    private static EntityType<? extends Animal> animalOf(String jobId) {
+        return ANIMALS.get(JobPosts.jobId(jobId, FolkholdWorld.MOD_ID));
     }
 
     /**
@@ -106,7 +125,7 @@ public final class VillagePens {
             return changed;
         }
         for (VillageLayout.JobSign sign : signs) {
-            EntityType<? extends Animal> type = ANIMALS.get(sign.jobId());
+            EntityType<? extends Animal> type = animalOf(sign.jobId());
             if (type == null) {
                 continue;
             }
@@ -116,6 +135,7 @@ public final class VillagePens {
             if (cells.isEmpty()) {
                 continue;
             }
+            changed |= closeGates(level, cells);
             AABB area = area(cells);
             int present = level.getEntities(type, area, Animal::isAlive).size();
             if (pen == null) {
@@ -143,6 +163,11 @@ public final class VillagePens {
     public int animals(BlockPos sign) {
         Pen pen = pens.get(sign);
         return pen == null ? 0 : pen.animals.size();
+    }
+
+    /** The hay block of the pen of a job sign, for the tests. */
+    public Optional<BlockPos> hay(BlockPos sign) {
+        return Optional.ofNullable(pens.get(sign)).map(pen -> pen.hay);
     }
 
     /** Spawns animals at positions of a pen, and adds them to the animals of the village. */
@@ -183,6 +208,70 @@ public final class VillagePens {
         });
     }
 
+    /**
+     * Closes the open fence gates of the edge of a pen: the fence gates next to a position of the pen. A fence gate
+     * with an entity in it stays open.
+     *
+     * @return true if a fence gate closed
+     */
+    private static boolean closeGates(ServerLevel level, List<BlockPos> cells) {
+        boolean closed = false;
+        for (BlockPos gate : edgeGates(level, cells)) {
+            BlockState state = level.getBlockState(gate);
+            if (state.getValue(FenceGateBlock.OPEN) && level.getEntities((Entity) null, new AABB(gate)).isEmpty()) {
+                level.setBlock(gate, state.setValue(FenceGateBlock.OPEN, false), Block.UPDATE_ALL);
+                closed = true;
+            }
+        }
+        return closed;
+    }
+
+    /** The fence gates next to the positions of a pen, at the level of a position. */
+    private static Set<BlockPos> edgeGates(Level level, List<BlockPos> cells) {
+        Set<BlockPos> gates = new HashSet<>();
+        for (BlockPos cell : cells) {
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos next = cell.relative(direction);
+                if (level.getBlockState(next).getBlock() instanceof FenceGateBlock) {
+                    gates.add(next.immutable());
+                }
+            }
+        }
+        return gates;
+    }
+
+    /**
+     * True if a fence gate is the gate of a pen: on one of its 2 sides, a closed yard has a position next to a hay
+     * block (see {@link #find}). The scan of a village does not count such a fence gate as a gate of the village.
+     *
+     * @param level the level
+     * @param gate  the position of the fence gate
+     * @return true for the gate of a pen
+     */
+    public static boolean isPenGate(Level level, BlockPos gate) {
+        BlockState state = level.getBlockState(gate);
+        if (!(state.getBlock() instanceof FenceGateBlock)) {
+            return false;
+        }
+        Direction facing = state.getValue(FenceGateBlock.FACING);
+        for (Direction side : List.of(facing, facing.getOpposite())) {
+            BlockPos start = gate.relative(side);
+            if (isCell(level, start) && yard(level, List.of(start)).stream().anyMatch(cell -> nextToHay(level, cell))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean nextToHay(Level level, BlockPos cell) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (level.getBlockState(cell.relative(direction)).is(Blocks.HAY_BLOCK)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The box of the positions of a pen, 2 blocks high. */
     private static AABB area(List<BlockPos> cells) {
         AABB area = new AABB(cells.get(0));
@@ -207,7 +296,8 @@ public final class VillagePens {
 
     /**
      * The positions of the pen around a hay block: the positions under the open sky that an animal can stand on, with
-     * a way on foot to a position next to the hay block (steps of one block up or down count) and no way out.
+     * a way on foot to a position next to the hay block (steps of one block up or down count) and no way out. A
+     * fence gate is never a position of a pen, also when it is open.
      *
      * @param level the level
      * @param hay   the position of the hay block
@@ -217,14 +307,24 @@ public final class VillagePens {
         if (!level.isLoaded(hay) || !level.getBlockState(hay).is(Blocks.HAY_BLOCK)) {
             return List.of();
         }
-        Set<BlockPos> cells = new HashSet<>();
-        Deque<BlockPos> open = new ArrayDeque<>();
+        List<BlockPos> starts = new ArrayList<>();
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             BlockPos start = hay.relative(direction);
-            if (isCell(level, start) && cells.add(start)) {
-                open.add(start);
+            if (isCell(level, start)) {
+                starts.add(start);
             }
         }
+        return yard(level, starts);
+    }
+
+    /**
+     * The closed yard of the positions with a way on foot to a start position.
+     *
+     * @return the sorted positions, or empty if the yard has an opening or fewer than {@link #MIN_CELLS} positions
+     */
+    private static List<BlockPos> yard(Level level, List<BlockPos> starts) {
+        Set<BlockPos> cells = new HashSet<>(starts);
+        Deque<BlockPos> open = new ArrayDeque<>(cells);
         while (!open.isEmpty()) {
             BlockPos cell = open.poll();
             for (Direction direction : Direction.Plane.HORIZONTAL) {
@@ -251,20 +351,20 @@ public final class VillagePens {
 
     /**
      * True if an animal can stand at a position of a pen: 2 blocks with no collision and no fluid, on a block with a
-     * full top face, under the open sky.
+     * full top face, under the open sky. A fence gate is not such a position.
      */
-    private static boolean isCell(ServerLevel level, BlockPos pos) {
+    private static boolean isCell(Level level, BlockPos pos) {
         // The height map, not the sky light: the light of a new building is not ready at once.
         if (!level.isLoaded(pos)
                 || level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) > pos.getY()) {
             return false;
         }
         BlockState below = level.getBlockState(pos.below());
-        return isFree(level, pos) && isFree(level, pos.above())
+        return !(level.getBlockState(pos).getBlock() instanceof FenceGateBlock) && isFree(level, pos) && isFree(level, pos.above())
                 && below.isFaceSturdy(level, pos.below(), Direction.UP);
     }
 
-    private static boolean isFree(ServerLevel level, BlockPos pos) {
+    private static boolean isFree(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         return state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty();
     }
