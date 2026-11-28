@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -12,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -56,9 +59,9 @@ import net.minecraft.world.phys.AABB;
  * <p>The heart of the village calls {@link #check} on the server thread and saves this state.
  */
 public final class VillagePens {
-    /** The animal of each job with a pen. */
-    private static final Map<String, EntityType<? extends Animal>> ANIMALS = Map.of("rancher", EntityType.COW,
-            "shepherd", EntityType.SHEEP);
+    /** The animal of each job with a pen, by job id. */
+    private static final Map<String, EntityType<? extends Animal>> ANIMALS = Map.of(
+            FolkholdWorld.MOD_ID + ":rancher", EntityType.COW, FolkholdWorld.MOD_ID + ":shepherd", EntityType.SHEEP);
     /** The hay block of a pen is this number of blocks or less from the job sign, on each horizontal axis. */
     static final int SEARCH = 16;
     /** The hay block of a pen is this number of blocks or less above or below the job sign. */
@@ -91,9 +94,19 @@ public final class VillagePens {
     /** The pens by the position of their job sign. */
     private final Map<BlockPos, Pen> pens = new HashMap<>();
 
-    /** True if a job has a pen with animals. */
+    /**
+     * True if a job has a pen with animals.
+     *
+     * @param jobId the job id, for example {@code folkhold_world:rancher}. A job id with no namespace gets the
+     *              namespace of the mod (see {@link JobPosts#jobId}).
+     */
     public static boolean hasPen(String jobId) {
-        return ANIMALS.containsKey(jobId);
+        return animalOf(jobId) != null;
+    }
+
+    @Nullable
+    private static EntityType<? extends Animal> animalOf(String jobId) {
+        return ANIMALS.get(JobPosts.jobId(jobId, FolkholdWorld.MOD_ID));
     }
 
     /**
@@ -112,7 +125,7 @@ public final class VillagePens {
             return changed;
         }
         for (VillageLayout.JobSign sign : signs) {
-            EntityType<? extends Animal> type = ANIMALS.get(sign.jobId());
+            EntityType<? extends Animal> type = animalOf(sign.jobId());
             if (type == null) {
                 continue;
             }
