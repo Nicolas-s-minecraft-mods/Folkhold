@@ -60,7 +60,7 @@ public final class VillageOverlapGameTests {
 
     /**
      * The villages of the test of the blocks of the buildings next to the paths: a seed and a start chunk. With no
-     * building boxes in the paths, the paths remove 12 blocks of the buildings of the second village.
+     * building boxes in the paths, the paths remove 16 fences of the buildings of the second village.
      */
     private static final List<Site> BLOCK_SITES = List.of(new Site(777L, new ChunkPos(-106, -143)),
             new Site(777L, new ChunkPos(-143, 79)));
@@ -186,7 +186,7 @@ public final class VillageOverlapGameTests {
         }
         helper.assertTrue(blocks > 0, "The test must check blocks of buildings next to the paths");
         helper.assertTrue(missing.isEmpty(), "Blocks of buildings that a path removes: " + missing.size() + " "
-                + missing.stream().limit(20).toList());
+                + missing.stream().limit(6).toList());
         helper.succeed();
     }
 
@@ -223,7 +223,7 @@ public final class VillageOverlapGameTests {
                     || expected.is(BlockTags.WALLS) || expected.is(BlockTags.LOGS)
                     || expected.is(Blocks.LANTERN);
             if (post && level.getBlockState(pos).isAir()) {
-                missing.add(site + " " + id.get().getPath() + " " + BuiltInRegistries.BLOCK.getKey(
+                missing.add(site.chunk() + " " + id.get().getPath() + " " + BuiltInRegistries.BLOCK.getKey(
                         expected.getBlock()).getPath() + " at " + pos.toShortString());
             }
         }

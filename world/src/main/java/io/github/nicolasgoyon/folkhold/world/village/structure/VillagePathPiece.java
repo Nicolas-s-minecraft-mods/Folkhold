@@ -73,8 +73,8 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  * no stair block, and it gets no stairs.
  *
  * <p>A path with building boxes does not change a block in the box of a building piece next to it (see
- * {@link #keepBuildings}): not by the cut, not by the fill and not by the top block. Thus the fences, the posts and the
- * lamps of a building next to a street stay.
+ * {@link #keepBuildings}). The cut, the fill and the top block of a row stop at these boxes. Thus the fences, the posts
+ * and the lamps of a building next to a street stay.
  *
  * <p>The path does not change deep water, and it does not change the blocks of the other pieces.
  */
