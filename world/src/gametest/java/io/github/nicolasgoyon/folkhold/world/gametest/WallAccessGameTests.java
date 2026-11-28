@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
+import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
@@ -91,6 +92,10 @@ public final class WallAccessGameTests {
     private static final int HEART_CHECK_TICKS = 40;
     /** A villager walks down from the platform to the ground in this time, in ticks. */
     private static final int WALK_DOWN_TICKS = 600;
+    /** The column of the jump test: a column of the east palisade, far from the tower. */
+    private static final int JUMP_COLUMN_X = 20;
+    /** A blocked villager on a column jumps down and lands in this time, in ticks. */
+    private static final int JUMP_TICKS = 100;
     /** The time of the wander test, in ticks. */
     private static final int WANDER_TICKS = 2400;
     /** The wander test gives a new walk target to a zone at this interval, in ticks. */
@@ -216,6 +221,48 @@ public final class WallAccessGameTests {
                             "The villager must walk down to the ground: " + villager.blockPosition());
                 })
                 .thenExecute(() -> TestSupport.assertTicks(helper, villager, added))
+                .thenSucceed();
+    }
+
+    /**
+     * A blocked villager of the village on the top of a palisade column with no way to the ground jumps down to the
+     * side of the heart (see {@link FolkNavigation#jumpOffWall}). The column has no point, and the 2 columns next to
+     * it have a point: the points stop a walk along the wall, and the drop on its 2 sides is too deep for a path.
+     * After the jump, the villager stands on the ground and has a way to the heart.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = JUMP_TICKS + 100, batch = "wall_access_jump",
+            skyAccess = true)
+    public static void blockedVillagerOnAColumnJumpsDown(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = scene(helper);
+        WallZones zones = heart.wallZones(helper.getLevel());
+        BlockPos column = new BlockPos(JUMP_COLUMN_X, 0, TOWER_ORIGIN.getZ());
+        BlockPos trap = column.above(LOGS + 1);
+        helper.setBlock(trap, Blocks.AIR);
+        helper.setBlock(trap.west(), Blocks.SPRUCE_FENCE);
+        helper.setBlock(trap.east(), Blocks.SPRUCE_FENCE);
+        Villager villager = villager(helper, trap, heart);
+        long added = helper.getLevel().getGameTime();
+        BlockPos heartPos = helper.absolutePos(HEART);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must land: "
+                        + state(helper, villager)))
+                .thenExecute(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(villager.blockPosition().equals(helper.absolutePos(trap)),
+                            "The villager must stand on the top of the column: " + villager.blockPosition());
+                    helper.assertFalse(FolkNavigation.hasWay(villager, heartPos, BlockedVillagers.HEART_DISTANCE),
+                            "The villager on the top of the column must have no way to the heart");
+                    helper.assertTrue(FolkNavigation.jumpOffWall(heartPos, zones, List.of(villager)) == 1,
+                            "The blocked villager on the column must jump down: " + state(helper, villager));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround()
+                        && !zones.contains(villager.blockPosition()), "The villager must land out of the zones: "
+                                + state(helper, villager)))
+                .thenExecute(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(FolkNavigation.hasWay(villager, heartPos, BlockedVillagers.HEART_DISTANCE),
+                            "After the jump, the villager must have a way to the heart: " + state(helper, villager));
+                })
                 .thenSucceed();
     }
 

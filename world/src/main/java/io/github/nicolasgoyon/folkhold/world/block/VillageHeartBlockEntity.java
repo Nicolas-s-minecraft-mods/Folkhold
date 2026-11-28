@@ -227,6 +227,13 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /** The zones of the wall where the villagers do not walk, or null before the first use. Not saved. */
     @Nullable
     private WallZones wallZones;
+    /**
+     * The beds with no way from their villagers, with the game time of the end of the rule (see
+     * {@link VillageHomes#reroute}). The map is not saved.
+     */
+    private final Map<BlockPos, Long> noWayBeds = new HashMap<>();
+    /** The still villagers at night (see {@link VillageHomes#reroute}). The map is not saved. */
+    private final Map<UUID, VillageHomes.Watch> restWatches = new HashMap<>();
     /** The positions of the fence gates of the layout (see {@link #gateSet}), or null before the first use. */
     @Nullable
     private LongSet gateSet;
@@ -1006,8 +1013,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<VillagerProfession> missingInhabitants =
                 VillageFolk.assign(inhabitants, seats.stream().map(VillageFolk.Seat::profession).toList());
         List<BlockPos> beds = homeBeds(settlement.get(), seats);
-        VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds);
+        VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet());
         VillageHomes.lieDown(serverLevel, inhabitants);
+        VillageHomes.reroute(serverLevel, inhabitants, layout.beds(), noWayBeds, restWatches);
         IdleVillagers.update(serverLevel, inhabitants);
         workers.update(serverLevel, this, inhabitants, seats, beds, settlement.get().jobPosts().orElse(List.of()));
         WorkerSkills.applyAll(settlement.get(), inhabitants);
@@ -1015,6 +1023,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<PathfinderMob> mobs = new ArrayList<>(inhabitants);
         mobs.addAll(getUnits());
         blockedVillagers.update(worldPosition, mobs, now);
+        List<UUID> blockedIds = blockedVillagers.blocked();
+        FolkNavigation.jumpOffWall(worldPosition, wallZones(serverLevel), inhabitants.stream()
+                .filter(villager -> blockedIds.contains(villager.getUUID())).toList());
         rescues.update(serverLevel, worldPosition, blockedVillagers.blocked(), now);
         int missing = missingInhabitants.size();
         if (missing == 0) {
@@ -1053,7 +1064,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return Settlements.of(serverLevel.getServer(), this).map(settlement -> {
             List<VillageFolk.Seat> seats = VillageFolk.seats(settlement, VillageFolk.inhabitantCount(settlement));
             return VillageHomes.claim(serverLevel, worldPosition, VillageFolk.inhabitants(serverLevel, worldPosition),
-                    seats, homeBeds(settlement, seats));
+                    seats, homeBeds(settlement, seats), noWayBeds.keySet());
         }).orElse(0);
     }
 
