@@ -3,14 +3,19 @@ package io.github.nicolasgoyon.folkhold.world.village.structure;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PathRamp;
 import io.github.nicolasgoyon.folkhold.core.sim.village.StreetSteps;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -67,6 +72,10 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  * {@link StreetSteps}): on the 3 blocks of path of the lower row, facing the higher row. A path of an earlier save has
  * no stair block, and it gets no stairs.
  *
+ * <p>A path with building boxes does not change a block in the box of a building piece next to it (see
+ * {@link #keepBuildings}): not by the cut, not by the fill and not by the top block. Thus the fences, the posts and the
+ * lamps of a building next to a street stay.
+ *
  * <p>The path does not change deep water, and it does not change the blocks of the other pieces.
  */
 public final class VillagePathPiece extends StructurePiece implements PieceBeardifierModifier {
@@ -101,6 +110,8 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
     private final boolean street;
     /** The number of blocks on each side, out of the edges and the margin, that fill the open holes. */
     private final int sides;
+    /** The boxes of the building pieces next to the path: the path does not change a block in them. */
+    private List<BoundingBox> buildings = List.of();
 
     /**
      * Makes a path with no edges.
@@ -210,6 +221,14 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
         this.margin = tag.getInt("Margin");
         this.street = tag.getBoolean("Street");
         this.sides = tag.getInt("Sides");
+        List<BoundingBox> boxes = new ArrayList<>();
+        for (Tag box : tag.getList("Buildings", Tag.TAG_INT_ARRAY)) {
+            int[] corners = ((IntArrayTag) box).getAsIntArray();
+            if (corners.length == 6) {
+                boxes.add(new BoundingBox(corners[0], corners[1], corners[2], corners[3], corners[4], corners[5]));
+            }
+        }
+        this.buildings = List.copyOf(boxes);
     }
 
     /** The stair of the level changes, or empty for no stairs. */
@@ -235,6 +254,23 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
     /** The number of blocks on each side, out of the edges and the margin, that fill the open holes. */
     public int sides() {
         return sides;
+    }
+
+    /** The boxes of the building pieces next to the path: the path does not change a block in them. */
+    public List<BoundingBox> buildings() {
+        return buildings;
+    }
+
+    /**
+     * Keeps the blocks of the building pieces next to the path: the path does not change a block in the box of a
+     * building. The path keeps the boxes that touch its own box on the horizontal plane.
+     *
+     * @param boxes the boxes of the building pieces of the village
+     */
+    public void keepBuildings(List<BoundingBox> boxes) {
+        BoundingBox own = getBoundingBox();
+        buildings = boxes.stream().filter(box -> box.minX() <= own.maxX() && box.maxX() >= own.minX()
+                && box.minZ() <= own.maxZ() && box.maxZ() >= own.minZ()).toList();
     }
 
     /**
@@ -293,6 +329,14 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
         }
         if (sides > 0) {
             tag.putInt("Sides", sides);
+        }
+        if (!buildings.isEmpty()) {
+            ListTag boxes = new ListTag();
+            for (BoundingBox box : buildings) {
+                boxes.add(new IntArrayTag(new int[] {box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(),
+                        box.maxZ()}));
+            }
+            tag.put("Buildings", boxes);
         }
     }
 
@@ -368,10 +412,11 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
      * Places the blocks of the path with levels in a box: the rows, the sides, then the stairs (see the rules of the
      * class).
      *
-     * @param blocks the blocks to read and to change
-     * @param box    the box: the blocks out of it do not change
+     * @param level the blocks to read and to change
+     * @param box   the box: the blocks out of it do not change
      */
-    public void place(PathBlocks blocks, BoundingBox box) {
+    public void place(PathBlocks level, BoundingBox box) {
+        PathBlocks blocks = buildings.isEmpty() ? level : keeping(level, buildings);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         forEachBlock(box, (x, z, edge, row) -> placeRow(blocks, pos, x, z, levels[row], edge,
                 street && isStreetLight(blocks.get(pos.set(x, levels[row] + 1, z)))));
@@ -395,6 +440,37 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
                 }
             }
         }
+    }
+
+    /**
+     * The blocks of a path that do not change in some boxes: a change of a block in a box does nothing.
+     *
+     * @param blocks the blocks to read and to change
+     * @param kept   the boxes with the blocks that do not change
+     * @return the blocks
+     */
+    static PathBlocks keeping(PathBlocks blocks, List<BoundingBox> kept) {
+        return new PathBlocks() {
+            @Override
+            public BlockState get(BlockPos pos) {
+                return blocks.get(pos);
+            }
+
+            @Override
+            public void set(BlockPos pos, BlockState state) {
+                for (BoundingBox box : kept) {
+                    if (box.isInside(pos)) {
+                        return;
+                    }
+                }
+                blocks.set(pos, state);
+            }
+
+            @Override
+            public int surface(int x, int z) {
+                return blocks.surface(x, z);
+            }
+        };
     }
 
     /** Fills the open holes on the 2 sides of each row in a box (see the rules of the class). */

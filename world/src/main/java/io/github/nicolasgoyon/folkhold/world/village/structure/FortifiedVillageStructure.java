@@ -774,8 +774,37 @@ public final class FortifiedVillageStructure extends Structure {
         }
         List<PoolElementStructurePiece> corePieces = new ArrayList<>(List.of(start.plaza()));
         corePieces.addAll(core.pieces());
+        if (VillagePlanVersion.atLeast(PlanVersion.KEEP_BUILDINGS)) {
+            keepBuildings(corePieces, wallPieces, streets, rings);
+        }
         return new Layout(level, size, style, plan, start.center(), corePieces, reserved, wallPieces, built, free,
                 pieces.postJobs(), problems, wall, bandPlans, rings, streets);
+    }
+
+    /**
+     * Gives the boxes of the building pieces of a village to each path of the village (see
+     * {@link VillagePathPiece#keepBuildings}). The building pieces are the pieces with a rigid template of the core
+     * and of the bands: the plaza and the buildings, not the streets and not the towers and the gates of the walls. The
+     * paths are the arms, the paths across the bands and the paths of the streets.
+     *
+     * @param core    the plaza, the streets and the buildings of the core
+     * @param wall    the pieces of the first wall
+     * @param streets the paths of the streets of the core
+     * @param rings   the rings, with their bands
+     */
+    static void keepBuildings(List<PoolElementStructurePiece> core, List<StructurePiece> wall,
+            List<StructurePiece> streets, List<VillageWall.Wall> rings) {
+        List<StructurePiece> village = new ArrayList<>(core);
+        rings.forEach(ring -> village.addAll(ring.band()));
+        List<BoundingBox> buildings = village.stream().filter(piece -> piece instanceof PoolElementStructurePiece pool
+                && pool.getElement().getProjection() == StructureTemplatePool.Projection.RIGID)
+                .map(StructurePiece::getBoundingBox).toList();
+        List<StructurePiece> all = new ArrayList<>(village);
+        all.addAll(wall);
+        all.addAll(streets);
+        rings.forEach(ring -> all.addAll(ring.pieces()));
+        all.stream().filter(VillagePathPiece.class::isInstance).map(VillagePathPiece.class::cast)
+                .forEach(path -> path.keepBuildings(buildings));
     }
 
     /**
