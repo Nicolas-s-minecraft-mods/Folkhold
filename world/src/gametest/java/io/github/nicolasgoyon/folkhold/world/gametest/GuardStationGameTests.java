@@ -256,7 +256,14 @@ public final class GuardStationGameTests {
                             .map(VillageHeartBlockEntity.class::cast).findFirst().orElseThrow();
                     forced.add(heart[0].scanArea(level));
                     forced.forEach(box -> setForced(level, box, true));
+                })
+                // The heart scans the city and adds its garrison when the chunks of its area are ready.
+                .thenWaitUntil(() -> {
                     heart[0].ensureGarrison(level.getGameTime());
+                    helper.assertTrue(heart[0].getLayout().isScanned() && guards(heart[0]).size() >= 3,
+                            "Waiting for the garrison of the city");
+                })
+                .thenExecute(() -> {
                     heart[0].applyDayNight(false);
                     BlockPos heartPos = heart[0].getBlockPos();
                     List<List<BlockPos>> walls = heart[0].guardStationsByWall();

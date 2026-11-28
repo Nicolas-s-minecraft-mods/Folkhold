@@ -200,7 +200,13 @@ public final class VillagePenGameTests {
                             .map(VillageHeartBlockEntity.class::cast).findFirst().orElseThrow();
                     forced.add(heart[0].scanArea(level));
                     forced.forEach(box -> setForced(level, box, true));
+                })
+                // The heart scans the town when the chunks of its area are ready.
+                .thenWaitUntil(() -> {
                     heart[0].ensureGarrison(level.getGameTime());
+                    helper.assertTrue(heart[0].getLayout().isScanned(), "Waiting for the scan of the town");
+                })
+                .thenExecute(() -> {
                     heart[0].getLayout().jobSigns().stream().filter(sign -> VillagePens.hasPen(sign.jobId()))
                             .forEach(sign -> signs.add(sign.pos()));
                     helper.assertFalse(signs.isEmpty(), "The town must have a pen of a rancher or a shepherd: "
