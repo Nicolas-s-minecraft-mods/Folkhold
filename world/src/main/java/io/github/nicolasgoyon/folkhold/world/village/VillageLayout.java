@@ -48,7 +48,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
  * <ul>
  *   <li><b>posts</b>: the position above each watch post block (the archer stands there), with its view score
  *       (see {@link #viewScore}).</li>
- *   <li><b>gates</b>: the fence gates.</li>
+ *   <li><b>gates</b>: the fence gates, except the fence gates of the pens (see {@link VillagePens#isPenGate}).</li>
  *   <li><b>braziers</b>: the braziers of the block library, and the campfires. The heart changes a campfire into a
  *       brazier, which does not burn the entities.</li>
  *   <li><b>banners</b>: the banners (standing and on walls). The heart gives them the banner of the faction.</li>
@@ -85,7 +85,7 @@ public final class VillageLayout {
     /** The scan area is larger than the area of the village structure by this number of blocks on each side. */
     static final int AREA_MARGIN = 1;
     /** Version of the scan. Increase it when the scan finds new kinds of positions. */
-    static final int VERSION = 14;
+    static final int VERSION = 15;
     /** The blocks of a market post: the market sign of a market square stands in front of one. */
     public static final TagKey<Block> MARKET_POSTS = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "market_posts"));
@@ -371,7 +371,9 @@ public final class VillageLayout {
             if (state.is(ModBlocks.WATCH_POST.get())) {
                 posts.add(pos.above().immutable());
             } else if (state.getBlock() instanceof FenceGateBlock) {
-                gates.add(pos.immutable());
+                if (!VillagePens.isPenGate(level, pos)) {
+                    gates.add(pos.immutable());
+                }
             } else if (state.getBlock() instanceof BrazierBlock || state.getBlock() instanceof CampfireBlock) {
                 braziers.add(pos.immutable());
             } else if (state.getBlock() instanceof AbstractBannerBlock) {
