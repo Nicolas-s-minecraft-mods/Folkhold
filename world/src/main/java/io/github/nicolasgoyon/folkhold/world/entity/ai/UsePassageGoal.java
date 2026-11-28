@@ -36,7 +36,8 @@ import net.minecraft.world.phys.AABB;
  *       passage on the unit behind it, and does not close it in front of a unit that follows.</li>
  *   <li>A gate of the village has several fence gates side by side, and can have fence gates stacked on them. The
  *       unit opens and closes all the fence gates of the gate together, so a wide mob (for example a mule) can go
- *       through.</li>
+ *       through. An entity in one of these fence gates, or a mob with a path through one of them, keeps them all
+ *       open.</li>
  *   <li>A unit can have followers, for example the mules of a caravan merchant. The passage also stays open while a
  *       follower near the passage is still on the side where the unit started.</li>
  *   <li>After {@link #MAX_TICKS}, the goal stops. If an entity is still near, the passage stays open.</li>
@@ -211,7 +212,7 @@ public class UsePassageGoal extends Goal {
         if (villager) {
             // A villager can turn back, or stop near the passage: it closes the passage when its path does not go
             // through it, on any side.
-            if (!pathGoesThrough(mob.getNavigation().getPath(), passagePos) && isClear()) {
+            if (!goesThrough(mob.getNavigation().getPath(), passageBlocks()) && isClear()) {
                 if (closes()) {
                     setOpen(false);
                 }
@@ -241,7 +242,8 @@ public class UsePassageGoal extends Goal {
     /**
      * True if no entity is in the passage or next to it, no mob near the passage has a path through it, and no
      * follower near the passage is on the side where the unit started. The unit counts only when it is in the
-     * passage.
+     * passage. The passage is all the blocks that the goal opens and closes together (see {@link #passageBlocks}): an
+     * entity in a fence gate next to the fence gate of the path keeps the gate open.
      */
     private boolean isClear() {
         double reachSqr = FOLLOWER_DISTANCE * FOLLOWER_DISTANCE;
@@ -253,18 +255,34 @@ public class UsePassageGoal extends Goal {
                 return false;
             }
         }
-        AABB passage = passageBox(passagePos, 0.0);
-        AABB near = passageBox(passagePos, villager ? 0.0 : CLEAR_DISTANCE);
+        List<BlockPos> blocks = passageBlocks();
+        List<AABB> passage = blocks.stream().map(pos -> passageBox(pos, 0.0)).toList();
+        List<AABB> near = villager ? passage : blocks.stream().map(pos -> passageBox(pos, CLEAR_DISTANCE)).toList();
         for (LivingEntity entity : mob.level().getEntitiesOfClass(LivingEntity.class,
                 passageBox(passagePos, FOLLOW_DISTANCE), entity -> entity != mob)) {
-            if (entity.getBoundingBox().intersects(near)) {
+            if (near.stream().anyMatch(entity.getBoundingBox()::intersects)) {
                 return false;
             }
-            if (entity instanceof Mob other && pathGoesThrough(other.getNavigation().getPath(), passagePos)) {
+            if (entity instanceof Mob other && goesThrough(other.getNavigation().getPath(), blocks)) {
                 return false;
             }
         }
-        return !mob.getBoundingBox().intersects(passage);
+        return passage.stream().noneMatch(mob.getBoundingBox()::intersects);
+    }
+
+    /**
+     * The blocks that the goal opens and closes together: the fence gates of the gate of a fence gate (see
+     * {@link #gateBlocks}), or the passage alone.
+     */
+    private List<BlockPos> passageBlocks() {
+        BlockState state = mob.level().getBlockState(passagePos);
+        return state.getBlock() instanceof FenceGateBlock ? gateBlocks(mob.level(), passagePos, state)
+                : List.of(passagePos);
+    }
+
+    /** True if a path goes through one of the positions (see {@link #pathGoesThrough}). */
+    private static boolean goesThrough(@Nullable Path path, List<BlockPos> positions) {
+        return positions.stream().anyMatch(pos -> pathGoesThrough(path, pos));
     }
 
     /**
