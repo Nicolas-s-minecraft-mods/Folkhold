@@ -82,6 +82,7 @@ import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -1496,8 +1497,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (night || !(level instanceof ServerLevel serverLevel) || !Handymen.exist(serverLevel, worldPosition)) {
             setBraziers(night);
         }
-        assignGateWatch(night);
         assignStations();
+        assignGateWatch(night);
     }
 
     /**
@@ -1561,20 +1562,68 @@ public class VillageHeartBlockEntity extends BlockEntity {
         handymen.update(serverLevel, worldPosition, layout.braziers(), lit);
     }
 
+    /**
+     * Gives a night watch position to each loaded guard with no post (not the captain), or removes it by day.
+     *
+     * <ul>
+     *   <li>A guard with a station watches the gate of the wall of its station that is nearest to its station. The
+     *       wall of a gate and of a station comes from {@link WallStations#walls}. Thus the guard does not go
+     *       through the gates of the other walls at the start of the night, and the heart can close them.</li>
+     *   <li>A guard with no station, or with a station on a wall with no gate, watches the gates of the village in
+     *       turn.</li>
+     * </ul>
+     *
+     * @param night true for the night state
+     */
     private void assignGateWatch(boolean night) {
         List<BlockPos> gates = floorGates();
+        Map<BlockPos, BlockPos> wallWatches = night && !gates.isEmpty() ? wallGateWatches() : Map.of();
         int index = 0;
         for (FactionUnit unit : getUnits()) {
             if (!(unit instanceof GuardEntity) || unit instanceof CaptainEntity || unit.getPostPos() != null) {
                 continue;
             }
             if (night && !gates.isEmpty()) {
-                unit.setNightPos(gateWatchPosition(gates.get(index % gates.size())));
-                index++;
+                BlockPos station = unit.getStationPos();
+                BlockPos watch = station == null ? null : wallWatches.get(station);
+                if (watch == null) {
+                    watch = gateWatchPosition(gates.get(index % gates.size()));
+                    index++;
+                }
+                unit.setNightPos(watch);
             } else {
                 unit.setNightPos(null);
             }
         }
+    }
+
+    /**
+     * The night watch position of each station: the watch position of the gate of the same wall that is nearest to
+     * the station. The middle of each gate, at the floor of the gate, gives its wall and its watch position. A station
+     * on a wall with no gate is not in the map.
+     */
+    private Map<BlockPos, BlockPos> wallGateWatches() {
+        List<Station> stations = stations();
+        List<BlockPos> gates = new ArrayList<>();
+        for (List<BlockPos> gate : gateGroups()) {
+            BlockPos middle = gate.get(gate.size() / 2);
+            gates.add(middle.atY(gate.stream().mapToInt(BlockPos::getY).min().orElse(middle.getY())));
+        }
+        List<BlockPos> sources = new ArrayList<>(stations.stream().map(Station::source).toList());
+        sources.addAll(gates);
+        int[] walls = WallStations.walls(
+                sources.stream().mapToInt(source -> source.getX() - worldPosition.getX()).toArray(),
+                sources.stream().mapToInt(source -> source.getZ() - worldPosition.getZ()).toArray());
+        Map<BlockPos, BlockPos> watches = new HashMap<>();
+        for (int i = 0; i < stations.size(); i++) {
+            BlockPos station = stations.get(i).pos();
+            int wall = walls[i];
+            IntStream.range(0, gates.size()).filter(gate -> walls[stations.size() + gate] == wall)
+                    .mapToObj(gate -> gateWatchPosition(gates.get(gate)))
+                    .min(Comparator.comparingDouble(watch -> watch.distSqr(station)))
+                    .ifPresent(watch -> watches.put(station, watch));
+        }
+        return watches;
     }
 
     /**
@@ -1815,8 +1864,13 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return gates.stream().filter(gate -> !gates.contains(gate.below())).toList();
     }
 
-    /** The position at {@link #GATE_WATCH_DISTANCE} blocks from the gate, toward the heart. */
-    private BlockPos gateWatchPosition(BlockPos gate) {
+    /**
+     * The night watch position of a gate block: at {@link #GATE_WATCH_DISTANCE} blocks from the gate, toward the heart.
+     *
+     * @param gate a fence gate of the village
+     * @return the watch position
+     */
+    public BlockPos gateWatchPosition(BlockPos gate) {
         return towardHeart(gate, GATE_WATCH_DISTANCE);
     }
 
