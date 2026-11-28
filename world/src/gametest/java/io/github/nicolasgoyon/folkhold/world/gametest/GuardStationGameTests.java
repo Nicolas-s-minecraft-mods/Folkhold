@@ -33,6 +33,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -41,10 +42,13 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -76,6 +80,14 @@ public final class GuardStationGameTests {
     private static final int WALK_TICKS = 1200;
     /** The position of the source of the command of the generated city: far from the areas of the other tests. */
     private static final BlockPos CITY_ORIGIN = new BlockPos(40000, 0, -40000);
+    /** The test waits this number of ticks at most for the walk of the guards to their night watch positions. */
+    private static final int WATCH_TICKS = 600;
+    /** A guard is at its night watch position at this horizontal distance or less: the night radius of a unit. */
+    private static final double WATCH_ARRIVED = 4.5;
+    /** The middle of the night, as a day time. */
+    private static final long MIDNIGHT = 18000L;
+    /** The position of the source of the command of the generated town: far from the areas of the other tests. */
+    private static final BlockPos TOWN_ORIGIN = new BlockPos(-40000, 0, 40000);
 
     private GuardStationGameTests() {
     }
@@ -290,6 +302,153 @@ public final class GuardStationGameTests {
                     helper.assertTrue(Arrays.equals(perWall, WallStations.shares(guards.size(),
                             walls.stream().mapToInt(List::size).toArray())),
                             "The guards of each wall must be its share: " + Arrays.toString(perWall));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * At night, a guard watches a gate of its wall from inside the wall. The command places a town: the town has
+     * gates in the first wall and in its ring.
+     *
+     * <ul>
+     *   <li>For each gate block at the floor, the watch position is on the axis of passage of the fence gate, on the
+     *       side of the heart. Thus the position is not in the line of the wall and not in a gate.</li>
+     *   <li>The test puts each guard at its day station, then starts the night. Each guard goes to its watch
+     *       position in {@value #WATCH_TICKS} ticks or less, and no guard goes into a gate on its walk. A guard in a
+     *       gate keeps the gate open at night (see {@code VillageHeartBlockEntity#closeGates}).</li>
+     * </ul>
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "guard_gate_watch_town")
+    public static void guardsOfATownWatchTheGatesFromInsideTheWalls(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
+        CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
+                .withPosition(Vec3.atBottomCenterOf(TOWN_ORIGIN)).withPermission(2).withSuppressedOutput();
+        Set<String> before = new HashSet<>();
+        SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
+        VillageHeartBlockEntity[] heart = {null};
+        List<BoundingBox> forced = new ArrayList<>();
+        TestSupport.atTestEnd(helper, () -> {
+            if (heart[0] != null) {
+                heart[0].getUnits().forEach(Entity::discard);
+                heart[0].getCats().forEach(Entity::discard);
+                VillageFolk.inhabitants(level, heart[0].getBlockPos()).forEach(Entity::discard);
+            }
+            forced.forEach(box -> setForced(level, box, false));
+        });
+        boolean[] night = {false};
+        int[] nightTicks = {0};
+        List<String> inGate = new ArrayList<>();
+        Set<BlockPos> watches = new HashSet<>();
+        helper.onEachTick(() -> {
+            if (!night[0]) {
+                return;
+            }
+            TestSupport.setDayTimeForTest(helper, MIDNIGHT);
+            nightTicks[0]++;
+            List<BlockPos> gates = heart[0].getLayout().gates();
+            for (GuardEntity guard : guards(heart[0])) {
+                gates.stream().filter(gate -> new AABB(gate).intersects(guard.getBoundingBox())).findFirst()
+                        .ifPresent(gate -> inGate.add("guard " + guard.getUUID() + " in gate " + gate.toShortString()
+                                + " after " + nightTicks[0] + " ticks, station " + guard.getStationPos()
+                                + ", night position " + guard.getNightPos()));
+            }
+        });
+        GameTestSequence sequence = helper.startSequence().thenExecute(() -> helper.assertTrue(
+                execute(server, "folkhold village generate town", source) == 1, "The command must place a town"));
+        TestSupport.thenWaitForWorker(helper, sequence, () -> !VillageGeneration.isRunning(),
+                "The generation of the town must end")
+                .thenExecute(() -> {
+                    Settlement settlement = SettlementData.get(server).registry().all().stream()
+                            .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
+                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                            .get(Settlements.VILLAGE_STRUCTURE);
+                    BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
+                            settlement.x(), settlement.z()), settlement.z());
+                    StructureStart start = level.structureManager().getStructureAt(center, structure);
+                    heart[0] = BlockPos.betweenClosedStream(start.getPieces().get(0).getBoundingBox())
+                            .map(level::getBlockEntity).filter(VillageHeartBlockEntity.class::isInstance)
+                            .map(VillageHeartBlockEntity.class::cast).findFirst().orElseThrow();
+                    forced.add(heart[0].scanArea(level));
+                    forced.forEach(box -> setForced(level, box, true));
+                })
+                // The heart scans the town and adds its garrison when the chunks of its area are ready.
+                .thenWaitUntil(() -> {
+                    heart[0].ensureGarrison(level.getGameTime());
+                    helper.assertTrue(heart[0].getLayout().isScanned() && !guards(heart[0]).isEmpty(),
+                            "Waiting for the garrison of the town");
+                })
+                .thenExecute(() -> {
+                    BlockPos heartPos = heart[0].getBlockPos();
+                    List<BlockPos> gates = heart[0].getLayout().gates();
+                    List<String> wrong = new ArrayList<>();
+                    for (BlockPos gate : gates) {
+                        BlockState state = level.getBlockState(gate);
+                        if (gates.contains(gate.below()) || !(state.getBlock() instanceof FenceGateBlock)) {
+                            continue;
+                        }
+                        BlockPos watch = heart[0].gateWatchPosition(gate);
+                        watches.add(watch);
+                        Direction.Axis axis = state.getValue(FenceGateBlock.FACING).getAxis();
+                        int along = axis.choose(watch.getX() - gate.getX(), 0, watch.getZ() - gate.getZ());
+                        int across = axis.choose(watch.getZ() - gate.getZ(), 0, watch.getX() - gate.getX());
+                        int toHeart = axis.choose(heartPos.getX() - gate.getX(), 0, heartPos.getZ() - gate.getZ());
+                        boolean inside = along != 0 && across == 0 && watch.getY() == gate.getY()
+                                && Integer.signum(along) == Integer.signum(toHeart) && !gates.contains(watch);
+                        if (!inside) {
+                            wrong.add("gate " + gate.toShortString() + " axis " + axis + " watch "
+                                    + watch.toShortString());
+                        }
+                    }
+                    FolkholdWorld.LOGGER.info("Gate watch: heart {}, {} gate blocks, watch positions {}, wrong {}",
+                            heartPos.toShortString(), gates.size(), watches, wrong);
+                    helper.assertTrue(!watches.isEmpty(), "The town must have gates: " + gates);
+                    helper.assertTrue(wrong.isEmpty(), "Each watch position must be inside the wall, on the axis of "
+                            + "passage of its gate: " + wrong);
+                    heart[0].applyDayNight(false);
+                })
+                // A guard that goes to a chunk with no entity ticking stops, and the heart does not find it.
+                .thenWaitUntil(() -> helper.assertTrue(guards(heart[0]).stream().allMatch(guard ->
+                        guard.getStationPos() != null && level.isPositionEntityTicking(guard.getStationPos())),
+                        "Waiting for the stations of the guards and their chunks"))
+                .thenExecute(() -> {
+                    List<GuardEntity> guards = guards(heart[0]);
+                    for (GuardEntity guard : guards) {
+                        BlockPos station = guard.getStationPos();
+                        guard.getNavigation().stop();
+                        guard.teleportTo(station.getX() + 0.5, station.getY(), station.getZ() + 0.5);
+                    }
+                    night[0] = true;
+                    TestSupport.setDayTimeForTest(helper, MIDNIGHT);
+                    heart[0].applyDayNight(true);
+                    helper.assertTrue(guards(heart[0]).size() == guards.size(), "Each guard must be at its station: "
+                            + guards(heart[0]).size() + " of " + guards.size());
+                    for (GuardEntity guard : guards(heart[0])) {
+                        helper.assertTrue(guard.getNightPos() != null && watches.contains(guard.getNightPos()),
+                                "Each guard must watch a gate at night: " + guard.getNightPos());
+                    }
+                    FolkholdWorld.LOGGER.info("Gate watch start: stations {}, night positions {}",
+                            guards(heart[0]).stream().map(guard -> guard.getStationPos().toShortString()).toList(),
+                            guards(heart[0]).stream().map(guard -> guard.getNightPos().toShortString()).toList());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(nightTicks[0] > WATCH_TICKS || guards(heart[0]).stream()
+                        .allMatch(guard -> horizontal(guard.blockPosition(), guard.getNightPos()) <= WATCH_ARRIVED),
+                        "Waiting for the walk of the guards to their night watch positions"))
+                .thenExecute(() -> {
+                    List<String> far = guards(heart[0]).stream()
+                            .filter(guard -> horizontal(guard.blockPosition(), guard.getNightPos()) > WATCH_ARRIVED)
+                            .map(guard -> "guard at " + guard.blockPosition().toShortString() + ", station "
+                                    + guard.getStationPos() + ", night position " + guard.getNightPos())
+                            .toList();
+                    FolkholdWorld.LOGGER.info("Gate watch walk: {} guards, {} ticks, {} guards far, {} ticks in a gate {}",
+                            guards(heart[0]).size(), nightTicks[0], far.size(), inGate.size(),
+                            inGate.stream().limit(4).toList());
+                    helper.assertTrue(inGate.isEmpty(), "No guard must go into a gate on its walk to its night "
+                            + "watch position: " + inGate.size() + " ticks in a gate, first "
+                            + inGate.stream().limit(2).toList());
+                    helper.assertTrue(far.isEmpty(), "Each guard must be at its night watch position after "
+                            + nightTicks[0] + " ticks: " + far);
                 })
                 .thenSucceed();
     }
