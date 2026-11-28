@@ -61,6 +61,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
+import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.IdleVillagers;
@@ -1584,14 +1585,17 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *       route is the list of the stations in the order of their angle around the heart (see
      *       {@link #advanceRounds()}). At least one guard keeps a station, and a route has 3 stations or more. A guard
      *       on a round keeps its station of the route, else it starts at its own part of the route.</li>
-     *   <li>The other guards share the stations in turn, in the order of their UUIDs: each station gets a guard before
-     *       a station gets a second guard.</li>
+     *   <li>The other guards, in the order of their UUIDs, go to the walls: the first wall and each ring. Each wall
+     *       gets a share of the guards in proportion to its stations, and 1 guard at least (see
+     *       {@link WallStations}). The guards of a wall share its stations in turn, the gates first: each station of
+     *       the wall gets a guard before a station gets a second guard.</li>
      *   <li>With the option {@code guardStations} off, or with no station, the guards have no station and stay near
      *       their home.</li>
      * </ul>
      */
     private void assignStations() {
-        List<BlockPos> stations = WorldConfig.GUARD_STATIONS.get() ? guardStations() : List.of();
+        List<Station> all = WorldConfig.GUARD_STATIONS.get() ? stations() : List.of();
+        List<BlockPos> stations = all.stream().map(Station::pos).toList();
         List<FactionUnit> guards = getUnits().stream()
                 .filter(unit -> unit instanceof GuardEntity && !(unit instanceof CaptainEntity)
                         && unit.getPostPos() == null)
@@ -1609,10 +1613,45 @@ public class VillageHeartBlockEntity extends BlockEntity {
             onRounds.add(guard.getUUID());
         }
         roundGuards = Set.copyOf(onRounds);
-        for (int i = rounds; i < guards.size(); i++) {
-            int index = i - rounds;
-            guards.get(i).setStationPos(stations.isEmpty() ? null : stations.get(index % stations.size()));
+        List<List<Station>> walls = stationWalls(all);
+        int[] shares = WallStations.shares(guards.size() - rounds,
+                walls.stream().mapToInt(List::size).toArray());
+        int next = rounds;
+        for (int wall = 0; wall < walls.size(); wall++) {
+            List<Station> wallStations = walls.get(wall);
+            List<BlockPos> gates = byAngle(wallStations.stream().filter(Station::gate).map(Station::pos).toList());
+            List<BlockPos> towers = byAngle(wallStations.stream().filter(station -> !station.gate())
+                    .map(Station::pos).toList());
+            for (BlockPos station : WallStations.assign(gates, towers, shares[wall])) {
+                guards.get(next++).setStationPos(station);
+            }
         }
+        for (int i = next; i < guards.size(); i++) {
+            guards.get(i).setStationPos(null);
+        }
+    }
+
+    /**
+     * The stations of each wall: the first wall, then each ring (see {@link WallStations#walls}). Each list has the
+     * stations of the gates first, then the stations of the towers.
+     */
+    private List<List<Station>> stationWalls(List<Station> stations) {
+        int[] walls = WallStations.walls(
+                stations.stream().mapToInt(station -> station.source().getX() - worldPosition.getX()).toArray(),
+                stations.stream().mapToInt(station -> station.source().getZ() - worldPosition.getZ()).toArray());
+        List<List<Station>> result = new ArrayList<>();
+        for (int i = 0; i < stations.size(); i++) {
+            while (result.size() <= walls[i]) {
+                result.add(new ArrayList<>());
+            }
+            result.get(walls[i]).add(stations.get(i));
+        }
+        return result;
+    }
+
+    /** The stations of each wall, the first wall first (see {@link #assignStations()}). For the tests. */
+    public List<List<BlockPos>> guardStationsByWall() {
+        return stationWalls(stations()).stream().map(wall -> wall.stream().map(Station::pos).toList()).toList();
     }
 
     /**
@@ -1677,17 +1716,39 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * @return the stations, the gates first
      */
     public List<BlockPos> guardStations() {
-        List<BlockPos> stations = new ArrayList<>();
+        return stations().stream().map(Station::pos).toList();
+    }
+
+    /**
+     * A day station of the guards.
+     *
+     * @param pos    the position of the station
+     * @param source the middle of the gate or the post of the tower
+     * @param gate   true for the station of a gate
+     */
+    private record Station(BlockPos pos, BlockPos source, boolean gate) {
+    }
+
+    /** The day stations of the guards, with their gates and towers (see {@link #guardStations()}). */
+    private List<Station> stations() {
+        List<Station> stations = new ArrayList<>();
+        List<BlockPos> positions = new ArrayList<>();
         if (level == null) {
             return stations;
         }
         for (List<BlockPos> gate : gateGroups()) {
             BlockPos middle = gate.get(gate.size() / 2);
             int bottom = gate.stream().mapToInt(BlockPos::getY).min().orElse(middle.getY());
-            station(middle.atY(bottom)).filter(pos -> isFreeStation(stations, pos)).ifPresent(stations::add);
+            station(middle.atY(bottom)).filter(pos -> isFreeStation(positions, pos)).ifPresent(pos -> {
+                positions.add(pos);
+                stations.add(new Station(pos, middle, true));
+            });
         }
         for (BlockPos post : layout.validPosts()) {
-            station(post).filter(pos -> isFreeStation(stations, pos)).ifPresent(stations::add);
+            station(post).filter(pos -> isFreeStation(positions, pos)).ifPresent(pos -> {
+                positions.add(pos);
+                stations.add(new Station(pos, post, false));
+            });
         }
         return stations;
     }
