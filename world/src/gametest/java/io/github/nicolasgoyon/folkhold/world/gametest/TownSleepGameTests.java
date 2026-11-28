@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.command.VillageGeneration;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
@@ -164,14 +165,26 @@ public final class TownSleepGameTests {
                         if (state.getBlock() instanceof FenceGateBlock && state.getValue(FenceGateBlock.OPEN)) {
                             open.add(gate.toShortString() + " near " + level.getEntitiesOfClass(Entity.class,
                                     new AABB(gate).inflate(NEAR_GATE)).stream()
-                                    .map(entity -> entity.getType().toShortString() + " at "
-                                            + entity.blockPosition().toShortString())
+                                    .map(TownSleepGameTests::describe)
                                     .toList());
                         }
                     }
                     helper.assertTrue(open.isEmpty(), "Each gate must be closed at night: open " + open);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * The type and the position of an entity near an open gate. For a unit, also its station, its night watch
+     * position and its target.
+     */
+    private static String describe(Entity entity) {
+        String text = entity.getType().toShortString() + " at " + entity.blockPosition().toShortString();
+        if (entity instanceof FactionUnit unit) {
+            text += " (station " + unit.getStationPos() + ", night position " + unit.getNightPos() + ", target "
+                    + unit.getTarget() + ")";
+        }
+        return text;
     }
 
     /** The villagers with a bed that do not sleep, with their positions and the positions of their beds. */
