@@ -58,11 +58,20 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Comfort | JEI, Jade | `jei`, `jade` | 19.57.0.451, 15.10.6 | For development |
 | Comfort | Inventory Tweaks: ReFoxed | `inventory-tweaks-refoxed` | 1.2.0 | Client only. The key R sorts the inventory under the cursor (default key of the pack). Refills a stack that runs out, and replaces a tool that breaks |
 | Comfort | Default Options | `default-options` | 21.1.8 | Client only. Sets the default keys of the pack (`config/defaultoptions/keybindings.txt`), and keeps the keys that the player set. Requires Balm |
+| Building | Forgematica | `forgematica` | 0.4.3 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of Litematica: it shows a schematic as ghost blocks in the world. Requires MaFgLib. See "Schematics" below |
+| Library | MaFgLib | `mafglib` | 0.4.3 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of MaLiLib, required by Forgematica |
 
 packwiz resolves most dependencies automatically (for example GlitchCore for Serene Seasons). Some mods do not declare a required library in their Modrinth metadata. Add these libraries explicitly:
 
 - Immersive Weathering: Renewed requires Moonlight Lib.
 - Smart Feeding Troughs requires Dirigo (1.3.0 or later, before 2.0.0).
+
+**Schematics** (Forgematica 0.4.3, MaFgLib 0.4.3):
+
+- Forgematica and MaFgLib run only on the client. The server does not need them. Forgematica requires MaFgLib 0.4 or later.
+- Shaders: the Forgematica page gives a problem for Minecraft 1.21.3 and later. In these versions, its rendering does not work correctly with shaders, also with Iris.
+- For Minecraft 1.21.1, the page says that the rendering works better with Iris shaders. The result depends on the shader pack: some shader packs break the rendering.
+- The pack has no shader mod. A player who adds Iris and a shader pack must check the rendering of the schematics. If the rendering is not correct, disable the shaders to use Forgematica.
 
 **Sleep** (Slumber 1.0.0): the night does not jump to the morning. The game runs the ticks of the night: the furnaces smelt, the crops grow, the monsters move, and the villagers follow their daily schedule.
 
