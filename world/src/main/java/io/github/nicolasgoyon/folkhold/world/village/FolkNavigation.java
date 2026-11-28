@@ -584,21 +584,23 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
-     * True if the navigation of a villager of a faction village gives a way to a target: its path reaches the target,
-     * or reaches the end of a route through a gate (see {@link #routeThroughGate}). The search uses the rules of the
-     * navigation, also the range {@value #PATH_RANGE} and the repeat of a failed search. A route through a gate is a
-     * way: at the end of the route, the villager searches the path to the target again.
+     * True if the path of the navigation of a villager of a faction village reaches a target. The search uses the
+     * rules of the navigation, also the range {@value #PATH_RANGE} and the repeat of a failed search. A route through
+     * a gate (see {@link #routeThroughGate}) does not count: it reaches only the end of its gate, and a gate can lead
+     * to a part of the village with no way to the target.
      *
      * @param villager the villager
      * @param target   the target
-     * @return true with a way, false for a villager with an other navigation
+     * @return true if the path reaches the target, false for a villager with an other navigation
      */
-    public static boolean hasRoute(Villager villager, BlockPos target) {
+    public static boolean pathReaches(Villager villager, BlockPos target) {
         if (!(villager.getNavigation() instanceof FolkNavigation navigation)) {
             return false;
         }
         Path path = navigation.createPath(target, 1);
-        return path != null && path.canReach();
+        // The ground navigation moves a target in a solid block up, for example a bed: the target of the path is
+        // then the position above it.
+        return path != null && path.canReach() && path.getTarget().distManhattan(target) <= 1;
     }
 
     /**
