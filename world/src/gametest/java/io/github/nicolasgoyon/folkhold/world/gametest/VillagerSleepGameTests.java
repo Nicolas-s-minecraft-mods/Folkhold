@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
+import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.AlertState;
@@ -14,6 +15,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.IdleVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.WorkerBrains;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -119,6 +121,8 @@ public final class VillagerSleepGameTests {
     private static final int FULL_POPULATION = 1000;
     /** The time of the walk out of the corner of a fence post and a barrel, in ticks. */
     private static final int FENCE_CORNER_TICKS = 300;
+    /** The test of the beds side by side waits this number of ticks at most for the sleep. */
+    private static final int SIDE_BEDS_TICKS = 600;
     /** The move of the villager into the corner of the post and the barrel, on each axis, in blocks. */
     private static final double FENCE_CORNER_PUSH = 0.1;
     /** The box of the villager without its sides: a cell that the box only touches is not under the box. */
@@ -507,6 +511,56 @@ public final class VillagerSleepGameTests {
         helper.assertTrue(bed(level, holder).isEmpty(), "The holder must lose the bed");
         helper.assertFalse(holder.isSleeping(), "The holder must wake up when it loses the bed");
         helper.succeed();
+    }
+
+    /**
+     * 2 inhabitants with no job sleep in 2 beds side by side. The beds stand with their heads against the back wall of
+     * a room, between 2 side walls, as in a small house. Each inhabitant has one of the beds as its home and stands 4
+     * blocks from it. At night, the checks of the heart give them the inhabitant schedule (see
+     * {@link IdleVillagers}) and the rule of the lie down (see {@link VillageHomes#lieDown}). The rule of the clear line,
+     * the 2 beds side by side and the rule of the stay in bed must not keep an inhabitant awake.
+     */
+    @GameTest(template = "arena", timeoutTicks = SIDE_BEDS_TICKS, batch = "villager_sleep_side_beds")
+    public static void inhabitantsWithNoJobSleepInTwoBedsSideBySide(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        TestSupport.setDayTimeForTest(helper, NIGHT);
+        ServerLevel level = helper.getLevel();
+        BlockPos head = new BlockPos(6, 1, 4);
+        BlockPos nextHead = head.south();
+        placeBed(helper, head);
+        placeBed(helper, nextHead);
+        for (int y = 1; y <= 2; y++) {
+            for (int z = 2; z <= 7; z++) {
+                helper.setBlock(new BlockPos(7, y, z), Blocks.STONE_BRICKS);
+            }
+            for (int x = 3; x <= 6; x++) {
+                helper.setBlock(new BlockPos(x, y, 3), Blocks.STONE_BRICKS);
+                helper.setBlock(new BlockPos(x, y, 6), Blocks.STONE_BRICKS);
+            }
+        }
+        List<Villager> inhabitants = new ArrayList<>();
+        for (BlockPos bedHead : List.of(head, nextHead)) {
+            Villager villager = helper.spawn(EntityType.VILLAGER, bedHead.west(4));
+            villager.setVillagerData(villager.getVillagerData().setProfession(ModProfessions.INHABITANT.get()));
+            villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
+            claimBed(level, villager, helper.absolutePos(bedHead));
+            inhabitants.add(villager);
+        }
+        TestSupport.atTestEnd(helper, () -> inhabitants.forEach(Entity::discard));
+        helper.onEachTick(() -> {
+            if (level.getGameTime() % HEART_CHECK_TICKS == 0) {
+                IdleVillagers.update(level, inhabitants);
+                VillageHomes.lieDown(level, inhabitants);
+            }
+        });
+        helper.succeedWhen(() -> {
+            for (Villager villager : inhabitants) {
+                BlockPos home = bed(level, villager).orElseThrow(() -> new GameTestAssertException(
+                        "The inhabitant must keep its bed as its home"));
+                helper.assertTrue(villager.isSleeping() && villager.getSleepingPos().filter(home::equals).isPresent(),
+                        "Each inhabitant must sleep in its bed: " + describe(level, villager));
+            }
+        });
     }
 
     /** Places a bed along the X axis with its head at a position, to the east. */

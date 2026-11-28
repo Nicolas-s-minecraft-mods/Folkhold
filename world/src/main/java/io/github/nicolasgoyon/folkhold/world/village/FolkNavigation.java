@@ -8,6 +8,7 @@ import it.unimi.dsi.fastutil.longs.Long2BooleanMap;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -90,9 +91,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       the village between the villager and its target. For example, the inner wall of a town stands between the
  *       core and the homes of the ring band. The path along the wall to a gate and back is long, and the search
  *       visits all its nodes near the wall before it finds the gate. Thus, after such a search, the villager walks
- *       to a gate first: the gate of the wall between the villager and the target with the shortest walk. The path
- *       ends {@value #ROUTE_STEP} blocks behind the gate, on the side of the target. At the end of this path, the
- *       vanilla behaviors search the path to the target again.</li>
+ *       to a gate first: a gate of the next wall on its way to the region of the target (see {@link WallRings}). On
+ *       a mountain, the nearest gate can lead to a part of the band with no way to the target. Then the villager
+ *       comes back and tries the next gate. The path ends {@value #ROUTE_STEP} blocks behind the gate. At the end of
+ *       this path, the vanilla behaviors search the path to the target again.</li>
  *   <li>A builder at work gets the navigation of a builder (see
  *       {@link io.github.nicolasgoyon.folkhold.world.construction.BuilderNavigation}). This navigation has no zone: a
  *       builder repairs the towers and the palisade. After the work, the builder gets this navigation again.</li>
@@ -150,6 +152,19 @@ public final class FolkNavigation extends GroundPathNavigation {
      * to the nearer gate first.
      */
     private static final double ROUTE_NEAR_FACTOR = 1.5;
+    /**
+     * A gate of the rings that is not between the villager and the target (see {@link #isBetween}) gets this score
+     * more. Thus a gate on the way to the target wins over a gate that sends the villager around the ring.
+     */
+    private static final double NOT_BETWEEN_COST = 1000.0;
+    /** The target of the last route through a gate of the rings, or null. */
+    @Nullable
+    private BlockPos routeTarget;
+    /** The gates of the rings that a route to {@link #routeTarget} went out through, with no way to the target. */
+    private final Set<BlockPos> triedGates = new HashSet<>();
+    /** The gate of the last route out to {@link #routeTarget}, or null. */
+    @Nullable
+    private BlockPos lastGate;
     /** Opens and closes the gates of the village on the path of the villager, or null before the first use. */
     @Nullable
     private UsePassageGoal passage;
@@ -220,10 +235,12 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
-     * The path to a gate of the village between the villager and the nearest target (see the rules of the class). A
-     * gate is between them when the villager and the target are on 2 sides of the line of the fence gate across
-     * its axis. The path ends {@value #ROUTE_STEP} blocks behind the gate, on the side of the target. With the
-     * village not calm, or with no such gate, or with no complete path to the end of the route, there is no route.
+     * The path to a gate of the village on the way from the villager to the nearest target (see the rules of the
+     * class). With rings (see {@link WallRings}), the gate is a gate of the wall between the region of the villager
+     * and the next region on the way to the region of the target (see {@link #ringGate}). With no palisade, a gate is
+     * between them when the villager and the target are on 2 sides of the line of the fence gate across its axis. The
+     * path ends {@value #ROUTE_STEP} blocks behind the gate, on the side of the target. With the village not calm, or
+     * with no such gate, or with no complete path to the end of the route, there is no route.
      *
      * @return the path, or null with no route
      */
@@ -239,25 +256,10 @@ public final class FolkNavigation extends GroundPathNavigation {
         BlockPos from = mob.blockPosition();
         BlockPos target = targets.stream().min((a, b) -> Double.compare(a.distSqr(from), b.distSqr(from)))
                 .orElseThrow();
-        BlockPos end = null;
-        double best = Double.MAX_VALUE;
-        for (BlockPos gate : heart.getLayout().gates()) {
-            BlockState state = serverLevel.getBlockState(gate);
-            if (!(state.getBlock() instanceof FenceGateBlock)) {
-                continue;
-            }
-            Direction.Axis axis = state.getValue(FenceGateBlock.FACING).getAxis();
-            int side = Integer.signum(target.get(axis) - gate.get(axis));
-            if (side == 0 || Integer.signum(from.get(axis) - gate.get(axis)) != -side) {
-                continue;
-            }
-            double score = ROUTE_NEAR_FACTOR * Math.sqrt(from.distSqr(gate)) + Math.sqrt(gate.distSqr(target));
-            if (score < best) {
-                best = score;
-                end = gate.relative(Direction.fromAxisAndDirection(axis, side > 0 ? Direction.AxisDirection.POSITIVE
-                        : Direction.AxisDirection.NEGATIVE), ROUTE_STEP);
-            }
-        }
+        WallZones zones = heart.wallZones(serverLevel);
+        BlockPos end = zones.hasNoColumn() ? lineGate(serverLevel, heart, from, target)
+                : ringGate(serverLevel, heart, new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos()), from,
+                        target);
         if (end == null) {
             return null;
         }
@@ -269,6 +271,120 @@ public final class FolkNavigation extends GroundPathNavigation {
             resetMaxVisitedNodesMultiplier();
         }
         return path != null && path.canReach() ? path : null;
+    }
+
+    /**
+     * The end of a route through a gate of the rings of the village: {@value #ROUTE_STEP} blocks behind a gate, in the
+     * next region on the way to the region of the target.
+     *
+     * <ul>
+     *   <li>The target is in a region farther from the heart: the gate is a gate of the next wall out. The gates
+     *       that the villager tried for this target do not count: a gate can lead to a part of the band that has no
+     *       way to the target, for example on the other side of a cliff.</li>
+     *   <li>The target is in a region nearer to the heart: the gate is a gate of the wall of the region of the
+     *       villager.</li>
+     *   <li>The target is in the region of the villager, and the villager came through a gate of this region: this
+     *       gate is a tried gate, and the villager goes back through a gate of its wall. Then the next route goes out
+     *       through another gate.</li>
+     * </ul>
+     *
+     * <p>Among the gates of the wall, the gate with the lowest score wins. On the way out, the score is
+     * {@value #ROUTE_NEAR_FACTOR} times the walk to the gate, plus the walk from the gate to the target. On the way in,
+     * the score is the walk to the gate. A gate that is not between the villager and the target (see
+     * {@link #isBetween}) gets {@value #NOT_BETWEEN_COST} more.
+     */
+    @Nullable
+    private BlockPos ringGate(ServerLevel serverLevel, VillageHeartBlockEntity heart, WallRings rings, BlockPos from,
+            BlockPos target) {
+        if (!target.equals(routeTarget)) {
+            routeTarget = target;
+            triedGates.clear();
+            lastGate = null;
+        }
+        int region = rings.region(from);
+        int targetRegion = rings.region(target);
+        int wall;
+        boolean out;
+        if (targetRegion > region) {
+            wall = region + 1;
+            out = true;
+        } else if (targetRegion < region || (lastGate != null && region > 0 && rings.wallOf(lastGate) == region)) {
+            if (targetRegion == region) {
+                triedGates.add(lastGate);
+            }
+            wall = region;
+            out = false;
+        } else {
+            return null;
+        }
+        BlockPos end = null;
+        BlockPos chosen = null;
+        double best = Double.MAX_VALUE;
+        for (BlockPos gate : heart.getLayout().gates()) {
+            BlockState state = serverLevel.getBlockState(gate);
+            if (!(state.getBlock() instanceof FenceGateBlock) || rings.wallOf(gate) != wall
+                    || (out && triedGates.contains(gate))) {
+                continue;
+            }
+            Direction facing = state.getValue(FenceGateBlock.FACING);
+            BlockPos behind = null;
+            for (Direction side : List.of(facing, facing.getOpposite())) {
+                BlockPos cell = gate.relative(side, ROUTE_STEP);
+                if (out ? rings.region(cell) >= wall : rings.region(cell) < wall) {
+                    behind = cell;
+                    break;
+                }
+            }
+            if (behind == null) {
+                continue;
+            }
+            double score = out ? ROUTE_NEAR_FACTOR * Math.sqrt(from.distSqr(gate)) + Math.sqrt(gate.distSqr(target))
+                    : Math.sqrt(from.distSqr(gate));
+            if (!isBetween(facing.getAxis(), gate, from, target)) {
+                score += NOT_BETWEEN_COST;
+            }
+            if (score < best) {
+                best = score;
+                end = behind;
+                chosen = gate;
+            }
+        }
+        lastGate = out ? chosen : null;
+        return end;
+    }
+
+    /** True if a position and a target are on 2 sides of the line of a fence gate across its axis. */
+    private static boolean isBetween(Direction.Axis axis, BlockPos gate, BlockPos from, BlockPos target) {
+        int side = Integer.signum(target.get(axis) - gate.get(axis));
+        return side != 0 && Integer.signum(from.get(axis) - gate.get(axis)) == -side;
+    }
+
+    /**
+     * The end of a route through a gate between the villager and the target, for a village with no palisade: the
+     * villager and the target are on 2 sides of the line of the fence gate across its axis.
+     */
+    @Nullable
+    private static BlockPos lineGate(ServerLevel serverLevel, VillageHeartBlockEntity heart, BlockPos from,
+            BlockPos target) {
+        BlockPos end = null;
+        double best = Double.MAX_VALUE;
+        for (BlockPos gate : heart.getLayout().gates()) {
+            BlockState state = serverLevel.getBlockState(gate);
+            if (!(state.getBlock() instanceof FenceGateBlock)) {
+                continue;
+            }
+            Direction.Axis axis = state.getValue(FenceGateBlock.FACING).getAxis();
+            if (!isBetween(axis, gate, from, target)) {
+                continue;
+            }
+            double score = ROUTE_NEAR_FACTOR * Math.sqrt(from.distSqr(gate)) + Math.sqrt(gate.distSqr(target));
+            if (score < best) {
+                best = score;
+                end = gate.relative(Direction.fromAxisAndDirection(axis, target.get(axis) > gate.get(axis)
+                        ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE), ROUTE_STEP);
+            }
+        }
+        return end;
     }
 
     /**
