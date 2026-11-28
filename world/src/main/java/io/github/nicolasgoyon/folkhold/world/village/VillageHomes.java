@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
-import io.github.nicolasgoyon.folkhold.world.construction.BuilderNavigation;
+import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -230,7 +230,8 @@ public final class VillageHomes {
      *
      * <ul>
      *   <li>The villager has the activity {@code REST}, is awake and is more than {@value #LIE_DOWN_DISTANCE} blocks
-     *       from its bed. A builder at work (with the navigation of a builder) does not count. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS} blocks
+     *       from its bed. A builder and a handyman do not count: they have no bed of the homes, and their work can
+     *       keep them still on a site. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS} blocks
      *       around a position. A villager that walks to its bed on a long way is not still.</li>
      *   <li>The still villager gets a check of a way to its bed. First its navigation searches its path to the bed
      *       (see {@link FolkNavigation#pathReaches}): a path that reaches the bed is a way. With no such path, a
@@ -262,7 +263,7 @@ public final class VillageHomes {
         for (Villager villager : inhabitants) {
             Optional<BlockPos> bed = home(level, villager);
             if (villager.isSleeping() || !villager.getBrain().isActive(Activity.REST) || bed.isEmpty()
-                    || villager.getNavigation() instanceof BuilderNavigation || isNear(villager, bed.get())) {
+                    || isStaff(villager) || isNear(villager, bed.get())) {
                 continue;
             }
             UUID id = villager.getUUID();
@@ -297,6 +298,12 @@ public final class VillageHomes {
         }
         watches.keySet().retainAll(present);
         return count;
+    }
+
+    /** True if a villager is a builder or a handyman: the staff of the hall (see {@link VillageBeds#staff}). */
+    private static boolean isStaff(Villager villager) {
+        VillagerProfession profession = villager.getVillagerData().getProfession();
+        return profession == ModProfessions.BUILDER.get() || profession == ModProfessions.HANDYMAN.get();
     }
 
     /** True if a villager is at {@value #LIE_DOWN_DISTANCE} blocks from its bed or nearer (horizontal distance). */
