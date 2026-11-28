@@ -60,7 +60,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       of a palisade column starts only on the top of a column: a path from a tower does not end on a column. The
  *       check of the villagers by the heart gives a walk to the heart to a villager in a zone (see
  *       {@link #leaveWall}). A villager does not jump into a zone (see {@link #allowsJump}), and does not step up
- *       into a zone (see {@link #allowsStepUp}).</li>
+ *       into a zone (see {@link #allowsStepUp}). A blocked villager on the top of a palisade column jumps down to
+ *       the side of the heart (see {@link #jumpOffWall}).</li>
  *   <li>A villager of a faction village keeps away from the drops (see {@link Pits}). The navigation gives no path to
  *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
  *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
@@ -103,6 +104,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 public final class FolkNavigation extends GroundPathNavigation {
     /** The speed of a villager that walks out of a zone of the wall, as a multiple of its speed. */
     public static final float LEAVE_SPEED = 0.6F;
+    /** The horizontal speed of a jump off the wall (see {@link #jumpOffWall}), in blocks for each tick. */
+    static final double JUMP_OFF_SPEED = 0.4;
+    /** The vertical speed of a jump off the wall (see {@link #jumpOffWall}), in blocks for each tick. */
+    static final double JUMP_OFF_LIFT = 0.3;
     /** A villager that walks out of a zone of the wall stops at this distance from the heart, in blocks. */
     public static final int LEAVE_CLOSE_ENOUGH = 3;
     /** A villager does not fall this number of blocks or more into a pit (see {@link Pits}). */
@@ -686,6 +691,43 @@ public final class FolkNavigation extends GroundPathNavigation {
                 continue;
             }
             brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(heart, LEAVE_SPEED, LEAVE_CLOSE_ENOUGH));
+            count++;
+        }
+        return count;
+    }
+
+    /**
+     * Pushes each blocked villager on the top of a palisade column off the wall, to the side of the heart. A palisade
+     * can cross a ravine: its top is then lower than the ground at its 2 ends, and a drop is on its 2 sides. The
+     * points on the tops of the columns stop a walk along the wall. A villager that falls on such a top has no path
+     * out: a path in a zone does not go up, and the drops are too deep for a path. The rescue of the builders goes
+     * only up (see {@link io.github.nicolasgoyon.folkhold.world.construction.RescuePlan}). Thus the villager jumps
+     * down from the wall, to the side of the heart, as a player does. The fall can hurt the villager.
+     *
+     * @param heart   the heart of the village
+     * @param zones   the zones of the wall of the village
+     * @param blocked the blocked villagers of the village (see {@link BlockedVillagers})
+     * @return the number of villagers that jump down
+     */
+    public static int jumpOffWall(BlockPos heart, WallZones zones, List<Villager> blocked) {
+        if (zones.isEmpty()) {
+            return 0;
+        }
+        int count = 0;
+        for (Villager villager : blocked) {
+            BlockPos feet = villager.blockPosition();
+            if (villager.isSleeping() || !villager.onGround() || !zones.onColumn(feet.getX(), feet.getY(), feet.getZ())
+                    || zones.inTower(feet.getX(), feet.getY(), feet.getZ())) {
+                continue;
+            }
+            Vec3 toHeart = new Vec3(heart.getX() + 0.5 - villager.getX(), 0.0, heart.getZ() + 0.5 - villager.getZ());
+            if (toHeart.lengthSqr() < 1.0E-4) {
+                continue;
+            }
+            Vec3 push = toHeart.normalize().scale(JUMP_OFF_SPEED);
+            villager.getNavigation().stop();
+            villager.setDeltaMovement(push.x, JUMP_OFF_LIFT, push.z);
+            villager.hasImpulse = true;
             count++;
         }
         return count;

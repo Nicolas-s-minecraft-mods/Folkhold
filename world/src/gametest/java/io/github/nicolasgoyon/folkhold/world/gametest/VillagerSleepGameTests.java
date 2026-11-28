@@ -19,10 +19,13 @@ import io.github.nicolasgoyon.folkhold.world.village.schedule.IdleVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.WorkerBrains;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -121,6 +124,10 @@ public final class VillagerSleepGameTests {
     private static final int FULL_POPULATION = 1000;
     /** The time of the walk out of the corner of a fence post and a barrel, in ticks. */
     private static final int FENCE_CORNER_TICKS = 300;
+    /** The amplifier of the slowness that keeps a villager still. */
+    private static final int STILL_SLOWNESS = 9;
+    /** The test of the bed with no way waits this number of ticks at most for the new bed. */
+    private static final int NO_WAY_TICKS = 1200;
     /** The test of the beds side by side waits this number of ticks at most for the sleep. */
     private static final int SIDE_BEDS_TICKS = 600;
     /** The move of the villager into the corner of the post and the barrel, on each axis, in blocks. */
@@ -560,6 +567,51 @@ public final class VillagerSleepGameTests {
                 helper.assertTrue(villager.isSleeping() && villager.getSleepingPos().filter(home::equals).isPresent(),
                         "Each inhabitant must sleep in its bed: " + describe(level, villager));
             }
+        });
+    }
+
+    /**
+     * At night, a still villager with no way to its bed takes a free bed with a way (see {@link VillageHomes#reroute}).
+     * Its bed stands in a room with walls of 3 blocks and no door. A free bed stands in the open. A slowness keeps
+     * the villager still. The checks of the
+     * heart call the rule each {@value #HEART_CHECK_TICKS} ticks. The bed in the room has no place for a day.
+     */
+    @GameTest(template = "arena", timeoutTicks = NO_WAY_TICKS, batch = "villager_sleep_no_way")
+    public static void villagerWithNoWayToItsBedTakesAFreeBed(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        TestSupport.setDayTimeForTest(helper, NIGHT);
+        ServerLevel level = helper.getLevel();
+        BlockPos closedHead = new BlockPos(4, 1, 4);
+        BlockPos freeHead = new BlockPos(14, 1, 12);
+        placeBed(helper, closedHead);
+        placeBed(helper, freeHead);
+        for (int y = 1; y <= 3; y++) {
+            for (int i = 1; i <= 7; i++) {
+                for (BlockPos wall : List.of(new BlockPos(i, y, 1), new BlockPos(i, y, 7), new BlockPos(1, y, i),
+                        new BlockPos(7, y, i))) {
+                    helper.setBlock(wall, Blocks.STONE_BRICKS);
+                }
+            }
+        }
+        BlockPos closed = helper.absolutePos(closedHead);
+        BlockPos free = helper.absolutePos(freeHead);
+        Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(10, 1, 4));
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
+        claimBed(level, villager, closed);
+        // The villager stays still, as a villager at the end of a failed path. Its searches of a way do not change.
+        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, NO_WAY_TICKS, STILL_SLOWNESS));
+        Map<BlockPos, Long> noWay = new HashMap<>();
+        Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
+        helper.onEachTick(() -> {
+            if (level.getGameTime() % HEART_CHECK_TICKS == 0) {
+                VillageHomes.reroute(level, List.of(villager), List.of(closed, free), noWay, watches);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(bed(level, villager).filter(free::equals).isPresent(),
+                    "The villager must take the free bed: " + describe(level, villager));
+            helper.assertTrue(noWay.containsKey(closed), "The bed in the closed room must have no place");
         });
     }
 
