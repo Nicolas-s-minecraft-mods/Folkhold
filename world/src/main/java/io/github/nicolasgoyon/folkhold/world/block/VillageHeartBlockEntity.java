@@ -22,6 +22,7 @@ import io.github.nicolasgoyon.folkhold.world.entity.CaptainEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionGolemEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.entity.GuardEntity;
+import io.github.nicolasgoyon.folkhold.world.entity.RiderEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.VillageCat;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.UsePassageGoal;
 import io.github.nicolasgoyon.folkhold.world.faction.Cultures;
@@ -1574,7 +1575,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * Gives a night watch position to each loaded guard with no post (not the captain), or removes it by day.
+     * Gives a night position to each loaded guard with no post (not the captain) and to each loaded rider, or removes
+     * it by day.
      *
      * <ul>
      *   <li>A guard with a station watches the gate of the wall of its station that is nearest to its station. The
@@ -1582,6 +1584,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *       through the gates of the other walls at the start of the night, and the heart can close them.</li>
      *   <li>A guard with no station, or with a station on a wall with no gate, watches the gates of the village in
      *       turn.</li>
+     *   <li>A rider stays near the heart: its patrol outside the walls stops at night (see
+     *       {@link io.github.nicolasgoyon.folkhold.world.entity.ai.RiderPatrolGoal}).</li>
      * </ul>
      *
      * @param night true for the night state
@@ -1591,6 +1595,10 @@ public class VillageHeartBlockEntity extends BlockEntity {
         Map<BlockPos, BlockPos> wallWatches = night && !gates.isEmpty() ? wallGateWatches() : Map.of();
         int index = 0;
         for (FactionUnit unit : getUnits()) {
+            if (unit instanceof RiderEntity) {
+                unit.setNightPos(night ? worldPosition : null);
+                continue;
+            }
             if (!(unit instanceof GuardEntity) || unit instanceof CaptainEntity || unit.getPostPos() != null) {
                 continue;
             }
