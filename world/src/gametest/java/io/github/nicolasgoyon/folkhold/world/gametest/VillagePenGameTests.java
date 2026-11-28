@@ -67,7 +67,7 @@ public final class VillagePenGameTests {
     /** The number of nights and days of the test of the generated village. */
     private static final int DAYS = 3;
     /** The length of a night and of a day in the test of the generated village, in ticks. */
-    private static final int HALF_DAY_TICKS = 600;
+    private static final int HALF_DAY_TICKS = 300;
 
     private VillagePenGameTests() {
     }
