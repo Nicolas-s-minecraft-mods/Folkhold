@@ -1,10 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.GarrisonTraits;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
+import io.github.nicolasgoyon.folkhold.world.command.VillageGeneration;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.CaptainEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
@@ -13,11 +15,14 @@ import io.github.nicolasgoyon.folkhold.world.faction.Cultures;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionData;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerFaction;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
+import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
+import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -26,12 +31,20 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -61,6 +74,8 @@ public final class GuardStationGameTests {
     private static final int MAX_WALL_DISTANCE = 9;
     /** The test waits this number of ticks at most for the walk of the guards to their stations. */
     private static final int WALK_TICKS = 1200;
+    /** The position of the source of the command of the generated city: far from the areas of the other tests. */
+    private static final BlockPos CITY_ORIGIN = new BlockPos(40000, 0, -40000);
 
     private GuardStationGameTests() {
     }
@@ -197,6 +212,104 @@ public final class GuardStationGameTests {
                     + "rounds: " + heart.roundGuards().size());
             heart.getUnits().forEach(Entity::discard);
         }));
+    }
+
+    /**
+     * By day, the guards of a city keep stations at the gates and the towers of each wall: the first wall and the 2
+     * rings. The command places a city. Each wall has stations, and each wall gets 1 guard at least. The guards of the
+     * walls are in proportion to their stations (see {@link WallStations#shares}). The test turns the rounds off.
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "guard_stations_walls")
+    public static void guardsOfACityShareTheWalls(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
+        TestSupport.setConfigForTest(helper, WorldConfig.ROUND_GUARD_SHARE, 0.0);
+        CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
+                .withPosition(Vec3.atBottomCenterOf(CITY_ORIGIN)).withPermission(2).withSuppressedOutput();
+        Set<String> before = new HashSet<>();
+        SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
+        VillageHeartBlockEntity[] heart = {null};
+        List<BoundingBox> forced = new ArrayList<>();
+        TestSupport.atTestEnd(helper, () -> {
+            if (heart[0] != null) {
+                heart[0].getUnits().forEach(Entity::discard);
+                heart[0].getCats().forEach(Entity::discard);
+                VillageFolk.inhabitants(level, heart[0].getBlockPos()).forEach(Entity::discard);
+            }
+            forced.forEach(box -> setForced(level, box, false));
+        });
+        GameTestSequence sequence = helper.startSequence().thenExecute(() -> helper.assertTrue(
+                execute(server, "folkhold village generate city", source) == 1, "The command must place a city"));
+        TestSupport.thenWaitForWorker(helper, sequence, () -> !VillageGeneration.isRunning(),
+                "The generation of the city must end")
+                .thenExecute(() -> {
+                    Settlement settlement = SettlementData.get(server).registry().all().stream()
+                            .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
+                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                            .get(Settlements.VILLAGE_STRUCTURE);
+                    BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
+                            settlement.x(), settlement.z()), settlement.z());
+                    StructureStart start = level.structureManager().getStructureAt(center, structure);
+                    heart[0] = BlockPos.betweenClosedStream(start.getPieces().get(0).getBoundingBox())
+                            .map(level::getBlockEntity).filter(VillageHeartBlockEntity.class::isInstance)
+                            .map(VillageHeartBlockEntity.class::cast).findFirst().orElseThrow();
+                    forced.add(heart[0].scanArea(level));
+                    forced.forEach(box -> setForced(level, box, true));
+                })
+                // The heart scans the city and adds its garrison when the chunks of its area are ready.
+                .thenWaitUntil(() -> {
+                    heart[0].ensureGarrison(level.getGameTime());
+                    helper.assertTrue(heart[0].getLayout().isScanned() && guards(heart[0]).size() >= 3,
+                            "Waiting for the garrison of the city");
+                })
+                .thenExecute(() -> {
+                    heart[0].applyDayNight(false);
+                    BlockPos heartPos = heart[0].getBlockPos();
+                    List<List<BlockPos>> walls = heart[0].guardStationsByWall();
+                    List<GuardEntity> guards = guards(heart[0]);
+                    int[] perWall = new int[walls.size()];
+                    for (GuardEntity guard : guards) {
+                        helper.assertTrue(guard.getStationPos() != null, "Each guard must have a station");
+                        for (int wall = 0; wall < walls.size(); wall++) {
+                            if (walls.get(wall).contains(guard.getStationPos())) {
+                                perWall[wall]++;
+                            }
+                        }
+                    }
+                    FolkholdWorld.LOGGER.info("Guard walls: {} guards, stations of each wall {}, guards of each wall {}",
+                            guards.size(), walls.stream().map(wall -> wall.stream()
+                                    .map(station -> Math.round(horizontal(station, heartPos))).toList()).toList(),
+                            Arrays.toString(perWall));
+                    helper.assertTrue(walls.size() == 3 && walls.stream().noneMatch(List::isEmpty),
+                            "The city must have stations on 3 walls: " + walls);
+                    helper.assertTrue(guards.size() >= walls.size(), "The city must have a guard for each wall: "
+                            + guards.size());
+                    helper.assertTrue(Arrays.stream(perWall).allMatch(count -> count >= 1),
+                            "Each wall must have a guard at its stations: " + Arrays.toString(perWall));
+                    helper.assertTrue(Arrays.equals(perWall, WallStations.shares(guards.size(),
+                            walls.stream().mapToInt(List::size).toArray())),
+                            "The guards of each wall must be its share: " + Arrays.toString(perWall));
+                })
+                .thenSucceed();
+    }
+
+    /** Runs a command. Returns its result, or 0 for a command that is not valid. */
+    private static int execute(MinecraftServer server, String command, CommandSourceStack source) {
+        try {
+            return server.getCommands().getDispatcher().execute(command, source);
+        } catch (CommandSyntaxException e) {
+            return 0;
+        }
+    }
+
+    /** Forces the chunks of a box to stay loaded and to tick, or stops this. */
+    private static void setForced(ServerLevel level, BoundingBox box, boolean forced) {
+        for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
+            for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
+                level.setChunkForced(x, z, forced);
+            }
+        }
     }
 
     /** With the option {@code guardStations} off, the guards have no station and stay near their home. */
