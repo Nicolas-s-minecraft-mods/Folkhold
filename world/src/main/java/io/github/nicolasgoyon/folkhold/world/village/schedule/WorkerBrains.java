@@ -42,6 +42,10 @@ import net.minecraft.world.entity.schedule.ScheduleBuilder;
  *       {@code WORK}, {@link DayPhase#MARKET} is {@code MEET}, {@link DayPhase#HOME} is {@code IDLE} and
  *       {@link DayPhase#SLEEP} is {@code REST}. The UUID of the worker gives its delay step, so the workers of a
  *       village share at most {@link DaySchedule#WORKER_STEPS} schedules.</li>
+ *   <li>On a market day of the village, the schedule of a worker has no {@code WORK}: {@code MEET} replaces it, so
+ *       the worker stays at the market from the start of the work to the time at home. Each check of the heart gives
+ *       the schedule of the day to the loaded workers (see {@link VillageWorkers}). The build of the brain goals gives
+ *       the schedule of a day that is not a market day, and the next check of the heart corrects it.</li>
  *   <li>The vanilla villager sets its default schedule each time that it builds its brain goals: at the creation, at
  *       the load and at each refresh of the brain (for example after a change of profession). A mixin calls
  *       {@link #onBrainGoals} after each build, so the worker keeps its schedule.</li>
@@ -92,12 +96,23 @@ public final class WorkerBrains {
     }
 
     /**
-     * The brain schedule of a worker: the schedule of the delay step of the worker.
+     * The brain schedule of a worker on a day that is not a market day: the schedule of the delay step of the worker.
      *
      * @param villager the worker
      * @return the schedule
      */
     public static Schedule scheduleOf(Villager villager) {
+        return scheduleOf(villager, false);
+    }
+
+    /**
+     * The brain schedule of a worker on a day: the schedule of the delay step of the worker for this day.
+     *
+     * @param villager  the worker
+     * @param marketDay true on a market day of the village of the worker
+     * @return the schedule
+     */
+    public static Schedule scheduleOf(Villager villager, boolean marketDay) {
         DaySchedule schedule = VillageSchedule.schedule();
         Schedules current = schedules;
         if (current == null || !current.source().equals(schedule)) {
@@ -105,19 +120,22 @@ public final class WorkerBrains {
             schedules = current;
         }
         UUID id = villager.getUUID();
-        return current.steps().get(schedule.workerStep(id.getMostSignificantBits() ^ id.getLeastSignificantBits()));
+        List<Schedule> steps = marketDay ? current.marketSteps() : current.steps();
+        return steps.get(schedule.workerStep(id.getMostSignificantBits() ^ id.getLeastSignificantBits()));
     }
 
     /**
-     * Makes a vanilla brain schedule from the phase changes of a delay step (see {@link DaySchedule#transitions}).
+     * Makes a vanilla brain schedule from the phase changes of a delay step on a day (see
+     * {@link DaySchedule#transitions(int, boolean)}).
      *
-     * @param schedule the daily schedule
-     * @param step     the delay step
+     * @param schedule  the daily schedule
+     * @param step      the delay step
+     * @param marketDay true for the schedule of a market day
      * @return the brain schedule
      */
-    public static Schedule toVanilla(DaySchedule schedule, int step) {
+    public static Schedule toVanilla(DaySchedule schedule, int step, boolean marketDay) {
         ScheduleBuilder builder = new ScheduleBuilder(new Schedule());
-        for (DaySchedule.Transition change : schedule.transitions(step)) {
+        for (DaySchedule.Transition change : schedule.transitions(step, marketDay)) {
             builder.changeActivityAt(change.time(), activity(change.phase()));
         }
         return builder.build();
@@ -384,14 +402,16 @@ public final class WorkerBrains {
         }
     }
 
-    /** The brain schedules of the delay steps of one daily schedule. */
-    private record Schedules(DaySchedule source, List<Schedule> steps) {
+    /** The brain schedules of the delay steps of one daily schedule, for the other days and for a market day. */
+    private record Schedules(DaySchedule source, List<Schedule> steps, List<Schedule> marketSteps) {
         static Schedules of(DaySchedule schedule) {
             List<Schedule> steps = new ArrayList<>(DaySchedule.WORKER_STEPS);
+            List<Schedule> marketSteps = new ArrayList<>(DaySchedule.WORKER_STEPS);
             for (int step = 0; step < DaySchedule.WORKER_STEPS; step++) {
-                steps.add(toVanilla(schedule, step));
+                steps.add(toVanilla(schedule, step, false));
+                marketSteps.add(toVanilla(schedule, step, true));
             }
-            return new Schedules(schedule, List.copyOf(steps));
+            return new Schedules(schedule, List.copyOf(steps), List.copyOf(marketSteps));
         }
     }
 }

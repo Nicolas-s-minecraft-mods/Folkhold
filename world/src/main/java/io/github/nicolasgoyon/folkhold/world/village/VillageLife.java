@@ -64,8 +64,9 @@ public final class VillageLife {
                 ? stateText.copy().withColor(TEXT_BAD) : stateText));
         DaySchedule schedule = VillageSchedule.schedule();
         rows.add(new Row(Component.translatable(KEY + "market_hours"),
-                Component.translatable(marketHoursKey(VillageSchedule.isMarketOpen(level)),
-                        DaySchedule.clock(schedule.marketStart()), DaySchedule.clock(schedule.marketEnd()))));
+                Component.translatable(marketHoursKey(VillageSchedule.isMarketOpen(level, settlement)),
+                        DaySchedule.clock(VillageSchedule.marketStart(level, settlement)),
+                        DaySchedule.clock(VillageSchedule.marketEnd(level, settlement)))));
         int days = VillageSchedule.daysToMarketDay(level, settlement);
         rows.add(new Row(Component.translatable(KEY + "market_day"),
                 marketDayText(days, schedule.marketDayOffers())));

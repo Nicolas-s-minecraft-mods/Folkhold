@@ -702,8 +702,9 @@ public final class JobPostGameTests {
             helper.assertTrue(key(dayOf(market.get(2).value())).equals(SCREEN + (days == 0 ? "market_day.today"
                     : days == 1 ? "market_day.tomorrow" : "market_day.days")), "Wrong market day: " + market.get(2));
             String hours = key(market.get(1).value());
-            helper.assertTrue(hours.equals(SCREEN + (VillageSchedule.isMarketOpen(helper.getLevel())
-                    ? "market_hours.open" : "market_hours.closed")), "Wrong market hours: " + hours);
+            boolean open = VillageSchedule.isMarketOpen(helper.getLevel(), village.settlement());
+            helper.assertTrue(hours.equals(SCREEN + (open ? "market_hours.open" : "market_hours.closed")),
+                    "Wrong market hours: " + hours);
         } finally {
             end(helper, village);
         }
@@ -752,9 +753,10 @@ public final class JobPostGameTests {
     }
 
     /**
-     * The market rows at fixed day times, with the default schedule (market from 11:00 to 14:00, one market day in 7
-     * days): a village of level 5 with no free plot for its market shows "no free plot". Before the first scan after a
-     * load, the state is "not checked yet". The test sets the day time and puts it back in the same tick.
+     * The market rows at fixed day times, with the default schedule (market from 11:00 to 14:00, from 08:00 to 17:00
+     * on a market day, one market day in 7 days): a village of level 5 with no free plot for its market shows "no free
+     * plot". Before the first scan after a load, the state is "not checked yet". The test sets the day time and puts it
+     * back in the same tick.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_screen_market", skyAccess = true)
     public static void heartScreenShowsTheMarketAtFixedTimes(GameTestHelper helper) {
@@ -781,8 +783,21 @@ public final class JobPostGameTests {
             List<Row> noon = VillageLife.marketRows(village.heart(), village.settlement());
             helper.assertTrue(key(noon.get(0).value()).equals(SCREEN + "market.no_space"),
                     "Expected no free plot for the market: " + noon.get(0));
-            assertText(helper, noon.get(1), SCREEN + "market_hours.open", "11:00", "14:00");
+            // On the market day, the market is open from the start of the work to the time at home.
+            assertText(helper, noon.get(1), SCREEN + "market_hours.open", "08:00", "17:00");
             assertMarketDay(helper, noon.get(2), SCREEN + "market_day.today", 0);
+
+            TestSupport.setDayTimeForTest(helper, marketDay * DaySchedule.DAY_TICKS + 3000);
+            List<Row> marketMorning = VillageLife.marketRows(village.heart(), village.settlement());
+            assertText(helper, marketMorning.get(1), SCREEN + "market_hours.open", "08:00", "17:00");
+
+            TestSupport.setDayTimeForTest(helper, marketDay * DaySchedule.DAY_TICKS + 9000);
+            List<Row> marketAfternoon = VillageLife.marketRows(village.heart(), village.settlement());
+            assertText(helper, marketAfternoon.get(1), SCREEN + "market_hours.open", "08:00", "17:00");
+
+            TestSupport.setDayTimeForTest(helper, marketDay * DaySchedule.DAY_TICKS + 11500);
+            List<Row> marketEvening = VillageLife.marketRows(village.heart(), village.settlement());
+            assertText(helper, marketEvening.get(1), SCREEN + "market_hours.closed", "08:00", "17:00");
 
             TestSupport.setDayTimeForTest(helper, (marketDay + 6) * DaySchedule.DAY_TICKS + 1000);
             List<Row> morning = VillageLife.marketRows(village.heart(), village.settlement());

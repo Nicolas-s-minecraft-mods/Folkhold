@@ -22,6 +22,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageMarket;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageSchedule;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.WorkerBrains;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,8 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.entity.schedule.Schedule;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.Block;
@@ -164,6 +167,19 @@ public final class MarketTradeGameTests {
         return from;
     }
 
+    /** The first day of a settlement from a day number that is not a market day. */
+    private static long workDay(GameTestHelper helper, Settlement settlement, long from) {
+        ServerLevel level = helper.getLevel();
+        for (long day = from; day < from + VillageSchedule.schedule().marketDayPeriod(); day++) {
+            TestSupport.setDayTimeForTest(helper, day * DaySchedule.DAY_TICKS);
+            if (!VillageSchedule.isMarketDay(level, settlement)) {
+                return day;
+            }
+        }
+        helper.fail("Each day of one period is a market day");
+        return from;
+    }
+
     /**
      * The miner job with its outputs in stock, and a treasury that pays the buy offers: the miner can fill more offers
      * than its share. The end of the test puts the treasury back.
@@ -214,7 +230,8 @@ public final class MarketTradeGameTests {
                 .orElse(false), "The meeting point must be the market sign");
         long oldTime = level.getDayTime();
         try {
-            TestSupport.setDayTimeForTest(helper, WORK_TIME);
+            long day = workDay(helper, settlement, 200);
+            TestSupport.setDayTimeForTest(helper, day * DaySchedule.DAY_TICKS + WORK_TIME);
             helper.assertTrue(Merchants.marketRefusal(level, heart, atMarket) == Merchants.MarketRefusal.CLOSED
                     && !interact(player, atMarket), "The baker must refuse the trade out of the market hours");
 
@@ -337,11 +354,66 @@ public final class MarketTradeGameTests {
                 && heart.workers().validMeetingPoint(level).isEmpty(), "The village must have no meeting point");
         long oldTime = level.getDayTime();
         try {
-            TestSupport.setDayTimeForTest(helper, MARKET_TIME);
+            long day = workDay(helper, settlement, 200);
+            TestSupport.setDayTimeForTest(helper, day * DaySchedule.DAY_TICKS + MARKET_TIME);
             helper.assertTrue(interact(player, far), "With no meeting point, the baker must trade at the market hours");
-            TestSupport.setDayTimeForTest(helper, WORK_TIME);
+            TestSupport.setDayTimeForTest(helper, day * DaySchedule.DAY_TICKS + WORK_TIME);
             helper.assertTrue(Merchants.marketRefusal(level, heart, far) == Merchants.MarketRefusal.CLOSED
                     && !interact(player, far), "The baker must refuse the trade out of the market hours");
+        } finally {
+            TestSupport.setDayTimeForTest(helper, oldTime);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * On the market day of the village, the market is open all the day: a baker trades in the morning and in the
+     * afternoon of the work hours, and refuses the trade in the evening at home. The heart gives the baker the
+     * schedule of the market day, with the meeting and no work. On a day that is not a market day, the baker refuses
+     * the trade in the morning, and gets the schedule with the work again.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "market_trade_all_day")
+    public static void marketDayOpensTheMarketAllTheDay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        VillageHeartBlockEntity heart = village(helper);
+        Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();
+        settlement.economy().setJobs(List.of(BAKER));
+        settlement.economy().stock().set("minecraft:bread", 64);
+        scanArena(helper, heart);
+        ServerPlayer player = neutralPlayer(helper, settlement);
+        Villager far = worker(helper, heart, ModProfessions.BAKER.get(), helper.absolutePos(FAR));
+        heart.updateWorkers();
+        helper.assertTrue(heart.workers().validMeetingPoint(level).isEmpty(),
+                "The village must have no meeting point: only the market hours apply");
+        long oldTime = level.getDayTime();
+        try {
+            long day = marketDay(helper, settlement, 400) * DaySchedule.DAY_TICKS;
+            DaySchedule schedule = VillageSchedule.schedule();
+            for (long time : new long[] {schedule.workStart(), WORK_TIME, MARKET_TIME, schedule.homeStart() - 1}) {
+                TestSupport.setDayTimeForTest(helper, day + time);
+                helper.assertTrue(Merchants.marketRefusal(level, heart, far) == Merchants.MarketRefusal.NONE
+                        && interact(player, far), "On the market day, the baker must trade at " + time);
+            }
+            TestSupport.setDayTimeForTest(helper, day + schedule.homeStart());
+            helper.assertTrue(Merchants.marketRefusal(level, heart, far) == Merchants.MarketRefusal.CLOSED
+                    && !interact(player, far), "On the market day, the baker must refuse the trade at home");
+            TestSupport.setDayTimeForTest(helper, day + WORK_TIME);
+            heart.updateWorkers();
+            Schedule marketSchedule = far.getBrain().getSchedule();
+            helper.assertTrue(marketSchedule == WorkerBrains.scheduleOf(far, true)
+                    && marketSchedule.getActivityAt((int) WORK_TIME) == Activity.MEET
+                    && marketSchedule.getActivityAt(9000) == Activity.MEET,
+                    "On the market day, the baker must have the schedule with the meeting and no work");
+
+            long next = workDay(helper, settlement, day / DaySchedule.DAY_TICKS + 1) * DaySchedule.DAY_TICKS;
+            TestSupport.setDayTimeForTest(helper, next + WORK_TIME);
+            helper.assertTrue(Merchants.marketRefusal(level, heart, far) == Merchants.MarketRefusal.CLOSED
+                    && !interact(player, far), "On an other day, the baker must refuse the trade in the morning");
+            heart.updateWorkers();
+            Schedule workSchedule = far.getBrain().getSchedule();
+            helper.assertTrue(workSchedule == WorkerBrains.scheduleOf(far, false)
+                    && workSchedule.getActivityAt((int) WORK_TIME) == Activity.WORK,
+                    "On an other day, the baker must have the schedule with the work");
         } finally {
             TestSupport.setDayTimeForTest(helper, oldTime);
         }

@@ -7,6 +7,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.schedule.DayPhase;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.registry.ModPoiTypes;
+import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageMarket;
@@ -76,7 +77,8 @@ public final class VillageWorkers {
     private int calculations;
 
     /**
-     * Gives the schedule and the places of the schedule to the loaded workers of a village.
+     * Gives the schedule of the day and the places of the schedule to the loaded workers of a village. On a market day
+     * of the village, the schedule has no work (see {@link WorkerBrains#scheduleOf(Villager, boolean)}).
      *
      * @param level       the level
      * @param heart       the village heart
@@ -88,7 +90,10 @@ public final class VillageWorkers {
      */
     public int update(ServerLevel level, VillageHeartBlockEntity heart, List<Villager> inhabitants,
             List<VillageFolk.Seat> seats, List<BlockPos> beds, List<JobPosts.Post> posts) {
-        Key inputs = new Key(VillageSchedule.phase(level), List.copyOf(posts), List.copyOf(seats),
+        boolean marketDay = Settlements.of(level.getServer(), heart)
+                .filter(settlement -> VillageSchedule.isMarketDay(level, settlement)).isPresent();
+        Key inputs = new Key(VillageSchedule.schedule().phaseAt(level.getDayTime(), marketDay), List.copyOf(posts),
+                List.copyOf(seats),
                 Collections.unmodifiableList(new ArrayList<>(beds)), List.copyOf(heart.getLayout().markets()),
                 List.copyOf(heart.getLayout().bells()));
         if (!inputs.equals(key) || !complete) {
@@ -102,7 +107,7 @@ public final class VillageWorkers {
                 changes++;
             }
             if (WorkerBrains.isWorker(villager)) {
-                changes += apply(level, villager, present);
+                changes += apply(level, villager, marketDay, present);
             } else if (WorkerBrains.forgetJobSign(villager, villager.getBrain(), null)) {
                 changes++;
             }
@@ -211,14 +216,15 @@ public final class VillageWorkers {
     }
 
     /**
-     * Gives the schedule and the places to one worker.
+     * Gives the schedule of the day and the places to one worker.
      *
-     * @param present the blocks of the places that this check found, to read each block one time
+     * @param marketDay true on a market day of the village
+     * @param present   the blocks of the places that this check found, to read each block one time
      */
-    private int apply(ServerLevel level, Villager villager, Map<BlockPos, Boolean> present) {
+    private int apply(ServerLevel level, Villager villager, boolean marketDay, Map<BlockPos, Boolean> present) {
         int changes = 0;
         Brain<Villager> brain = villager.getBrain();
-        Schedule schedule = WorkerBrains.scheduleOf(villager);
+        Schedule schedule = WorkerBrains.scheduleOf(villager, marketDay);
         if (brain.getSchedule() != schedule) {
             WorkerBrains.setSchedule(villager, brain, schedule);
             changes++;

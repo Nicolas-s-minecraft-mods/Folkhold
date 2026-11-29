@@ -233,7 +233,8 @@ public final class Merchants {
         }
         MarketRefusal refusal = marketRefusal(level, heart, villager);
         if (refusal != MarketRefusal.NONE) {
-            refuseOutOfMarket(player, villager, heart.tradePlace(level), refusal);
+            refuseOutOfMarket(player, villager, heart.tradePlace(level), refusal,
+                    VillageSchedule.marketStart(level, settlement), VillageSchedule.marketEnd(level, settlement));
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
             return;
@@ -245,7 +246,8 @@ public final class Merchants {
 
     /**
      * The market rule of a worker: the worker trades only during the market hours of the village, at the trade place.
-     * The market hours have no delay of the worker (see {@link VillageSchedule#isMarketOpen}).
+     * The market hours have no delay of the worker (see {@link VillageSchedule#isMarketOpen}). On a market day of the
+     * village, the market hours cover all the work hours.
      *
      * <ul>
      *   <li>The worker is at the trade place when it is in the area of the trade place of its village, or near the
@@ -262,7 +264,8 @@ public final class Merchants {
      * @return {@link MarketRefusal#NONE} if the worker trades, else the reason of the refusal
      */
     public static MarketRefusal marketRefusal(ServerLevel level, VillageHeartBlockEntity heart, Villager worker) {
-        if (!VillageSchedule.isMarketOpen(level)) {
+        Optional<Settlement> settlement = Settlements.of(level.getServer(), heart);
+        if (settlement.isEmpty() || !VillageSchedule.isMarketOpen(level, settlement.get())) {
             return MarketRefusal.CLOSED;
         }
         Optional<GlobalPos> meeting = heart.workers().validMeetingPoint(level);
@@ -287,14 +290,13 @@ public final class Merchants {
 
     /**
      * Tells the player why a worker refuses the trade: a message on the screen each time, and a notice with the place
-     * and the market hours at most once in the cooldown of the notices.
+     * and the market hours of the day at most once in the cooldown of the notices.
      */
     private static void refuseOutOfMarket(ServerPlayer player, Villager villager, VillageMarket.TradePlace place,
-            MarketRefusal refusal) {
-        DaySchedule schedule = VillageSchedule.schedule();
+            MarketRefusal refusal, int marketStart, int marketEnd) {
         Component where = Component.translatable(placeKey(place.market()));
-        String start = DaySchedule.clock(schedule.marketStart());
-        String end = DaySchedule.clock(schedule.marketEnd());
+        String start = DaySchedule.clock(marketStart);
+        String end = DaySchedule.clock(marketEnd);
         String key = refusalKey(refusal);
         player.displayClientMessage(Component.translatable(key, villager.getDisplayName(), where, start, end), true);
         Notices.warn(player, key, Component.translatable(key + ".title", where),
