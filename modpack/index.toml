@@ -10,6 +10,11 @@ hash = "4322901ed0553e0c2ead4d365a33bbc9e2d740c4b721f90c8023ed49c42e9387"
 metafile = true
 
 [[files]]
+file = "mods/beaconhold.pw.toml"
+hash = "b1c9b24dddcee4d96a5b311d126b23452ac8f7d8bc08062c68187801dec70f38"
+metafile = true
+
+[[files]]
 file = "mods/c2me-neoforge.pw.toml"
 hash = "49cd0f00fe14d655a029724b564284169bcd10375d4048bb5e9a495552d19e38"
 metafile = true
