@@ -1010,8 +1010,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<VillageFolk.Seat> seats = VillageFolk.seats(settlement.get(),
                 VillageFolk.inhabitantCount(settlement.get()));
         List<Villager> inhabitants = VillageFolk.inhabitants(serverLevel, worldPosition);
-        List<VillagerProfession> missingInhabitants =
-                VillageFolk.assign(inhabitants, seats.stream().map(VillageFolk.Seat::profession).toList());
+        List<VillagerProfession> missingInhabitants = VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
+                seats.stream().map(VillageFolk.Seat::profession).toList());
         List<BlockPos> beds = homeBeds(settlement.get(), seats);
         VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet());
         VillageHomes.lieDown(serverLevel, inhabitants);
