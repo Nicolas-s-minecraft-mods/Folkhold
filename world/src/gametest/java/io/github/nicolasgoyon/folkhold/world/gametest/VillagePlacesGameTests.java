@@ -4,6 +4,7 @@ import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
+import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
@@ -16,6 +17,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -33,6 +35,10 @@ public final class VillagePlacesGameTests {
             ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_barracks");
     /** The tests call the checks of the heart this number of times to create all the villagers. */
     private static final int FILL_CHECKS = 30;
+    /** The smallest village radius of the settings. */
+    private static final int MIN_RADIUS = 8;
+    /** The distance of the inhabitant out of the arena in the test of the count, in blocks. */
+    private static final int OUT_DISTANCE = 6;
 
     private VillagePlacesGameTests() {
     }
@@ -112,6 +118,45 @@ public final class VillagePlacesGameTests {
         clear(helper, heart);
         int expected = 2 + VillageBeds.staff();
         helper.assertTrue(inhabitants == expected, "Expected " + expected + " inhabitants, found " + inhabitants);
+        helper.succeed();
+    }
+
+    /**
+     * An inhabitant out of the area of its village, near it, still counts for the missing villagers (see
+     * {@link VillageFolk#members}). The heart creates no new villager for it. Thus the village does not get more
+     * inhabitants than places when the inhabitant comes back.
+     */
+    @GameTest(template = "arena", timeoutTicks = 40, batch = "village_places_out")
+    public static void inhabitantNearTheAreaCountsForTheMissingVillagers(GameTestHelper helper) {
+        // The area of the village is the arena: the radius is smaller than the arena.
+        TestSupport.setConfigForTest(helper, WorldConfig.VILLAGE_RADIUS, MIN_RADIUS);
+        VillageHeartBlockEntity heart = heart(helper, List.of());
+        Settlement settlement = settlement(helper, heart);
+        settlement.economy().setPopulation(20);
+        TestSupport.placeBeds(helper, 2);
+        long now = helper.getLevel().getGameTime();
+        for (int i = 0; i < FILL_CHECKS; i++) {
+            heart.ensureGarrison(now + i);
+        }
+        List<Villager> filled = VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos());
+        int expected = 2 + VillageBeds.staff();
+        helper.assertTrue(filled.size() == expected, "Expected " + expected + " inhabitants, found " + filled.size());
+        BlockPos out = helper.absolutePos(new BlockPos(TestSupport.ARENA_SIZE + OUT_DISTANCE, 1, HEART.getZ()));
+        Villager walker = filled.get(0);
+        walker.teleportTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+        helper.assertTrue(VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos()).size() == expected - 1,
+                "The inhabitant must be out of the area of the village");
+
+        // The checks come after the refill delay of the garrison.
+        long later = now + WorldConfig.GARRISON_REFILL_DELAY_SECONDS.get() * 20L + FILL_CHECKS;
+        for (int i = 0; i < FILL_CHECKS; i++) {
+            heart.ensureGarrison(later + i);
+        }
+        int members = VillageFolk.members(helper.getLevel(), heart.getBlockPos()).size();
+        clear(helper, heart);
+        walker.discard();
+        helper.assertTrue(members == expected, "The heart must create no new villager: " + members
+                + " inhabitants for " + expected + " places");
         helper.succeed();
     }
 

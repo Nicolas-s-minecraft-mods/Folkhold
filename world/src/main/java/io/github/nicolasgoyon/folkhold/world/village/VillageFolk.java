@@ -33,6 +33,7 @@ import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -76,6 +77,9 @@ public final class VillageFolk {
     private VillageFolk() {
     }
 
+    /** The margin around the area of a village for the count of its inhabitants (see {@link #members}), in blocks. */
+    public static final double MEMBER_MARGIN = 32.0;
+
     /** True if the villager belongs to a faction village. */
     public static boolean isVillageFolk(Villager villager) {
         return villager.getPersistentData().contains(Merchants.VILLAGE_TAG);
@@ -91,7 +95,25 @@ public final class VillageFolk {
 
     /** The loaded inhabitants of a village: all its villagers. */
     public static List<Villager> inhabitants(ServerLevel level, BlockPos heartPos) {
-        return level.getEntitiesOfClass(Villager.class, VillageHearts.area(level, heartPos),
+        return inhabitants(level, heartPos, VillageHearts.area(level, heartPos));
+    }
+
+    /**
+     * The loaded inhabitants of a village in its area with a margin of {@value #MEMBER_MARGIN} blocks. The heart
+     * counts these inhabitants for its missing villagers. An inhabitant can walk out of the area for a short time,
+     * for example through an outer gate on a mountain. With no margin, the heart then creates a new villager, and the
+     * village has more inhabitants than places when the first villager comes back.
+     *
+     * @param level    the level
+     * @param heartPos the position of the heart
+     * @return the inhabitants
+     */
+    public static List<Villager> members(ServerLevel level, BlockPos heartPos) {
+        return inhabitants(level, heartPos, VillageHearts.area(level, heartPos).inflate(MEMBER_MARGIN));
+    }
+
+    private static List<Villager> inhabitants(ServerLevel level, BlockPos heartPos, AABB area) {
+        return level.getEntitiesOfClass(Villager.class, area,
                 villager -> villager.getPersistentData().getLong(Merchants.VILLAGE_TAG) == heartPos.asLong()
                         && isVillageFolk(villager));
     }

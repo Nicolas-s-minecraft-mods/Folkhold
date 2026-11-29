@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
@@ -21,8 +24,12 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The beds of the inhabitants: the household of a home sleeps in the home. The vanilla memory {@code HOME} of a
@@ -41,6 +48,10 @@ import net.minecraft.world.level.block.state.BlockState;
  *       claims a free bed) loses this bed. A bed with no villager of its place stays with its holder.</li>
  *   <li>The memory {@code HOME} stays in the save of the villager: it is the persistent home of the villager.</li>
  *   <li>At night, a villager near its free bed lies down in it (see {@link #lieDown}).</li>
+ *   <li>A villager in its bed is not pushable (see {@link #staysInBed}).</li>
+ *   <li>A villager in the bed of an other villager wakes up when it loses this bed.</li>
+ *   <li>At night, a still villager with no way to its bed takes a free bed that it can reach (see
+ *       {@link #reroute}). Its bed has no place for a day.</li>
  * </ul>
  */
 public final class VillageHomes {
@@ -48,6 +59,18 @@ public final class VillageHomes {
     public static final double LIE_DOWN_DISTANCE = 3.0;
     /** A villager that woke up this number of ticks ago or less does not lie down, as in {@code SleepInBed}. */
     private static final long WOKEN_TICKS = 100L;
+    /** A still villager at night stays in a cube with this half size around its position, in blocks. */
+    public static final int STILL_RADIUS = 3;
+    /** A villager at night is still after this time in its cube (see {@link #reroute}), in ticks. */
+    public static final long STILL_TICKS = 600L;
+    /** The number of the searches of a way to a bed at most in each call of {@link #reroute}. */
+    private static final int SEARCHES = 2;
+    /** A bed with no way stays out of the places for this time (see {@link #reroute}), in ticks. */
+    public static final long NO_WAY_BED_TICKS = 24000L;
+    /** The search of a free bed tries this number of beds at most for each villager, the nearest first. */
+    private static final int FREE_BED_TRIES = 3;
+    /** The line from a villager to its bed (see {@link #clearLine}) is at this height above the bottom of the bed. */
+    private static final double LINE_HEIGHT = 0.75;
 
     private VillageHomes() {
     }
@@ -93,9 +116,26 @@ public final class VillageHomes {
      */
     public static int claim(ServerLevel level, BlockPos heart, List<Villager> inhabitants,
             List<VillageFolk.Seat> seats, List<BlockPos> beds) {
+        return claim(level, heart, inhabitants, seats, beds, Set.of());
+    }
+
+    /**
+     * Gives the beds of the places to the inhabitants (see the rules of the class). A bed with no way (see
+     * {@link #reroute}) has no place: it stays with its holder.
+     *
+     * @param level       the level
+     * @param heart       the position of the village heart
+     * @param inhabitants the loaded inhabitants of the village, with their professions
+     * @param seats       the places of the inhabitants
+     * @param beds        the bed of each place (see {@link #beds})
+     * @param noWay       the beds with no way
+     * @return the number of villagers with a new bed
+     */
+    public static int claim(ServerLevel level, BlockPos heart, List<Villager> inhabitants,
+            List<VillageFolk.Seat> seats, List<BlockPos> beds, Set<BlockPos> noWay) {
         Map<BlockPos, VillagerProfession> bedProfessions = new LinkedHashMap<>();
         for (int i = 0; i < seats.size() && i < beds.size(); i++) {
-            if (beds.get(i) != null) {
+            if (beds.get(i) != null && !noWay.contains(beds.get(i))) {
                 bedProfessions.put(beds.get(i), seats.get(i).profession());
             }
         }
@@ -119,11 +159,17 @@ public final class VillageHomes {
                         .ifPresent(villager -> owners.put(bed, villager));
             }
         }
-        // The holder of the bed of an other villager loses its memory only. The claim of the owner releases the
-        // ticket of the bed before it takes it.
+        // The holder of the bed of an other villager loses its memory HOME. The claim of the owner releases the ticket
+        // of the bed before it takes it. A holder in the bed wakes up first: the owner then finds a free bed, and the
+        // holder does not sleep with no home.
         for (Villager villager : level.getEntitiesOfClass(Villager.class, VillageHearts.area(level, heart))) {
             home(level, villager).filter(owners::containsKey).filter(bed -> owners.get(bed) != villager)
-                    .ifPresent(bed -> villager.getBrain().eraseMemory(MemoryModuleType.HOME));
+                    .ifPresent(bed -> {
+                        if (villager.isSleeping()) {
+                            villager.stopSleeping();
+                        }
+                        villager.getBrain().eraseMemory(MemoryModuleType.HOME);
+                    });
         }
         int claimed = 0;
         for (Map.Entry<BlockPos, Villager> entry : owners.entrySet()) {
@@ -140,8 +186,10 @@ public final class VillageHomes {
      * {@code SleepInBed} needs the villager at less than 2 blocks from the head of the bed. In a small house, the
      * only free places at this distance can be between two beds or on the foot of the bed, and a villager can stay
      * at the foot of its bed with no path to them. A villager at {@value #LIE_DOWN_DISTANCE} blocks or less from the
-     * head of its bed (horizontal distance, and 1 block or less up or down) lies down when the bed is free. A
-     * villager that woke up less than {@value #WOKEN_TICKS} ticks ago stays awake, as with the vanilla behavior.
+     * head of its bed (horizontal distance, and 1 block or less up or down) lies down when the bed is free. A wall
+     * between the villager and the head of its bed stops this rule: a villager behind the wall of its house does not
+     * lie down (see {@link #clearLine}). A villager that woke up less than {@value #WOKEN_TICKS} ticks ago stays
+     * awake, as with the vanilla behavior.
      *
      * @param level       the level
      * @param inhabitants the loaded inhabitants of the village
@@ -165,7 +213,7 @@ public final class VillageHomes {
             BlockState state = level.getBlockState(pos);
             if (dx * dx + dz * dz > LIE_DOWN_DISTANCE * LIE_DOWN_DISTANCE
                     || Math.abs(villager.getBlockY() - pos.getY()) > 1 || !state.is(BlockTags.BEDS)
-                    || state.getValue(BedBlock.OCCUPIED)) {
+                    || state.getValue(BedBlock.OCCUPIED) || !clearLine(level, villager, pos)) {
                 continue;
             }
             villager.getNavigation().stop();
@@ -173,6 +221,153 @@ public final class VillageHomes {
             count++;
         }
         return count;
+    }
+
+    /**
+     * At night, a villager with no way to its bed takes a free bed that it can reach. A wall, a cliff or a gate at the
+     * foot of a cliff can stand between the core and a home, with no path through them. The villager then stays at
+     * the end of its failed path all night, for example against a wall.
+     *
+     * <ul>
+     *   <li>The villager has the activity {@code REST}, is awake and is more than {@value #LIE_DOWN_DISTANCE} blocks
+     *       from its bed. A builder and a handyman do not count: they have no bed of the homes, and their work can
+     *       keep them still on a site. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS}
+     *       blocks around a position. A villager that walks to its bed on a long way is not still.</li>
+     *   <li>The still villager gets a check of a way to its bed. First its navigation searches its path to the bed
+     *       (see {@link FolkNavigation#pathReaches}): a path that reaches the bed is a way. With no such path, a
+     *       search of a way follows (see {@link FolkNavigation#hasLongWay}). Its walk can be longer than the walk
+     *       of the navigation, and it visits the number of nodes of a search with a range of the distance to the bed.
+     *       A wall can make the walk much longer than the distance. With a way, the villager waits
+     *       {@value #STILL_TICKS} ticks for the next check. Each call does {@value #SEARCHES} of these checks at
+     *       most.</li>
+     *   <li>With no way, the villager tries the {@value #FREE_BED_TRIES} nearest free beds of the village, and takes
+     *       the first bed with a way. A free bed has a free ticket (no villager holds it), and no villager in it.</li>
+     *   <li>With no free bed with a way, the villager loses its bed. With no bed, the vanilla behaviors of the rest
+     *       apply: the villager walks near the village, and it takes a free bed that it can reach.</li>
+     *   <li>The bed with no way has no place for {@value #NO_WAY_BED_TICKS} ticks (see {@link #claim}). Thus the
+     *       next claim does not give it back to the villager.</li>
+     * </ul>
+     *
+     * @param level       the level
+     * @param inhabitants the loaded inhabitants of the village
+     * @param beds        the beds of the village (the head part of each bed)
+     * @param noWay       the beds with no way, with the game time of the end of the rule; this method adds to it
+     * @param watches     the still villagers, by id; this method updates it
+     * @return the number of villagers that lose their bed
+     */
+    public static int reroute(ServerLevel level, List<Villager> inhabitants, List<BlockPos> beds,
+            Map<BlockPos, Long> noWay, Map<UUID, Watch> watches) {
+        long now = level.getGameTime();
+        noWay.values().removeIf(until -> until <= now);
+        Set<UUID> present = new HashSet<>();
+        int searches = SEARCHES;
+        int count = 0;
+        for (Villager villager : inhabitants) {
+            Optional<BlockPos> bed = home(level, villager);
+            if (villager.isSleeping() || !villager.getBrain().isActive(Activity.REST) || bed.isEmpty()
+                    || isStaff(villager) || isNear(villager, bed.get())) {
+                continue;
+            }
+            UUID id = villager.getUUID();
+            present.add(id);
+            BlockPos pos = villager.blockPosition();
+            Watch watch = watches.get(id);
+            if (watch == null || !watch.isNear(pos)) {
+                watches.put(id, new Watch(pos.immutable(), now));
+                continue;
+            }
+            if (now - watch.since() < STILL_TICKS || searches <= 0) {
+                continue;
+            }
+            searches--;
+            watches.put(id, new Watch(watch.anchor(), now));
+            if (FolkNavigation.pathReaches(villager, bed.get()) || FolkNavigation.hasLongWay(villager, bed.get(), 1)) {
+                continue;
+            }
+            noWay.put(bed.get(), now + NO_WAY_BED_TICKS);
+            Optional<BlockPos> free = beds.stream().filter(other -> !noWay.containsKey(other))
+                    .filter(other -> isFree(level, other))
+                    .sorted(Comparator.comparingDouble(other -> other.distSqr(pos)))
+                    .limit(FREE_BED_TRIES).filter(other -> FolkNavigation.hasWay(villager, other, 1)).findFirst();
+            boolean moved = free.isPresent() && claim(level, villager, free.get());
+            if (!moved) {
+                villager.releasePoi(MemoryModuleType.HOME);
+                villager.getBrain().eraseMemory(MemoryModuleType.HOME);
+            }
+            FolkholdWorld.LOGGER.debug("Villager {} at {} has no way to its bed {}: {}", id, pos.toShortString(),
+                    bed.get().toShortString(), moved ? "new bed " + free.get().toShortString() : "no bed");
+            count++;
+        }
+        watches.keySet().retainAll(present);
+        return count;
+    }
+
+    /** True if a villager is a builder or a handyman: the staff of the hall (see {@link VillageBeds#staff}). */
+    private static boolean isStaff(Villager villager) {
+        VillagerProfession profession = villager.getVillagerData().getProfession();
+        return profession == ModProfessions.BUILDER.get() || profession == ModProfessions.HANDYMAN.get();
+    }
+
+    /** True if a villager is at {@value #LIE_DOWN_DISTANCE} blocks from its bed or nearer (horizontal distance). */
+    private static boolean isNear(Villager villager, BlockPos bed) {
+        double dx = villager.getX() - (bed.getX() + 0.5);
+        double dz = villager.getZ() - (bed.getZ() + 0.5);
+        return dx * dx + dz * dz <= LIE_DOWN_DISTANCE * LIE_DOWN_DISTANCE;
+    }
+
+    /**
+     * The watch of a still villager at night (see {@link #reroute}).
+     *
+     * @param anchor the position at the start of the watch
+     * @param since  the game time of the start of the watch
+     */
+    public record Watch(BlockPos anchor, long since) {
+        /** True if a position is in the cube of {@value #STILL_RADIUS} blocks around the anchor. */
+        boolean isNear(BlockPos pos) {
+            return Math.abs(pos.getX() - anchor.getX()) <= STILL_RADIUS
+                    && Math.abs(pos.getY() - anchor.getY()) <= STILL_RADIUS
+                    && Math.abs(pos.getZ() - anchor.getZ()) <= STILL_RADIUS;
+        }
+    }
+
+    /** True if a bed has a free ticket and no villager in it. */
+    private static boolean isFree(ServerLevel level, BlockPos bed) {
+        if (!level.isLoaded(bed)) {
+            return false;
+        }
+        BlockState state = level.getBlockState(bed);
+        return state.is(BlockTags.BEDS) && !state.getValue(BedBlock.OCCUPIED) && hasFreeTicket(level, bed);
+    }
+
+    /**
+     * True if no block stops a line from the villager to the head of its bed, at {@value #LINE_HEIGHT} blocks above
+     * the bottom of the bed. The line goes above the top of a bed: the foot of the bed and the beds next to it do not
+     * stop it. A wall or a closed door stops it.
+     *
+     * @param level    the level
+     * @param villager the villager
+     * @param bed      the head of the bed
+     * @return true with no block on the line
+     */
+    static boolean clearLine(ServerLevel level, Villager villager, BlockPos bed) {
+        double y = bed.getY() + LINE_HEIGHT;
+        Vec3 from = new Vec3(villager.getX(), y, villager.getZ());
+        Vec3 to = new Vec3(bed.getX() + 0.5, y, bed.getZ() + 0.5);
+        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+                villager));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(bed);
+    }
+
+    /**
+     * True if the villager stays in its bed when an other entity touches it. The vanilla behavior {@code SleepInBed}
+     * wakes a villager that is not on its bed. Two beds can be side by side, and a villager that walks on the next bed
+     * can push the sleeper off its bed. Thus a villager of a faction village in its bed is not pushable.
+     *
+     * @param villager the villager
+     * @return true for a sleeping villager of a faction village
+     */
+    public static boolean staysInBed(Villager villager) {
+        return villager.isSleeping() && VillageFolk.isVillageFolk(villager);
     }
 
     /** The bed of a villager in this level, from its memory {@code HOME}. */

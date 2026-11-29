@@ -55,6 +55,11 @@ hash = "73360e397134d238ee8fd21d33fd7f9275e9441f74f8f1b6ed92278877c0b9f1"
 metafile = true
 
 [[files]]
+file = "mods/forgematica.pw.toml"
+hash = "040ccd2ac84407c41bb377c4b21e3459eeb4cde942a58f58565502d558a91a33"
+metafile = true
+
+[[files]]
 file = "mods/geckolib.pw.toml"
 hash = "35779b39ddc06059ec483b33de2ecfdc3adb95c0a49e69b6701fb0024827e2f5"
 metafile = true
@@ -102,6 +107,11 @@ metafile = true
 [[files]]
 file = "mods/lithostitched.pw.toml"
 hash = "0294264654da6777cfbbbd24ffa6dd1d082768fa7ae28b36b76f78261f53fce9"
+metafile = true
+
+[[files]]
+file = "mods/mafglib.pw.toml"
+hash = "86711bd7f83ed6496df41c30deedf56ead770bf60a60c07b3c66c7bb19242e74"
 metafile = true
 
 [[files]]

@@ -3,8 +3,12 @@ package io.github.nicolasgoyon.folkhold.world.village;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.UnitNavigation;
+import io.github.nicolasgoyon.folkhold.world.entity.ai.UsePassageGoal;
 import it.unimi.dsi.fastutil.longs.Long2BooleanMap;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -18,16 +22,21 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.PathNavigationRegion;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -51,7 +60,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       of a palisade column starts only on the top of a column: a path from a tower does not end on a column. The
  *       check of the villagers by the heart gives a walk to the heart to a villager in a zone (see
  *       {@link #leaveWall}). A villager does not jump into a zone (see {@link #allowsJump}), and does not step up
- *       into a zone (see {@link #allowsStepUp}).</li>
+ *       into a zone (see {@link #allowsStepUp}). A blocked villager on the top of a palisade column jumps down to
+ *       the side of the heart (see {@link #jumpOffWall}).</li>
  *   <li>A villager of a faction village keeps away from the drops (see {@link Pits}). The navigation gives no path to
  *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
  *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
@@ -59,6 +69,33 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *   <li>The zones come from the heart of the village of the villager (see
  *       {@link VillageHeartBlockEntity#wallZones}). With the chunk of the heart not loaded, the villager has no
  *       zone.</li>
+ *   <li>The path finder of a villager of a faction village walks {@value #PATH_RANGE} blocks at most, and visits
+ *       the vanilla number of nodes for each block of this range. The vanilla limit is the follow range of the
+ *       villager (48 blocks). A bed behind the back wall of a deep house can be 3 blocks away in a straight line and
+ *       more than 48 blocks away on foot, through the door. With the vanilla limit, the path stops behind the wall,
+ *       and the villager does not get to its bed.</li>
+ *   <li>A long search with no complete path costs about 2 times a vanilla search. The vanilla behaviors search again
+ *       at each tick for a walk target that the villager cannot reach. Thus, after a long search with no complete
+ *       path, the searches of the villager to the same targets do no search for {@value #FAILED_SEARCH_TICKS}
+ *       ticks: they give a copy of the path of the failed search again (or of its route through a gate). A move of
+ *       more than {@value #FAILED_SEARCH_MOVE} blocks from the start of the failed search stops this rule.</li>
+ *   <li>The gates of the village (see {@link VillageHeartBlockEntity#gateSet}): with the village calm, a closed fence
+ *       gate of a gate is a closed wooden door for the path finder of a villager of the village. The villager opens
+ *       the gate on its path. At night, the villager closes the gate after it (see {@link UsePassageGoal}). An other fence gate, for example
+ *       the gate of a pen, stays closed for the villagers. During an alert, the villagers do not open the
+ *       gates.</li>
+ *   <li>A block with a new collision shape asks for a new search of the paths near it (vanilla
+ *       {@code ServerLevel.sendBlockUpdated}). A wooden door and a gate of the calm village are open for this path
+ *       finder in both states. Thus a door or a gate that opens or closes asks for no new search of the path of a
+ *       villager of the village (see {@link #shouldRecomputePath}).</li>
+ *   <li>Routes through a gate (see {@link #routeThroughGate}): a long search with no complete path can have a wall of
+ *       the village between the villager and its target. For example, the inner wall of a town stands between the
+ *       core and the homes of the ring band. The path along the wall to a gate and back is long, and the search
+ *       visits all its nodes near the wall before it finds the gate. Thus, after such a search, the villager walks
+ *       to a gate first: a gate of the next wall on its way to the region of the target (see {@link WallRings}). On
+ *       a mountain, the nearest gate can lead to a part of the band with no way to the target. Then the villager
+ *       comes back and tries the next gate. The path ends {@value #ROUTE_STEP} blocks behind the gate. At the end of
+ *       this path, the vanilla behaviors search the path to the target again.</li>
  *   <li>A builder at work gets the navigation of a builder (see
  *       {@link io.github.nicolasgoyon.folkhold.world.construction.BuilderNavigation}). This navigation has no zone: a
  *       builder repairs the towers and the palisade. After the work, the builder gets this navigation again.</li>
@@ -67,12 +104,18 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 public final class FolkNavigation extends GroundPathNavigation {
     /** The speed of a villager that walks out of a zone of the wall, as a multiple of its speed. */
     public static final float LEAVE_SPEED = 0.6F;
+    /** The horizontal speed of a jump off the wall (see {@link #jumpOffWall}), in blocks for each tick. */
+    static final double JUMP_OFF_SPEED = 0.4;
+    /** The vertical speed of a jump off the wall (see {@link #jumpOffWall}), in blocks for each tick. */
+    static final double JUMP_OFF_LIFT = 0.3;
     /** A villager that walks out of a zone of the wall stops at this distance from the heart, in blocks. */
     public static final int LEAVE_CLOSE_ENOUGH = 3;
     /** A villager does not fall this number of blocks or more into a pit (see {@link Pits}). */
     public static final int FALL = 2;
     /** A position at the edge of a drop costs this number of blocks of walk more (see {@link Pits#isEdge}). */
     public static final float EDGE_COST = 4.0F;
+    /** A path of a villager of a faction village walks this number of blocks at most. */
+    public static final float PATH_RANGE = 96.0F;
     /** The search of a way (see {@link #hasWay}) goes this number of blocks farther than the target. */
     static final int WAY_MARGIN = 16;
     /** The search of a way goes this number of blocks from the villager at least. */
@@ -81,8 +124,57 @@ public final class FolkNavigation extends GroundPathNavigation {
     static final int MAX_WAY_RANGE = 160;
     /** The search of a way visits this number of nodes at most for each block of its range. */
     static final int WAY_NODES_PER_BLOCK = 32;
-    /** The check of a step up (see {@link #allowsStepUp}) makes the box of the villager smaller by this margin. */
+    /**
+     * The check of a step up (see {@link #allowsStepUp}) and the start of a path (see {@link Evaluator#getStart}) make
+     * the box of the villager smaller by this margin.
+     */
     private static final double BOX_MARGIN = 1.0E-7;
+
+    /**
+     * After a long search with no complete path, the searches to the same targets give the failed path again for this
+     * time, in ticks.
+     */
+    public static final int FAILED_SEARCH_TICKS = 100;
+    /** A search at this distance or less from the start of the failed search gives the failed path, in blocks. */
+    public static final int FAILED_SEARCH_MOVE = 2;
+    /** The targets of the last long search with no complete path, or null. */
+    @Nullable
+    private Set<BlockPos> failedTargets;
+    /** The block of the villager at the start of the last long search with no complete path. */
+    private BlockPos failedFrom = BlockPos.ZERO;
+    /** The game time at the end of the repeat of the failed long search. */
+    private long failedUntil;
+    /** The path of the last long search with no complete path (or its route through a gate), or null. */
+    @Nullable
+    private Path failedPath;
+    /** The number of the path searches of this navigation. */
+    private long searches;
+    /** A route through a gate ends this number of blocks behind the gate, on the side of the target. */
+    public static final int ROUTE_STEP = 2;
+    /**
+     * The score of a gate of a route is the walk to the gate times this factor, plus the walk from the gate to the
+     * target. Thus with 2 gates on one line (the gate of the inner wall and the gate of a ring), the villager goes
+     * to the nearer gate first.
+     */
+    private static final double ROUTE_NEAR_FACTOR = 1.5;
+    /**
+     * A gate of the rings that is not between the villager and the target (see {@link #isBetween}) gets this score
+     * more. Thus a gate on the way to the target wins over a gate that sends the villager around the ring.
+     */
+    private static final double NOT_BETWEEN_COST = 1000.0;
+    /** The target of the last route through a gate of the rings, or null. */
+    @Nullable
+    private BlockPos routeTarget;
+    /** The gates of the rings that a route to {@link #routeTarget} went out through, with no way to the target. */
+    private final Set<BlockPos> triedGates = new HashSet<>();
+    /** The gate of the last route out to {@link #routeTarget}, or null. */
+    @Nullable
+    private BlockPos lastGate;
+    /** Opens and closes the gates of the village on the path of the villager, or null before the first use. */
+    @Nullable
+    private UsePassageGoal passage;
+    /** True while {@link #passage} runs. */
+    private boolean passageRunning;
 
     private FolkNavigation(Villager villager, PathNavigation original) {
         super(villager, villager.level());
@@ -108,11 +200,305 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (allowed.isEmpty()) {
             return null;
         }
-        Path path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
+        Path path;
+        boolean failed = folk && failedLongSearch(allowed);
+        if (failed && reusesPath(allowed)) {
+            path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
+        } else if (failed) {
+            path = failedPath == null ? null : failedPath.copy();
+        } else if (folk && followRange < PATH_RANGE) {
+            searches++;
+            setMaxVisitedNodesMultiplier(PATH_RANGE / followRange);
+            try {
+                path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+            } finally {
+                resetMaxVisitedNodesMultiplier();
+            }
+            if (path == null || !path.canReach()) {
+                failedTargets = allowed;
+                failedFrom = mob.blockPosition();
+                failedUntil = level.getGameTime() + FAILED_SEARCH_TICKS;
+                Path route = routeThroughGate(allowed, regionOffset, offsetUpward, followRange);
+                if (route != null) {
+                    path = route;
+                }
+                failedPath = path == null ? null : path.copy();
+            } else {
+                failedTargets = null;
+                failedPath = null;
+            }
+        } else {
+            if (!reusesPath(allowed)) {
+                searches++;
+            }
+            path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
+        }
         if (path != null && !zones.isEmpty()) {
             skipStepsUp(path, zones, mob.blockPosition().getY());
         }
         return path;
+    }
+
+    /**
+     * The path to a gate of the village on the way from the villager to the nearest target (see the rules of the
+     * class). With rings (see {@link WallRings}), the gate is a gate of the wall between the region of the villager
+     * and the next region on the way to the region of the target (see {@link #ringGate}). With no palisade, a gate is
+     * between them when the villager and the target are on 2 sides of the line of the fence gate across its axis. The
+     * path ends {@value #ROUTE_STEP} blocks behind the gate, on the side of the target. With the village not calm, or
+     * with no such gate, or with no complete path to the end of the route, there is no route.
+     *
+     * @return the path, or null with no route
+     */
+    @Nullable
+    private Path routeThroughGate(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, float followRange) {
+        if (!(mob instanceof Villager villager) || !(level instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+        VillageHeartBlockEntity heart = heartOf(villager);
+        if (heart == null || heart.getAlertState() != AlertState.CALM) {
+            return null;
+        }
+        BlockPos from = mob.blockPosition();
+        BlockPos target = targets.stream().min((a, b) -> Double.compare(a.distSqr(from), b.distSqr(from)))
+                .orElseThrow();
+        WallZones zones = heart.wallZones(serverLevel);
+        BlockPos end = zones.hasNoColumn() ? lineGate(serverLevel, heart, from, target)
+                : ringGate(serverLevel, heart, new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos()), from,
+                        target);
+        if (end == null) {
+            return null;
+        }
+        setMaxVisitedNodesMultiplier(PATH_RANGE / followRange);
+        Path path;
+        try {
+            path = super.createPath(Set.of(end), regionOffset, offsetUpward, 1, PATH_RANGE);
+        } finally {
+            resetMaxVisitedNodesMultiplier();
+        }
+        return path != null && path.canReach() ? path : null;
+    }
+
+    /**
+     * The end of a route through a gate of the rings of the village: {@value #ROUTE_STEP} blocks behind a gate, in the
+     * next region on the way to the region of the target.
+     *
+     * <ul>
+     *   <li>The target is in a region farther from the heart: the gate is a gate of the next wall out. The gates
+     *       that the villager tried for this target do not count: a gate can lead to a part of the band that has no
+     *       way to the target, for example on the other side of a cliff.</li>
+     *   <li>The target is in a region nearer to the heart: the gate is a gate of the wall of the region of the
+     *       villager.</li>
+     *   <li>The target is in the region of the villager, and the villager came through a gate of this region: this
+     *       gate is a tried gate, and the villager goes back through a gate of its wall. Then the next route goes out
+     *       through another gate.</li>
+     * </ul>
+     *
+     * <p>Among the gates of the wall, the gate with the lowest score wins. On the way out, the score is
+     * {@value #ROUTE_NEAR_FACTOR} times the walk to the gate, plus the walk from the gate to the target. On the way in,
+     * the score is the walk to the gate. A gate that is not between the villager and the target (see
+     * {@link #isBetween}) gets {@value #NOT_BETWEEN_COST} more.
+     */
+    @Nullable
+    private BlockPos ringGate(ServerLevel serverLevel, VillageHeartBlockEntity heart, WallRings rings, BlockPos from,
+            BlockPos target) {
+        if (!target.equals(routeTarget)) {
+            routeTarget = target;
+            triedGates.clear();
+            lastGate = null;
+        }
+        int region = rings.region(from);
+        int targetRegion = rings.region(target);
+        int wall;
+        boolean out;
+        if (targetRegion > region) {
+            wall = region + 1;
+            out = true;
+        } else if (targetRegion < region || (lastGate != null && region > 0 && rings.wallOf(lastGate) == region)) {
+            if (targetRegion == region) {
+                triedGates.add(lastGate);
+            }
+            wall = region;
+            out = false;
+        } else {
+            return null;
+        }
+        BlockPos end = null;
+        BlockPos chosen = null;
+        double best = Double.MAX_VALUE;
+        for (BlockPos gate : heart.getLayout().gates()) {
+            BlockState state = serverLevel.getBlockState(gate);
+            if (!(state.getBlock() instanceof FenceGateBlock) || rings.wallOf(gate) != wall
+                    || (out && triedGates.contains(gate))) {
+                continue;
+            }
+            Direction facing = state.getValue(FenceGateBlock.FACING);
+            BlockPos behind = null;
+            for (Direction side : List.of(facing, facing.getOpposite())) {
+                BlockPos cell = gate.relative(side, ROUTE_STEP);
+                if (out ? rings.region(cell) >= wall : rings.region(cell) < wall) {
+                    behind = cell;
+                    break;
+                }
+            }
+            if (behind == null) {
+                continue;
+            }
+            double score = out ? ROUTE_NEAR_FACTOR * Math.sqrt(from.distSqr(gate)) + Math.sqrt(gate.distSqr(target))
+                    : Math.sqrt(from.distSqr(gate));
+            if (!isBetween(facing.getAxis(), gate, from, target)) {
+                score += NOT_BETWEEN_COST;
+            }
+            if (score < best) {
+                best = score;
+                end = behind;
+                chosen = gate;
+            }
+        }
+        lastGate = out ? chosen : null;
+        return end;
+    }
+
+    /** True if a position and a target are on 2 sides of the line of a fence gate across its axis. */
+    private static boolean isBetween(Direction.Axis axis, BlockPos gate, BlockPos from, BlockPos target) {
+        int side = Integer.signum(target.get(axis) - gate.get(axis));
+        return side != 0 && Integer.signum(from.get(axis) - gate.get(axis)) == -side;
+    }
+
+    /**
+     * The end of a route through a gate between the villager and the target, for a village with no palisade: the
+     * villager and the target are on 2 sides of the line of the fence gate across its axis.
+     */
+    @Nullable
+    private static BlockPos lineGate(ServerLevel serverLevel, VillageHeartBlockEntity heart, BlockPos from,
+            BlockPos target) {
+        BlockPos end = null;
+        double best = Double.MAX_VALUE;
+        for (BlockPos gate : heart.getLayout().gates()) {
+            BlockState state = serverLevel.getBlockState(gate);
+            if (!(state.getBlock() instanceof FenceGateBlock)) {
+                continue;
+            }
+            Direction.Axis axis = state.getValue(FenceGateBlock.FACING).getAxis();
+            if (!isBetween(axis, gate, from, target)) {
+                continue;
+            }
+            double score = ROUTE_NEAR_FACTOR * Math.sqrt(from.distSqr(gate)) + Math.sqrt(gate.distSqr(target));
+            if (score < best) {
+                best = score;
+                end = gate.relative(Direction.fromAxisAndDirection(axis, target.get(axis) > gate.get(axis)
+                        ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE), ROUTE_STEP);
+            }
+        }
+        return end;
+    }
+
+    /**
+     * Ticks the navigation, then opens and closes the gates of the village on the path of a villager of the village
+     * (see {@link UsePassageGoal}).
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(mob instanceof Villager villager) || !VillageFolk.isVillageFolk(villager)) {
+            return;
+        }
+        if (passage == null) {
+            passage = new UsePassageGoal(villager, pos -> isOpenableGate(villager, pos), () -> isNight(villager));
+        }
+        if (passageRunning) {
+            if (passage.canContinueToUse()) {
+                passage.tick();
+            } else {
+                passage.stop();
+                passageRunning = false;
+            }
+        } else if (passage.canUse()) {
+            passage.start();
+            passageRunning = true;
+        }
+    }
+
+    /** True if the heart of the village of the villager applied the night: the gates of the village are closed. */
+    private static boolean isNight(Villager villager) {
+        VillageHeartBlockEntity heart = heartOf(villager);
+        return heart != null && heart.isNightMode();
+    }
+
+    /** True if the position is a fence gate of a gate of the village of the villager, with the village calm. */
+    private static boolean isOpenableGate(Villager villager, BlockPos pos) {
+        return gatesOf(villager).contains(pos.asLong());
+    }
+
+    /**
+     * The fence gates of the gates of the village of a villager that the villager can open: the gates of a calm
+     * village (see {@link VillageHeartBlockEntity#gateSet}).
+     *
+     * @param villager the villager
+     * @return the positions as {@link BlockPos#asLong} values, empty with the village not calm or with no heart
+     */
+    public static LongSet gatesOf(Villager villager) {
+        VillageHeartBlockEntity heart = heartOf(villager);
+        return heart == null || heart.getAlertState() != AlertState.CALM ? LongSets.EMPTY_SET : heart.gateSet();
+    }
+
+    /** The number of the path searches of this navigation: a repeat of a failed search is not a search. */
+    public long searches() {
+        return searches;
+    }
+
+    /**
+     * A new block at a position asks for a new search of the path of the villager near it. A wooden door and a gate
+     * of the village are open for the path finder of a villager of the village in both states (see the rules of the
+     * class). Thus a door or a gate of the village that opens or closes does not ask for a new search.
+     *
+     * @param pos the position of the new block
+     * @return true for a new search of the path
+     */
+    @Override
+    public boolean shouldRecomputePath(BlockPos pos) {
+        if (mob instanceof Villager villager && VillageFolk.isVillageFolk(villager)
+                && isOpenBothWays(villager, pos)) {
+            return false;
+        }
+        return super.shouldRecomputePath(pos);
+    }
+
+    /** True if the block at the position is a wooden door, or a fence gate of a gate of the calm village. */
+    private boolean isOpenBothWays(Villager villager, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return DoorBlock.isWoodenDoor(state)
+                || (state.getBlock() instanceof FenceGateBlock && isOpenableGate(villager, pos));
+    }
+
+    /**
+     * True if the vanilla navigation gives the current path again with no search: the path is not done, and its
+     * target is one of the targets.
+     */
+    private boolean reusesPath(Set<BlockPos> targets) {
+        BlockPos current = getTargetPos();
+        return path != null && !path.isDone() && current != null && targets.contains(current);
+    }
+
+    /**
+     * True if a search of the villager to the targets uses the range {@value #PATH_RANGE}: the villager is a villager
+     * of a faction village, and no recent long search to the same targets failed near its position. The GameTests use
+     * this method.
+     *
+     * @param targets the targets of the search
+     * @return true for a long search
+     */
+    public boolean usesLongSearch(Set<BlockPos> targets) {
+        return mob instanceof Villager villager && VillageFolk.isVillageFolk(villager)
+                && mob.getAttributeValue(Attributes.FOLLOW_RANGE) < PATH_RANGE && !failedLongSearch(targets);
+    }
+
+    /**
+     * True if a search to the targets follows a long search with no complete path to the same targets: the search
+     * starts near the start of the failed search, less than {@value #FAILED_SEARCH_TICKS} ticks after it.
+     */
+    private boolean failedLongSearch(Set<BlockPos> targets) {
+        return failedTargets != null && level.getGameTime() < failedUntil && failedTargets.equals(targets)
+                && mob.blockPosition().distManhattan(failedFrom) <= FAILED_SEARCH_MOVE;
     }
 
     /**
@@ -180,14 +566,41 @@ public final class FolkNavigation extends GroundPathNavigation {
      *         the chunk of its heart not loaded
      */
     public static WallZones zonesOf(Villager villager) {
+        VillageHeartBlockEntity heart = heartOf(villager);
+        return heart == null ? WallZones.NONE : heart.wallZones((ServerLevel) villager.level());
+    }
+
+    /** The heart of the village of a villager of a faction village, or null with its chunk not loaded. */
+    @Nullable
+    private static VillageHeartBlockEntity heartOf(Villager villager) {
         if (!(villager.level() instanceof ServerLevel level) || !VillageFolk.isVillageFolk(villager)) {
-            return WallZones.NONE;
+            return null;
         }
         BlockPos heart = BlockPos.of(villager.getPersistentData().getLong(Merchants.VILLAGE_TAG));
         if (!level.isLoaded(heart) || !(level.getBlockEntity(heart) instanceof VillageHeartBlockEntity entity)) {
-            return WallZones.NONE;
+            return null;
         }
-        return entity.wallZones(level);
+        return entity;
+    }
+
+    /**
+     * True if the path of the navigation of a villager of a faction village reaches a target. The search uses the
+     * rules of the navigation, also the range {@value #PATH_RANGE} and the repeat of a failed search. A route through
+     * a gate (see {@link #routeThroughGate}) does not count: it reaches only the end of its gate, and a gate can lead
+     * to a part of the village with no way to the target.
+     *
+     * @param villager the villager
+     * @param target   the target
+     * @return true if the path reaches the target, false for a villager with an other navigation
+     */
+    public static boolean pathReaches(Villager villager, BlockPos target) {
+        if (!(villager.getNavigation() instanceof FolkNavigation navigation)) {
+            return false;
+        }
+        Path path = navigation.createPath(target, 1);
+        // The ground navigation moves a target in a solid block up, for example a bed: the target of the path is
+        // then the position above it.
+        return path != null && path.canReach() && path.getTarget().distManhattan(target) <= 1;
     }
 
     /**
@@ -205,7 +618,41 @@ public final class FolkNavigation extends GroundPathNavigation {
     public static boolean hasWay(PathfinderMob mob, BlockPos target, int closeEnough) {
         BlockPos from = mob.blockPosition();
         int distance = (int) Math.ceil(Math.sqrt(from.distSqr(target)));
-        int range = Mth.clamp(distance + WAY_MARGIN, MIN_WAY_RANGE, MAX_WAY_RANGE);
+        return hasWay(mob, target, closeEnough, Mth.clamp(distance + WAY_MARGIN, MIN_WAY_RANGE, MAX_WAY_RANGE));
+    }
+
+    /**
+     * True if a mob has a way to a target in a search with a range (see {@link #hasWay(PathfinderMob, BlockPos, int)}).
+     *
+     * @param mob         the mob
+     * @param target      the target
+     * @param closeEnough the path reaches the target at this distance or nearer, in blocks
+     * @param range       the walk of the path is shorter than this range, in blocks
+     * @return true with a way
+     */
+    public static boolean hasWay(PathfinderMob mob, BlockPos target, int closeEnough, int range) {
+        return hasWay(mob, target, closeEnough, range, range * WAY_NODES_PER_BLOCK);
+    }
+
+    /**
+     * True if a mob has a way to a target with a long walk: the walk of the path is shorter than
+     * {@value #MAX_WAY_RANGE} blocks. The search visits the number of nodes of {@link #hasWay(PathfinderMob,
+     * BlockPos, int)}, so it costs the same time. A wall can make the walk much longer than the distance: the walk
+     * along the wall to a gate visits few nodes.
+     *
+     * @param mob         the mob
+     * @param target      the target
+     * @param closeEnough the path reaches the target at this distance or nearer, in blocks
+     * @return true with a way
+     */
+    public static boolean hasLongWay(PathfinderMob mob, BlockPos target, int closeEnough) {
+        int distance = (int) Math.ceil(Math.sqrt(mob.blockPosition().distSqr(target)));
+        int nodes = Mth.clamp(distance + WAY_MARGIN, MIN_WAY_RANGE, MAX_WAY_RANGE) * WAY_NODES_PER_BLOCK;
+        return hasWay(mob, target, closeEnough, MAX_WAY_RANGE, nodes);
+    }
+
+    private static boolean hasWay(PathfinderMob mob, BlockPos target, int closeEnough, int range, int nodes) {
+        BlockPos from = mob.blockPosition();
         PathNavigationRegion region = new PathNavigationRegion(mob.level(), from.offset(-range, -range, -range),
                 from.offset(range, range, range));
         WalkNodeEvaluator evaluator;
@@ -217,7 +664,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             evaluator.setCanOpenDoors(true);
         }
         evaluator.setCanFloat(mob.getNavigation().canFloat());
-        PathFinder finder = new PathFinder(evaluator, range * WAY_NODES_PER_BLOCK);
+        PathFinder finder = new PathFinder(evaluator, nodes);
         Path path = finder.findPath(region, mob, Set.of(target), range, closeEnough, 1.0F);
         return path != null && path.canReach();
     }
@@ -304,11 +751,50 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
-     * The path types of a vanilla villager. A position in a zone of the wall is a neighbor only of a position in a zone
+     * Pushes each blocked villager on the top of a palisade column off the wall, to the side of the heart. A palisade
+     * can cross a ravine: its top is then lower than the ground at its 2 ends, and a drop is on its 2 sides. The
+     * points on the tops of the columns stop a walk along the wall. A villager that falls on such a top has no path
+     * out: a path in a zone does not go up, and the drops are too deep for a path. The rescue of the builders goes
+     * only up (see {@link io.github.nicolasgoyon.folkhold.world.construction.RescuePlan}). Thus the villager jumps
+     * down from the wall, to the side of the heart, as a player does. The fall can hurt the villager.
+     *
+     * @param heart   the heart of the village
+     * @param zones   the zones of the wall of the village
+     * @param blocked the blocked villagers of the village (see {@link BlockedVillagers})
+     * @return the number of villagers that jump down
+     */
+    public static int jumpOffWall(BlockPos heart, WallZones zones, List<Villager> blocked) {
+        if (zones.isEmpty()) {
+            return 0;
+        }
+        int count = 0;
+        for (Villager villager : blocked) {
+            BlockPos feet = villager.blockPosition();
+            if (villager.isSleeping() || !villager.onGround() || !zones.onColumn(feet.getX(), feet.getY(), feet.getZ())
+                    || zones.inTower(feet.getX(), feet.getY(), feet.getZ())) {
+                continue;
+            }
+            Vec3 toHeart = new Vec3(heart.getX() + 0.5 - villager.getX(), 0.0, heart.getZ() + 0.5 - villager.getZ());
+            if (toHeart.lengthSqr() < 1.0E-4) {
+                continue;
+            }
+            Vec3 push = toHeart.normalize().scale(JUMP_OFF_SPEED);
+            villager.getNavigation().stop();
+            villager.setDeltaMovement(push.x, JUMP_OFF_LIFT, push.z);
+            villager.hasImpulse = true;
+            count++;
+        }
+        return count;
+    }
+
+    /**
+     * The path types of a vanilla villager. A closed fence gate of a gate of the village is a closed wooden door. A position in a zone of the wall is a neighbor only of a position in a zone
      * on the same level or above it. A position on a palisade column is a neighbor only of a position on a column.
      */
     private static final class Evaluator extends WalkNodeEvaluator {
         private WallZones zones = WallZones.NONE;
+        /** The fence gates that the villager can open (see {@link #gatesOf}). */
+        private LongSet gates = LongSets.EMPTY_SET;
         /** True for a villager of a faction village: the rules of the pits and of the edges apply. */
         private boolean folk;
         /** The pits of this search (see {@link Pits#isPit}), by position. */
@@ -322,6 +808,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             super.prepare(region, mob);
             zones = mob instanceof Villager villager ? zonesOf(villager) : WallZones.NONE;
             folk = mob instanceof Villager villager && VillageFolk.isVillageFolk(villager);
+            gates = mob instanceof Villager villager ? gatesOf(villager) : LongSets.EMPTY_SET;
         }
 
         @Override
@@ -329,8 +816,52 @@ public final class FolkNavigation extends GroundPathNavigation {
             super.done();
             zones = WallZones.NONE;
             folk = false;
+            gates = LongSets.EMPTY_SET;
             pits.clear();
             expanded = null;
+        }
+
+        /**
+         * The start node of a path is a cell under the box of the mob. When the cell of the mob is not a start, the
+         * vanilla start is the first corner of the box that is a start. A side of the box can touch a block, for
+         * example a barrel. Then the corner on this side is in the cell of the block next to the box. This cell can
+         * be across a corner of 2 blocks, for example a fence post and a barrel. The mob cannot walk to it, and it
+         * stays in the corner. This rule makes the box smaller by a very small margin, and takes the first corner of
+         * this box that is a start.
+         */
+        @Override
+        public Node getStart() {
+            Node start = super.getStart();
+            AABB box = mob.getBoundingBox().deflate(BOX_MARGIN, 0.0, BOX_MARGIN);
+            if (isUnder(box, start.x, start.z)) {
+                return start;
+            }
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (double x : new double[] {box.minX, box.maxX}) {
+                for (double z : new double[] {box.minZ, box.maxZ}) {
+                    pos.set(Mth.floor(x), start.y, Mth.floor(z));
+                    if (canStartAt(pos)) {
+                        return getStartNode(pos);
+                    }
+                }
+            }
+            return start;
+        }
+
+        private static boolean isUnder(AABB box, int x, int z) {
+            return x >= Mth.floor(box.minX) && x <= Mth.floor(box.maxX) && z >= Mth.floor(box.minZ)
+                    && z <= Mth.floor(box.maxZ);
+        }
+
+        @Override
+        public PathType getPathType(PathfindingContext context, int x, int y, int z) {
+            if (!gates.isEmpty() && gates.contains(BlockPos.asLong(x, y, z))) {
+                BlockState state = context.getBlockState(new BlockPos(x, y, z));
+                if (UnitNavigation.isClosedGate(state)) {
+                    return PathType.DOOR_WOOD_CLOSED;
+                }
+            }
+            return super.getPathType(context, x, y, z);
         }
 
         @Override

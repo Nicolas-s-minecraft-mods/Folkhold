@@ -6,7 +6,9 @@
   "mixins": [
     "EntityMixin",
     "LevelChunkMixin",
+    "LivingEntityMixin",
     "MoveControlMixin",
+    "RaidsMixin",
     "StructureCheckAccessor",
     "StructureManagerAccessor",
     "VillagerGoalPackagesMixin",

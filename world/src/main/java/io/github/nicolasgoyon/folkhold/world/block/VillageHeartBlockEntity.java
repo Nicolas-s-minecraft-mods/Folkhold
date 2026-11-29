@@ -22,7 +22,9 @@ import io.github.nicolasgoyon.folkhold.world.entity.CaptainEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionGolemEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.entity.GuardEntity;
+import io.github.nicolasgoyon.folkhold.world.entity.RiderEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.VillageCat;
+import io.github.nicolasgoyon.folkhold.world.entity.ai.UsePassageGoal;
 import io.github.nicolasgoyon.folkhold.world.faction.Cultures;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.faction.Reputations;
@@ -42,6 +44,7 @@ import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.Handymen;
 import io.github.nicolasgoyon.folkhold.world.village.RaidShelters;
 import io.github.nicolasgoyon.folkhold.world.village.RingWall;
+import io.github.nicolasgoyon.folkhold.world.village.RoundGuards;
 import io.github.nicolasgoyon.folkhold.world.village.StoneWall;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBraziers;
@@ -59,10 +62,14 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
+import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.IdleVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageWorkers;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -76,6 +83,7 @@ import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -92,8 +100,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
@@ -104,6 +114,7 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
@@ -132,6 +143,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private static final int ROTATION_INTERVAL = 400;
     /** The heart checks the end of the alert once each second. */
     private static final int CHECK_INTERVAL = 20;
+    /** At night, the heart does not close a gate with a monster or a raider at this distance or nearer, in blocks. */
+    private static final double GATE_ENEMY_DISTANCE = 16.0;
     /** The heart checks the pens of its job buildings at this interval, in ticks (see {@link VillagePens}). */
     private static final int PEN_INTERVAL = 200;
     /** The name of the search of the units in the simulation profiler (see {@link #getUnits()}). */
@@ -215,6 +228,18 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /** The zones of the wall where the villagers do not walk, or null before the first use. Not saved. */
     @Nullable
     private WallZones wallZones;
+    /**
+     * The beds with no way from their villagers, with the game time of the end of the rule (see
+     * {@link VillageHomes#reroute}). The map is not saved.
+     */
+    private final Map<BlockPos, Long> noWayBeds = new HashMap<>();
+    /** The still villagers at night (see {@link VillageHomes#reroute}). The map is not saved. */
+    private final Map<UUID, VillageHomes.Watch> restWatches = new HashMap<>();
+    /** The positions of the fence gates of the layout (see {@link #gateSet}), or null before the first use. */
+    @Nullable
+    private LongSet gateSet;
+    /** The fence gates of the layout at the last build of {@link #gateSet}. */
+    private List<BlockPos> gateSetSource = List.of();
     /** True if the last check of the growth found no free plot for the market. Not saved: the next check sets it. */
     private boolean marketNoSpace;
     /**
@@ -294,6 +319,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
 
     public UUID getVillageId() {
         return villageId;
+    }
+
+    /** True if the heart applied the night: the gates of the village are closed (see {@link #applyDayNight}). */
+    public boolean isNightMode() {
+        return nightMode;
     }
 
     public AlertState getAlertState() {
@@ -981,11 +1011,12 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<VillageFolk.Seat> seats = VillageFolk.seats(settlement.get(),
                 VillageFolk.inhabitantCount(settlement.get()));
         List<Villager> inhabitants = VillageFolk.inhabitants(serverLevel, worldPosition);
-        List<VillagerProfession> missingInhabitants =
-                VillageFolk.assign(inhabitants, seats.stream().map(VillageFolk.Seat::profession).toList());
+        List<VillagerProfession> missingInhabitants = VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
+                seats.stream().map(VillageFolk.Seat::profession).toList());
         List<BlockPos> beds = homeBeds(settlement.get(), seats);
-        VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds);
+        VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet());
         VillageHomes.lieDown(serverLevel, inhabitants);
+        VillageHomes.reroute(serverLevel, inhabitants, layout.beds(), noWayBeds, restWatches);
         IdleVillagers.update(serverLevel, inhabitants);
         workers.update(serverLevel, this, inhabitants, seats, beds, settlement.get().jobPosts().orElse(List.of()));
         WorkerSkills.applyAll(settlement.get(), inhabitants);
@@ -993,6 +1024,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<PathfinderMob> mobs = new ArrayList<>(inhabitants);
         mobs.addAll(getUnits());
         blockedVillagers.update(worldPosition, mobs, now);
+        List<UUID> blockedIds = blockedVillagers.blocked();
+        FolkNavigation.jumpOffWall(worldPosition, wallZones(serverLevel), inhabitants.stream()
+                .filter(villager -> blockedIds.contains(villager.getUUID())).toList());
         rescues.update(serverLevel, worldPosition, blockedVillagers.blocked(), now);
         int missing = missingInhabitants.size();
         if (missing == 0) {
@@ -1031,7 +1065,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return Settlements.of(serverLevel.getServer(), this).map(settlement -> {
             List<VillageFolk.Seat> seats = VillageFolk.seats(settlement, VillageFolk.inhabitantCount(settlement));
             return VillageHomes.claim(serverLevel, worldPosition, VillageFolk.inhabitants(serverLevel, worldPosition),
-                    seats, homeBeds(settlement, seats));
+                    seats, homeBeds(settlement, seats), noWayBeds.keySet());
         }).orElse(0);
     }
 
@@ -1196,6 +1230,24 @@ public class VillageHeartBlockEntity extends BlockEntity {
                     .orElse(WallZones.NONE);
         }
         return wallZones;
+    }
+
+    /**
+     * The positions of the fence gates of the gates of the village (see {@link VillageLayout#gates}), as a set of
+     * {@link BlockPos#asLong} values. The set follows the last scan of the layout. The path finder of the villagers
+     * reads it (see {@link FolkNavigation}).
+     *
+     * @return the positions, read only
+     */
+    public LongSet gateSet() {
+        List<BlockPos> gates = layout.gates();
+        if (gateSet == null || !gateSetSource.equals(gates)) {
+            LongSet set = new LongOpenHashSet(gates.size());
+            gates.forEach(gate -> set.add(gate.asLong()));
+            gateSet = LongSets.unmodifiable(set);
+            gateSetSource = List.copyOf(gates);
+        }
+        return gateSet;
     }
 
     /**
@@ -1457,8 +1509,38 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (night || !(level instanceof ServerLevel serverLevel) || !Handymen.exist(serverLevel, worldPosition)) {
             setBraziers(night);
         }
-        assignGateWatch(night);
         assignStations();
+        assignGateWatch(night);
+    }
+
+    /**
+     * Closes the open fence gates of the gates of the village at night, at each check of the heart in a calm
+     * village. A gate with an entity in it, or on the path of a mob near it, stays open (see
+     * {@link UsePassageGoal#isFree}). A gate with a monster or a raider at {@value #GATE_ENEMY_DISTANCE} blocks or
+     * nearer also stays open: a raider keeps the gate that it forced. Thus a gate stays closed at night when the mob that opened it did not close it,
+     * for example a unit with an entity near the gate at the end of its goal. A villager or a unit with a path through
+     * the gate opens it again.
+     *
+     * @return the number of fence gates that the heart closed
+     */
+    public int closeGates() {
+        if (level == null || level.isClientSide()) {
+            return 0;
+        }
+        int count = 0;
+        for (BlockPos gate : layout.gates()) {
+            BlockState gateState = level.getBlockState(gate);
+            if (gateState.getBlock() instanceof FenceGateBlock && gateState.getValue(FenceGateBlock.OPEN)
+                    && UsePassageGoal.isFree(level, gate) && level.getEntitiesOfClass(Mob.class,
+                            new AABB(gate).inflate(GATE_ENEMY_DISTANCE), mob -> mob instanceof Enemy).isEmpty()) {
+                level.setBlock(gate, gateState.setValue(FenceGateBlock.OPEN, false), Block.UPDATE_ALL);
+                if (count == 0) {
+                    level.playSound(null, gate, SoundEvents.FENCE_GATE_CLOSE, SoundSource.BLOCKS, 1.0F, 1.0F);
+                }
+                count++;
+            }
+        }
+        return count;
     }
 
     /** Lights all the braziers of the village, or puts them all out. */
@@ -1492,16 +1574,42 @@ public class VillageHeartBlockEntity extends BlockEntity {
         handymen.update(serverLevel, worldPosition, layout.braziers(), lit);
     }
 
+    /**
+     * Gives a night position to each loaded guard with no post (not the captain) and to each loaded rider, or removes
+     * it by day.
+     *
+     * <ul>
+     *   <li>A guard with a station watches the gate of the wall of its station that is nearest to its station. The
+     *       wall of a gate and of a station comes from {@link WallStations#walls}. Thus the guard does not go
+     *       through the gates of the other walls at the start of the night, and the heart can close them.</li>
+     *   <li>A guard with no station, or with a station on a wall with no gate, watches the gates of the village in
+     *       turn.</li>
+     *   <li>A rider stays near the heart: its patrol outside the walls stops at night (see
+     *       {@link io.github.nicolasgoyon.folkhold.world.entity.ai.RiderPatrolGoal}).</li>
+     * </ul>
+     *
+     * @param night true for the night state
+     */
     private void assignGateWatch(boolean night) {
         List<BlockPos> gates = floorGates();
+        Map<BlockPos, BlockPos> wallWatches = night && !gates.isEmpty() ? wallGateWatches() : Map.of();
         int index = 0;
         for (FactionUnit unit : getUnits()) {
+            if (unit instanceof RiderEntity) {
+                unit.setNightPos(night ? worldPosition : null);
+                continue;
+            }
             if (!(unit instanceof GuardEntity) || unit instanceof CaptainEntity || unit.getPostPos() != null) {
                 continue;
             }
             if (night && !gates.isEmpty()) {
-                unit.setNightPos(gateWatchPosition(gates.get(index % gates.size())));
-                index++;
+                BlockPos station = unit.getStationPos();
+                BlockPos watch = station == null ? null : wallWatches.get(station);
+                if (watch == null) {
+                    watch = gateWatchPosition(gates.get(index % gates.size()));
+                    index++;
+                }
+                unit.setNightPos(watch);
             } else {
                 unit.setNightPos(null);
             }
@@ -1509,28 +1617,60 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
+     * The night watch position of each station: the watch position of the gate of the same wall that is nearest to
+     * the station. The middle of each gate, at the floor of the gate, gives its wall and its watch position. A station
+     * on a wall with no gate is not in the map.
+     */
+    private Map<BlockPos, BlockPos> wallGateWatches() {
+        List<Station> stations = stations();
+        List<BlockPos> gates = new ArrayList<>();
+        for (List<BlockPos> gate : gateGroups()) {
+            BlockPos middle = gate.get(gate.size() / 2);
+            gates.add(middle.atY(gate.stream().mapToInt(BlockPos::getY).min().orElse(middle.getY())));
+        }
+        List<BlockPos> sources = new ArrayList<>(stations.stream().map(Station::source).toList());
+        sources.addAll(gates);
+        int[] walls = WallStations.walls(
+                sources.stream().mapToInt(source -> source.getX() - worldPosition.getX()).toArray(),
+                sources.stream().mapToInt(source -> source.getZ() - worldPosition.getZ()).toArray());
+        Map<BlockPos, BlockPos> watches = new HashMap<>();
+        for (int i = 0; i < stations.size(); i++) {
+            BlockPos station = stations.get(i).pos();
+            int wall = walls[i];
+            IntStream.range(0, gates.size()).filter(gate -> walls[stations.size() + gate] == wall)
+                    .mapToObj(gate -> gateWatchPosition(gates.get(gate)))
+                    .min(Comparator.comparingDouble(watch -> watch.distSqr(station)))
+                    .ifPresent(watch -> watches.put(station, watch));
+        }
+        return watches;
+    }
+
+    /**
      * Gives a day station to each loaded guard with no post (not the captain), see {@link #guardStations()}.
      *
      * <ul>
-     *   <li>Rounds: in a village with rings, {@code roundGuardsPerRing} guards for each ring walk rounds. Their
+     *   <li>Rounds: in a village with rings, a share of the guards walks rounds (see {@link RoundGuards}). Their
      *       route is the list of the stations in the order of their angle around the heart (see
      *       {@link #advanceRounds()}). At least one guard keeps a station, and a route has 3 stations or more. A guard
      *       on a round keeps its station of the route, else it starts at its own part of the route.</li>
-     *   <li>The other guards share the stations in turn, in the order of their UUIDs: each station gets a guard before
-     *       a station gets a second guard.</li>
+     *   <li>The other guards, in the order of their UUIDs, go to the walls: the first wall and each ring. Each wall
+     *       gets a share of the guards in proportion to its stations, and 1 guard at least (see
+     *       {@link WallStations}). The guards of a wall share its stations in turn, the gates first: each station of
+     *       the wall gets a guard before a station gets a second guard.</li>
      *   <li>With the option {@code guardStations} off, or with no station, the guards have no station and stay near
      *       their home.</li>
      * </ul>
      */
     private void assignStations() {
-        List<BlockPos> stations = WorldConfig.GUARD_STATIONS.get() ? guardStations() : List.of();
+        List<Station> all = WorldConfig.GUARD_STATIONS.get() ? stations() : List.of();
+        List<BlockPos> stations = all.stream().map(Station::pos).toList();
         List<FactionUnit> guards = getUnits().stream()
                 .filter(unit -> unit instanceof GuardEntity && !(unit instanceof CaptainEntity)
                         && unit.getPostPos() == null)
                 .sorted(Comparator.comparing(FactionUnit::getUUID))
                 .toList();
         int rounds = stations.size() >= 3
-                ? Math.max(0, Math.min(rings() * WorldConfig.ROUND_GUARDS_PER_RING.get(), guards.size() - 1)) : 0;
+                ? RoundGuards.count(guards.size(), rings(), WorldConfig.ROUND_GUARD_SHARE.get()) : 0;
         roundRoute = rounds > 0 ? byAngle(stations) : List.of();
         Set<UUID> onRounds = new HashSet<>();
         for (int i = 0; i < rounds; i++) {
@@ -1541,10 +1681,45 @@ public class VillageHeartBlockEntity extends BlockEntity {
             onRounds.add(guard.getUUID());
         }
         roundGuards = Set.copyOf(onRounds);
-        for (int i = rounds; i < guards.size(); i++) {
-            int index = i - rounds;
-            guards.get(i).setStationPos(stations.isEmpty() ? null : stations.get(index % stations.size()));
+        List<List<Station>> walls = stationWalls(all);
+        int[] shares = WallStations.shares(guards.size() - rounds,
+                walls.stream().mapToInt(List::size).toArray());
+        int next = rounds;
+        for (int wall = 0; wall < walls.size(); wall++) {
+            List<Station> wallStations = walls.get(wall);
+            List<BlockPos> gates = byAngle(wallStations.stream().filter(Station::gate).map(Station::pos).toList());
+            List<BlockPos> towers = byAngle(wallStations.stream().filter(station -> !station.gate())
+                    .map(Station::pos).toList());
+            for (BlockPos station : WallStations.assign(gates, towers, shares[wall])) {
+                guards.get(next++).setStationPos(station);
+            }
         }
+        for (int i = next; i < guards.size(); i++) {
+            guards.get(i).setStationPos(null);
+        }
+    }
+
+    /**
+     * The stations of each wall: the first wall, then each ring (see {@link WallStations#walls}). Each list has the
+     * stations of the gates first, then the stations of the towers.
+     */
+    private List<List<Station>> stationWalls(List<Station> stations) {
+        int[] walls = WallStations.walls(
+                stations.stream().mapToInt(station -> station.source().getX() - worldPosition.getX()).toArray(),
+                stations.stream().mapToInt(station -> station.source().getZ() - worldPosition.getZ()).toArray());
+        List<List<Station>> result = new ArrayList<>();
+        for (int i = 0; i < stations.size(); i++) {
+            while (result.size() <= walls[i]) {
+                result.add(new ArrayList<>());
+            }
+            result.get(walls[i]).add(stations.get(i));
+        }
+        return result;
+    }
+
+    /** The stations of each wall, the first wall first (see {@link #assignStations()}). For the tests. */
+    public List<List<BlockPos>> guardStationsByWall() {
+        return stationWalls(stations()).stream().map(wall -> wall.stream().map(Station::pos).toList()).toList();
     }
 
     /**
@@ -1609,17 +1784,39 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * @return the stations, the gates first
      */
     public List<BlockPos> guardStations() {
-        List<BlockPos> stations = new ArrayList<>();
+        return stations().stream().map(Station::pos).toList();
+    }
+
+    /**
+     * A day station of the guards.
+     *
+     * @param pos    the position of the station
+     * @param source the middle of the gate or the post of the tower
+     * @param gate   true for the station of a gate
+     */
+    private record Station(BlockPos pos, BlockPos source, boolean gate) {
+    }
+
+    /** The day stations of the guards, with their gates and towers (see {@link #guardStations()}). */
+    private List<Station> stations() {
+        List<Station> stations = new ArrayList<>();
+        List<BlockPos> positions = new ArrayList<>();
         if (level == null) {
             return stations;
         }
         for (List<BlockPos> gate : gateGroups()) {
             BlockPos middle = gate.get(gate.size() / 2);
             int bottom = gate.stream().mapToInt(BlockPos::getY).min().orElse(middle.getY());
-            station(middle.atY(bottom)).filter(pos -> isFreeStation(stations, pos)).ifPresent(stations::add);
+            station(middle.atY(bottom)).filter(pos -> isFreeStation(positions, pos)).ifPresent(pos -> {
+                positions.add(pos);
+                stations.add(new Station(pos, middle, true));
+            });
         }
         for (BlockPos post : layout.validPosts()) {
-            station(post).filter(pos -> isFreeStation(stations, pos)).ifPresent(stations::add);
+            station(post).filter(pos -> isFreeStation(positions, pos)).ifPresent(pos -> {
+                positions.add(pos);
+                stations.add(new Station(pos, post, false));
+            });
         }
         return stations;
     }
@@ -1686,8 +1883,13 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return gates.stream().filter(gate -> !gates.contains(gate.below())).toList();
     }
 
-    /** The position at {@link #GATE_WATCH_DISTANCE} blocks from the gate, toward the heart. */
-    private BlockPos gateWatchPosition(BlockPos gate) {
+    /**
+     * The night watch position of a gate block: at {@link #GATE_WATCH_DISTANCE} blocks from the gate, toward the heart.
+     *
+     * @param gate a fence gate of the village
+     * @return the watch position
+     */
+    public BlockPos gateWatchPosition(BlockPos gate) {
         return towardHeart(gate, GATE_WATCH_DISTANCE);
     }
 
@@ -1829,6 +2031,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         if (heart.layout.isScanned() && level.isNight() != heart.nightMode) {
             heart.applyDayNight(level.isNight());
+        } else if (heart.layout.isScanned() && heart.nightMode && heart.alertState == AlertState.CALM) {
+            heart.closeGates();
         }
         if (heart.layout.isScanned() && !level.isNight() && heart.alertState == AlertState.CALM) {
             heart.advanceRounds();

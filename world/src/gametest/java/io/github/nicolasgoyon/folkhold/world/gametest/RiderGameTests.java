@@ -11,6 +11,7 @@ import io.github.nicolasgoyon.folkhold.world.entity.RiderEntity;
 import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -32,6 +33,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -44,6 +47,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RiderGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
+    /** The middle of the night, as a day time. */
+    private static final long MIDNIGHT = 18000L;
+    /** The test of the night records the rider in a gate for this number of ticks. */
+    private static final int NIGHT_TICKS = 1200;
+    /** At night, the rider stays at this distance from the heart or less: the night radius and a margin. */
+    private static final double NIGHT_DISTANCE = 8.0;
 
     private RiderGameTests() {
     }
@@ -287,6 +296,56 @@ public final class RiderGameTests {
                     helper.assertTrue(!inWall && top <= gateTop,
                             "In the gate, the rider must not be in a wall, and must stay below the top of the gate: "
                                     + top + ", " + gateTop);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * At night, a rider gets a night position at the heart, inside the walls, and does not patrol. The rider gets its
+     * horse at night. Then the rider and its horse do not go into a gate for {@link #NIGHT_TICKS} ticks, and the rider
+     * stays near the heart.
+     */
+    @GameTest(template = "village/center", timeoutTicks = NIGHT_TICKS + 400, batch = "rider_night")
+    public static void riderStaysInsideTheWallsAtNight(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = TestSupport.findHeart(helper);
+        TestSupport.setLevel(helper, heart, 9);
+        heart.ensureGarrison(helper.getLevel().getGameTime());
+        List<FactionUnit> units = heart.getUnits();
+        RiderEntity rider = units.stream().filter(RiderEntity.class::isInstance).map(RiderEntity.class::cast)
+                .findFirst().orElseThrow();
+        units.stream().filter(unit -> unit != rider).forEach(Entity::discard);
+        heart.getCats().forEach(Entity::discard);
+        VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos()).forEach(Entity::discard);
+        List<BlockPos> gates = heart.getLayout().gates();
+        List<String> inGate = new ArrayList<>();
+        int[] ticks = {0};
+        TestSupport.atTestEnd(helper, () -> remove(rider));
+        TestSupport.setDayTimeForTest(helper, MIDNIGHT);
+        heart.applyDayNight(true);
+        helper.onEachTick(() -> {
+            TestSupport.setDayTimeForTest(helper, MIDNIGHT);
+            ticks[0]++;
+            FactionHorseEntity horse = rider.getHorse();
+            for (BlockPos gate : gates) {
+                AABB box = new AABB(gate);
+                if (box.intersects(rider.getBoundingBox()) || (horse != null
+                        && box.intersects(horse.getBoundingBox()))) {
+                    inGate.add("gate " + gate.toShortString() + " after " + ticks[0] + " ticks");
+                }
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rider.isPassenger() && rider.getHorse() != null
+                        && rider.getHorse().onGround(), "The rider must ride its horse"))
+                .thenExecute(() -> helper.assertTrue(heart.getBlockPos().equals(rider.getNightPos()),
+                        "At night, the night position of the rider must be the heart: " + rider.getNightPos()))
+                .thenIdle(NIGHT_TICKS)
+                .thenExecute(() -> {
+                    double distance = Math.sqrt(rider.distanceToSqr(Vec3.atBottomCenterOf(heart.getBlockPos())));
+                    helper.assertTrue(inGate.isEmpty(), "At night, the rider must not go into a gate: "
+                            + inGate.stream().limit(5).toList());
+                    helper.assertTrue(distance <= NIGHT_DISTANCE, "At night, the rider must stay near the heart: "
+                            + distance + " blocks");
                 })
                 .thenSucceed();
     }

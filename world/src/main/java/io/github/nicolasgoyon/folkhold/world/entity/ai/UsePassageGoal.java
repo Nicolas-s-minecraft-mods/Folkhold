@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.entity.ai;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -34,11 +36,20 @@ import net.minecraft.world.phys.AABB;
  *       passage on the unit behind it, and does not close it in front of a unit that follows.</li>
  *   <li>A gate of the village has several fence gates side by side, and can have fence gates stacked on them. The
  *       unit opens and closes all the fence gates of the gate together, so a wide mob (for example a mule) can go
- *       through.</li>
+ *       through. An entity in one of these fence gates, or a mob with a path through one of them, keeps them all
+ *       open.</li>
  *   <li>A unit can have followers, for example the mules of a caravan merchant. The passage also stays open while a
  *       follower near the passage is still on the side where the unit started.</li>
  *   <li>After {@link #MAX_TICKS}, the goal stops. If an entity is still near, the passage stays open.</li>
  *   <li>The goal does not start again for the passage that the unit just left behind.</li>
+ *   <li>The goal of a villager (see {@link #UsePassageGoal(Mob, Predicate, BooleanSupplier)}) uses only some
+ *       passages: the gates of its village. The villager closes a passage after it only when a condition is true:
+ *       the gates of the village are closed at night. Thus a gate that is open by day stays open. At night, the last
+ *       villager through a gate closes it, also when an other villager opened it. The villager closes the passage
+ *       when its own path does not go through it, on any side: a villager that turns back also closes it. An entity
+ *       next to the passage does not keep it open: only an entity in the passage and a mob with a path through it
+ *       keep it open. Thus a guard or a golem at its post near a gate does not keep the gate open all night. At
+ *       night, the goal of a villager goes on after {@link #MAX_TICKS} until the passage is clear.</li>
  * </ul>
  *
  * <p>The goal has no flags: it does not stop the movement goals of the unit.
@@ -59,6 +70,11 @@ public class UsePassageGoal extends Goal {
 
     private final Mob mob;
     private final Supplier<List<? extends Entity>> followers;
+    private final Predicate<BlockPos> allowed;
+    /** True if the mob closes the passage after it now. */
+    private final BooleanSupplier closeAfter;
+    /** True for the goal of a villager (see {@link #UsePassageGoal(Mob, Predicate, BooleanSupplier)}). */
+    private final boolean villager;
     @Nullable
     private BlockPos passagePos;
     private float startDirX;
@@ -68,7 +84,7 @@ public class UsePassageGoal extends Goal {
     private int ticks;
 
     public UsePassageGoal(Mob mob) {
-        this(mob, List::of);
+        this(mob, List::of, pos -> true, () -> true, false);
     }
 
     /**
@@ -78,8 +94,27 @@ public class UsePassageGoal extends Goal {
      * @param followers the entities that follow the unit through the passages
      */
     public UsePassageGoal(Mob mob, Supplier<List<? extends Entity>> followers) {
+        this(mob, followers, pos -> true, () -> true, false);
+    }
+
+    /**
+     * Makes the goal of a villager (see the rules of the class).
+     *
+     * @param mob        the villager
+     * @param allowed    true for a position of a passage that the villager opens
+     * @param closeAfter true if the villager closes the passage after it
+     */
+    public UsePassageGoal(Mob mob, Predicate<BlockPos> allowed, BooleanSupplier closeAfter) {
+        this(mob, List::of, allowed, closeAfter, true);
+    }
+
+    private UsePassageGoal(Mob mob, Supplier<List<? extends Entity>> followers, Predicate<BlockPos> allowed,
+            BooleanSupplier closeAfter, boolean villager) {
         this.mob = mob;
         this.followers = followers;
+        this.allowed = allowed;
+        this.closeAfter = closeAfter;
+        this.villager = villager;
     }
 
     /** True if the block is a fence gate or the lower half of a wooden door. */
@@ -126,7 +161,7 @@ public class UsePassageGoal extends Goal {
         for (int i = Math.max(0, next - 1); i < last; i++) {
             Node node = path.getNode(i);
             BlockPos pos = new BlockPos(node.x, node.y, node.z);
-            if (!isPassage(mob.level().getBlockState(pos))
+            if (!isPassage(mob.level().getBlockState(pos)) || !allowed.test(pos)
                     || mob.distanceToSqr(pos.getX() + 0.5, mob.getY(), pos.getZ() + 0.5) > REACH_SQR) {
                 continue;
             }
@@ -142,7 +177,10 @@ public class UsePassageGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return !closed && ticks < MAX_TICKS;
+        if (closed) {
+            return false;
+        }
+        return ticks < MAX_TICKS || (villager && closes());
     }
 
     @Override
@@ -171,6 +209,17 @@ public class UsePassageGoal extends Goal {
             boolean outOfPassage = !mob.getBoundingBox().intersects(passageBox(passagePos, 0.0));
             passed = otherSide && outOfPassage;
         }
+        if (villager) {
+            // A villager can turn back, or stop near the passage: it closes the passage when its path does not go
+            // through it, on any side.
+            if (!goesThrough(mob.getNavigation().getPath(), passageBlocks()) && isClear()) {
+                if (closes()) {
+                    setOpen(false);
+                }
+                closed = true;
+            }
+            return;
+        }
         if (passed && isClear()) {
             setOpen(false);
             closed = true;
@@ -179,16 +228,22 @@ public class UsePassageGoal extends Goal {
 
     @Override
     public void stop() {
-        if (!closed && isClear()) {
+        if (!closed && (!villager || closes()) && isClear()) {
             setOpen(false);
         }
         passagePos = null;
     }
 
+    /** True if the mob closes the passage after it. */
+    private boolean closes() {
+        return closeAfter.getAsBoolean();
+    }
+
     /**
      * True if no entity is in the passage or next to it, no mob near the passage has a path through it, and no
      * follower near the passage is on the side where the unit started. The unit counts only when it is in the
-     * passage.
+     * passage. The passage is all the blocks that the goal opens and closes together (see {@link #passageBlocks}): an
+     * entity in a fence gate next to the fence gate of the path keeps the gate open.
      */
     private boolean isClear() {
         double reachSqr = FOLLOWER_DISTANCE * FOLLOWER_DISTANCE;
@@ -200,18 +255,53 @@ public class UsePassageGoal extends Goal {
                 return false;
             }
         }
-        AABB passage = passageBox(passagePos, 0.0);
-        AABB near = passageBox(passagePos, CLEAR_DISTANCE);
+        List<BlockPos> blocks = passageBlocks();
+        List<AABB> passage = blocks.stream().map(pos -> passageBox(pos, 0.0)).toList();
+        List<AABB> near = villager ? passage : blocks.stream().map(pos -> passageBox(pos, CLEAR_DISTANCE)).toList();
         for (LivingEntity entity : mob.level().getEntitiesOfClass(LivingEntity.class,
                 passageBox(passagePos, FOLLOW_DISTANCE), entity -> entity != mob)) {
-            if (entity.getBoundingBox().intersects(near)) {
+            if (near.stream().anyMatch(entity.getBoundingBox()::intersects)) {
                 return false;
             }
-            if (entity instanceof Mob other && pathGoesThrough(other.getNavigation().getPath(), passagePos)) {
+            if (entity instanceof Mob other && goesThrough(other.getNavigation().getPath(), blocks)) {
                 return false;
             }
         }
-        return !mob.getBoundingBox().intersects(passage);
+        return passage.stream().noneMatch(mob.getBoundingBox()::intersects);
+    }
+
+    /**
+     * The blocks that the goal opens and closes together: the fence gates of the gate of a fence gate (see
+     * {@link #gateBlocks}), or the passage alone.
+     */
+    private List<BlockPos> passageBlocks() {
+        BlockState state = mob.level().getBlockState(passagePos);
+        return state.getBlock() instanceof FenceGateBlock ? gateBlocks(mob.level(), passagePos, state)
+                : List.of(passagePos);
+    }
+
+    /** True if a path goes through one of the positions (see {@link #pathGoesThrough}). */
+    private static boolean goesThrough(@Nullable Path path, List<BlockPos> positions) {
+        return positions.stream().anyMatch(pos -> pathGoesThrough(path, pos));
+    }
+
+    /**
+     * True if no living entity is in a passage, and no mob near the passage has a path through it. The heart of a
+     * village uses this check to close its gates at night.
+     *
+     * @param level the level
+     * @param pos   the position of the passage
+     * @return true if the passage is clear
+     */
+    public static boolean isFree(Level level, BlockPos pos) {
+        AABB passage = passageBox(pos, 0.0);
+        for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, passageBox(pos, FOLLOW_DISTANCE))) {
+            if (entity.getBoundingBox().intersects(passage)
+                    || (entity instanceof Mob other && pathGoesThrough(other.getNavigation().getPath(), pos))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The box of a passage, two blocks high, with a horizontal margin. */

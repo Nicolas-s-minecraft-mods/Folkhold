@@ -151,6 +151,30 @@ public final class WallZones {
         return towers;
     }
 
+    /**
+     * True if a column of the palisade or a tower of the wall stands at a horizontal position.
+     *
+     * @param x the X of the position
+     * @param z the Z of the position
+     * @return true on the wall
+     */
+    public boolean isWall(int x, int z) {
+        if (columns.containsKey(ChunkPos.asLong(x, z))) {
+            return true;
+        }
+        for (BoundingBox tower : towers) {
+            if (x >= tower.minX() && x <= tower.maxX() && z >= tower.minZ() && z <= tower.maxZ()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** True if the village has no column of the palisade. */
+    public boolean hasNoColumn() {
+        return columns.isEmpty();
+    }
+
     /** True if the village has no zone. */
     public boolean isEmpty() {
         return towers.isEmpty() && columns.isEmpty();
