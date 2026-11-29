@@ -126,6 +126,10 @@ public final class VillagerSleepGameTests {
     private static final int FENCE_CORNER_TICKS = 300;
     /** The amplifier of the slowness that keeps a villager still. */
     private static final int STILL_SLOWNESS = 9;
+    /** The height of the walls of the maze of the long way test, in blocks. */
+    private static final int MAZE_HEIGHT = 3;
+    /** The Z of the south wall of the maze of the long way test. */
+    private static final int MAZE_END = 10;
     /** The test of the bed with no way waits this number of ticks at most for the new bed. */
     private static final int NO_WAY_TICKS = 1200;
     /** The test of the beds side by side waits this number of ticks at most for the sleep. */
@@ -612,6 +616,87 @@ public final class VillagerSleepGameTests {
             helper.assertTrue(bed(level, villager).filter(free::equals).isPresent(),
                     "The villager must take the free bed: " + describe(level, villager));
             helper.assertTrue(noWay.containsKey(closed), "The bed in the closed room must have no place");
+        });
+    }
+
+    /**
+     * At night, a still villager with a long way to its bed keeps its bed (see {@link VillageHomes#reroute}). The way
+     * goes through a maze of 5 corridors and is about 60 blocks long. The bed is 8 blocks away in a straight line. The
+     * path of the navigation of the villager reaches the bed, so the rule does not take the bed. A slowness keeps the
+     * villager still. The checks of the heart call the rule each {@value #HEART_CHECK_TICKS} ticks.
+     */
+    @GameTest(template = "arena", timeoutTicks = NO_WAY_TICKS + 1, batch = "villager_sleep_long_way")
+    public static void stillVillagerWithALongWayKeepsItsBed(GameTestHelper helper) {
+        keepsItsBedInAMaze(helper, TestSupport.ARENA_SIZE);
+    }
+
+    /**
+     * At night, a still villager with a very long way to its bed keeps its bed (see {@link VillageHomes#reroute}).
+     * The maze of 5 corridors has a walk of about 125 blocks. This is more than the walk of the navigation
+     * ({@link FolkNavigation#PATH_RANGE}), and less than the walk of {@link FolkNavigation#hasLongWay} (160 blocks).
+     * The bed is 8 blocks away in a straight line.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = NO_WAY_TICKS + 1, batch = "villager_sleep_very_long_way")
+    public static void stillVillagerWithAVeryLongWayKeepsItsBed(GameTestHelper helper) {
+        keepsItsBedInAMaze(helper, DEEP_ARENA);
+    }
+
+    /**
+     * Builds a maze of 5 corridors along the X axis in an arena of a size, with a still villager at the start and its
+     * bed at the end. The fallback of the beds with no way must not take the bed.
+     */
+    private static void keepsItsBedInAMaze(GameTestHelper helper, int size) {
+        TestSupport.buildFloor(helper, size);
+        TestSupport.setDayTimeForTest(helper, NIGHT);
+        ServerLevel level = helper.getLevel();
+        // An outer wall on the border of the arena, and inner walls with a gap at one end, at the other end for the
+        // next wall.
+        for (int y = 1; y <= MAZE_HEIGHT; y++) {
+            for (int i = 0; i < size; i++) {
+                for (BlockPos wall : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, MAZE_END),
+                        new BlockPos(0, y, i), new BlockPos(size - 1, y, i))) {
+                    if (wall.getZ() <= MAZE_END) {
+                        helper.setBlock(wall, Blocks.STONE_BRICKS);
+                    }
+                }
+            }
+            for (int z = 2; z < MAZE_END; z += 2) {
+                int gap = z % 4 == 2 ? size - 2 : 1;
+                for (int x = 1; x < size - 1; x++) {
+                    if (x != gap) {
+                        helper.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS);
+                    }
+                }
+            }
+        }
+        BlockPos head = new BlockPos(4, 1, MAZE_END - 1);
+        placeBed(helper, head);
+        BlockPos bed = helper.absolutePos(head);
+        Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(2, 1, 1));
+        long added = level.getGameTime();
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
+        FolkNavigation.equip(villager);
+        claimBed(level, villager, bed);
+        // The villager stays still, as a villager that waits at a gate.
+        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, NO_WAY_TICKS, STILL_SLOWNESS));
+        Map<BlockPos, Long> noWay = new HashMap<>();
+        Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
+        int[] calls = {0};
+        helper.onEachTick(() -> {
+            if (level.getGameTime() % HEART_CHECK_TICKS == 0) {
+                VillageHomes.reroute(level, List.of(villager), List.of(bed), noWay, watches);
+                calls[0]++;
+            }
+        });
+        helper.runAtTickTime(NO_WAY_TICKS, () -> {
+            TestSupport.assertTicks(helper, villager, added);
+            helper.assertTrue((long) calls[0] * HEART_CHECK_TICKS >= VillageHomes.STILL_TICKS * 2,
+                    "The rule must run for 2 watches or more: " + calls[0] + " calls");
+            helper.assertTrue(bed(level, villager).filter(bed::equals).isPresent(),
+                    "The villager must keep its bed: " + describe(level, villager));
+            helper.assertTrue(noWay.isEmpty(), "The bed must keep its place: " + noWay);
+            helper.succeed();
         });
     }
 

@@ -584,6 +584,26 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
+     * True if the path of the navigation of a villager of a faction village reaches a target. The search uses the
+     * rules of the navigation, also the range {@value #PATH_RANGE} and the repeat of a failed search. A route through
+     * a gate (see {@link #routeThroughGate}) does not count: it reaches only the end of its gate, and a gate can lead
+     * to a part of the village with no way to the target.
+     *
+     * @param villager the villager
+     * @param target   the target
+     * @return true if the path reaches the target, false for a villager with an other navigation
+     */
+    public static boolean pathReaches(Villager villager, BlockPos target) {
+        if (!(villager.getNavigation() instanceof FolkNavigation navigation)) {
+            return false;
+        }
+        Path path = navigation.createPath(target, 1);
+        // The ground navigation moves a target in a solid block up, for example a bed: the target of the path is
+        // then the position above it.
+        return path != null && path.canReach() && path.getTarget().distManhattan(target) <= 1;
+    }
+
+    /**
      * True if a mob has a way to a target: the path finder of the mob finds a path that reaches the target. A villager
      * uses the path finder of the villagers, with the zones of the wall of its village. A unit of a garrison uses the
      * path finder of the units (see {@link UnitNavigation#newEvaluator}). The search does not change the path of the
@@ -598,7 +618,41 @@ public final class FolkNavigation extends GroundPathNavigation {
     public static boolean hasWay(PathfinderMob mob, BlockPos target, int closeEnough) {
         BlockPos from = mob.blockPosition();
         int distance = (int) Math.ceil(Math.sqrt(from.distSqr(target)));
-        int range = Mth.clamp(distance + WAY_MARGIN, MIN_WAY_RANGE, MAX_WAY_RANGE);
+        return hasWay(mob, target, closeEnough, Mth.clamp(distance + WAY_MARGIN, MIN_WAY_RANGE, MAX_WAY_RANGE));
+    }
+
+    /**
+     * True if a mob has a way to a target in a search with a range (see {@link #hasWay(PathfinderMob, BlockPos, int)}).
+     *
+     * @param mob         the mob
+     * @param target      the target
+     * @param closeEnough the path reaches the target at this distance or nearer, in blocks
+     * @param range       the walk of the path is shorter than this range, in blocks
+     * @return true with a way
+     */
+    public static boolean hasWay(PathfinderMob mob, BlockPos target, int closeEnough, int range) {
+        return hasWay(mob, target, closeEnough, range, range * WAY_NODES_PER_BLOCK);
+    }
+
+    /**
+     * True if a mob has a way to a target with a long walk: the walk of the path is shorter than
+     * {@value #MAX_WAY_RANGE} blocks. The search visits the number of nodes of {@link #hasWay(PathfinderMob,
+     * BlockPos, int)}, so it costs the same time. A wall can make the walk much longer than the distance: the walk
+     * along the wall to a gate visits few nodes.
+     *
+     * @param mob         the mob
+     * @param target      the target
+     * @param closeEnough the path reaches the target at this distance or nearer, in blocks
+     * @return true with a way
+     */
+    public static boolean hasLongWay(PathfinderMob mob, BlockPos target, int closeEnough) {
+        int distance = (int) Math.ceil(Math.sqrt(mob.blockPosition().distSqr(target)));
+        int nodes = Mth.clamp(distance + WAY_MARGIN, MIN_WAY_RANGE, MAX_WAY_RANGE) * WAY_NODES_PER_BLOCK;
+        return hasWay(mob, target, closeEnough, MAX_WAY_RANGE, nodes);
+    }
+
+    private static boolean hasWay(PathfinderMob mob, BlockPos target, int closeEnough, int range, int nodes) {
+        BlockPos from = mob.blockPosition();
         PathNavigationRegion region = new PathNavigationRegion(mob.level(), from.offset(-range, -range, -range),
                 from.offset(range, range, range));
         WalkNodeEvaluator evaluator;
@@ -610,7 +664,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             evaluator.setCanOpenDoors(true);
         }
         evaluator.setCanFloat(mob.getNavigation().canFloat());
-        PathFinder finder = new PathFinder(evaluator, range * WAY_NODES_PER_BLOCK);
+        PathFinder finder = new PathFinder(evaluator, nodes);
         Path path = finder.findPath(region, mob, Set.of(target), range, closeEnough, 1.0F);
         return path != null && path.canReach();
     }

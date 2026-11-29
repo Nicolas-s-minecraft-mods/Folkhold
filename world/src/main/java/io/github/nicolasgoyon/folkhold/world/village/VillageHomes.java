@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -229,11 +230,16 @@ public final class VillageHomes {
      *
      * <ul>
      *   <li>The villager has the activity {@code REST}, is awake and is more than {@value #LIE_DOWN_DISTANCE} blocks
-     *       from its bed. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS} blocks
-     *       around a position. A villager that walks to its bed on a long way is not still.</li>
-     *   <li>The still villager gets a search of a way to its bed (see {@link FolkNavigation#hasWay}). With a way, it
-     *       waits {@value #STILL_TICKS} ticks for the next search. Each call does {@value #SEARCHES} of these
-     *       searches at most.</li>
+     *       from its bed. A builder and a handyman do not count: they have no bed of the homes, and their work can
+     *       keep them still on a site. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS}
+     *       blocks around a position. A villager that walks to its bed on a long way is not still.</li>
+     *   <li>The still villager gets a check of a way to its bed. First its navigation searches its path to the bed
+     *       (see {@link FolkNavigation#pathReaches}): a path that reaches the bed is a way. With no such path, a
+     *       search of a way follows (see {@link FolkNavigation#hasLongWay}). Its walk can be longer than the walk
+     *       of the navigation, and it visits the number of nodes of a search with a range of the distance to the bed.
+     *       A wall can make the walk much longer than the distance. With a way, the villager waits
+     *       {@value #STILL_TICKS} ticks for the next check. Each call does {@value #SEARCHES} of these checks at
+     *       most.</li>
      *   <li>With no way, the villager tries the {@value #FREE_BED_TRIES} nearest free beds of the village, and takes
      *       the first bed with a way. A free bed has a free ticket (no villager holds it), and no villager in it.</li>
      *   <li>With no free bed with a way, the villager loses its bed. With no bed, the vanilla behaviors of the rest
@@ -259,7 +265,7 @@ public final class VillageHomes {
         for (Villager villager : inhabitants) {
             Optional<BlockPos> bed = home(level, villager);
             if (villager.isSleeping() || !villager.getBrain().isActive(Activity.REST) || bed.isEmpty()
-                    || isNear(villager, bed.get())) {
+                    || isStaff(villager) || isNear(villager, bed.get())) {
                 continue;
             }
             UUID id = villager.getUUID();
@@ -275,7 +281,7 @@ public final class VillageHomes {
             }
             searches--;
             watches.put(id, new Watch(watch.anchor(), now));
-            if (FolkNavigation.hasWay(villager, bed.get(), 1)) {
+            if (FolkNavigation.pathReaches(villager, bed.get()) || FolkNavigation.hasLongWay(villager, bed.get(), 1)) {
                 continue;
             }
             noWay.put(bed.get(), now + NO_WAY_BED_TICKS);
@@ -294,6 +300,12 @@ public final class VillageHomes {
         }
         watches.keySet().retainAll(present);
         return count;
+    }
+
+    /** True if a villager is a builder or a handyman: the staff of the hall (see {@link VillageBeds#staff}). */
+    private static boolean isStaff(Villager villager) {
+        VillagerProfession profession = villager.getVillagerData().getProfession();
+        return profession == ModProfessions.BUILDER.get() || profession == ModProfessions.HANDYMAN.get();
     }
 
     /** True if a villager is at {@value #LIE_DOWN_DISTANCE} blocks from its bed or nearer (horizontal distance). */
