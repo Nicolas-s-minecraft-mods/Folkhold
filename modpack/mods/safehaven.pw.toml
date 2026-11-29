@@ -1,0 +1,8 @@
+name = "SafeHaven"
+filename = "safehaven-0.24.2.jar"
+side = "both"
+
+[download]
+url = "https://github.com/Nicolas-s-minecraft-mods/SafeHaven/releases/download/v0.24.2/safehaven-0.24.2.jar"
+hash-format = "sha256"
+hash = "5822fa8d4c0b85fbec7801d3acf7fbc7dc4b60f4390196a9c63fcd12dcf2dbf0"

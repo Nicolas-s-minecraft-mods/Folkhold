@@ -1,0 +1,8 @@
+name = "Clean Market"
+filename = "cleanmarket-0.3.0.jar"
+side = "both"
+
+[download]
+url = "https://github.com/Nicolas-s-minecraft-mods/CleanMarket/releases/download/v0.3.0/cleanmarket-0.3.0.jar"
+hash-format = "sha256"
+hash = "441e77ec5750f1c201b100fd2854bc2f9833e8a3e1ed126bef933634167b5c92"

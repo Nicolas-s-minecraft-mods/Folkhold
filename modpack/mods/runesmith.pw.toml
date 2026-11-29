@@ -1,0 +1,8 @@
+name = "Runesmith"
+filename = "runesmith-0.3.0.jar"
+side = "both"
+
+[download]
+url = "https://github.com/Nicolas-s-minecraft-mods/Runesmith/releases/download/v0.3.0/runesmith-0.3.0.jar"
+hash-format = "sha256"
+hash = "6bc6f398ecfc625f001372666bf39b9d8fcfe0bfba28aa53b1bb8c445d8c71ee"

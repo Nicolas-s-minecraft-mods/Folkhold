@@ -10,11 +10,6 @@ hash = "4322901ed0553e0c2ead4d365a33bbc9e2d740c4b721f90c8023ed49c42e9387"
 metafile = true
 
 [[files]]
-file = "mods/beaconhold.pw.toml"
-hash = "b1c9b24dddcee4d96a5b311d126b23452ac8f7d8bc08062c68187801dec70f38"
-metafile = true
-
-[[files]]
 file = "mods/c2me-neoforge.pw.toml"
 hash = "49cd0f00fe14d655a029724b564284169bcd10375d4048bb5e9a495552d19e38"
 metafile = true
@@ -30,8 +25,18 @@ hash = "1d5cc2b6dcfd1fc3adba4566b1c29b57ff1175316678c1f22e63cbc3e28a5ba0"
 metafile = true
 
 [[files]]
+file = "mods/cleanmarket.pw.toml"
+hash = "990541ef9f0528f4f5a841fd1adc30ff2540e4636124226b51a48ab1da6f3955"
+metafile = true
+
+[[files]]
 file = "mods/confee.pw.toml"
 hash = "13b4962a64463bb01c526000fb67560ffa6b60ff9fd142673d88c368b7a4a642"
+metafile = true
+
+[[files]]
+file = "mods/coupledcarts.pw.toml"
+hash = "d44193dc1e9bd44b352647661c110a86b0e2e484ce9336e5db00ec31fded0f76"
 metafile = true
 
 [[files]]
@@ -120,11 +125,6 @@ hash = "86711bd7f83ed6496df41c30deedf56ead770bf60a60c07b3c66c7bb19242e74"
 metafile = true
 
 [[files]]
-file = "mods/markethold.pw.toml"
-hash = "fdcd18db311f7dfcf69220c6453ccf04e1d02e1b49227a326eb8a568b98971f2"
-metafile = true
-
-[[files]]
 file = "mods/mezzconfig.pw.toml"
 hash = "cf5d87f046590b99d92096a79f6ea2f456290ba5d423c256f06674d2d10a1592"
 metafile = true
@@ -145,13 +145,13 @@ hash = "11835b8555c23090b12d6ca9be871a6b5bfcec5ff7f48e77ef09c784af40b69e"
 metafile = true
 
 [[files]]
-file = "mods/railhold.pw.toml"
-hash = "1844ebde56474b558a6e9d69590cb7726ea3acfa4373a715357b98408a8fe9ad"
+file = "mods/runesmith.pw.toml"
+hash = "878764edc1fd0f36d7705423feeccff47b34845d7bf7ab330031f75e16e89227"
 metafile = true
 
 [[files]]
-file = "mods/runehold.pw.toml"
-hash = "fff80a61167449ded9fdd28d692861d61b5361db0ba34a48747c0d43f24e0ef1"
+file = "mods/safehaven.pw.toml"
+hash = "af88d2a2f87022dc3b6844c713d4b7f0c5abc990439616cc3731685e5ca84393"
 metafile = true
 
 [[files]]
