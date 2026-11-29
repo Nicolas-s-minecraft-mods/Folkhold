@@ -627,21 +627,42 @@ public final class VillagerSleepGameTests {
      */
     @GameTest(template = "arena", timeoutTicks = NO_WAY_TICKS + 1, batch = "villager_sleep_long_way")
     public static void stillVillagerWithALongWayKeepsItsBed(GameTestHelper helper) {
-        TestSupport.buildFloor(helper);
+        keepsItsBedInAMaze(helper, TestSupport.ARENA_SIZE);
+    }
+
+    /**
+     * At night, a still villager with a very long way to its bed keeps its bed (see {@link VillageHomes#reroute}).
+     * The maze of 5 corridors has a walk of about 125 blocks. This is more than the walk of the navigation
+     * ({@link FolkNavigation#PATH_RANGE}), and less than the walk of {@link FolkNavigation#hasLongWay} (160 blocks).
+     * The bed is 8 blocks away in a straight line.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = NO_WAY_TICKS + 1, batch = "villager_sleep_very_long_way")
+    public static void stillVillagerWithAVeryLongWayKeepsItsBed(GameTestHelper helper) {
+        keepsItsBedInAMaze(helper, DEEP_ARENA);
+    }
+
+    /**
+     * Builds a maze of 5 corridors along the X axis in an arena of a size, with a still villager at the start and its
+     * bed at the end. The fallback of the beds with no way must not take the bed.
+     */
+    private static void keepsItsBedInAMaze(GameTestHelper helper, int size) {
+        TestSupport.buildFloor(helper, size);
         TestSupport.setDayTimeForTest(helper, NIGHT);
         ServerLevel level = helper.getLevel();
         // An outer wall on the border of the arena, and inner walls with a gap at one end, at the other end for the
         // next wall.
         for (int y = 1; y <= MAZE_HEIGHT; y++) {
-            for (int i = 0; i < TestSupport.ARENA_SIZE; i++) {
+            for (int i = 0; i < size; i++) {
                 for (BlockPos wall : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, MAZE_END),
-                        new BlockPos(0, y, i), new BlockPos(TestSupport.ARENA_SIZE - 1, y, i))) {
-                    helper.setBlock(wall, Blocks.STONE_BRICKS);
+                        new BlockPos(0, y, i), new BlockPos(size - 1, y, i))) {
+                    if (wall.getZ() <= MAZE_END) {
+                        helper.setBlock(wall, Blocks.STONE_BRICKS);
+                    }
                 }
             }
             for (int z = 2; z < MAZE_END; z += 2) {
-                int gap = z % 4 == 2 ? TestSupport.ARENA_SIZE - 2 : 1;
-                for (int x = 1; x < TestSupport.ARENA_SIZE - 1; x++) {
+                int gap = z % 4 == 2 ? size - 2 : 1;
+                for (int x = 1; x < size - 1; x++) {
                     if (x != gap) {
                         helper.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS);
                     }

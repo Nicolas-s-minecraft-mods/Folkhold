@@ -631,6 +631,27 @@ public final class FolkNavigation extends GroundPathNavigation {
      * @return true with a way
      */
     public static boolean hasWay(PathfinderMob mob, BlockPos target, int closeEnough, int range) {
+        return hasWay(mob, target, closeEnough, range, range * WAY_NODES_PER_BLOCK);
+    }
+
+    /**
+     * True if a mob has a way to a target with a long walk: the walk of the path is shorter than
+     * {@value #MAX_WAY_RANGE} blocks. The search visits the number of nodes of {@link #hasWay(PathfinderMob,
+     * BlockPos, int)}, so it costs the same time. A wall can make the walk much longer than the distance: the walk
+     * along the wall to a gate visits few nodes.
+     *
+     * @param mob         the mob
+     * @param target      the target
+     * @param closeEnough the path reaches the target at this distance or nearer, in blocks
+     * @return true with a way
+     */
+    public static boolean hasLongWay(PathfinderMob mob, BlockPos target, int closeEnough) {
+        int distance = (int) Math.ceil(Math.sqrt(mob.blockPosition().distSqr(target)));
+        int nodes = Mth.clamp(distance + WAY_MARGIN, MIN_WAY_RANGE, MAX_WAY_RANGE) * WAY_NODES_PER_BLOCK;
+        return hasWay(mob, target, closeEnough, MAX_WAY_RANGE, nodes);
+    }
+
+    private static boolean hasWay(PathfinderMob mob, BlockPos target, int closeEnough, int range, int nodes) {
         BlockPos from = mob.blockPosition();
         PathNavigationRegion region = new PathNavigationRegion(mob.level(), from.offset(-range, -range, -range),
                 from.offset(range, range, range));
@@ -643,7 +664,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             evaluator.setCanOpenDoors(true);
         }
         evaluator.setCanFloat(mob.getNavigation().canFloat());
-        PathFinder finder = new PathFinder(evaluator, range * WAY_NODES_PER_BLOCK);
+        PathFinder finder = new PathFinder(evaluator, nodes);
         Path path = finder.findPath(region, mob, Set.of(target), range, closeEnough, 1.0F);
         return path != null && path.canReach();
     }
