@@ -11,8 +11,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * The daily schedule of the faction villages in a world: the market hours, the phase of each worker and the market
- * day of each village. The values come from the section {@code schedule} of the server config. See
- * {@link DaySchedule} for the time logic.
+ * day of each village. On a market day of a village, its market is open all the day and its workers do not work.
+ * The values come from the section {@code schedule} of the server config. See {@link DaySchedule} for the time
+ * logic.
  *
  * <p>The time is the day time of the level. Each command that changes the day time ({@code /time set},
  * {@code /time add}) also changes the phase and the day number at once: the schedule keeps no state.
@@ -43,37 +44,64 @@ public final class VillageSchedule {
     }
 
     /**
-     * The phase of the village at the time of a level, with no delay of a worker.
+     * The phase of the village of a settlement at the time of a level, with no delay of a worker.
      *
-     * @param level the level of the village
+     * @param level      the level of the village
+     * @param settlement the settlement
      * @return the phase
      */
-    public static DayPhase phase(Level level) {
-        return schedule().phaseAt(level.getDayTime());
+    public static DayPhase phase(Level level, Settlement settlement) {
+        return schedule().phaseAt(level.getDayTime(), isMarketDay(level, settlement));
     }
 
     /**
-     * The phase of one worker at the time of a level. The delay of the worker comes from its UUID.
+     * The phase of one worker of a settlement at the time of a level. The delay of the worker comes from its UUID.
+     * The day of the worker is the day of the level.
      *
-     * @param level  the level of the worker
-     * @param worker the worker
+     * @param level      the level of the worker
+     * @param settlement the settlement of the worker
+     * @param worker     the worker
      * @return the phase of the worker
      */
-    public static DayPhase phase(Level level, Entity worker) {
+    public static DayPhase phase(Level level, Settlement settlement, Entity worker) {
         DaySchedule schedule = schedule();
         UUID id = worker.getUUID();
         int delay = schedule.workerDelay(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
-        return schedule.phaseAt(level.getDayTime(), delay);
+        return schedule.phaseAt(level.getDayTime() - delay, isMarketDay(level, settlement));
     }
 
     /**
-     * Tells if the markets are open: the time of the level is in the market phase.
+     * Tells if the market of a settlement is open: the time of the level is in the market phase of the village. On a
+     * market day of the settlement, the market is open all the day (see {@link DaySchedule}).
      *
-     * @param level the level
-     * @return true during the market hours
+     * @param level      the level
+     * @param settlement the settlement
+     * @return true during the market hours of the settlement
      */
-    public static boolean isMarketOpen(Level level) {
-        return phase(level) == DayPhase.MARKET;
+    public static boolean isMarketOpen(Level level, Settlement settlement) {
+        return phase(level, settlement) == DayPhase.MARKET;
+    }
+
+    /**
+     * The start of the market of a settlement on the day of a level.
+     *
+     * @param level      the level
+     * @param settlement the settlement
+     * @return the time of the day
+     */
+    public static int marketStart(Level level, Settlement settlement) {
+        return schedule().marketStart(isMarketDay(level, settlement));
+    }
+
+    /**
+     * The end of the market of a settlement on the day of a level.
+     *
+     * @param level      the level
+     * @param settlement the settlement
+     * @return the time of the day
+     */
+    public static int marketEnd(Level level, Settlement settlement) {
+        return schedule().marketEnd(isMarketDay(level, settlement));
     }
 
     /**
