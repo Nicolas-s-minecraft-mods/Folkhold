@@ -20,9 +20,9 @@ The options are in the configuration of the mod.
 
 These features are in separate mods:
 
-- **Railhold:** trains of linked minecarts, locomotives and storage minecarts. A world with the trains of Folkhold Balance opens with Railhold and keeps its trains.
-- **Markethold:** no Mending in trades and in fishing.
-- **Runehold:** an anvil with no level cap.
+- **Coupled Carts:** trains of linked minecarts, locomotives and storage minecarts. A world with the trains of Folkhold Balance opens with Coupled Carts and keeps its trains.
+- **Clean Market:** no Mending in trades and in fishing.
+- **Runesmith:** an anvil with no level cap.
 
 The Folkhold modpack has these three mods.
 

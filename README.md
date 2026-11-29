@@ -63,7 +63,7 @@ The project has two libraries and three mods. All mods share one version.
 | `balance` | `folkhold_balance` | A limit for the fast nights of the mod Slumber. Planned: farm limits, villager budgets, chunk loading. |
 | `events` | `folkhold_events` | Natural events: earthquakes and storms. A stabilizer block protects the buildings near it. |
 
-The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Markethold (trades), Runehold (enchantments and anvil) and Railhold (trains).
+The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Clean Market (trades), Runesmith (enchantments and anvil), Coupled Carts (trains) and SafeHaven (beacon).
 
 ## Documentation
 

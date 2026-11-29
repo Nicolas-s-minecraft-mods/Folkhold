@@ -1,8 +1,0 @@
-name = "Beaconhold"
-filename = "beaconhold-0.23.2.jar"
-side = "both"
-
-[download]
-url = "https://github.com/Nicolas-s-minecraft-mods/Beaconhold/releases/download/v0.23.2/beaconhold-0.23.2.jar"
-hash-format = "sha256"
-hash = "a33296d4745e6bed6e96bdb3e8d0a718e9977ed71649969dee8b3eb8b7c69636"
