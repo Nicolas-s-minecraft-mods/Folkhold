@@ -84,6 +84,10 @@ public final class GuardStationGameTests {
     private static final int WATCH_TICKS = 600;
     /** A guard is at its night watch position at this horizontal distance or less: the night radius of a unit. */
     private static final double WATCH_ARRIVED = 4.5;
+    /** The test of the guards by day keeps the level at noon for this number of ticks. */
+    private static final int DAY_TICKS = 2400;
+    /** Noon, as a day time. */
+    private static final long NOON = 6000L;
     /** The middle of the night, as a day time. */
     private static final long MIDNIGHT = 18000L;
     /** The position of the source of the command of the generated town: far from the areas of the other tests. */
@@ -163,6 +167,48 @@ public final class GuardStationGameTests {
                     distances(heartPos, guards, Entity::blockPosition));
             heart.getUnits().forEach(Entity::discard);
         }));
+    }
+
+    /**
+     * By day, a guard on a station walks in its station area on the heart side of its station only: it does not walk
+     * out through the gate near its station. The test keeps the level at noon for {@link #DAY_TICKS} ticks and records
+     * each guard in a gate. No rounds: each guard keeps one station.
+     */
+    @GameTest(template = "village/center", timeoutTicks = DAY_TICKS + 100, batch = "guard_day_inside")
+    public static void guardsOnStationsStayInsideTheWallsByDay(GameTestHelper helper) {
+        TestSupport.setConfigForTest(helper, WorldConfig.ROUND_GUARD_SHARE, 0.0);
+        TestSupport.setDayTimeForTest(helper, NOON);
+        VillageHeartBlockEntity heart = TestSupport.findHeart(helper);
+        TestSupport.setLevel(helper, heart, CITY_LEVEL);
+        heart.ensureGarrison(helper.getLevel().getGameTime());
+        VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos()).forEach(Entity::discard);
+        heart.getCats().forEach(Entity::discard);
+        heart.applyDayNight(false);
+        List<GuardEntity> guards = guards(heart);
+        TestSupport.atTestEnd(helper, () -> heart.getUnits().forEach(Entity::discard));
+        List<BlockPos> gates = heart.getLayout().gates();
+        List<String> inGate = new ArrayList<>();
+        int[] ticks = {0};
+        helper.onEachTick(() -> {
+            TestSupport.setDayTimeForTest(helper, NOON);
+            ticks[0]++;
+            for (GuardEntity guard : guards) {
+                if (guard.getStationPos() == null) {
+                    continue;
+                }
+                gates.stream().filter(gate -> new AABB(gate).intersects(guard.getBoundingBox())).findFirst()
+                        .ifPresent(gate -> inGate.add("guard " + guard.getUUID() + " in gate " + gate.toShortString()
+                                + " after " + ticks[0] + " ticks, station " + guard.getStationPos()));
+            }
+        });
+        helper.runAfterDelay(DAY_TICKS, () -> {
+            helper.assertTrue(!guards.isEmpty() && guards.stream().allMatch(guard -> guard.getStationPos() != null),
+                    "Each guard must have a station");
+            helper.assertTrue(!gates.isEmpty(), "The village must have gates");
+            helper.assertTrue(inGate.isEmpty(), "By day, no guard on a station must walk into a gate: "
+                    + inGate.stream().limit(5).toList());
+            helper.succeed();
+        });
     }
 
     /**

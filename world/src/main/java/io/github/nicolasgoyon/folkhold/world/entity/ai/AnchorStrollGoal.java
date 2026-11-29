@@ -9,8 +9,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Random walk in the anchor area of the unit (see {@link FactionUnit#getAnchorPos()}).
- * A unit with a post does not walk. A unit that watches a gate at night walks on the heart side of its watch
- * position only, so it does not go through the gate.
+ * A unit with a post does not walk. A unit with a village walks on the heart side of its anchor only when the anchor
+ * is a night watch position (at night) or a day station. Thus the unit does not go through the gate near its anchor.
  */
 public class AnchorStrollGoal extends WaterAvoidingRandomStrollGoal {
     private static final int ATTEMPTS = 10;
@@ -41,8 +41,9 @@ public class AnchorStrollGoal extends WaterAvoidingRandomStrollGoal {
     }
 
     /**
-     * True if a unit can walk to a position: the position is in the anchor area of the unit. When the unit watches
-     * a gate at night, the position is not farther from the village heart than the watch position.
+     * True if a unit can walk to a position: the position is in the anchor area of the unit. When the anchor of the
+     * unit is its night watch position or its day station, the position is not farther from the village heart than the
+     * anchor.
      *
      * @param unit the unit
      * @param pos  the position
@@ -54,9 +55,9 @@ public class AnchorStrollGoal extends WaterAvoidingRandomStrollGoal {
             return false;
         }
         BlockPos village = unit.getVillagePos();
-        boolean watch = unit.getPostPos() == null && unit.getNightPos() != null && unit.level().isNight()
-                && village != null;
-        if (!watch) {
+        boolean watch = unit.getNightPos() != null && unit.level().isNight();
+        boolean inside = unit.getPostPos() == null && village != null && (watch || unit.getStationPos() != null);
+        if (!inside) {
             return true;
         }
         Vec3 heart = Vec3.atBottomCenterOf(village);

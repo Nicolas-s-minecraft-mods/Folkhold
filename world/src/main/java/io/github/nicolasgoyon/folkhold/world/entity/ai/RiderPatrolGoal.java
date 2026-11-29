@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.entity.ai;
 
+import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.entity.RiderEntity;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
@@ -10,7 +11,8 @@ import net.minecraft.world.entity.ai.goal.Goal;
  * A rider on its horse rides from one waypoint of its patrol to the next (see {@link RiderEntity#patrolWaypoint()}).
  *
  * <ul>
- *   <li>The goal runs when the rider is on its horse, has no target and is not routed.</li>
+ *   <li>The goal runs when the rider is on its horse, has no target and is not routed. At night, a rider with a
+ *       night position does not patrol: it stays inside the walls (see {@link FactionUnit#getNightPos()}).</li>
  *   <li>When the path of the rider ends (at the waypoint, or before it for a waypoint that the horse cannot reach), or
  *       after {@link #MAX_TICKS}, the patrol goes on to the next waypoint. Thus a waypoint that the horse cannot
  *       reach does not stop the patrol.</li>
@@ -38,7 +40,8 @@ public class RiderPatrolGoal extends Goal {
     }
 
     private boolean canPatrol() {
-        return rider.isPassenger() && rider.getTarget() == null && !rider.isRouted();
+        return rider.isPassenger() && rider.getTarget() == null && !rider.isRouted()
+                && !(rider.level().isNight() && rider.getNightPos() != null);
     }
 
     @Override
