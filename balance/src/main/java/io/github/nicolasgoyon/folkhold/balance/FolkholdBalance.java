@@ -14,7 +14,7 @@ import org.slf4j.Logger;
 /**
  * Entry point of the Folkhold Balance mod.
  *
- * <p>The mod registers no item, entity, attachment or loot modifier. Railhold reads the ids
+ * <p>The mod registers no item, entity, attachment or loot modifier. Coupled Carts reads the ids
  * {@code folkhold_balance:<path>} of a world as its own ids only when no mod registers them.
  */
 @Mod(FolkholdBalance.MOD_ID)

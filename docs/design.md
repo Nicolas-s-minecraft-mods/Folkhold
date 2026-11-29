@@ -1729,12 +1729,12 @@ The item "Job trades" of the Economy menu of the admin screen opens the job trad
 
 #### Enchantments and the Mending rule
 
-- The mod Markethold of the modpack removes Mending from the villager trades. Its filter wraps the trade listings of the vanilla villagers. The job trades do not come from these listings, so the world mod applies the rule itself.
-- An enchanted item of a job trade gets its enchantments from `#minecraft:tradeable`, with no enchantment of the tag `#folkhold_world:not_in_job_trades` (default: `minecraft:mending`). When Markethold is present, the list `enchantments` of its section `blockedEnchantments` is also excluded.
+- The mod Clean Market (`cleanmarket`) of the modpack removes Mending from the villager trades. Its filter wraps the trade listings of the vanilla villagers. The job trades do not come from these listings, so the world mod applies the rule itself.
+- An enchanted item of a job trade gets its enchantments from `#minecraft:tradeable`, with no enchantment of the tag `#folkhold_world:not_in_job_trades` (default: `minecraft:mending`). When Clean Market is present, the list `enchantments` of its section `blockedEnchantments` is also excluded.
 - The job trades sell no enchanted books. The jobs do not produce them (see "Jobs and recipes"). A book gets no enchantment.
 - Code (`JobTradeEnchantments`, `JobTradeOffers.sellItem`): the draw of a sell trade with `enchant` uses a seed from the week, the post, the trade and the reputation tier. Thus a player gets the same item during the week, and a new start of the trade does not draw again.
 - The chances of the table are options of the server config, section `economy`: `jobTradeEnchantNeutral`, `jobTradeEnchantFriend` and `jobTradeEnchantAlly`. Each option has 5 decimal values, from Novice to Master. A list with an other size uses the start values.
-- The world mod reads the list of Markethold from the server config of Markethold (`markethold-server.toml`), when Markethold is present. The world mod does not need Markethold and has no compile dependency on it.
+- The world mod reads the list of Clean Market from the server config of the mod id `cleanmarket` (`cleanmarket-server.toml`), when Clean Market is present. The world mod does not need Clean Market and has no compile dependency on it.
 
 #### Saved data and old worlds
 
@@ -2058,11 +2058,11 @@ This mod does not need the world mod. It limits the extra ticks of the fast nigh
 - The mod replaces the vanilla restock with a stock for each offer that refills slowly. If the world mod is present, the offers use the village stock.
 - **Clean reroll** of a master villager: an item or a paid village service gives a new list of offers. Cooldown: 5 game days.
 - Offers with too much value (rare enchanted books, valuable items) have a maximum number of purchases each week.
-- The mod Markethold of the modpack removes the blocked enchantments (default: Mending) from the villager trades and from the fishing loot. Its documentation gives the rules and the options.
+- The mod Clean Market of the modpack removes the blocked enchantments (default: Mending) from the villager trades and from the fishing loot. Its documentation gives the rules and the options.
 
 ### Anvil
 
-The mod Runehold of the modpack gives an anvil with no level cap and no "Too Expensive!" limit. Its documentation gives the rules and the options.
+The mod Runesmith of the modpack gives an anvil with no level cap and no "Too Expensive!" limit. Its documentation gives the rules and the options.
 
 ### Chunk loading
 
@@ -2077,9 +2077,9 @@ All thresholds are in `folkhold_balance-server.toml`, with a "soft" preset and a
 
 ## Trains
 
-The mod Railhold of the modpack gives the trains: chain links between minecarts, locomotives, storage minecarts and the chunk loading of a train. Its documentation gives the rules and the options.
+The mod Coupled Carts of the modpack gives the trains: chain links between minecarts, locomotives, storage minecarts and the chunk loading of a train. Its documentation gives the rules and the options.
 
-- A world can have trains with ids of the namespace `folkhold_balance`. Railhold reads each of these ids as the Railhold id with the same path. This works only when no mod registers the ids `folkhold_balance:<path>`. Thus `folkhold_balance` registers no item, entity, attachment or loot modifier.
+- A world can have trains with ids of the namespace `folkhold_balance`. Coupled Carts reads each of these ids as the Coupled Carts id with the same path. This works only when no mod registers the ids `folkhold_balance:<path>`. Thus `folkhold_balance` registers no item, entity, attachment or loot modifier.
 
 ## Maps and journal
 
@@ -2371,8 +2371,8 @@ The project moves forward in milestones. Each milestone gives a playable world. 
 | J6 · Village architecture | Styles for each faction with biome variants, villages of several pieces, coast, mountain and island villages, growth with new buildings, walls and paths, territories on the maps and in the journal | Each faction has its own look, villages fit the terrain and grow with their level |
 | J7 · Maps and journal | Territories on the vanilla maps, map updates at a distance, faction journal | The player plans a trip with the map and the journal |
 | J7.1 · Cartofold maps | All the maps use Cartofold: layers for the territories, the villages and the routes, map frames in the journal and the admin screen, paper maps. Cartofold is the only map mod of the modpack | The minimap, the map of the world and the paper maps of Cartofold show the territories |
-| J8 · Additional mods | Balance mod: farms. Markethold: trades. Runehold: anvil. Events mod: earthquakes, collapses and storms | Farms have limits, the anvil has no cap, first earthquakes and storms |
-| J8.1 · Rails | Railhold: locomotives, faster trains, storage minecarts, chain links | A locomotive pulls a train of linked wagons |
+| J8 · Additional mods | Balance mod: farms. Clean Market: trades. Runesmith: anvil. Events mod: earthquakes, collapses and storms | Farms have limits, the anvil has no cap, first earthquakes and storms |
+| J8.1 · Rails | Coupled Carts: locomotives, faster trains, storage minecarts, chain links | A locomotive pulls a train of linked wagons |
 | J9 · Release v1 | Balance of the raids, in-game changelog, project site, CI jobs, fixes before the first public version | A large village resists a raid, a small village falls. The player reads the changes of each version |
 | J10 · Village life | A building for each job, market and daily schedule, growth outside the palisade (rings, fields, mills), mountain and cliff villages | Villages work at fixed hours and spread over their land when they grow |
 | J11 · Water and travel | River bridges, ferries and boats at the piers, caravans in ships, natural routes | Caravans and villages use the rivers and the sea |
