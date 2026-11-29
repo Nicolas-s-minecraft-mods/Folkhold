@@ -53,6 +53,7 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Gameplay | Markethold | `markethold` | 0.2.1 | Balance of the trades of the villagers. The jar of its GitHub Release |
 | Gameplay | Runehold | `runehold` | 0.2.1 | Balance of the enchantments and of the anvil. The jar of its GitHub Release |
 | Gameplay | Railhold | `railhold` | 0.2.1 | Trains of linked minecarts, locomotives and storage minecarts. The jar of its GitHub Release |
+| Gameplay | Beaconhold | `beaconhold` | 0.23.2 | More functions for the beacon: no hostile spawns and loaded chunks in its area. A consumable keeps the beacon on. The jar of its GitHub Release |
 | Library | GeckoLib | `geckolib` | 4.9.3 | Required by `folkhold_world` |
 | Library | Confee | `confee` | 0.2.0 | Beta, pinned. Client only. Required by `folkhold_world` and `folkhold_events` on the client: the config screens of the client options. The jar of its GitHub Release |
 | Comfort | JEI, Jade | `jei`, `jade` | 19.57.0.451, 15.10.6 | For development |
