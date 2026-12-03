@@ -4,19 +4,23 @@ import io.github.nicolasgoyon.folkhold.balance.FolkholdBalance;
 import io.github.nicolasgoyon.folkhold.balance.config.BalanceConfig;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameRules;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
- * The limit of the extra ticks of Slumber and the clock of the night, with the values of the section {@code sleep} of
- * the configuration. The mixin {@code SlumberSimulatorMixin} calls these methods on the server thread. With no
- * Slumber, nothing calls them.
+ * The limit of the extra ticks of Slumber and the limit of the real time of a night, with the values of the section
+ * {@code sleep} of the configuration. The mixin {@code SlumberSimulatorMixin} calls these methods on the server thread.
+ * With no Slumber, nothing calls them.
+ *
+ * <p>Rule: each advance of the day time during a fast night is a full tick of all the levels. The mod does not jump
+ * the day time, except with the action {@link NightLimitAction#SKIP}.
  *
  * <ul>
  *   <li>The extra ticks of a server tick fit in the budget {@code extraTickBudget} (see {@link SleepTickLimiter}).</li>
- *   <li>When the extra ticks cannot end the night in {@code nightSeconds}, the day time jumps by the missing ticks
- *       (see {@link NightClock}). The jump needs the game rule {@code doDaylightCycle}.</li>
+ *   <li>When the sleep reaches {@code maxNightSeconds}, the action {@code nightLimitAction} occurs (see
+ *       {@link NightLimit}). Then the server tick has no extra tick.</li>
  * </ul>
  */
 public final class SleepTicks {
@@ -24,7 +28,7 @@ public final class SleepTicks {
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
     private static final int DAY_TICKS = 24000;
     private static final SleepTickLimiter LIMITER = new SleepTickLimiter();
-    private static final NightClock CLOCK = new NightClock();
+    private static final NightLimit NIGHT_LIMIT = new NightLimit();
 
     private static int limitCalls;
     private static int checkedCalls;
@@ -42,23 +46,34 @@ public final class SleepTicks {
         limitCalls++;
         int serverTick = server == null ? 0 : server.getTickCount();
         long now = System.nanoTime();
-        int allowed = LIMITER.allowed(requested, serverTick, BalanceConfig.SLEEP_MAX_EXTRA_TICKS.get(),
-                BalanceConfig.SLEEP_EXTRA_TICK_BUDGET.get() * NANOS_PER_MILLI);
-        if (server != null && allowed > 0) {
-            jump(server.overworld(), serverTick, now, allowed);
+        long maxNanos = BalanceConfig.SLEEP_MAX_NIGHT_SECONDS.get() * NANOS_PER_SECOND;
+        if (requested > 0 && NIGHT_LIMIT.reached(serverTick, now, maxNanos) && server != null) {
+            endNight(server, BalanceConfig.SLEEP_NIGHT_LIMIT_ACTION.get(), NIGHT_LIMIT.elapsedNanos(now));
+            return 0;
         }
-        return allowed;
+        return LIMITER.allowed(requested, serverTick, BalanceConfig.SLEEP_MAX_EXTRA_TICKS.get(),
+                BalanceConfig.SLEEP_EXTRA_TICK_BUDGET.get() * NANOS_PER_MILLI);
     }
 
-    /** Advances the day time of the level by the jump of the clock of the night (see {@link NightClock}). */
-    private static void jump(ServerLevel level, int serverTick, long now, int extraTicks) {
-        long dayTime = level.getDayTime() % DAY_TICKS;
-        int ticksToMorning = dayTime == 0L ? 0 : (int) (DAY_TICKS - dayTime);
-        long target = level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)
-                ? BalanceConfig.SLEEP_NIGHT_SECONDS.get() * NANOS_PER_SECOND : 0L;
-        int jump = CLOCK.jump(serverTick, now, ticksToMorning, extraTicks, target);
-        if (jump > 0) {
-            level.setDayTime(level.getDayTime() + jump);
+    /**
+     * Ends a fast night that reached its limit: all the players wake. With {@link NightLimitAction#SKIP} and the game
+     * rule {@code doDaylightCycle}, the day time of the overworld first jumps to the morning, with no simulation.
+     */
+    private static void endNight(MinecraftServer server, NightLimitAction action, long elapsedNanos) {
+        ServerLevel overworld = server.overworld();
+        long dayTime = overworld.getDayTime() % DAY_TICKS;
+        boolean skip = action == NightLimitAction.SKIP && dayTime != 0L
+                && overworld.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
+        if (skip) {
+            overworld.setDayTime(overworld.getDayTime() + DAY_TICKS - dayTime);
+        }
+        FolkholdBalance.LOGGER.info("The fast night reached its limit after {} s: {}.", elapsedNanos / NANOS_PER_SECOND,
+                skip ? "the day time jumps to the morning with no simulation, and the players wake"
+                        : "the players wake, and the night continues at the normal speed");
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.isSleeping()) {
+                player.stopSleepInBed(false, true);
+            }
         }
     }
 
