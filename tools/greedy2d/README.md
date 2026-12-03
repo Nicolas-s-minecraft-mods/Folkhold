@@ -79,9 +79,39 @@ python3 tools/greedy2d/run.py --site river --seed 1 --level village --off natura
 ```
 
 - `sites.py` writes `out/sites.png`, one image of each preset, and one line of numbers for each site.
-- `run.py` writes one PNG file for each step (`00_site.png` to `07_prune.png`), `result.png` and `plan.json`. The
-  options `--on RULE` and `--off RULE` turn one rule on or off. The option `--rules` selects a rules file.
+- `run.py` writes one PNG file for each step (`00_site.png` to `07_prune.png`), `result.png`, `plan.json` and
+  `measures.json`. The options `--on RULE` and `--off RULE` turn one rule on or off. The option `--rules` selects a
+  rules file.
 - The same arguments give the same files.
+
+```sh
+python3 tools/greedy2d/compare.py --rules classic baseline dense loose --seeds 3 1 2 --level town --out out/compare
+```
+
+`compare.py` runs each rule set on each site and seed. It writes `compare.json` (the measures of each run),
+`compare.md` (the mean values for each site and rule set) and one sheet of result images for each site. The 72 runs
+of this example take about 5 minutes.
+
+## Measures
+
+`measures.py` gives the measures of a plan in `measures.json`:
+
+| Measure | Meaning |
+|---|---|
+| `buildings_by_type`, `missing` | the buildings placed and the target of each type |
+| `street_access_share` | the share of the buildings with the entrance on a street, or with a short path to a street |
+| `walk_to_plaza`, `walk_to_gate` | the walk in cells from each home to the plaza and to the nearest gate: count, mean, 90th percentile and maximum |
+| `detour_to_plaza` | the walk to the plaza divided by the straight distance |
+| `homes_with_no_walk_to_plaza`, `homes_with_no_walk_to_gate` | the homes with no path |
+| `walled_share_built`, `walled_share_used` | the share of the walled area under buildings, and under buildings, streets and plaza |
+| `bands` | the cells and the cover of each band, inner wall first |
+| `walls` | for each wall: palisade cells, natural barrier cells and the climb of the palisade |
+| `max_street_step` | the largest step in blocks along a street |
+
+The walk is a path search on the grid. A walker moves to the 8 neighbor cells, with steps of 1 block or less. A walker
+does not cross water, a barrier, a building or a wall cell. A street cell on a wall is a gate.
+
+The study of the results is in `docs/research/greedy-2d-prototype.md`.
 
 ## Tests
 

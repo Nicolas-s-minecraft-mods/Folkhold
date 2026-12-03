@@ -74,6 +74,7 @@ The packwiz modpack (`modpack/`) adds existing mods for performance, nature and 
 | [UI framework](docs/ui-framework.md) | The shared widgets and the look of the screens |
 | [Quest definitions](docs/quest-definitions.md) | The JSON format of the quests, for the makers of data packs |
 | [Village generation study](docs/research/village-generation.md) | The village plan, a state of the art of procedural villages on terrain, and proposals |
+| [Greedy 2D prototype](docs/research/greedy-2d-prototype.md) | A 2D program that tests the rules of the greedy village plan on 6 kinds of sites, with measures and images |
 | [Archers on towers](docs/research/archers-on-towers.md) | How a ranged NPC on a tower selects its targets and its firing positions, and the option for Folkhold |
 | [Contributing](CONTRIBUTING.md) | Branches, commit titles and versions, pull requests, translations |
 

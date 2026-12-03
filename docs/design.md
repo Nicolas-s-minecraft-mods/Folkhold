@@ -606,6 +606,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
     - Limits: the first pieces of the axis streets do not obey the rules of the ground. The first wall goes around them: a wall can climb near them. A band can still take `REGION` or `NONE`. A ring keeps its gap of 16 blocks around the inner wall, also on high ground. A gate is only on the 4 axes of the plaza.
     - Shift of the heart: a steep start can move its plaza to flatter ground before the plan. See "Heart of a steep start" in "Villages".
     - Study of the generation methods (state of the art, fit with the constraints of the plan, ranked proposals): [Village generation study](research/village-generation.md).
+    - 2D prototype of the greedy plan, out of the game (`tools/greedy2d`): rules that work, rules that fail, and a comparison of 4 rule sets on 6 sites: [Greedy 2D prototype](research/greedy-2d-prototype.md).
     - A village that exists keeps its saved pieces and its plan: only a new village start uses the ground. The rings are not in a release yet. In a world of a `develop` build with the rings, a ring district that is not generated yet reads the new layout of its village. Its ring can be out of line with the saved first wall.
 
   | Tier | Plots | Core plots | Band plots | Spare share | Maximum radius | Core radius | Rings | Minimum territory radius |
