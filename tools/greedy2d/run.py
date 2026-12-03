@@ -4,7 +4,7 @@
 Example:
     python3 tools/greedy2d/run.py --site mountain --seed 3 --level town --out out/
 
-The command writes one PNG file for each step of the plan, one PNG file for the result and `plan.json`.
+The command writes one PNG file for each step of the plan, one PNG file for the result and `measures.json`.
 The same arguments give the same files.
 """
 import argparse
@@ -15,6 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import measures  # noqa: E402
 import planner  # noqa: E402
 import render  # noqa: E402
 import terrain  # noqa: E402
@@ -45,12 +46,16 @@ def draw_step(name, plan, scale):
     if plan.plaza_cells:
         canvas.paint(plan.plaza_cells, render.PLAZA)
     if plan.gates and name != "walls":
-        r = max(2, scale + 1)
+        r = scale + 3
         marks += [(g, render.GATE, r) for g in plan.gates]
         marks += [(g, render.INNER_WALL, r - 1) for g in plan.inner_gates]
     if plan.buildings and name in ("buildings", "prune", "result"):
         for b in plan.buildings:
             boxes.append((b["x"], b["y"], b["w"], b["h"], render.TYPE_COLORS.get(b["type"], (128, 128, 128))))
+    if name == "result":
+        for b in plan.buildings:
+            if not measures.has_street_access(plan, b):
+                marks.append((b["entrance"], (255, 0, 0), max(2, scale)))
     return canvas.image(marks, boxes, lines)
 
 
@@ -102,7 +107,7 @@ def plan_data(plan):
 
 
 def run(site_name, seed, level, rules_path, out, scale=3, size=240, toggles=(), images=True):
-    """Make the plan, write the images and the plan data. Give the plan and the plan data."""
+    """Make the plan, write the images and the measures. Give the plan and the measures."""
     rules = planner.load_rules(rules_path)
     for name, enabled in toggles:
         planner.set_rule(rules, name, enabled)
@@ -122,11 +127,14 @@ def run(site_name, seed, level, rules_path, out, scale=3, size=240, toggles=(), 
     if images and out:
         render.save(render.site_image(site, scale), os.path.join(out, "00_site.png"))
     plan = planner.plan_village(site, rules, buildings, level, after)
-    result = plan_data(plan)
+    result = measures.measure(plan)
     if out:
         if images:
             render.save(result_image(plan, scale), os.path.join(out, "result.png"))
         with open(os.path.join(out, "plan.json"), "w", encoding="utf-8") as f:
+            json.dump(plan_data(plan), f, indent=2, sort_keys=True)
+            f.write("\n")
+        with open(os.path.join(out, "measures.json"), "w", encoding="utf-8") as f:
             json.dump(result, f, indent=2, sort_keys=True)
             f.write("\n")
     return plan, result
@@ -147,7 +155,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     toggles = [(r, True) for r in args.on] + [(r, False) for r in args.off]
     _, result = run(args.site, args.seed, args.level, args.rules, args.out, args.scale, args.size, toggles)
-    print(json.dumps({"buildings": len(result["buildings"]), "gates": len(result["gates"])}, sort_keys=True))
+    summary = {k: result[k] for k in ("buildings", "missing", "street_access_share", "walled_share_built")}
+    summary["walk_to_plaza_mean"] = result["walk_to_plaza"]["mean"]
+    summary["walk_to_gate_mean"] = result["walk_to_gate"]["mean"]
+    print(json.dumps(summary, sort_keys=True))
     for line in result["log"]:
         print("  " + line)
 

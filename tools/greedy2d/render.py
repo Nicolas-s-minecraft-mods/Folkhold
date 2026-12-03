@@ -1,7 +1,7 @@
 """Images of the 2D greedy prototype (Pillow).
 
-Each function returns a Pillow image. One cell is `scale` pixels. The images use a palette of at most 64 colors, thus
-the PNG files stay small.
+Each function returns a Pillow image. One cell is `scale` pixels. The PNG files use a palette of at most 256 colors,
+thus they stay small.
 """
 from PIL import Image, ImageDraw
 
@@ -117,8 +117,8 @@ class Canvas:
 
 
 def save(img, path):
-    """Write a small PNG file with a palette of 64 colors."""
-    img.quantize(colors=64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(path, optimize=True)
+    """Write a small PNG file with a palette of 256 colors."""
+    img.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(path, optimize=True)
 
 
 def site_image(site, scale=3, title=None):
