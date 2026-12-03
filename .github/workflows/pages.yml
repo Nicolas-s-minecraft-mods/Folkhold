@@ -2,9 +2,9 @@ name: Pages
 
 # Publishes the site of the project to GitHub Pages. scripts/pages.py builds the site from site/, from the changelog
 # entries of changelog/ and from the releases of the GitHub API: the presentation with the screenshots of site/images/,
-# the downloads of the latest release and the notes of all the releases, in each language of site/lang/. The site also
-# has these files:
-# - version.json: the version of the latest release, in the format of the endpoint badges of shields.io. The version
+# the downloads of the newest published release (also a pre-release) and the notes of all the releases, in each language
+# of site/lang/. The site also has these files:
+# - version.json: the version of the newest published release, in the format of the endpoint badges of shields.io. The version
 #   badge of the README reads this file, so the badge does not need the GitHub API.
 # - dev/: the dev pack of the latest green build of a push on develop (artifact folkhold-dev-pack of the workflow
 #   Build). The dev instance of Prism Launcher updates itself from dev/pack.toml.

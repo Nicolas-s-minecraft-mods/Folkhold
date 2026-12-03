@@ -38,6 +38,20 @@ PRERELEASE = {
     "body_html": "<p>First release</p>",
     "assets": [],
 }
+BETA = {
+    "tag_name": "v0.4.1",
+    "name": "Folkhold 0.4.1",
+    "draft": False,
+    "prerelease": True,
+    "published_at": "2026-11-29T13:00:00Z",
+    "created_at": "2026-11-29T12:50:00Z",
+    "html_url": "https://github.com/owner/repo/releases/tag/v0.4.1",
+    "body_html": "<p>Beta</p>",
+    "assets": [
+        {"name": "folkhold-0.4.1.mrpack", "size": 1400000, "browser_download_url": "https://example.test/b.mrpack"},
+        {"name": "folkhold_core-0.4.1.jar", "size": 3200, "browser_download_url": "https://example.test/b.jar"},
+    ],
+}
 DRAFT = {
     "tag_name": "v0.3.0",
     "name": "Draft",
@@ -107,6 +121,23 @@ class FormatTest(unittest.TestCase):
         self.assertEqual('{"schemaVersion":1,"label":"version","message":"v0.2.0","color":"blue"}\n',
                          pages.version_badge(LATEST))
         self.assertEqual("none", json.loads(pages.version_badge(None))["message"])
+        self.assertEqual("orange", json.loads(pages.version_badge(BETA))["color"])
+
+    def test_the_current_release_is_the_newest_also_a_prerelease(self):
+        self.assertIs(BETA, pages.current_release([PRERELEASE, LATEST, DRAFT, BETA]))
+        self.assertIs(LATEST, pages.current_release([PRERELEASE, LATEST, DRAFT]))
+        self.assertIsNone(pages.current_release([DRAFT]))
+
+    def test_the_stable_release_is_beside_a_prerelease_only(self):
+        self.assertIs(LATEST, pages.stable_beside([PRERELEASE, LATEST, BETA], BETA))
+        self.assertIsNone(pages.stable_beside([PRERELEASE, LATEST, BETA], LATEST))
+        self.assertIsNone(pages.stable_beside([PRERELEASE], PRERELEASE))
+        self.assertIsNone(pages.stable_beside([], None))
+
+    def test_the_label_of_a_prerelease(self):
+        self.assertEqual("Beta", pages.channel(BETA, ENGLISH))
+        self.assertEqual("Bêta", pages.channel(BETA, FRENCH))
+        self.assertEqual("Alpha", pages.channel(PRERELEASE, ENGLISH))
 
 
 class NotesTest(unittest.TestCase):
@@ -234,6 +265,39 @@ class BuildTest(unittest.TestCase):
         self.assertIn('<img src="../images/villages.webp" alt="La place', french)
         self.assertEqual(2, english.count("<img"))
         self.assertEqual(2, english.count("Cartofold</a> 0.23.4 or later."))
+
+    def test_site_with_a_beta(self):
+        out = self.build([PRERELEASE, LATEST, BETA], BETA, REQUIREMENTS)
+        self.assertEqual("v0.4.1", json.loads((out / "version.json").read_text(encoding="utf-8"))["message"])
+        english = (out / "index.html").read_text(encoding="utf-8")
+        french = (out / "fr" / "index.html").read_text(encoding="utf-8")
+        for page in (english, french):
+            self.assertNotIn("$", page)
+            self.assertNotIn("{", page)
+            # The downloads are the files of the beta. The notes of the beta are first and open.
+            self.assertIn('href="https://example.test/b.mrpack"', page)
+            self.assertNotIn('href="https://example.test/f.mrpack"', page)
+            self.assertIn('<a href="#v0.4.1">', page)
+            self.assertIn('<article class="release" id="v0.4.1"><details open>', page)
+            # The stable release is beside the beta, with a link to it.
+            self.assertIn('<a href="https://github.com/owner/repo/releases/tag/v0.2.0"><strong>0.2.0</strong></a>',
+                          page)
+            self.assertLess(page.index("<strong>0.4.1</strong>"), page.index("<strong>0.2.0</strong>"))
+        self.assertIn('<a class="button" href="#download">Download 0.4.1 (Beta)</a>', english)
+        self.assertIn('Latest version: <strong>0.4.1</strong> <span class="badge badge-pre">Beta</span>', english)
+        self.assertIn("Latest stable version:", english)
+        self.assertIn('<a class="button" href="#download">Télécharger la 0.4.1 (Bêta)</a>', french)
+        self.assertIn('<span class="badge badge-pre">Bêta</span>', french)
+        self.assertIn("Dernière version stable", french)
+
+    def test_site_with_a_stable_release_after_the_beta(self):
+        stable = LATEST | {"tag_name": "v0.5.0", "published_at": "2026-12-10T12:00:00Z",
+                           "html_url": "https://github.com/owner/repo/releases/tag/v0.5.0"}
+        out = self.build([BETA, stable], stable, REQUIREMENTS)
+        english = (out / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<a class="button" href="#download">Download 0.5.0</a>', english)
+        self.assertNotIn('class="release-info"', english)
+        self.assertNotIn("Latest stable version:", english)
 
     def test_site_with_no_release(self):
         out = self.build([], None, None)
