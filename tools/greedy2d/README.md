@@ -23,13 +23,65 @@ crevasse cells. The same preset and the same seed give the same site.
 | `coast` | a slope that goes down to the sea |
 | `crevasse` | gentle ground with a deep crevasse through the site |
 
+## Building types
+
+`buildings.json` gives the building types and the targets of each level. A new type needs no change in the code.
+
+| Field | Meaning |
+|---|---|
+| `footprint` | width along the entrance side x depth, in blocks |
+| `entrance` | the side with the entrance (`front`: the middle of the side that faces the street) |
+| `priority` | the planner places the types in this order, low first |
+| `max_slope` | the largest height difference in blocks inside the footprint |
+| `prefer` | the order of the candidates: `plaza`, `gate`, `water`, `edge` (far from the plaza first) |
+| `rules` | `street_access`, `max_plaza_distance`, `min_plaza_distance`, `max_gate_distance`, `max_water_distance`, `avoid` (types and a distance in cells) |
+
+The types are: detached home, apartment building, mill, warehouse, workshop, pen and barracks. A level gives the number
+of walls, the target cover of the walled area and the count of each type. The levels are `hamlet`, `village`, `town`
+and `city`.
+
+## Rules
+
+A rules file in `rules/` gives the constraints of the plan. Each rule has `enabled` and its values. A file with
+`extends` starts from the rules of another file.
+
+| File | Rules |
+|---|---|
+| `baseline.json` | the proposed rules |
+| `classic.json` | near the rules of the game: local cost, gates on the 4 axes of the plaza, a palisade on all the line, no lanes |
+| `dense.json` | the baseline rules, then homes until the buildings cover 30 % of the walled area |
+| `loose.json` | the baseline rules with no slope rules |
+
+`planner.py` gives the meaning of each rule in the function that reads it.
+
+## Planner
+
+`planner.py` makes the plan in 7 steps. Each step is one function, so you can change one rule alone.
+
+1. `place_plaza`: the plaza on flat ground, at the position with the most good ground around it.
+2. `grow_region`: a flood from the plaza with a step limit. The cells with the lowest cost come first, until the
+   level has its area. The cost is a sum along the path from the plaza, with a cost for each block of climb.
+3. `plan_walls`: one wall for each level of the area. A wall cell next to water, a cliff or a crevasse is a natural
+   barrier and gets no palisade.
+4. `place_gates`: the gates on the palisade of the outer wall, with walkable ground out of the gate.
+5. `lay_streets`: a path search from the plaza to each gate with a slope limit, a ring street in each band, then
+   lanes to the ground that is far from the streets.
+6. `place_buildings`: the buildings type by type. The entrance is on a street, or a short path of 3 cells or less
+   goes to a street.
+7. `prune_streets`: the lane ends that serve no building go away.
+
 ## Commands
 
 ```sh
 python3 tools/greedy2d/sites.py --seed 3 --out out/
+python3 tools/greedy2d/run.py --site mountain --seed 3 --level town --out out/
+python3 tools/greedy2d/run.py --site river --seed 1 --level village --off natural_barriers --out out/river
 ```
 
-The command writes `out/sites.png`, one image of each preset, and one line of numbers for each site.
+- `sites.py` writes `out/sites.png`, one image of each preset, and one line of numbers for each site.
+- `run.py` writes one PNG file for each step (`00_site.png` to `07_prune.png`), `result.png` and `plan.json`. The
+  options `--on RULE` and `--off RULE` turn one rule on or off. The option `--rules` selects a rules file.
+- The same arguments give the same files.
 
 ## Tests
 

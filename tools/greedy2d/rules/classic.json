@@ -1,0 +1,14 @@
+{
+  "name": "classic",
+  "extends": "baseline",
+  "description": "Near the rules of the game: local cost, gates on the 4 axes of the plaza, a palisade on all the line, no lanes.",
+  "rules": {
+    "usable_ground": {"enabled": false},
+    "summed_cost": {"enabled": false},
+    "natural_barriers": {"enabled": false},
+    "gates_on_axis": {"enabled": true},
+    "gate_ground": {"enabled": false},
+    "lanes": {"enabled": false},
+    "prune_lanes": {"enabled": false}
+  }
+}

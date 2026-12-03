@@ -1,0 +1,16 @@
+{
+  "name": "dense",
+  "extends": "baseline",
+  "description": "The baseline rules with lanes spaced for 2 rows of homes, then homes until the buildings cover 30 % of the walled area (the band fill of #1146).",
+  "rules": {
+    "fill_band": {
+      "enabled": true,
+      "cover": 0.3
+    },
+    "lanes": {
+      "enabled": true,
+      "access_depth": 11,
+      "max_lanes": 80
+    }
+  }
+}
