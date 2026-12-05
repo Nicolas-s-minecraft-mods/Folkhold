@@ -1,9 +1,13 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -41,6 +45,13 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
     private static final int HEIGHT = 4;
     /** A piece that clears its space removes the terrain in this number of blocks above its ground. */
     public static final int CLEARANCE = 3;
+    /**
+     * The natural blocks that the generation of a village uses as stone: the stones of the overworld and, as optional
+     * entries, the stone-like blocks of other mods (the permafrost of Immersive Weathering). A block of this tag is
+     * never soil, also when it is in the tag {@code minecraft:dirt}. A data pack can add blocks.
+     */
+    public static final TagKey<Block> STONE_LIKE_GROUND = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "stone_like_ground"));
 
     private final boolean clear;
     /** The number of blocks around the area that fill the open holes. */
@@ -139,7 +150,7 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
                 // The top block of the fill: the block of the nearest column of the area.
                 BlockState near = level.getBlockState(pos.set(Math.max(area.minX(), Math.min(area.maxX(), x)), ground,
                         Math.max(area.minZ(), Math.min(area.maxZ(), z))));
-                BlockState top = near.is(BlockTags.DIRT) || near.is(BlockTags.SAND) ? near
+                BlockState top = isSoil(near) || near.is(BlockTags.SAND) ? near
                         : Blocks.DIRT.defaultBlockState();
                 VillagePathPiece.fillOpenHole(blocks, pos, x, z, ground, top);
             }
@@ -164,13 +175,22 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
     }
 
     /**
-     * True for a block of the terrain: dirt, grass, stone, sand, gravel, clay, terracotta or snow. The blocks of the
-     * pieces are not blocks of the terrain.
+     * True for a block of the terrain: dirt, grass, stone, a block of the tag {@link #STONE_LIKE_GROUND}, sand,
+     * gravel, clay, terracotta or snow. The blocks of the pieces are not blocks of the terrain.
      */
     public static boolean isTerrain(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.SAND)
+        return state.is(BlockTags.DIRT) || state.is(STONE_LIKE_GROUND) || state.is(BlockTags.SAND)
                 || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY) || state.is(BlockTags.TERRACOTTA)
                 || state.is(BlockTags.SNOW);
+    }
+
+    /**
+     * True for a block of soil: a block of the tag {@code minecraft:dirt} (dirt, grass, podzol) that is not in the tag
+     * {@link #STONE_LIKE_GROUND}. A path goes on soil, and the fills use the soil block. The other blocks of the
+     * terrain are rock.
+     */
+    public static boolean isSoil(BlockState state) {
+        return state.is(BlockTags.DIRT) && !state.is(STONE_LIKE_GROUND);
     }
 
     /**
