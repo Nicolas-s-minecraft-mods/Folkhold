@@ -1,5 +1,5 @@
 {
   "category": "changed",
-  "en_us": "The modpack uses Cartofold 0.46.0: the maps show the head of each mob, an option shows the icon of each item on the ground, and a spyglass discovers a cone of the map in the direction of your view.",
-  "fr_fr": "Le modpack utilise Cartofold 0.46.0 : les cartes montrent la tête de chaque mob, une option montre l'icône de chaque objet au sol, et une longue-vue découvre un cône de la carte dans la direction de votre regard."
+  "en_us": "The modpack uses Cartofold 0.46.1: the maps show the head of each mob, an option shows the icon of each item on the ground, and a spyglass discovers a cone of the map in the direction of your view. On the world map, the help text does not cover the coordinates.",
+  "fr_fr": "Le modpack utilise Cartofold 0.46.1 : les cartes montrent la tête de chaque mob, une option montre l'icône de chaque objet au sol, et une longue-vue découvre un cône de la carte dans la direction de votre regard. Sur la carte du monde, le texte d'aide ne cache pas les coordonnées."
 }
