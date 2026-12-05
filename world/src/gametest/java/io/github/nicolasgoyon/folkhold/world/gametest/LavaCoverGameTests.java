@@ -1,0 +1,236 @@
+package io.github.nicolasgoyon.folkhold.world.gametest;
+
+import io.github.nicolasgoyon.folkhold.core.sim.level.Tier;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
+import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
+import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
+import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
+import io.github.nicolasgoyon.folkhold.world.village.structure.LavaCoverPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * In-game tests for the cover of the lava at the surface inside the walls of a village ({@link LavaCoverPiece}), on the
+ * flat terrain of the GameTest world.
+ */
+@GameTestHolder(FolkholdWorld.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class LavaCoverGameTests {
+    /** The start chunk of the village of the pool test is this number of chunks east of the test. */
+    private static final int POOL_DISTANCE = 620;
+    /** The start chunk of the village of the ring test is this number of chunks east of the test. */
+    private static final int RING_DISTANCE = 680;
+    /** The width of a lava pool, in blocks. */
+    private static final int POOL = 4;
+    /** The depth of a lava pool, in blocks. */
+    private static final int POOL_DEPTH = 2;
+    /** The pool outside the wall is this number of blocks outside the box of all the pieces. */
+    private static final int OUTSIDE = 8;
+    /** The step of the columns that the ring test checks, in blocks. */
+    private static final int RING_STEP = 4;
+
+    private LavaCoverGameTests() {
+    }
+
+    /**
+     * A village of the top level of the first tier with no ring, with a lava pool of 4 x 4 blocks and 2 blocks deep on a
+     * free space inside its first wall, and a second pool outside the wall. The test places the pieces of the first
+     * wall after the pools, as the world generation places the pieces after the lava lakes.
+     *
+     * <ul>
+     *   <li>The first wall has a {@link LavaCoverPiece}. A world of the plan version before
+     *       {@link PlanVersion#LAVA_COVER} gets no such piece.</li>
+     *   <li>Inside the wall, no lava stays in the pool. The top block of the pool is grass, as the terrain around it.
+     *   </li>
+     *   <li>Outside the wall, the lava of the second pool stays: the terrain outside the wall does not change.</li>
+     * </ul>
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "village_lava_cover")
+    public static void wallCoversTheLavaInsideIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FortifiedVillageStructure structure = structure(level);
+        Tier tier = LevelTables.get().tiers().stream()
+                .filter(candidate -> VillageSizes.forLevel(candidate.maxLevel()).rings() == 0)
+                .reduce((first, second) -> second).orElseThrow();
+        Structure.GenerationContext context = context(helper, POOL_DISTANCE);
+        int version = VillagePlanVersion.current();
+        FortifiedVillageStructure.Layout earlier;
+        try {
+            VillagePlanVersion.set(PlanVersion.LAVA_COVER - 1);
+            earlier = structure.layout(context, land(structure), false, tier.maxLevel()).orElseThrow();
+        } finally {
+            VillagePlanVersion.set(version);
+        }
+        helper.assertTrue(earlier.firstWall().pieces().stream().noneMatch(LavaCoverPiece.class::isInstance),
+                "A world of an earlier plan version must get no lava cover");
+        FortifiedVillageStructure.Layout layout = structure.layout(context, land(structure), false, tier.maxLevel())
+                .orElseThrow();
+        List<StructurePiece> wall = layout.firstWall().pieces();
+        helper.assertTrue(wall.stream().filter(LavaCoverPiece.class::isInstance).count() == 1,
+                "The first wall must have one lava cover");
+        List<StructurePiece> all = layout.pieces();
+        WallLayout outline = layout.firstWall().layout();
+        BlockPos inside = freeSquare(outline, all).orElseThrow(
+                () -> new IllegalStateException("No free space for a pool inside the wall " + outline.outline()));
+        BoundingBox box = BoundingBox.encapsulatingBoxes(all.stream().map(StructurePiece::getBoundingBox).toList())
+                .orElseThrow();
+        BlockPos outside = new BlockPos(box.maxX() + OUTSIDE, 0, box.minZ() + OUTSIDE);
+        int surface = surface(level, inside);
+        helper.assertTrue(surface(level, outside) == surface, "The terrain must be flat: " + surface + " and "
+                + surface(level, outside));
+        pool(level, inside, surface);
+        pool(level, outside, surface);
+
+        place(level, structure, context.chunkPos(), wall);
+
+        List<String> problems = new ArrayList<>();
+        for (int dx = 0; dx < POOL; dx++) {
+            for (int dz = 0; dz < POOL; dz++) {
+                for (int dy = 0; dy < POOL_DEPTH; dy++) {
+                    BlockPos in = inside.offset(dx, 0, dz).atY(surface - dy);
+                    if (!level.getFluidState(in).isEmpty()) {
+                        problems.add("lava inside the wall at " + in);
+                    }
+                    BlockPos out = outside.offset(dx, 0, dz).atY(surface - dy);
+                    if (!level.getBlockState(out).is(Blocks.LAVA)) {
+                        problems.add("no lava outside the wall at " + out + ": " + level.getBlockState(out));
+                    }
+                }
+                BlockPos top = inside.offset(dx, 0, dz).atY(surface);
+                if (!level.getBlockState(top).is(Blocks.GRASS_BLOCK)) {
+                    problems.add("top block " + level.getBlockState(top) + " at " + top);
+                }
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the lava cover: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * The village of the top level of the first tier with rings: the lava covers of its core and of its ring
+     * districts cover each column inside its outer ring, checked on a grid of 4 blocks.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "village_lava_cover")
+    public static void coversGoToAllTheRings(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FortifiedVillageStructure structure = structure(level);
+        Tier tier = LevelTables.get().tiers().stream()
+                .filter(candidate -> VillageSizes.forLevel(candidate.maxLevel()).rings() > 0).findFirst()
+                .orElseThrow();
+        Structure.GenerationContext context = context(helper, RING_DISTANCE);
+        FortifiedVillageStructure.Layout layout = structure.layout(context, land(structure), false, tier.maxLevel())
+                .orElseThrow();
+        helper.assertFalse(layout.rings().isEmpty(), "The village of the tier " + tier.id() + " must have rings");
+        List<LavaCoverPiece> covers = new ArrayList<>();
+        layout.pieces().stream().filter(LavaCoverPiece.class::isInstance).map(LavaCoverPiece.class::cast)
+                .forEach(covers::add);
+        VillageWall.districts(layout.rings(), context.chunkPos()).values().forEach(pieces -> pieces.stream()
+                .filter(LavaCoverPiece.class::isInstance).map(LavaCoverPiece.class::cast).forEach(covers::add));
+        WallLayout outer = layout.rings().get(layout.rings().size() - 1).layout();
+        WallLayout.Box box = outer.outline();
+        List<String> missing = new ArrayList<>();
+        for (int x = box.minX(); x <= box.maxX(); x += RING_STEP) {
+            for (int z = box.minZ(); z <= box.maxZ(); z += RING_STEP) {
+                int cx = x;
+                int cz = z;
+                if (outer.contains(x, z) && covers.stream().noneMatch(cover -> cover.covers(cx, cz))) {
+                    missing.add(x + " " + z);
+                }
+            }
+        }
+        helper.assertTrue(missing.isEmpty(), "Columns inside the rings with no lava cover: " + missing.size() + " "
+                + missing.subList(0, Math.min(10, missing.size())));
+        helper.succeed();
+    }
+
+    /** The north-west corner of a free square of the pool size inside a wall: no piece box is over its columns. */
+    private static Optional<BlockPos> freeSquare(WallLayout wall, List<StructurePiece> pieces) {
+        WallLayout.Box box = wall.outline();
+        for (int x = box.minX() + POOL; x + 2 * POOL <= box.maxX(); x++) {
+            for (int z = box.minZ() + POOL; z + 2 * POOL <= box.maxZ(); z++) {
+                BoundingBox square = new BoundingBox(x - 1, -10000, z - 1, x + POOL, 10000, z + POOL);
+                if (wall.contains(x - 1, z - 1) && wall.contains(x + POOL, z + POOL)
+                        && pieces.stream().filter(piece -> !(piece instanceof LavaCoverPiece))
+                                .noneMatch(piece -> piece.getBoundingBox().intersects(square))) {
+                    return Optional.of(new BlockPos(x, 0, z));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The Y of the top block of the terrain at a column. */
+    private static int surface(ServerLevel level, BlockPos column) {
+        level.getChunk(column.getX() >> 4, column.getZ() >> 4);
+        return level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ()) - 1;
+    }
+
+    /** Puts lava sources in the top blocks of a square of terrain. */
+    private static void pool(ServerLevel level, BlockPos corner, int surface) {
+        for (int dx = 0; dx < POOL; dx++) {
+            for (int dz = 0; dz < POOL; dz++) {
+                for (int dy = 0; dy < POOL_DEPTH; dy++) {
+                    level.setBlock(corner.offset(dx, 0, dz).atY(surface - dy), Blocks.LAVA.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
+    private static FortifiedVillageStructure structure(ServerLevel level) {
+        return (FortifiedVillageStructure) level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+    }
+
+    /** The base variant of the structure, on land. */
+    private static FortifiedVillageStructure.Variant land(FortifiedVillageStructure structure) {
+        return new FortifiedVillageStructure.Variant(HolderSet.direct(), structure.startPool(), structure.wall(),
+                structure.homes(), Optional.empty());
+    }
+
+    /** The context of the generation of a start chunk, a number of chunks east of the test. */
+    private static Structure.GenerationContext context(GameTestHelper helper, int distance) {
+        ServerLevel level = helper.getLevel();
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        ChunkPos start = new ChunkPos((helper.absolutePos(BlockPos.ZERO).getX() >> 4) + distance,
+                helper.absolutePos(BlockPos.ZERO).getZ() >> 4);
+        return new Structure.GenerationContext(level.registryAccess(), generator, generator.getBiomeSource(),
+                level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), start, level,
+                biome -> true);
+    }
+
+    /** Places the pieces of a structure in the chunks of their box. */
+    private static void place(ServerLevel level, Structure structure, ChunkPos start, List<StructurePiece> pieces) {
+        StructureStart placed = new StructureStart(structure, start, 0, new PiecesContainer(pieces));
+        BoundingBox box = placed.getBoundingBox();
+        for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
+            for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
+                placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
+                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+            }
+        }
+    }
+}

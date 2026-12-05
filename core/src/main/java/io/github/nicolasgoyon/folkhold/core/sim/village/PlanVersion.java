@@ -30,6 +30,8 @@ import java.util.OptionalInt;
  *   <li>{@link #SHORT_SEGMENT}: the core of a Valeholm village puts a short segment where a segment does not fit.</li>
  *   <li>{@link #KEEP_BUILDINGS}: each path of a street or of a gate keeps the blocks of the buildings next to it. It
  *       does not change a block in the box of a building piece.</li>
+ *   <li>{@link #LAVA_COVER}: each wall covers the lava at the surface inside it with the ground. The terrain outside
+ *       the wall does not change.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -49,8 +51,10 @@ public final class PlanVersion {
     public static final int SHORT_SEGMENT = 7;
     /** The version of the paths that keep the blocks of the buildings next to them. */
     public static final int KEEP_BUILDINGS = 8;
+    /** The version of the walls that cover the lava at the surface inside them. */
+    public static final int LAVA_COVER = 9;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = KEEP_BUILDINGS;
+    public static final int LATEST = LAVA_COVER;
 
     private PlanVersion() {
     }
