@@ -155,11 +155,11 @@ public final class GroundFillPiece extends StructurePiece implements PieceBeardi
     }
 
     /**
-     * The block under a surface block: dirt under a block of dirt or of snow (grass, podzol, a snow block), else the
-     * surface block (sand, stone, terracotta).
+     * The block under a surface block: dirt under a block of soil or of snow (grass, podzol, a snow block, see
+     * {@link TerrainPiece#isSoil}), else the surface block (sand, stone, permafrost, terracotta).
      */
     static BlockState groundOf(BlockState surface) {
-        if (surface.is(BlockTags.DIRT) || surface.is(BlockTags.SNOW)) {
+        if (TerrainPiece.isSoil(surface) || surface.is(BlockTags.SNOW)) {
             return Blocks.DIRT.defaultBlockState();
         }
         return surface.getBlock().defaultBlockState();

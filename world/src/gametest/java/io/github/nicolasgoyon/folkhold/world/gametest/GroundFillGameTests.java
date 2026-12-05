@@ -5,11 +5,15 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.GroundFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.TerrainPiece;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
@@ -155,6 +159,59 @@ public final class GroundFillGameTests {
             }
         }
         helper.assertBlockPresent(Blocks.DIRT, new BlockPos(3, FLOOR + 1, 4));
+        helper.succeed();
+    }
+
+    /**
+     * A block of the tag {@code folkhold_world:stone_like_ground} is rock, also when it is in the tag
+     * {@code minecraft:dirt}. The test uses mud: the GameTests of the core mod add it to the tag with a data pack, in
+     * the place of the permafrost of Immersive Weathering. A gap under a surface of mud gets mud, as a gap under stone.
+     * A gap under grass gets dirt. The tag loads with no Immersive Weathering: its optional entry does not stop the
+     * load, and the stones of the overworld are in the tag.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "village_ground_fill")
+    public static void groundFillUsesStoneLikeGroundAsRock(GameTestHelper helper) {
+        helper.assertFalse(BuiltInRegistries.BLOCK.containsKey(
+                ResourceLocation.fromNamespaceAndPath("immersive_weathering", "permafrost")),
+                "The GameTests must run with no Immersive Weathering");
+        for (BlockState stone : List.of(Blocks.STONE.defaultBlockState(), Blocks.DEEPSLATE.defaultBlockState(),
+                Blocks.GRANITE.defaultBlockState())) {
+            helper.assertTrue(stone.is(TerrainPiece.STONE_LIKE_GROUND), "The tag must contain " + stone);
+            helper.assertTrue(TerrainPiece.isTerrain(stone), "Stone must be terrain: " + stone);
+            helper.assertFalse(TerrainPiece.isSoil(stone), "Stone must not be soil: " + stone);
+        }
+        BlockState mud = Blocks.MUD.defaultBlockState();
+        helper.assertTrue(mud.is(BlockTags.DIRT), "Mud must be in the tag minecraft:dirt");
+        helper.assertTrue(mud.is(TerrainPiece.STONE_LIKE_GROUND), "The test data pack must add mud to the tag");
+        helper.assertFalse(TerrainPiece.isSoil(mud), "A block of the tag must not be soil");
+        helper.assertTrue(TerrainPiece.isTerrain(mud), "A block of the tag must be terrain");
+        helper.assertTrue(TerrainPiece.isSoil(Blocks.GRASS_BLOCK.defaultBlockState()), "Grass must be soil");
+
+        for (int x = 0; x <= 10; x++) {
+            for (int z = 0; z <= 8; z++) {
+                helper.setBlock(new BlockPos(x, FLOOR, z), Blocks.STONE);
+                for (int y = FLOOR + 1; y <= SURFACE + 1; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+        BlockPos mudColumn = new BlockPos(2, 0, 2);
+        BlockPos stoneColumn = new BlockPos(4, 0, 2);
+        BlockPos grassColumn = new BlockPos(2, 0, 4);
+        helper.setBlock(mudColumn.atY(SURFACE), Blocks.MUD);
+        helper.setBlock(stoneColumn.atY(SURFACE), Blocks.STONE);
+        helper.setBlock(grassColumn.atY(SURFACE), Blocks.GRASS_BLOCK);
+        BlockPos tower = helper.absolutePos(new BlockPos(6, SURFACE, 6));
+        BoundingBox box = new BoundingBox(tower.getX(), tower.getY(), tower.getZ(), tower.getX() + 1,
+                tower.getY() + GroundFillPiece.MAX_GAP + 4, tower.getZ() + 1);
+
+        place(helper, new GroundFillPiece(box, List.of()));
+
+        for (int y = FLOOR + 1; y < SURFACE; y++) {
+            helper.assertBlockPresent(Blocks.MUD, mudColumn.atY(y));
+            helper.assertBlockPresent(Blocks.STONE, stoneColumn.atY(y));
+            helper.assertBlockPresent(Blocks.DIRT, grassColumn.atY(y));
+        }
         helper.succeed();
     }
 
