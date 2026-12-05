@@ -151,7 +151,7 @@ metafile = true
 
 [[files]]
 file = "mods/safehaven.pw.toml"
-hash = "aecbca9290b67028e25e233a27e44f38d11dd0dd4cb416fc178540a421a39a84"
+hash = "e14b1f515e11a78a804274ba389a4d08c25d8eb3d575f4a37c8b47cb22c01caa"
 metafile = true
 
 [[files]]
