@@ -36,6 +36,7 @@ import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Rotation;
@@ -84,6 +85,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       terrain of a gate also clears its space: no terrain above the level of the gate.</li>
  *   <li>A {@link GroundFillPiece} on each tower and each gate fills the small gaps of air under the surface of the
  *       terrain near it.</li>
+ *   <li>From the plan version {@link PlanVersion#LAVA_COVER}, a {@link LavaCoverPiece} on each wall covers the lava
+ *       at the surface inside the wall with the ground. The first wall gets it after its ground fills. Each district
+ *       of the rings gets one for each ring in its cell, after the streets and the buildings of the bands.</li>
  *   <li>The water side: the top block of the terrain is water at the sea level or lower (see {@link #isWater}). On
  *       water, the palisade stands on its foundation, with no flat terrain along it. A gate that opens on water gets an
  *       exit in front of it (see {@link WaterExit} and {@link #exit}), and no flat terrain there: a {@link PierPiece}
@@ -306,6 +310,11 @@ public final class VillageWall {
         }
         pieces.addAll(terrain(layout, smooth, gateLevels, water, waterGates));
         pieces.addAll(fills(pieces));
+        if (VillagePlanVersion.atLeast(PlanVersion.LAVA_COVER)) {
+            List<StructurePiece> covered = new ArrayList<>(village);
+            covered.addAll(pieces);
+            pieces.add(LavaCoverPiece.of(layout, covered));
+        }
         return new Wall(layout, gateLevels, waterGates, pieces, spare);
     }
 
@@ -457,7 +466,31 @@ public final class VillageWall {
         for (Wall ring : rings) {
             ring.band().forEach(piece -> districtOf(districts, piece, start).add(piece));
         }
+        if (VillagePlanVersion.atLeast(PlanVersion.LAVA_COVER)) {
+            districts.forEach((district, pieces) -> pieces.addAll(covers(rings, district, start)));
+        }
         return districts;
+    }
+
+    /**
+     * The lava covers of the rings in a district (see {@link LavaCoverPiece}): for each ring, a piece in the part of the
+     * box of the ring in the cell of the district. A ring that does not go into the cell gets no piece.
+     */
+    private static List<LavaCoverPiece> covers(List<Wall> rings, RingDistricts.District district, ChunkPos start) {
+        int minX = SectionPos.sectionToBlockCoord(district.anchorX(start.x) - RingDistricts.CELL / 2);
+        int minZ = SectionPos.sectionToBlockCoord(district.anchorZ(start.z) - RingDistricts.CELL / 2);
+        int maxX = SectionPos.sectionToBlockCoord(district.anchorX(start.x) + RingDistricts.CELL / 2) - 1;
+        int maxZ = SectionPos.sectionToBlockCoord(district.anchorZ(start.z) + RingDistricts.CELL / 2) - 1;
+        List<LavaCoverPiece> covers = new ArrayList<>();
+        for (Wall ring : rings) {
+            BoundingBox box = LavaCoverPiece.of(ring.layout(), ring.allPieces()).getBoundingBox();
+            if (box.maxX() < minX || box.minX() > maxX || box.maxZ() < minZ || box.minZ() > maxZ) {
+                continue;
+            }
+            covers.add(new LavaCoverPiece(ring.layout(), new BoundingBox(Math.max(minX, box.minX()), box.minY(),
+                    Math.max(minZ, box.minZ()), Math.min(maxX, box.maxX()), box.maxY(), Math.min(maxZ, box.maxZ()))));
+        }
+        return covers;
     }
 
     /** The list of the pieces of the district of the middle of the box of a piece. */
