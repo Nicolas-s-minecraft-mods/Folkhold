@@ -46,7 +46,7 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Terrain | The Roads More Travelled | `the-roads-more-travelled` | 0.5.1 | Beta |
 | Aging | Immersive Weathering: Renewed | `immersive-weather-renewed` | 1.0.4 | Beta, unofficial port. Requires Moonlight Lib |
 | Navigation | Small Ships | `small-ships` | 2.0.0-b2.1 | Beta |
-| Navigation | Cartofold | `cartofold` | 0.43.6 | Required by `folkhold_world`. Minimap (the key Y shows or hides it), map of the explored world (key M), survey maps. The jar of its GitHub Release |
+| Navigation | Cartofold | `cartofold` | 0.46.0 | Required by `folkhold_world`. Minimap (the key Y shows or hides it), map of the explored world (key M), survey maps. The jar of its GitHub Release |
 | Terrain | Tectonic | `tectonic` | 3.0.28 | Large continents, deep oceans, mountain ranges. Requires Lithostitched |
 | Light | LambDynamicLights | `lambdynamiclights` | 4.8.11 | Client only |
 | Time | Slumber | `slumbermod` | 1.0.0 | Pinned. MIT license. While all the players sleep, the server runs extra ticks of the levels in place of the night skip. Server side: the pack installs it on both sides, so that a single player world (integrated server) also has it. See "Sleep" below |
@@ -2112,6 +2112,7 @@ The mod Coupled Carts of the modpack gives the trains: chain links between minec
   - A click on the heart with a survey map does not open the screen of the village. A click with another item or with an empty hand opens it. Workaround 1 for Cartofold: Cartofold gives no use of a survey map to a block that opens a screen ([Cartofold#85](https://github.com/Nicolas-s-minecraft-mods/Cartofold/issues/85)). The world mod checks the id `cartofold:survey_map` of the item.
   - The vanilla maps get no marker of a village.
   - A spyglass in the inventory explores the survey maps farther (a feature of Cartofold).
+  - A player that looks through a spyglass discovers a cone of the map in the direction of the view (a feature of Cartofold). The server option `exploration.spyglassRange` of Cartofold sets the length of the cone, as a multiple of the normal radius (default 2, from 1 to 4).
 - **Implemented** (Cartofold, a required dependency of the world mod): the players use the survey maps of Cartofold. In the cartography table, a survey map moves in a direction and updates at a distance. A vanilla map has only the actions of the game. The world mod gets the jar of the GitHub Release of Cartofold until the Modrinth project of Cartofold is public.
 - **Implemented** (`CartofoldMaps`): the maps of Cartofold show three layers of the world mod. These maps are the minimap, the map of the world, the survey maps and the map frames.
   - `folkhold_world:territories`: the territories of the discovered villages, from the claims of all the settlements. A territory has a light fill and a strong border in the color of its faction. Its tooltip gives the village and its faction. The layer also has the pillager territories that the player entered, in the color of the pillager faction. These territories have the chunks that no settlement claims (see "Pillager faction"). The legend of the map of the journal does not show the pillager faction.
