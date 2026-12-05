@@ -198,3 +198,13 @@ metafile = true
 file = "mods/the-roads-more-travelled.pw.toml"
 hash = "df1aca50a423d91c384e8b1ec15b0f56bc14c320cfc08ab194b590fccdb32742"
 metafile = true
+
+[[files]]
+file = "mods/yungs-api.pw.toml"
+hash = "dde31f05114c72cb2f58e522417487730b872e456f77fdd02c032c9235791f6c"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-mineshafts.pw.toml"
+hash = "e839608ebc974e9e7819adc7bf29132ea86fc41b46af540fe0fa39b2007b2439"
+metafile = true

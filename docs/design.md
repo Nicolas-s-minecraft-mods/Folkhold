@@ -61,6 +61,8 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Comfort | Default Options | `default-options` | 21.1.8 | Client only. Sets the default keys of the pack (`config/defaultoptions/keybindings.txt`), and keeps the keys that the player set. Requires Balm |
 | Building | Forgematica | `forgematica` | 0.4.3 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of Litematica: it shows a schematic as ghost blocks in the world. Requires MaFgLib. See "Schematics" below |
 | Library | MaFgLib | `mafglib` | 0.4.3 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of MaLiLib, required by Forgematica |
+| Structures | YUNG's Better Mineshafts | `yungs-better-mineshafts` | 5.1.1 | LGPL-3.0 license. Replaces the vanilla abandoned mineshafts with larger networks of tunnels in 13 biome variants. Requires YUNG's API. See "Mineshafts" below |
+| Library | YUNG's API | `yungs-api` | 5.1.9 | LGPL-3.0 license. Required by YUNG's Better Mineshafts |
 
 packwiz resolves most dependencies automatically (for example GlitchCore for Serene Seasons). Some mods do not declare a required library in their Modrinth metadata. Add these libraries explicitly:
 
@@ -73,6 +75,14 @@ packwiz resolves most dependencies automatically (for example GlitchCore for Ser
 - Shaders: the Forgematica page gives a problem for Minecraft 1.21.3 and later. In these versions, its rendering does not work correctly with shaders, also with Iris.
 - For Minecraft 1.21.1, the page says that the rendering works better with Iris shaders. The result depends on the shader pack: some shader packs break the rendering.
 - The pack has no shader mod. A player who adds Iris and a shader pack must check the rendering of the schematics. If the rendering is not correct, disable the shaders to use Forgematica.
+
+**Mineshafts** (YUNG's Better Mineshafts 5.1.1, YUNG's API 5.1.9):
+
+- The mod disables the vanilla mineshafts with a mixin. Its 13 structures are in the structure set `bettermineshafts:mineshafts` and in the structure tag `minecraft:mineshaft`. Thus `/locate` and the explorer maps find them.
+- The structures generate at the step `underground_structures`, before the Folkhold villages (step `surface_structures`). The villages have no exclusion zone for the mineshafts.
+- A tunnel can be under a village. The foundation of a building fills the space down to the first ground block (`FoundationProcessor`, `max_depth` blocks at most). Thus it does not go down into a tunnel under rock. A rare surface opening under a building can give a deep foundation.
+- The earthquakes of `folkhold_events` can make the roof of a tunnel collapse near the surface (see "Collapses"). The mod is a structure mod: it does not change the terrain of Tectonic and Lithostitched.
+- The two mods run on the server. The pack installs them on both sides (`side = "both"`): a single player world runs an integrated server.
 
 **Sleep** (Slumber 1.0.0): the night does not jump to the morning. The game runs the ticks of the night: the furnaces smelt, the crops grow, the monsters move, and the villagers follow their daily schedule.
 
