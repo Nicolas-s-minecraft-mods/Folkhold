@@ -850,7 +850,8 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
   - `author`, `source` and `license`.
 - **Built-in files**: `tools/structures/village.py` writes one file for each building piece of each style (base, Valeholm, Sunreach, maritime). The 374 files are in `data/folkhold_world/folkhold/buildings/village/`. A file points to the template of the taiga variant and to the 5 other biome variants. The script reads from the template the type, the job, the entrance (connector `house_front`), the sign anchor, the beds and the work blocks. It reads the pools and the weights from the pools of the style. The cave pieces have no building file.
 - **Errors and warnings**: a file with an error gives one error line in the log and no building.
-  - Errors: no type or an unknown type, `job_post` with no job, a size out of 1 to 64, a tier under 1, a weight under 0.
+  - Errors: no type or an unknown type, `job_post` with no job, a size out of 1 to 64.
+  - Errors: a tier under 1, a weight under 0.
   - Errors: an entrance that is not on the edge of its side, a sign out of the box.
   - Errors for a building of the mod only: no author or source, or a license that is not `CC0-1.0` or `CC-BY-4.0`.
   - Warnings: an unknown field. For a building of another source: no author, source or license.
