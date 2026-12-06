@@ -27,7 +27,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
  * {@link BuildingCatalogue}).
  *
  * <ul>
- *   <li>The variant comes from the id of the pool of its homes: {@code folkhold_world:village/[style/][variant/]houses}.
+ *   <li>The variant comes from the folder of the pool of its homes:
+ *       {@code folkhold_world:village/[style/][variant/]homes}.
  *       The style is {@code base}, {@code valeholm}, {@code sunreach} or {@code maritime}. The biome variant is
  *       {@code taiga} (no folder), {@code plains}, {@code birch}, {@code savanna}, {@code desert} or {@code swamp}.
  *       The cave village and the test pools have no catalogue lists.</li>
@@ -46,7 +47,6 @@ public final class BuildingPools {
     public static final Set<String> VARIANTS = Set.of("plains", "birch", "savanna", "desert", "swamp");
     /** The styles with a folder. The base style has no folder. */
     public static final Set<String> STYLES = Set.of("valeholm", "sunreach", BuildingFiles.MARITIME);
-    private static final String HOMES = "houses";
     private static final String FOUNDATION = "foundation";
     private static final Map<Key, Optional<BuildingPools>> CACHE = new ConcurrentHashMap<>();
 
@@ -78,13 +78,14 @@ public final class BuildingPools {
      */
     public record Variant(String style, Optional<String> variant) {
         /**
-         * The variant of a pool of homes, or empty for a pool that is not a village variant (cave, tests).
+         * The variant of a pool of the village, or empty for a pool that is not a village variant (cave, tests). The
+         * folder of the pool gives the variant: the name of the pool does not matter.
          *
-         * @param homes the id of the pool of the homes
+         * @param homes the id of a pool of the variant, for example its pool of homes
          */
         public static Optional<Variant> of(ResourceLocation homes) {
             String[] parts = homes.getPath().split("/");
-            if (parts.length < 2 || !parts[0].equals("village") || !parts[parts.length - 1].equals(HOMES)) {
+            if (parts.length < 2 || !parts[0].equals("village")) {
                 return Optional.empty();
             }
             List<String> middle = new ArrayList<>(List.of(parts).subList(1, parts.length - 1));
