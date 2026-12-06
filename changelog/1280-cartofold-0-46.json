@@ -1,5 +1,5 @@
 {
   "category": "changed",
-  "en_us": "The modpack uses Cartofold 0.50.2: the maps show mob heads and item icons, and a spyglass discovers the map in its view. The map is saved as tiles and shows at once when you enter a world. The world map zooms out to 1/64. The help text of the world map does not cover the coordinates.",
-  "fr_fr": "Le modpack utilise Cartofold 0.50.2 : les cartes montrent la tête des mobs et les objets au sol, et une longue-vue découvre la carte. La carte est enregistrée en tuiles et s'affiche dès l'entrée dans un monde. La carte du monde dézoome jusqu'à 1/64. L'aide ne cache pas les coordonnées."
+  "en_us": "The modpack uses Cartofold 0.52.0: the maps show small mob heads with an outline (rabbits and slimes too) and item icons, and a spyglass discovers the map in its view. The map is saved as tiles and shows at once when you enter a world. The world map zooms out to 1/64.",
+  "fr_fr": "Le modpack utilise Cartofold 0.52.0 : les cartes montrent de petites têtes de mobs avec un contour (lapins et slimes aussi) et les objets au sol, et une longue-vue découvre la carte. La carte est enregistrée en tuiles et s'affiche dès l'entrée dans un monde. La carte du monde dézoome jusqu'à 1/64."
 }
