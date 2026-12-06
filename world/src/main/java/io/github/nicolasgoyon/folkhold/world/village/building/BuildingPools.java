@@ -4,7 +4,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.IdentityHashMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -124,7 +124,7 @@ public final class BuildingPools {
             return Optional.empty();
         }
         Map<String, List<StructurePoolElement>> lists = new LinkedHashMap<>();
-        Map<StructurePoolElement, BuildingMeta> metas = new IdentityHashMap<>();
+        Map<StructurePoolElement, BuildingMeta> metas = new HashMap<>();
         for (BuildingMeta meta : catalogue.values()) {
             if (!meta.hasStyle(variant.get().style())) {
                 continue;
