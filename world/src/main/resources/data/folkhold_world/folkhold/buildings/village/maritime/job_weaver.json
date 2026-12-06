@@ -1,0 +1,54 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:weaver",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/maritime/job_weaver_step2",
+    "3": "folkhold_world:village/maritime/job_weaver_step3"
+  },
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/job_weaver",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/job_weaver",
+    "birch": "folkhold_world:village/maritime/birch/job_weaver",
+    "savanna": "folkhold_world:village/maritime/savanna/job_weaver",
+    "desert": "folkhold_world:village/maritime/desert/job_weaver",
+    "swamp": "folkhold_world:village/maritime/swamp/job_weaver"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -1,0 +1,5 @@
+{
+  "category": "new",
+  "en_us": "Building files: each village building has a metadata file. Operators can list the buildings and check them with /folkhold buildings list and /folkhold buildings validate.",
+  "fr_fr": "Fichiers de bâtiment : chaque bâtiment de village a un fichier de métadonnées. Les opérateurs peuvent lister les bâtiments et les vérifier avec /folkhold buildings list et /folkhold buildings validate."
+}

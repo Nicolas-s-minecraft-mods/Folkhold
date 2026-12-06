@@ -1,0 +1,49 @@
+{
+  "type": "market",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:village/valeholm/market",
+  "variants": {
+    "plains": "folkhold_world:village/valeholm/plains/market",
+    "birch": "folkhold_world:village/valeholm/birch/market",
+    "savanna": "folkhold_world:village/valeholm/savanna/market",
+    "desert": "folkhold_world:village/valeholm/desert/market",
+    "swamp": "folkhold_world:village/valeholm/swamp/market"
+  },
+  "footprint": [
+    9,
+    15
+  ],
+  "height": 6,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        1,
+        6
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 3
+  },
+  "pools": {
+    "market": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

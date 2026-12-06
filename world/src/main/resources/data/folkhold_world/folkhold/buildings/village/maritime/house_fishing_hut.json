@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:fisher",
+  "tier": 1,
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/house_fishing_hut",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/house_fishing_hut",
+    "birch": "folkhold_world:village/maritime/birch/house_fishing_hut",
+    "savanna": "folkhold_world:village/maritime/savanna/house_fishing_hut",
+    "desert": "folkhold_world:village/maritime/desert/house_fishing_hut",
+    "swamp": "folkhold_world:village/maritime/swamp/house_fishing_hut"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "houses": 3
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

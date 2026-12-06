@@ -1,0 +1,168 @@
+package io.github.nicolasgoyon.folkhold.world.village.building;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+class BuildingFilesTest {
+    private static final ResourceLocation BUILT_IN = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+            "village/house_cottage");
+    private static final ResourceLocation PACK = ResourceLocation.fromNamespaceAndPath("my_pack", "chapel");
+
+    private static JsonObject json(String text) {
+        return JsonParser.parseString(text).getAsJsonObject();
+    }
+
+    private static String minimal(String extra) {
+        return "{\"type\": \"home\", \"footprint\": [9, 9], \"height\": 10, \"author\": \"a\", \"source\": \"s\","
+                + " \"license\": \"CC0-1.0\"" + extra + "}";
+    }
+
+    @Test
+    void minimalFileGetsTheDefaults() {
+        List<String> warnings = new ArrayList<>();
+        BuildingMeta meta = BuildingFiles.parse(BUILT_IN, json(minimal("")), warnings::add);
+
+        assertEquals(List.of(), warnings);
+        assertEquals(BUILT_IN, meta.structure());
+        assertEquals(1, meta.tier());
+        assertEquals(1, meta.groundY());
+        assertEquals(BuildingMeta.Foundation.FILL, meta.foundation());
+        assertEquals(Map.of("houses", 1), meta.pools());
+        assertTrue(meta.hasStyle("valeholm"));
+        assertTrue(!meta.hasStyle(BuildingFiles.MARITIME));
+    }
+
+    @Test
+    void fullFileKeepsEachValue() {
+        BuildingMeta meta = BuildingFiles.parse(BUILT_IN, json(minimal(", \"job\": \"folkhold_world:baker\","
+                + " \"tier\": 2, \"styles\": [\"maritime\"], \"structure\": \"folkhold_world:village/x\","
+                + " \"variants\": {\"desert\": \"folkhold_world:village/desert/x\"},"
+                + " \"entrance\": {\"pos\": [4, 2, 0], \"side\": \"north\"}, \"foundation\": \"stilts\","
+                + " \"markers\": {\"sign\": {\"pos\": [1, 1, 0], \"facing\": \"north\", \"form\": \"job\"},"
+                + " \"beds\": 2, \"work_blocks\": 4}, \"pools\": {\"houses\": 3, \"homes\": 1}")), warning -> {
+                });
+
+        assertEquals(Optional.of("folkhold_world:baker"), meta.job());
+        assertEquals(2, meta.tier());
+        assertEquals(2, meta.groundY());
+        assertEquals(new BuildingMeta.Entrance(new BlockPos(4, 2, 0), Direction.NORTH), meta.entrance().get());
+        assertEquals(new BuildingMeta.Sign(new BlockPos(1, 1, 0), Direction.NORTH, "job"), meta.sign().get());
+        assertEquals(BuildingMeta.Foundation.STILTS, meta.foundation());
+        assertEquals(2, meta.beds());
+        assertEquals(4, meta.workBlocks());
+        assertEquals(Map.of("houses", 3, "homes", 1), meta.pools());
+        assertTrue(meta.hasStyle(BuildingFiles.MARITIME));
+        assertEquals(ResourceLocation.parse("folkhold_world:village/desert/x"), meta.structure(Optional.of("desert")));
+        assertEquals(ResourceLocation.parse("folkhold_world:village/x"), meta.structure(Optional.of("birch")));
+    }
+
+    @Test
+    void typeWithNoPlotOfThePlanGetsNoPool() {
+        BuildingMeta meta = BuildingFiles.parse(PACK, json(minimal(", \"type\": \"church\"").replace(
+                "\"type\": \"home\", ", "")), warning -> {
+                });
+
+        assertEquals(Map.of(), meta.pools());
+    }
+
+    @Test
+    void eachErrorStopsTheFile() {
+        List<String> errors = List.of(
+                "{\"footprint\": [9, 9], \"height\": 10}",
+                minimal(", \"type\": \"castle\"").replace("\"type\": \"home\", ", ""),
+                minimal(", \"type\": \"job_post\"").replace("\"type\": \"home\", ", ""),
+                minimal(", \"footprint\": [9]"),
+                minimal(", \"footprint\": [65, 9]"),
+                minimal(", \"height\": 0"),
+                minimal(", \"entrance\": {\"pos\": [4, 1, 3], \"side\": \"north\"}"),
+                minimal(", \"entrance\": {\"pos\": [4, 1, 0], \"side\": \"up\"}"),
+                minimal(", \"markers\": {\"sign\": {\"pos\": [9, 1, 0], \"facing\": \"north\"}}"),
+                minimal(", \"foundation\": \"floating\""),
+                minimal(", \"tier\": 0"),
+                minimal(", \"pools\": {\"houses\": -1}"),
+                minimal(", \"license\": \"CC-BY-SA-4.0\""),
+                minimal(", \"license\": \"All rights reserved\""),
+                minimal(", \"author\": \"\""));
+        for (String text : errors) {
+            assertThrows(BuildingFiles.BuildingFileException.class,
+                    () -> BuildingFiles.parse(BUILT_IN, json(text), warning -> {
+                    }), text);
+        }
+    }
+
+    @Test
+    void fileOfAnotherSourceWithNoLicenseGetsAWarning() {
+        List<String> warnings = new ArrayList<>();
+        BuildingFiles.parse(PACK, json("{\"type\": \"home\", \"footprint\": [9, 9], \"height\": 10, \"color\": 1}"),
+                warnings::add);
+
+        assertEquals(List.of("unknown field \"color\"", "no author, source or license"), warnings);
+    }
+
+    @Test
+    void entranceIsOnTheEdgeOfItsSide() {
+        assertTrue(BuildingFiles.onSide(new BlockPos(0, 5, 3), Direction.WEST, 9, 9));
+        assertTrue(BuildingFiles.onSide(new BlockPos(8, 1, 3), Direction.EAST, 9, 9));
+        assertTrue(BuildingFiles.onSide(new BlockPos(3, 1, 8), Direction.SOUTH, 9, 9));
+        assertTrue(!BuildingFiles.onSide(new BlockPos(3, 1, 8), Direction.NORTH, 9, 9));
+        assertTrue(!BuildingFiles.onSide(new BlockPos(9, 1, 0), Direction.NORTH, 9, 9));
+    }
+
+    @Test
+    void catalogueKeepsTheGoodFilesAndReportsTheBadFiles() {
+        Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
+        files.put(PACK, json(minimal("")));
+        files.put(ResourceLocation.fromNamespaceAndPath("my_pack", "bad"), json("{\"type\": \"home\"}"));
+        files.put(ResourceLocation.fromNamespaceAndPath("my_pack", "list"), JsonParser.parseString("[]"));
+        Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
+
+        Map<ResourceLocation, BuildingMeta> loaded = BuildingCatalogue.load(files, problems);
+
+        assertEquals(List.of(PACK), List.copyOf(loaded.keySet()));
+        assertEquals(2, problems.size());
+        assertTrue(problems.values().stream().flatMap(List::stream).allMatch(BuildingCatalogue.Problem::error));
+    }
+
+    /** Each building file of the mod loads with no error and no warning. */
+    @Test
+    void eachFileOfTheModLoadsWithNoProblem() throws IOException, URISyntaxException {
+        Path files = Path.of(Objects.requireNonNull(BuildingFilesTest.class.getResource(
+                "/data/folkhold_world/folkhold/buildings/village/bank.json")).toURI()).getParent().getParent();
+        List<Path> paths;
+        try (Stream<Path> walk = Files.walk(files)) {
+            paths = walk.filter(path -> path.toString().endsWith(".json")).sorted().toList();
+        }
+        assertTrue(paths.size() > 300, "files: " + paths.size());
+        for (Path path : paths) {
+            String relative = files.relativize(path).toString().replace('\\', '/');
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+                    relative.substring(0, relative.length() - ".json".length()));
+            List<String> warnings = new ArrayList<>();
+            BuildingMeta meta = BuildingFiles.parse(id, json(Files.readString(path, StandardCharsets.UTF_8)),
+                    warnings::add);
+            assertEquals(List.of(), warnings, id.toString());
+            assertEquals(id, meta.structure(), id.toString());
+        }
+    }
+}

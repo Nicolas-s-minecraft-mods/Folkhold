@@ -1,0 +1,49 @@
+{
+  "type": "forge",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/house_forge",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/house_forge",
+    "birch": "folkhold_world:village/sunreach/birch/house_forge",
+    "savanna": "folkhold_world:village/sunreach/savanna/house_forge",
+    "desert": "folkhold_world:village/sunreach/desert/house_forge",
+    "swamp": "folkhold_world:village/sunreach/swamp/house_forge"
+  },
+  "footprint": [
+    9,
+    11
+  ],
+  "height": 7,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 6
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:digger",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/job_digger",
+  "variants": {
+    "plains": "folkhold_world:village/plains/job_digger",
+    "birch": "folkhold_world:village/birch/job_digger",
+    "savanna": "folkhold_world:village/savanna/job_digger",
+    "desert": "folkhold_world:village/desert/job_digger",
+    "swamp": "folkhold_world:village/swamp/job_digger"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -1,0 +1,40 @@
+{
+  "type": "mill",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/mill",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/mill",
+    "birch": "folkhold_world:village/sunreach/birch/mill",
+    "savanna": "folkhold_world:village/sunreach/savanna/mill",
+    "desert": "folkhold_world:village/sunreach/desert/mill",
+    "swamp": "folkhold_world:village/sunreach/swamp/mill"
+  },
+  "footprint": [
+    9,
+    8
+  ],
+  "height": 14,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 3
+  },
+  "pools": {
+    "mills": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

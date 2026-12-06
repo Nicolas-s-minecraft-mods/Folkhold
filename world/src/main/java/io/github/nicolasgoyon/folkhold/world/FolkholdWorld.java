@@ -81,6 +81,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSpawnProtection;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HeartSearch;
 import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
@@ -240,6 +241,8 @@ public final class FolkholdWorld {
         NeoForge.EVENT_BUS.addListener(QuestDefinitions::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(StartMaterials::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(EscortDifficulties::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(BuildingCatalogue::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(BuildingCatalogue::onServerStarted);
         SimulationTicker.addSystem("economy", Economies::tick);
         SimulationTicker.addSystem("level", SettlementLevels::tick);
         SimulationTicker.addWorldSystem("mobile groups", MobileGroupSystem::tick);

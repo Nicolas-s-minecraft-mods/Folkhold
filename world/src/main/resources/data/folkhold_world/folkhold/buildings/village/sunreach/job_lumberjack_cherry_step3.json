@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:lumberjack_cherry",
+  "tier": 3,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/job_lumberjack_cherry_step3",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/job_lumberjack_cherry_step3",
+    "birch": "folkhold_world:village/sunreach/birch/job_lumberjack_cherry_step3",
+    "savanna": "folkhold_world:village/sunreach/savanna/job_lumberjack_cherry_step3",
+    "desert": "folkhold_world:village/sunreach/desert/job_lumberjack_cherry_step3",
+    "swamp": "folkhold_world:village/sunreach/swamp/job_lumberjack_cherry_step3"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        3,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 6,
+    "work_blocks": 2
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

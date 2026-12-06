@@ -1,0 +1,50 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:village/valeholm/house_cottage",
+  "variants": {
+    "plains": "folkhold_world:village/valeholm/plains/house_cottage",
+    "birch": "folkhold_world:village/valeholm/birch/house_cottage",
+    "savanna": "folkhold_world:village/valeholm/savanna/house_cottage",
+    "desert": "folkhold_world:village/valeholm/desert/house_cottage",
+    "swamp": "folkhold_world:village/valeholm/swamp/house_cottage"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 3,
+    "work_blocks": 4
+  },
+  "pools": {
+    "houses": 2,
+    "homes": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
