@@ -43,8 +43,8 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
  *
  * <ul>
  *   <li><b>Player folder</b> {@code config/folkhold/buildings/}: each file {@code <name>.json} is a building with the id
- *       {@code folkhold_local:<name>}, and its structure is the file {@code <name>.nbt} or {@code <name>.schem} next
- *       to it. The server reads the
+ *       {@code folkhold_local:<name>}, and its structure is the file {@code <name>.nbt}, {@code <name>.schem} or
+ *       {@code <name>.litematic} next to it. The server reads the
  *       folder when it starts, after {@code /reload} and with {@code /folkhold buildings reload}. The game updates an
  *       older structure with the data fixer of its {@code DataVersion}. Limits: {@value #MAX_FILE_BYTES} bytes for a
  *       file, the NBT quota {@value #NBT_QUOTA} bytes, {@value BuildingFiles#MAX_SIZE} blocks on each axis.</li>
@@ -74,8 +74,9 @@ public final class BuildingTemplates {
     private static final String JSON = ".json";
     private static final String NBT = ".nbt";
     private static final String SCHEM = ".schem";
+    private static final String LITEMATIC = ".litematic";
     /** The extensions of the structure files of the player folder, in the order of the search. */
-    private static final List<String> EXTENSIONS = List.of(NBT, SCHEM);
+    private static final List<String> EXTENSIONS = List.of(NBT, SCHEM, LITEMATIC);
     /** The job sign block. */
     private static final String JOB_SIGN = "folkhold_blocks:job_sign";
     /** The start of the id of a building sign block. */
@@ -226,7 +227,8 @@ public final class BuildingTemplates {
 
     /**
      * Reads a structure file of the player folder, with the limits, and updates it to the current version of the game.
-     * A Sponge schematic ({@code .schem}) becomes a structure first (see {@link SpongeSchematicReader}).
+     * A Sponge schematic ({@code .schem}) and a Litematica file ({@code .litematic}) become a structure first (see
+     * {@link SpongeSchematicReader} and {@link LitematicReader}).
      *
      * @param file the file
      * @return the structure tag
@@ -250,6 +252,8 @@ public final class BuildingTemplates {
         String fileName = file.getFileName().toString();
         if (fileName.endsWith(SCHEM)) {
             tag = SpongeSchematicReader.read(tag);
+        } else if (fileName.endsWith(LITEMATIC)) {
+            tag = LitematicReader.read(tag);
         }
         return DataFixTypes.STRUCTURE.updateToCurrentVersion(DataFixers.getDataFixer(), tag,
                 NbtUtils.getDataVersion(tag, 500));
