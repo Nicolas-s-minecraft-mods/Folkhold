@@ -1,0 +1,3 @@
+Building files of other authors in the mod Folkhold.
+Each line: the building id, then the author, the source and the license.
+The buildings of the project (author nicolas-goyon) are under CC-BY-4.0 and have no line here.

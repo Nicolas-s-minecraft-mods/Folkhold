@@ -858,6 +858,7 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
 - **Checks against the templates** (`BuildingChecks`): the server does these checks when it starts, and the command `validate` does them again.
   - Errors: a template that does not exist, a template with another size, an unknown job, a door connector that is not at the entrance.
   - Warnings: no door connector, another count of beds or other job signs than the metadata. Each problem is one log line `[Folkhold] building <id>: error: <problem>`.
+- **Licenses** (`scripts/buildings.py check`, in the CI): each building file of the mod has an author, a source and the license `CC0-1.0` or `CC-BY-4.0`. A building of another author also needs a row in the table "External work" of `docs/ASSETS_LICENSES.md` and a line in `data/folkhold_world/folkhold/buildings/ATTRIBUTION.txt`. CC BY-SA is not allowed.
 - **Commands** (operators): `/folkhold buildings list [type]` gives the count of each type, or the buildings of a type with their size and styles. `/folkhold buildings validate [id]` gives the problems of all the buildings or of one building, at most 40 lines in the chat.
 - **Tests**: `BuildingFilesTest` (parser, defaults, each error, the built-in files load with no warning). GameTests `eachTemplateOfTheBuildingPoolsHasAFile` and `buildingFilesOfTheModHaveNoProblem`.
 
