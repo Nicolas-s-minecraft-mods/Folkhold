@@ -18,8 +18,9 @@ import org.lwjgl.glfw.GLFW;
  *       close button. The back button shows when the screen has a previous screen ({@link #setPrevious}), for
  *       example a sub-screen of the admin screen.</li>
  *   <li>Footer: an optional hint line, for example the keys.</li>
- *   <li>A status line above the footer shows the result of the last action for some seconds
- *       ({@link #showStatus}). It covers the bottom of the body, above the widgets.</li>
+ *   <li>A status line shows the result of the last action for some seconds ({@link #showStatus}). It takes the
+ *       place of the footer hint, so it covers no widget of the body. A screen with no footer shows the status line
+ *       at the bottom of the body, above the widgets.</li>
  *   <li>The screen does not pause the game, and the game stays visible behind the panel.</li>
  *   <li>Escape closes the screen. The left and right arrow keys change the section tabs, if the screen has them
  *       ({@link #setSectionTabs}).</li>
@@ -66,6 +67,50 @@ public abstract class UiScreen extends Screen {
         public static Badge chip(Component text, int background, int textColor) {
             return new Badge(text, background, background, textColor);
         }
+    }
+
+    /**
+     * The parts of the panel.
+     *
+     * @param panel  the panel
+     * @param header the header
+     * @param body   the body: the panel less the header and the footer
+     * @param footer the footer, with a height of 0 for a screen with no footer
+     */
+    public record Frame(UiRect panel, UiRect header, UiRect body, UiRect footer) {
+
+        /** The status line: the place of the footer hint, or the bottom of the body for a screen with no footer. */
+        public UiRect statusLine() {
+            if (footer.height() > 0) {
+                return footer.inset(1, 0).top(footer.height() - 1);
+            }
+            return new UiRect(body.x() + 1, body.bottom() - STATUS, body.width() - 2, STATUS);
+        }
+
+        /** True if the panel is small: the screen shows a shorter layout. */
+        public boolean compact() {
+            return panel.width() < COMPACT_WIDTH || panel.height() < COMPACT_HEIGHT;
+        }
+    }
+
+    /**
+     * The parts of the panel of a screen.
+     *
+     * @param screenWidth     the width of the screen, in GUI pixels
+     * @param screenHeight    the height of the screen, in GUI pixels
+     * @param preferredWidth  the preferred width of the panel
+     * @param preferredHeight the preferred height of the panel
+     * @param subtitle        true if the header has a subtitle
+     * @param footer          true if the screen has a footer hint
+     * @return the parts
+     */
+    public static Frame frame(int screenWidth, int screenHeight, int preferredWidth, int preferredHeight,
+            boolean subtitle, boolean footer) {
+        UiRect panel = UiRect.panel(screenWidth, screenHeight, preferredWidth, preferredHeight, UiTheme.SCREEN_MARGIN);
+        UiRect header = panel.top(subtitle ? HEADER_TALL : HEADER);
+        UiRect foot = panel.bottomPart(footer ? FOOTER : 0);
+        UiRect body = new UiRect(panel.x(), header.bottom(), panel.width(), foot.y() - header.bottom());
+        return new Frame(panel, header, body, foot);
     }
 
     private UiRect panel = new UiRect(0, 0, 0, 0);
@@ -144,7 +189,7 @@ public abstract class UiScreen extends Screen {
 
     /** True if the panel is small: the subclass shows a shorter layout. */
     protected boolean isCompact() {
-        return panel.width() < COMPACT_WIDTH || panel.height() < COMPACT_HEIGHT;
+        return new Frame(panel, header, body, footer).compact();
     }
 
     /**
@@ -171,11 +216,12 @@ public abstract class UiScreen extends Screen {
 
     @Override
     protected final void init() {
-        panel = UiRect.panel(width, height, preferredWidth(), preferredHeight(), UiTheme.SCREEN_MARGIN);
-        header = panel.top(subtitle() != null ? HEADER_TALL : HEADER);
-        Component hint = footerHint();
-        footer = hint != null ? panel.bottomPart(FOOTER) : panel.bottomPart(0);
-        body = new UiRect(panel.x(), header.bottom(), panel.width(), footer.y() - header.bottom());
+        Frame frame = frame(width, height, preferredWidth(), preferredHeight(), subtitle() != null,
+                footerHint() != null);
+        panel = frame.panel();
+        header = frame.header();
+        body = frame.body();
+        footer = frame.footer();
         sectionTabs = null;
         int closeSize = header.height() >= HEADER_TALL ? 16 : 14;
         UiRect close = new UiRect(header.right() - UiTheme.PADDING - closeSize,
@@ -235,7 +281,14 @@ public abstract class UiScreen extends Screen {
         UiDraw.hLine(graphics, header.x() + 1, header.bottom() - 1, header.width() - 2, UiTheme.GILT);
         renderHeader(graphics);
         renderBody(graphics, body, mouseX, mouseY, partialTick);
-        renderFooter(graphics);
+        if (!statusShown()) {
+            renderFooter(graphics);
+        }
+    }
+
+    /** True while the status line shows. */
+    private boolean statusShown() {
+        return status != null && System.currentTimeMillis() < statusUntil;
     }
 
     private void renderHeader(GuiGraphics graphics) {
@@ -275,10 +328,10 @@ public abstract class UiScreen extends Screen {
     }
 
     private void renderStatus(GuiGraphics graphics) {
-        if (status == null || System.currentTimeMillis() >= statusUntil) {
+        if (!statusShown()) {
             return;
         }
-        UiRect line = new UiRect(body.x() + 1, footer.y() - STATUS, body.width() - 2, STATUS);
+        UiRect line = new Frame(panel, header, body, footer).statusLine();
         boolean good = statusTone == UiTone.GOOD;
         graphics.pose().pushPose();
         // Above the widgets and their items.
