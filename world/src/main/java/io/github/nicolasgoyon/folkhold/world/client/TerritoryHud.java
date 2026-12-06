@@ -12,6 +12,8 @@ import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.network.TerritoryStatusPayload;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -19,7 +21,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffectInstance;
 
 /**
  * The territory panel at the top right of the screen (client option {@link ClientConfig#showTerritoryHud}).
@@ -32,15 +33,13 @@ import net.minecraft.world.effect.MobEffectInstance;
  *   <li>Line 3: the days to the next market day of this village (see {@link MarketDayText}). A village with no
  *       market schedule has no line 3.</li>
  * </ul>
- * The panel goes below the vanilla icons of the status effects.
+ * The panel goes below the vanilla icons of the status effects ({@link HudLayout} gives its position).
  */
 public final class TerritoryHud {
     private static final String KEY = "hud.folkhold_world.territory.";
-    private static final int MARGIN = 4;
     private static final int PAD = 4;
     private static final int BANNER_WIDTH = 10;
-    /** The height of a row of vanilla effect icons, with its gap. */
-    private static final int EFFECT_ROW = 26;
+    private static final int BANNER_HEIGHT = 14;
 
     private TerritoryHud() {
     }
@@ -48,32 +47,18 @@ public final class TerritoryHud {
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (!ClientConfig.get().showTerritoryHud || minecraft.options.hideGui
-                || minecraft.getDebugOverlay().showDebugScreen() || player == null) {
+        if (minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen() || player == null) {
+            return;
+        }
+        Optional<UiRect> rect = HudLayout.current(minecraft, graphics, player).territory();
+        if (rect.isEmpty()) {
             return;
         }
         TerritoryStatusPayload status = ClientTerritory.get();
-        if (status.faction().isEmpty()) {
-            return;
-        }
-        List<Component> lines = new ArrayList<>();
-        lines.add(status.tier().map(name -> factionLine(status.faction().get(), name))
-                .orElse(status.faction().get()));
-        status.village().ifPresent(village -> {
-            lines.add(villageLine(player, village, status));
-            MarketDayText.of(status.marketDays()).ifPresent(lines::add);
-        });
-
+        List<Component> lines = lines(player, status);
         Font font = minecraft.font;
         boolean banner = status.factionColor() >= 0;
-        int textWidth = 0;
-        for (Component line : lines) {
-            textWidth = Math.max(textWidth, font.width(line));
-        }
-        int width = PAD + (banner ? BANNER_WIDTH + PAD : 0) + textWidth + PAD;
-        int height = PAD + Math.max(lines.size() * (UiTheme.LINE + 2) - 2, banner ? 14 : 0) + PAD;
-        UiRect panel = new UiRect(graphics.guiWidth() - MARGIN - width, MARGIN + effectsHeight(player), width,
-                height);
+        UiRect panel = rect.get();
         UiDraw.fill(graphics, panel, UiTheme.HUD);
         int x = panel.x() + PAD;
         if (banner) {
@@ -88,8 +73,52 @@ public final class TerritoryHud {
         }
     }
 
+    /**
+     * The size of the panel now, or empty when the panel does not show (client option off, or no territory).
+     *
+     * @param font   the font
+     * @param player the player
+     * @return the size, in pixels of the screen
+     */
+    static Optional<HudLayout.Size> size(Font font, LocalPlayer player) {
+        TerritoryStatusPayload status = ClientTerritory.get();
+        if (!ClientConfig.get().showTerritoryHud || status.faction().isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(size(font::width, lines(player, status), status.factionColor() >= 0));
+    }
+
+    /**
+     * The size of the panel for its lines.
+     *
+     * @param width  the width of a text, in pixels
+     * @param lines  the lines of the panel (1 to 3)
+     * @param banner true when the panel has the banner of a faction
+     * @return the size, in pixels of the screen
+     */
+    static HudLayout.Size size(ToIntFunction<Component> width, List<Component> lines, boolean banner) {
+        int textWidth = 0;
+        for (Component line : lines) {
+            textWidth = Math.max(textWidth, width.applyAsInt(line));
+        }
+        return new HudLayout.Size(PAD + (banner ? BANNER_WIDTH + PAD : 0) + textWidth + PAD,
+                PAD + Math.max(lines.size() * (UiTheme.LINE + 2) - 2, banner ? BANNER_HEIGHT : 0) + PAD);
+    }
+
+    /** The lines of the panel: the faction, then the village and the next market day when a village is near. */
+    private static List<Component> lines(LocalPlayer player, TerritoryStatusPayload status) {
+        List<Component> lines = new ArrayList<>();
+        Component faction = status.faction().orElse(Component.empty());
+        lines.add(status.tier().map(name -> factionLine(faction, name)).orElse(faction));
+        status.village().ifPresent(village -> {
+            lines.add(villageLine(player, village, status));
+            MarketDayText.of(status.marketDays()).ifPresent(lines::add);
+        });
+        return lines;
+    }
+
     /** The faction and the tier of the player: "Ashmark · ✓ Friend". */
-    private static Component factionLine(Component faction, String tierName) {
+    static Component factionLine(Component faction, String tierName) {
         ReputationTier tier = ReputationTier.fromSerializedName(tierName).orElse(ReputationTier.NEUTRAL);
         Component title = FactionVisuals.tierTitle(tier).withColor(UiReputation.textOnWood(tier));
         return Component.empty().append(faction).append(UiStrings.separator().withColor(UiTheme.TEXT_FAINT))
@@ -106,22 +135,5 @@ public final class TerritoryHud {
         double z = pos.getZ() + 0.5;
         return Component.translatable(KEY + "village", village,
                 HudDirections.distanceText(HudDirections.distance(player, x, z)), HudDirections.arrow(player, x, z));
-    }
-
-    /** The height of the vanilla effect icons at the top right: one row for good effects, one for bad effects. */
-    private static int effectsHeight(LocalPlayer player) {
-        boolean beneficial = false;
-        boolean harmful = false;
-        for (MobEffectInstance effect : player.getActiveEffects()) {
-            if (!effect.showIcon()) {
-                continue;
-            }
-            if (effect.getEffect().value().isBeneficial()) {
-                beneficial = true;
-            } else {
-                harmful = true;
-            }
-        }
-        return harmful ? 2 * EFFECT_ROW : beneficial ? EFFECT_ROW : 0;
     }
 }
