@@ -136,7 +136,8 @@ public final class BuildingPools {
                     continue;
                 }
                 if (element == null) {
-                    element = StructurePoolElement.single(meta.structure(variant.get().variant()).toString(),
+                    element = StructurePoolElement.single(BuildingCatalogue.template(
+                            meta.structure(variant.get().variant())).toString(),
                             processors.get()).apply(StructureTemplatePool.Projection.RIGID);
                     metas.put(element, meta);
                 }
