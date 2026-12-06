@@ -8,6 +8,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -26,7 +28,6 @@ class BuildingFilesTest {
     private static final ResourceLocation BUILT_IN = ResourceLocation.fromNamespaceAndPath("folkhold_world",
             "village/house_cottage");
     private static final ResourceLocation PACK = ResourceLocation.fromNamespaceAndPath("my_pack", "chapel");
-    private static final Path FILES = Path.of("src/main/resources/data/folkhold_world/folkhold/buildings");
 
     private static JsonObject json(String text) {
         return JsonParser.parseString(text).getAsJsonObject();
@@ -145,14 +146,16 @@ class BuildingFilesTest {
 
     /** Each building file of the mod loads with no error and no warning. */
     @Test
-    void eachFileOfTheModLoadsWithNoProblem() throws IOException {
+    void eachFileOfTheModLoadsWithNoProblem() throws IOException, URISyntaxException {
+        Path files = Path.of(Objects.requireNonNull(BuildingFilesTest.class.getResource(
+                "/data/folkhold_world/folkhold/buildings/village/bank.json")).toURI()).getParent().getParent();
         List<Path> paths;
-        try (Stream<Path> walk = Files.walk(FILES)) {
+        try (Stream<Path> walk = Files.walk(files)) {
             paths = walk.filter(path -> path.toString().endsWith(".json")).sorted().toList();
         }
         assertTrue(paths.size() > 300, "files: " + paths.size());
         for (Path path : paths) {
-            String relative = FILES.relativize(path).toString().replace('\\', '/');
+            String relative = files.relativize(path).toString().replace('\\', '/');
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("folkhold_world",
                     relative.substring(0, relative.length() - ".json".length()));
             List<String> warnings = new ArrayList<>();

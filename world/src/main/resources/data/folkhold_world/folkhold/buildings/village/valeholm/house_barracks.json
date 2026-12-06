@@ -37,7 +37,7 @@
       "facing": "north",
       "form": "building"
     },
-    "beds": 4,
+    "beds": 0,
     "work_blocks": 2
   },
   "pools": {

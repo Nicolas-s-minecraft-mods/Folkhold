@@ -6145,7 +6145,9 @@ def building_files():
                 meta["entrance"] = entrance
                 meta["ground_y"] = entrance["pos"][1]
             meta["foundation"] = "fill"
-            meta["markers"] = {**({"sign": sign} if sign else {}), "beds": bed_count(t), "work_blocks": work}
+            # The beds of a barracks are the beds of the garrison, not home beds (VillageBeds.GARRISON_SUFFIX).
+            beds = 0 if name.endswith("barracks") else bed_count(t)
+            meta["markers"] = {**({"sign": sign} if sign else {}), "beds": beds, "work_blocks": work}
             meta["pools"] = pool_weights
             meta.update({"author": AUTHOR, "source": SOURCE, "license": LICENSE})
             files[os.path.join(BUILDINGS, *v.path(name).split("/")) + ".json"] = meta
