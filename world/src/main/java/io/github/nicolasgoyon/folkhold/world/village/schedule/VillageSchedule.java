@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.schedule.DaySchedule;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -19,6 +20,9 @@ import net.minecraft.world.level.Level;
  * {@code /time add}) also changes the phase and the day number at once: the schedule keeps no state.
  */
 public final class VillageSchedule {
+    /** The value of {@link #nextMarketDays(Level, Optional)} for a village with no market schedule. */
+    public static final int NO_MARKET_DAY = -1;
+
     private static volatile Cache cache;
 
     private VillageSchedule() {
@@ -126,6 +130,35 @@ public final class VillageSchedule {
     public static int daysToMarketDay(Level level, Settlement settlement) {
         DaySchedule schedule = schedule();
         return schedule.daysToMarketDay(DaySchedule.day(level.getDayTime()), shift(schedule, settlement));
+    }
+
+    /**
+     * The number of days to the next market day of a village, for the texts of the players. A village has a market
+     * schedule only if it has an active settlement.
+     *
+     * @param level      the level of the village
+     * @param settlement the settlement of the village, or empty
+     * @return 0 on a market day, 1 on the day before a market day, else the number of days. {@link #NO_MARKET_DAY}
+     *         for no settlement or for a settlement in ruins.
+     */
+    public static int nextMarketDays(Level level, Optional<Settlement> settlement) {
+        return nextMarketDays(level.getDayTime(), settlement);
+    }
+
+    /**
+     * The number of days to the next market day of a village at a day time. See
+     * {@link #nextMarketDays(Level, Optional)}.
+     *
+     * @param dayTime    the day time of the level
+     * @param settlement the settlement of the village, or empty
+     * @return the number of days, or {@link #NO_MARKET_DAY}
+     */
+    static int nextMarketDays(long dayTime, Optional<Settlement> settlement) {
+        if (settlement.isEmpty() || !settlement.get().isActive()) {
+            return NO_MARKET_DAY;
+        }
+        DaySchedule schedule = schedule();
+        return schedule.daysToMarketDay(DaySchedule.day(dayTime), shift(schedule, settlement.get()));
     }
 
     /**

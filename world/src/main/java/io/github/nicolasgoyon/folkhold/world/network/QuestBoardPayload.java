@@ -23,13 +23,15 @@ import net.minecraft.resources.ResourceLocation;
  * @param tier         the reputation tier of the player in the village (serialized name)
  * @param maxActive    the maximum number of active quests of a player
  * @param offerMinutes the time of an offer on the board, in minutes
+ * @param marketDays   the days to the next market day of the village: 0 on a market day, or -1 if the village has
+ *                     no market schedule
  * @param offers       the offers of the village
  * @param active       the active quests of the player (all villages)
  * @param status       the result of the last action of the player, or empty
  * @param statusGood   true if the result is a success
  */
 public record QuestBoardPayload(Component title, String settlementId, String tier, int maxActive, int offerMinutes,
-        List<Offer> offers, List<Active> active, Optional<Component> status, boolean statusGood)
+        int marketDays, List<Offer> offers, List<Active> active, Optional<Component> status, boolean statusGood)
         implements CustomPacketPayload {
 
     /** No button. */
@@ -129,20 +131,21 @@ public record QuestBoardPayload(Component title, String settlementId, String tie
                 buf.writeUtf(payload.tier);
                 buf.writeVarInt(payload.maxActive);
                 buf.writeVarInt(payload.offerMinutes);
+                buf.writeVarInt(payload.marketDays);
                 Offer.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, payload.offers);
                 Active.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, payload.active);
                 ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC.encode(buf, payload.status);
                 buf.writeBoolean(payload.statusGood);
             },
             buf -> new QuestBoardPayload(ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf), buf.readUtf(),
-                    buf.readUtf(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                     Offer.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
                     Active.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
                     ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC.decode(buf), buf.readBoolean()));
 
     /** The same payload with a status line. */
     public QuestBoardPayload withStatus(Component text, boolean good) {
-        return new QuestBoardPayload(title, settlementId, tier, maxActive, offerMinutes, offers, active,
+        return new QuestBoardPayload(title, settlementId, tier, maxActive, offerMinutes, marketDays, offers, active,
                 Optional.of(text), good);
     }
 
