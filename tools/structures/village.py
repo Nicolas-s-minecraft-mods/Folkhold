@@ -6138,6 +6138,26 @@ def markers(t):
     return entrance, sign, job, work
 
 
+PALETTES = os.path.join(DATA, "folkhold", "palettes")
+# The palette rule set of the village pieces: the block swaps of the biome variants (see Variant), as data. The
+# processor folkhold_world:palette applies it to a building file with no template for the biome variant.
+VILLAGE_PALETTE = f"{NS}:village"
+
+
+def palette_file():
+    """The palette rule set of the biome variants: for each variant, the new block of each block. A pair (name, ())
+    of the variant gives {"block": name, "properties": "drop"}: the new block gets its default state."""
+    variants = {}
+    for v in VARIANTS:
+        if v.base:
+            continue
+        swaps = {}
+        for old, new in sorted(v.blocks.items()):
+            swaps[old] = {"block": new[0], "properties": "drop"} if isinstance(new, tuple) else new
+        variants[v.name] = swaps
+    return {"variants": variants}
+
+
 def building_files():
     """The metadata of the building pieces of each style, by path of the file. The base biome variant of each style
     gives the pieces, the pools and the weights. Each other biome variant of the style gives a template id."""
@@ -6156,7 +6176,8 @@ def building_files():
         others = [o for o in all_variants() if not o.base and o.culture == v.culture and o.maritime == v.maritime]
         for name, pool_weights in sorted(memberships.items()):
             raw = v.pieces[name]()
-            t = v.apply(raw if name in STEP_NAMES else wall_beds(raw))
+            source = raw if name in STEP_NAMES else wall_beds(raw)
+            t = v.apply(source)
             entrance, sign, job, work = markers(t)
             step = 1
             if "_step" in name:
@@ -6180,6 +6201,10 @@ def building_files():
             if entrance:
                 meta["entrance"] = entrance
                 meta["ground_y"] = entrance["pos"][1]
+            meta["palette"] = VILLAGE_PALETTE
+            keep = sorted(source.fixed)
+            if keep:
+                meta["palette_keep"] = [list(pos) for pos in keep]
             meta["foundation"] = "fill"
             # The beds of a barracks are the beds of the garrison, not home beds (VillageBeds.GARRISON_SUFFIX).
             beds = 0 if name.endswith("barracks") else bed_count(t)
@@ -6213,6 +6238,7 @@ def main():
     write_json(os.path.join(WORLDGEN, "structure", "village.json"), structure())
     for path, meta in building_files().items():
         write_json(path, meta)
+    write_json(os.path.join(PALETTES, "village.json"), palette_file())
     write_json(os.path.join(DATA, "tags", "worldgen", "biome", "has_village.json"),
                {"values": [biome for v in VARIANTS for biome in v.biomes]})
     os.makedirs(TEST_OUT, exist_ok=True)

@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 
 /**
@@ -36,6 +37,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
  *       building is in the list as many times as its weight, as in a template pool. Its element is the template of
  *       the biome variant, with the processor list {@code foundation} of the variant and the projection
  *       {@code rigid}.</li>
+ *   <li>A building with a palette and no template for the biome variant gets the palette processor of the variant
+ *       (see {@link PaletteProcessor}). Thus one file serves all the biome variants.</li>
  *   <li>A pool with no building in the catalogue has no list: the plan uses the template pool.</li>
  *   <li>The lists of a variant stay in a cache until the next reload of the catalogue.</li>
  * </ul>
@@ -136,9 +139,7 @@ public final class BuildingPools {
                     continue;
                 }
                 if (element == null) {
-                    element = StructurePoolElement.single(BuildingCatalogue.template(
-                            meta.structure(variant.get().variant())).toString(),
-                            processors.get()).apply(StructureTemplatePool.Projection.RIGID);
+                    element = element(meta, variant.get(), processors.get());
                     metas.put(element, meta);
                 }
                 List<StructurePoolElement> list = lists.computeIfAbsent(pool.getKey(), name -> new ArrayList<>());
@@ -149,6 +150,25 @@ public final class BuildingPools {
         }
         lists.replaceAll((name, list) -> Collections.unmodifiableList(list));
         return Optional.of(new BuildingPools(lists, metas));
+    }
+
+    /**
+     * The element of a building for a variant: the template of the biome variant (field {@code variants}), else the
+     * template of {@code structure}. A building with a palette and no template for the biome variant gets the palette
+     * processor of the variant before the processors of the variant (see {@link PaletteProcessor}).
+     */
+    private static StructurePoolElement element(BuildingMeta meta, Variant variant,
+            Holder<StructureProcessorList> processors) {
+        ResourceLocation template = BuildingCatalogue.template(meta.structure(variant.variant()));
+        Holder<StructureProcessorList> list = processors;
+        if (variant.variant().isPresent() && !meta.variants().containsKey(variant.variant().get())
+                && meta.palette().isPresent()) {
+            List<StructureProcessor> all = new ArrayList<>();
+            all.add(new PaletteProcessor(meta.palette().get(), variant.variant().get(), meta.paletteKeep()));
+            all.addAll(processors.value().list());
+            list = Holder.direct(new StructureProcessorList(all));
+        }
+        return StructurePoolElement.single(template.toString(), list).apply(StructureTemplatePool.Projection.RIGID);
     }
 
     /** True if the catalogue has a list for a pool. */

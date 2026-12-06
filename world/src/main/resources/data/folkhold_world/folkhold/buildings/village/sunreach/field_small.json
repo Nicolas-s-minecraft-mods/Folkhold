@@ -17,6 +17,7 @@
     12
   ],
   "height": 3,
+  "palette": "folkhold_world:village",
   "foundation": "fill",
   "markers": {
     "sign": {

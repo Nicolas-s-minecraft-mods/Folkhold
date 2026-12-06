@@ -31,6 +31,24 @@
     "side": "north"
   },
   "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "palette_keep": [
+    [
+      1,
+      1,
+      7
+    ],
+    [
+      1,
+      1,
+      8
+    ],
+    [
+      2,
+      1,
+      7
+    ]
+  ],
   "foundation": "fill",
   "markers": {
     "sign": {
