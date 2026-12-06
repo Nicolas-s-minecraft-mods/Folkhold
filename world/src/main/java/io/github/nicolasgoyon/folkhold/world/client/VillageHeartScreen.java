@@ -36,8 +36,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *   <li>Player part, on parchment: the welcome for the tier of the player, the reputation (chip, bar, village and
  *       faction values), "Here you can" (quests with a link to the quest board, trade, shelter, inn), and an
  *       advice. A hostile player sees the welcome in a red band.</li>
- *   <li>Village part, on wood: one tab for each section, with label-value rows and meters. The left and right
- *       arrow keys change the tab. The screen keeps the last tab for the next opening.</li>
+ *   <li>Village part, on wood: one tab for each section, with label-value rows and meters. The tabs use 2 rows
+ *       when the labels do not fit in one row. The left and right arrow keys change the tab. The screen keeps the
+ *       last tab for the next opening.</li>
  *   <li>A small panel shows the player part as a short list, and buttons for the village sections. A section opens
  *       in the same panel, with a back button.</li>
  * </ul>
@@ -52,6 +53,10 @@ public class VillageHeartScreen extends UiScreen {
     private static final int ADVICE_BACKGROUND = 0xFFF1DCD3;
     private static final int ADVICE_TEXT = 0xFF5A1E18;
     private static final int ICON = 11;
+    /** The space on each side of a tab label. */
+    static final int TAB_PADDING = 3;
+    /** The maximum number of rows of the section tabs. */
+    static final int MAX_TAB_ROWS = 2;
 
     /** One service on the current layout, with its rectangle. */
     private record Card(Service service, UiRect rect) {
@@ -133,37 +138,59 @@ public class VillageHeartScreen extends UiScreen {
         }
         playerRect = body.inset(1, 0).beforeRight(COLUMN_WIDTH, 0);
         initPlayer(playerRect);
-        initDetails(body.inset(1, 0).rightPart(COLUMN_WIDTH).inset(0, 0), false);
+        initDetails(detailsArea(body), false);
     }
 
     /** The tabs and the rows of the village sections. */
     private void initDetails(UiRect area, boolean withBack) {
-        UiRect top = area.top(UiTheme.CONTROL);
-        UiRect tabsRect = top;
+        Component back = Component.translatable(KEY + "back");
+        int backWidth = withBack ? font.width(back) + 12 : 0;
+        List<Section> sections = heart.sections();
+        List<Component> headings = sections.stream().map(Section::heading).toList();
+        UiRect tabsRect = tabsRect(area, backWidth, UiTabs.rows(font, headings,
+                tabsRect(area, backWidth, 1).width(), TAB_PADDING, MAX_TAB_ROWS));
         if (withBack) {
-            Component back = Component.translatable(KEY + "back");
-            int backWidth = font.width(back) + 12;
-            addRenderableWidget(UiButton.normal(top.left(backWidth), back, button -> {
+            addRenderableWidget(UiButton.normal(area.top(UiTheme.CONTROL).left(backWidth), back, button -> {
                 detailsView = false;
                 rebuildWidgets();
             }));
-            tabsRect = top.afterLeft(backWidth, UiTheme.GAP);
         }
-        List<Section> sections = heart.sections();
         if (!sections.isEmpty()) {
-            UiTabs tabs = addRenderableWidget(new UiTabs(tabsRect, sections.stream().map(Section::heading).toList(),
-                    tab, index -> {
-                        tab = index;
-                        lastTab = index;
-                        rebuildWidgets();
-                    }).setPadding(3));
+            UiTabs tabs = addRenderableWidget(new UiTabs(tabsRect, headings, tab, index -> {
+                tab = index;
+                lastTab = index;
+                rebuildWidgets();
+            }).setPadding(TAB_PADDING));
             setSectionTabs(tabs);
         }
-        UiKeyValueList rows = addRenderableWidget(new UiKeyValueList(area.belowTop(UiTheme.CONTROL, 4)
+        UiKeyValueList rows = addRenderableWidget(new UiKeyValueList(area.belowTop(tabsRect.height(), 4)
                 .inset(withBack ? 0 : UiTheme.PADDING, 0)));
         if (!sections.isEmpty()) {
             rows.setItems(InfoRows.of(sections.get(tab).rows()));
         }
+    }
+
+    /**
+     * The tab bar of the village sections, at the top of its area and at the right of the back button.
+     *
+     * @param area      the area of the sections
+     * @param backWidth the width of the back button, or 0 for no back button
+     * @param rows      the rows of tabs
+     * @return the tab bar
+     */
+    static UiRect tabsRect(UiRect area, int backWidth, int rows) {
+        UiRect top = area.top(rows * UiTheme.CONTROL);
+        return backWidth > 0 ? top.afterLeft(backWidth, UiTheme.GAP) : top;
+    }
+
+    /**
+     * The area of the village sections in the wide layout: the column at the right of the player part.
+     *
+     * @param body the body of the screen
+     * @return the area
+     */
+    static UiRect detailsArea(UiRect body) {
+        return body.inset(1, 0).rightPart(COLUMN_WIDTH);
     }
 
     /** The cards of the services, in two columns. */
