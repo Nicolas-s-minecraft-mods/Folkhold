@@ -26,7 +26,7 @@ The classes are client classes. Only client code (screens, HUD, network handlers
 | `UiDraw` | Frames, boxes, dashed outlines, progress bars, segment bars, badges, chips, banners, item icons, scroll bars. |
 | `UiButton` | Button: normal, primary, dangerous, menu row, chip. Disabled with a reason (tooltip). Waiting state. |
 | `UiHoldButton` | Dangerous button that the player holds for a time. |
-| `UiTabs` | Tab bar. |
+| `UiTabs` | Tab bar. When the labels do not fit in one row, `UiTabs.rows` gives the number of rows for a full label in each tab. The caller makes the tab bar this high. When the labels do not fit in the maximum number of rows, the tabs share one row, and a cut label shows in a tooltip. |
 | `UiTextField` | Text field. |
 | `UiList` | List of rows that scrolls. Optional selection. Empty state. |
 | `UiKeyValueList`, `UiRow`, `UiMeter` | List of label-value rows, with headings and meters. |
