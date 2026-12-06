@@ -1,8 +1,8 @@
 name = "Cartofold"
-filename = "cartofold-0.52.0.jar"
+filename = "cartofold-0.54.0.jar"
 side = "both"
 
 [download]
-url = "https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases/download/v0.52.0/cartofold-0.52.0.jar"
+url = "https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases/download/v0.54.0/cartofold-0.54.0.jar"
 hash-format = "sha256"
-hash = "db48d118cee805df06ccb01c01d7f6a9163b2ea0a942bfe3325a54f8684fdd64"
+hash = "70f3699f7de10c61b41a97e6f2d086b9418f78aca8644dfa1d7e2c9aa313bb56"
