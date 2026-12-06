@@ -5229,6 +5229,7 @@ TEST_BUILDING_FILES = {
         "footprint": [7, 7],
         "height": 6,
         "markers": {"beds": 1},
+        "palette": f"{NS}:village",
         "author": "nicolas-goyon",
         "source": "tools/structures/village.py, test piece catalogue_test_hut",
         "license": "CC-BY-4.0",
