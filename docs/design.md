@@ -53,7 +53,7 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Gameplay | Clean Market | `cleanmarket` | 0.3.0 | Balance of the trades of the villagers. The jar of its GitHub Release |
 | Gameplay | Runesmith | `runesmith` | 0.3.0 | Balance of the enchantments and of the anvil. The jar of its GitHub Release |
 | Gameplay | Coupled Carts | `coupledcarts` | 0.7.2 | Trains of linked minecarts, locomotives and storage minecarts. The jar of its GitHub Release |
-| Gameplay | SafeHaven | `safehaven` | 0.29.0 | More functions for the beacon: no hostile spawns and loaded chunks in its area. A consumable keeps the beacon on. The functions are in the beacon screen. From far, a light cupola floats above the area, and a thin beam shows out of the render distance. The jar of its GitHub Release |
+| Gameplay | SafeHaven | `safehaven` | 0.31.0 | More powers for the beacon: no hostile spawns and loaded chunks in its area, in the vanilla sections of the beacon screen. A consumable keeps the beacon on, and the beacon screen needs no payment. From far, a light cupola floats above the area. The jar of its GitHub Release |
 | Library | GeckoLib | `geckolib` | 4.9.3 | Required by `folkhold_world` |
 | Library | Confee | `confee` | 0.2.0 | Beta, pinned. Client only. Required by `folkhold_world` and `folkhold_events` on the client: the config screens of the client options. The jar of its GitHub Release |
 | Comfort | JEI, Jade | `jei`, `jade` | 19.57.0.451, 15.10.6 | For development |
