@@ -32,6 +32,8 @@ import java.util.OptionalInt;
  *       does not change a block in the box of a building piece.</li>
  *   <li>{@link #LAVA_COVER}: each wall covers the lava at the surface inside it with the ground. The terrain outside
  *       the wall does not change.</li>
+ *   <li>{@link #CATALOGUE}: the plots get their buildings from the building files of the catalogue, with a fallback to
+ *       the template pools.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -53,8 +55,10 @@ public final class PlanVersion {
     public static final int KEEP_BUILDINGS = 8;
     /** The version of the walls that cover the lava at the surface inside them. */
     public static final int LAVA_COVER = 9;
+    /** The version of the buildings of the plots from the building files of the catalogue. */
+    public static final int CATALOGUE = 10;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = LAVA_COVER;
+    public static final int LATEST = CATALOGUE;
 
     private PlanVersion() {
     }

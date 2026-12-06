@@ -2,20 +2,23 @@ package io.github.nicolasgoyon.folkhold.world.village.structure;
 
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobAssignment;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlotUses;
 import io.github.nicolasgoyon.folkhold.core.sim.village.StreetStyle;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageBuildings;
-import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Box;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Dir;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Piece;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Plot;
+import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -82,6 +85,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       the earlier posts have one job.</li>
  *   <li>The junctions of the jigsaw connect the pieces: a plot with a building has a junction in front of its connector
  *       (see {@link VillagePlots#of}).</li>
+ *   <li>A plan of the version {@link PlanVersion#CATALOGUE} takes the pieces of the pools {@code houses},
+ *       {@code jobs}, {@code market}, {@code bank} and {@code cliff_houses} from the building files of the catalogue
+ *       (see {@link BuildingPools}). A house-workshop is a building with the job of the post. A pool with no building
+ *       in the catalogue gives the pieces of the template pool. A plan of an earlier version uses the template pools
+ *       only.</li>
  * </ul>
  */
 final class VillagePlanPieces {
@@ -157,6 +165,8 @@ final class VillagePlanPieces {
         private final List<StructureTemplatePool> homePools;
         private final Registry<StructureTemplatePool> pools;
         private final Set<String> levelKinds;
+        /** The buildings of the catalogue for the plots, or empty for a plan of an earlier version. */
+        private final Optional<BuildingPools> catalogue;
         private final Map<StructurePoolElement, String> names = new HashMap<>();
         private final Map<StructurePoolElement, TemplateSigns> signs = new HashMap<>();
         private final List<PoolElementStructurePiece> pieces = new ArrayList<>();
@@ -187,6 +197,8 @@ final class VillagePlanPieces {
             this.homes = homes.unwrapKey().orElseThrow().location();
             this.homePools = VillagePlots.homePools(context.registryAccess(), homes);
             this.pools = context.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+            this.catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)
+                    ? BuildingPools.of(context.registryAccess(), this.homes) : Optional.empty();
         }
 
         /**
@@ -499,7 +511,10 @@ final class VillagePlanPieces {
                         .toList());
                 if (id != null) {
                     shuffled(VillagePlots.JOBS, random).stream()
-                            .filter(element -> name(element).equals(JOB + id.getPath())).forEach(workshops::add);
+                            .filter(element -> name(element).equals(JOB + id.getPath()) || catalogue
+                                    .flatMap(buildings -> buildings.meta(element)).flatMap(BuildingMeta::job)
+                                    .filter(job.get()::equals).isPresent())
+                            .forEach(workshops::add);
                 }
                 if (place(site, workshops).isPresent()) {
                     postJobs.add(job.get());
@@ -693,8 +708,15 @@ final class VillagePlanPieces {
             return shuffled(name, RandomSource.create(0L));
         }
 
-        /** The elements of a pool of the variant, with no empty element, in a random order. */
+        /**
+         * The elements of a pool of the variant, with no empty element, in a random order. In a plan of the version
+         * {@link PlanVersion#CATALOGUE}, a pool with buildings in the catalogue gives the buildings of the catalogue
+         * (see {@link BuildingPools}).
+         */
         private List<StructurePoolElement> shuffled(String name, RandomSource random) {
+            if (catalogue.isPresent() && catalogue.get().has(name)) {
+                return catalogue.get().shuffled(name, random);
+            }
             return pools.getOptional(ResourceKey.create(Registries.TEMPLATE_POOL, VillagePlots.sibling(homes, name)))
                     .map(pool -> pool.getShuffledTemplates(random).stream()
                             .filter(element -> element != EmptyPoolElement.INSTANCE).toList())
