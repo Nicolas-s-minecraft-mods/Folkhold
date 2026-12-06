@@ -1,8 +1,8 @@
 name = "Coupled Carts"
-filename = "coupledcarts-0.7.0.jar"
+filename = "coupledcarts-0.7.2.jar"
 side = "both"
 
 [download]
-url = "https://github.com/Nicolas-s-minecraft-mods/CoupledCarts/releases/download/v0.7.0/coupledcarts-0.7.0.jar"
+url = "https://github.com/Nicolas-s-minecraft-mods/CoupledCarts/releases/download/v0.7.2/coupledcarts-0.7.2.jar"
 hash-format = "sha256"
-hash = "ba654309acc26fdf62d89b65d0978c0dc434b08b5948ff01bfa0437fd4aa054b"
+hash = "701f195ad4a274ae5aa508caab579932becbc61f4b2b6d6943ee15a1e7349de0"
