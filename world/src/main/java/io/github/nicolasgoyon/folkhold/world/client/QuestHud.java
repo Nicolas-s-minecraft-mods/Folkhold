@@ -9,7 +9,7 @@ import io.github.nicolasgoyon.folkhold.world.config.ClientConfig;
 import io.github.nicolasgoyon.folkhold.world.network.QuestLogPayload;
 import io.github.nicolasgoyon.folkhold.world.network.QuestLogPayload.Entry;
 import io.github.nicolasgoyon.folkhold.world.network.QuestLogPayload.Escort;
-import io.github.nicolasgoyon.folkhold.world.network.TerritoryStatusPayload;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -18,14 +18,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * The quest panel at the top right of the screen (client option {@link ClientConfig#showQuestHud}), below the
- * territory panel ({@link TerritoryHud}) and the vanilla icons of the status effects. The minimap of Cartofold and the
+ * territory panel ({@link TerritoryHud}) and the vanilla icons of the status effects, and below the territory title
+ * when the title is at its place ({@link HudLayout} gives its position). The minimap of Cartofold and the
  * coordinates are at the top left: the panel does not cover them. The panel has a scale of {@link #SCALE}.
  *
  * <ul>
@@ -42,7 +42,6 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class QuestHud {
     private static final String KEY = "hud.folkhold_world.quests.";
-    private static final int MARGIN = 4;
     private static final int PAD = 4;
     private static final int ROW = 13;
     private static final int ICON = 10;
@@ -53,32 +52,66 @@ public final class QuestHud {
     private static final int HEARTS = 4;
     /** The scale of the text and of the icons of the panel. */
     static final float SCALE = 0.75F;
-    /** The gap between the territory panel and the quest panel, in pixels of the screen. */
-    private static final int GAP = 2;
-    // The layout of the territory panel (see TerritoryHud): its margin, its padding, its banner and the height of a
-    // row of the vanilla icons of the status effects.
-    private static final int TERRITORY_MARGIN = 4;
-    private static final int TERRITORY_PAD = 4;
-    private static final int TERRITORY_BANNER = 14;
-    private static final int EFFECT_ROW = 26;
 
     private QuestHud() {
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!ClientConfig.get().showQuestHud || minecraft.options.hideGui
-                || minecraft.getDebugOverlay().showDebugScreen() || minecraft.player == null) {
+        LocalPlayer player = minecraft.player;
+        if (minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen() || player == null) {
+            return;
+        }
+        Optional<UiRect> rect = HudLayout.current(minecraft, graphics, player).quests();
+        if (rect.isEmpty()) {
             return;
         }
         QuestLogPayload log = ClientQuestLog.get();
-        if (log.quests().isEmpty()) {
-            return;
-        }
         Font font = minecraft.font;
-        LocalPlayer player = minecraft.player;
         Inventory inventory = player.getInventory();
         long now = player.level().getGameTime();
+        int width = panelWidth(font, player, log, graphics.guiWidth());
+        graphics.pose().pushPose();
+        graphics.pose().translate(rect.get().x(), rect.get().y(), 0);
+        graphics.pose().scale(SCALE, SCALE, 1.0F);
+        try {
+            renderPanel(graphics, font, player, log, inventory, now,
+                    new UiRect(0, 0, width, panelHeight(log.quests())));
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
+
+    /**
+     * The size of the panel now, or empty when the panel does not show (client option off, or no active quest).
+     *
+     * @param font        the font
+     * @param player      the player
+     * @param screenWidth the width of the screen, in GUI pixels
+     * @return the size, in pixels of the screen
+     */
+    static Optional<HudLayout.Size> size(Font font, LocalPlayer player, int screenWidth) {
+        QuestLogPayload log = ClientQuestLog.get();
+        if (!ClientConfig.get().showQuestHud || log.quests().isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(screenSize(panelWidth(font, player, log, screenWidth), panelHeight(log.quests())));
+    }
+
+    /**
+     * The size on the screen of a panel with the {@link #SCALE}.
+     *
+     * @param width  the width of the panel, in pixels of the panel
+     * @param height the height of the panel, in pixels of the panel
+     * @return the size, in pixels of the screen
+     */
+    static HudLayout.Size screenSize(int width, int height) {
+        return new HudLayout.Size(Math.round(width * SCALE), (int) Math.ceil(height * SCALE));
+    }
+
+    /** The width of the panel for its rows, in pixels of the panel. */
+    private static int panelWidth(Font font, LocalPlayer player, QuestLogPayload log, int screenWidth) {
+        Inventory inventory = player.getInventory();
         int width = MIN_WIDTH;
         for (Entry entry : log.quests()) {
             int toward = toward(player, entry).map(text -> font.width(text) + 6).orElse(0);
@@ -94,22 +127,32 @@ public final class QuestHud {
                         + font.width("00:00") + 2 * PAD);
             }
         }
-        width = Math.min(width, Math.min(MAX_WIDTH, (int) ((graphics.guiWidth() / 2 - MARGIN) / SCALE)));
+        return clampWidth(width, screenWidth);
+    }
+
+    /**
+     * The width of the panel in its limits: {@link #MAX_WIDTH}, and half of the screen.
+     *
+     * @param width       the width for the rows, in pixels of the panel
+     * @param screenWidth the width of the screen, in GUI pixels
+     * @return the width, in pixels of the panel
+     */
+    static int clampWidth(int width, int screenWidth) {
+        return Math.min(width, Math.min(MAX_WIDTH, (int) ((screenWidth / 2 - HudLayout.MARGIN) / SCALE)));
+    }
+
+    /**
+     * The height of the panel: the header and a row for each quest, in pixels of the panel.
+     *
+     * @param quests the active quests
+     * @return the height
+     */
+    static int panelHeight(List<Entry> quests) {
         int height = PAD + UiTheme.LINE + 3;
-        for (Entry entry : log.quests()) {
+        for (Entry entry : quests) {
             height += entry.escort().map(escort -> escortHeight(escort) + 2).orElse(ROW);
         }
-        height += PAD - 2;
-
-        int screenWidth = Math.round(width * SCALE);
-        graphics.pose().pushPose();
-        graphics.pose().translate(graphics.guiWidth() - MARGIN - screenWidth, top(player), 0);
-        graphics.pose().scale(SCALE, SCALE, 1.0F);
-        try {
-            renderPanel(graphics, font, player, log, inventory, now, new UiRect(0, 0, width, height));
-        } finally {
-            graphics.pose().popPose();
-        }
+        return height + PAD - 2;
     }
 
     /** Draws the panel in its own scaled coordinates. */
@@ -132,57 +175,6 @@ public final class QuestHud {
                 y += ROW;
             }
         }
-    }
-
-    /**
-     * The Y of the top of the quest panel, in pixels of the screen: below the vanilla icons of the status effects and
-     * below the territory panel when the territory panel shows.
-     */
-    private static int top(LocalPlayer player) {
-        TerritoryStatusPayload status = ClientTerritory.get();
-        int lines = status.faction().isEmpty() ? 0 : status.village().isPresent() ? 2 : 1;
-        boolean shown = ClientConfig.get().showTerritoryHud && lines > 0;
-        return top(effectsHeight(player), shown ? territoryHeight(lines, status.factionColor() >= 0) : 0);
-    }
-
-    /**
-     * The Y of the top of the quest panel.
-     *
-     * @param effects   the height of the vanilla icons of the status effects (0, 1 or 2 rows)
-     * @param territory the height of the territory panel, or 0 when it does not show
-     * @return the Y, in pixels of the screen
-     */
-    static int top(int effects, int territory) {
-        return TERRITORY_MARGIN + effects + (territory > 0 ? territory + GAP : 0);
-    }
-
-    /**
-     * The height of the territory panel (the layout of {@link TerritoryHud}).
-     *
-     * @param lines  the number of text lines (1 or 2)
-     * @param banner true when the panel has the banner of a faction
-     * @return the height, in pixels of the screen
-     */
-    static int territoryHeight(int lines, boolean banner) {
-        return TERRITORY_PAD + Math.max(lines * (UiTheme.LINE + 2) - 2, banner ? TERRITORY_BANNER : 0)
-                + TERRITORY_PAD;
-    }
-
-    /** The height of the vanilla icons of the status effects at the top right (the rule of {@link TerritoryHud}). */
-    private static int effectsHeight(LocalPlayer player) {
-        boolean beneficial = false;
-        boolean harmful = false;
-        for (MobEffectInstance effect : player.getActiveEffects()) {
-            if (!effect.showIcon()) {
-                continue;
-            }
-            if (effect.getEffect().value().isBeneficial()) {
-                beneficial = true;
-            } else {
-                harmful = true;
-            }
-        }
-        return harmful ? 2 * EFFECT_ROW : beneficial ? EFFECT_ROW : 0;
     }
 
     /**
