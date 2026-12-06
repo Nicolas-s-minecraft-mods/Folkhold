@@ -34,7 +34,7 @@ The classes are client classes. Only client code (screens, HUD, network handlers
 | `UiOverlay` | Base of a screen above another screen. |
 | `UiMenu` | Drop-down menu: actions, value fields, separators. |
 | `UiDialog` | Confirmation dialog: click, hold, or type the name. |
-| `UiToast` | Toast: a parchment note at the top right. It replaces a chat message. |
+| `UiToast` | Toast: a parchment note at the top right. It replaces a chat message. The title has 2 lines at most, the text 3 lines at most. |
 
 ## A new screen
 
