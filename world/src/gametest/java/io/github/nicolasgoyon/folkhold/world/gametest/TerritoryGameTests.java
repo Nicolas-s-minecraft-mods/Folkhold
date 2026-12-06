@@ -8,16 +8,19 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionData;
 import io.github.nicolasgoyon.folkhold.world.faction.TerritoryMessages;
+import io.github.nicolasgoyon.folkhold.world.network.TerritoryStatusPayload;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementLevels;
 import io.github.nicolasgoyon.folkhold.world.settlement.Territories;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageSchedule;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -177,6 +180,34 @@ public final class TerritoryGameTests {
 
         helper.assertTrue(first == near, "The nearest village must be the near village");
         helper.assertTrue(second == far, "A village in ruins must not count");
+        helper.succeed();
+    }
+
+    /**
+     * The territory status of a player in the territory of a village gives the days to the next market day of this
+     * village, from the schedule of the server.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "territory_market_day")
+    public static void statusGivesTheNextMarketDay(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Settlement village = farSettlement(server, 436, 436, 1);
+        ServerPlayer player = TestSupport.mockPlayer(helper);
+        TerritoryStatusPayload status;
+        int expected;
+        try {
+            player.setPos(village.x() + 20.5, 64, village.z() + 0.5);
+            status = TerritoryMessages.status(player);
+            expected = VillageSchedule.daysToMarketDay(server.overworld(), village);
+        } finally {
+            server.getPlayerList().remove(player);
+            village.setState(SettlementState.RUINS);
+            SettlementData.get(server).setDirty();
+        }
+        int period = VillageSchedule.schedule().marketDayPeriod();
+        helper.assertTrue(status.village().map(name -> name.getString().equals(village.name())).orElse(false),
+                "The status must give the village of the territory: " + status.village());
+        helper.assertTrue(status.marketDays() == expected && expected >= 0 && expected < period,
+                "The status must give the days to the market day " + expected + ", found " + status.marketDays());
         helper.succeed();
     }
 }

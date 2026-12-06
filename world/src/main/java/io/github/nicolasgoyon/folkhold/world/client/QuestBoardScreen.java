@@ -41,6 +41,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * quests of the player in a column (see {@link QuestBoardPayload}).
  *
  * <ul>
+ *   <li>The header shows the village name, the days to the next market day of the village below the name (see
+ *       {@link MarketDayText}), and the reputation tier of the player.</li>
  *   <li>A row of an offer shows the objective, the category and the reward in emeralds (see {@link #rowText}).</li>
  *   <li>The detail panel shows all the information of one offer (see {@link #panelLines}): the offer under the
  *       pointer, else the selected offer. A click on a row selects the offer. The first offer of the page is
@@ -251,6 +253,13 @@ public class QuestBoardScreen extends UiScreen {
 
     private ReputationTier tier() {
         return ReputationTier.fromSerializedName(board.tier()).orElse(ReputationTier.NEUTRAL);
+    }
+
+    /** The second line of the header: the days to the next market day of the village, or null. */
+    @Override
+    @Nullable
+    protected Component subtitle() {
+        return MarketDayText.of(board.marketDays()).orElse(null);
     }
 
     @Override

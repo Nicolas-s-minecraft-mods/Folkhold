@@ -29,6 +29,8 @@ import net.minecraft.world.effect.MobEffectInstance;
  *   <li>Line 1: the faction name in its color, and the reputation tier of the player with its glyph and color. Out
  *       of the territories: "Unclaimed territory".</li>
  *   <li>Line 2: the village near the player, its distance and an arrow to it from the view of the player.</li>
+ *   <li>Line 3: the days to the next market day of this village (see {@link MarketDayText}). A village with no
+ *       market schedule has no line 3.</li>
  * </ul>
  * The panel goes below the vanilla icons of the status effects.
  */
@@ -57,7 +59,10 @@ public final class TerritoryHud {
         List<Component> lines = new ArrayList<>();
         lines.add(status.tier().map(name -> factionLine(status.faction().get(), name))
                 .orElse(status.faction().get()));
-        status.village().ifPresent(village -> lines.add(villageLine(player, village, status)));
+        status.village().ifPresent(village -> {
+            lines.add(villageLine(player, village, status));
+            MarketDayText.of(status.marketDays()).ifPresent(lines::add);
+        });
 
         Font font = minecraft.font;
         boolean banner = status.factionColor() >= 0;

@@ -30,6 +30,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLife;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageSchedule;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -553,6 +554,7 @@ public final class QuestBoards {
      *   <li>Active quests: what to do, the village, the reward, the progress of a delivery or the state of the
      *       caravan of an escort, the time left. The deliver button at the village of a delivery, or the reason why
      *       the player cannot deliver now.</li>
+     *   <li>The days to the next market day of the village, for the header.</li>
      * </ul>
      */
     public static QuestBoardPayload board(ServerPlayer player, Settlement settlement) {
@@ -572,7 +574,8 @@ public final class QuestBoards {
             active.add(active(server, player, quest, now, settlement));
         }
         return new QuestBoardPayload(Component.literal(settlement.name()), settlement.id(),
-                playerTier.serializedName(), maxActive, WorldConfig.QUEST_OFFER_MINUTES.get(), offers, active,
+                playerTier.serializedName(), maxActive, WorldConfig.QUEST_OFFER_MINUTES.get(),
+                VillageSchedule.nextMarketDays(server.overworld(), Optional.of(settlement)), offers, active,
                 Optional.empty(), true);
     }
 
