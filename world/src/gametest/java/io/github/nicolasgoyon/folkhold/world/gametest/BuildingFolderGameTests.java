@@ -179,6 +179,10 @@ public final class BuildingFolderGameTests {
         }
         helper.assertTrue(buildings.contains(prepared), "A new village must get the test building: " + buildings);
         helper.assertTrue(BuildingCatalogue.packs() == packs, "The packs must not change");
+        helper.succeed();
+    }
+
+    /**
      * A Sponge schematic (version 3) in the player folder loads, gets its door connector, and places: a box of stone of
      * 3 x 3 x 3 blocks with air inside.
      */
