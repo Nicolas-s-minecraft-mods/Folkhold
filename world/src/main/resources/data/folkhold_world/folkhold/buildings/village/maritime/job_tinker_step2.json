@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:tinker",
+  "tier": 2,
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/job_tinker_step2",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/job_tinker_step2",
+    "birch": "folkhold_world:village/maritime/birch/job_tinker_step2",
+    "savanna": "folkhold_world:village/maritime/savanna/job_tinker_step2",
+    "desert": "folkhold_world:village/maritime/desert/job_tinker_step2",
+    "swamp": "folkhold_world:village/maritime/swamp/job_tinker_step2"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 4,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

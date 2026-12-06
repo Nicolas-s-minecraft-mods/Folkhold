@@ -1,0 +1,49 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:village/valeholm/cliff_house_3",
+  "variants": {
+    "plains": "folkhold_world:village/valeholm/plains/cliff_house_3",
+    "birch": "folkhold_world:village/valeholm/birch/cliff_house_3",
+    "savanna": "folkhold_world:village/valeholm/savanna/cliff_house_3",
+    "desert": "folkhold_world:village/valeholm/desert/cliff_house_3",
+    "swamp": "folkhold_world:village/valeholm/swamp/cliff_house_3"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 21,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 6,
+    "work_blocks": 4
+  },
+  "pools": {
+    "cliff_houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

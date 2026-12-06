@@ -1,0 +1,49 @@
+{
+  "type": "market",
+  "tier": 1,
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/house_fish_market",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/house_fish_market",
+    "birch": "folkhold_world:village/maritime/birch/house_fish_market",
+    "savanna": "folkhold_world:village/maritime/savanna/house_fish_market",
+    "desert": "folkhold_world:village/maritime/desert/house_fish_market",
+    "swamp": "folkhold_world:village/maritime/swamp/house_fish_market"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 7
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

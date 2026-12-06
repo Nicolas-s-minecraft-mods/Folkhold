@@ -73,6 +73,7 @@ import io.github.nicolasgoyon.folkhold.world.village.RepairEquivalents;
 import io.github.nicolasgoyon.folkhold.world.village.VanillaGolems;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.VillageDetachments;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
@@ -240,6 +241,8 @@ public final class FolkholdWorld {
         NeoForge.EVENT_BUS.addListener(QuestDefinitions::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(StartMaterials::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(EscortDifficulties::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(BuildingCatalogue::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(BuildingCatalogue::onServerStarted);
         SimulationTicker.addSystem("economy", Economies::tick);
         SimulationTicker.addSystem("level", SettlementLevels::tick);
         SimulationTicker.addWorldSystem("mobile groups", MobileGroupSystem::tick);

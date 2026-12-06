@@ -6042,6 +6042,116 @@ def write_json(path, data):
     print("wrote", os.path.normpath(path))
 
 
+# ---------------------------------------------------------------- building files
+
+# The metadata files of the buildings (docs/design.md, "Building files"): one JSON file for each building piece of each
+# style, in data/folkhold_world/folkhold/buildings/. The file points to the template of the base variant and to the
+# templates of the other biome variants. The village plan of the version CATALOGUE reads these files.
+BUILDINGS = os.path.join(DATA, "folkhold", "buildings")
+# The pools of the buildings on the plots. The other pools have the streets, the plaza and the wall.
+BUILDING_POOLS = ("houses", "homes", "bank", "jobs", "jobs_step2", "jobs_step3", "market", "cliff_houses", "fields",
+                  "mills")
+BUILDING_SIGN = f"{BLOCKS}:building_sign_"
+# The kind of the building sign of a home.
+HOME_SIGN = "house"
+AUTHOR = "nicolas-goyon"
+SOURCE = "tools/structures/village.py"
+LICENSE = "CC-BY-4.0"
+# The style of a variant in the building files: the culture of the style, "maritime", or "base".
+BASE_STYLE = "base"
+
+
+def style_of(v):
+    if v.maritime:
+        return "maritime"
+    return v.culture or BASE_STYLE
+
+
+def building_type(name, t):
+    """The type of a building piece: "job_post" for a piece with a job sign, else the kind of its building sign, else
+    "home". The sign kind "house" gives "home". A field, a mill, the bank and the market have their own type."""
+    if name.startswith("field_"):
+        return "field"
+    if name == "mill":
+        return "mill"
+    if name in ("bank", "market"):
+        return name
+    names = {block_name for (block_name, _props), _nbt in t.blocks.values()}
+    if JOB_SIGN in names:
+        return "job_post"
+    kinds = sorted(block_name[len(BUILDING_SIGN):] for block_name in names if block_name.startswith(BUILDING_SIGN))
+    if kinds and kinds[0] != HOME_SIGN:
+        return kinds[0]
+    return "home"
+
+
+def markers(t):
+    """The entrance, the job sign and the building sign of a template, and its counts of beds and work blocks."""
+    entrance, sign, job = None, None, None
+    work = 0
+    for (x, y, z), ((name, props), nbt) in sorted(t.blocks.items()):
+        if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT:
+            entrance = {"pos": [x, y, z], "side": dict(props)["orientation"].split("_")[0]}
+        elif name == JOB_SIGN:
+            sign = {"pos": [x, y, z], "facing": dict(props)["facing"], "form": "job"}
+            job = nbt["job"] if ":" in nbt["job"] else f"{NS}:{nbt['job']}"
+        elif name.startswith(BUILDING_SIGN) and sign is None:
+            sign = {"pos": [x, y, z], "facing": dict(props)["facing"], "form": "building"}
+        if name in REACH_WORK_BLOCKS:
+            work += 1
+    return entrance, sign, job, work
+
+
+def building_files():
+    """The metadata of the building pieces of each style, by path of the file. The base biome variant of each style
+    gives the pieces, the pools and the weights. Each other biome variant of the style gives a template id."""
+    files = {}
+    styles = [v for v in all_variants() if v.base]
+    for v in styles:
+        memberships = {}
+        for pool_name, data in pools(v).items():
+            if pool_name not in BUILDING_POOLS:
+                continue
+            for entry in data["elements"]:
+                location = entry["element"].get("location")
+                if location:
+                    piece = location.rsplit("/", 1)[1]
+                    memberships.setdefault(piece, {})[pool_name] = entry["weight"]
+        others = [o for o in all_variants() if not o.base and o.culture == v.culture and o.maritime == v.maritime]
+        for name, pool_weights in sorted(memberships.items()):
+            raw = v.pieces[name]()
+            t = v.apply(raw if name in STEP_NAMES else wall_beds(raw))
+            entrance, sign, job, work = markers(t)
+            step = 1
+            if "_step" in name:
+                step = int(name.rsplit("_step", 1)[1])
+            meta = {
+                "type": building_type(name, t),
+            }
+            if job:
+                meta["job"] = job
+            meta["tier"] = step
+            steps = {str(s): v.id(f"{name}_step{s}") for s in HOME_STEPS if f"{name}_step{s}" in memberships}
+            if steps:
+                meta["steps"] = steps
+            meta.update({
+                "styles": [style_of(v)],
+                "structure": v.id(name),
+                "variants": {o.name: o.id(name) for o in others},
+                "footprint": [t.size[0], t.size[2]],
+                "height": t.size[1],
+            })
+            if entrance:
+                meta["entrance"] = entrance
+                meta["ground_y"] = entrance["pos"][1]
+            meta["foundation"] = "fill"
+            meta["markers"] = {**({"sign": sign} if sign else {}), "beds": bed_count(t), "work_blocks": work}
+            meta["pools"] = pool_weights
+            meta.update({"author": AUTHOR, "source": SOURCE, "license": LICENSE})
+            files[os.path.join(BUILDINGS, *v.path(name).split("/")) + ".json"] = meta
+    return files
+
+
 def main():
     check_home_steps()
     check_cliff_houses()
@@ -6063,6 +6173,8 @@ def main():
         for name, data in processor_lists(v).items():
             write_json(os.path.join(WORLDGEN, "processor_list", *v.path(name).split("/")) + ".json", data)
     write_json(os.path.join(WORLDGEN, "structure", "village.json"), structure())
+    for path, meta in building_files().items():
+        write_json(path, meta)
     write_json(os.path.join(DATA, "tags", "worldgen", "biome", "has_village.json"),
                {"values": [biome for v in VARIANTS for biome in v.biomes]})
     os.makedirs(TEST_OUT, exist_ok=True)

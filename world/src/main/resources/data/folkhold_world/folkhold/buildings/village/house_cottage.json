@@ -1,0 +1,50 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/house_cottage",
+  "variants": {
+    "plains": "folkhold_world:village/plains/house_cottage",
+    "birch": "folkhold_world:village/birch/house_cottage",
+    "savanna": "folkhold_world:village/savanna/house_cottage",
+    "desert": "folkhold_world:village/desert/house_cottage",
+    "swamp": "folkhold_world:village/swamp/house_cottage"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 3,
+    "work_blocks": 2
+  },
+  "pools": {
+    "houses": 3,
+    "homes": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

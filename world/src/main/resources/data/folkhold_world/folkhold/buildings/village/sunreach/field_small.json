@@ -1,0 +1,40 @@
+{
+  "type": "field",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/field_small",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/field_small",
+    "birch": "folkhold_world:village/sunreach/birch/field_small",
+    "savanna": "folkhold_world:village/sunreach/savanna/field_small",
+    "desert": "folkhold_world:village/sunreach/desert/field_small",
+    "swamp": "folkhold_world:village/sunreach/swamp/field_small"
+  },
+  "footprint": [
+    11,
+    12
+  ],
+  "height": 3,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {
+    "fields": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

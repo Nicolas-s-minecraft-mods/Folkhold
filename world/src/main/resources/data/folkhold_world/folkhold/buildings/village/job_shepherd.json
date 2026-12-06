@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:shepherd",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/job_shepherd",
+  "variants": {
+    "plains": "folkhold_world:village/plains/job_shepherd",
+    "birch": "folkhold_world:village/birch/job_shepherd",
+    "savanna": "folkhold_world:village/savanna/job_shepherd",
+    "desert": "folkhold_world:village/desert/job_shepherd",
+    "swamp": "folkhold_world:village/swamp/job_shepherd"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
