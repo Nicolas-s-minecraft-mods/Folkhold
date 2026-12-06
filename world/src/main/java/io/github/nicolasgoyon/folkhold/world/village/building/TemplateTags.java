@@ -45,6 +45,29 @@ public final class TemplateTags {
     private TemplateTags() {
     }
 
+    /**
+     * An empty structure tag.
+     *
+     * @param width       the size along x
+     * @param height      the size along y
+     * @param depth       the size along z
+     * @param dataVersion the data version of the blocks
+     * @return the tag, with an empty palette, no block and no entity
+     */
+    public static CompoundTag empty(int width, int height, int depth, int dataVersion) {
+        CompoundTag tag = new CompoundTag();
+        ListTag size = new ListTag();
+        size.add(IntTag.valueOf(width));
+        size.add(IntTag.valueOf(height));
+        size.add(IntTag.valueOf(depth));
+        tag.put("size", size);
+        tag.put("palette", new ListTag());
+        tag.put("blocks", new ListTag());
+        tag.put("entities", new ListTag());
+        tag.putInt("DataVersion", dataVersion);
+        return tag;
+    }
+
     /** The size of a structure. */
     public static Vec3i size(CompoundTag tag) {
         ListTag size = tag.getList("size", Tag.TAG_INT);

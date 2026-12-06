@@ -20,14 +20,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -174,6 +179,66 @@ public final class BuildingFolderGameTests {
         }
         helper.assertTrue(buildings.contains(prepared), "A new village must get the test building: " + buildings);
         helper.assertTrue(BuildingCatalogue.packs() == packs, "The packs must not change");
+     * A Sponge schematic (version 3) in the player folder loads, gets its door connector, and places: a box of stone of
+     * 3 x 3 x 3 blocks with air inside.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_folder_schem")
+    public static void spongeSchematicLoadsAndPlaces(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Path folder = server.getServerDirectory().resolve("folkhold-building-schem-test");
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(BuildingTemplates.LOCAL, "stone_box");
+        List<BuildingCatalogue.Problem> problems;
+        try {
+            delete(folder);
+            Files.createDirectories(folder);
+            CompoundTag palette = new CompoundTag();
+            palette.putInt("minecraft:stone", 0);
+            palette.putInt("minecraft:air", 1);
+            byte[] data = new byte[27];
+            for (int i = 0; i < data.length; i++) {
+                data[i] = (byte) (i == 13 ? 1 : 0);
+            }
+            CompoundTag blocks = new CompoundTag();
+            blocks.put("Palette", palette);
+            blocks.putByteArray("Data", data);
+            blocks.put("BlockEntities", new ListTag());
+            CompoundTag schematic = new CompoundTag();
+            schematic.putInt("Version", 3);
+            schematic.putInt("DataVersion", SharedConstants.getCurrentVersion().getDataVersion()
+                    .getVersion());
+            schematic.putShort("Width", (short) 3);
+            schematic.putShort("Height", (short) 3);
+            schematic.putShort("Length", (short) 3);
+            schematic.put("Blocks", blocks);
+            CompoundTag root = new CompoundTag();
+            root.put("Schematic", schematic);
+            try (OutputStream out = Files.newOutputStream(folder.resolve("stone_box.schem"))) {
+                NbtIo.writeCompressed(root, out);
+            }
+            Files.writeString(folder.resolve("stone_box.json"), "{\"type\": \"home\", \"footprint\": [3, 3],"
+                    + " \"height\": 3, \"entrance\": {\"pos\": [1, 1, 0], \"side\": \"north\"},"
+                    + " \"author\": \"test\", \"source\": \"test\", \"license\": \"CC0-1.0\"}",
+                    StandardCharsets.UTF_8);
+            problems = BuildingTemplates.prepare(server, folder);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            delete(folder);
+        }
+        try {
+            helper.assertTrue(BuildingCatalogue.local().containsKey(id), "The schematic must load: " + problems);
+            StructureTemplate template = server.getStructureManager().get(id).orElseThrow();
+            BlockPos origin = helper.absolutePos(new BlockPos(1, 1, 1));
+            template.placeInWorld(helper.getLevel(), origin, origin, new StructurePlaceSettings()
+                    .addProcessor(JigsawReplacementProcessor.INSTANCE), helper.getLevel().getRandom(), 2);
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(1, 1, 1));
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(3, 3, 3));
+            helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, 2, 2));
+            helper.assertTrue(BuildingChecks.check(BuildingCatalogue.local().get(id), server.getStructureManager())
+                    .stream().noneMatch(BuildingCatalogue.Problem::error), "The schematic must pass the checks");
+        } finally {
+            BuildingTemplates.prepare(server, BuildingTemplates.folder());
+        }
         helper.succeed();
     }
 

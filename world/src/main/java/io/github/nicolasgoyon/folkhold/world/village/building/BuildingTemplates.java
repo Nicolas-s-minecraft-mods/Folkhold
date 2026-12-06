@@ -43,7 +43,8 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
  *
  * <ul>
  *   <li><b>Player folder</b> {@code config/folkhold/buildings/}: each file {@code <name>.json} is a building with the id
- *       {@code folkhold_local:<name>}, and its structure is the file {@code <name>.nbt} next to it. The server reads the
+ *       {@code folkhold_local:<name>}, and its structure is the file {@code <name>.nbt} or {@code <name>.schem} next
+ *       to it. The server reads the
  *       folder when it starts, after {@code /reload} and with {@code /folkhold buildings reload}. The game updates an
  *       older structure with the data fixer of its {@code DataVersion}. Limits: {@value #MAX_FILE_BYTES} bytes for a
  *       file, the NBT quota {@value #NBT_QUOTA} bytes, {@value BuildingFiles#MAX_SIZE} blocks on each axis.</li>
@@ -72,6 +73,9 @@ public final class BuildingTemplates {
     private static final String PACK = "pack/";
     private static final String JSON = ".json";
     private static final String NBT = ".nbt";
+    private static final String SCHEM = ".schem";
+    /** The extensions of the structure files of the player folder, in the order of the search. */
+    private static final List<String> EXTENSIONS = List.of(NBT, SCHEM);
     /** The job sign block. */
     private static final String JOB_SIGN = "folkhold_blocks:job_sign";
     /** The start of the id of a building sign block. */
@@ -184,7 +188,7 @@ public final class BuildingTemplates {
                 BuildingMeta meta = BuildingFiles.parse(id, JsonParser.parseString(Files.readString(file,
                         StandardCharsets.UTF_8)).getAsJsonObject(), warning -> sink.accept(
                                 new BuildingCatalogue.Problem(id, false, warning)));
-                Path structure = folder.resolve(name + NBT);
+                Path structure = structureFile(folder, name);
                 if (!meta.structure().equals(id)) {
                     throw new BuildingFiles.BuildingFileException("the field \"structure\" must be empty in the"
                             + " player folder: the structure is the file " + name + NBT);
@@ -203,7 +207,26 @@ public final class BuildingTemplates {
     }
 
     /**
+     * The structure file of a building of the player folder: the first file that exists of {@code <name>.nbt},
+     * {@code <name>.schem} and {@code <name>.litematic}, else the file {@code <name>.nbt}.
+     *
+     * @param folder the player folder
+     * @param name   the name of the building
+     * @return the file
+     */
+    static Path structureFile(Path folder, String name) {
+        for (String extension : EXTENSIONS) {
+            Path file = folder.resolve(name + extension);
+            if (Files.isRegularFile(file)) {
+                return file;
+            }
+        }
+        return folder.resolve(name + NBT);
+    }
+
+    /**
      * Reads a structure file of the player folder, with the limits, and updates it to the current version of the game.
+     * A Sponge schematic ({@code .schem}) becomes a structure first (see {@link SpongeSchematicReader}).
      *
      * @param file the file
      * @return the structure tag
@@ -223,6 +246,10 @@ public final class BuildingTemplates {
         } catch (IOException | RuntimeException e) {
             throw new BuildingFiles.BuildingFileException("the file " + file.getFileName()
                     + " is not a GZIP NBT structure file: " + e.getMessage());
+        }
+        String fileName = file.getFileName().toString();
+        if (fileName.endsWith(SCHEM)) {
+            tag = SpongeSchematicReader.read(tag);
         }
         return DataFixTypes.STRUCTURE.updateToCurrentVersion(DataFixers.getDataFixer(), tag,
                 NbtUtils.getDataVersion(tag, 500));

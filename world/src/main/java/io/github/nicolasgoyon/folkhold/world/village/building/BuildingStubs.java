@@ -44,7 +44,7 @@ public final class BuildingStubs {
         if (Files.exists(json)) {
             throw new BuildingFiles.BuildingFileException("the file " + json.getFileName() + " exists");
         }
-        CompoundTag tag = BuildingTemplates.read(folder.resolve(name + ".nbt"));
+        CompoundTag tag = BuildingTemplates.read(BuildingTemplates.structureFile(folder, name));
         Files.writeString(json, new GsonBuilder().setPrettyPrinting().create().toJson(stub(tag)) + "\n",
                 StandardCharsets.UTF_8);
         return json;
