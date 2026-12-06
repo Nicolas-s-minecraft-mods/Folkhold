@@ -5195,8 +5195,44 @@ STYLE_HOUSES = {
 }
 
 # The pieces of the GameTests.
+def catalogue_test_hut():
+    """The test building of a building file of another source than this script: a hut of 7 x 7 with no door connector
+    and no sign. 2 structure blocks in the mode DATA mark the entrance and the sign anchor (folkhold:entrance,
+    folkhold:sign). The game adds the connector and the sign (BuildingTemplates)."""
+    t = Template(7, 6, 7)
+    t.fill(0, 0, 0, 6, 0, 6, "minecraft:cobblestone")
+    t.fill(0, 1, 0, 6, 3, 6, "minecraft:spruce_planks")
+    t.fill(1, 1, 1, 5, 3, 5, "minecraft:air")
+    t.fill(0, 4, 0, 6, 4, 6, "minecraft:spruce_planks")
+    t.fill(0, 5, 0, 6, 5, 6, "minecraft:air")
+    t.set(3, 1, 0, "minecraft:structure_block", {"mode": "data"},
+          {"id": "minecraft:structure_block", "mode": "DATA", "metadata": "folkhold:entrance"})
+    t.set(3, 2, 0, "minecraft:air")
+    t.set(5, 2, 0, "minecraft:structure_block", {"mode": "data"},
+          {"id": "minecraft:structure_block", "mode": "DATA", "metadata": "folkhold:sign"})
+    t.set(1, 2, 0, "minecraft:glass_pane")
+    bed(t, 1, 4, "red")
+    return t
+
+
 TEST_PIECES = {
     "center": center,
+    "test/catalogue_test_hut": catalogue_test_hut,
+}
+# The building files of the GameTests, in the folder of the building files of the GameTests.
+TEST_BUILDINGS = os.path.join(ROOT, "gametest", "resources", "data", "folkhold_world", "folkhold", "buildings", "test")
+TEST_BUILDING_FILES = {
+    "catalogue_test_hut": {
+        "type": "home",
+        "styles": ["test"],
+        "structure": f"{NS}:village/test/catalogue_test_hut",
+        "footprint": [7, 7],
+        "height": 6,
+        "markers": {"beds": 1},
+        "author": "nicolas-goyon",
+        "source": "tools/structures/village.py, test piece catalogue_test_hut",
+        "license": "CC-BY-4.0",
+    },
 }
 
 
@@ -6181,9 +6217,12 @@ def main():
                {"values": [biome for v in VARIANTS for biome in v.biomes]})
     os.makedirs(TEST_OUT, exist_ok=True)
     for name, build in TEST_PIECES.items():
-        path = os.path.join(TEST_OUT, name + ".nbt")
+        path = os.path.join(TEST_OUT, *(name + ".nbt").split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         connect(build()).write(path)
         print("wrote", os.path.normpath(path))
+    for name, meta in TEST_BUILDING_FILES.items():
+        write_json(os.path.join(TEST_BUILDINGS, name + ".json"), meta)
 
 
 if __name__ == "__main__":
