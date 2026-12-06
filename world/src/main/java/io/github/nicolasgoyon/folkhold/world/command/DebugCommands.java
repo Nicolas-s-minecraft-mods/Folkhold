@@ -4,8 +4,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -25,6 +27,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *       variant.</li>
  *   <li>{@code /folkhold debug buildings compare <building>}: one row with the template of this name in each style
  *       and each biome variant, for example {@code job_baker} or {@code job_baker_step2}.</li>
+ *   <li>{@code /folkhold debug buildings files [filter]}: the building files of the catalogue, with one or more rows
+ *       for each type and the building id on the name sign. The filter is the start of an id (for example
+ *       {@code folkhold_world:village/valeholm/}), a type, a style or a namespace (see
+ *       {@link DebugBuildings#catalogueRows}). With no filter, the grid has all the building files.</li>
  * </ul>
  *
  * <p>The grid changes the blocks of its box with no undo: use it in a test world. One grid runs at a time.
@@ -40,6 +46,11 @@ public final class DebugCommands {
                 .then(Commands.literal("debug")
                         .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
                         .then(Commands.literal("buildings")
+                                .then(Commands.literal("files")
+                                        .executes(context -> files(context, ""))
+                                        .then(Commands.argument("filter", StringArgumentType.greedyString())
+                                                .executes(context -> files(context,
+                                                        StringArgumentType.getString(context, "filter")))))
                                 .then(Commands.literal("compare")
                                         .then(Commands.argument("building", StringArgumentType.word())
                                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(
@@ -84,14 +95,25 @@ public final class DebugCommands {
         return start(source, rows, building);
     }
 
+    private static int files(CommandContext<CommandSourceStack> context, String filter) {
+        DebugBuildings.CatalogueGrid grid = DebugBuildings.catalogueRows(BuildingCatalogue.all().values(), filter,
+                Optional.empty());
+        return start(context.getSource(), grid.rows(), grid.labels(), filter.isEmpty() ? "*" : filter);
+    }
+
     private static int start(CommandSourceStack source, List<Map<Integer, ResourceLocation>> rows, String what) {
+        return start(source, rows, Map.of(), what);
+    }
+
+    private static int start(CommandSourceStack source, List<Map<Integer, ResourceLocation>> rows,
+            Map<ResourceLocation, String> labels, String what) {
         if (rows.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "no_templates", what));
             return 0;
         }
         ServerLevel level = source.getLevel();
         BlockPos origin = DebugBuildings.originNear(BlockPos.containing(source.getPosition()));
-        boolean started = DebugBuildings.start(level, origin, rows,
+        boolean started = DebugBuildings.start(level, origin, rows, labels,
                 message -> source.sendSuccess(() -> message, false),
                 (end, result) -> {
                     BoundingBox box = result.box();
