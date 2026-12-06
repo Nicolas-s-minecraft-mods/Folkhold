@@ -123,6 +123,23 @@ changes, in English and in French. The CI and the release use `scripts/changelog
   gets a config, its config screen gets a button that opens this screen.
 - A file that is not valid gives a warning in the log and no screen. The game does not stop.
 
+## Building files of other people
+
+A village building is a structure file and a metadata file (see "Building files" in `docs/design.md`). A building
+of another person enters the repository only with a license that allows the distribution and the changes:
+
+- Allowed licenses: `CC0-1.0` and `CC-BY-4.0`. Other licenses are not allowed: CC BY-SA, NC and ND licenses, "all
+  rights reserved", and no license.
+- The metadata file gives `author`, `source` (the URL of the work) and `license`.
+- The table "External work" of `docs/ASSETS_LICENSES.md` has a row with the id of the building, in backticks.
+- `world/src/main/resources/data/folkhold_world/folkhold/buildings/ATTRIBUTION.txt` has one line for the building:
+  the id, then the author, the source and the license. This file goes into the jar.
+- A build of another person is inspiration only. Do not copy a build with no license.
+
+`python3 scripts/buildings.py check` checks these rules. The CI runs it on each pull request (workflow "Generated
+files"). A player can use any building in the folder `config/folkhold/buildings/` of his own game. The mod does not
+send these files to other players.
+
 ## Code checks
 
 `./gradlew build` runs these checks. The CI runs them on each pull request.
