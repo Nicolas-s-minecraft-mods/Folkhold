@@ -29,9 +29,13 @@ import java.util.Optional;
 import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,9 +53,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  *       selected by default.</li>
  *   <li>The panel has the button of the selected offer: accept, or the reason why the player cannot accept it. While
  *       the pointer is on an other row, the panel shows a hint in place of the button.</li>
- *   <li>The panel shows the lines that fit above its button. No text goes below the button.</li>
+ *   <li>The panel shows the lines that fit above its button. No text goes below the button. A value that does not
+ *       fit at the right of its label goes on more lines (see {@link #panelRows}).</li>
  *   <li>Each active quest has the deliver button (or the reason why the player cannot deliver now) and the abandon
- *       button. Abandon needs a confirmation.</li>
+ *       button. Abandon needs a confirmation. The second text of a quest goes on more lines when it does not fit
+ *       (see {@link #infoLines}).</li>
  *   <li>The offers can be sorted by reward, time or kind. The board shows pages when the offers do not fit.</li>
  *   <li>The times count down from the moment the payload comes.</li>
  *   <li>While an escort of the player is active, the screen asks the server for a new payload each second (see
@@ -83,7 +89,10 @@ public class QuestBoardScreen extends UiScreen {
     /** The maximum number of lines of the objective and of the story in the panel. */
     private static final int TITLE_LINES = 2;
     private static final int STORY_LINES = 3;
-    private static final int ACTIVE_HEIGHT = 46;
+    /** The space between the label and the value of a row of the detail panel. */
+    private static final int LABEL_GAP = 6;
+    /** The left of the objective in the detail panel, at the right of the item. */
+    private static final int PANEL_TITLE_LEFT = 22;
     private static final int URGENT_SECONDS = 120;
     /** The open screen asks the server for a new payload at this interval during an escort, in client ticks. */
     static final int REFRESH_TICKS = 20;
@@ -122,6 +131,204 @@ public class QuestBoardScreen extends UiScreen {
     static int fittingLines(int top, int buttonTop, int lines) {
         int space = buttonTop - BUTTON_GAP - top;
         return Mth.clamp((space + PANEL_STEP - UiTheme.LINE) / PANEL_STEP, 0, lines);
+    }
+
+    /**
+     * A row of the detail panel: the label at the left, and the value at the right on one or more lines.
+     *
+     * @param label      the label
+     * @param labelWidth the width of the label, in pixels
+     * @param value      the lines of the value
+     */
+    record PanelRow(Component label, int labelWidth, List<FormattedText> value) {
+    }
+
+    /**
+     * The rows of the detail panel. A value that does not fit at the right of its label goes on more lines, so the
+     * panel cuts no value.
+     *
+     * @param splitter the splitter of the font
+     * @param lines    the lines of the panel (see {@link #panelLines})
+     * @param width    the width of the text of the panel, in pixels
+     * @return the rows
+     */
+    static List<PanelRow> panelRows(StringSplitter splitter, List<QuestDetail> lines, int width) {
+        List<PanelRow> rows = new ArrayList<>();
+        for (QuestDetail line : lines) {
+            int labelWidth = Math.min(Mth.ceil(splitter.stringWidth(line.label())), width / 2);
+            int valueWidth = width - labelWidth - LABEL_GAP;
+            List<FormattedText> value = Mth.ceil(splitter.stringWidth(line.value())) <= valueWidth
+                    ? List.of(line.value()) : splitter.splitLines(line.value(), valueWidth, Style.EMPTY);
+            rows.add(new PanelRow(line.label(), labelWidth, value));
+        }
+        return rows;
+    }
+
+    /**
+     * The rows of the detail panel that fit above its button. A row shows with all its lines, or not.
+     *
+     * @param top       the top of the first row
+     * @param buttonTop the top of the button of the panel
+     * @param rows      the rows
+     * @return the number of rows that fit, from 0 to the number of rows
+     */
+    static int fittingRows(int top, int buttonTop, List<PanelRow> rows) {
+        int lines = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            lines += rows.get(i).value().size();
+            if (fittingLines(top, buttonTop, lines) < lines) {
+                return i;
+            }
+        }
+        return rows.size();
+    }
+
+    /**
+     * The board part of the body: the offers and the detail panel.
+     *
+     * @param body    the body of the screen
+     * @param compact true for the short layout, on the tab of the offers
+     * @return the board
+     */
+    static UiRect boardRect(UiRect body, boolean compact) {
+        return compact ? body.belowTop(4 + UiTheme.CONTROL, 2) : body.inset(1, 0).beforeRight(COLUMN_WIDTH, 0);
+    }
+
+    /**
+     * The column of the active quests.
+     *
+     * @param body    the body of the screen
+     * @param compact true for the short layout, on the tab of the active quests
+     * @return the column
+     */
+    static UiRect columnRect(UiRect body, boolean compact) {
+        return compact ? body.belowTop(4 + UiTheme.CONTROL, 2) : body.inset(1, 0).rightPart(COLUMN_WIDTH);
+    }
+
+    private static UiRect boardHeader(UiRect board) {
+        return new UiRect(board.x() + UiTheme.PADDING, board.y() + 4, board.width() - 2 * UiTheme.PADDING,
+                UiTheme.CONTROL - 2);
+    }
+
+    /**
+     * The detail panel of a board: at the right of the offers on a wide board, else below the offers.
+     *
+     * @param board the board
+     * @return the panel
+     */
+    static UiRect panelRect(UiRect board) {
+        return boardParts(board)[1];
+    }
+
+    /** The list of the offers and the detail panel of a board. */
+    private static UiRect[] boardParts(UiRect board) {
+        UiRect header = boardHeader(board);
+        UiRect area = new UiRect(board.x() + UiTheme.PADDING, header.bottom() + 6,
+                board.width() - 2 * UiTheme.PADDING, board.bottom() - header.bottom() - 10);
+        if (area.width() >= SIDE_PANEL_WIDTH) {
+            int panelWidth = area.width() / 2;
+            return new UiRect[] {area.beforeRight(panelWidth, UiTheme.GAP + 2), area.rightPart(panelWidth)};
+        }
+        int panelHeight = Math.min(BOTTOM_PANEL_HEIGHT, area.height() * 3 / 5);
+        return new UiRect[] {new UiRect(area.x(), area.y(), area.width(), area.height() - panelHeight - UiTheme.GAP
+                - 2), area.bottomPart(panelHeight)};
+    }
+
+    /** The button of the detail panel. */
+    static UiRect panelButtonRect(UiRect panel) {
+        return new UiRect(panel.x() + PANEL_PADDING, panel.bottom() - PANEL_PADDING - UiTheme.CONTROL,
+                panel.width() - 2 * PANEL_PADDING, UiTheme.CONTROL);
+    }
+
+    /** The width of the text of the detail panel. */
+    static int panelTextWidth(UiRect panel) {
+        return panel.width() - 2 * PANEL_PADDING;
+    }
+
+    /** The width of the objective at the right of the item in the detail panel. */
+    static int panelTitleWidth(UiRect panel) {
+        return panel.width() - 2 * PANEL_PADDING - PANEL_TITLE_LEFT;
+    }
+
+    /**
+     * The top of the story of the detail panel, below the objective and the item.
+     *
+     * @param panel      the panel
+     * @param titleLines the lines of the objective (1 or 2)
+     * @return the top
+     */
+    static int storyTop(UiRect panel, int titleLines) {
+        int y = panel.y() + PANEL_PADDING + 1 + titleLines * (UiTheme.LINE + 1);
+        return Math.max(y, panel.y() + PANEL_PADDING + 19) + 3;
+    }
+
+    /**
+     * The top of the rows of the detail panel, below the story.
+     *
+     * @param storyTop   the top of the story
+     * @param storyLines the lines of the story that show (0 for no story)
+     * @param hasStory   true if the offer has a story
+     * @return the top
+     */
+    static int rowsTop(int storyTop, int storyLines, boolean hasStory) {
+        return storyTop + storyLines * PANEL_STEP + (hasStory ? 2 : 0);
+    }
+
+    /**
+     * The list of the active quests in the column, below the header of the column.
+     *
+     * @param column the column
+     * @return the list
+     */
+    static UiRect activeList(UiRect column) {
+        UiRect inner = column.inset(UiTheme.PADDING, 0);
+        int headerBottom = column.y() + 4 + UiTheme.CONTROL - 2;
+        return new UiRect(inner.x(), headerBottom + 6, inner.width(), column.bottom() - headerBottom - 10);
+    }
+
+    /**
+     * The lines of the second text of an active quest: the village, the reward, the failure and the progress. The
+     * text goes on more lines when it does not fit, so the column cuts no part.
+     *
+     * @param splitter the splitter of the font
+     * @param info     the second text of the quest
+     * @param width    the width of the entry, in pixels
+     * @return the lines
+     */
+    static List<FormattedText> infoLines(StringSplitter splitter, Component info, int width) {
+        return splitter.splitLines(info, width - 8, Style.EMPTY);
+    }
+
+    /**
+     * The height of an entry of an active quest: the name, the lines of the second text and the buttons.
+     *
+     * @param infoLines the lines of the second text
+     * @return the height, in pixels
+     */
+    static int activeHeight(int infoLines) {
+        return 4 + UiTheme.LINE + 1 + Math.max(1, infoLines) * (UiTheme.LINE + 1) + 2 + UiTheme.CONTROL + 4;
+    }
+
+    /**
+     * The first entry of each page of the active quests: the entries that fit in the list, in their order.
+     *
+     * @param heights    the height of each entry
+     * @param listHeight the height of the list
+     * @return the index of the first entry of each page (one page at least)
+     */
+    static List<Integer> pageStarts(List<Integer> heights, int listHeight) {
+        List<Integer> starts = new ArrayList<>();
+        starts.add(0);
+        int used = 0;
+        for (int i = 0; i < heights.size(); i++) {
+            int next = used + (used > 0 ? UiTheme.GAP : 0) + heights.get(i);
+            if (used > 0 && next > listHeight) {
+                starts.add(i);
+                next = heights.get(i);
+            }
+            used = next;
+        }
+        return starts;
     }
 
     /**
@@ -290,45 +497,34 @@ public class QuestBoardScreen extends UiScreen {
                         rebuildWidgets();
                     }));
             setSectionTabs(tabs);
-            UiRect content = body.belowTop(4 + UiTheme.CONTROL, 2);
             if (compactTab == 0) {
-                boardRect = content;
-                columnRect = new UiRect(content.right(), content.y(), 0, 0);
+                boardRect = boardRect(body, true);
+                columnRect = new UiRect(boardRect.right(), boardRect.y(), 0, 0);
                 initBoard();
             } else {
-                boardRect = new UiRect(content.x(), content.y(), 0, 0);
-                columnRect = content;
+                columnRect = columnRect(body, true);
+                boardRect = new UiRect(columnRect.x(), columnRect.y(), 0, 0);
                 initColumn();
             }
             return;
         }
-        boardRect = body.inset(1, 0).beforeRight(COLUMN_WIDTH, 0);
-        columnRect = body.inset(1, 0).rightPart(COLUMN_WIDTH);
+        boardRect = boardRect(body, false);
+        columnRect = columnRect(body, false);
         initBoard();
         initColumn();
     }
 
     private UiRect boardHeader() {
-        return new UiRect(boardRect.x() + UiTheme.PADDING, boardRect.y() + 4, boardRect.width() - 2 * UiTheme.PADDING,
-                UiTheme.CONTROL - 2);
+        return boardHeader(boardRect);
     }
 
     private void initBoard() {
         UiRect header = boardHeader();
         List<Offer> offers = new ArrayList<>(board.offers());
         offers.sort(lastSort.comparator);
-        UiRect area = new UiRect(boardRect.x() + UiTheme.PADDING, header.bottom() + 6,
-                boardRect.width() - 2 * UiTheme.PADDING, boardRect.bottom() - header.bottom() - 10);
-        UiRect list;
-        if (area.width() >= SIDE_PANEL_WIDTH) {
-            int panelWidth = area.width() / 2;
-            list = area.beforeRight(panelWidth, UiTheme.GAP + 2);
-            panelRect = area.rightPart(panelWidth);
-        } else {
-            int panelHeight = Math.min(BOTTOM_PANEL_HEIGHT, area.height() * 3 / 5);
-            list = new UiRect(area.x(), area.y(), area.width(), area.height() - panelHeight - UiTheme.GAP - 2);
-            panelRect = area.bottomPart(panelHeight);
-        }
+        UiRect[] parts = boardParts(boardRect);
+        UiRect list = parts[0];
+        panelRect = parts[1];
         int perPage = Math.max(1, (list.height() + ROW_GAP) / (ROW_HEIGHT + ROW_GAP));
         offerPages = Math.max(1, (offers.size() + perPage - 1) / perPage);
         offerPage = Mth.clamp(offerPage, 0, offerPages - 1);
@@ -380,8 +576,7 @@ public class QuestBoardScreen extends UiScreen {
     }
 
     private UiRect panelButtonRect() {
-        return new UiRect(panelRect.x() + PANEL_PADDING, panelRect.bottom() - PANEL_PADDING - UiTheme.CONTROL,
-                panelRect.width() - 2 * PANEL_PADDING, UiTheme.CONTROL);
+        return panelButtonRect(panelRect);
     }
 
     @Override
@@ -407,11 +602,14 @@ public class QuestBoardScreen extends UiScreen {
         }
         UiRect inner = columnRect.inset(UiTheme.PADDING, 0);
         UiRect header = new UiRect(inner.x(), columnRect.y() + 4, inner.width(), UiTheme.CONTROL - 2);
-        UiRect list = new UiRect(inner.x(), header.bottom() + 6, inner.width(), columnRect.bottom() - header.bottom()
-                - 10);
-        int perPage = Math.max(1, (list.height() + UiTheme.GAP) / (ACTIVE_HEIGHT + UiTheme.GAP));
+        UiRect list = activeList(columnRect);
         List<Active> active = board.active();
-        activePages = Math.max(1, (active.size() + perPage - 1) / perPage);
+        List<Integer> heights = new ArrayList<>();
+        for (Active quest : active) {
+            heights.add(activeHeight(infoLines(font.getSplitter(), quest.info(), list.width()).size()));
+        }
+        List<Integer> starts = pageStarts(heights, list.height());
+        activePages = starts.size();
         activePage = Mth.clamp(activePage, 0, activePages - 1);
         if (activePages > 1) {
             addPager(header.rightPart(56), activePage, activePages, delta -> {
@@ -419,11 +617,12 @@ public class QuestBoardScreen extends UiScreen {
                 rebuildWidgets();
             });
         }
-        int first = activePage * perPage;
-        for (int i = first; i < Math.min(active.size(), first + perPage); i++) {
+        int end = activePage + 1 < starts.size() ? starts.get(activePage + 1) : active.size();
+        int y = list.y();
+        for (int i = starts.get(activePage); i < end; i++) {
             Active quest = active.get(i);
-            UiRect rect = new UiRect(list.x(), list.y() + (i - first) * (ACTIVE_HEIGHT + UiTheme.GAP), list.width(),
-                    ACTIVE_HEIGHT);
+            UiRect rect = new UiRect(list.x(), y, list.width(), heights.get(i));
+            y += heights.get(i) + UiTheme.GAP;
             entries.add(new Entry(quest, rect));
             UiRect row = new UiRect(rect.x() + 4, rect.bottom() - 4 - UiTheme.CONTROL, rect.width() - 8,
                     UiTheme.CONTROL);
@@ -591,35 +790,37 @@ public class QuestBoardScreen extends UiScreen {
         UiDraw.mark(graphics, rect.centerX() - 2, rect.y() - 2, 5, UiTheme.WAX);
         UiRect button = panelButtonRect();
         int x = rect.x() + PANEL_PADDING;
-        int width = rect.width() - 2 * PANEL_PADDING;
+        int width = panelTextWidth(rect);
         UiDraw.itemSlot(graphics, UiDraw.stack(offer.itemId()), x, rect.y() + PANEL_PADDING + 1);
-        int titleX = x + 22;
-        List<FormattedCharSequence> title = UiText.wrap(font, offer.name(), rect.right() - PANEL_PADDING - titleX,
-                TITLE_LINES);
+        int titleX = x + PANEL_TITLE_LEFT;
+        List<FormattedCharSequence> title = UiText.wrap(font, offer.name(), panelTitleWidth(rect), TITLE_LINES);
         int y = rect.y() + PANEL_PADDING + 1;
         for (FormattedCharSequence line : title) {
             graphics.drawString(font, line, titleX, y, UiTheme.INK, false);
             y += UiTheme.LINE + 1;
         }
-        y = Math.max(y, rect.y() + PANEL_PADDING + 19) + 3;
-        if (!offer.story().getString().isEmpty()) {
+        y = storyTop(rect, title.size());
+        boolean hasStory = !offer.story().getString().isEmpty();
+        int storyShown = 0;
+        if (hasStory) {
             List<FormattedCharSequence> story = UiText.wrap(font, offer.story(), width, STORY_LINES);
-            int shown = fittingLines(y, button.y(), story.size());
-            for (int i = 0; i < shown; i++) {
-                graphics.drawString(font, story.get(i), x, y, UiTheme.INK_MUTED, false);
+            storyShown = fittingLines(y, button.y(), story.size());
+            for (int i = 0; i < storyShown; i++) {
+                graphics.drawString(font, story.get(i), x, y + i * PANEL_STEP, UiTheme.INK_MUTED, false);
+            }
+        }
+        y = rowsTop(y, storyShown, hasStory);
+        List<PanelRow> rows = panelRows(font.getSplitter(),
+                panelLines(offer, offer.countdown() >= 0 ? secondsNow(offer.countdown()) : 0), width);
+        int shown = fittingRows(y, button.y(), rows);
+        for (int i = 0; i < shown; i++) {
+            PanelRow row = rows.get(i);
+            UiText.draw(graphics, font, row.label(), x, y, row.labelWidth(), UiTheme.INK_MUTED);
+            for (FormattedText value : row.value()) {
+                FormattedCharSequence line = Language.getInstance().getVisualOrder(value);
+                graphics.drawString(font, line, x + width - font.width(line), y, UiTheme.INK, false);
                 y += PANEL_STEP;
             }
-            y += 2;
-        }
-        List<QuestDetail> lines = panelLines(offer, offer.countdown() >= 0 ? secondsNow(offer.countdown()) : 0);
-        int shown = fittingLines(y, button.y(), lines.size());
-        for (int i = 0; i < shown; i++) {
-            QuestDetail line = lines.get(i);
-            int labelWidth = Math.min(font.width(line.label()), width * 2 / 5);
-            int valueWidth = UiText.drawRight(graphics, font, line.value(), x + width, y, width - labelWidth - 6,
-                    UiTheme.INK);
-            UiText.draw(graphics, font, line.label(), x, y, width - valueWidth - 6, UiTheme.INK_MUTED);
-            y += PANEL_STEP;
         }
         if (preview) {
             UiText.drawCentered(graphics, font, Component.translatable(KEY + "select_hint"), button,
@@ -652,8 +853,12 @@ public class QuestBoardScreen extends UiScreen {
                     seconds < URGENT_SECONDS ? UiTheme.TEXT_URGENT : UiTheme.TEXT);
             UiText.draw(graphics, font, quest.name(), rect.x() + 4, rect.y() + 4, rect.width() - 12 - timeWidth,
                     UiTheme.TEXT);
-            UiText.draw(graphics, font, quest.info(), rect.x() + 4, rect.y() + 14, rect.width() - 8,
-                    UiTheme.TEXT_MUTED);
+            int infoY = rect.y() + 4 + UiTheme.LINE + 1;
+            for (FormattedText line : infoLines(font.getSplitter(), quest.info(), rect.width())) {
+                graphics.drawString(font, Language.getInstance().getVisualOrder(line), rect.x() + 4, infoY,
+                        UiTheme.TEXT_MUTED, false);
+                infoY += UiTheme.LINE + 1;
+            }
         }
     }
 }
