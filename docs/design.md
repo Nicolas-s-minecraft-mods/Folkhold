@@ -2323,6 +2323,7 @@ The strategy:
 - **Generation with code**: walls, towers, gates and palisades are parametric shapes (length, height, culture material). A script makes the `.nbt` structure files. This is the most efficient method for this project. The script of the first culture is `tools/structures/village.py`.
 - **Construction in the game**: for unique buildings, build in creative mode, save with a structure block, then assemble with *jigsaw*.
 - **Palettes**: one building in several materials (oak/stone, birch/sandstone, spruce/slate) by block substitution. This multiplies the content with no drawing. The biome variants of the village use this method (see "Village styles and terrain").
+- **Planned (#1323)**: building files and a catalogue of 32 building types. A building is a structure file (`.nbt`, `.schem` or `.litematic`) with a metadata file. The files come from the mod, from data packs and from the folder `config/folkhold/buildings/`. Each job gets a job sign with its own emblem. The design: [Building catalogue, job signs and building files](research/buildings-catalogue.md).
 
 ### Work found on the internet
 
