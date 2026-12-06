@@ -16,7 +16,7 @@ metafile = true
 
 [[files]]
 file = "mods/cartofold.pw.toml"
-hash = "320d0b81b38fa3a42cfdbbe0aedaaf42e464a573a96f4eff49b0b60b112aebfc"
+hash = "d12c9429f42e80f2945c171280ad683134cd0d3b99f96e48d444d7be23a04bb5"
 metafile = true
 
 [[files]]
