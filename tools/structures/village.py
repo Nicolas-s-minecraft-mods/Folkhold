@@ -11449,14 +11449,15 @@ CARPENTER = ("carpenter", "minecraft:crafting_table")
 
 def log_pile(t, x0, z0, x1, z1, height, wood, axis="x"):
     """A pile of logs on the box x0..x1, z0..z1 with the logs along the axis: each layer is 1 block narrower across the
-    logs than the layer under it, up to height layers."""
+    logs than the layer under it, up to height layers. The logs are the material of the job (see job_material): the
+    biome variants keep them."""
     for k in range(height):
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
                 across = z if axis == "x" else x
                 low, high = (z0, z1) if axis == "x" else (x0, x1)
                 if low + k // 2 <= across <= high - (k + 1) // 2:
-                    t.set(x, 1 + k, z, f"minecraft:{wood}_log", {"axis": axis})
+                    job_material(t, x, 1 + k, z, f"minecraft:{wood}_log", {"axis": axis})
 
 
 def saw_frame(t, x0, x1, z, wood="spruce", log="minecraft:stripped_oak_log"):
@@ -11467,7 +11468,7 @@ def saw_frame(t, x0, x1, z, wood="spruce", log="minecraft:stripped_oak_log"):
     for x in (x0, x1):
         t.set(x, 1, z, f"minecraft:{wood}_fence")
     for x in range(x0, x1 + 1):
-        t.set(x, 2, z, log, {"axis": "x"})
+        job_material(t, x, 2, z, log, {"axis": "x"})
     t.set(mid, 1, z, "minecraft:stonecutter", {"facing": "north"})
     for y in (1, 2, 3):
         t.set(mid, y, z + 1, f"minecraft:{wood}_fence")
