@@ -159,6 +159,9 @@ the market.
   - Cottages (#1345): `cottage_stone` (all the cultures, fieldstone with the gable to the street, 9 x 9),
     `cottage_daub` (all the cultures, white daub under a thatch hip roof, 9 x 9), `cottage_terrace` (Sunreach, flat
     roof with a terrace and an outside stair, 9 x 11).
+  - Townhouses (#1346): `townhouse_jettied` (all the cultures, jettied ochre daub and a slate roof, 7 x 13),
+    `townhouse_brick` (all the cultures, brick with a stepped gable, 9 x 13), `townhouse_loggia` (Sunreach, loggia and
+    roof terrace, 9 x 13). The first 2 wait for the plots of #1258.
 
 ### Check of a new piece
 

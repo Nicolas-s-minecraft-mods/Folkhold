@@ -1,0 +1,49 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/townhouse_jettied",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/townhouse_jettied",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/townhouse_jettied",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/townhouse_jettied",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/townhouse_jettied",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/townhouse_jettied"
+  },
+  "footprint": [
+    7,
+    13
+  ],
+  "height": 23,
+  "entrance": {
+    "pos": [
+      3,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 4,
+    "work_blocks": 5
+  },
+  "pools": {
+    "houses": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
