@@ -6447,8 +6447,9 @@ def unsupported(t):
 
 def check_catalogue_piece(name, t):
     """The checks of a catalogue building: the bed heads and the beds against the walls, the reach of the work blocks
-    and the beds, no dark place in the building, and a support for each attached block. Each problem stops the
-    script."""
+    and the beds, no dark place in the building, and a support for each attached block. The entrance and the 2
+    positions next to it on the street row stay free on 2 layers: the plot can put the front of the building 1 block
+    to a side of the connector. Each problem stops the script."""
     check_bed_heads(t, name)
     check_bed_walls(t, name)
     missing = unreachable(t)
@@ -6460,6 +6461,12 @@ def check_catalogue_piece(name, t):
     loose = unsupported(t)
     if loose:
         raise SystemExit(f"{name}: blocks with no support {loose}")
+    entrance, _, _, _ = markers(t)
+    if entrance:
+        x, y, z = entrance["pos"]
+        blocked = [(x + dx, y + dy, z) for dx in (-1, 0, 1) for dy in (0, 1) if not reach_free(t, (x + dx, y + dy, z))]
+        if blocked:
+            raise SystemExit(f"{name}: blocks next to the entrance on the street row {blocked}")
 
 
 def write_catalogue():
@@ -6688,7 +6695,7 @@ def yard_forge(home=True):
     if home:
         home_beds(t, (5, 6, "south"), (7, 5, "south"))
     t.set(4, 6, 5, *HANGING_LANTERN)
-    forge_signs(t, 5, home)
+    forge_signs(t, 6, home)
     t.set(5, 3, 2, *wall_torch("north"))
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t

@@ -854,6 +854,7 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
   - The script writes the template of each biome variant to `structure/catalogue/ashmark/<type>/[<variant>/]<name>.nbt`. It writes the metadata file to `folkhold/buildings/catalogue/ashmark/<type>/<name>.json`.
   - The template pools do not have them: only the plan version `CATALOGUE` places them, and only from the pools of their metadata. A building with no pool, or with the weight 0, is only in the catalogue and on the debug grid (`/folkhold debug buildings files`).
   - Checks of the script: the bed heads and the beds against the walls. A walk from the street row reaches the work blocks and the beds. An attached block (a lantern, a torch, a carpet, a plant, a door) has a block on the side of its support.
+  - Check of the street row: the entrance and the 2 positions next to it stay free on 2 layers. In some rotations the front of the building on the plot is 1 block to a side of the connector, and a walk from the street goes there.
   - Check of the light: a spawn place for a monster of 2 blocks in a building has a block light of 1 or more. A position is in a building when a block is at most 4 layers above its head.
   - The base pieces that a catalogue building replaces (`CATALOGUE_REPLACES`) keep their files, with the weight 0 in their pools.
   - Forges (`forge/`, #1332): 3 forms. Each form is a blacksmith house-workshop (`blacksmith_<form>`, 2 beds, pool `jobs`) and a village building forge (`forge_<form>`, no bed, pool `houses`).
