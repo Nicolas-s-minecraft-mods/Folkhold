@@ -153,6 +153,9 @@ the market.
 - From the street, the height and the width give the family. A hut is low and small, a cottage is medium, a townhouse
   is tall and narrow, a long house is long and low, and a manor is wide and tall.
 - Each family can hold a job sign. Then the home is a job post. The job buildings above are the first choice for a job.
+- The homes of the mod (folder `catalogue/<culture>/home/`, see "Building files" in `docs/design.md`):
+  - Huts (#1344): `hut_turf` (Valeholm, A-frame with a turf roof, 7 x 9), `hut_wattle` (all the cultures, round
+    wattle hut with a cone of hay, 9 x 9), `hut_dome` (Sunreach, sandstone dome, 7 x 8).
 
 ### Check of a new piece
 

@@ -9138,6 +9138,391 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_rancher")
 
 
+# ---------------------------------------------------------------- homes of the catalogue
+
+# The homes of the catalogue (type "home", the house sign): 5 families (hut, cottage, townhouse, long house, manor) of
+# 3 variants. The variants of a family have different forms (roof, storeys, footprint) and different materials (walls,
+# roof, timber). Each home has the beds of its family, a hearth with a chimney or a smoke hole, light in each room and
+# a door on the street side. The roofs go out past the walls, and the walls have a plinth, frames and sills.
+THATCH = ("minecraft:bamboo_mosaic_stairs", "minecraft:bamboo_mosaic_slab", "minecraft:bamboo_mosaic")
+COPPER_ROOF = ("minecraft:waxed_oxidized_cut_copper_stairs", "minecraft:waxed_oxidized_cut_copper_slab",
+               "minecraft:waxed_oxidized_cut_copper")
+RED_TILES = ("minecraft:red_sandstone_stairs", "minecraft:red_sandstone_slab", "minecraft:red_sandstone")
+DARK_STRIPPED = "minecraft:stripped_dark_oak_log"
+OAK_STRIPPED = "minecraft:stripped_oak_log"
+
+
+def trapdoor(wood, facing, half="bottom", is_open=False):
+    """The state of a trapdoor. An open trapdoor stands on the side of its block opposite to facing."""
+    return f"minecraft:{wood}_trapdoor", {"facing": facing, "half": half, "open": str(is_open).lower(),
+                                          "powered": "false", "waterlogged": "false"}
+
+
+def wood_door(t, x, y, z, facing, wood="spruce", hinge="left"):
+    """A door of 2 blocks of a wood, with its lower half at (x, y, z)."""
+    for half, dy in (("lower", 0), ("upper", 1)):
+        t.set(x, y + dy, z, f"minecraft:{wood}_door",
+              {"facing": facing, "half": half, "hinge": hinge, "open": "false", "powered": "false"})
+
+
+def window(t, x, y, z, out, height=1, sill=None, shutters=None, pot=None, pane="minecraft:glass_pane"):
+    """A window in the wall block (x, y, z), with the outside in the direction out: glass panes on height layers. sill:
+    the name of a stair under the window on the outside, upside down. shutters: the wood of 2 open trapdoors on the
+    outside, on the 2 sides of the window. pot: a potted plant on the sill."""
+    dx, dz = SIDES[out]
+    for k in range(height):
+        t.set(x, y + k, z, pane)
+    if sill:
+        t.set(x + dx, y - 1, z + dz, sill, stairs(TOWARD[out], "top"))
+        if pot:
+            t.set(x + dx, y, z + dz, pot)
+    if shutters:
+        lx, lz = SIDES[LEFT[out]]
+        for side in (1, -1):
+            for k in range(height):
+                t.set(x + dx + side * lx, y + k, z + dz + side * lz, *trapdoor(shutters, out, is_open=True))
+
+
+def ring(x0, z0, x1, z1):
+    """The positions on the edge of the box x0..x1, z0..z1."""
+    return [(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1) if x in (x0, x1) or z in (z0, z1)]
+
+
+def floor_fill(t, x0, z0, x1, z1, y, block):
+    """A floor of a block (a state, see put, or a function of the position) on the box x0..x1, z0..z1 at the layer y."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            put(t, x, y, z, block((x, z)) if callable(block) else block)
+
+
+def walls(t, x0, z0, x1, z1, y0, y1, block):
+    """The walls of the box x0..x1, z0..z1 from the layer y0 to the layer y1. block is a state or a function of
+    (x, y, z, corner) that returns a state, or None for no block."""
+    for x, z in ring(x0, z0, x1, z1):
+        corner = x in (x0, x1) and z in (z0, z1)
+        for y in range(y0, y1 + 1):
+            state = block(x, y, z, corner) if callable(block) else block
+            if state is not None:
+                put(t, x, y, z, state)
+
+
+def stack(t, x0, z0, x1, z1, y0, top, block, smoke=True):
+    """A chimney stack of the box x0..x1, z0..z1 from the layer y0 to the layer top: block is a state or a function of
+    the position. With smoke, a lit campfire goes on the middle of the top, with walls around it."""
+    for y in range(y0, top + 1):
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                put(t, x, y, z, block((x, y, z)) if callable(block) else block)
+    if smoke:
+        fx, fz = x0 + (x1 - x0) // 2, z0 + (z1 - z0) // 2
+        t.set(fx, top + 1, fz, *LIT_CAMPFIRE)
+
+
+def cloth_table(t, x, y, z, wood="spruce", cloth="minecraft:white_carpet"):
+    """A table: a fence with a cloth (a carpet) on it."""
+    t.set(x, y, z, f"minecraft:{wood}_fence")
+    if cloth:
+        t.set(x, y + 1, z, cloth)
+
+
+def chair(t, x, y, z, facing, wood="spruce"):
+    """A chair: a stair with its back on the side of facing (the person on it looks to the opposite side)."""
+    t.set(x, y, z, f"minecraft:{wood}_stairs", stairs(facing))
+
+
+def stair_run(t, x, y, z, toward, steps, name="minecraft:spruce_stairs", clear=3):
+    """A straight stair that goes up steps layers in the direction toward, from the first step at (x, y, z). Each step
+    gets clear layers of air above it: a villager walks up with free space above the head."""
+    dx, dz = SIDES[toward]
+    for k in range(steps):
+        sx, sy, sz = x + k * dx, y + k, z + k * dz
+        t.set(sx, sy, sz, name, stairs(toward))
+        for c in range(1, clear + 1):
+            if t.inside(sx, sy + c, sz):
+                t.set(sx, sy + c, sz, "minecraft:air")
+
+
+def house_sign(t, x, z, facing="north", y=1):
+    """The house sign of a home (the building sign of the kind "house")."""
+    building_sign(t, x, y, z, HOME_SIGN, facing)
+
+
+def front_door(t, x, z=1, wood="spruce", hinge="left"):
+    """The door of a home at (x, 1, z), facing the street, and the door connector at (x, 1, 0)."""
+    wood_door(t, x, 1, z, "north", wood, hinge)
+    t.jigsaw(x, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+
+
+def path_to_door(t, x, z1, block="minecraft:dirt_path"):
+    """A path from the street row to the door row z1 at the column x."""
+    for z in range(0, z1):
+        t.set(x, 0, z, block)
+
+
+def potted(plant):
+    return f"minecraft:potted_{plant}"
+
+
+def disc(cx, cz, r):
+    """The positions (x, z) at a distance of r or less from the point (cx, cz)."""
+    span = int(r) + 1
+    return {(x, z) for x in range(int(cx) - span - 1, int(cx) + span + 2)
+            for z in range(int(cz) - span - 1, int(cz) + span + 2) if (x - cx) ** 2 + (z - cz) ** 2 <= r * r}
+
+
+def edge(cells):
+    """The positions of a set that touch a position out of the set on one of the 4 sides."""
+    return {(x, z) for x, z in cells if any((x + dx, z + dz) not in cells for _, dx, dz in STEP_SIDES)}
+
+
+def steep_hip_roof(t, x0, x1, z0, z1, y, roof, rise=2):
+    """A hip roof over the box x0..x1, z0..z1 with its eaves at the layer y: each ring is 1 block in and rise layers up,
+    with full blocks under the stairs of each ring after the first, and outer corner stairs. A ring of 1 row is the
+    ridge: full blocks with slabs on them. The top ring has no full blocks under it: a builder on a scaffolding under
+    it reaches it. Returns the layer of the top of the ridge."""
+    stair_name, half_slab, full = roof
+    k = 0
+    while x0 <= x1 and z0 <= z1:
+        level = y + k * rise
+        if x0 == x1 or z0 == z1:
+            for x in range(x0, x1 + 1):
+                for z in range(z0, z1 + 1):
+                    for under in range(1, rise):
+                        put(t, x, level - under, z, full)
+                    put(t, x, level - 1 if rise > 1 else level, z, full)
+                    put(t, x, level if rise > 1 else level + 1, z, slab(half_slab))
+            return level
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if not (x in (x0, x1) or z in (z0, z1)):
+                    continue
+                if (x, z) == (x0, z0):
+                    state = {**stairs("south"), "shape": "outer_left"}
+                elif (x, z) == (x1, z0):
+                    state = {**stairs("south"), "shape": "outer_right"}
+                elif (x, z) == (x0, z1):
+                    state = {**stairs("north"), "shape": "outer_right"}
+                elif (x, z) == (x1, z1):
+                    state = {**stairs("north"), "shape": "outer_left"}
+                elif z == z0:
+                    state = stairs("south")
+                elif z == z1:
+                    state = stairs("north")
+                elif x == x0:
+                    state = stairs("east")
+                else:
+                    state = stairs("west")
+                put(t, x, level, z, (stair_name, state))
+                top_ring = x1 - x0 <= 2 or z1 - z0 <= 2
+                if k and not top_ring:
+                    for under in range(1, rise):
+                        put(t, x, level - under, z, full)
+        x0, x1, z0, z1, k = x0 + 1, x1 - 1, z0 + 1, z1 - 1, k + 1
+    return y + (k - 1) * rise
+
+
+# ---------------------------------------------------------------- huts
+
+# The huts (family "hut", class XS): the smallest homes, with 2 beds. The roof goes down to the ground or to a low
+# wall. Each hut has its own form and materials: an A-frame with a turf roof (Valeholm), a round wattle hut with a
+# cone of thatch (all the cultures), and a domed sandstone hut (Sunreach).
+TURF = "minecraft:moss_block"
+
+
+def hut_turf():
+    """Hut A, the turf A-frame (Valeholm, 7 x 9): a roof of turf that goes down to the ground on the 2 long sides.
+    The ridge goes along z, with crossed horns at the 2 gables. The front gable has the door and a window. The hearth
+    is in the back gable, with a stone chimney behind it. The roof goes 1 block out past the 2 gables."""
+    rng = random.Random(3101)
+    t = open_ground(7, 13, 9)
+    # Floor: planks inside (x 1..5, z 2..6), a cobblestone sill under the gables and the eaves.
+    for x in range(7):
+        for z in range(9):
+            if 1 <= x <= 5 and 2 <= z <= 6:
+                t.set(x, 0, z, "minecraft:spruce_planks")
+            elif 1 <= z <= 7:
+                t.set(x, 0, z, rubble(rng))
+    # The turf roof: ring r at the columns r and 6 - r, top at the layer 1 + 2 r. Turf on the top block of each step,
+    # earth under it. The ridge (x 3) is turf.
+    for z in range(0, 9):
+        for r in range(3):
+            for x in (r, 6 - r):
+                top = 1 + 2 * r
+                t.set(x, top, z, TURF)
+                if r:
+                    t.set(x, top - 1, z, TURF)
+        # The ridge is 3 blocks of turf: with the top steps (x 2 and x 4) it makes a floor where a builder stands.
+        for y in (5, 6, 7):
+            t.set(3, y, z, TURF)
+    # Plants on the turf: ferns and grass on some low steps. The steps next to the ridge stay free: the builders stand
+    # there.
+    for z in range(0, 9):
+        for x, y in ((0, 2), (6, 2), (1, 4), (5, 4)):
+            k = rng.random()
+            if k < 0.25:
+                t.set(x, y, z, "minecraft:fern")
+            elif k < 0.5:
+                t.set(x, y, z, "minecraft:short_grass")
+    # Verge boards: spruce stairs on the 2 gable edges of the roof, over the turf of the end rows.
+    for z, facing in ((0, "north"), (8, "south")):
+        for r in range(3):
+            t.set(r, 2 + 2 * r, z, "minecraft:spruce_stairs", stairs("east"))
+            t.set(6 - r, 2 + 2 * r, z, "minecraft:spruce_stairs", stairs("west"))
+        t.set(3, 8, z, "minecraft:spruce_slab", {"type": "bottom", "waterlogged": "false"})
+        # The horns: the 2 verge boards cross over the ridge.
+        t.set(2, 8, z, "minecraft:spruce_stairs", stairs("west"))
+        t.set(4, 8, z, "minecraft:spruce_stairs", stairs("east"))
+    # The gables (z 1 front, z 7 back): logs at the edges, planks between them.
+    for z in (1, 7):
+        for x, top in ((1, 1), (2, 3), (3, 4), (4, 3), (5, 1)):
+            for y in range(1, top + 1):
+                if x in (2, 4):
+                    t.set(x, y, z, SPRUCE_LOG, LOG_Y)
+                else:
+                    t.set(x, y, z, "minecraft:spruce_planks")
+    front_door(t, 3, 1)
+    t.set(3, 3, 1, SPRUCE_LOG, {"axis": "x"})
+    window(t, 3, 4, 1, "north", shutters="spruce")
+    window(t, 3, 4, 7, "south")
+    # The hearth in the back gable: a fire under a stone hood, and the chimney behind the gable.
+    t.set(3, 1, 7, "minecraft:cobblestone")
+    t.set(3, 1, 6, *LIT_CAMPFIRE)
+    t.set(2, 1, 6, "minecraft:cobblestone_wall")
+    t.set(4, 1, 6, "minecraft:cobblestone_wall")
+    t.set(3, 3, 6, "minecraft:cobblestone_stairs", stairs("south", "top"))
+    t.set(3, 2, 7, "minecraft:cobblestone")
+    t.set(3, 3, 7, "minecraft:cobblestone")
+    stack(t, 3, 8, 3, 8, 1, 9, lambda p: rubble(rng))
+    t.set(3, 4, 7, "minecraft:glass_pane")
+    # Inside: a bed under each eave, a chest, a table with a stool, a lantern under the ridge.
+    bed_at(t, 1, 1, 3, HOME_BED_COLOR, "south")
+    bed_at(t, 5, 1, 3, HOME_BED_COLOR, "south")
+    t.set(1, 1, 5, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(5, 1, 5, "minecraft:crafting_table")
+    # The lanterns hang from the second step of the roof: the middle column under the ridge stays free for the
+    # scaffolding of the builders.
+    for z in (0, 4, 8):
+        t.set(2, 3, z, *HANGING_LANTERN)
+        t.set(4, 3, z, *HANGING_LANTERN)
+    # Outside: a woodpile on the west, the sign and a path to the door.
+    house_sign(t, 1, 0)
+    path_to_door(t, 3, 1)
+    return t
+
+
+def hut_wattle():
+    """Hut B, the round wattle hut (all the cultures, 9 x 9): a low round wall of daub (packed mud) between oak
+    posts, on a rubble course, under a cone of thatch (hay). The cone goes 1 block out past the wall. The hearth is a
+    fire in the middle of the floor, under the smoke hole at the top of the cone."""
+    rng = random.Random(3102)
+    t = open_ground(9, 12, 9)
+    inside = disc(4, 4, 3.5)
+    wall = edge(inside)
+    for x, z in inside:
+        t.set(x, 0, z, rubble(rng) if (x, z) in wall else "minecraft:coarse_dirt" if rng.random() < 0.3
+              else "minecraft:packed_mud")
+    posts = {(4, 1), (1, 4), (7, 4), (4, 7), (2, 2), (6, 2), (2, 6), (6, 6), (3, 1), (5, 1)}
+    for x, z in wall:
+        for y in range(1, 4):
+            if (x, z) in posts:
+                t.set(x, y, z, OAK_STRIPPED, LOG_Y)
+            elif y == 1:
+                t.set(x, y, z, rubble(rng))
+            else:
+                t.set(x, y, z, "minecraft:packed_mud")
+    # The cone: each layer is a ring of hay, 1 block in from the layer under it. The top has the smoke hole.
+    radii = (4.4, 3.6, 2.9, 2.2, 1.5, 0.9)
+    for k, outer in enumerate(radii):
+        y = 4 + k
+        cells = disc(4, 4, outer)
+        upper = disc(4, 4, radii[k + 1]) if k + 1 < len(radii) else set()
+        for x, z in ((cells - upper) | edge(cells)) - {(4, 4)}:
+            if 0 <= x <= 8 and 0 <= z <= 8:
+                t.set(x, y, z, "minecraft:hay_block", LOG_Y)
+    # The door, with the lintel, and 2 windows with shutters.
+    t.set(4, 1, 1, "minecraft:air")
+    t.set(4, 2, 1, "minecraft:air")
+    front_door(t, 4, 1, "oak")
+    t.set(4, 3, 1, OAK_STRIPPED, {"axis": "x"})
+    window(t, 1, 2, 4, "west", shutters="oak")
+    window(t, 7, 2, 4, "east", shutters="oak")
+    window(t, 4, 2, 7, "south", shutters="oak")
+    # The hearth: a fire in a ring of stones in the middle.
+    t.set(4, 0, 4, "minecraft:cobblestone")
+    t.set(4, 1, 4, *LIT_CAMPFIRE)
+    # Inside: 2 beds against the wall, a chest, a crafting table, a lantern.
+    bed_at(t, 2, 1, 4, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 1, 4, HOME_BED_COLOR, "south")
+    t.set(4, 1, 6, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
+    t.set(3, 1, 6, "minecraft:crafting_table")
+    t.set(5, 1, 6, "minecraft:flower_pot")
+    # Outside: lanterns under the eave of the cone, the sign and the path. The ground around the hut stays free.
+    for x, z in ((2, 1), (6, 1), (0, 4), (8, 4), (4, 8), (1, 7), (7, 7)):
+        t.set(x, 3, z, *HANGING_LANTERN)
+    house_sign(t, 1, 1)
+    path_to_door(t, 4, 1)
+    return t
+
+
+def hut_dome():
+    """Hut C, the domed hut (Sunreach, 7 x 8): a round wall of smooth sandstone under a dome of sandstone with a band
+    of terracotta. The door has an awning of wool on posts. The oven stands against the back wall, and its flue goes
+    up through the dome to a short chimney."""
+    rng = random.Random(3103)
+    t = open_ground(7, 11, 8)
+    inside = disc(3, 4, 3.2)
+    wall = edge(inside)
+    for x, z in inside:
+        t.set(x, 0, z, "minecraft:smooth_sandstone" if (x, z) in wall else "minecraft:sandstone")
+    for x, z in wall:
+        for y in (1, 2):
+            t.set(x, y, z, "minecraft:cut_sandstone" if y == 1 else "minecraft:smooth_sandstone")
+    # The dome: each layer is a ring, smaller as it goes up, and it covers the ring under it. The first ring is a band
+    # of terracotta.
+    radii = (3.2, 2.8, 2.3, 1.6, 0.9)
+    for k, outer in enumerate(radii):
+        cells = disc(3, 4, outer)
+        upper = disc(3, 4, radii[k + 1]) if k + 1 < len(radii) else set()
+        for x, z in (cells - upper) | edge(cells):
+            t.set(x, 3 + k, z, "minecraft:terracotta" if k == 0 else "minecraft:smooth_sandstone")
+    # The door with an arch, the awning on posts, the windows.
+    front_door(t, 3, 1, "jungle")
+    for x in (1, 5):
+        t.set(x, 1, 0, "minecraft:spruce_fence")
+        t.set(x, 2, 0, "minecraft:spruce_fence")
+    for x in range(1, 6):
+        t.set(x, 3, 0, "minecraft:orange_wool" if x % 2 else "minecraft:white_wool")
+    t.set(2, 3, 1, "minecraft:sandstone_stairs", stairs("east", "top"))
+    t.set(4, 3, 1, "minecraft:sandstone_stairs", stairs("west", "top"))
+    t.set(3, 3, 1, "minecraft:chiseled_sandstone")
+    window(t, 0, 2, 4, "west")
+    window(t, 6, 2, 4, "east")
+    # The oven at the back wall: a furnace under a hood, and the flue through the dome.
+    t.set(3, 1, 6, "minecraft:furnace", {"facing": "north", "lit": "false"})
+    for y in range(2, 6):
+        t.set(3, y, 6, "minecraft:sandstone")
+    stack(t, 3, 7, 3, 7, 3, 7, "minecraft:cut_sandstone")
+    t.set(3, 2, 5, "minecraft:sandstone_stairs", stairs("south", "top"))
+    # Inside: 2 beds along the side walls, a chest, pots, a lantern under the dome.
+    bed_at(t, 1, 1, 3, HOME_BED_COLOR, "south")
+    bed_at(t, 5, 1, 3, HOME_BED_COLOR, "south")
+    t.set(1, 1, 5, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(5, 1, 5, "minecraft:decorated_pot", {"facing": "north", "cracked": "false", "waterlogged": "false"})
+    # The lantern hangs beside the middle column: the column under the top of the dome stays free for the
+    # scaffolding of the builders.
+    t.set(2, 5, 4, *HANGING_LANTERN)
+    house_sign(t, 6, 0)
+    path_to_door(t, 3, 1, "minecraft:sandstone")
+    return t
+
+
+CATALOGUE.update({
+    "hut_turf": CataloguePiece("home", hut_turf, {"houses": 1}, ("valeholm",), "valeholm"),
+    "hut_wattle": CataloguePiece("home", hut_wattle, {"houses": 1}),
+    "hut_dome": CataloguePiece("home", hut_dome, {"houses": 1}, ("sunreach",), "sunreach"),
+})
+
+
 def main():
     check_home_steps()
     check_cliff_houses()
