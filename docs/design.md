@@ -850,6 +850,16 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
   - `pools`: the plot lists of the plan, each with a weight. With no value, the list of the type with the weight `weight`.
   - `author`, `source` and `license`.
 - **Built-in files**: `tools/structures/village.py` writes one file for each building piece of each style (base, Valeholm, Sunreach, maritime). The 374 files are in `data/folkhold_world/folkhold/buildings/village/`. A file points to the template of the taiga variant and to the 5 other biome variants. The script reads from the template the type, the job, the entrance (connector `house_front`), the sign anchor, the beds and the work blocks. It reads the pools and the weights from the pools of the style. The cave pieces have no building file.
+- **Catalogue buildings** (`tools/structures/village.py`, `CATALOGUE`): the buildings of the catalogue types of the base style, in the culture folder `ashmark`.
+  - The script writes the template of each biome variant to `structure/catalogue/ashmark/<type>/[<variant>/]<name>.nbt`. It writes the metadata file to `folkhold/buildings/catalogue/ashmark/<type>/<name>.json`.
+  - The template pools do not have them: only the plan version `CATALOGUE` places them. The base pieces that they replace (`CATALOGUE_REPLACES`) keep their files, with the weight 0 in their pools.
+  - Checks of the script: the bed heads, the beds against the walls, and the reach of the work blocks and the beds from the street row.
+  - Check of the light: a spawn place for a monster of 2 blocks in a building has a block light of 1 or more. A position is in a building when a block is at most 4 layers above its head.
+  - Forges (`forge/`, #1332): 3 forms. Each form is a blacksmith house-workshop (`blacksmith_<form>`, 2 beds, pool `jobs`) and a village building forge (`forge_<form>`, no bed, pool `houses`).
+  - Each forge has a stone chimney with a lit campfire on it, 3 blocks or more above the ridge. It has a roof of deepslate tiles, a lava cauldron (the glow of the crucible) and an anvil on the street side.
+  - `lean_to` (9 x 9): a timber cottage, and an open smithy under a catslide roof. `yard` (9 x 9): a stone hall with its eaves to the street, and an anvil yard with a pent roof and the chimney in front.
+  - `house` (9 x 9, 17 high): a stone smithy with an arch, and a timber upper storey with the beds. The upper storey juts out over the street side, and the chimney stands outside the east wall.
+  - In the plan, the forges replace `house_forge` and `job_blacksmith` of the base style.
 - **Errors and warnings**: a file with an error gives one error line in the log and no building.
   - Errors: no type or an unknown type, `job_post` with no job, a size out of 1 to 64.
   - Errors: a tier under 1, a weight under 0.

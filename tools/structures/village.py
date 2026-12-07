@@ -6351,10 +6351,22 @@ def bed_at(t, x, y, z_foot, color, facing):
     t.set(x + dx, y, z_foot + dz, f"minecraft:{color}_bed", {"facing": facing, "part": "head", "occupied": "false"})
 
 
+# A spawn place is in a building when a block of the template is at most this number of layers above its head.
+CEILING = 4
+
+
+def covered(t, x, y, z):
+    """True if a block of the template is above the position, at most CEILING layers above the head: a room, a porch
+    or a lean-to. The positions under the sails of a mill are not covered."""
+    return any(state_at(t, x, top, z)[0] != "minecraft:air" for top in range(y + 2, min(y + 2 + CEILING, t.size[1])))
+
+
 def catalogue_dark_places(t):
-    """The spawn places under a roof with a block light of 0 (see spawn_places and roofed)."""
+    """The spawn places in a building (see covered) with a block light of 0 and a free block above them: the place of
+    a monster of 2 blocks (see spawn_places)."""
     light = block_light(t)
-    return [p for p in spawn_places(t) if light.get(p, 0) < 1 and roofed(t, *p)]
+    return [p for p in spawn_places(t) if light.get(p, 0) < 1 and covered(t, *p)
+            and collision(*state_at(t, p[0], p[1] + 1, p[2])) == ()]
 
 
 def catalogue_template(piece, variant):
