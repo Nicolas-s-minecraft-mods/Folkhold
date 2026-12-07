@@ -3,8 +3,10 @@ package io.github.nicolasgoyon.folkhold.world.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import io.github.nicolasgoyon.folkhold.blocks.block.SignFrame;
 import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,12 +33,15 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *       for each type and the building id on the name sign. The filter is the start of an id (for example
  *       {@code folkhold_world:village/valeholm/}), a type, a style or a namespace (see
  *       {@link DebugBuildings#catalogueRows}). With no filter, the grid has all the building files.</li>
+ *   <li>{@code /folkhold debug signs [frame]}: a row of all the signs in the 3 forms near the source, with the frame
+ *       of a culture (default {@code ashmark}), see {@link DebugSigns}.</li>
  * </ul>
  *
  * <p>The grid changes the blocks of its box with no undo: use it in a test world. One grid runs at a time.
  */
 public final class DebugCommands {
     private static final String KEY = "commands.folkhold_world.debug.buildings.";
+    private static final String SIGNS = "commands.folkhold_world.debug.signs.";
 
     private DebugCommands() {
     }
@@ -45,6 +50,14 @@ public final class DebugCommands {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("debug")
                         .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .then(Commands.literal("signs")
+                                .executes(context -> signs(context, "ashmark"))
+                                .then(Commands.argument("frame", StringArgumentType.word())
+                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                                Arrays.stream(SignFrame.values()).map(SignFrame::getSerializedName),
+                                                builder))
+                                        .executes(context -> signs(context,
+                                                StringArgumentType.getString(context, "frame")))))
                         .then(Commands.literal("buildings")
                                 .then(Commands.literal("files")
                                         .executes(context -> files(context, ""))
@@ -66,6 +79,21 @@ public final class DebugCommands {
                                                         DebugBuildings.VARIANTS, builder))
                                                 .executes(context -> style(context,
                                                         StringArgumentType.getString(context, "variant"))))))));
+    }
+
+    private static int signs(CommandContext<CommandSourceStack> context, String frameName) {
+        CommandSourceStack source = context.getSource();
+        Optional<SignFrame> frame = DebugSigns.frame(frameName);
+        if (frame.isEmpty()) {
+            source.sendFailure(Component.translatable(SIGNS + "unknown_frame", frameName));
+            return 0;
+        }
+        BlockPos origin = BlockPos.containing(source.getPosition()).offset(2, 0, 4);
+        BoundingBox box = DebugSigns.place(source.getLevel(), origin, frame.get());
+        int count = DebugSigns.columns().size();
+        source.sendSuccess(() -> Component.translatable(SIGNS + "success", count, frameName, origin.getX(),
+                origin.getY(), origin.getZ(), box.maxX(), box.maxY(), box.maxZ()), true);
+        return count;
     }
 
     private static int style(CommandContext<CommandSourceStack> context, String variant) {

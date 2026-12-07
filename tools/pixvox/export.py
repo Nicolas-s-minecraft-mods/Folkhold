@@ -7,6 +7,9 @@ list of assets. The name of an asset is the name of a block model of folkhold_bl
 Output (in blocks/src/main/resources/assets/folkhold_blocks):
 - models/block/<asset>.json: the model of the asset.
 - textures/block/<asset>/: the textures of the asset. The script makes this folder again at each run.
+- An asset emblem_<name> (see sign_emblems.py) is a sign emblem: its model goes to models/emblem/<name>.json and its
+  textures to textures/block/emblem/<name>/. Its faces have no cull face: the game moves the emblem under the arm of a
+  sign frame.
 
 The block states and the item models of the mod do not change. PixVox writes the formats of Minecraft 1.21.4 and
 later. The script changes the models for Minecraft 1.21.1 (NeoForge):
@@ -54,13 +57,27 @@ def load_assets():
     return assets
 
 
+EMBLEM = "emblem_"
+
+
+def folder_name(name):
+    """The path of the folder of the textures of an asset, under textures/block."""
+    return "emblem/" + name[len(EMBLEM):] if name.startswith(EMBLEM) else name
+
+
+def model_file(name):
+    """The path of the model file of an asset, under models."""
+    return f"emblem/{name[len(EMBLEM):]}.json" if name.startswith(EMBLEM) else f"block/{name}.json"
+
+
 def texture_path(reference, name):
     """The new reference of a texture of an asset: the texture goes into the folder of the asset."""
     prefix = f"{NS}:block/{name}"
+    folder = f"{NS}:block/{folder_name(name)}"
     if reference == prefix:
-        return f"{prefix}/atlas"
+        return f"{folder}/atlas"
     if reference.startswith(prefix + "_"):
-        return f"{prefix}/{reference[len(prefix) + 1:]}"
+        return f"{folder}/{reference[len(prefix) + 1:]}"
     return reference
 
 
@@ -76,6 +93,10 @@ def convert_model(model, name):
     if glows and "render_type" not in model:
         model["render_type"] = "minecraft:cutout"
     model["textures"] = {key: texture_path(value, name) for key, value in model.get("textures", {}).items()}
+    if name.startswith(EMBLEM):
+        for element in model.get("elements", []):
+            for side in element.get("faces", {}).values():
+                side.pop("cullface", None)
     return model
 
 
@@ -103,8 +124,8 @@ def export(assets, pack):
     for asset in assets:
         name = asset.name
         model = json.loads((source / "models" / "block" / f"{name}.json").read_text(encoding="utf-8"))
-        write_json(ROOT / "models" / "block" / f"{name}.json", convert_model(model, name))
-        folder = ROOT / "textures" / "block" / name
+        write_json(ROOT / "models" / model_file(name), convert_model(model, name))
+        folder = ROOT / "textures" / "block" / folder_name(name)
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
         for texture in sorted((source / "textures" / "block").iterdir()):
@@ -114,7 +135,8 @@ def export(assets, pack):
             suffix = texture.name[len(name):]
             target = "atlas" + suffix if suffix.startswith(".") else suffix[1:]
             shutil.copyfile(texture, folder / target)
-        print(f"{name}: models/block/{name}.json, textures/block/{name}/ ({len(list(folder.iterdir()))} files)")
+        print(f"{name}: models/{model_file(name)}, textures/block/{folder_name(name)}/"
+              f" ({len(list(folder.iterdir()))} files)")
 
 
 def main():
