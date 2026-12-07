@@ -66,10 +66,19 @@ public record BuildingMeta(ResourceLocation id, String type, Optional<String> jo
      * The anchor of a sign.
      *
      * @param pos    the position in the template
-     * @param facing the direction of the face of the sign
+     * @param facing the direction of the face of the sign. For the mount {@code wall}, the direction away from the wall
      * @param form   {@code job} for a job sign, {@code building} for a building sign
+     * @param mount  the form of the frame of the sign (see {@code SignForm} of the blocks library): a sign on the
+     *               ground ({@value #POST}), on an arm out of a wall or under the block above
      */
-    public record Sign(BlockPos pos, Direction facing, String form) {
+    public record Sign(BlockPos pos, Direction facing, String form, String mount) {
+        /** The mount of a sign on the ground. */
+        public static final String POST = "post";
+
+        /** An anchor with the mount {@value #POST}. */
+        public Sign(BlockPos pos, Direction facing, String form) {
+            this(pos, facing, form, POST);
+        }
     }
 
     /** The rule of the foundation under a building. */

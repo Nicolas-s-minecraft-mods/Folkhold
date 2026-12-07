@@ -36,7 +36,8 @@ import net.minecraft.resources.ResourceLocation;
  *   "palette": "folkhold_world:village",
  *   "palette_keep": [[2, 1, 6]],
  *   "foundation": "fill",
- *   "markers": {"sign": {"pos": [1, 1, 0], "facing": "north", "form": "job"}, "beds": 2, "work_blocks": 4},
+ *   "markers": {"sign": {"pos": [1, 1, 0], "facing": "north", "form": "job", "mount": "post"}, "beds": 2,
+ *       "work_blocks": 4},
  *   "pools": {"jobs": 1},
  *   "weight": 1,
  *   "author": "nicolas-goyon",
@@ -57,6 +58,8 @@ import net.minecraft.resources.ResourceLocation;
  *       default). A type with no pool gives no pool: the village plan does not place the building yet.</li>
  *   <li>{@code author}, {@code source} and {@code license}: necessary for a building of the mod, with a license of
  *       {@link #LICENSES}. A building of another source with no author, source or license gets a warning.</li>
+ *   <li>{@code markers.sign.mount}: the form of the frame of the sign, {@code post} (the default), {@code wall} or
+ *       {@code hanging} (see {@link #MOUNTS}).</li>
  *   <li>A field that this version of the mod does not use gives a warning.</li>
  * </ul>
  */
@@ -76,6 +79,8 @@ public final class BuildingFiles {
             "variants", "footprint", "height", "entrance", "ground_y", "palette", "palette_keep", "foundation",
             "markers", "pools", "weight", "author", "source", "license");
     private static final Set<String> MARKER_FIELDS = Set.of("sign", "beds", "work_blocks");
+    /** The mounts of a sign anchor: the forms of the frame of the sign. */
+    public static final Set<String> MOUNTS = Set.of(BuildingMeta.Sign.POST, "wall", "hanging");
 
     private BuildingFiles() {
     }
@@ -218,8 +223,12 @@ public final class BuildingFiles {
                 if (!inside(pos, width, height, depth)) {
                     throw error("the sign " + pos.toShortString() + " is not in the box");
                 }
+                String mount = string(value, "mount").orElse(BuildingMeta.Sign.POST);
+                if (!MOUNTS.contains(mount)) {
+                    throw error("the sign mount \"" + mount + "\" is not one of " + MOUNTS);
+                }
                 sign = Optional.of(new BuildingMeta.Sign(pos, horizontal(value, "facing"),
-                        string(value, "form").orElse("building")));
+                        string(value, "form").orElse("building"), mount));
             }
             beds = integer(markers, "beds", 0);
             workBlocks = integer(markers, "work_blocks", 0);
