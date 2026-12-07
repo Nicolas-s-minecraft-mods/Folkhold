@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:mason",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/mason/mason_yard",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/mason/plains/mason_yard",
+    "birch": "folkhold_world:catalogue/ashmark/mason/birch/mason_yard",
+    "savanna": "folkhold_world:catalogue/ashmark/mason/savanna/mason_yard",
+    "desert": "folkhold_world:catalogue/ashmark/mason/desert/mason_yard",
+    "swamp": "folkhold_world:catalogue/ashmark/mason/swamp/mason_yard"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 13,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        2,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
