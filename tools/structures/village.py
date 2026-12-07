@@ -6958,7 +6958,7 @@ def yard_forge(home=True):
     # The yard: anvil, quench trough, grindstone, ore and coal.
     t.set(4, 1, 2, "minecraft:anvil", {"facing": "east"})
     t.set(7, 1, 2, "minecraft:water_cauldron", {"level": "3"})
-    t.set(2, 1, 0, "minecraft:grindstone", {"face": "floor", "facing": "north"})
+    t.set(5, 1, 2, "minecraft:grindstone", {"face": "floor", "facing": "east"})
     t.set(0, 1, 1, "minecraft:coal_block")
     t.set(0, 1, 2, "minecraft:coal_block")
     t.set(0, 2, 2, "minecraft:coal_block")
@@ -9310,6 +9310,15 @@ def steep_hip_roof(t, x0, x1, z0, z1, y, roof, rise=2):
     return y + (k - 1) * rise
 
 
+def solid_ridge(t, x, top, z0, z1, full, along="z"):
+    """The ridge of a steep gable roof with a hollow ridge (see gable_roof): a row of full blocks 1 layer under the top
+    in place of the slabs at the top. The row closes the roof, and a builder on a scaffolding under it reaches it."""
+    for z in range(z0, z1 + 1):
+        pos_top, pos_under = ((x, top, z), (x, top - 1, z)) if along == "z" else ((z, top, x), (z, top - 1, x))
+        t.set(*pos_top, "minecraft:air")
+        t.set(*pos_under, full)
+
+
 # ---------------------------------------------------------------- huts
 
 # The huts (family "hut", class XS): the smallest homes, with 2 beds. The roof goes down to the ground or to a low
@@ -9775,7 +9784,7 @@ CATALOGUE.update({
 # street and a shop on the ground floor. They have 4 or 5 beds on the upper storeys. Each townhouse has its own form
 # and materials: a jettied house of ochre daub under a steep slate roof, a brick house with a crow-stepped gable, and
 # a Sunreach house with a loggia of arches and a roof terrace.
-OCHRE = "minecraft:yellow_terracotta"
+OCHRE = "minecraft:smooth_sandstone"
 
 
 def timber_storey(t, x0, z0, x1, z1, y0, y1, frame, infill, posts=(), beam=True):
@@ -9819,6 +9828,8 @@ def townhouse_jettied():
         t.set(x, 8, 1, "minecraft:spruce_stairs", stairs("north", "top"))
     # The steep roof: ridge along z, eaves at the layer 13 over z 0..12. The front gable is daub with a frame.
     top = gable_roof(t, 0, 6, 0, 12, 13, ROOF_TILES, rise=2, hollow_ridge=True)
+    solid_ridge(t, 3, top, 0, 12, ROOF_TILES[2])
+    top -= 1
     for z in (1, 12):
         gable_wall(t, 0, 6, z, 13, 2, lambda p: (OCHRE, None), hollow_ridge=True)
         for y in range(13, 17):
@@ -9903,7 +9914,9 @@ def townhouse_brick():
         floor_fill(t, 1, 3, 7, 11, y, "minecraft:dark_oak_planks")
     # The roof: ridge along z, eaves at the layer 13, rise 2. The crow steps of the front gable stand 1 block above
     # the roof on each ring, with a slab cap.
-    top = gable_roof(t, 0, 8, 2, 13 - 1, 13, ROOF_DARK, rise=2, hollow_ridge=True)
+    top = gable_roof(t, 0, 8, 2, 12, 13, ROOF_DARK, rise=2, hollow_ridge=True)
+    solid_ridge(t, 4, top, 2, 12, ROOF_DARK[2])
+    top -= 1
     gable_wall(t, 0, 8, 12, 13, 2, lambda p: ("minecraft:bricks", None), hollow_ridge=True)
     for x in range(9):
         r = min(x, 8 - x)
@@ -10534,6 +10547,8 @@ def manor_tower():
     walls(t, 1, 6, 9, 19, 1, 9, brick)
     floor_fill(t, 2, 7, 8, 18, 4, "minecraft:spruce_planks")
     top = gable_roof(t, 0, 10, 5, 20, 10, COPPER, rise=2, hollow_ridge=True)
+    solid_ridge(t, 5, top, 5, 20, COPPER[2])
+    top -= 1
     for z in (6, 19):
         gable_wall(t, 0, 10, z, 10, 2, lambda p: ("minecraft:bricks", None), hollow_ridge=True)
         window(t, 5, 13, z, "north" if z == 6 else "south", height=2)
