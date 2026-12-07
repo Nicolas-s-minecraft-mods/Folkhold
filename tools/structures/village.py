@@ -11697,6 +11697,231 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_carpenter")
 
 
+# The mason yards (the mason): a crane at the street (a mast of logs with a jib, a chain and a block of stone that
+# hangs from it), stacks of cut blocks and an arch that is not finished. Inside: a stonecutter, a crafting table,
+# barrels and 2 beds.
+MASON = ("mason", "minecraft:stone_bricks")
+STONE_ROOF = ("minecraft:stone_brick_stairs", "minecraft:stone_brick_slab", "minecraft:stone_bricks")
+TUFF_ROOF = ("minecraft:tuff_brick_stairs", "minecraft:tuff_brick_slab", "minecraft:tuff_bricks")
+
+
+def crane(t, x, z, top, jib, load, wood="spruce", drop=2):
+    """A crane: a mast of logs at (x, z) from the layer 1 to the layer top, a jib of logs at the layer top from the
+    mast to (jib_x, jib_z), a brace (a stair under the jib), a chain from the end of the jib down drop layers, and the
+    load (a block of stone) under the chain."""
+    log = f"minecraft:stripped_{wood}_log"
+    log_post(t, x, z, 1, top, log)
+    jx, jz = jib
+    log_beam(t, x, z, jx, jz, top, log)
+    t.set(x, top, z, log, LOG_Y)
+    dx = (jx > x) - (jx < x)
+    dz = (jz > z) - (jz < z)
+    toward = next(side for side, (sx, sz) in SIDES.items() if (sx, sz) == (dx, dz))
+    t.set(x + dx, top - 1, z + dz, f"minecraft:{wood}_stairs", stairs(TOWARD[toward], "top"))
+    for k in range(1, drop + 1):
+        t.set(jx, top - k, jz, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    t.set(jx, top - drop - 1, jz, *block(load))
+
+
+def cut_stack(t, cells, blocks):
+    """Stacks of cut blocks: each cell (x, z, height) gets height blocks from the list, in turn. The blocks are the
+    material of the job (see job_material): the biome variants keep them."""
+    k = 0
+    for x, z, height in cells:
+        for y in range(1, height + 1):
+            job_material(t, x, y, z, *block(blocks[k % len(blocks)]))
+            k += 1
+
+
+def mason_yard():
+    """Mason A, the stone yard (9 x 9, base): a crane with a jib over the yard and a block of stone on its chain,
+    stacks of cut blocks and an arch that is not finished, at the street. The workshop behind has walls of tuff bricks
+    with corners of chiseled tuff and a roof of stone slabs with its eaves to the street."""
+    rng = random.Random(1701)
+    t = open_ground(9, 13, 9)
+    floor_fill(t, 0, 1, 8, 4, 0, lambda p: "minecraft:cobblestone" if rng.random() < 0.3 else "minecraft:coarse_dirt")
+    for z in range(0, 5):
+        t.set(4, 0, z, "minecraft:stone_bricks")
+    # The crane: a mast at (1, 2), a jib to the east over the yard, the block on the chain.
+    crane(t, 1, 2, 8, (3, 2), "minecraft:chiseled_stone_bricks", "spruce", drop=3)
+    for z in (1, 3):
+        t.set(1, 1, z, "minecraft:spruce_stairs", stairs("south" if z == 1 else "north"))
+    t.set(0, 1, 2, "minecraft:spruce_stairs", stairs("east"))
+    # Stacks of cut blocks on the west side and an arch that is not finished on the east side.
+    cut_stack(t, [(0, 4, 2), (1, 4, 1), (0, 1, 1)], ["minecraft:stone_bricks", "minecraft:smooth_stone",
+                                                     "minecraft:chiseled_stone_bricks"])
+    t.set(2, 1, 4, "minecraft:smooth_stone_slab", {"type": "bottom", "waterlogged": "false"})
+    for y in (1, 2, 3):
+        t.set(6, y, 2, "minecraft:stone_bricks")
+        t.set(8, y, 2, "minecraft:stone_bricks")
+    t.set(6, 4, 2, "minecraft:stone_brick_stairs", stairs("west", "top"))
+    t.set(8, 4, 2, "minecraft:stone_brick_stairs", stairs("east", "top"))
+    t.set(7, 1, 2, "minecraft:spruce_fence")
+    t.set(7, 2, 2, "minecraft:spruce_fence")
+    t.set(7, 3, 2, "minecraft:spruce_planks")
+    cut_stack(t, [(6, 4, 1), (7, 4, 2), (8, 4, 1)], ["minecraft:stone_bricks", "minecraft:mossy_stone_bricks"])
+    # The workshop: walls x 0..8, z 5..8 of tuff bricks with chiseled tuff corners, eaves to the street.
+    floor_fill(t, 0, 5, 8, 8, 0, "minecraft:polished_tuff")
+    walls(t, 0, 5, 8, 8, 1, 4, lambda x, y, z, corner: "minecraft:chiseled_tuff_bricks" if corner
+          else "minecraft:polished_tuff" if y == 1 else "minecraft:tuff_bricks")
+    top = gable_roof(t, 4, 8, 0, 8, 4, STONE_ROOF, rise=1, along="x")
+    for x in (0, 8):
+        gable_wall(t, 4, 8, x, 4, 1, lambda p: ("minecraft:tuff_bricks", None), along="x")
+    wood_door(t, 4, 1, 5, "north", "spruce")
+    t.set(4, 3, 5, "minecraft:chiseled_tuff")
+    window(t, 2, 2, 5, "north")
+    window(t, 6, 2, 5, "north")
+    window(t, 0, 2, 7, "west")
+    window(t, 8, 2, 7, "east")
+    t.set(3, 3, 4, *wall_torch("north"))
+    t.set(5, 3, 4, *wall_torch("north"))
+    # Inside: the stonecutter, a crafting table, barrels, 2 beds against the back wall.
+    t.set(1, 1, 6, "minecraft:stonecutter", {"facing": "east"})
+    t.set(7, 1, 6, "minecraft:crafting_table")
+    t.set(1, 1, 7, *BARREL)
+    bed_at(t, 3, 1, 6, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 1, 6, HOME_BED_COLOR, "south")
+    t.set(2, top - 1, 6, *HANGING_LANTERN)
+    t.set(6, top - 1, 6, *HANGING_LANTERN)
+    job_sign_on(t, 2, 1, 0, *MASON)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def mason_quarry():
+    """Mason B, the quarry yard (Valeholm, 9 x 17): a gantry crane of logs spans the yard, with a block of mossy stone
+    on its chain over the stacks of cut blocks. A heap of rough stone is on the other side of the path. The house of
+    the mason behind is of dark stone (cobbled deepslate) with corners of stone bricks, under a spruce hip roof."""
+    rng = random.Random(1702)
+    t = open_ground(9, 14, 17)
+    floor_fill(t, 0, 1, 8, 9, 0, lambda p: "minecraft:cobblestone" if rng.random() < 0.35 else "minecraft:coarse_dirt")
+    for z in range(0, 10):
+        t.set(4, 0, z, "minecraft:stone_bricks")
+    # The gantry crane: 2 posts at x 1 and x 7 (z 3), a beam at the layer 7, braces, a chain and the load at x 6.
+    for x in (1, 7):
+        log_post(t, x, 3, 1, 6, SPRUCE_LOG)
+        for z in (2, 4):
+            t.set(x, 1, z, "minecraft:spruce_stairs", stairs("south" if z == 2 else "north"))
+    log_beam(t, 0, 3, 8, 3, 7, "minecraft:stripped_dark_oak_log")
+    t.set(2, 6, 3, "minecraft:spruce_stairs", stairs("west", "top"))
+    for y in (6, 5):
+        t.set(6, y, 3, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    t.set(6, 4, 3, "minecraft:mossy_stone_bricks")
+    # Stacks of cut blocks under the load, and a heap of rough stone on the west side.
+    cut_stack(t, [(6, 3, 1), (6, 5, 2), (7, 5, 1), (8, 5, 3), (6, 7, 1), (7, 7, 2), (8, 7, 2), (8, 1, 1)],
+              ["minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks"])
+    heap = {(x, z): h for (x, z), h in {(0, 6): 3, (1, 6): 2, (0, 7): 2, (1, 7): 2, (2, 6): 1, (0, 5): 2, (1, 5): 1,
+                                         (2, 7): 1, (0, 8): 1, (1, 8): 1}.items()}
+    for (x, z), h in heap.items():
+        for y in range(1, h + 1):
+            t.set(x, y, z, rng.choice(("minecraft:cobblestone", "minecraft:andesite", "minecraft:stone",
+                                       "minecraft:mossy_cobblestone")))
+    # The house: walls x 1..7, z 10..16 of cobbled deepslate with stone brick corners, a spruce hip roof.
+    floor_fill(t, 1, 10, 7, 16, 0, "minecraft:spruce_planks")
+    walls(t, 1, 10, 7, 16, 1, 4, lambda x, y, z, corner: "minecraft:stone_bricks" if corner
+          else "minecraft:cobbled_deepslate" if y < 4 else "minecraft:polished_deepslate")
+    steep_hip_roof(t, 0, 8, 9, 16, 4, SPRUCE_ROOF, rise=1)
+    stack(t, 6, 15, 6, 15, 1, 7, lambda p: "minecraft:cobbled_deepslate")
+    wood_door(t, 4, 1, 10, "north")
+    t.set(4, 3, 10, "minecraft:polished_deepslate")
+    for x in (2, 6):
+        window(t, x, 2, 10, "north")
+    for z in (12, 14):
+        window(t, 1, 2, z, "west")
+        window(t, 7, 2, z, "east")
+    t.set(3, 3, 9, *wall_torch("north"))
+    t.set(5, 3, 9, *wall_torch("north"))
+    # Inside: the stonecutter, a crafting table, barrels, a table, 2 beds at the back.
+    t.set(2, 1, 11, "minecraft:stonecutter", {"facing": "east"})
+    t.set(6, 1, 11, "minecraft:crafting_table")
+    t.set(6, 1, 12, *BARREL)
+    t.set(2, 1, 12, *BARREL)
+    cloth_table(t, 4, 1, 13, cloth="minecraft:gray_carpet")
+    bed_at(t, 2, 1, 14, HOME_BED_COLOR, "south")
+    bed_at(t, 5, 1, 14, HOME_BED_COLOR, "south")
+    for z in (11, 14):
+        t.set(4, 5, z, *HANGING_LANTERN)
+    job_sign_on(t, 2, 1, 0, *MASON)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def mason_arcade():
+    """Mason C, the sandstone yard (Sunreach, 9 x 13): a crane of acacia at the street corner, with its jib over the
+    street and a block of chiseled sandstone on the chain. Blocks of cut sandstone wait in the yard, by an arch that is
+    not finished. The house of the mason behind has a front of 3 arches (a loggia) of cut sandstone and a flat roof."""
+    rng = random.Random(1703)
+    t = open_ground(9, 12, 13)
+    floor_fill(t, 0, 1, 8, 5, 0, lambda p: "minecraft:sand" if rng.random() < 0.4 else "minecraft:smooth_sandstone")
+    for z in range(0, 6):
+        t.set(4, 0, z, "minecraft:cut_sandstone")
+    # The crane: a mast of acacia at (0, 3), a jib to the street (0, 1) at the layer 8, the load over the yard.
+    crane(t, 0, 3, 8, (0, 1), "minecraft:chiseled_sandstone", "acacia", drop=3)
+    for x, z, facing in ((1, 3, "west"), (0, 4, "north")):
+        t.set(x, 1, z, "minecraft:acacia_stairs", stairs(facing))
+    # Blocks of cut sandstone and an arch that is not finished.
+    cut_stack(t, [(1, 1, 1), (2, 1, 2), (1, 5, 2), (2, 5, 1), (3, 5, 1)],
+              ["minecraft:cut_sandstone", "minecraft:chiseled_sandstone", "minecraft:smooth_sandstone"])
+    for y in (1, 2, 3):
+        t.set(6, y, 2, "minecraft:cut_sandstone")
+        t.set(8, y, 2, "minecraft:cut_sandstone")
+    t.set(6, 4, 2, "minecraft:sandstone_stairs", stairs("west", "top"))
+    t.set(7, 4, 2, "minecraft:chiseled_sandstone")
+    t.set(7, 1, 2, "minecraft:acacia_fence")
+    t.set(7, 2, 2, "minecraft:acacia_fence")
+    t.set(7, 3, 2, "minecraft:acacia_planks")
+    t.set(8, 4, 2, "minecraft:sandstone_slab", {"type": "bottom", "waterlogged": "false"})
+    cut_stack(t, [(6, 4, 1), (8, 4, 2)], ["minecraft:cut_sandstone", "minecraft:sandstone"])
+    # The house: walls x 0..8, z 6..12 of smooth sandstone with cut sandstone pillars, a loggia of 3 arches in front
+    # (z 6, x 1..7) before the front wall (z 8), a flat roof with a parapet.
+    floor_fill(t, 0, 6, 8, 12, 0, "minecraft:smooth_sandstone")
+    walls(t, 0, 8, 8, 12, 1, 5, lambda x, y, z, corner: "minecraft:cut_sandstone" if corner
+          else "minecraft:orange_terracotta" if y == 1 else "minecraft:smooth_sandstone")
+    for x in (0, 8):
+        for z in (6, 7):
+            for y in range(1, 6):
+                t.set(x, y, z, "minecraft:cut_sandstone" if z == 6 else "minecraft:smooth_sandstone")
+    for x in (2, 6):
+        log_post(t, x, 6, 1, 3, "minecraft:cut_sandstone")
+    for x in (1, 3, 5, 7):
+        t.set(x, 4, 6, "minecraft:sandstone_stairs", stairs("east" if x in (1, 5) else "west", "top"))
+    for x in (2, 4, 6):
+        t.set(x, 4, 6, "minecraft:cut_sandstone")
+    t.set(4, 4, 6, "minecraft:chiseled_sandstone")
+    for x in range(0, 9):
+        t.set(x, 5, 6, "minecraft:cut_sandstone")
+    floor_fill(t, 0, 6, 8, 12, 6, "minecraft:smooth_sandstone")
+    for x, z in ring(0, 6, 8, 12):
+        t.set(x, 7, z, "minecraft:sandstone_wall")
+    for x in (2, 6):
+        t.set(x, 0, 7, "minecraft:cut_sandstone")
+    wood_door(t, 4, 1, 8, "north", "acacia")
+    for x in (2, 6):
+        window(t, x, 2, 8, "north", shutters="acacia")
+    for z in (10,):
+        window(t, 0, 2, z, "west")
+        window(t, 8, 2, z, "east")
+    t.set(4, 5, 7, *HANGING_LANTERN)
+    # Inside: the stonecutter, a crafting table, barrels, 2 beds at the back.
+    t.set(1, 1, 9, "minecraft:stonecutter", {"facing": "east"})
+    t.set(7, 1, 9, "minecraft:crafting_table")
+    t.set(7, 1, 10, *BARREL)
+    bed_at(t, 2, 1, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 5, 1, 10, HOME_BED_COLOR, "south")
+    t.set(4, 5, 10, *HANGING_LANTERN)
+    job_sign_on(t, 7, 1, 0, *MASON)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    "mason_yard": CataloguePiece("mason", mason_yard, {"jobs": 1}),
+    "mason_quarry": CataloguePiece("mason", mason_quarry, {"jobs": 2}, ("valeholm",), "valeholm"),
+    "mason_arcade": CataloguePiece("mason", mason_arcade, {"jobs": 2}, ("sunreach",), "sunreach"),
+})
+CATALOGUE_REPLACES.add("job_mason")
+
+
 def main():
     check_home_steps()
     check_cliff_houses()

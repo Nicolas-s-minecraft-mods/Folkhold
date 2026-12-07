@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:mason",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/mason/mason_arcade",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/mason/plains/mason_arcade",
+    "birch": "folkhold_world:catalogue/sunreach/mason/birch/mason_arcade",
+    "savanna": "folkhold_world:catalogue/sunreach/mason/savanna/mason_arcade",
+    "desert": "folkhold_world:catalogue/sunreach/mason/desert/mason_arcade",
+    "swamp": "folkhold_world:catalogue/sunreach/mason/swamp/mason_arcade"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 12,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

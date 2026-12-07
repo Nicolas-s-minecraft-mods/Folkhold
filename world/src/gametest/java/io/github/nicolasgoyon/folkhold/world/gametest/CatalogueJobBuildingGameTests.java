@@ -83,6 +83,18 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
+     * Each mason yard has a crane (a chain with a block under it), a stonecutter, cut blocks and a crafting table.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
+    public static void masonYardsHaveACraneAndCutBlocks(GameTestHelper helper) {
+        checkJob(helper, "mason", List.of(new Need("chain", block -> block == Blocks.CHAIN, 2),
+                new Need("stonecutter", block -> block == Blocks.STONECUTTER, 1),
+                new Need("cut blocks", block -> block == Blocks.STONE_BRICKS || block == Blocks.CUT_SANDSTONE
+                        || block == Blocks.MUD_BRICKS, 3),
+                new Need("crafting table", block -> block == Blocks.CRAFTING_TABLE, 1)));
+    }
+
+    /**
      * Checks the templates of the catalogue buildings of a job: 2 beds, one job sign and the needs. Then the test
      * succeeds.
      */
