@@ -7,6 +7,7 @@ import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignFrame;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -15,14 +16,17 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * In-game tests of the sign emblems: the emblem of a job sign follows its job (the model data of the client model), and
- * a saved sign with no form and no frame loads as a sign on the ground.
+ * In-game tests of the sign emblems: the emblem of a job sign follows its job (the model data of the client model), a
+ * saved sign with no form and no frame loads as a sign on the ground, and the pieces of a culture have its frame.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -85,6 +89,32 @@ public final class SignEmblemGameTests {
             helper.assertTrue(empty == (form != SignForm.POST), form + " has the wrong collision box");
         }
         helper.succeed();
+    }
+
+    /**
+     * The signs of the pieces of a culture have the frame of the culture: the job sign of the baker in the base style
+     * (Ashmark), in Valeholm and in Sunreach. The tavern sign hangs on a wall.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
+    public static void piecesHaveTheFrameOfTheirCulture(GameTestHelper helper) {
+        frame(helper, "village/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.ASHMARK, SignForm.POST);
+        frame(helper, "village/valeholm/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.VALEHOLM, SignForm.POST);
+        frame(helper, "village/sunreach/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.SUNREACH, SignForm.POST);
+        frame(helper, "catalogue/ashmark/tavern/tavern_tall", ModBlocks.buildingSign(BuildingSignKind.TAVERN),
+                SignFrame.ASHMARK, SignForm.WALL);
+        helper.succeed();
+    }
+
+    private static void frame(GameTestHelper helper, String path, Block block, SignFrame frame, SignForm form) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
+        StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
+        List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
+                new StructurePlaceSettings(), block);
+        helper.assertTrue(!signs.isEmpty(), id + " has no sign " + block);
+        for (StructureTemplate.StructureBlockInfo sign : signs) {
+            helper.assertTrue(sign.state().getValue(BuildingSignBlock.FRAME) == frame
+                    && sign.state().getValue(BuildingSignBlock.FORM) == form, id + " has the sign " + sign.state());
+        }
     }
 
     private static void expect(GameTestHelper helper, JobSignBlockEntity sign, String emblem) {
