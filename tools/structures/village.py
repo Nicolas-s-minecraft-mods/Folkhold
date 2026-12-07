@@ -6592,7 +6592,7 @@ def chapel_bellcote():
     rng = random.Random(2201)
     t = open_ground(15, 21, 9)
     x0, x1, z0, z1, top = 2, 12, 1, 7, 6  # nave walls
-    # Floor and plinth: the floor of the nave is polished andesite with a stone brick aisle.
+    # Floor: polished andesite, with an aisle of stone bricks.
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             t.set(x, 0, z, "minecraft:polished_andesite" if z != 4 else "minecraft:stone_bricks")
@@ -6918,18 +6918,14 @@ def church_tower():
         put(t, tx1, y, 3, "minecraft:air")
     put(t, mid, 1, 0, "minecraft:air")
     t.set(mid, 0, 0, "minecraft:stone_bricks")
-    put(t, mid - 2, 2, 0, wall_torch("north")) if False else None
     # The passage from the tower to the nave.
     for y in (1, 2, 3):
         t.set(mid, y, tz1, "minecraft:air")
-    # Floors in the tower: the ringing floor and the belfry floor, with ladders.
+    # Floors in the tower: the ringing floor and the belfry floor.
     for x in range(tx0 + 1, tx1):
         for z in range(tz0 + 1, tz1):
             for floor_y in (8, 15):
                 put(t, x, floor_y, z, "minecraft:spruce_planks")
-    for y in range(1, 16):
-        put(t, tx1 - 1, y, tz1 - 1, ("minecraft:ladder", {"facing": "west", "waterlogged": "false"})) if False \
-            else None
     # Belfry: an opening on each face, the bell under a beam.
     for y in (16, 17, 18):
         for x, z in ((mid, tz0), (mid, tz1), (tx0, 3), (tx1, 3)):
@@ -6997,8 +6993,6 @@ def church_tower():
                                                                 "waterlogged": "false"}))
     put(t, 11, 5, 3, ("minecraft:spruce_leaves", {"persistent": "true", "distance": "1", "waterlogged": "false"}))
     put(t, 11, 4, 3, ("minecraft:spruce_log", LOG_Y))
-    for x in (tx0 - 1, tx1 + 1):
-        lantern(t, x, 1, 0) if False else None
     put(t, 3, 1, 0, ("minecraft:spruce_fence", None))
     lantern(t, 3, 2, 0)
     put(t, 9, 1, 0, ("minecraft:spruce_fence", None))
@@ -7062,8 +7056,9 @@ def brick(rng):
 
 
 def frame_wall(t, x0, x1, z0, z1, y0, y1, posts, beam_y=None):
-    """The walls of a timber frame storey around the box x0..x1, z0..z1 from the layer y0 to y1: dark oak posts at the
-    corners and at each x or z of posts, a beam at the layers y0 - 1 (the sill) and beam_y, white daub in the panels."""
+    """The walls of a timber frame storey around the box x0..x1, z0..z1 from the layer y0 to y1. Dark oak posts stand
+    at the corners and at each x or z of posts. A beam goes along the walls at the layer beam_y. White daub fills the
+    panels."""
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             if not (x in (x0, x1) or z in (z0, z1)):
@@ -7092,10 +7087,10 @@ def pallet(t, x, y, z, color="white"):
     put(t, x, y + 1, z, f"minecraft:{color}_carpet")
 
 
-def tavern_sign(t, x, y, z, facing="north"):
-    """The hanging sign of a tavern on its bracket, and a lantern under the bracket."""
-    put(t, x, y, z, ("minecraft:spruce_wall_hanging_sign", {"facing": "east" if facing in ("north", "south") else
-                                                            "north", "waterlogged": "false"}))
+def tavern_sign(t, x, y, z):
+    """The hanging sign of a tavern on its bracket at (x, y, z), on a front wall at the row z + 1. The board is across
+    the wall: a walk along the street sees it."""
+    put(t, x, y, z, ("minecraft:spruce_wall_hanging_sign", {"facing": "east", "waterlogged": "false"}))
 
 
 def tavern_alehouse():
@@ -7428,15 +7423,8 @@ def inn_courtyard():
     for x in range(x0 + 1, x1):
         for z in range(uz0 + 1, z1):
             put(t, x, u_top + 1, z, "minecraft:spruce_planks")
-    ridge = gable_roof(t, 0, 8, x0 - 1, x1 + 1, u_top + 1, roof=SPRUCE_ROOF, rise=1, along="x") \
-        if False else None
-    # The roof of the front range: along x, eaves on the rows 0 and 8; the gables of daub.
+    # The roof of the front range: along x, with the eaves on the rows 0 and 8 and the gables of daub.
     ridge = gable_roof(t, 0, 8, x0, x1, u_top + 1, roof=SPRUCE_ROOF, rise=1, along="x")
-    for x in (x0, x1):
-        for y in range(u_top + 1, ridge + 1):
-            for z in range(0, 9):
-                if t.get(x, y, z) in SPRUCE_ROOF:
-                    pass
     gable_wall(t, 0, 8, x0, u_top + 1, 1, lambda p: (DAUB, None), along="x")
     gable_wall(t, 0, 8, x1, u_top + 1, 1, lambda p: (DAUB, None), along="x")
     # The cross gable over the arch, as on the alehouse.
@@ -7477,8 +7465,6 @@ def inn_courtyard():
     hanging_lantern(t, 8, 6, 0)
     for x, y in ((1, 1), (2, 1), (1, 2), (11, 1)):
         put(t, x, y, 0, BARREL)
-    for x in (ax0 - 1, ax1 + 1):
-        put(t, x, 3, uz0 - 1 + 0, wall_torch("north")) if False else None
     put(t, 3, 3, 1, wall_torch("north"))
     put(t, 9, 3, 1, wall_torch("north"))
     for z in range(0, d):
@@ -7519,8 +7505,6 @@ def inn_courtyard():
     for x in (2, 6, 10):
         hanging_lantern(t, x, u_top, 3)
         hanging_lantern(t, x, u_top, 6)
-    for x in (3, 6, 9):
-        hanging_lantern(t, x, ridge - 1, 5) if False else None
     for x in (2, 9):
         hanging_lantern(t, x, ridge - 1, 4)
     # The yard behind the range: gravel and cobblestone, a low wall, the stable shed, the well, the barrels.
@@ -7548,15 +7532,10 @@ def inn_courtyard():
         put(t, 12, 5, z, slab("minecraft:spruce_slab"))
     for z in (9, 12):
         put(t, 11, 1, z, ("minecraft:hay_block", LOG_Y))
-        put(t, 12, 2, z + 1, ("minecraft:water_cauldron", {"level": "3"})) if False else None
-    for z in (10, 13):
-        put(t, 10, 1, z, ("minecraft:spruce_fence", None)) if False else None
     put(t, 11, 1, 15, ("minecraft:water_cauldron", {"level": "3"}))
     for z in (10, 13):
         hanging_lantern(t, 10, 3, z)
     # The well in the yard.
-    for x, z in ((3, 11), (4, 11), (3, 12), (4, 12)):
-        pass
     put(t, 4, 0, 12, ("minecraft:water", {"level": "0"}))
     for x, z in ((3, 11), (5, 11), (3, 13), (5, 13)):
         for y in (1, 2):
@@ -7575,7 +7554,6 @@ def inn_courtyard():
         put(t, x, y, z, BARREL)
     put(t, 7, 1, 15, ("minecraft:hay_block", LOG_Y))
     put(t, 6, 1, 14, "minecraft:composter")
-    lantern(t, 0, 2, 9) if False else None
     for x, z in ((0, 12), (8, 16)):
         put(t, x, 2, z, "minecraft:lantern")
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
