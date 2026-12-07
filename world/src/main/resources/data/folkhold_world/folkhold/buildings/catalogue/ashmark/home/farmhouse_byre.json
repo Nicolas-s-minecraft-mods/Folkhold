@@ -1,0 +1,49 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/farmhouse_byre",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/farmhouse_byre",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/farmhouse_byre",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/farmhouse_byre",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/farmhouse_byre",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/farmhouse_byre"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 3,
+    "work_blocks": 2
+  },
+  "pools": {
+    "houses": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

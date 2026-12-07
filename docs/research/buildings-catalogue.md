@@ -162,6 +162,9 @@ the market.
   - Townhouses (#1346): `townhouse_jettied` (all the cultures, jettied ochre daub and a slate roof, 7 x 13),
     `townhouse_brick` (all the cultures, brick with a stepped gable, 9 x 13), `townhouse_loggia` (Sunreach, loggia and
     roof terrace, 9 x 13). The first 2 wait for the plots of #1258.
+  - Long houses (#1348): `longhouse_hall` (Valeholm, log hall with a smoke louvre, 9 x 17), `farmhouse_byre` (all
+    the cultures, house and byre under 2 roofs, 9 x 17, waits for #1258), `courtyard_farm` (Sunreach, 3 ranges around
+    a yard, 13 x 13).
 
 ### Check of a new piece
 
