@@ -84,9 +84,9 @@ public final class PaletteProcessor extends StructureProcessor {
 
     @Override
     @Nullable
-    public StructureTemplate.StructureBlockInfo processBlock(LevelReader level, BlockPos offset, BlockPos pos,
+    public StructureTemplate.StructureBlockInfo process(LevelReader level, BlockPos offset, BlockPos pos,
             StructureTemplate.StructureBlockInfo raw, StructureTemplate.StructureBlockInfo info,
-            StructurePlaceSettings settings) {
+            StructurePlaceSettings settings, @Nullable StructureTemplate template) {
         if (kept.contains(raw.pos())) {
             return info;
         }
