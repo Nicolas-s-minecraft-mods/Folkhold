@@ -6,7 +6,10 @@ import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
+import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
+import io.github.nicolasgoyon.folkhold.world.village.VillagePens;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
@@ -25,6 +28,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -36,6 +41,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -55,6 +61,8 @@ public final class BuildingCatalogueGameTests {
     private static final int CATALOGUE_FLOOR = 33;
     /** The origin of the templates of the test of the catalogue buildings. */
     private static final BlockPos CATALOGUE_ORIGIN = new BlockPos(3, 1, 3);
+    /** The folder of the type stables in the ids of the catalogue buildings. */
+    private static final String STABLES = "/stables/";
     /** The work blocks of the metadata, as {@code tools/structures/village.py} counts them (REACH_WORK_BLOCKS). */
     private static final Set<Block> WORK_BLOCKS = Set.of(Blocks.BARREL, Blocks.CHEST, Blocks.TRAPPED_CHEST,
             Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.BLAST_FURNACE, Blocks.SMOKER, Blocks.SMITHING_TABLE,
@@ -211,5 +219,51 @@ public final class BuildingCatalogueGameTests {
             BlockPos.betweenClosedStream(box).forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(),
                     Block.UPDATE_CLIENTS));
         }
+    }
+
+    /**
+     * The paddock of each catalogue stable of the mod is the pen of the rancher: a hay block under the open sky in a
+     * closed yard. The first check of the pens gives it its cows.
+     */
+    @GameTest(template = "arena_huge", timeoutTicks = 100, batch = "building_catalogue_pens", skyAccess = true)
+    public static void catalogueStablesHaveAPenWithCows(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, CATALOGUE_FLOOR);
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(CATALOGUE_ORIGIN);
+        List<String> problems = new ArrayList<>();
+        List<BuildingMeta> stables = BuildingCatalogue.all().values().stream()
+                .filter(meta -> meta.id().getNamespace().equals(FolkholdWorld.MOD_ID)
+                        && meta.id().getPath().startsWith(CATALOGUE_FOLDER) && meta.id().getPath().contains(STABLES))
+                .sorted((a, b) -> a.id().compareTo(b.id())).toList();
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
+        for (BuildingMeta meta : stables) {
+            StructureTemplate template = level.getStructureManager().get(meta.structure()).orElseThrow();
+            template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
+            BoundingBox box = template.getBoundingBox(settings, origin);
+            AABB area = AABB.of(box).inflate(2.0);
+            try {
+                boolean pen = BlockPos.betweenClosedStream(box).anyMatch(pos -> level.getBlockState(pos)
+                        .is(Blocks.HAY_BLOCK) && !VillagePens.find(level, pos.immutable()).isEmpty());
+                if (!pen) {
+                    problems.add(meta.id() + ": no closed pen with a hay block");
+                    continue;
+                }
+                BlockPos sign = origin.offset(meta.sign().orElseThrow().pos());
+                new VillagePens().check(level, List.of(new VillageLayout.JobSign(sign, meta.job().orElseThrow())),
+                        0L);
+                int cows = level.getEntities(EntityType.COW, area, Animal::isAlive).size();
+                if (cows != WorldConfig.PEN_ANIMALS.get()) {
+                    problems.add(meta.id() + ": " + cows + " cows in the pen");
+                }
+            } finally {
+                level.getEntitiesOfClass(Animal.class, area.inflate(8.0)).forEach(Animal::discard);
+                BlockPos.betweenClosedStream(box).forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_CLIENTS));
+            }
+        }
+        helper.assertTrue(stables.size() >= 3, "The catalogue must have the stables: " + stables.size());
+        helper.assertTrue(problems.isEmpty(), "Problems of the pens of the stables: " + problems);
+        helper.succeed();
     }
 }
