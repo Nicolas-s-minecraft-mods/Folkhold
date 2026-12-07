@@ -9264,6 +9264,50 @@ def edge(cells):
     return {(x, z) for x, z in cells if any((x + dx, z + dz) not in cells for _, dx, dz in STEP_SIDES)}
 
 
+def steep_hip_roof(t, x0, x1, z0, z1, y, roof, rise=2):
+    """A hip roof over the box x0..x1, z0..z1 with its eaves at the layer y: each ring is 1 block in and rise layers up,
+    with full blocks under the stairs of each ring after the first, and outer corner stairs. A ring of 1 row is the
+    ridge: full blocks with slabs on them. Returns the layer of the top of the ridge."""
+    stair_name, half_slab, full = roof
+    k = 0
+    while x0 <= x1 and z0 <= z1:
+        level = y + k * rise
+        if x0 == x1 or z0 == z1:
+            for x in range(x0, x1 + 1):
+                for z in range(z0, z1 + 1):
+                    for under in range(1, rise):
+                        put(t, x, level - under, z, full)
+                    put(t, x, level - 1 if rise > 1 else level, z, full)
+                    put(t, x, level if rise > 1 else level + 1, z, slab(half_slab))
+            return level
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if not (x in (x0, x1) or z in (z0, z1)):
+                    continue
+                if (x, z) == (x0, z0):
+                    state = {**stairs("south"), "shape": "outer_left"}
+                elif (x, z) == (x1, z0):
+                    state = {**stairs("south"), "shape": "outer_right"}
+                elif (x, z) == (x0, z1):
+                    state = {**stairs("north"), "shape": "outer_right"}
+                elif (x, z) == (x1, z1):
+                    state = {**stairs("north"), "shape": "outer_left"}
+                elif z == z0:
+                    state = stairs("south")
+                elif z == z1:
+                    state = stairs("north")
+                elif x == x0:
+                    state = stairs("east")
+                else:
+                    state = stairs("west")
+                put(t, x, level, z, (stair_name, state))
+                if k:
+                    for under in range(1, rise):
+                        put(t, x, level - under, z, full)
+        x0, x1, z0, z1, k = x0 + 1, x1 - 1, z0 + 1, z1 - 1, k + 1
+    return y + (k - 1) * rise
+
+
 # ---------------------------------------------------------------- huts
 
 # The huts (family "hut", class XS): the smallest homes, with 2 beds. The roof goes down to the ground or to a low
@@ -9296,9 +9340,10 @@ def hut_turf():
                     t.set(x, top - 1, z, TURF)
         t.set(3, 6, z, TURF)
         t.set(3, 7, z, TURF)
-    # Plants on the turf: ferns and grass on some steps.
+    # Plants on the turf: ferns and grass on some low steps. The steps next to the ridge stay free: the builders stand
+    # there.
     for z in range(0, 9):
-        for x, y in ((0, 2), (6, 2), (1, 4), (5, 4), (2, 6), (4, 6)):
+        for x, y in ((0, 2), (6, 2), (1, 4), (5, 4)):
             k = rng.random()
             if k < 0.25:
                 t.set(x, y, z, "minecraft:fern")
@@ -9340,11 +9385,11 @@ def hut_turf():
     bed_at(t, 5, 1, 3, HOME_BED_COLOR, "south")
     t.set(1, 1, 5, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
     t.set(5, 1, 5, "minecraft:crafting_table")
-    t.set(3, 5, 4, *HANGING_LANTERN)
-    t.set(3, 5, 2, *HANGING_LANTERN)
-    t.set(3, 5, 0, *HANGING_LANTERN)
-    t.set(2, 3, 8, *HANGING_LANTERN)
-    t.set(4, 3, 8, *HANGING_LANTERN)
+    # The lanterns hang from the second step of the roof: the middle column under the ridge stays free for the
+    # scaffolding of the builders.
+    for z in (0, 4, 8):
+        t.set(2, 3, z, *HANGING_LANTERN)
+        t.set(4, 3, z, *HANGING_LANTERN)
     # Outside: a woodpile on the west, the sign and a path to the door.
     house_sign(t, 1, 0)
     path_to_door(t, 3, 1)
@@ -9455,7 +9500,9 @@ def hut_dome():
     bed_at(t, 5, 1, 3, HOME_BED_COLOR, "south")
     t.set(1, 1, 5, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
     t.set(5, 1, 5, "minecraft:decorated_pot", {"facing": "north", "cracked": "false", "waterlogged": "false"})
-    t.set(3, 6, 4, *HANGING_LANTERN)
+    # The lantern hangs beside the middle column: the column under the top of the dome stays free for the
+    # scaffolding of the builders.
+    t.set(2, 5, 4, *HANGING_LANTERN)
     house_sign(t, 6, 0)
     path_to_door(t, 3, 1, "minecraft:sandstone")
     return t
