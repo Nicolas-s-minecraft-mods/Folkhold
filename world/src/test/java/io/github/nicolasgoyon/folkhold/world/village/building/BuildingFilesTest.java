@@ -78,6 +78,29 @@ class BuildingFilesTest {
     }
 
     @Test
+    void signAnchorKeepsItsMount() {
+        BuildingMeta meta = BuildingFiles.parse(PACK, json(minimal(", \"type\": \"tavern\", \"markers\": {\"sign\":"
+                + " {\"pos\": [1, 4, 0], \"facing\": \"north\", \"mount\": \"wall\"}}").replace(
+                "\"type\": \"home\", ", "")), warning -> {
+                });
+
+        assertEquals(new BuildingMeta.Sign(new BlockPos(1, 4, 0), Direction.NORTH, "building", "wall"),
+                meta.sign().get());
+        assertEquals(BuildingMeta.Sign.POST, BuildingFiles.parse(BUILT_IN, json(minimal(", \"markers\": {\"sign\":"
+                + " {\"pos\": [1, 1, 0], \"facing\": \"north\"}}")), warning -> {
+                }).sign().get().mount());
+    }
+
+    @Test
+    void signFrameComesFromTheOnlyStyle() {
+        assertEquals("valeholm", BuildingTemplates.signFrame(List.of("valeholm")));
+        assertEquals("sunreach", BuildingTemplates.signFrame(List.of("sunreach")));
+        assertEquals("ashmark", BuildingTemplates.signFrame(List.of("base")));
+        assertEquals("ashmark", BuildingTemplates.signFrame(List.of()));
+        assertEquals("ashmark", BuildingTemplates.signFrame(List.of("valeholm", "sunreach")));
+    }
+
+    @Test
     void typeWithNoPlotOfThePlanGetsNoPool() {
         BuildingMeta meta = BuildingFiles.parse(PACK, json(minimal(", \"type\": \"church\"").replace(
                 "\"type\": \"home\", ", "")), warning -> {
@@ -98,6 +121,7 @@ class BuildingFilesTest {
                 minimal(", \"entrance\": {\"pos\": [4, 1, 3], \"side\": \"north\"}"),
                 minimal(", \"entrance\": {\"pos\": [4, 1, 0], \"side\": \"up\"}"),
                 minimal(", \"markers\": {\"sign\": {\"pos\": [9, 1, 0], \"facing\": \"north\"}}"),
+                minimal(", \"markers\": {\"sign\": {\"pos\": [1, 1, 0], \"facing\": \"north\", \"mount\": \"roof\"}}"),
                 minimal(", \"foundation\": \"floating\""),
                 minimal(", \"tier\": 0"),
                 minimal(", \"pools\": {\"houses\": -1}"),

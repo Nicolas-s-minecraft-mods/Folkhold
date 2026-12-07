@@ -823,7 +823,11 @@ public final class VillagerSleepGameTests {
         // The heart checks its villagers only when a player is near it: the test does the checks of the heart.
         // The extra ticks of a fast night make steps of more than 1 tick: the check uses the time since the last one.
         long[] lastCheck = {0L};
+        SleepDiagnostics diagnostics = new SleepDiagnostics();
         helper.onEachTick(() -> {
+            if (night[0]) {
+                diagnostics.track(VillageFolk.inhabitants(level, heartPos), level.getGameTime());
+            }
             if (helper.getTick() - lastCheck[0] >= HEART_CHECK_TICKS
                     && Settlements.of(level.getServer(), heart).isPresent()) {
                 lastCheck[0] = helper.getTick();
@@ -862,7 +866,7 @@ public final class VillagerSleepGameTests {
                     dayTime[0] = NIGHT;
                     night[0] = true;
                 })
-                .thenWaitUntil(() -> assertAllSleep(helper, level, heart, "at night"));
+                .thenWaitUntil(() -> assertAllSleep(level, heart, diagnostics, "at night"));
         if (!monster) {
             sequence.thenSucceed();
             return;
@@ -892,7 +896,7 @@ public final class VillagerSleepGameTests {
                                     + "must not keep the monster: " + describeUnits(units, zombie[0]));
                         }
                     }
-                    assertAllSleep(helper, level, heart, "with a monster far from the villagers");
+                    assertAllSleep(level, heart, diagnostics, "with a monster far from the villagers");
                     // A monster near a villager is a threat for the villagers: it starts the alert.
                     Villager villager = VillageFolk.inhabitants(level, heartPos).get(0);
                     zombie[0].moveTo(villager.getX() + 2.0, villager.getY(), villager.getZ());
@@ -928,18 +932,23 @@ public final class VillagerSleepGameTests {
         return startLevel;
     }
 
-    /** Each villager with a bed sleeps in it. */
-    private static void assertAllSleep(GameTestHelper helper, ServerLevel level, VillageHeartBlockEntity heart,
-            String when) {
+    /**
+     * Each villager with a bed sleeps in it. The message gives the details of the first awake villagers (see
+     * {@link SleepDiagnostics}).
+     */
+    private static void assertAllSleep(ServerLevel level, VillageHeartBlockEntity heart,
+            SleepDiagnostics diagnostics, String when) {
         List<Villager> villagers = VillageFolk.inhabitants(level, heart.getBlockPos());
-        List<String> awake = new ArrayList<>();
-        for (Villager villager : villagers) {
-            if (bed(level, villager).isPresent() && !villager.isSleeping()) {
-                awake.add(describe(level, villager));
-            }
+        List<Villager> awake = villagers.stream()
+                .filter(villager -> bed(level, villager).isPresent() && !villager.isSleeping()).toList();
+        if (awake.isEmpty()) {
+            return;
         }
-        helper.assertTrue(awake.isEmpty(), "Each villager with a bed must sleep in it " + when + ": " + awake.size()
-                + " of " + villagers.size() + " awake, alert " + heart.getAlertState() + ": " + awake.stream().limit(4).toList());
+        long time = level.getGameTime();
+        throw new GameTestAssertException("Each villager with a bed must sleep in it " + when + ": " + awake.size()
+                + " of " + villagers.size() + " awake, alert " + heart.getAlertState() + ": " + awake.stream()
+                        .limit(4).map(villager -> describe(level, villager) + diagnostics.describe(level, villager,
+                                time)).toList());
     }
 
     /**
@@ -1036,7 +1045,11 @@ public final class VillagerSleepGameTests {
                 .filter(home -> home.dimension() == level.dimension()).map(GlobalPos::pos);
     }
 
-    private static String describe(ServerLevel level, Villager villager) {
+    /**
+     * The profession, the position, the bed, the activity, the walk target and the path of a villager. The town sleep
+     * test also uses this text.
+     */
+    static String describe(ServerLevel level, Villager villager) {
         Brain<Villager> brain = villager.getBrain();
         Optional<BlockPos> bed = bed(level, villager);
         String bedText = bed.map(pos -> {

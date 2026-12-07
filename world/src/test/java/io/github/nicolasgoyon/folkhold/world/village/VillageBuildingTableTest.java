@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class VillageBuildingTableTest {
@@ -107,5 +108,56 @@ class VillageBuildingTableTest {
     void fileWithNoNextTierGivesNoGate() {
         assertEquals(List.of(), VillageBuildingTable.parseGates(JsonParser.parseString("{\"buildings\": []}")
                 .getAsJsonObject()));
+    }
+    /**
+     * The data file of the mod gives the rows of the village plan: a chapel and a tavern from the level 5, a church,
+     * a tavern and a market hall from the level 9. Each building of a row has a building file in the mod.
+     */
+    @Test
+    void dataFileHasThePlanRows() throws IOException {
+        try (InputStream stream = VillageBuildingTableTest.class.getResourceAsStream(
+                "/data/folkhold_world/folkhold/village_buildings.json");
+                Reader reader = new InputStreamReader(Objects.requireNonNull(stream), StandardCharsets.UTF_8)) {
+            List<VillageBuildingTable.PlanRow> rows = VillageBuildingTable.parsePlan(
+                    JsonParser.parseReader(reader).getAsJsonObject());
+
+            assertTrue(rows.stream().noneMatch(row -> row.applies(4)), "A hamlet gets no row: " + rows);
+            assertEquals(List.of("church", "tavern"), kinds(rows, 5));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET), kinds(rows, 9));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET), kinds(rows, 20));
+            for (VillageBuildingTable.PlanRow row : rows) {
+                row.buildings().stream().flatMap(List::stream).forEach(id -> assertTrue(
+                        VillageBuildingTableTest.class.getResource("/data/" + id.getNamespace()
+                                + "/folkhold/buildings/" + id.getPath() + ".json") != null,
+                        "No building file " + id + " for the row " + row.kind()));
+            }
+        }
+    }
+
+    /** A row reads its levels and its groups of ids. A row with no maximum level has all the levels from its minimum. */
+    @Test
+    void planRowReadsItsLevelsAndGroups() {
+        List<VillageBuildingTable.PlanRow> rows = VillageBuildingTable.parsePlan(JsonParser.parseString(
+                "{\"plan\": [{\"kind\": \"church\", \"min_level\": 5, \"max_level\": 8, \"buildings\": [\"a:b\","
+                        + " [\"a:c\", \"a:d\"]]}, {\"kind\": \"tavern\", \"min_level\": 9, \"buildings\": []}]}")
+                .getAsJsonObject());
+
+        assertEquals(2, rows.size());
+        assertEquals(List.of(List.of(ResourceLocation.parse("a:b")),
+                List.of(ResourceLocation.parse("a:c"), ResourceLocation.parse("a:d"))), rows.get(0).buildings());
+        assertTrue(rows.get(0).applies(5) && rows.get(0).applies(8) && !rows.get(0).applies(9));
+        assertTrue(rows.get(1).applies(20) && !rows.get(1).applies(8));
+    }
+
+    /** A file with no plan gives no row. */
+    @Test
+    void fileWithNoPlanGivesNoRow() {
+        assertEquals(List.of(), VillageBuildingTable.parsePlan(JsonParser.parseString("{\"buildings\": []}")
+                .getAsJsonObject()));
+    }
+
+    private static List<String> kinds(List<VillageBuildingTable.PlanRow> rows, int level) {
+        return rows.stream().filter(row -> row.applies(level)).map(VillageBuildingTable.PlanRow::kind).distinct()
+                .toList();
     }
 }

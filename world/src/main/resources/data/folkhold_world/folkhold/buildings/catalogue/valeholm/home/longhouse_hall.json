@@ -1,0 +1,49 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/home/longhouse_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/home/plains/longhouse_hall",
+    "birch": "folkhold_world:catalogue/valeholm/home/birch/longhouse_hall",
+    "savanna": "folkhold_world:catalogue/valeholm/home/savanna/longhouse_hall",
+    "desert": "folkhold_world:catalogue/valeholm/home/desert/longhouse_hall",
+    "swamp": "folkhold_world:catalogue/valeholm/home/swamp/longhouse_hall"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 4,
+    "work_blocks": 3
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

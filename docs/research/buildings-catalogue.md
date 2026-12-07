@@ -153,6 +153,21 @@ the market.
 - From the street, the height and the width give the family. A hut is low and small, a cottage is medium, a townhouse
   is tall and narrow, a long house is long and low, and a manor is wide and tall.
 - Each family can hold a job sign. Then the home is a job post. The job buildings above are the first choice for a job.
+- The homes of the mod (folder `catalogue/<culture>/home/`, see "Building files" in `docs/design.md`):
+  - Huts (#1344): `hut_turf` (Valeholm, A-frame with a turf roof, 7 x 9), `hut_wattle` (all the cultures, round
+    wattle hut with a cone of hay, 9 x 9), `hut_dome` (Sunreach, sandstone dome, 7 x 8).
+  - Cottages (#1345): `cottage_stone` (all the cultures, fieldstone with the gable to the street, 9 x 9),
+    `cottage_daub` (all the cultures, white daub under a thatch hip roof, 9 x 9), `cottage_terrace` (Sunreach, flat
+    roof with a terrace and an outside stair, 9 x 11).
+  - Townhouses (#1346): `townhouse_jettied` (all the cultures, jettied ochre daub and a slate roof, 7 x 13),
+    `townhouse_brick` (all the cultures, brick with a stepped gable, 9 x 13), `townhouse_loggia` (Sunreach, loggia and
+    roof terrace, 9 x 13). The first 2 wait for the plots of #1258.
+  - Long houses (#1348): `longhouse_hall` (Valeholm, log hall with a smoke louvre, 9 x 17), `farmhouse_byre` (all
+    the cultures, house and byre under 2 roofs, 9 x 17, waits for #1258), `courtyard_farm` (Sunreach, 3 ranges around
+    a yard, 13 x 13).
+  - Manors (#1347, wait for #1258): `manor_hall` (all the cultures, stone and timber, slate hip roof, walled
+    garden, 13 x 17), `manor_tower` (all the cultures, brick with a tower and a copper roof, 17 x 21),
+    `villa_courtyard` (Sunreach, rooms around a courtyard with an arcade and a pool, 17 x 21).
 
 ### Check of a new piece
 

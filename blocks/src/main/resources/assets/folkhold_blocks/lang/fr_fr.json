@@ -16,5 +16,9 @@
   "block.folkhold_blocks.building_sign_farm": "Panneau de ferme",
   "block.folkhold_blocks.building_sign_market": "Panneau de marché",
   "block.folkhold_blocks.job_sign": "Panneau de métier",
-  "block.folkhold_blocks.building_sign_mill": "Panneau de moulin"
+  "block.folkhold_blocks.building_sign_mill": "Panneau de moulin",
+  "block.folkhold_blocks.building_sign_tavern": "Panneau de taverne",
+  "block.folkhold_blocks.building_sign_church": "Panneau d'église",
+  "block.folkhold_blocks.building_sign_stables": "Panneau d'écurie",
+  "block.folkhold_blocks.building_sign_town_hall": "Panneau d'hôtel de ville"
 }

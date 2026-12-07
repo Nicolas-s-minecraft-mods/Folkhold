@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -315,10 +316,15 @@ public final class BuildingTemplates {
         return Optional.of(ready);
     }
 
-    /** Puts the job sign or the building sign of a building at its anchor, when the template has no such sign. */
+    /**
+     * Puts the job sign or the building sign of a building at its anchor, when the template has no such sign. The
+     * mount of the anchor gives the form of the sign, and the style of the building gives the frame (see
+     * {@link #signFrame}).
+     */
     private static void placeSign(BuildingMeta meta, CompoundTag tag, BuildingMeta.Sign anchor,
             Consumer<BuildingCatalogue.Problem> problems) {
-        Map<String, String> facing = Map.of("facing", anchor.facing().getSerializedName());
+        Map<String, String> facing = Map.of("facing", anchor.facing().getSerializedName(), "form", anchor.mount(),
+                "frame", signFrame(meta.styles()));
         if (meta.job().isPresent()) {
             if (!TemplateTags.find(tag, JOB_SIGN).isEmpty()) {
                 return;
@@ -345,11 +351,25 @@ public final class BuildingTemplates {
         }
     }
 
+    /**
+     * The sign frame of a building: the frame of the culture of its only style ({@code valeholm} or
+     * {@code sunreach}), else {@code ashmark}.
+     */
+    static String signFrame(Collection<String> styles) {
+        if (styles.size() == 1) {
+            String style = styles.iterator().next();
+            if (style.equals("valeholm") || style.equals("sunreach")) {
+                return style;
+            }
+        }
+        return "ashmark";
+    }
+
     /** The kind of the building sign of a type, or empty for a type with no building sign. */
     static Optional<String> signKind(String type) {
         return Optional.ofNullable(switch (type) {
             case "home" -> "house";
-            case "storehouse", "barracks", "forge", "market", "bank", "mill" -> type;
+            case "storehouse", "barracks", "forge", "market", "bank", "mill", "tavern", "church", "stables", "town_hall" -> type;
             case "field" -> "farm";
             default -> null;
         });

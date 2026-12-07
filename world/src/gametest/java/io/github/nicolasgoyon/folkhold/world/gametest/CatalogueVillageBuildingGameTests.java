@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
+import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
@@ -36,15 +38,23 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CatalogueVillageBuildingGameTests {
     /** The start of the ids of the catalogue buildings of the mod. */
     private static final String CATALOGUE = "catalogue/";
+    /** The least number of templates of the catalogue homes: the files of the homes and their biome variants. */
+    private static final int HOME_TEMPLATES = 15 * 6;
 
     private CatalogueVillageBuildingGameTests() {
     }
 
-    /** Each church has a bell, a door and no bed: a church gives no home places. */
+    /**
+     * Each church has a bell, a door, the church sign on an arm out of a wall and no bed: a church gives no home places.
+     */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
     public static void churchesHaveABellAndNoBed(GameTestHelper helper) {
+        Block churchSign = ModBlocks.buildingSign(BuildingSignKind.CHURCH);
         List<String> problems = new ArrayList<>();
         int checked = check(helper, "church", (id, template) -> {
+            if (!hasWallSign(template, churchSign)) {
+                problems.add(id + " has no church sign, or a church sign that is not on a wall");
+            }
             if (count(template, block -> block == Blocks.BELL) == 0) {
                 problems.add(id + " has no bell");
             }
@@ -61,15 +71,16 @@ public final class CatalogueVillageBuildingGameTests {
     }
 
     /**
-     * Each tavern has a hanging sign, 3 barrels or more and no bed: the guest rooms have straw pallets, and a tavern
-     * gives no home places.
+     * Each tavern has a tavern sign on an arm out of a wall (the form {@link SignForm#WALL}), 3 barrels or more and no
+     * bed: the guest rooms have straw pallets, and a tavern gives no home places.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
     public static void tavernsHaveASignBarrelsAndNoBed(GameTestHelper helper) {
+        Block tavernSign = ModBlocks.buildingSign(BuildingSignKind.TAVERN);
         List<String> problems = new ArrayList<>();
         int checked = check(helper, "tavern", (id, template) -> {
-            if (count(template, block -> block.defaultBlockState().is(BlockTags.WALL_HANGING_SIGNS)) == 0) {
-                problems.add(id + " has no hanging sign");
+            if (!hasWallSign(template, tavernSign)) {
+                problems.add(id + " has no tavern sign, or a tavern sign that is not on a wall");
             }
             if (count(template, block -> block == Blocks.BARREL) < 3) {
                 problems.add(id + " has less than 3 barrels");
@@ -108,6 +119,59 @@ public final class CatalogueVillageBuildingGameTests {
         });
         helper.assertTrue(checked >= 3, "Market hall templates: " + checked);
         helper.assertTrue(problems.isEmpty(), "Problems of the market halls: " + problems);
+        helper.succeed();
+    }
+
+    /** True if the template has signs of a block, and each of them has the wall form. */
+    private static boolean hasWallSign(StructureTemplate template, Block sign) {
+        List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
+                new StructurePlaceSettings(), sign);
+        return !signs.isEmpty()
+                && signs.stream().allMatch(info -> info.state().getValue(BuildingSignBlock.FORM) == SignForm.WALL);
+    }
+
+    /**
+     * The beds of each family of the catalogue homes, by the start of the building name: the least and the most beds.
+     */
+    private static final List<Family> HOME_FAMILIES = List.of(new Family("hut_", 1, 2), new Family("cottage_", 2, 3),
+            new Family("townhouse_", 4, 6), new Family("longhouse_", 3, 4), new Family("farmhouse_", 3, 4),
+            new Family("courtyard_farm", 3, 4), new Family("manor_", 6, 8), new Family("villa_", 6, 8));
+
+    /** A family of homes: the start of the names and the range of the beds. */
+    private record Family(String prefix, int leastBeds, int mostBeds) {
+    }
+
+    /**
+     * Each catalogue home belongs to a family and has the beds of its family, the house sign, a door and a lit
+     * campfire (the hearth or the smoke of the chimney).
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
+    public static void homesHaveTheBedsOfTheirFamilyAndAFire(GameTestHelper helper) {
+        Block houseSign = ModBlocks.BUILDING_SIGNS.get(BuildingSignKind.HOUSE).get();
+        List<String> problems = new ArrayList<>();
+        int checked = check(helper, "home", (id, template) -> {
+            String name = id.getPath().substring(id.getPath().lastIndexOf('/') + 1);
+            Optional<Family> family = HOME_FAMILIES.stream().filter(f -> name.startsWith(f.prefix())).findFirst();
+            if (family.isEmpty()) {
+                problems.add(id + " is in no family of homes");
+                return;
+            }
+            int beds = count(template, block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
+            if (beds < family.get().leastBeds() || beds > family.get().mostBeds()) {
+                problems.add(id + " has " + beds + " beds");
+            }
+            if (count(template, block -> block == houseSign) != 1) {
+                problems.add(id + " has no house sign");
+            }
+            if (count(template, block -> block.defaultBlockState().is(BlockTags.WOODEN_DOORS)) == 0) {
+                problems.add(id + " has no door");
+            }
+            if (count(template, block -> block == Blocks.CAMPFIRE) == 0) {
+                problems.add(id + " has no fire");
+            }
+        });
+        helper.assertTrue(checked >= HOME_TEMPLATES, "Home templates: " + checked);
+        helper.assertTrue(problems.isEmpty(), "Problems of the homes: " + problems);
         helper.succeed();
     }
 

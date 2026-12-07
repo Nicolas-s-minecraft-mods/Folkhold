@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:forager",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/herbalist/herbalist_garden",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/herbalist/plains/herbalist_garden",
+    "birch": "folkhold_world:catalogue/ashmark/herbalist/birch/herbalist_garden",
+    "savanna": "folkhold_world:catalogue/ashmark/herbalist/savanna/herbalist_garden",
+    "desert": "folkhold_world:catalogue/ashmark/herbalist/desert/herbalist_garden",
+    "swamp": "folkhold_world:catalogue/ashmark/herbalist/swamp/herbalist_garden"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 12,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        2,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
