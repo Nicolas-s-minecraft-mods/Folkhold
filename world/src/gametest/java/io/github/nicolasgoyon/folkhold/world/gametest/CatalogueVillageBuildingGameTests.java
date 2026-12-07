@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
+import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
@@ -63,15 +65,19 @@ public final class CatalogueVillageBuildingGameTests {
     }
 
     /**
-     * Each tavern has a hanging sign, 3 barrels or more and no bed: the guest rooms have straw pallets, and a tavern
-     * gives no home places.
+     * Each tavern has a tavern sign on an arm out of a wall (the form {@link SignForm#WALL}), 3 barrels or more and no
+     * bed: the guest rooms have straw pallets, and a tavern gives no home places.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
     public static void tavernsHaveASignBarrelsAndNoBed(GameTestHelper helper) {
+        Block tavernSign = ModBlocks.buildingSign(BuildingSignKind.TAVERN);
         List<String> problems = new ArrayList<>();
         int checked = check(helper, "tavern", (id, template) -> {
-            if (count(template, block -> block.defaultBlockState().is(BlockTags.WALL_HANGING_SIGNS)) == 0) {
-                problems.add(id + " has no hanging sign");
+            List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
+                    new StructurePlaceSettings(), tavernSign);
+            if (signs.isEmpty() || signs.stream()
+                    .anyMatch(sign -> sign.state().getValue(BuildingSignBlock.FORM) != SignForm.WALL)) {
+                problems.add(id + " has no tavern sign, or a tavern sign that is not on a wall");
             }
             if (count(template, block -> block == Blocks.BARREL) < 3) {
                 problems.add(id + " has less than 3 barrels");
