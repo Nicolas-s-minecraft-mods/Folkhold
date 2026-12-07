@@ -235,7 +235,9 @@ def collision(name, props):
     if name.endswith("_bed"):
         return (box(0, 0, 0, 3, 3, 3), box(0, 0, 13, 3, 3, 16), box(13, 0, 0, 16, 3, 3), box(13, 0, 13, 16, 3, 16))
     if name == "minecraft:lantern":
-        return () if props.get("hanging") == "true" else (box(5, 0, 5, 11, 7, 11),)
+        if props.get("hanging") == "true":
+            return (box(5, 1, 5, 11, 8, 11), box(6, 8, 6, 10, 10, 10))
+        return (box(5, 0, 5, 11, 7, 11), box(6, 7, 6, 10, 9, 10))
     if name == "minecraft:composter":
         return tuple(box(*b) for b in ((0, 0, 0, 16, 2, 16), (0, 0, 0, 2, 16, 16), (14, 0, 0, 16, 16, 16),
                                        (0, 0, 0, 16, 16, 2), (0, 0, 14, 16, 16, 16)))
@@ -12445,7 +12447,7 @@ def granary_stabbur():
     for x, z in ((3, 6), (5, 6), (3, 8), (5, 10), (3, 10)):
         t.set(x, 4, z, *BARREL)
     t.set(5, 4, 8, "minecraft:hay_block", LOG_Y)
-    t.set(4, 5, 8, *HANGING_LANTERN)
+    t.set(5, 5, 8, *HANGING_LANTERN)
     t.set(4, top - 1, 8, *HANGING_LANTERN)
     for x, z in ((2, 6), (6, 6), (2, 10), (6, 10)):
         t.set(x, 2, z, *HANGING_LANTERN)
@@ -12502,7 +12504,7 @@ def granary_warehouse():
     t.set(4, 1, 11, "minecraft:white_wool")
     for z in (6, 10):
         t.set(4, 6, z, *HANGING_LANTERN)
-    t.set(4, 2, 4, *HANGING_LANTERN)
+    t.set(4, 4, 4, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     building_sign(t, 6, 1, 0, STOREHOUSE)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
