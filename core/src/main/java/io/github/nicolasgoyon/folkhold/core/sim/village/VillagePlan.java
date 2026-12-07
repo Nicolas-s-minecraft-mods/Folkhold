@@ -36,7 +36,9 @@ import java.util.function.Predicate;
  *       touch no piece and no plot of another piece. A wide home can take the place of a home plot of its own piece
  *       (for example the 2 plots on a side of a Valeholm segment) when the plan keeps its target. A wide home goes
  *       past the end of its piece by {@link StreetStyle#endOverflow()} blocks at most, except before a street end.
- *       </li>
+ *       The place of a wide home ({@link StreetStyle.Place}) gives the order of the marks: first the
+ *       {@code CENTER} homes, the largest first, then the {@code NEAR} homes. The {@code EDGE} homes come last, and
+ *       take the good plots farthest from the middle.</li>
  *   <li>Each plot that is not wide gets a random setback from the street and a random shift along the street (see
  *       {@link Plot#setback()}), when its area stays free: the homes are not in a straight line.</li>
  *   <li>A plot of a piece that obeys the rules of the ground, with a rock face behind it, is a cliff plot (see
