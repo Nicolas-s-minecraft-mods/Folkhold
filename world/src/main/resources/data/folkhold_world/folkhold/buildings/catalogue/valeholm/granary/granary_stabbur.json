@@ -1,0 +1,49 @@
+{
+  "type": "storehouse",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/granary/granary_stabbur",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/granary/plains/granary_stabbur",
+    "birch": "folkhold_world:catalogue/valeholm/granary/birch/granary_stabbur",
+    "savanna": "folkhold_world:catalogue/valeholm/granary/savanna/granary_stabbur",
+    "desert": "folkhold_world:catalogue/valeholm/granary/desert/granary_stabbur",
+    "swamp": "folkhold_world:catalogue/valeholm/granary/swamp/granary_stabbur"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 5
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
