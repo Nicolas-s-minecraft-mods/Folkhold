@@ -33,6 +33,8 @@ import net.minecraft.resources.ResourceLocation;
  *   "height": 10,
  *   "entrance": {"pos": [4, 1, 0], "side": "north"},
  *   "ground_y": 1,
+ *   "palette": "folkhold_world:village",
+ *   "palette_keep": [[2, 1, 6]],
  *   "foundation": "fill",
  *   "markers": {"sign": {"pos": [1, 1, 0], "facing": "north", "form": "job"}, "beds": 2, "work_blocks": 4},
  *   "pools": {"jobs": 1},
@@ -46,6 +48,9 @@ import net.minecraft.resources.ResourceLocation;
  * <ul>
  *   <li>{@code type}, {@code footprint} and {@code height} are necessary.</li>
  *   <li>{@code structure}: by default, the id of the metadata file.</li>
+ *   <li>{@code palette}: the palette rule set of the biome variants with no template in {@code variants}. No
+ *       palette, or {@code none}: the building keeps its blocks in all the biomes. {@code palette_keep}: the
+ *       positions that keep their blocks.</li>
  *   <li>{@code tier}: 1 by default. {@code styles}: all the land styles by default. {@code ground_y}: the Y of the
  *       entrance, else 1. {@code foundation}: {@code fill} by default.</li>
  *   <li>{@code pools}: by default, the pool of the type (see {@link #defaultPool}) with the weight {@code weight} (1 by
@@ -68,8 +73,8 @@ public final class BuildingFiles {
     /** The largest building, in blocks, on each axis. */
     public static final int MAX_SIZE = 64;
     private static final Set<String> FIELDS = Set.of("type", "job", "tier", "steps", "styles", "structure",
-            "variants", "footprint", "height", "entrance", "ground_y", "foundation", "markers", "pools", "weight",
-            "author", "source", "license");
+            "variants", "footprint", "height", "entrance", "ground_y", "palette", "palette_keep", "foundation",
+            "markers", "pools", "weight", "author", "source", "license");
     private static final Set<String> MARKER_FIELDS = Set.of("sign", "beds", "work_blocks");
 
     private BuildingFiles() {
@@ -183,6 +188,18 @@ public final class BuildingFiles {
             entrance = Optional.of(new BuildingMeta.Entrance(pos, side));
         }
         int groundY = integer(json, "ground_y", entrance.map(value -> value.pos().getY()).orElse(1));
+        Optional<ResourceLocation> palette = Optional.empty();
+        if (json.has("palette") && !string(json, "palette").orElse("").equals("none")) {
+            palette = Optional.of(location(json.get("palette"), "palette"));
+        }
+        List<BlockPos> paletteKeep = new ArrayList<>();
+        if (json.has("palette_keep")) {
+            for (JsonElement element : array(json, "palette_keep")) {
+                JsonObject wrapper = new JsonObject();
+                wrapper.add("pos", element);
+                paletteKeep.add(pos(wrapper, "pos"));
+            }
+        }
         BuildingMeta.Foundation foundation = enumValue(BuildingMeta.Foundation.class,
                 string(json, "foundation").orElse("fill"), "foundation");
         Optional<BuildingMeta.Sign> sign = Optional.empty();
@@ -234,7 +251,8 @@ public final class BuildingFiles {
             warnings.accept("no author, source or license");
         }
         return new BuildingMeta(id, type, job, tier, steps, styles, structure, variants, width, depth, height,
-                entrance, groundY, foundation, sign, beds, workBlocks, pools, author, source, license);
+                entrance, groundY, palette, paletteKeep, foundation, sign, beds, workBlocks, pools, author, source,
+                license);
     }
 
     /** True if a position is on a side of the box of a footprint, at any height. */

@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.registry;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.building.PaletteProcessor;
 import io.github.nicolasgoyon.folkhold.world.village.structure.CavePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.CaveSealPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
@@ -90,6 +91,10 @@ public final class ModStructures {
     /** The blocks of an optional mod in a template ({@link OptionalReplaceProcessor}). */
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<OptionalReplaceProcessor>>
             OPTIONAL_REPLACE = PROCESSORS.register("optional_replace", () -> () -> OptionalReplaceProcessor.CODEC);
+
+    /** The palette swap of a building file for a biome variant ({@link PaletteProcessor}). */
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<PaletteProcessor>>
+            PALETTE = PROCESSORS.register("palette", () -> () -> PaletteProcessor.CODEC);
 
     /** The shell of rock of a carved piece of a cave village ({@link RockShellProcessor}). */
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<RockShellProcessor>>

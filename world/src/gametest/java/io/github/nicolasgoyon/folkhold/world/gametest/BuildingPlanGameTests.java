@@ -106,8 +106,8 @@ public final class BuildingPlanGameTests {
         Map<ResourceLocation, BuildingMeta> test = new LinkedHashMap<>(catalogue);
         test.put(TEST_BUILDING, new BuildingMeta(TEST_BUILDING, "home", Optional.empty(), 1, Map.of(),
                 List.of("base"), cliff.structure(), Map.of(), cliff.width(), cliff.depth(), cliff.height(),
-                cliff.entrance(), cliff.groundY(), cliff.foundation(), cliff.sign(), cliff.beds(), cliff.workBlocks(),
-                Map.of("houses", 1000), "test", "test", "CC0-1.0"));
+                cliff.entrance(), cliff.groundY(), Optional.empty(), List.of(), cliff.foundation(), cliff.sign(),
+                cliff.beds(), cliff.workBlocks(), Map.of("houses", 1000), "test", "test", "CC0-1.0"));
         List<ResourceLocation> buildings;
         try {
             BuildingCatalogue.replaceAll(test, Map.of());

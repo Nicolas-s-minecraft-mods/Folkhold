@@ -42,10 +42,9 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
  * the player.
  *
  * <ul>
- *   <li><b>Player folder</b> {@code config/folkhold/buildings/}: each file {@code <name>.json} is a building with the id
- *       {@code folkhold_local:<name>}, and its structure is the file {@code <name>.nbt}, {@code <name>.schem} or
- *       {@code <name>.litematic} next to it. The server reads the
- *       folder when it starts, after {@code /reload} and with {@code /folkhold buildings reload}. The game updates an
+ *   <li><b>Player folder</b> {@code config/folkhold/buildings/}: each file {@code <name>.json} is a building with the
+ *       id {@code folkhold_local:<name>}. Its structure is the file {@code <name>.nbt}, {@code <name>.schem} or
+ *       {@code <name>.litematic} next to it. The server reads the folder when it starts, after {@code /reload} and with {@code /folkhold buildings reload}. The game updates an
  *       older structure with the data fixer of its {@code DataVersion}. Limits: {@value #MAX_FILE_BYTES} bytes for a
  *       file, the NBT quota {@value #NBT_QUOTA} bytes, {@value BuildingFiles#MAX_SIZE} blocks on each axis.</li>
  *   <li><b>Preparation</b>: the template of each building with another source than {@value #SCRIPT_SOURCE} gets these
@@ -310,7 +309,8 @@ public final class BuildingTemplates {
         sign.ifPresent(anchor -> placeSign(meta, tag, anchor, problems));
         BuildingMeta ready = new BuildingMeta(meta.id(), meta.type(), meta.job(), meta.tier(), meta.steps(),
                 meta.styles(), meta.structure(), meta.variants(), meta.width(), meta.depth(), meta.height(), entrance,
-                entrance.map(value -> value.pos().getY()).orElse(meta.groundY()), meta.foundation(), sign,
+                entrance.map(value -> value.pos().getY()).orElse(meta.groundY()), meta.palette(), meta.paletteKeep(),
+                meta.foundation(), sign,
                 meta.beds(), meta.workBlocks(), meta.pools(), meta.author(), meta.source(), meta.license());
         return Optional.of(ready);
     }

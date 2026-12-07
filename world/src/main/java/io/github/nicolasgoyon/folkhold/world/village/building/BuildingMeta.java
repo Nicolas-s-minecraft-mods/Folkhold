@@ -26,6 +26,9 @@ import net.minecraft.resources.ResourceLocation;
  * @param entrance   the entrance of the building, or empty for a building that does not stand on a street plot (a
  *                   field, a mill)
  * @param groundY    the layer of the floor at the door: the Y of the street level in the template
+ * @param palette     the palette rule set for a biome variant with no template in {@code variants}, or empty for
+ *                    no change of the blocks (see {@link PaletteRules})
+ * @param paletteKeep the positions that keep their blocks in all the biome variants
  * @param foundation the rule of the foundation under the building
  * @param sign       the anchor of the job sign or of the building sign, or empty
  * @param beds       the number of beds of the building
@@ -38,13 +41,15 @@ import net.minecraft.resources.ResourceLocation;
 public record BuildingMeta(ResourceLocation id, String type, Optional<String> job, int tier,
         Map<Integer, ResourceLocation> steps, List<String> styles, ResourceLocation structure,
         Map<String, ResourceLocation> variants, int width, int depth, int height, Optional<Entrance> entrance,
-        int groundY, Foundation foundation, Optional<Sign> sign, int beds, int workBlocks, Map<String, Integer> pools,
-        String author, String source, String license) {
+        int groundY, Optional<ResourceLocation> palette, List<BlockPos> paletteKeep, Foundation foundation,
+        Optional<Sign> sign, int beds, int workBlocks, Map<String, Integer> pools, String author, String source,
+        String license) {
     public BuildingMeta {
         steps = Map.copyOf(steps);
         styles = List.copyOf(styles);
         variants = Map.copyOf(variants);
         pools = Map.copyOf(pools);
+        paletteKeep = List.copyOf(paletteKeep);
     }
 
     /**

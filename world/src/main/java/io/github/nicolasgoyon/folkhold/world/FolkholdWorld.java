@@ -83,6 +83,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSpawnProtection;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
+import io.github.nicolasgoyon.folkhold.world.village.building.PaletteRules;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HeartSearch;
 import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
@@ -243,6 +244,7 @@ public final class FolkholdWorld {
         NeoForge.EVENT_BUS.addListener(StartMaterials::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(EscortDifficulties::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(BuildingCatalogue::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(PaletteRules::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(BuildingCatalogue::onServerStarted);
         NeoForge.EVENT_BUS.addListener(BuildingTemplates::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(BuildingTemplates::onDatapackSync);

@@ -12,6 +12,7 @@
   "markers": {
     "beds": 1
   },
+  "palette": "folkhold_world:village",
   "author": "nicolas-goyon",
   "source": "tools/structures/village.py, test piece catalogue_test_hut",
   "license": "CC-BY-4.0"
