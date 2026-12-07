@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -30,7 +31,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * <pre>
  * {"buildings": [{"kind": "storehouse", "min_level": 3}, {"kind": "barracks", "min_level": 9}, ...],
  *  "land": [{"kind": "field", "min_level": 5}, {"kind": "mill", "min_level": 9}, ...],
- *  "next_tier": [{"tier": "hamlet", "buildings": ["market", "storehouse"]}, ...]}
+ *  "next_tier": [{"tier": "hamlet", "buildings": ["market", "storehouse"]}, ...],
+ *  "plan": [{"kind": "church", "min_level": 5, "max_level": 8, "buildings": [["ns:a", "ns:b"]]}, ...]}
  * </pre>
  * {@code kind} is the kind of the building sign of the building. The growth builds the piece {@code house_<kind>} of
  * the pool {@code houses} of the variant of the village. The generation uses a piece of this pool with the building
@@ -43,6 +45,10 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  *
  * <p>{@code next_tier} is optional: the buildings that a village needs before it leaves a tier (see
  * {@link TierGate}). A kind can come more than one time.
+ *
+ * <p>{@code plan} is optional: the buildings of the catalogue that the generation of a new village puts on its plots
+ * (see {@link PlanRow}). Only the village plan reads these rows. The growth, the scan of the heart and the gates of
+ * the tiers do not read them.
  */
 public final class VillageBuildingTable extends SimplePreparableReloadListener<VillageBuildingTable.Table> {
     public static final ResourceLocation FILE =
@@ -55,13 +61,48 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
      * @param land      the fields and the mills of the levels, in their order
      * @param gates     the buildings that a village needs before it leaves a tier
      */
-    public record Table(List<Requirement> buildings, List<Requirement> land, List<TierGate.Gate> gates) {
-        static final Table EMPTY = new Table(List.of(), List.of(), List.of());
+    public record Table(List<Requirement> buildings, List<Requirement> land, List<TierGate.Gate> gates,
+            List<PlanRow> plan) {
+        static final Table EMPTY = new Table(List.of(), List.of(), List.of(), List.of());
 
         public Table {
             buildings = List.copyOf(buildings);
             land = List.copyOf(land);
             gates = List.copyOf(gates);
+            plan = List.copyOf(plan);
+        }
+    }
+
+    /**
+     * A row of the village plan: a building of the catalogue that the generation of a new village puts on a plot.
+     *
+     * <ul>
+     *   <li>The row applies to a village with a start level from {@code minLevel} to {@code maxLevel}.</li>
+     *   <li>{@code buildings} gives the building ids in the order of preference. A group of ids has one preference:
+     *       the seed of the village gives the order in the group. The plan takes the first building of the style of
+     *       the village that fits a plot of the style. A row with no such building gives nothing.</li>
+     *   <li>A row with the kind of a building of the level (for example {@code market}) gives the building of this
+     *       kind. Else the row adds a building of this kind to the plan, for example {@code church}.</li>
+     * </ul>
+     *
+     * @param kind      the kind of the building, for example {@code church}
+     * @param minLevel  the lowest start level of the row
+     * @param maxLevel  the highest start level of the row
+     * @param buildings the groups of building ids, in the order of preference
+     */
+    public record PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings) {
+        public PlanRow {
+            Objects.requireNonNull(kind, "kind");
+            if (minLevel < 1 || maxLevel < minLevel) {
+                throw new IllegalArgumentException("Bad levels of the plan row " + kind + ": " + minLevel + " to "
+                        + maxLevel);
+            }
+            buildings = buildings.stream().map(List::copyOf).toList();
+        }
+
+        /** True if the row applies to a village of a start level. */
+        public boolean applies(int level) {
+            return level >= minLevel && level <= maxLevel;
         }
     }
 
@@ -83,6 +124,11 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
         return current.gates();
     }
 
+    /** The current rows of the village plan, in their order (see {@link PlanRow}). */
+    public static List<PlanRow> plan() {
+        return current.plan();
+    }
+
     public static void onAddReloadListener(AddReloadListenerEvent event) {
         event.addListener(new VillageBuildingTable());
     }
@@ -96,7 +142,7 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
         }
         try (Reader reader = resource.get().openAsReader()) {
             JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
-            return new Table(parse(json), parseLand(json), parseGates(json));
+            return new Table(parse(json), parseLand(json), parseGates(json), parsePlan(json));
         } catch (IOException | RuntimeException e) {
             FolkholdWorld.LOGGER.error("The village building table {} is not valid: the villages need no building",
                     FILE, e);
@@ -152,6 +198,40 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
             gates.add(new TierGate.Gate(GsonHelper.getAsString(gate, "tier"), kinds));
         }
         return List.copyOf(gates);
+    }
+
+    /**
+     * Reads the rows of the village plan.
+     *
+     * @param json the content of the file
+     * @return the rows, in their order. Empty when the file has no {@code plan}
+     * @throws RuntimeException if the content is not valid
+     */
+    public static List<PlanRow> parsePlan(JsonObject json) {
+        if (!json.has("plan")) {
+            return List.of();
+        }
+        List<PlanRow> rows = new ArrayList<>();
+        for (JsonElement element : GsonHelper.getAsJsonArray(json, "plan")) {
+            JsonObject row = element.getAsJsonObject();
+            List<List<ResourceLocation>> groups = new ArrayList<>();
+            for (JsonElement entry : GsonHelper.getAsJsonArray(row, "buildings")) {
+                List<ResourceLocation> group = new ArrayList<>();
+                if (entry.isJsonArray()) {
+                    entry.getAsJsonArray().forEach(id -> group.add(id(id)));
+                } else {
+                    group.add(id(entry));
+                }
+                groups.add(group);
+            }
+            rows.add(new PlanRow(GsonHelper.getAsString(row, "kind"), GsonHelper.getAsInt(row, "min_level"),
+                    GsonHelper.getAsInt(row, "max_level", Integer.MAX_VALUE), groups));
+        }
+        return List.copyOf(rows);
+    }
+
+    private static ResourceLocation id(JsonElement element) {
+        return ResourceLocation.parse(GsonHelper.convertToString(element, "building"));
     }
 
     private static List<Requirement> requirements(JsonArray array) {

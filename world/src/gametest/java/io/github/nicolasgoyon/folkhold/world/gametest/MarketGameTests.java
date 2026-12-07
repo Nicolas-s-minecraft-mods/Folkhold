@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
+import io.github.nicolasgoyon.folkhold.core.sim.village.VillageBuildings;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
@@ -12,6 +13,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -206,9 +208,17 @@ public final class MarketGameTests {
                         }
                     }
                 }
-                // The plan of the version CATALOGUE makes its own element for the template of the market.
+                // The plan of the version CATALOGUE makes its own element for the template of the market. A town
+                // gets a market hall: a building file of the type market.
+                Set<ResourceLocation> markets = new HashSet<>();
+                VillageReference.templateOf(level, market).ifPresent(markets::add);
+                BuildingCatalogue.all().values().stream().filter(meta -> meta.type().equals(VillageBuildings.MARKET))
+                        .forEach(meta -> {
+                            markets.add(meta.structure());
+                            markets.addAll(meta.variants().values());
+                        });
                 boolean generated = layout.get().village().stream().anyMatch(piece -> VillageReference.templateOf(
-                        level, piece.getElement()).equals(VillageReference.templateOf(level, market)));
+                        level, piece.getElement()).filter(markets::contains).isPresent());
                 if (wide && marketPlots == 0 && !generated) {
                     problems.add("the village " + style + " in " + chunk + " has no free plot for its market");
                 }

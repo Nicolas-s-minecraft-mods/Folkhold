@@ -14,11 +14,13 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Plot;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
+import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -30,6 +32,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -90,6 +93,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       (see {@link BuildingPools}). A house-workshop is a building with the job of the post. A pool with no building
  *       in the catalogue gives the pieces of the template pool. A plan of an earlier version uses the template pools
  *       only.</li>
+ *   <li>A plan of the version {@link PlanVersion#PLAN_BUILDINGS} also reads the rows {@code plan} of the building
+ *       table (see {@link VillageBuildingTable.PlanRow} and {@link Builder#planKinds}). Each row gives one building
+ *       of the catalogue: the first building of the row that fits a plot of the style. A row with a new kind adds a
+ *       building of the level, for example the church. A row with the kind of a building of the level gives its
+ *       piece before the pieces of the pool, for example the market hall before the open market square.</li>
  * </ul>
  */
 final class VillagePlanPieces {
@@ -169,6 +177,8 @@ final class VillagePlanPieces {
         private final Optional<BuildingPools> catalogue;
         private final Map<StructurePoolElement, String> names = new HashMap<>();
         private final Map<StructurePoolElement, TemplateSigns> signs = new HashMap<>();
+        /** The piece of the row of the plan of each kind: it comes before the other pieces of the kind. */
+        private final Map<String, StructurePoolElement> planned = new HashMap<>();
         private final List<PoolElementStructurePiece> pieces = new ArrayList<>();
         private final List<BoundingBox> reserved = new ArrayList<>();
         private final List<String> postJobs = new ArrayList<>();
@@ -212,6 +222,49 @@ final class VillagePlanPieces {
         Builder onFloor(int level) {
             floor = OptionalInt.of(level);
             return this;
+        }
+
+        /**
+         * Chooses the pieces of the rows of the plan for a start level (see {@link VillageBuildingTable.PlanRow}).
+         * For each row of the level, the piece is the first building of the row that the catalogue has for the style
+         * of the variant and that fits a home of the style: the home or a wide home. The seed gives the order inside a
+         * group of the row. A later row of the same kind replaces the piece of an earlier row. A plan with no
+         * catalogue has no piece of a row.
+         *
+         * @param rows  the rows of the plan
+         * @param level the start level
+         * @param kinds the kinds of the buildings of the level
+         * @param style the style of the plan
+         * @param seed  the seed of the village
+         * @return the kinds of the rows with a piece that are not in {@code kinds}, in the order of the rows
+         */
+        List<String> planKinds(List<VillageBuildingTable.PlanRow> rows, int level, List<String> kinds,
+                StreetStyle style, long seed) {
+            List<String> added = new ArrayList<>();
+            if (catalogue.isEmpty()) {
+                return added;
+            }
+            for (int i = 0; i < rows.size(); i++) {
+                VillageBuildingTable.PlanRow row = rows.get(i);
+                if (!row.applies(level)) {
+                    continue;
+                }
+                RandomSource random = RandomSource.create(seed + i);
+                Optional<StructurePoolElement> piece = row.buildings().stream()
+                        .flatMap(group -> Util.shuffledCopy(new ObjectArrayList<>(group), random).stream())
+                        .flatMap(id -> catalogue.get().building(id).stream())
+                        .filter(element -> Stream.concat(Stream.of(style.home()), style.wide().stream())
+                                .anyMatch(home -> fits(element.getSize(templates, Rotation.NONE), home)))
+                        .findFirst();
+                if (piece.isEmpty()) {
+                    continue;
+                }
+                planned.put(row.kind(), piece.get());
+                if (!kinds.contains(row.kind()) && !added.contains(row.kind())) {
+                    added.add(row.kind());
+                }
+            }
+            return added;
         }
 
         /**
@@ -678,12 +731,21 @@ final class VillagePlanPieces {
         }
 
         /**
-         * The pieces of a building of a level, in the order of preference: the pieces of the pool of the market, else
+         * The pieces of a building of a level, in the order of preference: first the piece of the row of the plan of
+         * the kind (see {@link #planKinds}), then the pieces of the pool of the market, else
          * the pieces of the pool of the houses with the building sign of the kind and no job sign. A piece that fits
          * the home of the style comes first, then a piece with another name than {@code house_<kind>}: the maritime
          * storehouse is the smokehouse.
          */
         private List<StructurePoolElement> candidates(String kind, StreetStyle style) {
+            List<StructurePoolElement> candidates = new ArrayList<>();
+            Optional.ofNullable(planned.get(kind)).ifPresent(candidates::add);
+            candidates.addAll(poolCandidates(kind, style));
+            return candidates;
+        }
+
+        /** The pieces of a building of a level from the pools, in the order of preference (see {@link #candidates}). */
+        private List<StructurePoolElement> poolCandidates(String kind, StreetStyle style) {
             if (kind.equals(VillageBuildings.MARKET)) {
                 return elements(VillageBuildings.MARKET);
             }

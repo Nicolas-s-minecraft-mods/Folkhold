@@ -70,7 +70,24 @@ public final class VillageStreetGameTests {
                 + "side streets: " + side + " of " + plan.plots().size());
         helper.assertTrue(plan.plots().stream().anyMatch(plot -> plot.setback() > 0),
                 "The village must have homes with a setback");
+        assertEachBuildingIsReachable(helper, structure, start, layout, layout.built());
+        helper.succeed();
+    }
 
+    /**
+     * Places the pieces of a village layout with no ring district (see {@link FortifiedVillageStructure.Layout#pieces}),
+     * then checks that a walk from the heart, inside the palisade, gets to the front of each building of these pieces.
+     * The walk crosses the setback of each home.
+     *
+     * @param helper    the helper of the test
+     * @param structure the village structure
+     * @param start     the start chunk of the village
+     * @param layout    the layout of the village
+     * @param buildings the number of buildings that the test must check
+     */
+    static void assertEachBuildingIsReachable(GameTestHelper helper, FortifiedVillageStructure structure,
+            ChunkPos start, FortifiedVillageStructure.Layout layout, int buildings) {
+        ServerLevel level = helper.getLevel();
         List<StructurePiece> pieces = layout.pieces();
         place(level, structure, start, pieces);
         VillageReference reference = VillageReference.of(level, pieces).orElseThrow();
@@ -79,7 +96,7 @@ public final class VillageStreetGameTests {
         BlockPos heart = new BlockPos((plaza.minX() + plaza.maxX()) / 2, plaza.minY() + 1,
                 (plaza.minZ() + plaza.maxZ()) / 2);
         Set<Long> reached = FortifiedVillageGameTests.reachedColumns(level, heart, area);
-        List<PoolElementStructurePiece> buildings = layout.village().stream().skip(1)
+        List<PoolElementStructurePiece> rigid = layout.village().stream().skip(1)
                 .filter(piece -> piece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID)
                 .toList();
         List<String> problems = new ArrayList<>();
@@ -92,7 +109,7 @@ public final class VillageStreetGameTests {
             Optional<BlockPos> door = Optional.empty();
             for (int setback = 0; setback <= VillagePlan.MAX_SETBACK && door.isEmpty(); setback++) {
                 BlockPos front = plot.front().relative(plot.facing(), setback);
-                if (buildings.stream().anyMatch(piece -> piece.getBoundingBox().isInside(front.getX(),
+                if (rigid.stream().anyMatch(piece -> piece.getBoundingBox().isInside(front.getX(),
                         piece.getBoundingBox().minY(), front.getZ()))) {
                     door = Optional.of(front);
                 }
@@ -111,17 +128,16 @@ public final class VillageStreetGameTests {
             boolean doorway = level.getBlockState(front.atY(plot.connector().getY() + 1)).getBlock()
                     instanceof DoorBlock;
             if (!reached.contains(ChunkPos.asLong(front.getX(), front.getZ())) && !doorway) {
-                String template = buildings.stream().filter(piece -> piece.getBoundingBox().isInside(front.getX(),
+                String template = rigid.stream().filter(piece -> piece.getBoundingBox().isInside(front.getX(),
                         piece.getBoundingBox().minY(), front.getZ())).findFirst()
                         .map(piece -> piece.getElement().toString() + " " + piece.getRotation()).orElse("");
                 problems.add("the walk does not get to the front of the building at " + front + " (" + template
                         + ")");
             }
         }
-        helper.assertTrue(checked == layout.built(), "The test must check each building: " + checked + " of "
-                + layout.built());
+        helper.assertTrue(checked == buildings, "The test must check each building: " + checked + " of "
+                + buildings);
         helper.assertTrue(problems.isEmpty(), "Buildings that a walk from the plaza does not reach: " + problems);
-        helper.succeed();
     }
 
     /** Places some pieces in the level, chunk by chunk, as a structure start of the village. */
