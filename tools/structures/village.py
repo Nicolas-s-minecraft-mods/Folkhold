@@ -1053,7 +1053,7 @@ def building_sign(t, x, y, z, kind, facing="north", form="post"):
     """The building sign of a kind (see tools/pixvox/building_signs.py). The form of the frame (see
     tools/pixvox/sign_frames.py): "post" on the ground, "wall" on an arm out of a wall (the facing points away from the
     wall), "hanging" under the block above. The post form is the default state of the block: the template has no form
-    property for it."""
+    property for it. The culture of the piece gives the frame (see framed)."""
     t.set(x, y, z, f"{BLOCKS}:building_sign_{kind}", {"facing": facing, **({"form": form} if form != "post" else {})})
 
 
@@ -1933,6 +1933,22 @@ def job_sign(t, x, y, z, job, icon, facing="north", emblem=None):
     emblem that is not the emblem of the job, the emblem id (see JobSignBlockEntity)."""
     t.set(x, y, z, JOB_SIGN, {"facing": facing},
           {"id": JOB_SIGN, "job": job, "icon": icon, **({"emblem": emblem} if emblem else {})})
+
+
+# The frame of the signs of the pieces of each culture (BuildingSignBlock.FRAME, see tools/pixvox/sign_frames.py). The
+# other pieces keep the default frame "ashmark": their templates have no frame property.
+SIGN_FRAMES = {"valeholm": "valeholm", "sunreach": "sunreach"}
+
+
+def framed(t, culture):
+    """The template with the frame of the culture on each job sign and building sign."""
+    frame = SIGN_FRAMES.get(culture)
+    if frame is None:
+        return t
+    for pos, ((name, props), nbt) in list(t.blocks.items()):
+        if name == JOB_SIGN or name.startswith(f"{BLOCKS}:building_sign_"):
+            t.blocks[pos] = ((name, tuple(sorted({**dict(props), "frame": frame}.items()))), nbt)
+    return t
 
 
 def block(entry):
@@ -6402,6 +6418,16 @@ def building_type(name, t):
     return "home"
 
 
+def sign_anchor(x, y, z, props, form):
+    """The sign anchor of a building file: the position, the facing, the form (job or building) and, for a sign that
+    is not on a post, the mount (the form of the frame)."""
+    props = dict(props)
+    anchor = {"pos": [x, y, z], "facing": props["facing"], "form": form}
+    if props.get("form", "post") != "post":
+        anchor["mount"] = props["form"]
+    return anchor
+
+
 def markers(t):
     """The entrance, the job sign and the building sign of a template, and its counts of beds and work blocks."""
     entrance, sign, job = None, None, None
@@ -6410,10 +6436,10 @@ def markers(t):
         if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT:
             entrance = {"pos": [x, y, z], "side": dict(props)["orientation"].split("_")[0]}
         elif name == JOB_SIGN:
-            sign = {"pos": [x, y, z], "facing": dict(props)["facing"], "form": "job"}
+            sign = sign_anchor(x, y, z, props, "job")
             job = nbt["job"] if ":" in nbt["job"] else f"{NS}:{nbt['job']}"
         elif name.startswith(BUILDING_SIGN) and sign is None:
-            sign = {"pos": [x, y, z], "facing": dict(props)["facing"], "form": "building"}
+            sign = sign_anchor(x, y, z, props, "building")
         if name in REACH_WORK_BLOCKS:
             work += 1
     return entrance, sign, job, work
@@ -6684,7 +6710,7 @@ def catalogue_dark_places(t):
 
 def catalogue_template(piece, variant):
     """The template of a catalogue building for a biome variant, with the beds against the walls."""
-    return variant.apply(wall_beds(piece.build()))
+    return framed(variant.apply(wall_beds(piece.build())), piece.culture)
 
 
 # The plants that need the block below them, as the bushes of the game (BlockKinds of the world mod).
@@ -8627,7 +8653,8 @@ def garden_cottage(home=True):
     for y in range(1, 10):
         for z in (7, 8):
             t.set(0, y, z, rubble(rng) if y < 4 else stone_mix(rng))
-    job_sign(t, 6, 1, 3, *FORAGER, facing="north", emblem=HERBALIST) if home else None
+    # The job sign stands on the garden wall east of the gate: the street sees it over the flowers.
+    job_sign(t, 7, 2, 0, *FORAGER, facing="north", emblem=HERBALIST) if home else None
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -10416,7 +10443,7 @@ def main():
             path = os.path.join(folder, *(name + ".nbt").split("/"))
             os.makedirs(os.path.dirname(path), exist_ok=True)
             raw = build() if name in STEP_NAMES else wall_beds(build())
-            t = v.apply(cave_lit(raw, name) if v.cave else raw)
+            t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture)
             check_bed_heads(t, v.path(name))
             check_bed_walls(t, v.path(name))
             t.write(path)
