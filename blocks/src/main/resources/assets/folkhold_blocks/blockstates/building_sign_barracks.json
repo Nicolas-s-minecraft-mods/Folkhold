@@ -1,18 +1,138 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "folkhold_blocks:block/building_sign_barracks"
+    "facing=north,form=post,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_post"
     },
-    "facing=east": {
-      "model": "folkhold_blocks:block/building_sign_barracks",
+    "facing=north,form=post,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_post"
+    },
+    "facing=north,form=post,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_post"
+    },
+    "facing=north,form=wall,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_wall"
+    },
+    "facing=north,form=wall,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_wall"
+    },
+    "facing=north,form=wall,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_wall"
+    },
+    "facing=north,form=hanging,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_hanging"
+    },
+    "facing=north,form=hanging,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_hanging"
+    },
+    "facing=north,form=hanging,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_hanging"
+    },
+    "facing=east,form=post,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_post",
       "y": 90
     },
-    "facing=south": {
-      "model": "folkhold_blocks:block/building_sign_barracks",
+    "facing=east,form=post,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_post",
+      "y": 90
+    },
+    "facing=east,form=post,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_post",
+      "y": 90
+    },
+    "facing=east,form=wall,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_wall",
+      "y": 90
+    },
+    "facing=east,form=wall,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_wall",
+      "y": 90
+    },
+    "facing=east,form=wall,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_wall",
+      "y": 90
+    },
+    "facing=east,form=hanging,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_hanging",
+      "y": 90
+    },
+    "facing=east,form=hanging,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_hanging",
+      "y": 90
+    },
+    "facing=east,form=hanging,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_hanging",
+      "y": 90
+    },
+    "facing=south,form=post,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_post",
       "y": 180
     },
-    "facing=west": {
-      "model": "folkhold_blocks:block/building_sign_barracks",
+    "facing=south,form=post,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_post",
+      "y": 180
+    },
+    "facing=south,form=post,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_post",
+      "y": 180
+    },
+    "facing=south,form=wall,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_wall",
+      "y": 180
+    },
+    "facing=south,form=wall,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_wall",
+      "y": 180
+    },
+    "facing=south,form=wall,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_wall",
+      "y": 180
+    },
+    "facing=south,form=hanging,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_hanging",
+      "y": 180
+    },
+    "facing=south,form=hanging,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_hanging",
+      "y": 180
+    },
+    "facing=south,form=hanging,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_hanging",
+      "y": 180
+    },
+    "facing=west,form=post,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_post",
+      "y": 270
+    },
+    "facing=west,form=post,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_post",
+      "y": 270
+    },
+    "facing=west,form=post,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_post",
+      "y": 270
+    },
+    "facing=west,form=wall,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_wall",
+      "y": 270
+    },
+    "facing=west,form=wall,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_wall",
+      "y": 270
+    },
+    "facing=west,form=wall,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_wall",
+      "y": 270
+    },
+    "facing=west,form=hanging,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_hanging",
+      "y": 270
+    },
+    "facing=west,form=hanging,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_hanging",
+      "y": 270
+    },
+    "facing=west,form=hanging,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_hanging",
       "y": 270
     }
   }
