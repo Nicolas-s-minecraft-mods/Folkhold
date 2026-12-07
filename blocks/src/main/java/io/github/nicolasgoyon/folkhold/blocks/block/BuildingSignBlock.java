@@ -18,9 +18,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The sign of a building of the village. The block of a kind with an emblem (see {@link BuildingSignKind}) is a frame
- * with the emblem of the kind under its arm. The frame has a {@link #FORM} and the style of a culture ({@link #FRAME}).
- * The block of a kind with no emblem is a sign stand with a plaque. The emblem faces the {@link #FACING} direction.
+ * The sign of a building of the village: a frame with the emblem of the kind (see {@link BuildingSignKind}) under its
+ * arm. The frame has a {@link #FORM} and the style of a culture ({@link #FRAME}). The emblem faces the {@link #FACING}
+ * direction.
  *
  * <p>The default state is the form {@link SignForm#POST} and the frame {@link SignFrame#ASHMARK}. A saved sign with no
  * form and no frame gets the default state: it stays a sign on the ground.

@@ -17,5 +17,8 @@
   "block.folkhold_blocks.building_sign_market": "Market Sign",
   "block.folkhold_blocks.job_sign": "Job Sign",
   "block.folkhold_blocks.building_sign_mill": "Mill Sign",
-  "block.folkhold_blocks.building_sign_tavern": "Tavern Sign"
+  "block.folkhold_blocks.building_sign_tavern": "Tavern Sign",
+  "block.folkhold_blocks.building_sign_church": "Church Sign",
+  "block.folkhold_blocks.building_sign_stables": "Stables Sign",
+  "block.folkhold_blocks.building_sign_town_hall": "Town Hall Sign"
 }

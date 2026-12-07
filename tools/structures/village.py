@@ -7311,6 +7311,8 @@ def chapel_bellcote():
     for y in (1, 2):
         put(t, 0, y, 0, "minecraft:spruce_fence")
     lantern(t, 0, 3, 0)
+    # The church sign (a bell) on an arm out of the front wall, west of the door.
+    building_sign(t, 6, 4, 0, "church", form="wall")
     t.jigsaw(7, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -7391,6 +7393,8 @@ def chapel_wayside():
     # Flowers at the side of the path.
     for x in (2, 6):
         put(t, x, 1, 0, flower(rng))
+    # The church sign (a bell) on an arm out of the front wall, east of the door.
+    building_sign(t, 6, 4, 0, "church", form="wall")
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -7605,6 +7609,8 @@ def church_tower():
     lantern(t, 3, 2, 0)
     put(t, 9, 1, 0, ("minecraft:spruce_fence", None))
     lantern(t, 9, 2, 0)
+    # The church sign (a bell) on an arm out of the tower, west of the door.
+    building_sign(t, mid - 1, 4, 0, "church", form="wall")
     t.jigsaw(mid, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 

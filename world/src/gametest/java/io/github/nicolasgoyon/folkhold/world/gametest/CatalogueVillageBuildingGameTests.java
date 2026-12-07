@@ -44,11 +44,17 @@ public final class CatalogueVillageBuildingGameTests {
     private CatalogueVillageBuildingGameTests() {
     }
 
-    /** Each church has a bell, a door and no bed: a church gives no home places. */
+    /**
+     * Each church has a bell, a door, the church sign on an arm out of a wall and no bed: a church gives no home places.
+     */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
     public static void churchesHaveABellAndNoBed(GameTestHelper helper) {
+        Block churchSign = ModBlocks.buildingSign(BuildingSignKind.CHURCH);
         List<String> problems = new ArrayList<>();
         int checked = check(helper, "church", (id, template) -> {
+            if (!hasWallSign(template, churchSign)) {
+                problems.add(id + " has no church sign, or a church sign that is not on a wall");
+            }
             if (count(template, block -> block == Blocks.BELL) == 0) {
                 problems.add(id + " has no bell");
             }
@@ -73,10 +79,7 @@ public final class CatalogueVillageBuildingGameTests {
         Block tavernSign = ModBlocks.buildingSign(BuildingSignKind.TAVERN);
         List<String> problems = new ArrayList<>();
         int checked = check(helper, "tavern", (id, template) -> {
-            List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
-                    new StructurePlaceSettings(), tavernSign);
-            if (signs.isEmpty() || signs.stream()
-                    .anyMatch(sign -> sign.state().getValue(BuildingSignBlock.FORM) != SignForm.WALL)) {
+            if (!hasWallSign(template, tavernSign)) {
                 problems.add(id + " has no tavern sign, or a tavern sign that is not on a wall");
             }
             if (count(template, block -> block == Blocks.BARREL) < 3) {
@@ -117,6 +120,14 @@ public final class CatalogueVillageBuildingGameTests {
         helper.assertTrue(checked >= 3, "Market hall templates: " + checked);
         helper.assertTrue(problems.isEmpty(), "Problems of the market halls: " + problems);
         helper.succeed();
+    }
+
+    /** True if the template has signs of a block, and each of them has the wall form. */
+    private static boolean hasWallSign(StructureTemplate template, Block sign) {
+        List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
+                new StructurePlaceSettings(), sign);
+        return !signs.isEmpty()
+                && signs.stream().allMatch(info -> info.state().getValue(BuildingSignBlock.FORM) == SignForm.WALL);
     }
 
     /**
