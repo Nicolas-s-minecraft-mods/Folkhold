@@ -37,7 +37,7 @@ public final class CatalogueVillageBuildingGameTests {
     /** The start of the ids of the catalogue buildings of the mod. */
     private static final String CATALOGUE = "catalogue/";
     /** The least number of templates of the catalogue homes: the files of the homes and their biome variants. */
-    private static final int HOME_TEMPLATES = 6 * 6;
+    private static final int HOME_TEMPLATES = 9 * 6;
 
     private CatalogueVillageBuildingGameTests() {
     }
