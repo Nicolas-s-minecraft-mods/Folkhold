@@ -29,7 +29,7 @@ The classes are client classes. Only client code (screens, HUD, network handlers
 | `UiTabs` | Tab bar. When the labels do not fit in one row, `UiTabs.rows` gives the number of rows for a full label in each tab. The caller makes the tab bar this high. When the labels do not fit in the maximum number of rows, the tabs share one row, and a cut label shows in a tooltip. |
 | `UiTextField` | Text field. |
 | `UiList` | List of rows that scrolls. Optional selection. Empty state. |
-| `UiKeyValueList`, `UiRow`, `UiMeter` | List of label-value rows, with headings and meters. |
+| `UiKeyValueList`, `UiRow`, `UiMeter` | List of label-value rows, with headings and meters. When the label and the value do not fit on one line at the normal size, the value goes on a second line (`UiKeyValueList.twoLines`). |
 | `UiScreen` | Base screen: panel, header (banner, title, subtitle, badges, close button), body, status line, footer hint. |
 | `UiOverlay` | Base of a screen above another screen. |
 | `UiMenu` | Drop-down menu: actions, value fields, separators. |

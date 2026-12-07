@@ -53,13 +53,108 @@ public class VillageHeartScreen extends UiScreen {
     private static final int ADVICE_BACKGROUND = 0xFFF1DCD3;
     private static final int ADVICE_TEXT = 0xFF5A1E18;
     private static final int ICON = 11;
+    /** The space between the edge of a card and its texts. */
+    static final int CARD_INSET = 5;
+    /** The Y of the second line of a card title, from the top of the card. */
+    private static final int STATE_BELOW_Y = CARD_INSET + UiTheme.LINE + 1;
+    /** The most lines of the details of a card. */
+    static final int MAX_DETAIL_LINES = 3;
+    /** The space between the "Here you can" label and the reputation line on the same row. */
+    private static final int LABEL_GAP = 6;
     /** The space on each side of a tab label. */
     static final int TAB_PADDING = 3;
     /** The maximum number of rows of the section tabs. */
     static final int MAX_TAB_ROWS = 2;
 
-    /** One service on the current layout, with its rectangle. */
-    private record Card(Service service, UiRect rect) {
+    /** One service on the current layout, with its rectangle and the layout of its texts. */
+    private record Card(Service service, UiRect rect, CardLayout layout) {
+    }
+
+    /**
+     * The layout of the texts of a service card in the wide layout.
+     *
+     * @param stateBelow  true when the state goes on a second line below the name
+     * @param detailLines the lines of the details
+     * @param height      the height of the card
+     */
+    record CardLayout(boolean stateBelow, int detailLines, int height) {
+        /** The Y of the details, from the top of the card. */
+        int detailsY() {
+            return CARD_INSET + 12 + (stateBelow ? UiTheme.LINE + 2 : 0);
+        }
+
+        /** The Y of the item icons, from the top of the card. */
+        int itemsY() {
+            return detailsY() + (detailLines > 0 ? detailLines * UiTheme.LINE + 2 : 0);
+        }
+    }
+
+    /**
+     * The layout of a service card: the name and the state on one line when they fit at the normal size, else the
+     * state on a second line. The details wrap on up to {@link #MAX_DETAIL_LINES} lines. The card is as high as its
+     * texts, its item icons and its button.
+     *
+     * @param width       the width of the card
+     * @param nameWidth   the width of the name
+     * @param stateWidth  the width of the state
+     * @param detailLines the lines of the details at the text width of the card (0 for no details)
+     * @param items       true when the card shows item icons
+     * @param button      true when the card has a button
+     * @return the layout
+     */
+    static CardLayout cardLayout(int width, int nameWidth, int stateWidth, int detailLines, boolean items,
+            boolean button) {
+        boolean stateBelow = nameWidth + 4 + stateWidth > cardTextWidth(width);
+        int lines = Math.min(detailLines, MAX_DETAIL_LINES);
+        CardLayout layout = new CardLayout(stateBelow, lines, 0);
+        if (lines == 0 && !items && !button) {
+            return new CardLayout(stateBelow, 0, stateBelow ? SHORT_CARD + UiTheme.LINE + 2 : SHORT_CARD);
+        }
+        int bottom = layout.itemsY();
+        if (items) {
+            bottom += ICON + (button ? 3 : 0);
+        }
+        if (button) {
+            bottom += 3 + UiTheme.CONTROL;
+        }
+        return new CardLayout(stateBelow, lines, Math.max(TALL_CARD, bottom + CARD_INSET));
+    }
+
+    /** The width of the texts of a card. */
+    static int cardTextWidth(int cardWidth) {
+        return cardWidth - 2 * CARD_INSET;
+    }
+
+    /**
+     * The player part of the wide layout: the column at the left of the village sections.
+     *
+     * @param body the body of the screen
+     * @return the area
+     */
+    static UiRect playerArea(UiRect body) {
+        return body.inset(1, 0).beforeRight(COLUMN_WIDTH, 0);
+    }
+
+    /**
+     * The width of a card: the player part has 2 columns of cards.
+     *
+     * @param playerArea the player part
+     * @return the width of one card
+     */
+    static int cardWidth(UiRect playerArea) {
+        return playerArea.inset(7, 6).column(0, 2, 4).width();
+    }
+
+    /**
+     * Tells if the "Here you can" label and the reputation line share one row.
+     *
+     * @param innerWidth the width of the player part, less its margins
+     * @param labelWidth the width of the label
+     * @param lineWidth  the width of the reputation line
+     * @return true when the two texts fit on one row
+     */
+    static boolean labelSharesRow(int innerWidth, int labelWidth, int lineWidth) {
+        return labelWidth + LABEL_GAP + lineWidth <= innerWidth;
     }
 
     private static int lastTab;
@@ -136,7 +231,7 @@ public class VillageHeartScreen extends UiScreen {
             }
             return;
         }
-        playerRect = body.inset(1, 0).beforeRight(COLUMN_WIDTH, 0);
+        playerRect = playerArea(body);
         initPlayer(playerRect);
         initDetails(detailsArea(body), false);
     }
@@ -196,31 +291,50 @@ public class VillageHeartScreen extends UiScreen {
     /** The cards of the services, in two columns. */
     private void initPlayer(UiRect area) {
         UiRect inner = area.inset(7, 6);
-        int y = inner.y() + 36 + (hostile() ? 4 : 0);
+        int y = inner.y() + 36 + (hostile() ? 4 : 0) + (hereLabelBelow(inner) ? UiTheme.LINE + 1 : 0);
+        int width = cardWidth(area);
         List<Service> services = heart.services();
         for (int i = 0; i < services.size(); i += 2) {
             Service left = services.get(i);
             Service right = i + 1 < services.size() ? services.get(i + 1) : null;
-            int height = Math.max(cardHeight(left), right == null ? 0 : cardHeight(right));
+            CardLayout leftLayout = cardLayout(left, width);
+            CardLayout rightLayout = right == null ? null : cardLayout(right, width);
+            int height = Math.max(leftLayout.height(), rightLayout == null ? 0 : rightLayout.height());
             UiRect row = new UiRect(inner.x(), y, inner.width(), height);
-            addCard(left, row.column(0, 2, 4));
+            addCard(left, row.column(0, 2, 4), leftLayout);
             if (right != null) {
-                addCard(right, row.column(1, 2, 4));
+                addCard(right, row.column(1, 2, 4), rightLayout);
             }
             y += height + 4;
         }
     }
 
-    private static int cardHeight(Service service) {
-        boolean extra = !service.details().getString().isEmpty() || !service.items().isEmpty()
-                || service.action() != VillageHeartPayload.ACTION_NONE;
-        return extra ? TALL_CARD : SHORT_CARD;
+    /** True when the "Here you can" label goes on its own row, below the reputation line. */
+    private boolean hereLabelBelow(UiRect inner) {
+        return !hostile() && !labelSharesRow(inner.width(),
+                font.width(Component.translatable(KEY + "here_you_can")), font.width(reputationLine()));
     }
 
-    private void addCard(Service service, UiRect rect) {
-        cards.add(new Card(service, rect));
-        if (service.action() == VillageHeartPayload.ACTION_QUEST_BOARD
-                && service.status() != VillageHeartPayload.REFUSED) {
+    private Component reputationLine() {
+        return Component.translatable(KEY + "reputation_line", heart.villageValue(), heart.villageWeight(),
+                heart.factionValue(), 100 - heart.villageWeight());
+    }
+
+    private CardLayout cardLayout(Service service, int width) {
+        int detailLines = service.details().getString().isEmpty() ? 0
+                : font.split(service.details(), cardTextWidth(width)).size();
+        return cardLayout(width, font.width(service.name()), font.width(service.state()), detailLines,
+                !service.items().isEmpty(), hasQuestButton(service));
+    }
+
+    private static boolean hasQuestButton(Service service) {
+        return service.action() == VillageHeartPayload.ACTION_QUEST_BOARD
+                && service.status() != VillageHeartPayload.REFUSED;
+    }
+
+    private void addCard(Service service, UiRect rect, CardLayout layout) {
+        cards.add(new Card(service, rect, layout));
+        if (hasQuestButton(service)) {
             Component label = Component.translatable(KEY + "quest_board");
             UiRect button = new UiRect(rect.x() + 5, rect.bottom() - 5 - UiTheme.CONTROL,
                     Math.min(font.width(label) + 14, rect.width() - 10), UiTheme.CONTROL);
@@ -237,7 +351,7 @@ public class VillageHeartScreen extends UiScreen {
         for (int i = 0; i < heart.services().size(); i++) {
             Service service = heart.services().get(i);
             UiRect row = new UiRect(inner.x(), rowsTop + i * 14, inner.width(), 14);
-            cards.add(new Card(service, row));
+            cards.add(new Card(service, row, null));
             questButton |= service.action() == VillageHeartPayload.ACTION_QUEST_BOARD
                     && service.status() != VillageHeartPayload.REFUSED;
         }
@@ -302,11 +416,11 @@ public class VillageHeartScreen extends UiScreen {
             UiRect welcome = new UiRect(inner.x(), inner.y(), inner.width() - CHIP_AREA - 4, 2 * UiTheme.LINE);
             UiText.drawWrapped(graphics, font, heart.welcome(), welcome, UiTheme.INK);
             renderChip(graphics, tier, inner.right() - CHIP_AREA, inner.y(), true);
-            Component line = Component.translatable(KEY + "reputation_line", heart.villageValue(),
-                    heart.villageWeight(), heart.factionValue(), 100 - heart.villageWeight());
-            UiText.drawRight(graphics, font, line, inner.right(), inner.y() + 21, inner.width(), UiTheme.INK_MUTED);
+            UiText.drawRight(graphics, font, reputationLine(), inner.right(), inner.y() + 21, inner.width(),
+                    UiTheme.INK_MUTED);
         }
-        int labelY = inner.y() + 34 + (hostile() ? 4 : 0) - UiTheme.LINE - 1;
+        int labelY = inner.y() + 34 + (hostile() ? 4 : 0) - UiTheme.LINE - 1
+                + (hereLabelBelow(inner) ? UiTheme.LINE + 1 : 0);
         if (!hostile()) {
             graphics.drawString(font, Component.translatable(KEY + "here_you_can"), inner.x(), labelY,
                     UiTheme.INK_MUTED, false);
@@ -338,24 +452,29 @@ public class VillageHeartScreen extends UiScreen {
         boolean later = service.status() == VillageHeartPayload.LATER;
         UiDraw.box(graphics, rect, later ? UiTheme.PARCHMENT_OFF : UiTheme.PARCHMENT_LIGHT,
                 later ? UiTheme.PARCHMENT_OFF_EDGE : UiTheme.PARCHMENT_EDGE, later);
-        UiRect top = new UiRect(rect.x() + 5, rect.y() + 5, rect.width() - 10, UiTheme.LINE);
-        int stateWidth = UiText.drawRight(graphics, font, service.state(), top.right(), top.y(),
-                top.width() * 3 / 5, UiTheme.INK);
-        UiText.draw(graphics, font, service.name(), top.x(), top.y(), top.width() - stateWidth - 4,
-                later ? UiTheme.INK_FAINT : UiTheme.INK);
-        if (rect.height() <= SHORT_CARD) {
-            return;
+        CardLayout layout = card.layout();
+        UiRect top = new UiRect(rect.x() + CARD_INSET, rect.y() + CARD_INSET, cardTextWidth(rect.width()),
+                UiTheme.LINE);
+        int nameColor = later ? UiTheme.INK_FAINT : UiTheme.INK;
+        if (layout.stateBelow()) {
+            UiText.draw(graphics, font, service.name(), top.x(), top.y(), top.width(), nameColor);
+            UiText.draw(graphics, font, service.state(), top.x(), rect.y() + STATE_BELOW_Y, top.width(),
+                    UiTheme.INK);
+        } else {
+            int stateWidth = UiText.drawRight(graphics, font, service.state(), top.right(), top.y(),
+                    top.width() * 3 / 5, UiTheme.INK);
+            UiText.draw(graphics, font, service.name(), top.x(), top.y(), top.width() - stateWidth - 4, nameColor);
         }
-        int y = top.y() + 12;
-        if (!service.details().getString().isEmpty()) {
-            int lines = service.items().isEmpty() && service.action() == VillageHeartPayload.ACTION_NONE ? 3 : 1;
-            List<FormattedCharSequence> wrapped = UiText.wrap(font, service.details(), top.width(), lines);
+        int y = rect.y() + layout.detailsY();
+        if (layout.detailLines() > 0) {
+            List<FormattedCharSequence> wrapped = UiText.wrap(font, service.details(), top.width(),
+                    layout.detailLines());
             for (FormattedCharSequence line : wrapped) {
                 graphics.drawString(font, line, top.x(), y, UiTheme.INK_MUTED, false);
                 y += UiTheme.LINE;
             }
-            y += 2;
         }
+        y = rect.y() + layout.itemsY();
         if (!service.items().isEmpty()) {
             Component label = Component.translatable(KEY + "looks_for");
             graphics.drawString(font, label, top.x(), y + 1, UiTheme.INK_MUTED, false);
@@ -450,11 +569,11 @@ public class VillageHeartScreen extends UiScreen {
             return;
         }
         for (Card card : cards) {
-            if (card.service().items().isEmpty() || card.rect().height() <= SHORT_CARD) {
+            if (card.service().items().isEmpty() || card.layout() == null) {
                 continue;
             }
-            int x = card.rect().x() + 5 + font.width(Component.translatable(KEY + "looks_for")) + 3;
-            int y = itemsY(card);
+            int x = card.rect().x() + CARD_INSET + font.width(Component.translatable(KEY + "looks_for")) + 3;
+            int y = card.rect().y() + card.layout().itemsY();
             for (String item : card.service().items()) {
                 UiRect icon = new UiRect(x, y, ICON, ICON);
                 if (icon.contains(mouseX, mouseY)) {
@@ -467,15 +586,5 @@ public class VillageHeartScreen extends UiScreen {
                 x += ICON + 2;
             }
         }
-    }
-
-    /** The Y of the item icons of a card: the same computation as {@link #renderCard}. */
-    private int itemsY(Card card) {
-        Service service = card.service();
-        int y = card.rect().y() + 5 + 12;
-        if (!service.details().getString().isEmpty()) {
-            y += UiTheme.LINE + 2;
-        }
-        return y;
     }
 }
