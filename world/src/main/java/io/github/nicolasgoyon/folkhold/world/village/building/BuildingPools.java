@@ -40,6 +40,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
  *   <li>A building with a palette and no template for the biome variant gets the palette processor of the variant
  *       (see {@link PaletteProcessor}). Thus one file serves all the biome variants.</li>
  *   <li>A pool with no building in the catalogue has no list: the plan uses the template pool.</li>
+ *   <li>Each building of the style with an entrance also has an element by its id (see {@link #building}), also with
+ *       no pool: the rows {@code plan} of the building table name buildings by their ids.</li>
  *   <li>The lists of a variant stay in a cache until the next reload of the catalogue.</li>
  * </ul>
  */
@@ -55,10 +57,13 @@ public final class BuildingPools {
 
     private final Map<String, List<StructurePoolElement>> lists;
     private final Map<StructurePoolElement, BuildingMeta> metas;
+    private final Map<ResourceLocation, StructurePoolElement> byId;
 
-    private BuildingPools(Map<String, List<StructurePoolElement>> lists, Map<StructurePoolElement, BuildingMeta> metas) {
+    private BuildingPools(Map<String, List<StructurePoolElement>> lists, Map<StructurePoolElement, BuildingMeta> metas,
+            Map<ResourceLocation, StructurePoolElement> byId) {
         this.lists = lists;
         this.metas = metas;
+        this.byId = byId;
     }
 
     private record Key(ResourceLocation homes, Map<ResourceLocation, BuildingMeta> catalogue) {
@@ -129,11 +134,17 @@ public final class BuildingPools {
         }
         Map<String, List<StructurePoolElement>> lists = new LinkedHashMap<>();
         Map<StructurePoolElement, BuildingMeta> metas = new HashMap<>();
+        Map<ResourceLocation, StructurePoolElement> byId = new HashMap<>();
         for (BuildingMeta meta : catalogue.values()) {
             if (!meta.hasStyle(variant.get().style())) {
                 continue;
             }
             StructurePoolElement element = null;
+            if (meta.entrance().isPresent()) {
+                element = element(meta, variant.get(), processors.get());
+                metas.put(element, meta);
+                byId.put(meta.id(), element);
+            }
             for (Map.Entry<String, Integer> pool : meta.pools().entrySet()) {
                 if (!POOLS.contains(pool.getKey()) || pool.getValue() <= 0) {
                     continue;
@@ -149,7 +160,7 @@ public final class BuildingPools {
             }
         }
         lists.replaceAll((name, list) -> Collections.unmodifiableList(list));
-        return Optional.of(new BuildingPools(lists, metas));
+        return Optional.of(new BuildingPools(lists, metas, Map.copyOf(byId)));
     }
 
     /**
@@ -186,6 +197,16 @@ public final class BuildingPools {
      */
     public List<StructurePoolElement> shuffled(String pool, RandomSource random) {
         return Util.shuffledCopy(new ObjectArrayList<>(lists.getOrDefault(pool, List.of())), random);
+    }
+
+    /**
+     * The element of a building of the style, by its id.
+     *
+     * @param id the id of the building
+     * @return the element, or empty for a building with no entrance, of another style or not in the catalogue
+     */
+    public Optional<StructurePoolElement> building(ResourceLocation id) {
+        return Optional.ofNullable(byId.get(id));
     }
 
     /** The building of an element of the lists, or empty for another element. */

@@ -34,6 +34,8 @@ import java.util.OptionalInt;
  *       the wall does not change.</li>
  *   <li>{@link #CATALOGUE}: the plots get their buildings from the building files of the catalogue, with a fallback to
  *       the template pools.</li>
+ *   <li>{@link #PLAN_BUILDINGS}: the plots also get the buildings of the rows {@code plan} of the building table: for
+ *       example a chapel, a church, a tavern, or a market hall in place of the open market square.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -57,8 +59,10 @@ public final class PlanVersion {
     public static final int LAVA_COVER = 9;
     /** The version of the buildings of the plots from the building files of the catalogue. */
     public static final int CATALOGUE = 10;
+    /** The version of the buildings of the rows {@code plan} of the building table on the plots. */
+    public static final int PLAN_BUILDINGS = 11;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = CATALOGUE;
+    public static final int LATEST = PLAN_BUILDINGS;
 
     private PlanVersion() {
     }

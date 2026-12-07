@@ -89,8 +89,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       keep their building on bad terrain. A building over a ravine or a lava lake (the noise of the terrain does not
  *       show them) stands on the foundation of its template.</li>
  *   <li>The street pieces and the buildings on the plots come from the plan (see {@link VillagePlanPieces}). The
- *       village has the buildings of its start level (see {@link VillageBuildingTable}) and the job posts of its start
- *       level: one house-workshop for each job slot of the level, at most one for each job that the level and the
+ *       village has the buildings of its start level (see {@link VillageBuildingTable}), with the rows of the plan
+ *       from the plan version {@link PlanVersion#PLAN_BUILDINGS} (for example a chapel or a church), and the job posts
+ *       of its start level: one house-workshop for each job slot of the level, at most one for each job that the level and the
  *       biome allow (see {@link Economies#eligibleJobs(Holder, int, String)}). The other plots get homes (see
  *       {@link PlotUses}). The spare plots stay free.</li>
  *   <li>Then the structure adds the wall around all the pieces and around the space of each free plot (see
@@ -662,8 +663,12 @@ public final class FortifiedVillageStructure extends Structure {
         VillagePlanPieces.Builder pieces = VillagePlanPieces.builder(context, start.terrain(), start.plaza(),
                 start.center(), start.variant().homes(), VillageBuildingTable.get().stream()
                         .map(VillageBuildings.Requirement::kind).collect(Collectors.toSet()));
-        List<PlotUses.Building> buildings = pieces.buildings(
-                VillageBuildings.kinds(VillageBuildingTable.get(), level), styleOf(start.variant()));
+        long seed = VillagePlanPieces.seed(context.seed(), context.chunkPos());
+        List<String> kinds = new ArrayList<>(VillageBuildings.kinds(VillageBuildingTable.get(), level));
+        if (VillagePlanVersion.atLeast(PlanVersion.PLAN_BUILDINGS)) {
+            kinds.addAll(pieces.planKinds(VillageBuildingTable.plan(), level, kinds, styleOf(start.variant()), seed));
+        }
+        List<PlotUses.Building> buildings = pieces.buildings(kinds, styleOf(start.variant()));
         // The short segment of small ground applies from its plan version.
         StreetStyle variantStyle = VillagePlanVersion.atLeast(PlanVersion.SHORT_SEGMENT) ? styleOf(start.variant())
                 : styleOf(start.variant()).withoutShort();
@@ -674,7 +679,6 @@ public final class FortifiedVillageStructure extends Structure {
                 size.rings(), size.wall(), size.minTerritoryRadius());
         int target = plotTarget(size);
         int plazaSize = start.plaza().getBoundingBox().getXSpan();
-        long seed = VillagePlanPieces.seed(context.seed(), context.chunkPos());
         PlotTerrains plots = new PlotTerrains(start.terrain());
         Rotation turn = start.plaza().getRotation();
         PlanGround ground = plots.core(start.center(), turn, radius, start.variant().wall().margin());

@@ -70,7 +70,22 @@ public final class VillageStreetGameTests {
                 + "side streets: " + side + " of " + plan.plots().size());
         helper.assertTrue(plan.plots().stream().anyMatch(plot -> plot.setback() > 0),
                 "The village must have homes with a setback");
+        assertEachBuildingIsReachable(helper, structure, start, layout);
+        helper.succeed();
+    }
 
+    /**
+     * Places the pieces of a village layout, then checks that a walk from the heart, inside the palisade, gets to the
+     * front of each building of the village. The walk crosses the setback of each home.
+     *
+     * @param helper    the helper of the test
+     * @param structure the village structure
+     * @param start     the start chunk of the village
+     * @param layout    the layout of the village
+     */
+    static void assertEachBuildingIsReachable(GameTestHelper helper, FortifiedVillageStructure structure,
+            ChunkPos start, FortifiedVillageStructure.Layout layout) {
+        ServerLevel level = helper.getLevel();
         List<StructurePiece> pieces = layout.pieces();
         place(level, structure, start, pieces);
         VillageReference reference = VillageReference.of(level, pieces).orElseThrow();
@@ -117,7 +132,6 @@ public final class VillageStreetGameTests {
         helper.assertTrue(checked == layout.built(), "The test must check each building: " + checked + " of "
                 + layout.built());
         helper.assertTrue(problems.isEmpty(), "Buildings that a walk from the plaza does not reach: " + problems);
-        helper.succeed();
     }
 
     /** Places some pieces in the level, chunk by chunk, as a structure start of the village. */
