@@ -105,6 +105,17 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
+     * Each apiary has 6 hives or more (beehives or bee nests), flowers and a barrel of honey.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
+    public static void apiariesHaveRowsOfHivesAndFlowers(GameTestHelper helper) {
+        checkJob(helper, "beekeeper", List.of(new Need("hive", block -> block == Blocks.BEEHIVE || block == Blocks.BEE_NEST, 6),
+                new Need("flower", block -> block.defaultBlockState().is(BlockTags.SMALL_FLOWERS)
+                        || block.defaultBlockState().is(BlockTags.FLOWER_POTS), 4),
+                new Need("barrel", block -> block == Blocks.BARREL, 1)));
+    }
+
+    /**
      * Checks the templates of the catalogue buildings of a job: 2 beds, one job sign and the needs. Then the test
      * succeeds.
      */

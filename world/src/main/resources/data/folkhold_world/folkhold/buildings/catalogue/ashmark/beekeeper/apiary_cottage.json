@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:beekeeper",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/beekeeper/apiary_cottage",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/beekeeper/plains/apiary_cottage",
+    "birch": "folkhold_world:catalogue/ashmark/beekeeper/birch/apiary_cottage",
+    "savanna": "folkhold_world:catalogue/ashmark/beekeeper/savanna/apiary_cottage",
+    "desert": "folkhold_world:catalogue/ashmark/beekeeper/desert/apiary_cottage",
+    "swamp": "folkhold_world:catalogue/ashmark/beekeeper/swamp/apiary_cottage"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 12,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

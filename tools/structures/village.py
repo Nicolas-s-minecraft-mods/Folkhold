@@ -12154,6 +12154,198 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_fisher")
 
 
+# The apiaries (the beekeeper): rows of hives on stands among many flowers. Inside: barrels of honey, a composter,
+# candles, a crafting table and 2 beds.
+BEEKEEPER = ("beekeeper", "minecraft:honey_bottle")
+ACACIA_ROOF = ("minecraft:acacia_stairs", "minecraft:acacia_slab", "minecraft:acacia_planks")
+MEADOW = ("minecraft:dandelion", "minecraft:cornflower", "minecraft:oxeye_daisy", "minecraft:allium",
+          "minecraft:poppy", "minecraft:azure_bluet", "minecraft:blue_orchid", "minecraft:orange_tulip")
+
+
+def hive(t, x, y, z, facing="north", nest=False):
+    """A hive at (x, y, z): a beehive, or a bee nest for a hive in a log."""
+    t.set(x, y, z, "minecraft:bee_nest" if nest else "minecraft:beehive", {"facing": facing, "honey_level": "0"})
+
+
+def meadow(t, rng, cells, flowers=MEADOW, rate=0.8):
+    """Flowers on the grass of the cells, with short grass between them."""
+    for x, z in cells:
+        if t.get(x, 1, z) not in (None, "minecraft:air"):
+            continue
+        k = rng.random()
+        if k < rate:
+            t.set(x, 1, z, rng.choice(flowers))
+        elif k < rate + 0.1:
+            t.set(x, 1, z, "minecraft:short_grass")
+
+
+def apiary_cottage():
+    """Beekeeper A, the apiary cottage (9 x 9, base): 2 rows of hives on posts in a meadow of flowers at the street,
+    and a low cottage of honey-yellow daub in a birch frame behind it, with a roof of orange acacia and a ridge of
+    honeycomb."""
+    rng = random.Random(1901)
+    t = open_ground(9, 12, 9)
+    # The hives: 2 rows on fence posts, on the 2 sides of the path.
+    for x in (0, 2, 6, 8):
+        for z in (1, 3):
+            t.set(x, 1, z, "minecraft:spruce_fence")
+            hive(t, x, 2, z)
+    for z in range(0, 5):
+        t.set(4, 0, z, "minecraft:dirt_path")
+    meadow(t, rng, [(x, z) for x in range(0, 9) for z in range(1, 5) if x != 4])
+    # The cottage: walls x 1..7, z 5..8, yellow daub in a birch frame, an acacia roof with its eaves to the street.
+    floor_fill(t, 1, 5, 7, 8, 0, lambda p: rubble(rng) if p[0] in (1, 7) or p[1] in (5, 8) else "minecraft:birch_planks")
+    walls(t, 1, 5, 7, 8, 1, 3, lambda x, y, z, corner: ("minecraft:stripped_birch_log", LOG_Y) if corner
+          or (x == 4 and z == 8) else rubble(rng) if y == 1 else "minecraft:yellow_terracotta")
+    top = gable_roof(t, 4, 8, 0, 8, 3, ACACIA_ROOF, rise=1, along="x")
+    for x in range(0, 9):
+        t.set(x, top, 6, "minecraft:honeycomb_block")
+    for x in (1, 7):
+        gable_wall(t, 4, 8, x, 3, 1, lambda p: ("minecraft:yellow_terracotta", None), along="x")
+    wood_door(t, 4, 1, 5, "north", "birch")
+    for x in (2, 6):
+        window(t, x, 2, 5, "north")
+    window(t, 4, 2, 8, "south")
+    t.set(1, 2, 7, "minecraft:glass_pane")
+    t.set(7, 2, 7, "minecraft:glass_pane")
+    t.set(3, 2, 4, *HANGING_LANTERN)
+    t.set(5, 2, 4, *HANGING_LANTERN)
+    # Inside: 2 beds against the back wall, barrels of honey, a composter, candles on a table.
+    bed_at(t, 2, 1, 6, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 1, 6, HOME_BED_COLOR, "south")
+    # The column x 3 stays free under the ridge: the builders put a scaffolding there.
+    t.set(5, 1, 6, *BARREL)
+    t.set(4, 1, 7, "minecraft:composter", {"level": "0"})
+    t.set(5, 2, 6, "minecraft:candle", {"candles": "3", "lit": "true", "waterlogged": "false"})
+    t.set(1, 1, 4, "minecraft:crafting_table")
+    job_sign_on(t, 7, 1, 0, *BEEKEEPER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def apiary_bee_wall():
+    """Beekeeper B, the bee wall (Valeholm, 9 x 17): a long wall of fieldstone on the west side of a meadow of
+    heather, with hives in its niches under a coping of stone (a bee bole wall). Bee nests stand on log stumps in the
+    meadow. The log house of the beekeeper at the back has a spruce roof with a ridge of honeycomb."""
+    rng = random.Random(1902)
+    t = open_ground(9, 13, 17)
+    for z in range(0, 11):
+        t.set(4, 0, z, "minecraft:dirt_path")
+    # The bee wall: x 0..1, z 1..9, 4 layers of rubble, 2 rows of niches with a hive in each, a coping of slabs.
+    for z in range(1, 10):
+        for x in (0, 1):
+            for y in range(1, 5):
+                t.set(x, y, z, rubble(rng, 0.35))
+        t.set(0, 5, z, "minecraft:cobblestone_slab", {"type": "bottom", "waterlogged": "false"})
+        t.set(1, 5, z, "minecraft:cobblestone_slab", {"type": "bottom", "waterlogged": "false"})
+    for z in (2, 4, 6, 8):
+        for y in (1, 3):
+            hive(t, 1, y, z, "east")
+    # Bee nests on log stumps in the meadow, east of the path.
+    for x, z in ((6, 2), (8, 4), (6, 6), (8, 8), (6, 9)):
+        t.set(x, 1, z, SPRUCE_LOG, LOG_Y)
+        hive(t, x, 2, z, "west", nest=True)
+    meadow(t, rng, [(x, z) for x in range(2, 9) for z in range(1, 10) if x != 4],
+           ("minecraft:allium", "minecraft:cornflower", "minecraft:pink_tulip", "minecraft:oxeye_daisy",
+            "minecraft:azure_bluet"), 0.7)
+    # The house: walls x 1..7, z 11..16, spruce logs on a plinth of rubble, a spruce roof with a honeycomb ridge.
+    floor_fill(t, 1, 11, 7, 16, 0, "minecraft:spruce_planks")
+    walls(t, 1, 11, 7, 16, 1, 4, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
+          else rubble(rng) if y == 1 else (SPRUCE_LOG, {"axis": "x" if z in (11, 16) else "z"}))
+    top = gable_roof(t, 0, 8, 10, 16, 4, SPRUCE_ROOF, rise=1)
+    for z in range(10, 17):
+        t.set(4, top, z, "minecraft:honeycomb_block")
+    for z in (11, 16):
+        gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None))
+    wood_door(t, 4, 1, 11, "north")
+    window(t, 2, 2, 11, "north")
+    window(t, 6, 2, 11, "north")
+    window(t, 1, 2, 13, "west")
+    window(t, 7, 2, 13, "east")
+    t.set(3, 3, 10, *wall_torch("north"))
+    t.set(5, 3, 10, *wall_torch("north"))
+    # Inside: 2 beds, barrels of honey, a composter, a crafting table, candles.
+    bed_at(t, 2, 1, 14, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 1, 14, HOME_BED_COLOR, "south")
+    t.set(2, 1, 12, *BARREL)
+    t.set(2, 2, 12, "minecraft:honey_block")
+    t.set(6, 1, 12, "minecraft:composter", {"level": "0"})
+    t.set(6, 1, 13, "minecraft:crafting_table")
+    t.set(6, 2, 13, "minecraft:candle", {"candles": "2", "lit": "true", "waterlogged": "false"})
+    t.set(3, top - 2, 13, *HANGING_LANTERN)
+    job_sign_on(t, 7, 1, 0, *BEEKEEPER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def apiary_roof():
+    """Beekeeper C, the roof apiary (Sunreach, 9 x 13): a house of smooth sandstone with orange terracotta bands and a
+    flat roof. 2 rows of hives stand on the roof terrace between boxes of flowers, and an outside stair goes up along
+    the west wall. Pots of flowers and an orange awning are at the street."""
+    rng = random.Random(1903)
+    t = open_ground(9, 12, 13)
+    floor_fill(t, 0, 1, 8, 3, 0, "minecraft:smooth_sandstone")
+    for z in range(0, 4):
+        t.set(4, 0, z, "minecraft:cut_sandstone")
+    # The house: walls x 1..8, z 4..12, a flat roof at the layer 5 with a parapet.
+    floor_fill(t, 1, 4, 8, 12, 0, "minecraft:smooth_sandstone")
+    walls(t, 1, 4, 8, 12, 1, 4, lambda x, y, z, corner: "minecraft:cut_sandstone" if corner
+          else "minecraft:orange_terracotta" if y == 4 else "minecraft:smooth_sandstone")
+    floor_fill(t, 1, 4, 8, 12, 5, "minecraft:smooth_sandstone")
+    for x, z in ring(1, 4, 8, 12):
+        t.set(x, 6, z, "minecraft:sandstone_wall")
+    # The outside stair along the west wall (x 0), from the street side up to the roof.
+    stair_run(t, 0, 1, 3, "south", 5, "minecraft:sandstone_stairs")
+    for z in range(8, 13):
+        t.set(0, 5, z, "minecraft:smooth_sandstone")
+    # The stair stands on a solid base: no dark place under it.
+    for k in range(1, 10):
+        for y in range(1, min(k, 4) + 1):
+            t.set(0, y, 3 + k, "minecraft:smooth_sandstone")
+    t.set(1, 6, 8, "minecraft:air")
+    # The hives on the roof: 2 rows on posts, high over the parapet, with pots of flowers between them.
+    for x in (2, 4, 6):
+        for z in (6, 10):
+            t.set(x, 6, z, "minecraft:acacia_fence")
+            hive(t, x, 7, z, "north")
+    for x in (3, 5, 7):
+        for z in (6, 10):
+            t.set(x, 6, z, potted("orange_tulip") if x == 5 else potted("blue_orchid"))
+    # The front: a door, windows, an orange awning, pots of flowers.
+    wood_door(t, 4, 1, 4, "north", "acacia")
+    for x in (2, 6):
+        window(t, x, 2, 4, "north")
+    for x in range(2, 8):
+        t.set(x, 3, 3, "minecraft:orange_wool" if x % 2 else "minecraft:white_wool")
+    t.set(3, 2, 3, *HANGING_LANTERN)
+    t.set(5, 2, 3, *HANGING_LANTERN)
+    for x in (1, 2, 6, 7):
+        t.set(x, 1, 1, potted("dandelion") if x % 2 else potted("cornflower"))
+    for z in (7, 10):
+        window(t, 8, 2, z, "east")
+    # Inside: 2 beds, barrels of honey, a composter, a crafting table, a table with candles.
+    bed_at(t, 2, 1, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 7, 1, 10, HOME_BED_COLOR, "south")
+    t.set(2, 1, 5, *BARREL)
+    t.set(2, 1, 6, *BARREL)
+    t.set(7, 1, 5, "minecraft:composter", {"level": "0"})
+    t.set(7, 1, 6, "minecraft:crafting_table")
+    cloth_table(t, 5, 1, 8, "acacia", "minecraft:yellow_carpet")
+    t.set(4, 4, 7, *HANGING_LANTERN)
+    t.set(4, 4, 10, *HANGING_LANTERN)
+    job_sign_on(t, 7, 1, 0, *BEEKEEPER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    "apiary_cottage": CataloguePiece("beekeeper", apiary_cottage, {"jobs": 1}),
+    "apiary_bee_wall": CataloguePiece("beekeeper", apiary_bee_wall, {"jobs": 2}, ("valeholm",), "valeholm"),
+    "apiary_roof": CataloguePiece("beekeeper", apiary_roof, {"jobs": 2}, ("sunreach",), "sunreach"),
+})
+CATALOGUE_REPLACES.add("job_beekeeper")
+
+
 def main():
     check_home_steps()
     check_cliff_houses()
