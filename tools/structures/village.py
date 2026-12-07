@@ -7713,8 +7713,171 @@ def market_hall_jettied():
     return t
 
 
+def market_halle():
+    """Market hall B, the open halle (15 x 9, the market plot): a large hip roof of spruce shingles on a frame of dark
+    oak posts on stone plinths, over the market square. The eaves are low and the sides are open. A louvre with a
+    small roof stands on the middle of the ridge."""
+    rng = random.Random(2402)
+    t = market_ground(13)
+    eave = 4
+    posts = [(x, 0) for x in (0, 4, 10, 14)] + [(x, 8) for x in (0, 4, 7, 10, 14)] + [(0, 4), (14, 4)]
+    for x, z in posts:
+        hall_post(t, x, z, eave - 1)
+    # The wall plate: a beam of dark oak on the posts, under the first ring of the roof.
+    ridge = hip_roof(t, 0, 14, 0, 8, eave, SPRUCE_ROOF)
+    for x in range(1, 14):
+        for z in (1, 7):
+            put(t, x, eave, z, (DARK_LOG, {"axis": "x"}))
+    for z in range(2, 7):
+        for x in (1, 13):
+            put(t, x, eave, z, (DARK_LOG, {"axis": "z"}))
+    # Braces from the posts to the wall plate: stairs upside down on the 2 sides of each post of the long sides.
+    for x, z in posts:
+        for dx in (-1, 1):
+            if 0 < x + dx < 14 and (x + dx, z) not in posts and z in (0, 8):
+                put(t, x + dx, eave - 1, z, stair("minecraft:dark_oak_stairs", "west" if dx == 1 else "east",
+                                                  "top"))
+    # Tie beams across the hall, with lanterns.
+    for x in (4, 10):
+        for z in range(2, 7):
+            put(t, x, eave + 1, z, (DARK_LOG, {"axis": "z"}))
+        hanging_lantern(t, x, eave, 4)
+    # The louvre on the ridge: a small open box of posts with its own hip roof of slabs.
+    for x in (6, 8):
+        for z in (3, 5):
+            put(t, x, ridge + 1, z, ("minecraft:dark_oak_fence", None))
+    for x in range(6, 9):
+        for z in range(3, 6):
+            put(t, x, ridge, z, "minecraft:spruce_planks")
+    hip_roof(t, 6, 8, 3, 5, ridge + 2, SPRUCE_ROOF)
+    lantern(t, 7, ridge + 1, 4)
+    hanging_lantern(t, 7, ridge - 1, 4)
+    for x, z in ((1, 1), (13, 1), (1, 7), (13, 7), (7, 1)):
+        hanging_lantern(t, x, eave - 1, z)
+    return t
+
+
+def market_hall_stone():
+    """Market hall C, the stone hall (13 x 17, a large plot): an arcade of stone arches on the 4 sides of the ground
+    floor, with 6 stalls, the market post and the market sign under it. The upper storey of bricks holds the room of
+    the guild, under a slate roof. The gable faces the street, with crow steps and a round window. A forecourt with the caravan rail is in
+    front of the hall."""
+    rng = random.Random(2403)
+    w, d = 13, 17
+    t = open_ground(w, 22, d)
+    z0, z1, floor, top = 3, 16, 5, 10
+    # Forecourt and hall floor: cobblestone with a border of stone bricks.
+    for x in range(w):
+        for z in range(d):
+            border = x in (0, w - 1) or z in (z0, z1)
+            t.set(x, 0, z, "minecraft:stone_bricks" if border else cobble(rng))
+    # The caravan rail and the trough in the forecourt.
+    for x in (0, 1, 2):
+        put(t, x, 1, 1, "minecraft:spruce_fence")
+    lantern(t, 0, 2, 1)
+    put(t, 4, 1, 1, WATER_CAULDRON)
+    put(t, 10, 1, 1, ("minecraft:hay_block", LOG_Y))
+    put(t, 12, 1, 1, "minecraft:spruce_fence")
+    lantern(t, 12, 2, 1)
+    # The piers of the arcade and the arches between them.
+    piers_x = (0, 4, 8, 12)
+    piers_z = (z0, 6, 9, 12, z1)
+    for x in range(w):
+        for z in range(z0, z1 + 1):
+            side = x in (0, w - 1)
+            end = z in (z0, z1)
+            if not (side or end):
+                continue
+            pier = (side and z in piers_z) or (end and x in piers_x)
+            if pier:
+                for y in range(1, floor):
+                    put(t, x, y, z, rubble(rng, 0.15) if y == 1 else stone_mix(rng, 0.1))
+            else:
+                put(t, x, floor - 1, z, stone_mix(rng, 0.1))
+    for x in range(w):
+        for z in range(z0, z1 + 1):
+            if t.get(x, floor - 1, z) in (None, "minecraft:air") or t.get(x, 3, z) not in (None, "minecraft:air"):
+                continue
+            side = x in (0, w - 1)
+            end = z in (z0, z1)
+            if side and (z - 1 in piers_z or z + 1 in piers_z):
+                facing = "south" if z - 1 in piers_z else "north"
+                put(t, x, 3, z, stair("minecraft:stone_brick_stairs", facing, "top"))
+            elif end and (x - 1 in piers_x or x + 1 in piers_x):
+                facing = "east" if x - 1 in piers_x else "west"
+                put(t, x, 3, z, stair("minecraft:stone_brick_stairs", facing, "top"))
+    # The floor of the upper storey, with a stone band at the edge.
+    for x in range(w):
+        for z in range(z0, z1 + 1):
+            edge = x in (0, w - 1) or z in (z0, z1)
+            put(t, x, floor, z, "minecraft:polished_andesite" if edge else "minecraft:spruce_planks")
+    # Upper storey: brick walls with stone quoins and windows with stone sills.
+    for x in range(w):
+        for z in range(z0, z1 + 1):
+            if not (x in (0, w - 1) or z in (z0, z1)):
+                continue
+            corner = x in (0, w - 1) and z in (z0, z1)
+            for y in range(floor + 1, top + 1):
+                put(t, x, y, z, "minecraft:stone_bricks" if corner and y % 2 == 0 else "minecraft:bricks")
+    for z in (5, 7, 10, 11, 14):
+        for x in (0, w - 1):
+            for y in (7, 8):
+                put(t, x, y, z, pane("minecraft:glass_pane"))
+    for x in (2, 4, 8, 10):
+        for y in (7, 8):
+            put(t, x, y, z0, pane("minecraft:glass_pane"))
+            put(t, x, y, z1, pane("minecraft:glass_pane"))
+    # A slate roof along z, the gable to the street.
+    ridge = gable_roof(t, 0, w - 1, z0, z1, top + 1, roof=ROOF_TILES, rise=1)
+    # The crow-stepped gables: the gable walls rise above the roof in steps, with a round window.
+    for z in (z0, z1):
+        for x in range(0, w):
+            ring = min(x, w - 1 - x)
+            step_top = top + 1 + ring + (1 if ring % 2 == 0 else 0)
+            for y in range(top + 1, step_top + 1):
+                put(t, x, y, z, "minecraft:bricks")
+            if ring % 2 == 0:
+                put(t, x, step_top + 1, z, slab("minecraft:stone_brick_slab"))
+        for x, y in ((6, 13), (5, 14), (6, 14), (7, 14), (6, 15)):
+            put(t, x, y, z, pane("minecraft:yellow_stained_glass_pane" if (x, y) == (6, 14) else "minecraft:glass_pane"))
+    put(t, 6, ridge + 2, z0, "minecraft:stone_brick_wall")
+    # The market under the arcade: the post in the middle, the sign in front of it, 6 stalls.
+    px, pz = 6, 9
+    t.set(px, 0, pz, "minecraft:chiseled_stone_bricks")
+    for y in (1, 2, 3):
+        put(t, px, y, pz, ("minecraft:stripped_spruce_log", LOG_Y))
+    lantern(t, px, 4, pz)
+    building_sign(t, px, 1, pz - 1, "market")
+    for (x0, sz0, facing), color in zip(((1, 4, "east"), (1, 8, "east"), (1, 12, "east"), (9, 4, "west"),
+                                         (9, 8, "west"), (9, 12, "west")), AWNINGS + AWNINGS):
+        stall(t, x0, sz0, facing, color)
+    # The room of the guild: a long table with benches, banners on the gables, lanterns; a ladder in a corner.
+    for z in range(7, 14):
+        put(t, 6, floor + 1, z, ("minecraft:spruce_slab", {"type": "top", "waterlogged": "false"}))
+        for x in (5, 7):
+            put(t, x, floor + 1, z, stair("minecraft:spruce_stairs", "east" if x == 5 else "west"))
+    for x in (3, 9):
+        for z in (5, 9, 13):
+            hanging_lantern(t, x, top, z)
+    for z in (5, 9, 13):
+        for x in range(1, w - 1):
+            put(t, x, top + 1, z, (DARK_LOG, {"axis": "x"}))
+    hanging_lantern(t, 6, ridge - 1, 9)
+    for y in range(1, floor + 2):
+        put(t, 11, y, 15, ("minecraft:ladder", {"facing": "west", "waterlogged": "false"}))
+    t.set(11, floor, 15, "minecraft:air")
+    put(t, 11, floor + 1, 15, ("minecraft:ladder", {"facing": "west", "waterlogged": "false"}))
+    # Lights of the arcade.
+    for x, z in ((2, 4), (10, 4), (2, 15), (10, 15), (6, 6), (6, 13), (2, 9), (10, 9)):
+        hanging_lantern(t, x, floor - 1, z)
+    t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
 CATALOGUE.update({
     "market_hall_jettied": CataloguePiece("market", market_hall_jettied, {"market": 0}, type="market"),
+    "market_halle": CataloguePiece("market", market_halle, {"market": 0}, type="market"),
+    "market_hall_stone": CataloguePiece("market", market_hall_stone, {"market": 0}, type="market"),
 })
 
 
