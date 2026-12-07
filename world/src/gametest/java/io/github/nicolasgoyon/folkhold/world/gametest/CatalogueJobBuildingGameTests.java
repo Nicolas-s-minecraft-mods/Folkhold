@@ -95,6 +95,16 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
+     * Each fisher hut has nets (cobwebs), a boat (spruce or birch stairs), barrels of fish and a smoker.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
+    public static void fisherHutsHaveNetsABoatAndBarrels(GameTestHelper helper) {
+        checkJob(helper, "fisher", List.of(new Need("net", block -> block == Blocks.COBWEB, 2),
+                new Need("boat", block -> block.defaultBlockState().is(BlockTags.WOODEN_STAIRS), 4),
+                new Need("barrel", block -> block == Blocks.BARREL, 1)));
+    }
+
+    /**
      * Checks the templates of the catalogue buildings of a job: 2 beds, one job sign and the needs. Then the test
      * succeeds.
      */

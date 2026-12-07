@@ -11922,6 +11922,238 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_mason")
 
 
+# The fisher huts (the fisher): a boat, nets on tall poles (cobwebs high up, out of the reach of a walk) and racks of
+# drying fish (fences with white and gray cloths, and dried kelp). Inside: barrels of fish, a smoker, a chest and 2
+# beds.
+FISHER = ("fisher", "minecraft:cod")
+PRISMARINE_ROOF = ("minecraft:dark_prismarine_stairs", "minecraft:dark_prismarine_slab", "minecraft:dark_prismarine")
+DEEPSLATE_ROOF = ("minecraft:cobbled_deepslate_stairs", "minecraft:cobbled_deepslate_slab",
+                  "minecraft:cobbled_deepslate")
+
+
+def boat(t, x0, z0, length, y=1, wood="spruce", along="z", prow=0):
+    """A boat of blocks on the layer y, 3 blocks wide, from (x0, z0) along z (x0..x0 + 2 across) or along x (z0..z0 + 2
+    across): slabs in the middle (the bottom boards and the seats), stairs on the 2 sides, a stair at the bow (the
+    first row) and one at the stern. prow: the number of extra blocks that go up at the bow (a high prow). The boat is
+    the material of the job (see job_material): the biome variants keep its wood."""
+    stair = f"minecraft:{wood}_stairs"
+
+    def put_at(a, b, yy, name, props):
+        if along == "z":
+            job_material(t, x0 + b, yy, z0 + a, name, props)
+        else:
+            job_material(t, x0 + a, yy, z0 + b, name, props)
+
+    fwd, back = ("north", "south") if along == "z" else ("west", "east")
+    left, right = ("east", "west") if along == "z" else ("south", "north")
+    for a in range(1, length - 1):
+        put_at(a, 0, y, stair, stairs(left))
+        put_at(a, 2, y, stair, stairs(right))
+        put_at(a, 1, y, f"minecraft:{wood}_slab", {"type": "bottom", "waterlogged": "false"})
+    put_at(0, 1, y, stair, stairs(back))
+    put_at(length - 1, 1, y, stair, stairs(fwd))
+    for k in range(prow):
+        put_at(0, 1, y + 1 + k, f"minecraft:{wood}_fence" if k < prow - 1 else f"minecraft:{wood}_planks", None)
+
+
+def net_poles(t, poles, low, high, wood="spruce"):
+    """Nets on poles: a fence post from the layer 1 (or from the floor under it) to the layer high at each pole, and
+    cobwebs between 2 poles in a row from the layer low to the layer high. The nets stay high: a walk under them does
+    not go into a cobweb."""
+    (xa, za), (xb, zb) = poles
+    for x, z in poles:
+        y = 1
+        while t.get(x, y - 1, z) in (None, "minecraft:air") and y > 1:
+            y -= 1
+        for yy in range(y, high + 2):
+            t.set(x, yy, z, f"minecraft:{wood}_fence")
+    for x in range(min(xa, xb), max(xa, xb) + 1):
+        for z in range(min(za, zb), max(za, zb) + 1):
+            if (x, z) in poles:
+                continue
+            for y in range(low, high + 1):
+                t.set(x, y, z, "minecraft:cobweb")
+            t.set(x, high + 1, z, f"minecraft:{wood}_fence")
+
+
+def fish_rack(t, x0, x1, z, y=1, wood="spruce"):
+    """A rack of drying fish along x: 2 posts, a rail at the layer y + 2, white and gray cloths (banners) on the front
+    of the rail (the side z - 1), and dried kelp on the rail."""
+    for x in (x0, x1):
+        for yy in range(y, y + 2):
+            t.set(x, yy, z, f"minecraft:{wood}_fence")
+    for x in range(x0, x1 + 1):
+        t.set(x, y + 2, z, f"minecraft:stripped_{wood}_log", {"axis": "x"})
+    for k, x in enumerate(range(x0 + 1, x1)):
+        t.set(x, y + 2, z - 1, "minecraft:light_gray_wall_banner" if k % 2 else "minecraft:white_wall_banner",
+              {"facing": "north"})
+        t.set(x, y + 3, z, "minecraft:dried_kelp_block")
+
+
+def fisher_stilts():
+    """Fisher A, the stilt hut (9 x 9, base): a hut of pale birch boards on a deck on oak stilts, with a roof of dark
+    sea stone (dark prismarine). A stair goes up to the deck from the street. The boat lies under the deck, and a net
+    hangs between 2 tall poles at the street."""
+    rng = random.Random(1801)
+    t = open_ground(9, 12, 9)
+    floor_fill(t, 0, 1, 8, 8, 0, lambda p: "minecraft:coarse_dirt" if rng.random() < 0.5 else "minecraft:mud")
+    # The deck: x 0..8, z 3..8 at the layer 3, on stilts.
+    floor_fill(t, 0, 3, 8, 8, 3, "minecraft:birch_planks")
+    for x in (0, 8):
+        for z in (3, 6, 8):
+            log_post(t, x, z, 1, 3, "minecraft:oak_log")
+    for x in (2, 6):
+        log_post(t, x, 8, 1, 2, "minecraft:oak_log")
+    stair_run(t, 1, 1, 0, "south", 3, "minecraft:birch_stairs")
+    for x in range(0, 9):
+        if x != 1:
+            t.set(x, 4, 3, "minecraft:birch_fence")
+    t.set(0, 4, 4, "minecraft:birch_fence")
+    t.set(8, 4, 4, "minecraft:birch_fence")
+    # The hut: walls x 1..7, z 5..8, y 4..6, birch planks in a frame of stripped oak, eaves to the street.
+    walls(t, 1, 5, 7, 8, 4, 6, lambda x, y, z, corner: (OAK_STRIPPED, LOG_Y) if corner
+          else "minecraft:birch_planks")
+    top = gable_roof(t, 4, 8, 0, 8, 7, PRISMARINE_ROOF, rise=1, along="x")
+    for x in (1, 7):
+        gable_wall(t, 4, 8, x, 7, 1, lambda p: ("minecraft:birch_planks", None), along="x")
+    wood_door(t, 4, 4, 5, "north", "birch")
+    for x in (2, 6):
+        window(t, x, 5, 5, "north", shutters=None)
+    t.set(1, 5, 7, "minecraft:glass_pane")
+    t.set(7, 5, 7, "minecraft:glass_pane")
+    t.set(4, 5, 8, "minecraft:glass_pane")
+    # On the deck: a barrel of fish, a chest, dried kelp on the rail.
+    t.set(7, 4, 4, *BARREL)
+    t.set(4, 6, 4, *HANGING_LANTERN)
+    # Under the deck: the boat on the ground, and lanterns under the deck.
+    boat(t, 3, 4, 5, 1, "spruce")
+    for x in (2, 6):
+        t.set(x, 2, 5, *HANGING_LANTERN)
+    # The net between 2 tall poles at the street, east of the path.
+    net_poles(t, [(5, 1), (8, 1)], 3, 4)
+    t.set(6, 1, 2, *BARREL)
+    # Inside: 2 beds, a barrel, a smoker for the fish, a lantern.
+    bed_at(t, 2, 4, 6, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 4, 6, HOME_BED_COLOR, "south")
+    t.set(4, 4, 7, *BARREL)
+    job_sign_on(t, 7, 1, 0, *FISHER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def fisher_boathouse():
+    """Fisher B, the boathouse (Valeholm, 9 x 17): a long shed of dark boards with its gable open to the street, and a
+    longboat with a high prow inside it. Nets hang between tall poles at the street, on the 2 sides of the gable. The house of the fisher behind has a roof of rough dark stone."""
+    rng = random.Random(1802)
+    t = open_ground(9, 14, 17)
+    floor_fill(t, 0, 1, 8, 16, 0, lambda p: "minecraft:coarse_dirt" if rng.random() < 0.5 else "minecraft:podzol")
+    # The boathouse: x 1..7, z 1..10, posts and side walls of dark oak boards, the front gable open, a dark roof.
+    floor_fill(t, 1, 1, 7, 10, 0, "minecraft:spruce_planks")
+    for z in range(1, 11):
+        for x in (1, 7):
+            for y in range(1, 4):
+                if z in (1, 4, 7, 10):
+                    t.set(x, y, z, SPRUCE_LOG, LOG_Y)
+                elif y < 3:
+                    t.set(x, y, z, "minecraft:dark_oak_planks")
+    for z in (2, 3, 5, 6, 8, 9):
+        for x in (1, 7):
+            t.set(x, 3, z, "minecraft:air")
+    top = gable_roof(t, 0, 8, 1, 10, 4, DEEPSLATE_ROOF, rise=2, hollow_ridge=True)
+    solid_ridge(t, 4, top, 1, 10, DEEPSLATE_ROOF[2])
+    log_beam(t, 1, 1, 7, 1, 4, "minecraft:stripped_dark_oak_log")
+    for z in (1, 10):
+        gable_wall(t, 0, 8, z, 4, 2, hollow_ridge=True, block=lambda p: ("minecraft:dark_oak_planks", None))
+    for y in (6, 7):
+        t.set(4, y, 1, "minecraft:glass_pane")
+    # The longboat: x 4..6, z 2..7, the bow to the street with a high prow. The walk goes along x 2..3. A builder
+    # stands on a scaffolding behind the stern to put the roof over the boat.
+    boat(t, 4, 2, 6, 1, "spruce", prow=3)
+    for z in (4, 7):
+        t.set(2, 3, z, *wall_torch("east"))
+        t.set(6, 3, z, *wall_torch("west"))
+    # Lanterns under the beam of the open gable: the boat shows in the light from the street.
+    for x in (2, 6):
+        t.set(x, 3, 1, *HANGING_LANTERN)
+    # Nets between tall poles at the street, on the 2 sides of the open gable.
+    net_poles(t, [(0, 0), (2, 0)], 3, 4)
+    net_poles(t, [(6, 0), (8, 0)], 3, 4)
+    # The house: walls x 1..7, z 12..16, a plinth of mossy rubble, spruce logs, the same dark roof.
+    floor_fill(t, 1, 12, 7, 16, 0, "minecraft:spruce_planks")
+    walls(t, 1, 12, 7, 16, 1, 4, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
+          else rubble(rng, 0.4) if y == 1 else (STRIPPED, {"axis": "x" if z in (12, 16) else "z"}))
+    top2 = gable_roof(t, 0, 8, 11, 16, 4, DEEPSLATE_ROOF, rise=1)
+    for z in (12, 16):
+        gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None))
+    wood_door(t, 4, 1, 12, "north")
+    window(t, 2, 2, 12, "north")
+    window(t, 6, 2, 12, "north")
+    window(t, 1, 2, 14, "west")
+    window(t, 7, 2, 14, "east")
+    # Inside: 2 beds, barrels of fish, a smoker, a chest.
+    bed_at(t, 2, 1, 14, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 1, 14, HOME_BED_COLOR, "south")
+    t.set(2, 1, 13, *BARREL)
+    t.set(6, 1, 13, "minecraft:smoker", {"facing": "west", "lit": "false"})
+    t.set(4, top2 - 1, 14, *HANGING_LANTERN)
+    job_sign_on(t, 1, 1, 0, *FISHER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def fisher_blue_house():
+    """Fisher C, the blue house (Sunreach, 9 x 13): a house of white plaster with blue bands with a flat roof, at the back of a
+    yard of sand. A boat lies on the sand at the street, racks of drying fish stand on the west side, and a net hangs
+    between 2 poles over the boat."""
+    rng = random.Random(1803)
+    t = open_ground(9, 10, 13)
+    floor_fill(t, 0, 1, 8, 6, 0, lambda p: "minecraft:smooth_sandstone" if rng.random() < 0.3 else "minecraft:sandstone")
+    for z in range(0, 7):
+        t.set(4, 0, z, "minecraft:cut_sandstone")
+    # The boat on the sand, along z, east of the path, with a net over it between 2 poles.
+    boat(t, 6, 1, 5, 1, "birch")
+    net_poles(t, [(5, 1), (8, 1)], 3, 4, "birch")
+    # Racks of drying fish on the west side.
+    fish_rack(t, 0, 3, 3, 1, "birch")
+    fish_rack(t, 0, 3, 6, 1, "birch")
+    # The house: walls x 0..8, z 7..12 of light blue terracotta with white corners and bands, a flat roof.
+    floor_fill(t, 0, 7, 8, 12, 0, "minecraft:birch_planks")
+    walls(t, 0, 7, 8, 12, 1, 4, lambda x, y, z, corner: "minecraft:light_blue_concrete" if y in (1, 4) and not corner
+          else "minecraft:white_concrete")
+    floor_fill(t, 0, 7, 8, 12, 5, "minecraft:white_concrete")
+    for x, z in ring(0, 7, 8, 12):
+        t.set(x, 6, z, "minecraft:diorite_wall")
+    wood_door(t, 4, 1, 7, "north", "birch")
+    for x in (2, 6):
+        window(t, x, 2, 7, "north")
+        t.set(x, 3, 6, *trapdoor("birch", "north", "top", True))
+    for z in (9, 11):
+        window(t, 0, 2, z, "west")
+        window(t, 8, 2, z, "east")
+    t.set(3, 3, 6, *wall_torch("north"))
+    t.set(5, 3, 6, *wall_torch("north"))
+    # Inside: 2 beds, barrels of fish, a smoker, a chest, a table.
+    bed_at(t, 1, 1, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 7, 1, 10, HOME_BED_COLOR, "south")
+    t.set(1, 1, 8, *BARREL)
+    t.set(1, 2, 8, *BARREL)
+    t.set(7, 1, 8, "minecraft:smoker", {"facing": "west", "lit": "false"})
+    cloth_table(t, 4, 1, 10, "birch", "minecraft:light_blue_carpet")
+    t.set(4, 1, 11, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
+    t.set(4, 4, 9, *HANGING_LANTERN)
+    job_sign_on(t, 1, 1, 0, *FISHER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    "fisher_stilts": CataloguePiece("fisher", fisher_stilts, {"jobs": 1}),
+    "fisher_boathouse": CataloguePiece("fisher", fisher_boathouse, {"jobs": 2}, ("valeholm",), "valeholm"),
+    "fisher_blue_house": CataloguePiece("fisher", fisher_blue_house, {"jobs": 2}, ("sunreach",), "sunreach"),
+})
+CATALOGUE_REPLACES.add("job_fisher")
+
+
 def main():
     check_home_steps()
     check_cliff_houses()
