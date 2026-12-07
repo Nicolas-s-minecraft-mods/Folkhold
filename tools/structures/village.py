@@ -12551,6 +12551,8 @@ def barracks_yard():
         t.set(2, y, 1, "minecraft:spruce_fence")
     t.set(2, 6, 1, "minecraft:spruce_planks")
     t.set(3, 5, 1, WALL_BANNER, {"facing": "east"})
+    for x in (1, 7):
+        t.set(x, 3, 3, "minecraft:red_wall_banner", {"facing": "north"})
     # The guard house: walls x 0..8, z 4..8, stone bricks up to the layer 4 with arrow slits, a timber top.
     floor_fill(t, 0, 4, 8, 8, 0, "minecraft:stone_bricks")
     walls(t, 0, 4, 8, 8, 1, 4, lambda x, y, z, corner: "minecraft:chiseled_stone_bricks" if corner and y == 4
