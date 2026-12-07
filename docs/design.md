@@ -895,6 +895,10 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
   - `stables_long` (Valeholm, 9 x 17, pool `jobs`): a long stable with walls of horizontal spruce logs and its gable to the street. 3 stall doors open on a lane on the west side. The paddock fills the back of the plot.
   - `stables_side` (Valeholm, 17 x 10, pool `houses`, the wide plots): a long stable with its long side to the street. A row of 4 stall doors is on this side. The hay door and the hoist are in the west gable. The paddock is on the east side.
   - In the plan, `stables_barn` replaces `job_rancher` of the base style. In Valeholm, `stables_long` and `job_rancher` share the pool `jobs`.
+  - Homes (`home/`, type `home`, the house sign): 5 families (hut, cottage, townhouse, long house, manor) of 3 forms. The forms of a family have different roofs, storeys, footprints and materials. Each home has the beds of its family, a door on the street side, a hearth with a lit campfire (in a chimney or under a smoke hole) and light in each room. The GameTest `homesHaveTheBedsOfTheirFamilyAndAFire` checks the beds of the family, the house sign, a door and a fire in each template.
+    - Huts (#1344, 2 beds, pool `houses` with the weight 1 in their style): `hut_turf` (Valeholm, 7 x 9, 13 high) is an A-frame with a roof of turf (moss) down to the ground. It has crossed horns on the 2 gables and the hearth in the back gable, with a stone chimney.
+    - `hut_wattle` (base, 9 x 9, 12 high): a round wall of packed mud between oak posts, on a rubble course, under a cone of hay. The fire is in the middle of the floor, under the smoke hole at the top of the cone.
+    - `hut_dome` (Sunreach, 7 x 8, 11 high): a round wall of sandstone under a dome with a band of terracotta. The door has an awning of wool, and the oven at the back has a flue through the dome.
 - **Errors and warnings**: a file with an error gives one error line in the log and no building.
   - Errors: no type or an unknown type, `job_post` with no job, a size out of 1 to 64.
   - Errors: a tier under 1, a weight under 0.
