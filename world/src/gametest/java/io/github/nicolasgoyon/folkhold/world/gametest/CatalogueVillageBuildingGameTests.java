@@ -1,6 +1,9 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
+import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
@@ -9,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -78,6 +83,34 @@ public final class CatalogueVillageBuildingGameTests {
         helper.succeed();
     }
 
+    /**
+     * Each market hall has one market sign with the market post behind it, as the market square, and no job sign.
+     * The village plan does not place the market halls yet: their weight in the pool {@code market} is 0.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
+    public static void marketHallsHaveTheMarketSignAndPost(GameTestHelper helper) {
+        Block marketSign = ModBlocks.BUILDING_SIGNS.get(BuildingSignKind.MARKET).get();
+        List<String> problems = new ArrayList<>();
+        for (BuildingMeta meta : files("market")) {
+            if (meta.pools().getOrDefault("market", -1) != 0) {
+                problems.add(meta.id() + " has the pools " + meta.pools());
+            }
+        }
+        int checked = check(helper, "market", (id, template) -> {
+            List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
+                    new StructurePlaceSettings(), marketSign);
+            if (signs.size() != 1 || !hasPost(template, signs.get(0))) {
+                problems.add(id + " has " + signs.size() + " market signs, or no market post behind the sign");
+            }
+            if (count(template, block -> block == ModBlocks.JOB_SIGN.get()) > 0) {
+                problems.add(id + " has a job sign");
+            }
+        });
+        helper.assertTrue(checked >= 3, "Market hall templates: " + checked);
+        helper.assertTrue(problems.isEmpty(), "Problems of the market halls: " + problems);
+        helper.succeed();
+    }
+
     /** A check of one template. */
     private interface TemplateCheck {
         void check(ResourceLocation id, StructureTemplate template);
@@ -123,5 +156,24 @@ public final class CatalogueVillageBuildingGameTests {
             }
         }
         return count;
+    }
+
+    /** True if a block of the tag of the market posts is behind a market sign. */
+    private static boolean hasPost(StructureTemplate template, StructureTemplate.StructureBlockInfo sign) {
+        Direction back = sign.state().getValue(HorizontalDirectionalBlock.FACING).getOpposite();
+        return postAt(template, sign.pos().relative(back));
+    }
+
+    /** True if a block of the tag of the market posts is at a position of a template. */
+    private static boolean postAt(StructureTemplate template, BlockPos pos) {
+        StructurePlaceSettings settings = new StructurePlaceSettings();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (block.defaultBlockState().is(VillageLayout.MARKET_POSTS)
+                    && template.filterBlocks(BlockPos.ZERO, settings, block).stream()
+                            .anyMatch(info -> info.pos().equals(pos))) {
+                return true;
+            }
+        }
+        return false;
     }
 }

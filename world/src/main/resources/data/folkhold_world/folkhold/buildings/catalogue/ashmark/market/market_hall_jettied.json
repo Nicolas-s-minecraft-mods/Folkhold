@@ -1,0 +1,49 @@
+{
+  "type": "market",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/market/market_hall_jettied",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/market/plains/market_hall_jettied",
+    "birch": "folkhold_world:catalogue/ashmark/market/birch/market_hall_jettied",
+    "savanna": "folkhold_world:catalogue/ashmark/market/savanna/market_hall_jettied",
+    "desert": "folkhold_world:catalogue/ashmark/market/desert/market_hall_jettied",
+    "swamp": "folkhold_world:catalogue/ashmark/market/swamp/market_hall_jettied"
+  },
+  "footprint": [
+    15,
+    9
+  ],
+  "height": 17,
+  "entrance": {
+    "pos": [
+      7,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        3
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 4
+  },
+  "pools": {
+    "market": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
