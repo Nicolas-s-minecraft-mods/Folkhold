@@ -7380,9 +7380,212 @@ def tavern_tall():
     return t
 
 
+def inn_courtyard():
+    """Tavern C, the coaching inn (13 x 17, a large plot): a front range of 3 storeys on the street with a carriage arch
+    in the middle, and a yard behind it. The common room and the bar are on the west of the arch, the kitchen on the
+    east. The guest rooms are on the upper storeys, also over the arch. The yard has a stable shed, a well and the
+    barrels. The roof of the front range has a cross gable over the arch."""
+    rng = random.Random(2303)
+    w, d = 13, 17
+    t = open_ground(w, 20, d)
+    x0, x1, gz0, uz0, z1 = 0, 12, 2, 1, 7
+    g_top, u_floor, u_top = 4, 5, 9
+    ax0, ax1 = 5, 7  # the carriage arch
+    # Front range: ground floor of bricks, with the passage of the arch.
+    for x in range(x0, x1 + 1):
+        for z in range(gz0, z1 + 1):
+            edge = x in (x0, x1, ax0 - 1, ax1 + 1) or z in (gz0, z1)
+            in_arch = ax0 <= x <= ax1
+            t.set(x, 0, z, "minecraft:cobblestone" if in_arch else rubble(rng) if edge else "minecraft:spruce_planks")
+            if edge and not in_arch:
+                for y in range(1, g_top + 1):
+                    put(t, x, y, z, rubble(rng) if y == 1 else brick(rng))
+    for x in range(x0, x1 + 1):
+        for z in (0, 1):
+            t.set(x, 0, z, "minecraft:cobblestone" if (x + z) % 3 else "minecraft:stone_bricks")
+    # The arch: a round head of stairs, with chiseled stone at the springs.
+    for z in (gz0, z1):
+        put(t, ax0, 3, z, stair("minecraft:stone_brick_stairs", "east", "top"))
+        put(t, ax1, 3, z, stair("minecraft:stone_brick_stairs", "west", "top"))
+        put(t, 6, 4, z, "minecraft:chiseled_stone_bricks")
+        put(t, ax0, 4, z, "minecraft:stone_bricks")
+        put(t, ax1, 4, z, "minecraft:stone_bricks")
+    for z in range(gz0 + 1, z1):
+        put(t, 6, 4, z, (DARK_LOG, {"axis": "z"}))
+    hanging_lantern(t, 6, 3, 4)
+    # Upper storeys over the whole range, jettied over the porch.
+    for x in range(x0, x1 + 1):
+        for z in range(uz0, z1 + 1):
+            edge_x, edge_z = x in (x0, x1), z in (uz0, z1)
+            put(t, x, u_floor, z, (DARK_LOG, {"axis": "x"}) if edge_z else (DARK_LOG, {"axis": "z"}) if edge_x
+                else "minecraft:spruce_planks")
+    for x in (1, 3, 9, 11):
+        put(t, x, g_top, uz0, stair("minecraft:spruce_stairs", "south", "top"))
+    for x in (x0, ax0 - 1, ax1 + 1, x1):
+        for y in range(1, g_top + 1):
+            put(t, x, y, uz0, (DARK_LOG, LOG_Y))
+    frame_wall(t, x0, x1, uz0, z1, u_floor + 1, u_top, posts=(4, 8, 4), beam_y=7)
+    for x in range(x0 + 1, x1):
+        for z in range(uz0 + 1, z1):
+            put(t, x, u_top + 1, z, "minecraft:spruce_planks")
+    ridge = gable_roof(t, 0, 8, x0 - 1, x1 + 1, u_top + 1, roof=SPRUCE_ROOF, rise=1, along="x") \
+        if False else None
+    # The roof of the front range: along x, eaves on the rows 0 and 8; the gables of daub.
+    ridge = gable_roof(t, 0, 8, x0, x1, u_top + 1, roof=SPRUCE_ROOF, rise=1, along="x")
+    for x in (x0, x1):
+        for y in range(u_top + 1, ridge + 1):
+            for z in range(0, 9):
+                if t.get(x, y, z) in SPRUCE_ROOF:
+                    pass
+    gable_wall(t, 0, 8, x0, u_top + 1, 1, lambda p: (DAUB, None), along="x")
+    gable_wall(t, 0, 8, x1, u_top + 1, 1, lambda p: (DAUB, None), along="x")
+    # The cross gable over the arch, as on the alehouse.
+    cg0, cg1 = 3, 9
+    for x in range(cg0 + 1, cg1):
+        ring = min(x - cg0, cg1 - x)
+        for z in range(0, 4):
+            for y in range(u_top + 1, u_top + 1 + ring * 2):
+                if t.get(x, y, z) in SPRUCE_ROOF and not (y == u_top + 1 and z > uz0):
+                    t.set(x, y, z, "minecraft:air")
+    cross = gable_roof(t, cg0, cg1, 0, 4, u_top + 1, roof=SPRUCE_ROOF, rise=2)
+    gable_wall(t, cg0, cg1, uz0, u_top + 1, 2, lambda p: (DAUB, None))
+    gable_wall(t, cg0, cg1, 4, u_top + 1, 2, lambda p: (DAUB, None))
+    for y in range(u_top + 1, cross):
+        put(t, 6, y, uz0, (DARK_LOG, LOG_Y))
+    for x in range(cg0 + 1, cg1):
+        put(t, x, u_top + 1, uz0, (DARK_LOG, {"axis": "x"}))
+    for x in (5, 7):
+        for y in (u_top + 2, u_top + 3):
+            put(t, x, y, uz0, pane("minecraft:glass_pane"))
+    hanging_lantern(t, 6, cross - 1, 2)
+    # Two chimneys at the gables, with smoke.
+    for x in (1, 11):
+        for y in range(u_top + 1, ridge + 3):
+            put(t, x, y, 6, stone_mix(rng, 0.1))
+        put(t, x, ridge + 3, 6, LIT_CAMPFIRE)
+    # Windows, sign, barrels and lanterns of the street front.
+    for x in (2, 10):
+        for y in (2, 3):
+            put(t, x, y, gz0, pane("minecraft:glass_pane"))
+    for x in (2, 6, 10):
+        for z in (uz0, z1):
+            put(t, x, 6, z, pane("minecraft:glass_pane"))
+            put(t, x, 8, z, pane("minecraft:glass_pane"))
+    tavern_sign(t, 4, 7, 0)
+    hanging_lantern(t, 4, 6, 0)
+    tavern_sign(t, 8, 7, 0)
+    hanging_lantern(t, 8, 6, 0)
+    for x, y in ((1, 1), (2, 1), (1, 2), (11, 1)):
+        put(t, x, y, 0, BARREL)
+    for x in (ax0 - 1, ax1 + 1):
+        put(t, x, 3, uz0 - 1 + 0, wall_torch("north")) if False else None
+    put(t, 3, 3, 1, wall_torch("north"))
+    put(t, 9, 3, 1, wall_torch("north"))
+    for z in range(0, d):
+        t.set(6, 0, z, "minecraft:dirt_path") if z < 2 or z > z1 else None
+    # Doors from the passage: the common room (west) and the kitchen (east).
+    door(t, ax0 - 1, 1, 5, "east")
+    door(t, ax1 + 1, 1, 5, "west")
+    # The common room: the barrels of ale along the west wall, the counter, a table.
+    for z in (5, 6):
+        put(t, 1, 1, z, BARREL)
+    put(t, 1, 2, 6, BARREL)
+    put(t, 3, 1, 6, ("minecraft:spruce_slab", {"type": "top", "waterlogged": "false"}))
+    put(t, 3, 2, 6, "minecraft:lantern")
+    table(t, 2, 3)
+    put(t, 3, 1, 3, stair("minecraft:spruce_stairs", "east"))
+    put(t, 1, 1, 3, stair("minecraft:spruce_stairs", "west"))
+    hanging_lantern(t, 2, g_top, 4)
+    # The kitchen: smoker, furnace, work table, water, and the stair to the guest rooms along the east wall. The stair
+    # rises to the south, and the floor is open over it.
+    put(t, 9, 1, 3, ("minecraft:smoker", {"facing": "south", "lit": "false"}))
+    put(t, 10, 1, 3, ("minecraft:furnace", {"facing": "south", "lit": "false"}))
+    put(t, 9, 1, 6, "minecraft:crafting_table")
+    put(t, 10, 1, 6, ("minecraft:water_cauldron", {"level": "3"}))
+    for i, z in enumerate((3, 4, 5, 6)):
+        put(t, 11, 1 + i, z, stair("minecraft:spruce_stairs", "south"))
+        t.set(11, u_floor, z, "minecraft:air")
+    hanging_lantern(t, 9, g_top, 4)
+    # Upper floor: guest rooms with pallets and chests, a passage along the back wall.
+    for x in (3, 9):
+        for z in range(uz0 + 1, 5):
+            for y in range(u_floor + 1, u_top + 1):
+                put(t, x, y, z, "minecraft:spruce_planks")
+    for x, chest_x in ((1, 2), (5, 4), (7, 8), (10, 10)):
+        pallet(t, x, u_floor + 1, 2, "red" if x in (5, 7) else "white")
+        if chest_x != x:
+            put(t, chest_x, u_floor + 1, 2, ("minecraft:chest", {"facing": "south", "type": "single",
+                                                                  "waterlogged": "false"}))
+    for x in (2, 6, 10):
+        hanging_lantern(t, x, u_top, 3)
+        hanging_lantern(t, x, u_top, 6)
+    for x in (3, 6, 9):
+        hanging_lantern(t, x, ridge - 1, 5) if False else None
+    for x in (2, 9):
+        hanging_lantern(t, x, ridge - 1, 4)
+    # The yard behind the range: gravel and cobblestone, a low wall, the stable shed, the well, the barrels.
+    for x in range(w):
+        for z in range(z1 + 1, d):
+            t.set(x, 0, z, "minecraft:gravel" if (x * 3 + z) % 4 == 0 else "minecraft:cobblestone")
+    for x in range(w):
+        put(t, x, 1, d - 1, "minecraft:cobblestone_wall")
+    for z in range(z1 + 1, d - 1):
+        put(t, 0, 1, z, "minecraft:cobblestone_wall")
+    # The stable shed on the east side: a lean-to on posts with 2 stalls.
+    for z in range(z1 + 1, d - 1):
+        for y in range(1, 4):
+            put(t, 12, y, z, "minecraft:spruce_planks" if y < 3 else (DARK_LOG, {"axis": "z"}))
+    for z in (z1 + 1, 11, 14):
+        for y in (1, 2):
+            put(t, 9, y, z, ("minecraft:spruce_fence", None))
+        put(t, 9, 3, z, (DARK_LOG, LOG_Y))
+    for z in range(z1 + 1, d - 1):
+        put(t, 9, 4, z, stair("minecraft:spruce_stairs", "west"))
+        put(t, 10, 4, z, stair("minecraft:spruce_stairs", "west"))
+        put(t, 11, 4, z, "minecraft:spruce_planks")
+        put(t, 12, 4, z, "minecraft:spruce_planks")
+        put(t, 11, 5, z, stair("minecraft:spruce_stairs", "west"))
+        put(t, 12, 5, z, slab("minecraft:spruce_slab"))
+    for z in (9, 12):
+        put(t, 11, 1, z, ("minecraft:hay_block", LOG_Y))
+        put(t, 12, 2, z + 1, ("minecraft:water_cauldron", {"level": "3"})) if False else None
+    for z in (10, 13):
+        put(t, 10, 1, z, ("minecraft:spruce_fence", None)) if False else None
+    put(t, 11, 1, 15, ("minecraft:water_cauldron", {"level": "3"}))
+    for z in (10, 13):
+        hanging_lantern(t, 10, 3, z)
+    # The well in the yard.
+    for x, z in ((3, 11), (4, 11), (3, 12), (4, 12)):
+        pass
+    put(t, 4, 0, 12, ("minecraft:water", {"level": "0"}))
+    for x, z in ((3, 11), (5, 11), (3, 13), (5, 13)):
+        for y in (1, 2):
+            put(t, x, y, z, "minecraft:cobblestone_wall" if y == 1 else ("minecraft:spruce_fence", None))
+    for x, z in ((4, 11), (3, 12), (5, 12), (4, 13)):
+        put(t, x, 1, z, "minecraft:cobblestone_wall")
+    for x in range(3, 6):
+        for z in range(11, 14):
+            put(t, x, 3, z, slab("minecraft:spruce_slab"))
+    put(t, 4, 3, 12, "minecraft:spruce_planks")
+    hanging_lantern(t, 4, 2, 12)
+    put(t, 4, 0, 12, "minecraft:water")
+    t.set(4, 1, 12, "minecraft:air")
+    # Barrels and a cart of crates in the yard.
+    for x, y, z in ((1, 1, 9), (1, 1, 10), (1, 2, 9), (2, 1, 9), (1, 1, 14), (2, 1, 15)):
+        put(t, x, y, z, BARREL)
+    put(t, 7, 1, 15, ("minecraft:hay_block", LOG_Y))
+    put(t, 6, 1, 14, "minecraft:composter")
+    lantern(t, 0, 2, 9) if False else None
+    for x, z in ((0, 12), (8, 16)):
+        put(t, x, 2, z, "minecraft:lantern")
+    t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
 CATALOGUE.update({
     "tavern_alehouse": CataloguePiece("tavern", tavern_alehouse, {}, type="tavern"),
     "tavern_tall": CataloguePiece("tavern", tavern_tall, {}, type="tavern"),
+    "inn_courtyard": CataloguePiece("tavern", inn_courtyard, {}, type="tavern"),
 })
 
 
