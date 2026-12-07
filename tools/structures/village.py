@@ -8653,7 +8653,8 @@ def garden_cottage(home=True):
     for y in range(1, 10):
         for z in (7, 8):
             t.set(0, y, z, rubble(rng) if y < 4 else stone_mix(rng))
-    job_sign(t, 6, 1, 3, *FORAGER, facing="north", emblem=HERBALIST) if home else None
+    # The job sign stands on the garden wall east of the gate: the street sees it over the flowers.
+    job_sign(t, 7, 2, 0, *FORAGER, facing="north", emblem=HERBALIST) if home else None
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
