@@ -9002,9 +9002,10 @@ def side_stable(home=True):
     t.set(2, 1, 5, *SMOKER)
     t.set(6, 1, 5, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
     t.set(2, 1, 4, *BARREL)
-    log_beam(t, x0 + 1, 4, x1 - 1, 4, 4)
+    # The lanterns stand on the fences of the stalls: the aisle stays free up to the roof for the scaffolding of the
+    # builders.
     for x in (4, 8):
-        t.set(x, 3, 4, *HANGING_LANTERN)
+        t.set(x, 2, 3, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # The hay loft in the west gable: a floor of slabs, hay bales, the hay door and the hoist beam.
     for x in (2, 3):
         for z in range(2, 6):
