@@ -6958,7 +6958,7 @@ def yard_forge(home=True):
     # The yard: anvil, quench trough, grindstone, ore and coal.
     t.set(4, 1, 2, "minecraft:anvil", {"facing": "east"})
     t.set(7, 1, 2, "minecraft:water_cauldron", {"level": "3"})
-    t.set(2, 1, 0, "minecraft:grindstone", {"face": "floor", "facing": "north"})
+    t.set(5, 1, 2, "minecraft:grindstone", {"face": "floor", "facing": "east"})
     t.set(0, 1, 1, "minecraft:coal_block")
     t.set(0, 1, 2, "minecraft:coal_block")
     t.set(0, 2, 2, "minecraft:coal_block")
@@ -9308,6 +9308,15 @@ def steep_hip_roof(t, x0, x1, z0, z1, y, roof, rise=2):
                         put(t, x, level - under, z, full)
         x0, x1, z0, z1, k = x0 + 1, x1 - 1, z0 + 1, z1 - 1, k + 1
     return y + (k - 1) * rise
+
+
+def solid_ridge(t, x, top, z0, z1, full, along="z"):
+    """The ridge of a steep gable roof with a hollow ridge (see gable_roof): a row of full blocks 1 layer under the top
+    in place of the slabs at the top. The row closes the roof, and a builder on a scaffolding under it reaches it."""
+    for z in range(z0, z1 + 1):
+        pos_top, pos_under = ((x, top, z), (x, top - 1, z)) if along == "z" else ((z, top, x), (z, top - 1, x))
+        t.set(*pos_top, "minecraft:air")
+        t.set(*pos_under, full)
 
 
 # ---------------------------------------------------------------- huts
