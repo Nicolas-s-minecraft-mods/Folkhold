@@ -12407,7 +12407,7 @@ def granary_staddle():
 def granary_stabbur():
     """Granary B, the stabbur (Valeholm, 9 x 17): a store on spruce stilts. The upper storey of boards juts out 1 block
     on all the sides over the lower storey of logs. The steep roof has crossed horns, and a stair goes up from the street
-    to the door. Hay and firewood are at the back."""
+    to the door, under a hoist with a hay bale. Hay and firewood are at the back."""
     rng = random.Random(2002)
     t = open_ground(9, 15, 17)
     for z in range(0, 4):
@@ -12433,6 +12433,8 @@ def granary_stabbur():
     top = gable_roof(t, 0, 8, 3, 13, 8, ROOF_DARK, rise=1)
     for z in (4, 12):
         gable_wall(t, 0, 8, z, 8, 1, lambda p: ("minecraft:spruce_planks", None) if p[0] != 4 else (SPRUCE_LOG, LOG_Y))
+    # The hoist out of the front gable, over the stair, with a hay bale on its chain.
+    hoist(t, 4, 9, 4, "north", drop=1)
     for z in (3, 13):
         t.set(3, top, z, "minecraft:spruce_stairs", stairs("west"))
         t.set(5, top, z, "minecraft:spruce_stairs", stairs("east"))
