@@ -1,6 +1,10 @@
 hash-format = "sha256"
 
 [[files]]
+file = "config/defaultoptions/extra/config/litematica.json"
+hash = "0f86e703371eace2ac47196d8ba825d923599677c03698896df516cb17c2b4aa"
+
+[[files]]
 file = "config/defaultoptions/keybindings.txt"
 hash = "e23909caa8a87b64161fb810ba5c40b03ffbf7f73b81c1c02c5b0595700dd6a6"
 
