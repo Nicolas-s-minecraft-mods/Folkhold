@@ -24,14 +24,12 @@ import org.junit.jupiter.api.Test;
 class SignResourcesTest {
     private static final String ASSETS = "/assets/folkhold_blocks/";
 
-    /** The job sign and each building sign with a frame have a variant for each facing, form and frame. */
+    /** The job sign and each building sign have a variant for each facing, form and frame. */
     @Test
     void framedSignsHaveAVariantForEachState() throws IOException {
         List<String> blocks = new ArrayList<>(List.of("job_sign"));
         for (BuildingSignKind kind : BuildingSignKind.values()) {
-            if (hasEmblem(kind)) {
-                blocks.add(kind.blockId());
-            }
+            blocks.add(kind.blockId());
         }
         for (String block : blocks) {
             JsonObject variants = json(ASSETS + "blockstates/" + block + ".json").getAsJsonObject("variants");
@@ -64,10 +62,17 @@ class SignResourcesTest {
         }
     }
 
-    /** The generic emblem exists: a job with no emblem model shows it. The tavern and the forge have emblems. */
+    /**
+     * Each kind of building has an emblem. The generic emblem exists: a job with no emblem model shows it. The
+     * herbalist emblem exists: the herbalist cottages use it.
+     */
     @Test
-    void theGenericTavernAndForgeEmblemsExist() {
-        for (String emblem : List.of("generic", "tavern", "forge", "blacksmith", "herbalist")) {
+    void eachKindHasAnEmblem() {
+        List<String> emblems = new ArrayList<>(List.of("generic", "herbalist"));
+        for (BuildingSignKind kind : BuildingSignKind.values()) {
+            emblems.add(kind.serializedName());
+        }
+        for (String emblem : emblems) {
             assertNotNull(SignResourcesTest.class.getResource(ASSETS + "models/emblem/" + emblem + ".json"),
                     "No emblem " + emblem);
         }
@@ -84,11 +89,6 @@ class SignResourcesTest {
         var job = ModBlocks.JOB_SIGN.get().defaultBlockState();
         assertTrue(job.getValue(BuildingSignBlock.FORM) == SignForm.POST
                 && job.getValue(BuildingSignBlock.FRAME) == SignFrame.ASHMARK, "job sign: " + job);
-    }
-
-    private static boolean hasEmblem(BuildingSignKind kind) {
-        return SignResourcesTest.class.getResource(ASSETS + "models/emblem/" + kind.serializedName() + ".json")
-                != null;
     }
 
     private static JsonObject json(String path) throws IOException {

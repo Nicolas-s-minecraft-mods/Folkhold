@@ -28,6 +28,15 @@
   "ground_y": 1,
   "foundation": "fill",
   "markers": {
+    "sign": {
+      "pos": [
+        5,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
     "beds": 0,
     "work_blocks": 2
   },
