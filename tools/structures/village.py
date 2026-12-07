@@ -6942,10 +6942,19 @@ def church_tower():
     hanging_lantern(t, 5, 18, 3)
     hanging_lantern(t, 7, 7, 4)
     hanging_lantern(t, 5, 14, 4)
-    # The spire: a steep pyramid of slate over the whole top of the tower, 3 layers for each step in, and a finial.
-    spire(t, tx0 - 1, tx1 + 1, tz0 - 1, tz1 + 1, tower_top + 1, (1, 3, 4, 4))
-    for y in range(tower_top + 13, tower_top + 15):
-        put(t, mid, y, 3, ROOF_TILES[2])
+    # The top of the tower: a parapet of slabs, a pinnacle at each corner, and a slender slate spire with a finial.
+    for x in range(tx0, tx1 + 1):
+        for z in range(tz0, tz1 + 1):
+            if x in (tx0, tx1) or z in (tz0, tz1):
+                if x in (tx0, tx1) and z in (tz0, tz1):
+                    put(t, x, tower_top + 1, z, "minecraft:stone_bricks")
+                    put(t, x, tower_top + 2, z, "minecraft:stone_brick_wall")
+                    put(t, x, tower_top + 3, z, "minecraft:stone_brick_wall")
+                else:
+                    put(t, x, tower_top + 1, z, slab("minecraft:stone_brick_slab"))
+            else:
+                put(t, x, tower_top, z, "minecraft:stone_bricks")
+    spire(t, tx0 + 1, tx1 - 1, tz0 + 1, tz1 - 1, tower_top + 1, SPIRE_RISES)
     # Inside the nave: pews, aisle carpet, chancel step, altar, lectern, font, tie beams with lanterns.
     for z in range(8, 16):
         if z % 2 == 0:
@@ -7001,10 +7010,14 @@ def church_tower():
     return t
 
 
+# The layers of each ring of the spire of the town church, from the foot.
+SPIRE_RISES = (3, 6)
+
+
 def spire(t, x0, x1, z0, z1, y, rises, roof=ROOF_TILES):
     """A pyramid roof over the box x0..x1, z0..z1 from the layer y: the ring n is rises[n] layers high (the last value
-    for the next rings), with stairs on its top layer and full blocks under them. The last column has a finial of a
-    stone brick wall and a lightning rod."""
+    for the next rings), with stairs on its top layer and full blocks under them. The last column has a finial of 2
+    deepslate tile walls and a lightning rod."""
     ring = 0
     while x0 <= x1 and z0 <= z1:
         rise = rises[min(ring, len(rises) - 1)]
@@ -7028,8 +7041,9 @@ def spire(t, x0, x1, z0, z1, y, rises, roof=ROOF_TILES):
     top = y
     while t.get(cx, top, cz) not in (None, "minecraft:air"):
         top += 1
-    put(t, cx, top, cz, "minecraft:stone_brick_wall")
-    put(t, cx, top + 1, cz, "minecraft:lightning_rod")
+    put(t, cx, top, cz, "minecraft:deepslate_tile_wall")
+    put(t, cx, top + 1, cz, "minecraft:deepslate_tile_wall")
+    put(t, cx, top + 2, cz, "minecraft:lightning_rod")
 
 
 # The churches of the base culture. The village plan does not place them yet: they have no pool (see BuildingPools).
