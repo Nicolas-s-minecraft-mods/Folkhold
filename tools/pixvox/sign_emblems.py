@@ -133,18 +133,23 @@ WOODS = {
     "spruce": ("#8a6844", "#644a2e", "#3e2c1c"),
 }
 
-# The lumberjack: an axe in a log. The keys A, a, b and B are the colors of the wood (see WOODS).
+# The lumberjack: an axe in the end of a log, with its rings. The keys A, a, b and B are the colors of the wood (see
+# WOODS).
 LUMBER = [
-    "..........w.",
-    ".........w..",
-    "....LL..w...",
-    "...LLLLw....",
-    "...LLLL.....",
-    "bbbbLLbbAAA.",
-    "BbbBbbBbAaaA",
-    "bbBbbBbbaAAa",
-    "BbbBbbBbAaaA",
-    "bbbbbbbbAAA.",
+    "..........ww",
+    ".........ww.",
+    "...LLL..ww..",
+    "..LLLLLww...",
+    "..LLLLLb....",
+    "..bLLLbbb...",
+    ".bAAAAAAAb..",
+    "bAAaaaaaAAb.",
+    "bAaAAAAAaAb.",
+    "bAaAaaaAaAb.",
+    "bAaAAAAAaAb.",
+    "bAAaaaaaAAb.",
+    ".bAAAAAAAb..",
+    "..bbbbbbb...",
 ]
 
 # The sawyer: a saw over a plank. The keys A and a are the colors of the wood.
