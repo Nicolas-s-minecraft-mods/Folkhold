@@ -94,7 +94,11 @@ public final class TownSleepGameTests {
         List<BoundingBox> forced = new ArrayList<>();
         // The heart checks its villagers only when a player is near it: the test does the checks of the heart.
         long[] lastCheck = {0L};
+        SleepDiagnostics diagnostics = new SleepDiagnostics();
         helper.onEachTick(() -> {
+            if (night[0]) {
+                diagnostics.track(VillageFolk.inhabitants(level, heart[0].getBlockPos()), level.getGameTime());
+            }
             if (heart[0] != null && helper.getTick() - lastCheck[0] >= HEART_CHECK_TICKS) {
                 lastCheck[0] = helper.getTick();
                 heart[0].ensureGarrison(level.getGameTime());
@@ -151,10 +155,14 @@ public final class TownSleepGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(awake(level, heart[0]).isEmpty()
                         || nightTicks[0] > NIGHT_TICKS, "Waiting for the sleep of the villagers"))
                 .thenExecute(() -> {
-                    List<String> awake = awake(level, heart[0]);
+                    List<Villager> awake = awake(level, heart[0]);
+                    long time = level.getGameTime();
                     helper.assertTrue(awake.isEmpty(), "Each villager with a bed must sleep in it after "
-                            + nightTicks[0] + " ticks of night: " + awake.size() + " awake: "
-                            + awake.stream().limit(4).toList());
+                            + nightTicks[0] + " ticks of night: " + awake.size() + " awake: " + awake.stream()
+                                    .limit(4).map(villager -> VillagerSleepGameTests.describe(level, villager) + " home "
+                                            + VillageHomes.home(level, villager).map(BlockPos::toShortString)
+                                                    .orElse("none") + diagnostics.describe(level, villager, time))
+                                    .toList());
                 })
                 .thenWaitUntil(() -> helper.assertTrue(level.isNight(), "Waiting for the night"))
                 .thenIdle(GATE_CHECK_TICKS)
@@ -187,15 +195,11 @@ public final class TownSleepGameTests {
         return text;
     }
 
-    /** The villagers with a bed that do not sleep, with their positions and the positions of their beds. */
-    private static List<String> awake(ServerLevel level, VillageHeartBlockEntity heart) {
-        List<String> awake = new ArrayList<>();
-        for (Villager villager : VillageFolk.inhabitants(level, heart.getBlockPos())) {
-            VillageHomes.home(level, villager).filter(bed -> !villager.isSleeping())
-                    .ifPresent(bed -> awake.add(villager.getVillagerData().getProfession() + " at "
-                            + villager.blockPosition().toShortString() + " bed " + bed.toShortString()));
-        }
-        return awake;
+    /** The villagers with a bed that do not sleep. */
+    private static List<Villager> awake(ServerLevel level, VillageHeartBlockEntity heart) {
+        return VillageFolk.inhabitants(level, heart.getBlockPos()).stream()
+                .filter(villager -> !villager.isSleeping() && VillageHomes.home(level, villager).isPresent())
+                .toList();
     }
 
     /** Runs a command. Returns its result, or 0 for a command that is not valid. */

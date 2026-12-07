@@ -12,6 +12,8 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class FolkholdBlocksClient {
     public FolkholdBlocksClient(IEventBus modEventBus) {
         modEventBus.addListener(FolkholdBlocksClient::onRegisterRenderers);
+        modEventBus.addListener(SignEmblems::registerModels);
+        modEventBus.addListener(SignEmblems::wrapSignModels);
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {

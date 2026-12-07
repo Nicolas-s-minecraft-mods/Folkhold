@@ -18,6 +18,7 @@
     {"id": "folkhold_blocks:building_sign_farm", "required": false},
     {"id": "folkhold_blocks:building_sign_market", "required": false},
     {"id": "folkhold_blocks:building_sign_mill", "required": false},
+    {"id": "folkhold_blocks:building_sign_tavern", "required": false},
     {"id": "folkhold_blocks:job_sign", "required": false}
   ]
 }
