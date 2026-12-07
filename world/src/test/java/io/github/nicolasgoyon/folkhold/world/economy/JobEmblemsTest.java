@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.economy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -16,10 +17,13 @@ import org.junit.jupiter.api.Test;
 /**
  * Each job file of the mod has an emblem model for its job sign: {@code models/emblem/<job>.json} of the library
  * {@code folkhold_blocks} (see {@code tools/pixvox/sign_emblems.py}). A job with no emblem shows the generic shield.
+ * The test reads the emblems in the sources of the library: the tests of the world mod run in the folder
+ * {@code world}.
  */
 class JobEmblemsTest {
     private static final String JOBS = "/data/folkhold_world/folkhold/jobs/";
-    private static final String EMBLEMS = "/assets/folkhold_blocks/models/emblem/";
+    private static final Path EMBLEMS = Path.of("..", "blocks", "src", "main", "resources", "assets", "folkhold_blocks",
+            "models", "emblem");
 
     @Test
     void eachJobFileHasAnEmblem() throws IOException, URISyntaxException {
@@ -30,8 +34,9 @@ class JobEmblemsTest {
                     .map(name -> name.substring(0, name.length() - ".json".length())).sorted().toList();
         }
         assertFalse(jobs.isEmpty(), "No job files");
-        List<String> missing = jobs.stream()
-                .filter(job -> JobEmblemsTest.class.getResource(EMBLEMS + job + ".json") == null).toList();
+        assertTrue(Files.isDirectory(EMBLEMS), "No folder " + EMBLEMS.toAbsolutePath());
+        List<String> missing = jobs.stream().filter(job -> !Files.isRegularFile(EMBLEMS.resolve(job + ".json")))
+                .toList();
         assertEquals(List.of(), missing, "Jobs with no emblem model");
     }
 }
