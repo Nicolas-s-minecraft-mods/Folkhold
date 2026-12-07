@@ -6965,6 +6965,8 @@ def yard_forge(home=True):
     # The yard: anvil, quench trough, grindstone, ore and coal.
     t.set(4, 1, 2, "minecraft:anvil", {"facing": "east"})
     t.set(7, 1, 2, "minecraft:water_cauldron", {"level": "3"})
+    # A shelf over the quench trough: a villager does not stand on the trough in the corner of the yard.
+    t.set(7, 2, 2, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
     t.set(5, 1, 2, "minecraft:grindstone", {"face": "floor", "facing": "east"})
     t.set(0, 1, 1, "minecraft:coal_block")
     t.set(0, 1, 2, "minecraft:coal_block")
