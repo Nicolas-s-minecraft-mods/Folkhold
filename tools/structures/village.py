@@ -12010,9 +12010,9 @@ def fisher_stilts():
             t.set(x, 4, 3, "minecraft:birch_fence")
     t.set(0, 4, 4, "minecraft:birch_fence")
     t.set(8, 4, 4, "minecraft:birch_fence")
-    # The hut: walls x 1..7, z 5..8, y 4..6, birch planks in a frame of stripped oak, eaves to the street.
-    walls(t, 1, 5, 7, 8, 4, 6, lambda x, y, z, corner: (OAK_STRIPPED, LOG_Y) if corner
-          else "minecraft:birch_planks")
+    # The hut: walls x 1..7, z 5..8, y 4..7, birch planks in a frame of stripped oak, eaves to the street.
+    walls(t, 1, 5, 7, 8, 4, 7, lambda x, y, z, corner: (OAK_STRIPPED, LOG_Y) if corner
+          else (OAK_STRIPPED, {"axis": "x" if z in (5, 8) else "z"}) if y == 7 else "minecraft:birch_planks")
     top = gable_roof(t, 4, 8, 0, 8, 7, PRISMARINE_ROOF, rise=1, along="x")
     for x in (1, 7):
         gable_wall(t, 4, 8, x, 7, 1, lambda p: ("minecraft:birch_planks", None), along="x")
