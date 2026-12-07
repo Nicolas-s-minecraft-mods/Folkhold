@@ -4722,7 +4722,8 @@ def mill_hoist(t, x, y, z_wall, style):
 
 
 def cone_cap(t, cx, cz, y, size, style):
-    """A pyramid cap of the roof stairs of the style, from a ring of size (odd) at the layer y to a slab."""
+    """A pyramid cap of the roof stairs of the style, from a ring of size (odd) at the layer y to a slab in the middle
+    of the top ring. Returns the layer of the slab."""
     level = y
     while size >= 3:
         low, high = 0, size - 1
@@ -4734,8 +4735,9 @@ def cone_cap(t, cx, cz, y, size, style):
                     t.set(x0 + dx, level, z0 + dz, style.roof, props)
         size -= 2
         level += 1
-    t.set(cx, level, cz, *slab(style.roof_slab))
-    return level
+    # The slab is in the middle of the top ring, not above it: a builder who places the ring reaches it.
+    t.set(cx, level - 1, cz, *slab(style.roof_slab))
+    return level - 1
 
 
 def tower_mill(style):
