@@ -1,0 +1,131 @@
+package io.github.nicolasgoyon.folkhold.world.gametest;
+
+import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * In-game tests of the job buildings of the catalogue (folder {@code catalogue/} of the building files, see
+ * {@code tools/structures/village.py}). Each job building is the house-workshop of its job: 2 beds, one job sign and
+ * the blocks of the signature of its type. Each test reads the template of the base variant and of each biome variant
+ * of each file of the job.
+ */
+@GameTestHolder(FolkholdWorld.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class CatalogueJobBuildingGameTests {
+    /** The start of the ids of the catalogue buildings of the mod. */
+    private static final String CATALOGUE = "catalogue/";
+    /** The beds of a house-workshop. */
+    private static final int HOME_BEDS = 2;
+    /** The templates of a job type: 3 forms, each with the base variant and 5 biome variants. */
+    private static final int FORM_TEMPLATES = 3 * 6;
+
+    private CatalogueJobBuildingGameTests() {
+    }
+
+    /** A block that a job building must have, and its least number. */
+    private record Need(String what, Predicate<Block> test, int least) {
+    }
+
+    /**
+     * Each bakery has a smoker (the oven), a lit campfire (the smoke of the oven chimney or the fire in the oven), a
+     * kneading table (a crafting table) and a barrel of flour.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
+    public static void bakeriesHaveAnOvenWithSmokeAndTwoBeds(GameTestHelper helper) {
+        checkJob(helper, "baker", List.of(new Need("smoker", block -> block == Blocks.SMOKER, 1),
+                new Need("campfire", block -> block == Blocks.CAMPFIRE, 1),
+                new Need("crafting table", block -> block == Blocks.CRAFTING_TABLE, 1),
+                new Need("barrel", block -> block == Blocks.BARREL, 1)));
+    }
+
+    /**
+     * Checks the templates of the catalogue buildings of a job: 2 beds, one job sign and the needs. Then the test
+     * succeeds.
+     */
+    private static void checkJob(GameTestHelper helper, String job, List<Need> needs) {
+        Block jobSign = ModBlocks.JOB_SIGN.get();
+        List<String> problems = new ArrayList<>();
+        int checked = check(helper, job, (id, template) -> {
+            int beds = count(template, block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
+            if (beds != HOME_BEDS) {
+                problems.add(id + " has " + beds + " beds");
+            }
+            if (count(template, block -> block == jobSign) != 1) {
+                problems.add(id + " has no job sign, or more than one");
+            }
+            for (Need need : needs) {
+                int found = count(template, need.test());
+                if (found < need.least()) {
+                    problems.add(id + " has " + found + " " + need.what() + ", expected " + need.least());
+                }
+            }
+        });
+        helper.assertTrue(checked >= FORM_TEMPLATES, "Templates of the job " + job + ": " + checked);
+        helper.assertTrue(problems.isEmpty(), "Problems of the buildings of the job " + job + ": " + problems);
+        helper.succeed();
+    }
+
+    /** A check of one template. */
+    private interface TemplateCheck {
+        void check(ResourceLocation id, StructureTemplate template);
+    }
+
+    /**
+     * Runs a check on the template of the base variant and of each biome variant of each catalogue file of a job.
+     *
+     * @return the number of templates of the check
+     */
+    private static int check(GameTestHelper helper, String job, TemplateCheck check) {
+        String jobId = FolkholdWorld.MOD_ID + ":" + job;
+        StructureTemplateManager templates = helper.getLevel().getStructureManager();
+        int checked = 0;
+        for (BuildingMeta meta : BuildingCatalogue.all().values()) {
+            if (!BuildingFiles.builtIn(meta.id()) || !meta.id().getPath().startsWith(CATALOGUE)
+                    || !meta.job().equals(Optional.of(jobId))) {
+                continue;
+            }
+            List<ResourceLocation> ids = new ArrayList<>();
+            ids.add(meta.structure());
+            ids.addAll(meta.variants().values());
+            for (ResourceLocation id : ids) {
+                Optional<StructureTemplate> template = templates.get(id);
+                helper.assertTrue(template.isPresent(), "No template " + id);
+                check.check(id, template.orElseThrow());
+                checked++;
+            }
+        }
+        return checked;
+    }
+
+    /** The number of blocks of a template that match a test. */
+    private static int count(StructureTemplate template, Predicate<Block> test) {
+        int count = 0;
+        StructurePlaceSettings settings = new StructurePlaceSettings();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (test.test(block)) {
+                count += template.filterBlocks(BlockPos.ZERO, settings, block).size();
+            }
+        }
+        return count;
+    }
+}

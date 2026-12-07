@@ -10432,6 +10432,346 @@ CATALOGUE.update({
 })
 
 
+# ---------------------------------------------------------------- job buildings of the catalogue
+
+# The job buildings of the catalogue (batch 4): each type has a signature that a player reads from the street, and
+# each form of a type has its own silhouette and its own materials. Each building is the house-workshop of its job: 2
+# beds and the job sign with the emblem of the job. Form A is in the base style (9 x 9). Form B is in the Valeholm style
+# (9 x 17). Form C is in the Sunreach style (9 x 13).
+BAKER = ("baker", "minecraft:bread")
+GRANITE_ROOF = ("minecraft:polished_granite_stairs", "minecraft:polished_granite_slab", "minecraft:polished_granite")
+MUD_ROOF = ("minecraft:mud_brick_stairs", "minecraft:mud_brick_slab", "minecraft:mud_bricks")
+DEEPSLATE_BRICKS = ("minecraft:deepslate_brick_stairs", "minecraft:deepslate_brick_slab", "minecraft:deepslate_bricks")
+LIT_SMOKER = ("minecraft:smoker", {"facing": "north", "lit": "true"})
+
+
+def job_sign_on(t, x, y, z, job, icon, facing="north", form="post", emblem=None):
+    """The job sign of a job building at (x, y, z). The form of the frame: "post" on the ground, "wall" on an arm out of
+    a wall (facing points away from the wall), "hanging" under the block above."""
+    job_sign(t, x, y, z, job, icon, facing, emblem)
+    if form != "post":
+        (name, props), nbt = t.blocks[(x, y, z)]
+        t.blocks[(x, y, z)] = ((name, tuple(sorted({**dict(props), "form": form}.items()))), nbt)
+
+
+def dome(t, cells, y0, block, rises=(2,), cap=None):
+    """A hollow dome over a set of positions (x, z). Each ring is the edge of the set (see edge), and the next ring is
+    1 block in. rises gives the number of layers of each ring, from the outside in: a ring with no value has 1 layer.
+    The last layer (no position inside the edge) is full and gets cap, else block. block is a state or a function of the
+    position. Returns the top layer."""
+    layer, y, k = set(cells), y0, 0
+    while layer:
+        inner = layer - edge(layer)
+        for _ in range(rises[k] if k < len(rises) else 1):
+            for (x, z) in (edge(layer) if inner else layer):
+                state = cap if cap and not inner else (block((x, y, z)) if callable(block) else block)
+                put(t, x, y, z, state)
+            y += 1
+        layer, k = inner, k + 1
+    return y - 1
+
+
+def firewood(t, x0, z0, x1, z1, y0, y1, wood="spruce"):
+    """A stack of firewood: logs along x on the box."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            for y in range(y0, y1 + 1):
+                t.set(x, y, z, f"minecraft:{wood}_log", {"axis": "x"})
+
+
+def counter(t, x0, x1, z, y=1, top="minecraft:spruce_slab"):
+    """A shop counter: top slabs on the row z from x0 to x1."""
+    for x in range(x0, x1 + 1):
+        t.set(x, y, z, top, {"type": "top", "waterlogged": "false"})
+
+
+# The bakeries (the baker): a dome oven of bricks or stone outside the house, with a short chimney and a lit smoker
+# (the glow of the fire) in its mouth, and a counter of bread on the street. Inside: the smoker, the table to knead the
+# dough (a crafting table), barrels of flour and 2 beds.
+
+
+def oven_dome(t, cells, block, mouth, chimney_at, chimney_top, rises=(2,), cap=None):
+    """A dome oven over the positions cells, from the layer 1: the mouth (x, z, facing) gets a lit smoker, and a short
+    chimney of the state block goes up from the top of the dome at chimney_at (x, z) to the layer chimney_top, with
+    a lit campfire on it (the smoke). Returns the top layer of the dome."""
+    top = dome(t, cells, 1, block, rises, cap)
+    mx, mz, facing = mouth
+    t.set(mx, 1, mz, "minecraft:smoker", {"facing": facing, "lit": "true"})
+    if chimney_at is None:
+        return top
+    cx, cz = chimney_at
+    for y in range(top, chimney_top + 1):
+        put(t, cx, y, cz, block((cx, y, cz)) if callable(block) else block)
+    t.set(cx, chimney_top + 1, cz, *LIT_CAMPFIRE)
+    return top
+
+
+def bakery_bakehouse():
+    """Bakery A, the bakehouse (9 x 9, base): a narrow house of ochre daub in an oak frame, with a steep roof of red
+    granite tiles and its gable to the street. A round oven of white lime stands at the street on the east side, with a
+    mouth of bricks and a short brick chimney. The roof goes 1 block out over the front, above a counter of bread."""
+    rng = random.Random(1401)
+    t = open_ground(9, 13, 9)
+    # Floor of the house and the yard.
+    floor_fill(t, 0, 2, 4, 8, 0, lambda p: rubble(rng) if p[0] in (0, 4) or p[1] in (2, 8) else "minecraft:oak_planks")
+    for z in range(0, 2):
+        t.set(4, 0, z, "minecraft:dirt_path")
+        t.set(3, 0, z, "minecraft:dirt_path")
+    floor_fill(t, 0, 1, 2, 1, 0, "minecraft:packed_mud")
+    # Walls: x 0..4, z 2..8. A course of stone bricks, ochre daub, stripped oak posts and beams.
+    walls(t, 0, 2, 4, 8, 1, 4, lambda x, y, z, corner: (OAK_STRIPPED, LOG_Y) if corner or (z == 5 and x in (0, 4))
+          else (OAK_STRIPPED, {"axis": "x" if z in (2, 8) else "z"}) if y == 4
+          else "minecraft:stone_bricks" if y == 1 else OCHRE)
+    # Roof: red granite tiles, ridge along z, rise 2, 1 block out over the front.
+    top = gable_roof(t, 0, 4, 1, 8, 4, GRANITE_ROOF, rise=2, hollow_ridge=True)
+    solid_ridge(t, 2, top, 1, 8, GRANITE_ROOF[2])
+    for z in (2, 8):
+        gable_wall(t, 0, 4, z, 4, 2, hollow_ridge=True,
+                   block=lambda p: (OCHRE, None) if p[0] != 2 else (OAK_STRIPPED, LOG_Y))
+    t.set(2, 6, 2, "minecraft:glass_pane")
+    # Door, windows and the hatch of the shop over the counter.
+    wood_door(t, 3, 1, 2, "north", "oak")
+    window(t, 2, 2, 2, "north")
+    t.set(1, 1, 2, "minecraft:oak_slab", {"type": "top", "waterlogged": "false"})
+    t.set(1, 2, 2, "minecraft:air")
+    t.set(1, 3, 2, *trapdoor("oak", "north", "top", True))
+    for z in (4, 6):
+        window(t, 0, 2, z, "west")
+    window(t, 4, 2, 6, "east")
+    window(t, 2, 2, 8, "south")
+    # The counter of bread under the front eave: a hay bale (the sheaves), a cake, a barrel of flour.
+    counter(t, 0, 1, 1, top="minecraft:oak_slab")
+    t.set(1, 2, 1, "minecraft:cake", {"bites": "0"})
+    t.set(0, 2, 1, "minecraft:hay_block", LOG_Y)
+    t.set(2, 1, 1, *BARREL)
+    t.set(0, 3, 1, *HANGING_LANTERN)
+    # The oven: a round dome of white lime east of the house, at the street, with the mouth to the street.
+    cells = [(x, z) for x in range(5, 9) for z in range(1, 5) if x in (6, 7) or z in (2, 3)]
+    oven_dome(t, cells, "minecraft:calcite", (6, 1, "north"), (7, 3), 5)
+    for x, y in ((7, 1), (6, 2), (7, 2)):
+        t.set(x, y, 1, "minecraft:bricks")
+    t.set(5, 2, 2, "minecraft:brick_stairs", stairs("east"))
+    t.set(8, 2, 2, "minecraft:brick_stairs", stairs("west"))
+    for y in range(3, 6):
+        t.set(7, y, 3, "minecraft:bricks")
+    t.set(6, 1, 2, *LIT_CAMPFIRE)
+    # The shoulder of the dome: stairs of white stone around the top.
+    for x, z, facing in ((5, 2, "east"), (5, 3, "east"), (8, 2, "west"), (8, 3, "west"), (6, 4, "north"),
+                         (7, 4, "north"), (6, 1, "south"), (7, 1, "south")):
+        t.set(x, 3, z, "minecraft:polished_diorite_stairs", stairs(facing))
+    # Firewood for the oven and sacks of flour behind it.
+    firewood(t, 8, 6, 8, 8, 1, 2)
+    firewood(t, 7, 7, 7, 8, 1, 1)
+    t.set(5, 1, 8, "minecraft:white_wool")
+    t.set(6, 1, 8, "minecraft:white_wool")
+    # Inside: the smoker against the oven wall, the kneading table, barrels of flour, 2 beds and a lantern.
+    t.set(3, 1, 4, "minecraft:smoker", {"facing": "west", "lit": "true"})
+    t.set(1, 1, 3, "minecraft:crafting_table")
+    t.set(1, 1, 4, *BARREL)
+    bed_at(t, 1, 1, 6, HOME_BED_COLOR, "south")
+    bed_at(t, 3, 1, 6, HOME_BED_COLOR, "south")
+    t.set(2, 6, 5, *HANGING_LANTERN)
+    t.set(2, 3, 7, *wall_torch("north"))
+    job_sign_on(t, 8, 1, 0, *BAKER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def bakery_hall():
+    """Bakery B, the bake hall (Valeholm, 9 x 17): a large dome oven of fieldstone stands in the front yard, with its
+    mouth to the street and a tall chimney of dark bricks at its back. Counters of bread stand at the street on the 2
+    sides of the oven. The house of the baker is behind it: walls of dark logs on a mossy plinth and a steep spruce roof
+    with crossed horns on the gables."""
+    rng = random.Random(1402)
+    t = open_ground(9, 15, 17)
+    # The yard: a path around the oven, from the street to the door of the house.
+    for x in range(9):
+        for z in range(1, 8):
+            if x in (0, 1, 7, 8) or z in (6, 7):
+                t.set(x, 0, z, "minecraft:dirt_path" if x in (0, 1) or z in (6, 7) else "minecraft:coarse_dirt")
+    # The oven: a dome of rubble on a disc of 5 blocks, the mouth to the street, a fire inside.
+    cells = sorted(disc(4, 3, 2.3))
+    cells = [(x, z) for x, z in cells if 0 <= x < 9 and 1 <= z]
+    oven_dome(t, cells, lambda p: rubble(rng, 0.3), (4, 1, "north"), None, 0, rises=(2, 2))
+    t.set(4, 2, 1, "minecraft:stone_brick_stairs", stairs("south", "top"))
+    t.set(3, 2, 1, "minecraft:stone_bricks")
+    t.set(5, 2, 1, "minecraft:stone_bricks")
+    t.set(4, 1, 2, *LIT_CAMPFIRE)
+    # The chimney of dark bricks at the back of the oven, higher than the eaves of the house.
+    stack(t, 4, 5, 4, 6, 1, 9, DEEPSLATE_BRICKS[2])
+    t.set(4, 10, 6, "minecraft:air")
+    t.set(4, 10, 5, *LIT_CAMPFIRE)
+    # Counters of bread on the 2 sides of the oven, under small roofs on posts.
+    for x, post in ((0, 0), (8, 8)):
+        for z in (1, 2):
+            t.set(x, 1, z, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
+        log_post(t, post, 3, 1, 2, STRIPPED)
+        for xx in (x, 1 if x == 0 else 7):
+            for z in (1, 2, 3):
+                t.set(xx, 3, z, "minecraft:spruce_slab", {"type": "bottom", "waterlogged": "false"})
+        t.set(post, 3, 3, "minecraft:spruce_planks")
+    t.set(0, 2, 1, "minecraft:hay_block", LOG_Y)
+    t.set(0, 2, 2, "minecraft:cake", {"bites": "0"})
+    t.set(8, 2, 1, "minecraft:hay_block", LOG_Y)
+    t.set(8, 2, 2, "minecraft:cake", {"bites": "0"})
+    t.set(1, 2, 3, *wall_torch("east"))
+    t.set(7, 2, 3, *wall_torch("west"))
+    t.set(0, 1, 4, *BARREL)
+    t.set(0, 1, 5, "minecraft:white_wool")
+    firewood(t, 8, 4, 8, 5, 1, 2)
+    # The house: walls x 1..7, z 8..16, a plinth of mossy rubble and horizontal dark logs.
+    floor_fill(t, 1, 8, 7, 16, 0, lambda p: rubble(rng, 0.4) if p[0] in (1, 7) or p[1] in (8, 16)
+               else "minecraft:spruce_planks")
+    walls(t, 1, 8, 7, 16, 1, 4, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner
+          else rubble(rng, 0.5) if y == 1
+          else (DARK_STRIPPED, {"axis": "x" if z in (8, 16) else "z"}))
+    top = gable_roof(t, 0, 8, 7, 16, 4, SPRUCE_ROOF, rise=1)
+    for z in (8, 16):
+        gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None) if p[0] != 4 else (SPRUCE_LOG, LOG_Y))
+    # Crossed horns on the 2 gables.
+    for z in (7, 16):
+        t.set(3, top, z, "minecraft:spruce_stairs", stairs("west"))
+        t.set(5, top, z, "minecraft:spruce_stairs", stairs("east"))
+    wood_door(t, 4, 1, 8, "north")
+    t.set(4, 3, 8, DARK_STRIPPED, {"axis": "x"})
+    window(t, 2, 2, 8, "north")
+    window(t, 6, 2, 8, "north")
+    t.set(4, 6, 8, "minecraft:glass_pane")
+    for z in (11, 14):
+        window(t, 1, 2, z, "west")
+        window(t, 7, 2, z, "east")
+    # Inside: the kneading table, a smoker, barrels of flour and a chest, a table, 2 beds at the back.
+    t.set(2, 1, 9, "minecraft:crafting_table")
+    t.set(6, 1, 9, "minecraft:smoker", {"facing": "west", "lit": "false"})
+    t.set(2, 1, 10, *BARREL)
+    t.set(2, 2, 10, *BARREL)
+    t.set(6, 1, 10, *BARREL)
+    cloth_table(t, 4, 1, 12, cloth=None)
+    t.set(4, 2, 12, "minecraft:cake", {"bites": "0"})
+    chair(t, 3, 1, 12, "west")
+    chair(t, 5, 1, 12, "east")
+    bed_at(t, 2, 1, 14, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 1, 14, HOME_BED_COLOR, "south")
+    t.set(6, 1, 13, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    for z in (10, 14):
+        t.set(4, 7, z, *HANGING_LANTERN)
+    t.set(2, 5, 7, *HANGING_LANTERN)
+    t.set(6, 5, 7, *HANGING_LANTERN)
+    job_sign_on(t, 1, 1, 0, *BAKER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def bakery_court():
+    """Bakery C, the oven court (Sunreach, 9 x 13): a tall round oven of orange terracotta in a front court, with a
+    white band and the smoke at its top. A counter of bread is under a blue awning at the street. The house of packed
+    mud with a flat roof and a parapet of mud bricks is at the back of the court."""
+    rng = random.Random(1403)
+    t = open_ground(9, 11, 13)
+    floor_fill(t, 0, 1, 8, 4, 0, lambda p: "minecraft:packed_mud" if (p[0] + p[1]) % 3 else "minecraft:mud_bricks")
+    for z in range(0, 5):
+        t.set(4, 0, z, "minecraft:smooth_sandstone")
+    # The oven: a round tower of terracotta on 4 x 4 positions, 4 layers high, with a white band.
+    cells = [(x, z) for x in range(0, 4) for z in range(1, 5) if x in (1, 2) or z in (2, 3)]
+    oven_dome(t, cells, lambda p: "minecraft:white_terracotta" if p[1] == 3 else "minecraft:orange_terracotta",
+              (1, 1, "north"), (2, 3), 6, rises=(4,))
+    for (x, z), facing in (((1, 2), "south"), ((2, 2), "south"), ((1, 3), "north"), ((2, 3), "north")):
+        t.set(x, 5, z, "minecraft:red_sandstone_stairs", stairs(facing))
+    t.set(2, 1, 1, "minecraft:terracotta")
+    t.set(1, 2, 1, "minecraft:terracotta")
+    t.set(2, 2, 1, "minecraft:terracotta")
+    t.set(1, 1, 2, *LIT_CAMPFIRE)
+    # The counter of bread under a blue awning, on fence posts at the street.
+    counter(t, 6, 8, 2, top="minecraft:acacia_slab")
+    t.set(6, 2, 2, "minecraft:hay_block", LOG_Y)
+    t.set(7, 2, 2, "minecraft:cake", {"bites": "0"})
+    t.set(8, 2, 2, "minecraft:hay_block", LOG_Y)
+    for x in (6, 8):
+        t.set(x, 1, 1, "minecraft:acacia_fence")
+        t.set(x, 2, 1, "minecraft:acacia_fence")
+    for x in range(6, 9):
+        t.set(x, 3, 1, "minecraft:light_blue_wool" if x % 2 else "minecraft:white_wool")
+        t.set(x, 3, 2, "minecraft:light_blue_wool" if x % 2 else "minecraft:white_wool")
+        t.set(x, 3, 3, "minecraft:light_blue_wool" if x % 2 else "minecraft:white_wool")
+    t.set(7, 2, 3, *HANGING_LANTERN)
+    t.set(8, 1, 4, "minecraft:white_wool")
+    t.set(7, 1, 4, *BARREL)
+    # The house: walls x 0..8, z 5..12 of packed mud on a course of mud bricks, a white band under a flat roof. The
+    # back half (z 9..12) has an upper room, and the front half has a roof terrace with a parapet.
+    floor_fill(t, 0, 5, 8, 12, 0, "minecraft:mud_bricks")
+    walls(t, 0, 5, 8, 12, 1, 4, lambda x, y, z, corner: "minecraft:mud_bricks" if y == 1 or corner
+          else "minecraft:calcite" if y == 4 else "minecraft:packed_mud")
+    floor_fill(t, 0, 5, 8, 12, 5, "minecraft:mud_bricks")
+    floor_fill(t, 1, 6, 7, 11, 5, "minecraft:smooth_sandstone")
+    walls(t, 1, 9, 7, 12, 6, 8, lambda x, y, z, corner: "minecraft:mud_bricks" if corner
+          else "minecraft:calcite" if y == 8 else "minecraft:packed_mud")
+    floor_fill(t, 1, 9, 7, 12, 9, "minecraft:mud_bricks")
+    for x, z in ring(1, 9, 7, 12):
+        t.set(x, 10, z, "minecraft:mud_brick_slab", {"type": "bottom", "waterlogged": "false"})
+    for x, z in ring(0, 5, 8, 12):
+        if z < 9 or x in (0, 8) or z == 12:
+            t.set(x, 6, z, "minecraft:mud_brick_wall") if z < 9 or not (1 <= x <= 7) else None
+    for z in range(9, 13):
+        t.set(0, 6, z, "minecraft:mud_brick_wall")
+        t.set(8, 6, z, "minecraft:mud_brick_wall")
+    for x in (2, 4, 6):
+        window(t, x, 7, 9, "north")
+    # Beams out of the front wall (vigas) and blue shutters.
+    for x in (1, 3, 5, 7):
+        t.set(x, 4, 4, "minecraft:stripped_acacia_log", {"axis": "z"})
+    wood_door(t, 4, 1, 5, "north", "acacia")
+    t.set(4, 3, 5, "minecraft:calcite")
+    for x in (2, 6):
+        window(t, x, 2, 5, "north")
+        t.set(x, 3, 5, "minecraft:light_blue_terracotta")
+    for z in (7, 10):
+        window(t, 0, 2, z, "west")
+        window(t, 8, 2, z, "east")
+    # The terrace: flat loaves dry on white cloths, a lantern on a post.
+    for x in (2, 3, 5, 6):
+        t.set(x, 6, 7, "minecraft:white_carpet")
+    t.set(1, 6, 6, "minecraft:mud_brick_wall")
+    t.set(1, 7, 6, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    t.set(7, 6, 6, "minecraft:mud_brick_wall")
+    t.set(7, 7, 6, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # Inside: the kneading table, a smoker, barrels and sacks of flour, a table with 2 stools, a rug, 2 beds at the
+    # back, shelves of bread (barrels and hay) on the east wall.
+    t.set(1, 1, 6, "minecraft:smoker", {"facing": "east", "lit": "true"})
+    t.set(1, 2, 6, "minecraft:mud_bricks")
+    t.set(1, 3, 6, "minecraft:mud_brick_wall")
+    t.set(7, 1, 6, "minecraft:crafting_table")
+    t.set(1, 1, 7, *BARREL)
+    t.set(7, 1, 7, *BARREL)
+    t.set(7, 2, 7, "minecraft:hay_block", LOG_Y)
+    t.set(7, 1, 8, "minecraft:white_wool")
+    t.set(7, 2, 8, "minecraft:white_wool")
+    cloth_table(t, 4, 1, 8, "acacia", "minecraft:light_blue_carpet")
+    chair(t, 3, 1, 8, "west", "acacia")
+    chair(t, 5, 1, 8, "east", "acacia")
+    for x in range(3, 6):
+        t.set(x, 1, 10, "minecraft:orange_carpet")
+    bed_at(t, 1, 1, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 7, 1, 10, HOME_BED_COLOR, "south")
+    t.set(4, 1, 11, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
+    t.set(2, 3, 11, "minecraft:acacia_slab", {"type": "top", "waterlogged": "false"})
+    t.set(6, 3, 11, "minecraft:acacia_slab", {"type": "top", "waterlogged": "false"})
+    t.set(2, 4, 11, potted("cactus"))
+    for z in (7, 10):
+        t.set(4, 4, z, *HANGING_LANTERN)
+    t.set(4, 8, 11, *HANGING_LANTERN)
+    job_sign_on(t, 6, 1, 0, *BAKER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    "bakery_bakehouse": CataloguePiece("bakery", bakery_bakehouse, {"jobs": 1}),
+    "bakery_hall": CataloguePiece("bakery", bakery_hall, {"jobs": 2}, ("valeholm",), "valeholm"),
+    "bakery_court": CataloguePiece("bakery", bakery_court, {"jobs": 2}, ("sunreach",), "sunreach"),
+})
+CATALOGUE_REPLACES.add("job_baker")
+
+
 def main():
     check_home_steps()
     check_cliff_houses()
