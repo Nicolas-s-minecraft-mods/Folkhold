@@ -9442,14 +9442,9 @@ def hut_wattle():
     t.set(4, 1, 6, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
     t.set(3, 1, 6, "minecraft:crafting_table")
     t.set(5, 1, 6, "minecraft:flower_pot")
-    # Outside: lanterns on posts at the front, a woodpile, the sign and the path.
-    for x in (2, 6):
-        t.set(x, 1, 0, "minecraft:oak_fence")
-        t.set(x, 2, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
-    for z in (7, 8):
-        t.set(8, 1, z, OAK_STRIPPED, {"axis": "z"})
-    t.set(0, 1, 7, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
-    t.set(8, 2, 7, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # Outside: lanterns under the eave of the cone, the sign and the path. The ground around the hut stays free.
+    for x, z in ((2, 1), (6, 1), (0, 4), (8, 4), (4, 8), (1, 7), (7, 7)):
+        t.set(x, 3, z, *HANGING_LANTERN)
     house_sign(t, 1, 1)
     path_to_door(t, 4, 1)
     return t
@@ -9476,7 +9471,6 @@ def hut_dome():
         upper = disc(3, 4, radii[k + 1]) if k + 1 < len(radii) else set()
         for x, z in (cells - upper) | edge(cells):
             t.set(x, 3 + k, z, "minecraft:terracotta" if k == 0 else "minecraft:smooth_sandstone")
-    t.set(3, 8, 4, "minecraft:smooth_sandstone_slab", {"type": "bottom", "waterlogged": "false"})
     # The door with an arch, the awning on posts, the windows.
     front_door(t, 3, 1, "jungle")
     for x in (1, 5):
