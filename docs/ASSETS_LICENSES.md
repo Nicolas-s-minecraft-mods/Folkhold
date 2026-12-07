@@ -34,7 +34,7 @@ The license of the work must permit the use in this project and the distribution
 CC BY work, or the written permission of the author.
 
 A building file (a schematic) of another person needs `CC0-1.0` or `CC-BY-4.0`, a row here with the id of the
-building in backticks, and a line in `data/folkhold_world/folkhold/buildings/ATTRIBUTION.txt` (see CONTRIBUTING.md).
+building in backticks, and a line in `world/src/main/resources/buildings-attribution.txt` (see CONTRIBUTING.md).
 `python3 scripts/buildings.py check` checks these rules.
 
 | File | Source | Author | License | Changes |
