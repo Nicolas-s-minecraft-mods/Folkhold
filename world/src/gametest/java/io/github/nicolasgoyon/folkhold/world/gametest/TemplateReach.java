@@ -58,12 +58,13 @@ final class TemplateReach {
      *
      * <p>A position is a position to stand when the block at the feet and the block at the head let a villager walk
      * through them, and a villager walks on the block below (see {@link BlockKinds#describe}). A villager cannot stand in
-     * the space of a work block or a bed, but it can stand on top of it. From a position, the walk goes to a position to
-     * stand 1 block to the north, south, east or west, at the same level or 1 block higher or lower. A step 1 block
-     * higher also needs a free block 2 blocks above the start position: the head of the villager goes through it. A
-     * block is reached when a reached position is next to it, to the north, south, east or west, with the feet or the
-     * head at the level of the block. A bed head is reached when a reached position is next to it with the feet at the
-     * level of the bed, on a side that is not the side of the foot (see {@link #isHeadReached}).
+     * the space of a work block or a bed. It can stand on top of a work block, but not on a bed: a villager can
+     * sleep in the bed. From a position, the walk goes to a position to stand 1 block to the north, south, east or
+     * west, at the same level or 1 block higher or lower. A step 1 block higher also needs a free block 2 blocks above
+     * the start position: the head of the villager goes through it. A block is reached when a reached position is next
+     * to it, to the north, south, east or west, with the feet or the head at the level of the block. A bed head is
+     * reached when a reached position is next to it with the feet at the level of the bed, on a side that is not the
+     * side of the foot (see {@link #isHeadReached}).
      *
      * @param level    the level, for the block registry
      * @param template the template of the piece
@@ -188,14 +189,18 @@ final class TemplateReach {
         return row;
     }
 
-    /** A villager can stand at the position: the feet and the head are free, and the block below carries it. */
+    /**
+     * A villager can stand at the position: the feet and the head are free, and the block below carries it. The block
+     * below is not a bed: a villager can sleep in it.
+     */
     private static boolean standable(Map<BlockPos, BlockState> states, BlockPos pos) {
-        return free(states, pos) && free(states, pos.above()) && walk(states, pos.below()) == Walk.ON;
+        return free(states, pos) && free(states, pos.above()) && walk(states, pos.below()) == Walk.ON
+                && !(states.getOrDefault(pos.below(), Blocks.AIR.defaultBlockState()).getBlock() instanceof BedBlock);
     }
 
     /**
      * A villager walks through the block at the position. The space of a work block or a bed is never free: a villager
-     * cannot stand in it, but it can stand on top of it (see {@link #standable}).
+     * cannot stand in it (see {@link #standable}).
      */
     private static boolean free(Map<BlockPos, BlockState> states, BlockPos pos) {
         BlockState state = states.getOrDefault(pos, Blocks.AIR.defaultBlockState());
