@@ -1,0 +1,38 @@
+{
+  "type": "tavern",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/tavern/tavern_tall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/tavern/plains/tavern_tall",
+    "birch": "folkhold_world:catalogue/ashmark/tavern/birch/tavern_tall",
+    "savanna": "folkhold_world:catalogue/ashmark/tavern/savanna/tavern_tall",
+    "desert": "folkhold_world:catalogue/ashmark/tavern/desert/tavern_tall",
+    "swamp": "folkhold_world:catalogue/ashmark/tavern/swamp/tavern_tall"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 22,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "beds": 0,
+    "work_blocks": 12
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

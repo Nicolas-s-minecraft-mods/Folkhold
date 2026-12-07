@@ -55,6 +55,29 @@ public final class CatalogueVillageBuildingGameTests {
         helper.succeed();
     }
 
+    /**
+     * Each tavern has a hanging sign, 3 barrels or more and no bed: the guest rooms have straw pallets, and a tavern
+     * gives no home places.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
+    public static void tavernsHaveASignBarrelsAndNoBed(GameTestHelper helper) {
+        List<String> problems = new ArrayList<>();
+        int checked = check(helper, "tavern", (id, template) -> {
+            if (count(template, block -> block.defaultBlockState().is(BlockTags.WALL_HANGING_SIGNS)) == 0) {
+                problems.add(id + " has no hanging sign");
+            }
+            if (count(template, block -> block == Blocks.BARREL) < 3) {
+                problems.add(id + " has less than 3 barrels");
+            }
+            if (count(template, block -> block.defaultBlockState().is(BlockTags.BEDS)) > 0) {
+                problems.add(id + " has a bed");
+            }
+        });
+        helper.assertTrue(checked >= 3, "Tavern templates: " + checked);
+        helper.assertTrue(problems.isEmpty(), "Problems of the taverns: " + problems);
+        helper.succeed();
+    }
+
     /** A check of one template. */
     private interface TemplateCheck {
         void check(ResourceLocation id, StructureTemplate template);
