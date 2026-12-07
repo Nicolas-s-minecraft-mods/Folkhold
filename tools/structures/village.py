@@ -9821,6 +9821,318 @@ CATALOGUE.update({
 })
 
 
+# ---------------------------------------------------------------- townhouses
+
+# The townhouses (family "townhouse", class M): narrow and tall homes of 3 storeys, with the gable or the front to the
+# street and a shop on the ground floor. They have 4 or 5 beds on the upper storeys. Each townhouse has its own form
+# and materials: a jettied house of ochre daub under a steep slate roof, a brick house with a crow-stepped gable, and
+# a Sunreach house with a loggia of arches and a roof terrace.
+OCHRE = "minecraft:smooth_sandstone"
+
+
+def timber_storey(t, x0, z0, x1, z1, y0, y1, frame, infill, posts=(), beam=True):
+    """The walls of a timber frame storey from the layer y0 to the layer y1: posts of the log frame at the corners
+    and at the positions posts, a beam at the layer y1 (with beam), infill between them."""
+    for x, z in ring(x0, z0, x1, z1):
+        corner = x in (x0, x1) and z in (z0, z1)
+        for y in range(y0, y1 + 1):
+            if corner or (x, z) in posts:
+                t.set(x, y, z, frame, LOG_Y)
+            elif beam and y == y1:
+                t.set(x, y, z, frame, {"axis": "x" if z in (z0, z1) else "z"})
+            else:
+                put(t, x, y, z, infill)
+
+
+def townhouse_jettied():
+    """Townhouse A, the jettied house (base, 7 x 13): 3 storeys and an attic with the gable to the street. The ground
+    floor is a stone shop with a wide window. Each upper storey of spruce frame and ochre daub juts 1 block out over
+    the street, on a row of upside down stairs. The slate roof is steep (2 layers for each block). The chimney goes up
+    in the back of the house. Beds: 2 on the first storey, 2 on the second storey."""
+    rng = random.Random(3301)
+    t = open_ground(7, 23, 13)
+    # The fronts: ground floor z 3, first storey z 2, second storey and attic z 1. The back wall is z 12.
+    floor_fill(t, 0, 3, 6, 12, 0, lambda p: "minecraft:stone_bricks" if p[0] in (0, 6) or p[1] in (3, 12)
+               else "minecraft:spruce_planks")
+
+    def stone(x, y, z, corner):
+        if corner:
+            return "minecraft:stone_bricks"
+        return rubble(rng) if y == 1 else stone_mix(rng, 0.12)
+    walls(t, 0, 3, 6, 12, 1, 4, stone)
+    posts = {(3, 2), (3, 1), (0, 7), (6, 7), (0, 10), (6, 10), (3, 12)}
+    timber_storey(t, 0, 2, 6, 12, 5, 8, STRIPPED, OCHRE, posts)
+    timber_storey(t, 0, 1, 6, 12, 9, 12, STRIPPED, OCHRE, posts)
+    # The floors at the layers 4 and 8, and the jetties: upside down stairs under each front that juts out.
+    floor_fill(t, 1, 3, 5, 11, 4, "minecraft:spruce_planks")
+    floor_fill(t, 1, 2, 5, 11, 8, "minecraft:spruce_planks")
+    for x in range(0, 7):
+        t.set(x, 4, 2, "minecraft:spruce_stairs", stairs("north", "top"))
+        t.set(x, 8, 1, "minecraft:spruce_stairs", stairs("north", "top"))
+    # The steep roof: ridge along z, eaves at the layer 13 over z 0..12. The front gable is daub with a frame.
+    top = gable_roof(t, 0, 6, 0, 12, 13, ROOF_TILES, rise=2, hollow_ridge=True)
+    solid_ridge(t, 3, top, 0, 12, ROOF_TILES[2])
+    top -= 1
+    for z in (1, 12):
+        gable_wall(t, 0, 6, z, 13, 2, lambda p: (OCHRE, None), hollow_ridge=True)
+        for y in range(13, 17):
+            t.set(3, y, z, STRIPPED, LOG_Y)
+    floor_fill(t, 1, 1, 5, 11, 12, "minecraft:spruce_planks")
+    for z in (4, 9):
+        t.set(3, 13, z, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # The shop: a wide window on 2 sides of the door, a counter of trapdoors, a lantern over the door.
+    front_door(t, 3, 3)
+    for x in (1, 2, 4, 5):
+        t.set(x, 2, 3, "minecraft:glass_pane")
+        t.set(x, 1, 2, *trapdoor("spruce", "north", "top"))
+    t.set(3, 3, 3, "minecraft:chiseled_stone_bricks")
+    t.set(3, 3, 2, *HANGING_LANTERN)
+    t.set(1, 3, 2, *HANGING_LANTERN)
+    t.set(5, 3, 2, *HANGING_LANTERN)
+    # The windows of the upper storeys: pairs of panes with shutters, windows in the side walls.
+    for x in (1, 5):
+        window(t, x, 6, 2, "north", sill="minecraft:spruce_stairs", pot=potted("red_tulip"))
+        window(t, x, 10, 1, "north", shutters="spruce")
+    t.set(3, 15, 1, "minecraft:glass_pane")
+    for z in (5, 9):
+        window(t, 0, 6, z, "west")
+        window(t, 6, 6, z, "east")
+        window(t, 0, 10, z, "west")
+        window(t, 6, 10, z, "east")
+    for z in (5, 9):
+        t.set(0, 2, z, "minecraft:glass_pane")
+        t.set(6, 2, z, "minecraft:glass_pane")
+    # The chimney in the back west corner, from the ground floor up through the roof.
+    stack(t, 1, 11, 1, 11, 1, top + 1, "minecraft:bricks")
+    t.set(1, 1, 10, *LIT_CAMPFIRE)
+    t.set(1, 2, 10, "minecraft:brick_stairs", stairs("north", "top"))
+    for y in (3, 4):
+        t.set(1, y, 10, "minecraft:bricks")
+    # The stairs: up along the east wall (x 5) to the first storey, along the west wall (x 1) to the second.
+    stair_run(t, 5, 1, 7, "south", 4)
+    stair_run(t, 1, 5, 9, "north", 4)
+    t.set(1, 4, 10, "minecraft:spruce_planks")
+    # The shop: chests, the crafting table, a table, pots of goods, lanterns.
+    t.set(1, 1, 4, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(5, 1, 4, "minecraft:crafting_table")
+    cloth_table(t, 2, 1, 7, cloth="minecraft:green_carpet")
+    t.set(1, 1, 7, "minecraft:decorated_pot", {"facing": "east", "cracked": "false", "waterlogged": "false"})
+    t.set(3, 1, 11, "minecraft:furnace", {"facing": "north", "lit": "false"})
+    t.set(3, 3, 6, *HANGING_LANTERN)
+    t.set(3, 3, 10, *HANGING_LANTERN)
+    # First storey: 2 beds and a chest.
+    bed_at(t, 2, 5, 4, HOME_BED_COLOR, "north")
+    bed_at(t, 4, 5, 4, HOME_BED_COLOR, "north")
+    t.set(5, 5, 11, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
+    t.set(3, 7, 7, *HANGING_LANTERN)
+    t.set(3, 7, 11, *HANGING_LANTERN)
+    # Second storey: 2 beds and a chest.
+    bed_at(t, 4, 9, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 5, 9, 4, HOME_BED_COLOR, "north")
+    t.set(3, 9, 2, "minecraft:chest", {"facing": "south", "type": "single", "waterlogged": "false"})
+    t.set(3, 11, 6, *HANGING_LANTERN)
+    t.set(3, 11, 10, *HANGING_LANTERN)
+    house_sign(t, 5, 0)
+    path_to_door(t, 3, 3, "minecraft:cobblestone")
+    return t
+
+
+def townhouse_brick():
+    """Townhouse B, the brick house with a crow-stepped gable (base, 9 x 13): a flat brick front of 3 storeys with
+    stone bands at the floors and tall windows. The front gable goes up in steps above the roof. The roof is dark oak.
+    The shop has a wool awning. The chimney stands on the east wall. Beds: 3 on the first storey, 2 on the second."""
+    rng = random.Random(3302)
+    t = open_ground(9, 25, 13)
+    floor_fill(t, 0, 2, 8, 12, 0, lambda p: "minecraft:stone_bricks" if p[0] in (0, 8) or p[1] in (2, 12)
+               else "minecraft:dark_oak_planks")
+
+    def brick(x, y, z, corner):
+        if y in (1, 5, 9):
+            return "minecraft:stone_bricks" if y == 1 or z == 2 else "minecraft:bricks"
+        if corner and z == 2:
+            return "minecraft:stone_bricks" if y % 2 else "minecraft:bricks"
+        return "minecraft:bricks"
+    walls(t, 0, 2, 8, 12, 1, 12, brick)
+    for y in (4, 8):
+        floor_fill(t, 1, 3, 7, 11, y, "minecraft:dark_oak_planks")
+    # The roof: ridge along z, eaves at the layer 13, rise 2. The crow steps of the front gable stand 1 block above
+    # the roof on each ring, with a slab cap.
+    top = gable_roof(t, 0, 8, 2, 12, 13, ROOF_DARK, rise=2, hollow_ridge=True)
+    solid_ridge(t, 4, top, 2, 12, ROOF_DARK[2])
+    top -= 1
+    gable_wall(t, 0, 8, 12, 13, 2, lambda p: ("minecraft:bricks", None), hollow_ridge=True)
+    for x in range(9):
+        r = min(x, 8 - x)
+        high = 13 + 2 * r + 1
+        for y in range(13, high + 1):
+            t.set(x, y, 2, "minecraft:bricks")
+        t.set(x, high + 1, 2, *slab("minecraft:stone_brick_slab"))
+    floor_fill(t, 1, 3, 7, 11, 12, "minecraft:dark_oak_planks")
+    for z in (5, 9):
+        t.set(4, 13, z, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    t.set(4, 17, 2, "minecraft:glass_pane")
+    t.set(4, 15, 2, "minecraft:glass_pane")
+    # The shop front: a wide window, the door, an awning of wool on the front row.
+    front_door(t, 4, 2, "dark_oak")
+    for x in (1, 2, 3, 5, 6, 7):
+        t.set(x, 2, 2, "minecraft:glass_pane")
+        t.set(x, 3, 2, "minecraft:glass_pane")
+    for x in range(0, 9):
+        t.set(x, 4, 1, "minecraft:red_wool" if x % 2 else "minecraft:white_wool")
+    t.set(4, 3, 2, "minecraft:chiseled_stone_bricks")
+    # Tall windows of the upper storeys with stone sills, and windows in the side walls.
+    for y in (6, 10):
+        for x in (2, 4, 6):
+            window(t, x, y, 2, "north", height=2, sill="minecraft:stone_brick_stairs")
+    for z in (5, 9):
+        for y in (6, 10):
+            window(t, 0, y, z, "west", height=2)
+    for z in (4, 11):
+        for y in (6, 10):
+            window(t, 8, y, z, "east", height=2)
+    # The chimney on the east wall, from the ground up past the ridge.
+    stack(t, 8, 7, 8, 8, 1, top + 2, "minecraft:bricks")
+    t.set(7, 1, 7, *LIT_CAMPFIRE)
+    t.set(7, 2, 7, "minecraft:brick_stairs", stairs("west", "top"))
+    for y in (3,):
+        t.set(7, y, 7, "minecraft:bricks")
+    # The stairs: along the west wall to the first storey, along the east wall to the second.
+    stair_run(t, 1, 1, 6, "south", 4, "minecraft:dark_oak_stairs")
+    stair_run(t, 7, 5, 10, "north", 4, "minecraft:dark_oak_stairs")
+    t.set(7, 4, 11, "minecraft:dark_oak_planks")
+    # Shop: chests and a crafting table, a table, lanterns.
+    t.set(7, 1, 3, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    t.set(1, 1, 3, "minecraft:crafting_table")
+    cloth_table(t, 4, 1, 6, "dark_oak", "minecraft:red_carpet")
+    cloth_table(t, 4, 1, 7, "dark_oak", "minecraft:red_carpet")
+    t.set(5, 1, 11, "minecraft:furnace", {"facing": "north", "lit": "false"})
+    t.set(4, 3, 4, *HANGING_LANTERN)
+    t.set(4, 3, 9, *HANGING_LANTERN)
+    # First storey: 3 beds and a chest.
+    bed_at(t, 3, 5, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 5, 5, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 7, 5, 3, HOME_BED_COLOR, "south")
+    t.set(1, 5, 3, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(4, 7, 5, *HANGING_LANTERN)
+    t.set(4, 7, 9, *HANGING_LANTERN)
+    # Second storey: 2 beds, a chest, bookshelves.
+    bed_at(t, 2, 9, 3, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 9, 3, HOME_BED_COLOR, "south")
+    t.set(1, 9, 11, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(4, 9, 11, "minecraft:bookshelf")
+    t.set(3, 9, 11, "minecraft:bookshelf")
+    t.set(4, 11, 5, *HANGING_LANTERN)
+    t.set(4, 11, 9, *HANGING_LANTERN)
+    house_sign(t, 7, 0)
+    path_to_door(t, 4, 2, "minecraft:stone_bricks")
+    return t
+
+
+def townhouse_loggia():
+    """Townhouse C, the house with a loggia (Sunreach, 9 x 13): 2 storeys of smooth sandstone, and a third storey at
+    the back under a gable roof of red tiles. The front of the third storey is a loggia of 3 arches that opens on a
+    roof terrace over the street. The hearth is at the back of the ground floor, with its flue in the back wall. Beds:
+    2 on the first storey, 2 in the room of the loggia."""
+    rng = random.Random(3303)
+    t = open_ground(9, 19, 13)
+    floor_fill(t, 0, 2, 8, 12, 0, lambda p: "minecraft:cut_sandstone" if p[0] in (0, 8) or p[1] in (2, 12)
+               else "minecraft:smooth_sandstone")
+
+    def wall(x, y, z, corner):
+        if corner:
+            return "minecraft:cut_sandstone"
+        if y in (1, 5):
+            return "minecraft:sandstone"
+        if y == 8:
+            return "minecraft:terracotta"
+        return "minecraft:smooth_sandstone"
+    walls(t, 0, 2, 8, 12, 1, 8, wall)
+    floor_fill(t, 1, 3, 7, 11, 4, "minecraft:smooth_sandstone")
+    floor_fill(t, 1, 3, 7, 11, 8, "minecraft:smooth_sandstone")
+    # The roof terrace (z 2..6) with a parapet and a coping of slabs.
+    for x, z in ring(0, 2, 8, 7):
+        if z < 7:
+            t.set(x, 9, z, "minecraft:smooth_sandstone")
+            t.set(x, 10, z, *slab("minecraft:cut_sandstone_slab"))
+    # The third storey (z 7..12): side and back walls, the loggia of 3 arches on z 7.
+    walls(t, 0, 7, 8, 12, 9, 12, lambda x, y, z, c: None if z == 7 and 0 < x < 8 else
+          ("minecraft:cut_sandstone" if c else "minecraft:smooth_sandstone"))
+    for x in (2, 4, 6):
+        for y in range(9, 12):
+            t.set(x, y, 7, "minecraft:cut_sandstone")
+    for x, facing in ((1, "east"), (3, "west"), (5, "east"), (7, "west")):
+        t.set(x, 11, 7, "minecraft:sandstone_stairs", stairs(facing, "top"))
+    for x in range(1, 8):
+        t.set(x, 12, 7, "minecraft:smooth_sandstone")
+    # The red tile roof: ridge along x, eaves at the layer 13 over z 6..12, 1 block out over the terrace.
+    gable_roof(t, 6, 12, 0, 8, 13, RED_TILES, along="x")
+    for x in (0, 8):
+        gable_wall(t, 6, 12, x, 13, 1, lambda p: ("minecraft:smooth_sandstone", None), along="x")
+        window(t, x, 14, 9, "west" if x == 0 else "east")
+    # The ground floor: a shop with 2 wide windows and the door, an awning of wool.
+    front_door(t, 4, 2, "jungle")
+    t.set(4, 3, 2, "minecraft:chiseled_sandstone")
+    for x in (1, 2, 6, 7):
+        t.set(x, 2, 2, "minecraft:glass_pane")
+        t.set(x, 3, 2, "minecraft:glass_pane")
+    for x in range(0, 9):
+        t.set(x, 4, 1, "minecraft:blue_wool" if x % 2 else "minecraft:white_wool")
+    # The first storey: windows with sills and shutters of acacia on the front, windows in the sides.
+    for x in (2, 6):
+        window(t, x, 6, 2, "north", shutters="acacia", sill="minecraft:sandstone_stairs")
+    t.set(4, 6, 2, "minecraft:glass_pane")
+    for z in (5, 9):
+        window(t, 0, 6, z, "west")
+        window(t, 8, 6, z, "east")
+        window(t, 0, 2, z, "west")
+        window(t, 8, 2, z, "east")
+    # The hearth at the back of the ground floor, and its flue in the back wall up past the roof.
+    t.set(4, 1, 11, *LIT_CAMPFIRE)
+    t.set(3, 1, 11, "minecraft:cut_sandstone")
+    t.set(5, 1, 11, "minecraft:cut_sandstone")
+    t.set(4, 2, 11, "minecraft:sandstone_stairs", stairs("south", "top"))
+    t.set(4, 3, 11, "minecraft:sandstone")
+    stack(t, 4, 12, 4, 12, 1, 16, "minecraft:cut_sandstone")
+    # The stairs: along the west wall to the first storey, along the east wall to the terrace.
+    stair_run(t, 1, 1, 6, "south", 4, "minecraft:sandstone_stairs")
+    stair_run(t, 7, 5, 9, "north", 4, "minecraft:sandstone_stairs")
+    t.set(7, 4, 10, "minecraft:smooth_sandstone")
+    # Shop: a chest, the crafting table, a table, pots, lanterns.
+    t.set(7, 1, 3, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    t.set(1, 1, 3, "minecraft:crafting_table")
+    cloth_table(t, 4, 1, 6, "acacia", "minecraft:blue_carpet")
+    t.set(6, 1, 11, "minecraft:decorated_pot", {"facing": "north", "cracked": "false", "waterlogged": "false"})
+    t.set(4, 3, 4, *HANGING_LANTERN)
+    t.set(4, 3, 8, *HANGING_LANTERN)
+    # First storey: 2 beds and a chest.
+    bed_at(t, 3, 5, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 5, 5, 3, HOME_BED_COLOR, "south")
+    t.set(1, 5, 3, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(4, 7, 6, *HANGING_LANTERN)
+    t.set(4, 7, 10, *HANGING_LANTERN)
+    # The room of the loggia: 2 beds along the back wall, a chest, lanterns under the roof.
+    bed_at(t, 2, 9, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 9, 10, HOME_BED_COLOR, "south")
+    t.set(4, 9, 11, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
+    t.set(2, 14, 8, *HANGING_LANTERN)
+    t.set(6, 14, 8, *HANGING_LANTERN)
+    # The roof terrace: a table, pots and a lantern.
+    cloth_table(t, 4, 9, 4, "acacia", "minecraft:orange_carpet")
+    t.set(1, 9, 3, potted("cactus"))
+    t.set(7, 9, 3, "minecraft:decorated_pot", {"facing": "north", "cracked": "false", "waterlogged": "false"})
+    t.set(2, 9, 5, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    house_sign(t, 7, 0)
+    path_to_door(t, 4, 2, "minecraft:smooth_sandstone")
+    return t
+
+
+CATALOGUE.update({
+    "townhouse_jettied": CataloguePiece("home", townhouse_jettied, {"houses": 0}),
+    "townhouse_brick": CataloguePiece("home", townhouse_brick, {"houses": 0}),
+    "townhouse_loggia": CataloguePiece("home", townhouse_loggia, {"houses": 1}, ("sunreach",), "sunreach"),
+})
+
+
 def main():
     check_home_steps()
     check_cliff_houses()

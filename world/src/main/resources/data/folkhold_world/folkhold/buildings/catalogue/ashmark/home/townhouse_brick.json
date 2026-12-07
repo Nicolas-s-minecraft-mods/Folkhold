@@ -1,0 +1,49 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/townhouse_brick",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/townhouse_brick",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/townhouse_brick",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/townhouse_brick",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/townhouse_brick",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/townhouse_brick"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 25,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 5,
+    "work_blocks": 5
+  },
+  "pools": {
+    "houses": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
