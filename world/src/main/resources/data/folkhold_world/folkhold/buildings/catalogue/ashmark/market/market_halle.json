@@ -1,0 +1,50 @@
+{
+  "type": "market",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/market/market_halle",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/market/plains/market_halle",
+    "birch": "folkhold_world:catalogue/ashmark/market/birch/market_halle",
+    "savanna": "folkhold_world:catalogue/ashmark/market/savanna/market_halle",
+    "desert": "folkhold_world:catalogue/ashmark/market/desert/market_halle",
+    "swamp": "folkhold_world:catalogue/ashmark/market/swamp/market_halle"
+  },
+  "footprint": [
+    15,
+    9
+  ],
+  "height": 13,
+  "entrance": {
+    "pos": [
+      7,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        3
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 4
+  },
+  "pools": {
+    "market": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

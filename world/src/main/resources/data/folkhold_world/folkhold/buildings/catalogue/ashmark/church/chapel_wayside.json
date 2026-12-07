@@ -1,0 +1,39 @@
+{
+  "type": "church",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/church/chapel_wayside",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/church/plains/chapel_wayside",
+    "birch": "folkhold_world:catalogue/ashmark/church/birch/chapel_wayside",
+    "savanna": "folkhold_world:catalogue/ashmark/church/savanna/chapel_wayside",
+    "desert": "folkhold_world:catalogue/ashmark/church/desert/chapel_wayside",
+    "swamp": "folkhold_world:catalogue/ashmark/church/swamp/chapel_wayside"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 20,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "beds": 0,
+    "work_blocks": 1
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
