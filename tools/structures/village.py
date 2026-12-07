@@ -6618,10 +6618,10 @@ def yard_forge(home=True):
     rng = random.Random(1102)
     t = open_ground(9, 13, 9)
     stair, half_slab, full = ROOF_TILES
-    # The yard: cobblestone with gravel, a low stone wall on the east side.
+    # The yard: cobblestone with mossy cobblestone, a low stone wall on the east side.
     for x in range(9):
         for z in range(0, 4):
-            t.set(x, 0, z, "minecraft:gravel" if (x * 7 + z * 3) % 5 == 0 else "minecraft:cobblestone")
+            t.set(x, 0, z, "minecraft:mossy_cobblestone" if (x * 7 + z * 3) % 5 == 0 else "minecraft:cobblestone")
     for z in range(0, 3):
         t.set(8, 1, z, "minecraft:cobblestone_wall")
     t.set(8, 2, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
