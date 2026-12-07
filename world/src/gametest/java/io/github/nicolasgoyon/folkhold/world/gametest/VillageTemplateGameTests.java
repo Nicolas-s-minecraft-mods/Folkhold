@@ -46,9 +46,9 @@ public final class VillageTemplateGameTests {
     private static final int JOBS = 34;
     /**
      * The number of the other rigid pieces of each variant: the plaza, the bank, the market, the tower, the gate, the
-     * stone tower, the stone gate, the 2 fields and the mill.
+     * stone tower, the stone gate, the 2 fields and the 4 windmills (the mill and the tower, post and smock mills).
      */
-    private static final int OTHER_PIECES = 10;
+    private static final int OTHER_PIECES = 13;
     /**
      * The number of the street pieces of each variant: {@code street}, {@code street_bank} and
      * {@code street_end}, and the planned streets {@code street_next}, {@code street_cross} and {@code street_side}

@@ -9,6 +9,33 @@
         "projection": "rigid",
         "processors": "folkhold_world:village/sunreach/desert/foundation"
       }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/sunreach/desert/mill_tower",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/sunreach/desert/foundation"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/sunreach/desert/mill_post",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/sunreach/desert/foundation"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/sunreach/desert/mill_smock",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/sunreach/desert/foundation"
+      }
     }
   ]
 }
