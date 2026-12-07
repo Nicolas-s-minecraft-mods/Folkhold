@@ -7635,7 +7635,6 @@ def market_hall_jettied():
     """Market hall A, the hall on posts (15 x 9, the market plot): the market square under an upper storey of timber
     frame and white daub on dark oak posts. The upper storey holds the room of the guild. A hip roof of red tiles
     (bricks) tops it. The ground floor is open on the 4 sides."""
-    rng = random.Random(2401)
     t = market_ground(17)
     floor, top = 5, 9
     posts = [(x, 0) for x in (0, 4, 10, 14)] + [(x, 8) for x in (0, 4, 7, 10, 14)] + [(0, 4), (14, 4)]
@@ -7664,8 +7663,8 @@ def market_hall_jettied():
         put(t, 0, 8, z, pane("minecraft:glass_pane"))
         put(t, 14, 8, z, pane("minecraft:glass_pane"))
     # The roof: a hip roof of red tiles, the ridge along the street.
-    ridge = hip_roof(t, 0, 14, 0, 8, top + 1, TILE_ROOF)
-    # The room of the guild: a long table, benches, banners, lanterns. The ladder in the corner goes up to it.
+    hip_roof(t, 0, 14, 0, 8, top + 1, TILE_ROOF)
+    # The room of the guild: a long table, benches, a carpet, lanterns. The ladder in the corner goes up to it.
     for x in range(4, 11):
         put(t, x, floor + 1, 4, ("minecraft:spruce_slab", {"type": "top", "waterlogged": "false"}))
         for z in (3, 5):
@@ -7695,7 +7694,6 @@ def market_halle():
     """Market hall B, the open halle (15 x 9, the market plot): a large hip roof of spruce shingles on a frame of dark
     oak posts on stone plinths, over the market square. The eaves are low and the sides are open. A louvre with a
     small roof stands on the middle of the ridge."""
-    rng = random.Random(2402)
     t = market_ground(13)
     eave = 4
     posts = [(x, 0) for x in (0, 4, 10, 14)] + [(x, 8) for x in (0, 4, 7, 10, 14)] + [(0, 4), (14, 4)]
@@ -7829,7 +7827,7 @@ def market_hall_stone():
     for (x0, sz0, facing), color in zip(((1, 4, "east"), (1, 8, "east"), (1, 12, "east"), (9, 4, "west"),
                                          (9, 8, "west"), (9, 12, "west")), AWNINGS + AWNINGS):
         stall(t, x0, sz0, facing, color)
-    # The room of the guild: a long table with benches, banners on the gables, lanterns; a ladder in a corner.
+    # The room of the guild: a long table with benches and lanterns. A ladder in a corner goes up to it.
     for z in range(7, 14):
         put(t, 6, floor + 1, z, ("minecraft:spruce_slab", {"type": "top", "waterlogged": "false"}))
         for x in (5, 7):

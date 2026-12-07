@@ -866,6 +866,11 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - `tavern_tall` (9 x 9, 22 high): 3 storeys and an attic, with the gable to the street. Each upper storey juts out 1 block more over the street. The chimney stands against the east wall.
     - `inn_courtyard` (13 x 17, 20 high): a coaching inn. The front range has a carriage arch in the middle, the common room on the west and the kitchen on the east. The guest rooms are on the upper storey, also over the arch. The yard behind has a stable shed, a well and the barrels.
     - The village plan does not place the taverns: they have no pool. The plan needs a building sign of the kind `tavern` (#1360), a row in `village_buildings.json` and the plots of their footprints (#1258).
+  - Market halls (`market/`, type `market`, #1342): the market square of the wide layout under a roof on posts. A hall keeps the stalls, the market post, the market sign and the caravan yard of the square, at the same positions. The ground floor is open on its sides: the arcade is the sign of the type.
+    - `market_hall_jettied` (15 x 9, 17 high): an upper storey of timber frame and white daub on dark oak posts, with the room of the guild. A hip roof of red tiles (bricks) tops it.
+    - `market_halle` (15 x 9, 13 high): an open halle. A large hip roof of spruce on dark oak posts, with low eaves and a louvre on the ridge.
+    - `market_hall_stone` (13 x 17, 22 high): an arcade of stone arches with 6 stalls, the post and the sign. A forecourt with the caravan rail is in front. The upper storey of bricks has crow-stepped gables, a round window to the street and a slate roof.
+    - The village plan does not place the market halls: their weight in the pool `market` is 0. The plan needs a rule that gives the hall to a town or a larger village and the square to a smaller village. The stone hall also needs a large plot (#1258).
 - **Errors and warnings**: a file with an error gives one error line in the log and no building.
   - Errors: no type or an unknown type, `job_post` with no job, a size out of 1 to 64.
   - Errors: a tier under 1, a weight under 0.
