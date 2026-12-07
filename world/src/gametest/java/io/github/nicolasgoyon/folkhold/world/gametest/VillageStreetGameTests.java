@@ -128,7 +128,7 @@ public final class VillageStreetGameTests {
             boolean doorway = level.getBlockState(front.atY(plot.connector().getY() + 1)).getBlock()
                     instanceof DoorBlock;
             if (!reached.contains(ChunkPos.asLong(front.getX(), front.getZ())) && !doorway) {
-                String template = buildings.stream().filter(piece -> piece.getBoundingBox().isInside(front.getX(),
+                String template = rigid.stream().filter(piece -> piece.getBoundingBox().isInside(front.getX(),
                         piece.getBoundingBox().minY(), front.getZ())).findFirst()
                         .map(piece -> piece.getElement().toString() + " " + piece.getRotation()).orElse("");
                 problems.add("the walk does not get to the front of the building at " + front + " (" + template
