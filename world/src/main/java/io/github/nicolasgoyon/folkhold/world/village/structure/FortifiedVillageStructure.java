@@ -677,7 +677,8 @@ public final class FortifiedVillageStructure extends Structure {
         // The short segment of small ground applies from its plan version.
         StreetStyle variantStyle = VillagePlanVersion.atLeast(PlanVersion.SHORT_SEGMENT) ? coreStyle
                 : coreStyle.withoutShort();
-        StreetStyle style = PlotUses.withWide(variantStyle, buildings);
+        StreetStyle style = VillagePlanVersion.atLeast(PlanVersion.PLOT_CLASSES)
+                ? PlotUses.withClasses(variantStyle, buildings) : PlotUses.withWide(variantStyle, buildings);
         // A plaza that moved from the start keeps its plan in the range of the structure.
         int radius = Math.min(firstRadius(size), maxDistanceFromCenter - start.shift());
         VillageSize limited = new VillageSize(size.tier(), size.plots(), size.bedsPerPlot(), size.spareShare(), radius,
