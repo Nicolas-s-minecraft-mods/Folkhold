@@ -1,0 +1,86 @@
+{
+  "variants": {
+    "plains": {
+      "minecraft:spruce_door": "minecraft:oak_door",
+      "minecraft:spruce_fence": "minecraft:oak_fence",
+      "minecraft:spruce_fence_gate": "minecraft:oak_fence_gate",
+      "minecraft:spruce_log": "minecraft:oak_log",
+      "minecraft:spruce_planks": "minecraft:oak_planks",
+      "minecraft:spruce_slab": "minecraft:oak_slab",
+      "minecraft:spruce_stairs": "minecraft:oak_stairs",
+      "minecraft:stripped_spruce_log": "minecraft:stripped_oak_log"
+    },
+    "birch": {
+      "minecraft:spruce_door": "minecraft:birch_door",
+      "minecraft:spruce_fence": "minecraft:birch_fence",
+      "minecraft:spruce_fence_gate": "minecraft:birch_fence_gate",
+      "minecraft:spruce_log": "minecraft:birch_log",
+      "minecraft:spruce_planks": "minecraft:birch_planks",
+      "minecraft:spruce_slab": "minecraft:birch_slab",
+      "minecraft:spruce_stairs": "minecraft:birch_stairs",
+      "minecraft:stripped_spruce_log": "minecraft:stripped_birch_log"
+    },
+    "savanna": {
+      "minecraft:spruce_door": "minecraft:acacia_door",
+      "minecraft:spruce_fence": "minecraft:acacia_fence",
+      "minecraft:spruce_fence_gate": "minecraft:acacia_fence_gate",
+      "minecraft:spruce_log": "minecraft:acacia_log",
+      "minecraft:spruce_planks": "minecraft:acacia_planks",
+      "minecraft:spruce_slab": "minecraft:acacia_slab",
+      "minecraft:spruce_stairs": "minecraft:acacia_stairs",
+      "minecraft:stripped_spruce_log": "minecraft:stripped_acacia_log"
+    },
+    "desert": {
+      "minecraft:chiseled_stone_bricks": "minecraft:chiseled_sandstone",
+      "minecraft:cobblestone": "minecraft:sandstone",
+      "minecraft:cobblestone_stairs": "minecraft:sandstone_stairs",
+      "minecraft:mossy_cobblestone": "minecraft:sandstone",
+      "minecraft:mossy_cobblestone_slab": "minecraft:sandstone_slab",
+      "minecraft:mossy_cobblestone_stairs": "minecraft:sandstone_stairs",
+      "minecraft:mossy_cobblestone_wall": "minecraft:sandstone_wall",
+      "minecraft:mossy_stone_bricks": "minecraft:cut_sandstone",
+      "minecraft:spruce_door": "minecraft:jungle_door",
+      "minecraft:spruce_fence": {
+        "block": "minecraft:sandstone_wall",
+        "properties": "drop"
+      },
+      "minecraft:spruce_fence_gate": "minecraft:jungle_fence_gate",
+      "minecraft:spruce_log": {
+        "block": "minecraft:cut_sandstone",
+        "properties": "drop"
+      },
+      "minecraft:spruce_planks": "minecraft:smooth_sandstone",
+      "minecraft:spruce_slab": "minecraft:smooth_sandstone_slab",
+      "minecraft:spruce_stairs": "minecraft:smooth_sandstone_stairs",
+      "minecraft:stone_brick_slab": "minecraft:cut_sandstone_slab",
+      "minecraft:stone_brick_stairs": "minecraft:sandstone_stairs",
+      "minecraft:stone_brick_wall": "minecraft:sandstone_wall",
+      "minecraft:stone_bricks": "minecraft:cut_sandstone",
+      "minecraft:stripped_spruce_log": {
+        "block": "minecraft:cut_sandstone",
+        "properties": "drop"
+      }
+    },
+    "swamp": {
+      "minecraft:cobblestone": "minecraft:mud_bricks",
+      "minecraft:cobblestone_stairs": "minecraft:mud_brick_stairs",
+      "minecraft:mossy_cobblestone": "minecraft:packed_mud",
+      "minecraft:mossy_cobblestone_slab": "minecraft:mud_brick_slab",
+      "minecraft:mossy_cobblestone_stairs": "minecraft:mud_brick_stairs",
+      "minecraft:mossy_cobblestone_wall": "minecraft:mud_brick_wall",
+      "minecraft:mossy_stone_bricks": "minecraft:mud_bricks",
+      "minecraft:spruce_door": "minecraft:mangrove_door",
+      "minecraft:spruce_fence": "minecraft:mangrove_fence",
+      "minecraft:spruce_fence_gate": "minecraft:mangrove_fence_gate",
+      "minecraft:spruce_log": "minecraft:mangrove_log",
+      "minecraft:spruce_planks": "minecraft:mangrove_planks",
+      "minecraft:spruce_slab": "minecraft:mangrove_slab",
+      "minecraft:spruce_stairs": "minecraft:mangrove_stairs",
+      "minecraft:stone_brick_slab": "minecraft:mud_brick_slab",
+      "minecraft:stone_brick_stairs": "minecraft:mud_brick_stairs",
+      "minecraft:stone_brick_wall": "minecraft:mud_brick_wall",
+      "minecraft:stone_bricks": "minecraft:mud_bricks",
+      "minecraft:stripped_spruce_log": "minecraft:stripped_mangrove_log"
+    }
+  }
+}
