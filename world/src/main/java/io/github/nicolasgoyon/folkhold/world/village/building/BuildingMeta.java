@@ -68,8 +68,8 @@ public record BuildingMeta(ResourceLocation id, String type, Optional<String> jo
      * @param pos    the position in the template
      * @param facing the direction of the face of the sign. For the mount {@code wall}, the direction away from the wall
      * @param form   {@code job} for a job sign, {@code building} for a building sign
-     * @param mount  the form of the frame of the sign: {@code post} on the ground, {@code wall} on an arm out of a wall,
-     *               {@code hanging} under the block above (see {@code SignForm} of the blocks library)
+     * @param mount  the form of the frame of the sign (see {@code SignForm} of the blocks library): a sign on the
+     *               ground ({@value #POST}), on an arm out of a wall or under the block above
      */
     public record Sign(BlockPos pos, Direction facing, String form, String mount) {
         /** The mount of a sign on the ground. */
