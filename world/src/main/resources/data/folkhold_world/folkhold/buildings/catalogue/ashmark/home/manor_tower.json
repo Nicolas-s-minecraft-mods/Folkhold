@@ -1,0 +1,49 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/manor_tower",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/manor_tower",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/manor_tower",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/manor_tower",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/manor_tower",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/manor_tower"
+  },
+  "footprint": [
+    17,
+    21
+  ],
+  "height": 30,
+  "entrance": {
+    "pos": [
+      8,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        11,
+        1,
+        1
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 8,
+    "work_blocks": 5
+  },
+  "pools": {
+    "houses": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
