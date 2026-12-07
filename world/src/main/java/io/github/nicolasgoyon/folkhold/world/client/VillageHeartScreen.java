@@ -57,6 +57,8 @@ public class VillageHeartScreen extends UiScreen {
     static final int CARD_INSET = 5;
     /** The Y of the second line of a card title, from the top of the card. */
     private static final int STATE_BELOW_Y = CARD_INSET + UiTheme.LINE + 1;
+    /** The most lines of the state of a card, below its name. */
+    static final int MAX_STATE_LINES = 2;
     /** The most lines of the details of a card. */
     static final int MAX_DETAIL_LINES = 3;
     /** The space between the "Here you can" label and the reputation line on the same row. */
@@ -73,14 +75,15 @@ public class VillageHeartScreen extends UiScreen {
     /**
      * The layout of the texts of a service card in the wide layout.
      *
-     * @param stateBelow  true when the state goes on a second line below the name
+     * @param stateBelow  true when the state goes on the lines below the name
+     * @param stateLines  the lines of the state below the name (0 when the state is on the line of the name)
      * @param detailLines the lines of the details
      * @param height      the height of the card
      */
-    record CardLayout(boolean stateBelow, int detailLines, int height) {
+    record CardLayout(boolean stateBelow, int stateLines, int detailLines, int height) {
         /** The Y of the details, from the top of the card. */
         int detailsY() {
-            return CARD_INSET + 12 + (stateBelow ? UiTheme.LINE + 2 : 0);
+            return CARD_INSET + 12 + (stateBelow ? stateLines * UiTheme.LINE + 2 : 0);
         }
 
         /** The Y of the item icons, from the top of the card. */
@@ -91,24 +94,26 @@ public class VillageHeartScreen extends UiScreen {
 
     /**
      * The layout of a service card: the name and the state on one line when they fit at the normal size, else the
-     * state on a second line. The details wrap on up to {@link #MAX_DETAIL_LINES} lines. The card is as high as its
-     * texts, its item icons and its button.
+     * state on up to {@link #MAX_STATE_LINES} lines below the name. The details wrap on up to
+     * {@link #MAX_DETAIL_LINES} lines. The card is as high as its texts, its item icons and its button.
      *
      * @param width       the width of the card
      * @param nameWidth   the width of the name
      * @param stateWidth  the width of the state
+     * @param stateLines  the lines of the state at the text width of the card
      * @param detailLines the lines of the details at the text width of the card (0 for no details)
      * @param items       true when the card shows item icons
      * @param button      true when the card has a button
      * @return the layout
      */
-    static CardLayout cardLayout(int width, int nameWidth, int stateWidth, int detailLines, boolean items,
-            boolean button) {
+    static CardLayout cardLayout(int width, int nameWidth, int stateWidth, int stateLines, int detailLines,
+            boolean items, boolean button) {
         boolean stateBelow = nameWidth + 4 + stateWidth > cardTextWidth(width);
+        int below = stateBelow ? Math.clamp(stateLines, 1, MAX_STATE_LINES) : 0;
         int lines = Math.min(detailLines, MAX_DETAIL_LINES);
-        CardLayout layout = new CardLayout(stateBelow, lines, 0);
+        CardLayout layout = new CardLayout(stateBelow, below, lines, 0);
         if (lines == 0 && !items && !button) {
-            return new CardLayout(stateBelow, 0, stateBelow ? SHORT_CARD + UiTheme.LINE + 2 : SHORT_CARD);
+            return new CardLayout(stateBelow, below, 0, SHORT_CARD + below * UiTheme.LINE + (stateBelow ? 2 : 0));
         }
         int bottom = layout.itemsY();
         if (items) {
@@ -117,7 +122,7 @@ public class VillageHeartScreen extends UiScreen {
         if (button) {
             bottom += 3 + UiTheme.CONTROL;
         }
-        return new CardLayout(stateBelow, lines, Math.max(TALL_CARD, bottom + CARD_INSET));
+        return new CardLayout(stateBelow, below, lines, Math.max(TALL_CARD, bottom + CARD_INSET));
     }
 
     /** The width of the texts of a card. */
@@ -323,8 +328,9 @@ public class VillageHeartScreen extends UiScreen {
     private CardLayout cardLayout(Service service, int width) {
         int detailLines = service.details().getString().isEmpty() ? 0
                 : font.split(service.details(), cardTextWidth(width)).size();
-        return cardLayout(width, font.width(service.name()), font.width(service.state()), detailLines,
-                !service.items().isEmpty(), hasQuestButton(service));
+        return cardLayout(width, font.width(service.name()), font.width(service.state()),
+                font.split(service.state(), cardTextWidth(width)).size(), detailLines, !service.items().isEmpty(),
+                hasQuestButton(service));
     }
 
     private static boolean hasQuestButton(Service service) {
@@ -458,11 +464,14 @@ public class VillageHeartScreen extends UiScreen {
         int nameColor = later ? UiTheme.INK_FAINT : UiTheme.INK;
         if (layout.stateBelow()) {
             UiText.draw(graphics, font, service.name(), top.x(), top.y(), top.width(), nameColor);
-            UiText.draw(graphics, font, service.state(), top.x(), rect.y() + STATE_BELOW_Y, top.width(),
-                    UiTheme.INK);
+            int stateY = rect.y() + STATE_BELOW_Y;
+            for (FormattedCharSequence line : UiText.wrap(font, service.state(), top.width(), layout.stateLines())) {
+                graphics.drawString(font, line, top.x(), stateY, UiTheme.INK, false);
+                stateY += UiTheme.LINE;
+            }
         } else {
             int stateWidth = UiText.drawRight(graphics, font, service.state(), top.right(), top.y(),
-                    top.width() * 3 / 5, UiTheme.INK);
+                    top.width() - font.width(service.name()) - 4, UiTheme.INK);
             UiText.draw(graphics, font, service.name(), top.x(), top.y(), top.width() - stateWidth - 4, nameColor);
         }
         int y = rect.y() + layout.detailsY();

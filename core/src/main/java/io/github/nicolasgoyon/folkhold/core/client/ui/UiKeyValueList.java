@@ -4,18 +4,24 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * A list of {@link UiRow}: the label in a muted color on the left, the value on the right, one row of two on a
  * lighter stripe. A row with a meter is higher. A heading row is a gold title.
  *
- * <p>When the label and the value fit on one line at the normal size, the row has one line. Else the value goes on a
- * second line, at the right. A text that does not fit in the full width ends with "…".
+ * <p>When the label and the value fit on one line at the normal size, the row has one line. Else the label wraps on up
+ * to {@link #MAX_LABEL_LINES} lines, and the value goes on the next line, at the right. A text that does not fit in
+ * these lines ends with "…".
  */
 public class UiKeyValueList extends UiList<UiRow> {
     private static final int METER_HEIGHT = 3;
     /** The space between the label and the value on one line. */
     public static final int LABEL_GAP = 6;
+    /** The most lines of a label. */
+    public static final int MAX_LABEL_LINES = 2;
+    /** The space between 2 lines of text of a row. */
+    private static final int LINE_STEP = UiTheme.ROW - 2;
     /** The space between the edge of a row and its texts. */
     static final int TEXT_INSET = 3;
 
@@ -24,15 +30,20 @@ public class UiKeyValueList extends UiList<UiRow> {
     }
 
     /**
-     * Tells if a row needs 2 lines: the label and the value do not fit on one line.
+     * The lines of text of a row: 1 when the label and the value fit on one line, else the lines of the label and
+     * one line for the value.
      *
      * @param textWidth  the width of the texts of the row
      * @param labelWidth the width of the label
      * @param valueWidth the width of the value
-     * @return true when the value goes on a second line
+     * @param labelLines the lines of the label when it wraps in the text width
+     * @return the lines of text
      */
-    public static boolean twoLines(int textWidth, int labelWidth, int valueWidth) {
-        return labelWidth + LABEL_GAP + valueWidth > textWidth;
+    public static int textLines(int textWidth, int labelWidth, int valueWidth, int labelLines) {
+        if (labelWidth + LABEL_GAP + valueWidth <= textWidth) {
+            return 1;
+        }
+        return Math.clamp(labelLines, 1, MAX_LABEL_LINES) + 1;
     }
 
     /**
@@ -49,18 +60,20 @@ public class UiKeyValueList extends UiList<UiRow> {
     /**
      * The height of a row.
      *
-     * @param twoLines true when the row has 2 lines (see {@link #twoLines})
-     * @param meter    true when the row has a meter
+     * @param lines the lines of text of the row (see {@link #textLines})
+     * @param meter true when the row has a meter
      * @return the height in pixels
      */
-    public static int rowHeight(boolean twoLines, boolean meter) {
-        int text = twoLines ? 2 * UiTheme.ROW - 2 : UiTheme.ROW;
+    public static int rowHeight(int lines, boolean meter) {
+        int text = UiTheme.ROW + (lines - 1) * LINE_STEP;
         return meter ? text + METER_HEIGHT + 3 : text;
     }
 
-    private boolean twoLines(UiRow row) {
+    private int textLines(UiRow row) {
         Font font = Minecraft.getInstance().font;
-        return twoLines(textWidth(width), font.width(row.label()), font.width(row.value()));
+        int textWidth = textWidth(width);
+        return textLines(textWidth, font.width(row.label()), font.width(row.value()),
+                font.split(row.label(), textWidth).size());
     }
 
     @Override
@@ -68,7 +81,7 @@ public class UiKeyValueList extends UiList<UiRow> {
         if (row.heading()) {
             return UiTheme.ROW + 2;
         }
-        return rowHeight(twoLines(row), row.meter() != null);
+        return rowHeight(textLines(row), row.meter() != null);
     }
 
     @Override
@@ -85,10 +98,14 @@ public class UiKeyValueList extends UiList<UiRow> {
             UiDraw.fill(graphics, rect, UiTheme.WOOD_ROW);
         }
         int y = UiText.textY(text);
-        boolean twoLines = twoLines(row);
-        if (twoLines) {
-            UiText.draw(graphics, font, row.label(), text.x(), y, text.width(), UiTheme.TEXT_MUTED);
-            UiText.drawRight(graphics, font, row.value(), text.right(), y + UiTheme.ROW - 2, text.width(),
+        int lines = textLines(row);
+        if (lines > 1) {
+            int lineY = y;
+            for (FormattedCharSequence line : UiText.wrap(font, row.label(), text.width(), lines - 1)) {
+                graphics.drawString(font, line, text.x(), lineY, UiTheme.TEXT_MUTED, false);
+                lineY += LINE_STEP;
+            }
+            UiText.drawRight(graphics, font, row.value(), text.right(), y + (lines - 1) * LINE_STEP, text.width(),
                     UiTheme.TEXT);
         } else {
             int valueWidth = UiText.drawRight(graphics, font, row.value(), text.right(), y,
@@ -98,7 +115,7 @@ public class UiKeyValueList extends UiList<UiRow> {
         }
         UiMeter meter = row.meter();
         if (meter != null) {
-            UiRect bar = new UiRect(text.x(), rect.y() + rowHeight(twoLines, false) + 1, text.width(),
+            UiRect bar = new UiRect(text.x(), rect.y() + rowHeight(lines, false) + 1, text.width(),
                     METER_HEIGHT);
             if (meter.segmented()) {
                 UiDraw.segments(graphics, bar, meter.max(), meter.value(), meter.lost(), meter.color(),

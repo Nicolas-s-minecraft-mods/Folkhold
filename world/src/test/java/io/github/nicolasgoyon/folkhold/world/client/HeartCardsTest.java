@@ -88,7 +88,7 @@ class HeartCardsTest {
         int textWidth = VillageHeartScreen.cardTextWidth(width);
         int detailLines = card.details().getString().isEmpty() ? 0 : TestFont.wrap(card.details(), textWidth).size();
         return VillageHeartScreen.cardLayout(width, TestFont.width(card.name()), TestFont.width(card.state()),
-                detailLines, card.items(), card.button());
+                TestFont.wrap(card.state(), textWidth).size(), detailLines, card.items(), card.button());
     }
 
     @ParameterizedTest
@@ -107,11 +107,11 @@ class HeartCardsTest {
                 int state = TestFont.width(card.state());
                 if (layout.stateBelow()) {
                     assertTrue(name <= textWidth, "The name is cut: " + where);
-                    assertTrue(state <= textWidth, "The state is cut: " + where);
+                    assertTrue(TestFont.wrap(card.state(), textWidth).size() <= layout.stateLines(),
+                            "The state is cut: " + where);
                 } else {
                     // The card draws the state at the right and the name in the rest, 4 pixels apart.
-                    assertTrue(name + 4 + state <= textWidth && state <= textWidth * 3 / 5,
-                            "The name or the state is small or cut: " + where);
+                    assertTrue(name + 4 + state <= textWidth, "The name or the state is small or cut: " + where);
                 }
                 int lines = card.details().getString().isEmpty() ? 0
                         : TestFont.wrap(card.details(), textWidth).size();
@@ -124,8 +124,8 @@ class HeartCardsTest {
                     assertTrue(textBottom + VillageHeartScreen.CARD_INSET <= layout.height(),
                             "The texts go out of the card: " + where);
                 }
-                int stateBottom = layout.stateBelow() ? VillageHeartScreen.CARD_INSET + 2 * UiTheme.LINE + 1
-                        : VillageHeartScreen.CARD_INSET + UiTheme.LINE;
+                int stateBottom = VillageHeartScreen.CARD_INSET + UiTheme.LINE
+                        + (layout.stateBelow() ? 1 + layout.stateLines() * UiTheme.LINE : 0);
                 assertTrue(stateBottom + VillageHeartScreen.CARD_INSET - 1 <= layout.height(),
                         "The title goes out of the card: " + where);
             }

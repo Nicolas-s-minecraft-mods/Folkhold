@@ -62,8 +62,10 @@ class HeartRowsTest {
                         Component.translatable(KEY + "skill.slot", Component.translatable(job)))) {
                     int labelWidth = TestFont.width(label);
                     String where = language + " width " + list.width() + ", row " + label.getString();
-                    if (UiKeyValueList.twoLines(textWidth, labelWidth, valueWidth)) {
-                        assertTrue(labelWidth <= textWidth, "The label is cut: " + where);
+                    int labelLines = TestFont.wrap(label, textWidth).size();
+                    int lines = UiKeyValueList.textLines(textWidth, labelWidth, valueWidth, labelLines);
+                    if (lines > 1) {
+                        assertTrue(labelLines <= lines - 1, "The label is cut: " + where);
                         assertTrue(valueWidth <= textWidth, "The value is cut: " + where);
                     } else {
                         assertTrue(labelWidth + UiKeyValueList.LABEL_GAP + valueWidth <= textWidth,
