@@ -24,9 +24,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -164,6 +167,52 @@ public final class VillageStructureGameTests {
         helper.assertTrue(braziersOut, "By day, the braziers must not burn");
         helper.assertTrue(guardsOffWatch, "By day, the guards must have no night watch position");
         helper.succeed();
+    }
+
+    /**
+     * At the start of the night, a gate with a villager in it stays open: the gate does not close on a villager that
+     * walks through it to its bed. The other gates close. When the villager is not in the gate, the check of the heart
+     * closes it.
+     */
+    @GameTest(template = "village/center", timeoutTicks = 100, batch = "village_night_gate")
+    public static void gateDoesNotCloseOnAVillagerAtTheStartOfTheNight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        VillageHeartBlockEntity heart = TestSupport.findHeart(helper);
+        heart.ensureGarrison(level.getGameTime());
+        heart.getUnits().forEach(Entity::discard);
+        heart.getCats().forEach(Entity::discard);
+        VillageFolk.inhabitants(level, heart.getBlockPos()).forEach(Entity::discard);
+        List<BlockPos> gates = heart.getLayout().gates();
+        BlockPos gate = gates.stream().filter(pos -> !gates.contains(pos.below())).findFirst()
+                .orElseThrow(() -> new GameTestAssertException("The village must have a gate"));
+        heart.applyDayNight(false);
+        Villager villager = EntityType.VILLAGER.create(level);
+        helper.assertTrue(villager != null, "The villager must exist");
+        villager.moveTo(Vec3.atBottomCenterOf(gate));
+        villager.setNoAi(true);
+        level.addFreshEntity(villager);
+        TestSupport.atTestEnd(helper, villager::discard);
+
+        heart.applyDayNight(true);
+        boolean villagerGateOpen = isOpen(level, gate);
+        List<BlockPos> closedGates = gates.stream().filter(pos -> !isOpen(level, pos)).toList();
+        villager.discard();
+        heart.closeGates();
+        List<BlockPos> openGates = gates.stream().filter(pos -> isOpen(level, pos)).toList();
+        heart.applyDayNight(false);
+
+        helper.assertTrue(villagerGateOpen, "At the start of the night, the gate with a villager in it must stay "
+                + "open: " + gate.toShortString());
+        helper.assertTrue(!closedGates.isEmpty(), "At the start of the night, the gates with no entity must close");
+        helper.assertTrue(openGates.isEmpty(), "At night, the heart must close the gates with no entity: open "
+                + openGates.stream().map(BlockPos::toShortString).toList());
+        helper.succeed();
+    }
+
+    /** True if the block at the position is an open fence gate. */
+    private static boolean isOpen(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof FenceGateBlock && state.getValue(FenceGateBlock.OPEN);
     }
 
     /** Each window of a house is a full pane: it connects to the wall on its two sides. */
