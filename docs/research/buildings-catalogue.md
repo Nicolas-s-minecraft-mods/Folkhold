@@ -123,6 +123,10 @@ grove, snowy biomes and maritime sites.
 | Farmstead | farmer, gardeners, shepherd | M, L | A house with a field or a pen and a small barn | Trellis rows (gardener), long low fold (shepherd) | Farm, barn house, field hut |
 | Mill | village mill (a job `miller` is an open question) | Windmill 9 x 9 base, watermill L, mill group XL | Sails, or a water wheel of stairs half in the water | Sacks at the door, a cart, a millstone inside | Tower mill, post mill, smock mill, watermill |
 
+The job buildings of the catalogue in the mod (see "Building files" in `docs/design.md`):
+
+- Bakery: `bakery_bakehouse` (base), `bakery_hall` (Valeholm), `bakery_court` (Sunreach).
+
 ### Village buildings
 
 | Type | Classes | Signature | Other elements | Variants by culture |
