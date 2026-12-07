@@ -12512,6 +12512,146 @@ CATALOGUE.update({
 })
 
 
+# The barracks (the village building "barracks"): a drill yard at the street with training dummies (a hay bale on a
+# post, with a carved pumpkin head), a target, a rack of weapons and the banner of the faction (the village heart
+# gives it its color). The bunk room has 4 beds. A barracks has the barracks sign.
+BARRACKS_SIGN = "barracks"
+BUNK_COLOR = "blue"
+
+
+def dummy(t, x, z, facing="north"):
+    """A training dummy: a fence post, a hay bale (the body) and a carved pumpkin (the head) that looks to facing."""
+    t.set(x, 1, z, "minecraft:spruce_fence")
+    t.set(x, 2, z, "minecraft:hay_block", LOG_Y)
+    t.set(x, 3, z, "minecraft:carved_pumpkin", {"facing": facing})
+
+
+def weapon_rack(t, x0, x1, z, wood="spruce"):
+    """A rack of weapons along x: fences with a rail of slabs, and iron bars (the spears) between them."""
+    for x in range(x0, x1 + 1):
+        t.set(x, 1, z, f"minecraft:{wood}_fence" if x in (x0, x1) else "minecraft:iron_bars")
+        t.set(x, 2, z, f"minecraft:{wood}_slab", {"type": "bottom", "waterlogged": "false"})
+
+
+def barracks_yard():
+    """Barracks A, the guard house with a drill yard (9 x 9, base): 2 training dummies and a target in the yard at the
+    street, a rack of weapons, and the banner of the faction on a tall pole. The guard house behind has a ground floor
+    of stone bricks with arrow slits, a timber top with a battlement walk of slabs, and the bunk room with 4 beds."""
+    rng = random.Random(2101)
+    t = open_ground(9, 14, 9)
+    floor_fill(t, 0, 1, 8, 3, 0, lambda p: "minecraft:coarse_dirt" if rng.random() < 0.5 else "minecraft:dirt_path")
+    # The yard: 2 dummies on the west side, a target on hay on the east side, a rack and the banner pole.
+    dummy(t, 1, 1)
+    dummy(t, 0, 3)
+    t.set(7, 1, 1, "minecraft:hay_block", LOG_Y)
+    t.set(7, 2, 1, "minecraft:target", {"power": "0"})
+    t.set(8, 1, 1, "minecraft:hay_block", LOG_Y)
+    weapon_rack(t, 6, 8, 3)
+    for y in range(1, 6):
+        t.set(2, y, 1, "minecraft:spruce_fence")
+    t.set(2, 6, 1, "minecraft:spruce_planks")
+    t.set(3, 5, 1, WALL_BANNER, {"facing": "east"})
+    # The guard house: walls x 0..8, z 4..8, stone bricks up to the layer 4 with arrow slits, a timber top.
+    floor_fill(t, 0, 4, 8, 8, 0, "minecraft:stone_bricks")
+    walls(t, 0, 4, 8, 8, 1, 4, lambda x, y, z, corner: "minecraft:chiseled_stone_bricks" if corner and y == 4
+          else stone_mix(rng, 0.2))
+    walls(t, 0, 4, 8, 8, 5, 6, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner or x in (2, 4, 6) or z == 6
+          else "minecraft:spruce_planks")
+    top = gable_roof(t, 0, 8, 3, 8, 6, ROOF_DARK, rise=1)
+    for z in (4, 8):
+        gable_wall(t, 0, 8, z, 6, 1, lambda p: ("minecraft:spruce_planks", None))
+    wood_door(t, 4, 1, 4, "north")
+    t.set(4, 3, 4, "minecraft:stone_bricks")
+    for x in (2, 6):
+        t.set(x, 2, 4, "minecraft:iron_bars")
+    for z in (6,):
+        t.set(0, 2, z, "minecraft:iron_bars")
+        t.set(8, 2, z, "minecraft:iron_bars")
+    for x in (1, 3, 5, 7):
+        window(t, x, 5, 4, "north")
+    # The bunk room on the ground floor: 4 beds along the back wall, a chest and a barrel of arms, lanterns.
+    for x in (1, 3, 5, 7):
+        bed_at(t, x, 1, 6, BUNK_COLOR, "south")
+    t.set(1, 1, 5, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(7, 1, 5, *BARREL)
+    t.set(4, top - 1, 6, *HANGING_LANTERN)
+    building_sign(t, 6, 1, 0, BARRACKS_SIGN)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def barracks_hall():
+    """Barracks B, the warrior hall (Valeholm, 9 x 17): a drill yard with 3 training dummies, a row of targets on hay
+    and racks of spears, inside a low palisade of logs. The banner of the faction hangs on a tall pole at the street.
+    The long hall behind has walls of dark logs, round shields (wall banners) on its front and a steep roof with crossed
+    horns. The bunk room has 4 beds."""
+    rng = random.Random(2102)
+    t = open_ground(9, 14, 17)
+    floor_fill(t, 0, 1, 8, 8, 0, lambda p: "minecraft:coarse_dirt" if rng.random() < 0.6 else "minecraft:podzol")
+    for z in range(0, 9):
+        t.set(4, 0, z, "minecraft:dirt_path")
+    # The palisade: logs on the 2 sides of the yard, 2 layers high, sharp tops of fences.
+    for z in range(2, 9):
+        for x in (0, 8):
+            t.set(x, 1, z, SPRUCE_LOG, LOG_Y)
+            t.set(x, 2, z, "minecraft:spruce_fence")
+    # The dummies on the west side, the targets on the east side, the spear racks.
+    for z in (2, 4, 6):
+        dummy(t, 2, z)
+    for z in (3, 5):
+        t.set(7, 1, z, "minecraft:hay_block", LOG_Y)
+        t.set(7, 2, z, "minecraft:target", {"power": "0"})
+    for z in (7,):
+        t.set(7, 1, z, "minecraft:iron_bars")
+        t.set(7, 2, z, "minecraft:spruce_slab", {"type": "bottom", "waterlogged": "false"})
+    # The banner pole at the street.
+    for y in range(1, 8):
+        t.set(1, y, 1, "minecraft:spruce_fence")
+    t.set(1, 8, 1, "minecraft:spruce_planks")
+    t.set(2, 7, 1, WALL_BANNER, {"facing": "east"})
+    # The hall: walls x 1..7, z 9..16 of dark logs on a mossy plinth, a steep spruce roof with crossed horns.
+    floor_fill(t, 1, 9, 7, 16, 0, "minecraft:spruce_planks")
+    walls(t, 1, 9, 7, 16, 1, 4, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner
+          else rubble(rng, 0.4) if y == 1 else (DARK_STRIPPED, {"axis": "x" if z in (9, 16) else "z"}))
+    top = gable_roof(t, 0, 8, 8, 16, 4, SPRUCE_ROOF, rise=2, hollow_ridge=True)
+    solid_ridge(t, 4, top, 8, 16, SPRUCE_ROOF[2])
+    for z in (9, 16):
+        gable_wall(t, 0, 8, z, 4, 2, hollow_ridge=True, block=lambda p: ("minecraft:spruce_planks", None))
+    for z in (8, 16):
+        t.set(3, top, z, "minecraft:spruce_stairs", stairs("west"))
+        t.set(5, top, z, "minecraft:spruce_stairs", stairs("east"))
+    wood_door(t, 4, 1, 9, "north")
+    t.set(4, 3, 9, DARK_STRIPPED, {"axis": "x"})
+    for x in (2, 6):
+        t.set(x, 2, 8, "minecraft:red_wall_banner", {"facing": "north"})
+        t.set(x, 3, 8, "minecraft:air")
+    for z in (12, 14):
+        t.set(1, 2, z, "minecraft:iron_bars")
+        t.set(7, 2, z, "minecraft:iron_bars")
+    # The bunk room: 4 beds with their heads to the side walls, a chest and barrels of arms, lanterns. The middle
+    # column (x 4) stays free under the ridge for the scaffolding of the builders.
+    for z in (11, 13):
+        bed_at(t, 3, 1, z, BUNK_COLOR, "west")
+        bed_at(t, 5, 1, z, BUNK_COLOR, "east")
+    t.set(2, 1, 15, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(6, 1, 15, *BARREL)
+    t.set(6, 2, 15, *BARREL)
+    t.set(3, 8, 12, *HANGING_LANTERN)
+    t.set(5, 8, 14, *HANGING_LANTERN)
+    for x, y, z in ((1, 5, 8), (7, 5, 8), (8, 3, 9), (0, 3, 9)):
+        t.set(x, y, z, *HANGING_LANTERN)
+    building_sign(t, 6, 1, 0, BARRACKS_SIGN)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    "barracks_yard": CataloguePiece("barracks", barracks_yard, {"houses": 1}, type="barracks"),
+    "barracks_hall": CataloguePiece("barracks", barracks_hall, {"houses": 1}, ("valeholm",), "valeholm",
+                                    type="barracks"),
+})
+
+
 def main():
     check_home_steps()
     check_cliff_houses()

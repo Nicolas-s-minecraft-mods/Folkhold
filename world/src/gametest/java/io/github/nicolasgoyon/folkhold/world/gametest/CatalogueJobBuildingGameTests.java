@@ -129,6 +129,19 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
+     * Each barracks of the catalogue has the barracks sign, 4 beds, training dummies (a carved pumpkin on hay), a
+     * target and a banner.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
+    public static void barracksHaveADrillYardAndFourBeds(GameTestHelper helper) {
+        Block sign = ModBlocks.buildingSign(BuildingSignKind.BARRACKS);
+        checkType(helper, "barracks", 2 * 6, 4, List.of(new Need("barracks sign", block -> block == sign, 1),
+                new Need("dummy", block -> block == Blocks.CARVED_PUMPKIN, 2),
+                new Need("target", block -> block == Blocks.TARGET, 1),
+                new Need("banner", block -> block.defaultBlockState().is(BlockTags.BANNERS), 1)));
+    }
+
+    /**
      * Checks the templates of the catalogue buildings of a job: 2 beds, one job sign and the needs. Then the test
      * succeeds.
      */
