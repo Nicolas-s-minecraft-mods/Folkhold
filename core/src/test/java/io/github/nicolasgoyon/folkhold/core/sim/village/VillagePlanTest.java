@@ -117,6 +117,87 @@ class VillagePlanTest {
         };
     }
 
+    /**
+     * The plot classes with no building that needs them change no plan: each tier and style gets the same plan with
+     * and with no classes.
+     */
+    @Test
+    void plotClassesWithNoBuildingKeepThePlan() {
+        for (VillageSize size : VillageSizeTable.DEFAULT.sizes()) {
+            for (StreetStyle style : StreetStyle.ALL) {
+                for (long seed = 0; seed < 2; seed++) {
+                    assertEquals(plan(size, style, VillagePlanTest::someBad, seed),
+                            plan(size, style.withClasses(), VillagePlanTest::someBad, seed),
+                            size.tier() + " " + style.name() + " seed " + seed);
+                }
+            }
+        }
+    }
+
+    /** A style gets the classes that do not fit its home, after its own wide homes. */
+    @Test
+    void eachStyleGetsTheClassesLargerThanItsHome() {
+        assertEquals(List.of("market", "plot_m", "plot_m_deep", "plot_l", "plot_l_deep", "plot_xl"),
+                StreetStyle.BASE.withClasses().wide().stream().map(Home::name).toList());
+        assertEquals(List.of("market", "courtyard_house", "plot_m_deep", "plot_l", "plot_l_deep", "plot_xl"),
+                StreetStyle.SUNREACH.withClasses().wide().stream().map(Home::name).toList());
+        assertEquals(List.of("side_long_house", "plot_l", "plot_l_deep", "plot_xl"),
+                StreetStyle.VALEHOLM.withClasses().wide().stream().map(Home::name).toList());
+        assertTrue(StreetStyle.BASE.withClasses().wide().stream().allMatch(home -> home.name().equals("market")
+                || home.count() == 0));
+    }
+
+    /**
+     * The core of a town, a city and a capital holds the plots of the classes of its large buildings, on flat ground
+     * and with some bad plots. The plot of the church is in 3/4 of the core radius. The M deep plot is at the edge:
+     * as far as the middle home plot or farther.
+     */
+    @Test
+    void plotClassesInTheCore() {
+        for (VillageSize size : VillageSizeTable.DEFAULT.sizes()) {
+            if (!size.hasBands()) {
+                continue;
+            }
+            boolean city = !size.tier().equals("town");
+            boolean capital = size.tier().equals("capital");
+            List<PlotUses.Building> buildings = new ArrayList<>(List.of(
+                    new PlotUses.Building("market", city ? "plot_l" : "market"),
+                    new PlotUses.Building("church", "plot_l_deep"), new PlotUses.Building("tavern", "plot_l"),
+                    new PlotUses.Building("townhouse", "plot_m"), new PlotUses.Building("farmhouse", "plot_m_deep")));
+            if (city) {
+                buildings.add(new PlotUses.Building("manor", "plot_l"));
+                buildings.add(new PlotUses.Building("townhouse_2", "plot_m"));
+            }
+            if (capital) {
+                buildings.add(new PlotUses.Building("manor_2", "plot_l"));
+            }
+            StreetStyle style = PlotUses.withWide(StreetStyle.BASE.withClasses(), buildings);
+            int target = size.corePlots(size.plots(0, 0));
+            VillageSize core = new VillageSize(size.tier(), size.plots(), size.bedsPerPlot(), size.spareShare(),
+                    size.coreRadius(), size.rings(), size.wall(), size.minTerritoryRadius());
+            for (long seed = 0; seed < 4; seed++) {
+                for (Predicate<Box> terrain : List.<Predicate<Box>>of(VillagePlanTest::good,
+                        VillagePlanTest::someBad)) {
+                    VillagePlan plan = VillagePlan.plan(core, target, style, PLAZA, STARTS, terrain, seed);
+                    String name = size.tier() + " seed " + seed;
+                    checkLayout(plan, style, name);
+                    assertTrue(plan.missingWide().isEmpty(), name + " " + plan.missingWide());
+                    assertEquals(0, plan.missingPlots() + plan.missingHomes(), name);
+                    assertTrue(plan.radius() <= size.coreRadius(), name);
+                    PlotUses.Result uses = PlotUses.assign(plan, buildings, 0);
+                    assertEquals(List.of(), uses.missing(), name);
+                    Map<String, Double> distance = plan.plots().stream().filter(Plot::wide).collect(Collectors.toMap(
+                            plot -> plot.homes().get(1).name(), plot -> Math.hypot(plot.x(), plot.z()), Math::min));
+                    List<Double> homes = plan.plots().stream().filter(plot -> !plot.wide() && !plot.spare())
+                            .map(plot -> Math.hypot(plot.x(), plot.z())).sorted().toList();
+                    assertTrue(distance.get("plot_l_deep") <= size.coreRadius() * 3 / 4.0
+                            && distance.get("plot_m_deep") >= homes.get(homes.size() / 2),
+                            name + " " + distance + " " + homes);
+                }
+            }
+        }
+    }
+
     /** Each tier and style marks plots for its wide homes. */
     @Test
     void wideHomesGetTheirPlots() {

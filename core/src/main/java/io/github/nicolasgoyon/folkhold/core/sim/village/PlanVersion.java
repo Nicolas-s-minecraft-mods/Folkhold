@@ -36,6 +36,8 @@ import java.util.OptionalInt;
  *       the template pools.</li>
  *   <li>{@link #PLAN_BUILDINGS}: the plots also get the buildings of the rows {@code plan} of the building table: for
  *       example a chapel, a church, a tavern, or a market hall in place of the open market square.</li>
+ *   <li>{@link #PLOT_CLASSES}: the plan of the core also has the plot classes of the large buildings (see
+ *       {@link StreetStyle#CLASSES}): for example the church with a tower, the inn and the stone market hall.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -61,8 +63,10 @@ public final class PlanVersion {
     public static final int CATALOGUE = 10;
     /** The version of the buildings of the rows {@code plan} of the building table on the plots. */
     public static final int PLAN_BUILDINGS = 11;
+    /** The version of the plot classes of the large buildings in the plan of the core. */
+    public static final int PLOT_CLASSES = 12;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = PLAN_BUILDINGS;
+    public static final int LATEST = PLOT_CLASSES;
 
     private PlanVersion() {
     }

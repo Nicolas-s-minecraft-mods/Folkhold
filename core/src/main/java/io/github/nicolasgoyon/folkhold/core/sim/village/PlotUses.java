@@ -99,7 +99,7 @@ public final class PlotUses {
     public static StreetStyle withWide(StreetStyle style, List<Building> buildings) {
         List<Home> wide = style.wide().stream().map(home -> {
             int needed = (int) buildings.stream().filter(building -> building.home().equals(home.name())).count();
-            return needed > home.count() ? new Home(home.name(), home.frontage(), home.depth(), needed) : home;
+            return needed > home.count() ? home.withCount(needed) : home;
         }).toList();
         return new StreetStyle(style.name(), style.segment(), style.segmentPlots(), style.crossArm(),
                 style.crossPlots(), style.side(), style.home(), wide, style.endOverflow(), style.shortSegment(),

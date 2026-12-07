@@ -645,7 +645,9 @@ public final class FortifiedVillageStructure extends Structure {
     /**
      * The pieces of the plan, then the pieces of the wall around them. The wall also keeps the space of each free plot.
      * A maritime village has the palisade on its land side only (see {@link VillageWall}). The plan has a wide plot
-     * for each building of the level that needs one (see {@link PlotUses#withWide}).
+     * for each building of the level that needs one (see {@link PlotUses#withWide}). From the plan version
+     * {@link PlanVersion#PLOT_CLASSES}, the plan of the core also has the plot classes of the large buildings (see
+     * {@link StreetStyle#withClasses()}). The bands have no plot class.
      *
      * <p>A village with band plots in a world with the rings (see {@link VillageSize#hasBands()} and
      * {@link VillageRings#enabled()}) has 2 parts. The core is the plan of the core plots in the core radius, in the
@@ -665,13 +667,16 @@ public final class FortifiedVillageStructure extends Structure {
                         .map(VillageBuildings.Requirement::kind).collect(Collectors.toSet()));
         long seed = VillagePlanPieces.seed(context.seed(), context.chunkPos());
         List<String> kinds = new ArrayList<>(VillageBuildings.kinds(VillageBuildingTable.get(), level));
+        // The plot classes of the large buildings apply from their plan version.
+        StreetStyle coreStyle = VillagePlanVersion.atLeast(PlanVersion.PLOT_CLASSES)
+                ? styleOf(start.variant()).withClasses() : styleOf(start.variant());
         if (VillagePlanVersion.atLeast(PlanVersion.PLAN_BUILDINGS)) {
-            kinds.addAll(pieces.planKinds(VillageBuildingTable.plan(), level, kinds, styleOf(start.variant()), seed));
+            kinds.addAll(pieces.planKinds(VillageBuildingTable.plan(), level, kinds, coreStyle, seed));
         }
-        List<PlotUses.Building> buildings = pieces.buildings(kinds, styleOf(start.variant()));
+        List<PlotUses.Building> buildings = pieces.buildings(kinds, coreStyle);
         // The short segment of small ground applies from its plan version.
-        StreetStyle variantStyle = VillagePlanVersion.atLeast(PlanVersion.SHORT_SEGMENT) ? styleOf(start.variant())
-                : styleOf(start.variant()).withoutShort();
+        StreetStyle variantStyle = VillagePlanVersion.atLeast(PlanVersion.SHORT_SEGMENT) ? coreStyle
+                : coreStyle.withoutShort();
         StreetStyle style = PlotUses.withWide(variantStyle, buildings);
         // A plaza that moved from the start keeps its plan in the range of the structure.
         int radius = Math.min(firstRadius(size), maxDistanceFromCenter - start.shift());

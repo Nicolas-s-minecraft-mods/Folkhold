@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.StreetStyle.Home;
+import io.github.nicolasgoyon.folkhold.core.sim.village.StreetStyle.Place;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -1223,9 +1224,13 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
                     wideOf.put(slot, slot.shallow());
                 }
             }
-            for (Home wide : style.wide()) {
+            for (Home wide : marking(style.wide())) {
                 int marked = (int) wideOf.values().stream().filter(wide::equals).count();
-                for (Slot slot : List.copyOf(order)) {
+                List<Slot> candidates = new ArrayList<>(order);
+                if (wide.place() == Place.EDGE) {
+                    candidates = candidates.reversed();
+                }
+                for (Slot slot : candidates) {
                     if (marked >= wide.count()) {
                         break;
                     }
@@ -1280,6 +1285,21 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
                 plots.add(plot(slot, slot.shallow(), areas, true));
             }
             return new Choice(plots, target - count, Math.max(0, needed - homes.size()), missingWide);
+        }
+
+        /**
+         * The wide homes in the order of their marks: the {@link Place#CENTER} homes first, the largest first, then
+         * the {@link Place#NEAR} homes and the {@link Place#EDGE} homes, each in the order of the style.
+         */
+        private static List<Home> marking(List<Home> wide) {
+            List<Home> order = new ArrayList<>(wide);
+            order.sort(Comparator.comparingInt((Home home) -> switch (home.place()) {
+                case CENTER -> 0;
+                case NEAR -> 1;
+                case EDGE -> 2;
+            }).thenComparingInt(
+                    home -> home.place() == Place.CENTER ? -home.frontage() * home.depth() : 0));
+            return order;
         }
 
         private Plot plot(Slot slot, Home wide, Map<Slot, Box> areas, boolean spare) {
