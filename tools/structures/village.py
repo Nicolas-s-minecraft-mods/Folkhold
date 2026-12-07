@@ -6584,12 +6584,13 @@ def slab(name, half="bottom"):
     return name, {"type": half, "waterlogged": "false"}
 
 
-def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z"):
+def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z", hollow_ridge=False):
     """A gable roof over the box x0..x1 (across) and z0..z1 (along the ridge), with its eaves at the layer y.
 
     The roof goes up by rise blocks for each block to the ridge: a full block of the roof fills each layer under a
     stair. An odd width has a ridge of slabs (rise 1) or of full blocks with a slab on them (rise 2). With along "x",
-    x and z change roles: the ridge goes along x. Returns the layer of the top of the ridge."""
+    x and z change roles: the ridge goes along x. With hollow_ridge, the top ring has no full blocks under it: a
+    builder on a scaffolding under the ridge reaches it. Returns the layer of the top of the ridge."""
     stair, half_slab, full = roof
 
     def put(a, yy, b, name, props=None):
@@ -6603,7 +6604,7 @@ def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z"):
     top = y
     while left <= right:
         level = y + ring * rise
-        under = range(1, rise) if ring else range(0)
+        under = range(1, rise) if ring and not (hollow_ridge and right - left <= 1) else range(0)
         for b in range(z0, z1 + 1):
             for k in under:
                 put(left, level - k, b, full)
@@ -6618,13 +6619,15 @@ def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z"):
     return top
 
 
-def gable_wall(t, x0, x1, z, y, rise, block, along="z"):
-    """The wall under a gable roof (see gable_roof, with the same x0, x1, y and rise) at the row z: each free position
-    of the columns x0 + 1 to x1 - 1 from the layer y + 1 up to the roof. block is a name or a function of the
-    position that returns (name, properties)."""
+def gable_wall(t, x0, x1, z, y, rise, block, along="z", hollow_ridge=False):
+    """The wall under a gable roof (see gable_roof, with the same x0, x1, y, rise and hollow_ridge) at the row z: each
+    free position of the columns x0 + 1 to x1 - 1 from the layer y + 1 up to the roof. block is a name or a function of
+    the position that returns (name, properties)."""
+    top_ring = (x1 - x0) // 2
     for a in range(x0 + 1, x1):
         ring = min(a - x0, x1 - a)
-        for level in range(y + 1, y + ring * rise - (rise - 1)):
+        under = 0 if hollow_ridge and ring == top_ring else rise - 1
+        for level in range(y + 1, y + ring * rise - under):
             pos = (a, level, z) if along == "z" else (z, level, a)
             if t.get(*pos) in (None, "minecraft:air"):
                 t.set(*pos, *(block(pos) if callable(block) else (block, None)))
@@ -8623,9 +8626,9 @@ def glasshouse_cottage(home=True):
         for z in range(2, 8):
             t.set(x, 0, z, rubble(rng) if x in (1, 5) or z in (2, 7) else "minecraft:spruce_planks")
     timber_box(t, rng, 1, 2, 5, 7, 4, posts={(1, 4), (5, 4), (1, 5), (5, 5)})
-    gable_roof(t, 0, 6, 0, 8, 4, ROOF_DARK, rise=2)
+    gable_roof(t, 0, 6, 0, 8, 4, ROOF_DARK, rise=2, hollow_ridge=True)
     for z in (2, 7):
-        gable_wall(t, 0, 6, z, 4, 2, lambda p: ("minecraft:calcite", None))
+        gable_wall(t, 0, 6, z, 4, 2, lambda p: ("minecraft:calcite", None), hollow_ridge=True)
         log_post(t, 3, z, 5, 8)
         t.set(2, 6, z, STRIPPED, {"axis": "x"})
         t.set(4, 6, z, STRIPPED, {"axis": "x"})
@@ -8678,8 +8681,7 @@ def glasshouse_cottage(home=True):
     t.set(2, 1, 3, "minecraft:brewing_stand", {"has_bottle_0": "false", "has_bottle_1": "false",
                                                "has_bottle_2": "false"})
     t.set(4, 1, 3, "minecraft:water_cauldron", {"level": "3"})
-    t.set(3, 7, 4, *HANGING_LANTERN)
-    t.set(3, 8, 4, "minecraft:spruce_planks")
+    t.set(3, 9, 4, *HANGING_LANTERN)
     if home:
         job_sign(t, 1, 1, 0, *FORAGER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
@@ -8687,23 +8689,16 @@ def glasshouse_cottage(home=True):
 
 
 def witch_cone(t, cx, cz, y, roof=ROOF_DARK):
-    """A tall pointed cap on an octagon of 5: a ring of 5 stairs at the layer y, a ring of 3 stairs on 2 layers of
-    full blocks, a spire of full blocks with a slab, and a rod on the top. A lantern hangs under the spire."""
-    stair, half_slab, full = roof
-    for size, level in ((5, y), (3, y + 3)):
+    """A pointed cap on an octagon of 5: a ring of 5 stairs at the layer y, a ring of 3 stairs above it and a slab in
+    the middle of this ring. A builder on a scaffolding in the middle of the room reaches each block."""
+    stair, half_slab, _ = roof
+    for size, level in ((5, y), (3, y + 1)):
         x0, z0 = cx - size // 2, cz - size // 2
         for dx in range(size):
             for dz in range(size):
                 if dx in (0, size - 1) or dz in (0, size - 1):
                     t.set(x0 + dx, level, z0 + dz, stair, roof_stairs(dx, dz, 0, size - 1)[1])
-                    if size == 3:
-                        t.set(x0 + dx, level - 1, z0 + dz, full)
-                        t.set(x0 + dx, level - 2, z0 + dz, full)
-    for level in range(y + 2, y + 6):
-        t.set(cx, level, cz, full)
-    t.set(cx, y + 6, cz, *slab(half_slab))
-    t.set(cx, y + 7, cz, "minecraft:lightning_rod", {"facing": "up", "powered": "false", "waterlogged": "false"})
-    t.set(cx, y + 1, cz, *HANGING_LANTERN)
+    t.set(cx, y + 1, cz, *slab(half_slab))
 
 
 def tower_cottage(home=True):
@@ -8737,8 +8732,7 @@ def tower_cottage(home=True):
                 t.set(x, y, z, "minecraft:calcite")
             else:
                 t.set(x, y, z, STRIPPED, LOG_Y)
-    for (x, z) in cells - ring:
-        t.set(x, 7, z, "minecraft:spruce_planks")
+    # The room is open up to the cap: the scaffolding of the builders goes up in its middle.
     witch_cone(t, 6, 3, 7)
     # Herbs dry under the brim of the cap, at the 4 corners of the tower.
     drying_herbs(t, [(4, 6, 1), (8, 6, 1), (8, 6, 5), (4, 6, 5)])
@@ -8769,7 +8763,7 @@ def tower_cottage(home=True):
                                                "has_bottle_2": "false"})
     t.set(7, 1, 4, "minecraft:water_cauldron", {"level": "3"})
     t.set(5, 1, 3, "minecraft:composter", {"level": "0"})
-    t.set(6, 6, 3, *HANGING_LANTERN)
+    t.set(5, 3, 3, *wall_torch("east"))
     if home:
         bed_at(t, 1, 1, 6, HOME_BED_COLOR, "south")
         bed_at(t, 3, 1, 6, HOME_BED_COLOR, "south")
