@@ -11,8 +11,8 @@ A building file is a metadata file data/<namespace>/folkhold/buildings/<path>.js
 A building of another author than the project also needs its attribution:
 
 - a row in the table "External work" of docs/ASSETS_LICENSES.md with the id of the building.
-- a line in data/folkhold_world/folkhold/buildings/ATTRIBUTION.txt with the id of the building, the author, the
-  source and the license. This file goes into the jar of the mod.
+- a line in world/src/main/resources/buildings-attribution.txt with the id of the building, the author, the source
+  and the license. This file goes into the root of the jar of the mod, outside the data pack.
 
 Usage:
     scripts/buildings.py check [--root DIR]
@@ -32,7 +32,7 @@ PROJECT_AUTHOR = "nicolas-goyon"
 RESOURCES = os.path.join("world", "src", "main", "resources")
 BUILDINGS = os.path.join("folkhold", "buildings")
 ASSETS_LICENSES = os.path.join("docs", "ASSETS_LICENSES.md")
-ATTRIBUTION = os.path.join(RESOURCES, "data", "folkhold_world", BUILDINGS, "ATTRIBUTION.txt")
+ATTRIBUTION = os.path.join(RESOURCES, "buildings-attribution.txt")
 EXTERNAL_WORK = "## External work"
 
 

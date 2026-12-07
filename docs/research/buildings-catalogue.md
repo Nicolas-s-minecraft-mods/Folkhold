@@ -390,7 +390,7 @@ horseshoe on a door and a key.
 - Each file of another person has 3 records:
   1. `author`, `source` (the address of the page) and `license` in its metadata file.
   2. A row in the table "External work" of [ASSETS_LICENSES.md](../ASSETS_LICENSES.md).
-  3. A line in the file `data/folkhold_world/folkhold/buildings/ATTRIBUTION.txt`, in the mod file.
+  3. A line in the file `buildings-attribution.txt` at the root of the mod file.
 - A check of the CI (`scripts/buildings.py check`) fails when a building of the mod has no license, has a license
   that is not CC0-1.0 or CC-BY-4.0, or has no row in `ASSETS_LICENSES.md`.
 - The pieces of the project have the author `nicolas-goyon` and the license CC BY 4.0 (the license of the assets of
