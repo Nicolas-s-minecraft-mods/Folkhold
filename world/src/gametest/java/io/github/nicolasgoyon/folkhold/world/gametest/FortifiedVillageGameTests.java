@@ -1080,7 +1080,6 @@ public final class FortifiedVillageGameTests {
         return reference.pieces().stream().filter(piece -> name(piece.template()).equals(template)).count();
     }
 
-    /** The name of a template with no folder, for example {@code tower} for {@code village/plains/tower}. */
     /**
      * True if a template is a piece of a biome variant: a piece of the folder of the variant in the village, or a
      * catalogue building in the folder of the variant.
@@ -1088,9 +1087,10 @@ public final class FortifiedVillageGameTests {
     private static boolean ofVariant(ResourceLocation template, String variant) {
         String path = template.getPath();
         return path.startsWith("village/" + variant + "/")
-                || path.startsWith(CATALOGUE) && path.contains("/" + variant + "/");
+                || (path.startsWith(CATALOGUE) && path.contains("/" + variant + "/"));
     }
 
+    /** The name of a template with no folder, for example {@code tower} for {@code village/plains/tower}. */
     private static String name(ResourceLocation template) {
         String path = template.getPath();
         return path.substring(path.lastIndexOf('/') + 1);
