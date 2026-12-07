@@ -6592,7 +6592,7 @@ def chapel_bellcote():
     rng = random.Random(2201)
     t = open_ground(15, 21, 9)
     x0, x1, z0, z1, top = 2, 12, 1, 7, 6  # nave walls
-    # Floor and plinth: the floor of the nave is polished andesite with a stone brick aisle.
+    # Floor: polished andesite, with an aisle of stone bricks.
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             t.set(x, 0, z, "minecraft:polished_andesite" if z != 4 else "minecraft:stone_bricks")
@@ -6918,18 +6918,14 @@ def church_tower():
         put(t, tx1, y, 3, "minecraft:air")
     put(t, mid, 1, 0, "minecraft:air")
     t.set(mid, 0, 0, "minecraft:stone_bricks")
-    put(t, mid - 2, 2, 0, wall_torch("north")) if False else None
     # The passage from the tower to the nave.
     for y in (1, 2, 3):
         t.set(mid, y, tz1, "minecraft:air")
-    # Floors in the tower: the ringing floor and the belfry floor, with ladders.
+    # Floors in the tower: the ringing floor and the belfry floor.
     for x in range(tx0 + 1, tx1):
         for z in range(tz0 + 1, tz1):
             for floor_y in (8, 15):
                 put(t, x, floor_y, z, "minecraft:spruce_planks")
-    for y in range(1, 16):
-        put(t, tx1 - 1, y, tz1 - 1, ("minecraft:ladder", {"facing": "west", "waterlogged": "false"})) if False \
-            else None
     # Belfry: an opening on each face, the bell under a beam.
     for y in (16, 17, 18):
         for x, z in ((mid, tz0), (mid, tz1), (tx0, 3), (tx1, 3)):
@@ -6997,8 +6993,6 @@ def church_tower():
                                                                 "waterlogged": "false"}))
     put(t, 11, 5, 3, ("minecraft:spruce_leaves", {"persistent": "true", "distance": "1", "waterlogged": "false"}))
     put(t, 11, 4, 3, ("minecraft:spruce_log", LOG_Y))
-    for x in (tx0 - 1, tx1 + 1):
-        lantern(t, x, 1, 0) if False else None
     put(t, 3, 1, 0, ("minecraft:spruce_fence", None))
     lantern(t, 3, 2, 0)
     put(t, 9, 1, 0, ("minecraft:spruce_fence", None))
