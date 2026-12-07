@@ -6216,6 +6216,836 @@ def building_files():
     return files
 
 
+# ---------------------------------------------------------------- catalogue buildings
+
+# The buildings of the catalogue (docs/research/buildings-catalogue.md): one building type for each job or village
+# building, in its own form, with variants. The script writes the template of each biome variant (see VARIANTS) to
+# structure/catalogue/<culture>/<type>/[<variant>/]<name>.nbt and its metadata file to
+# folkhold/buildings/catalogue/<culture>/<type>/<name>.json (see catalogue_files). The village plan of the version
+# CATALOGUE takes them from the pools of their metadata. The template pools do not have them: a world of an earlier
+# plan version does not get them.
+CATALOGUE_FOLDER = "catalogue"
+# The culture folder of the buildings of the base style (the timber frame houses of all the cultures). A building of the
+# style of a culture is in the folder of this culture.
+BASE_CULTURE = "ashmark"
+ROOF_TILES = ("minecraft:deepslate_tile_stairs", "minecraft:deepslate_tile_slab", "minecraft:deepslate_tiles")
+ROOF_DARK = ("minecraft:dark_oak_stairs", "minecraft:dark_oak_slab", "minecraft:dark_oak_planks")
+LIT_CAMPFIRE = ("minecraft:campfire", {"facing": "north", "lit": "true", "signal_fire": "false",
+                                       "waterlogged": "false"})
+HANGING_LANTERN = ("minecraft:lantern", {"hanging": "true", "waterlogged": "false"})
+STRIPPED = "minecraft:stripped_spruce_log"
+SPRUCE_LOG = "minecraft:spruce_log"
+
+
+@dataclasses.dataclass(frozen=True)
+class CataloguePiece:
+    """A building of the catalogue.
+
+    - kind: the folder of the type (forge, mill, herbalist, stables).
+    - build: the function that returns the template.
+    - pools: the pools of the village plan and the weights (see BuildingPools). A weight of 0 keeps the building out
+      of the plan: the debug grid shows it. The larger plot classes of the catalogue use it until the plan has plots
+      for them.
+    - styles: the styles of the villages of the building.
+    - culture: the culture folder of the files.
+    - type: the building type, or None for the type that the signs of the template give (see building_type).
+    """
+    kind: str
+    build: Callable
+    pools: dict
+    styles: tuple = (BASE_STYLE,)
+    culture: str = BASE_CULTURE
+    type: str | None = None
+
+
+# The catalogue buildings by name (see CataloguePiece).
+CATALOGUE = {}
+# The pieces of the base style that a catalogue building replaces: their metadata files keep the pools with a weight
+# of 0. The template pools keep them for the worlds of an earlier plan version.
+CATALOGUE_REPLACES = set()
+
+
+def catalogue_path(piece, name, variant=None):
+    """The path of the template of a catalogue building for a biome variant, with no namespace."""
+    parts = [CATALOGUE_FOLDER, piece.culture, piece.kind]
+    if variant is not None and not variant.base:
+        parts.append(variant.name)
+    return "/".join(parts + [name])
+
+
+def open_ground(w, h, d, ground=GRASS):
+    """A template of a catalogue building: air from the layer 1 up, and the ground block at the layer 0."""
+    t = Template(w, h, d)
+    t.fill(0, 1, 0, w - 1, h - 1, d - 1, "minecraft:air")
+    for x in range(w):
+        for z in range(d):
+            t.set(x, 0, z, *ground)
+    return t
+
+
+def stone_mix(rng, moss=0.15):
+    """A block of a stone wall: stone bricks with some mossy stone bricks."""
+    return "minecraft:mossy_stone_bricks" if rng.random() < moss else "minecraft:stone_bricks"
+
+
+def rubble(rng, moss=0.25):
+    """A block of a rubble base: cobblestone with some mossy cobblestone."""
+    return "minecraft:mossy_cobblestone" if rng.random() < moss else "minecraft:cobblestone"
+
+
+def log_post(t, x, z, y0, y1, name=STRIPPED):
+    for y in range(y0, y1 + 1):
+        t.set(x, y, z, name, LOG_Y)
+
+
+def log_beam(t, x0, z0, x1, z1, y, name=STRIPPED):
+    """A horizontal log from (x0, z0) to (x1, z1): along x or along z."""
+    axis = "x" if z0 == z1 else "z"
+    for x in range(min(x0, x1), max(x0, x1) + 1):
+        for z in range(min(z0, z1), max(z0, z1) + 1):
+            t.set(x, y, z, name, {"axis": axis})
+
+
+def slab(name, half="bottom"):
+    return name, {"type": half, "waterlogged": "false"}
+
+
+def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z"):
+    """A gable roof over the box x0..x1 (across) and z0..z1 (along the ridge), with its eaves at the layer y.
+
+    The roof goes up by rise blocks for each block to the ridge: a full block of the roof fills each layer under a
+    stair. An odd width has a ridge of slabs (rise 1) or of full blocks with a slab on them (rise 2). With along "x",
+    x and z change roles: the ridge goes along x. Returns the layer of the top of the ridge."""
+    stair, half_slab, full = roof
+
+    def put(a, yy, b, name, props=None):
+        if along == "z":
+            t.set(a, yy, b, name, props)
+        else:
+            t.set(b, yy, a, name, props)
+
+    low_side, high_side = ("east", "west") if along == "z" else ("south", "north")
+    left, right, ring = x0, x1, 0
+    top = y
+    while left <= right:
+        level = y + ring * rise
+        under = range(1, rise) if ring else range(0)
+        for b in range(z0, z1 + 1):
+            for k in under:
+                put(left, level - k, b, full)
+                put(right, level - k, b, full)
+            if left == right:
+                put(left, level, b, *slab(half_slab))
+            else:
+                put(left, level, b, stair, stairs(low_side))
+                put(right, level, b, stair, stairs(high_side))
+        top = level
+        left, right, ring = left + 1, right - 1, ring + 1
+    return top
+
+
+def gable_wall(t, x0, x1, z, y, rise, block, along="z"):
+    """The wall under a gable roof (see gable_roof, with the same x0, x1, y and rise) at the row z: each free position
+    of the columns x0 + 1 to x1 - 1 from the layer y + 1 up to the roof. block is a name or a function of the
+    position that returns (name, properties)."""
+    for a in range(x0 + 1, x1):
+        ring = min(a - x0, x1 - a)
+        for level in range(y + 1, y + ring * rise - (rise - 1)):
+            pos = (a, level, z) if along == "z" else (z, level, a)
+            if t.get(*pos) in (None, "minecraft:air"):
+                t.set(*pos, *(block(pos) if callable(block) else (block, None)))
+
+
+def chimney(t, rng, x0, z0, x1, z1, y0, top, cap=True):
+    """A stone chimney of the box x0..x1, z0..z1 from the layer y0 to the layer top, with a lit campfire on it: the
+    smoke of the forge. The lower part is rubble and the upper part is stone bricks. A cap of slabs goes around the
+    campfire."""
+    for y in range(y0, top + 1):
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                t.set(x, y, z, rubble(rng) if y < y0 + 3 else stone_mix(rng, 0.1))
+    fx, fz = x0 + (x1 - x0) // 2, z0 + (z1 - z0) // 2
+    t.set(fx, top + 1, fz, *LIT_CAMPFIRE)
+    if cap:
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if (x, z) != (fx, fz):
+                    t.set(x, top + 1, z, "minecraft:stone_brick_wall")
+
+
+def bed_at(t, x, y, z_foot, color, facing):
+    """A bed on any layer: the foot at (x, y, z_foot) and the head 1 block in the direction of facing."""
+    dx, dz = SIDES[facing]
+    t.set(x, y, z_foot, f"minecraft:{color}_bed", {"facing": facing, "part": "foot", "occupied": "false"})
+    t.set(x + dx, y, z_foot + dz, f"minecraft:{color}_bed", {"facing": facing, "part": "head", "occupied": "false"})
+
+
+# A spawn place is in a building when a block of the template is at most this number of layers above its head.
+CEILING = 4
+
+
+def covered(t, x, y, z):
+    """True if a block of the template is above the position, at most CEILING layers above the head: a room, a porch
+    or a lean-to. The positions under the sails of a mill are not covered."""
+    return any(state_at(t, x, top, z)[0] != "minecraft:air" for top in range(y + 2, min(y + 2 + CEILING, t.size[1])))
+
+
+def catalogue_dark_places(t):
+    """The spawn places in a building (see covered) with a block light of 0 and a free block above them: the place of
+    a monster of 2 blocks (see spawn_places)."""
+    light = block_light(t)
+    return [p for p in spawn_places(t) if light.get(p, 0) < 1 and covered(t, *p)
+            and collision(*state_at(t, p[0], p[1] + 1, p[2])) == ()]
+
+
+def catalogue_template(piece, variant):
+    """The template of a catalogue building for a biome variant, with the beds against the walls."""
+    return variant.apply(wall_beds(piece.build()))
+
+
+# The plants that need the block below them, as the bushes of the game (BlockKinds of the world mod).
+BUSHES = ("_tulip", "_sapling", "_mushroom", "fern", "short_grass", "dandelion", "poppy", "cornflower", "allium",
+          "azure_bluet", "oxeye_daisy", "lily_of_the_valley", "blue_orchid", "torchflower", "sweet_berry_bush")
+# The blocks that need the block above them (tag folkhold_world:construction/support_above).
+HANGING_PLANTS = ("minecraft:hanging_roots", "minecraft:spore_blossom", "minecraft:cave_vines",
+                  "minecraft:weeping_vines")
+
+
+def support_of(name, props):
+    """The (dx, dy, dz) of the block that holds an attached block, as BlockKinds of the world mod, or None."""
+    if name in ("minecraft:lantern", "minecraft:soul_lantern"):
+        return (0, 1, 0) if props.get("hanging") == "true" else (0, -1, 0)
+    if name.endswith("wall_torch"):
+        dx, dz = SIDES[TOWARD[props["facing"]]]
+        return dx, 0, dz
+    if name in HANGING_PLANTS:
+        return 0, 1, 0
+    if (name in ("minecraft:torch", "minecraft:grindstone") or name.endswith("_carpet")
+            or any(name.endswith(bush) for bush in BUSHES)):
+        return 0, -1, 0
+    if (name.endswith("_door") and props.get("half") == "lower") or (name.endswith("_bed")
+                                                                       and props.get("part") == "foot"):
+        return 0, -1, 0
+    return None
+
+
+def unsupported(t):
+    """The attached blocks of a template with air or no block on the side of their support: the builders get the
+    warning NO_SUPPORT for them."""
+    missing = []
+    for (x, y, z), ((name, props), _) in sorted(t.blocks.items()):
+        side = support_of(name, dict(props))
+        if side is None:
+            continue
+        holder = state_at(t, x + side[0], y + side[1], z + side[2])[0]
+        if holder in ("minecraft:air", "minecraft:cave_air"):
+            missing.append(f"{name} {x} {y} {z}")
+    return missing
+
+
+def check_catalogue_piece(name, t):
+    """The checks of a catalogue building: the bed heads and the beds against the walls, the reach of the work blocks
+    and the beds, no dark place in the building, and a support for each attached block. Each problem stops the
+    script."""
+    check_bed_heads(t, name)
+    check_bed_walls(t, name)
+    missing = unreachable(t)
+    if missing:
+        raise SystemExit(f"{name}: a walk from the street does not reach {missing}")
+    dark = catalogue_dark_places(t)
+    if dark:
+        raise SystemExit(f"{name}: dark places under the roof {dark}")
+    loose = unsupported(t)
+    if loose:
+        raise SystemExit(f"{name}: blocks with no support {loose}")
+
+
+def write_catalogue():
+    """Writes the template of each catalogue building for each biome variant of the base style."""
+    for name, piece in CATALOGUE.items():
+        for v in VARIANTS:
+            t = catalogue_template(piece, v)
+            check_catalogue_piece(catalogue_path(piece, name, v), t)
+            path = os.path.join(DATA, "structure", *catalogue_path(piece, name, v).split("/")) + ".nbt"
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            t.write(path)
+            print("wrote", os.path.normpath(path))
+
+
+def catalogue_files():
+    """The metadata of the catalogue buildings, by path of the file (see building_files)."""
+    files = {}
+    for name, piece in CATALOGUE.items():
+        t = catalogue_template(piece, BASE)
+        entrance, sign, job, work = markers(t)
+        meta = {"type": piece.type or building_type(name, t)}
+        if job:
+            meta["job"] = job
+        meta.update({
+            "tier": 1,
+            "styles": list(piece.styles),
+            "structure": f"{NS}:{catalogue_path(piece, name)}",
+            "variants": {v.name: f"{NS}:{catalogue_path(piece, name, v)}" for v in VARIANTS if not v.base},
+            "footprint": [t.size[0], t.size[2]],
+            "height": t.size[1],
+        })
+        if entrance:
+            meta["entrance"] = entrance
+            meta["ground_y"] = entrance["pos"][1]
+        meta["foundation"] = "fill"
+        meta["markers"] = {**({"sign": sign} if sign else {}), "beds": bed_count(t), "work_blocks": work}
+        meta["pools"] = dict(piece.pools)
+        meta.update({"author": AUTHOR, "source": SOURCE, "license": LICENSE})
+        files[os.path.join(BUILDINGS, *catalogue_path(piece, name).split("/")) + ".json"] = meta
+    return files
+
+
+# ---------------------------------------------------------------- village buildings of the catalogue: helpers
+
+# The materials and the helpers of the church, the tavern and the market hall (see CATALOGUE). The base culture uses
+# stone bricks for the walls of a church, a rubble plinth, a slate roof (deepslate tiles) and spruce timber.
+STONE_ROOF = ("minecraft:stone_brick_stairs", "minecraft:stone_brick_slab", "minecraft:stone_bricks")
+DARK_LOG = "minecraft:stripped_dark_oak_log"
+STAINED = ("minecraft:light_blue_stained_glass_pane", "minecraft:yellow_stained_glass_pane")
+
+
+def put(t, x, y, z, state):
+    """Sets a block from a name or a pair (name, properties)."""
+    if isinstance(state, tuple):
+        t.set(x, y, z, *state)
+    else:
+        t.set(x, y, z, state)
+
+
+def fill_box(t, x0, y0, z0, x1, y1, z1, block):
+    """Fills a box. block is a state (see put) or a function of the position that returns a state."""
+    for x in range(min(x0, x1), max(x0, x1) + 1):
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            for z in range(min(z0, z1), max(z0, z1) + 1):
+                put(t, x, y, z, block(x, y, z) if callable(block) else block)
+
+
+def church_stone(rng):
+    """A block of the wall of a church: stone bricks with some mossy and cracked stone bricks."""
+    roll = rng.random()
+    if roll < 0.08:
+        return "minecraft:mossy_stone_bricks"
+    if roll < 0.14:
+        return "minecraft:cracked_stone_bricks"
+    return "minecraft:stone_bricks"
+
+
+def stair(name, facing, half="bottom"):
+    return name, stairs(facing, half)
+
+
+def roof_material(t, x0, x1, z0, z1, y0, y1, old, new):
+    """Replaces the blocks of the roof materials old with the materials new (stairs, slab, full block) in a box."""
+    swap = dict(zip(old, new))
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            for y in range(y0, y1 + 1):
+                entry = t.blocks.get((x, y, z))
+                if entry and entry[0][0] in swap:
+                    t.set(x, y, z, swap[entry[0][0]], dict(entry[0][1]) or None)
+
+
+def buttress(t, x, z, top, facing, block="minecraft:stone_bricks"):
+    """A buttress of 1 block in front of a wall, from the layer 1 to the layer top. facing: the direction from the wall
+    to the buttress. The top is a stair that slopes away from the wall, with a step of a slab one layer lower."""
+    back = {"north": "south", "south": "north", "west": "east", "east": "west"}[facing]
+    for y in range(1, top):
+        put(t, x, y, z, block)
+    put(t, x, top, z, stair("minecraft:stone_brick_stairs", back))
+
+
+def candle(color, count=1, lit=True):
+    return f"minecraft:{color}candle" if color else "minecraft:candle", {
+        "candles": str(count), "lit": "true" if lit else "false", "waterlogged": "false"}
+
+
+def bell(t, x, y, z, attachment="ceiling", facing="north"):
+    t.set(x, y, z, "minecraft:bell", {"attachment": attachment, "facing": facing, "powered": "false"})
+
+
+def pane(name):
+    return name, {"north": "false", "south": "false", "east": "false", "west": "false", "waterlogged": "false"}
+
+
+def flower(rng):
+    return rng.choice(("minecraft:poppy", "minecraft:cornflower", "minecraft:oxeye_daisy", "minecraft:azure_bluet",
+                       "minecraft:lily_of_the_valley", "minecraft:allium"))
+
+
+# ---------------------------------------------------------------- churches
+
+# The churches (village building "church"): the only buildings with a bell and the steepest and highest roof of the
+# village. The walls are stone bricks on a rubble plinth, with buttresses and tall windows of stained glass. The roof
+# is slate (deepslate tiles) with coped stone gables. The altar stands at the east end, in an apse.
+
+
+def chapel_bellcote():
+    """Church A, the chapel with a bell gable (15 x 9, a wide plot): the nave goes along the street, with the door in
+    the middle of the long side. A bell hangs in an arch on the top of the west gable. A round apse closes the east
+    end. The roof rises 2 blocks for each block (the ridge at the layer 13). Buttresses stand between the windows. A
+    small graveyard is on the west side."""
+    rng = random.Random(2201)
+    t = open_ground(15, 21, 9)
+    x0, x1, z0, z1, top = 2, 12, 1, 7, 6  # nave walls
+    # Floor and plinth: the floor of the nave is polished andesite with a stone brick aisle.
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            t.set(x, 0, z, "minecraft:polished_andesite" if z != 4 else "minecraft:stone_bricks")
+    # Walls of the nave.
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if x in (x0, x1) or z in (z0, z1):
+                for y in range(1, top + 1):
+                    put(t, x, y, z, rubble(rng, 0.2) if y == 1 else church_stone(rng))
+    # Quoins of polished andesite at the corners.
+    for x in (x0, x1):
+        for z in (z0, z1):
+            for y in range(2, top + 1, 2):
+                put(t, x, y, z, "minecraft:polished_andesite")
+    # Plinth: a sloped course of stone brick stairs along the long walls, except at the door.
+    for x in range(x0, x1 + 1):
+        if x not in (6, 7, 8):
+            put(t, x, 1, 0, stair("minecraft:cobblestone_stairs", "south"))
+        put(t, x, 1, 8, stair("minecraft:cobblestone_stairs", "north"))
+    # Roof: steep slate roof along x, eaves on the rows 0 and 8, ridge at the row 4.
+    ridge = gable_roof(t, 0, 8, x0, x1, top, roof=ROOF_TILES, rise=2, along="x")
+    # The gables of the 2 ends are stone walls with a coping of stone brick stairs.
+    gable_wall(t, 0, 8, x0, top, 2, lambda p: (church_stone(rng), None), along="x")
+    gable_wall(t, 0, 8, x1, top, 2, lambda p: (church_stone(rng), None), along="x")
+    roof_material(t, x0, x0, 0, 8, top, ridge, ROOF_TILES, STONE_ROOF)
+    roof_material(t, x1, x1, 0, 8, top, ridge, ROOF_TILES, STONE_ROOF)
+    # The bell gable: 2 piers on the ridge of the west gable, an arch with the bell under it, a pointed top.
+    for z in (3, 5):
+        for y in range(ridge, ridge + 3):
+            put(t, x0, y, z, church_stone(rng))
+    put(t, x0, ridge, 4, "minecraft:stone_bricks")
+    put(t, x0, ridge + 3, 4, "minecraft:chiseled_stone_bricks")
+    put(t, x0, ridge + 3, 3, stair("minecraft:stone_brick_stairs", "south"))
+    put(t, x0, ridge + 3, 5, stair("minecraft:stone_brick_stairs", "north"))
+    put(t, x0, ridge + 4, 4, "minecraft:stone_brick_wall")
+    bell(t, x0, ridge + 2, 4, "ceiling", "west")
+    # Buttresses on the long sides, between the bays.
+    for x in (4, 10):
+        buttress(t, x, 0, 4, "north")
+        buttress(t, x, 8, 4, "south")
+    for z in (2, 6):
+        buttress(t, 1, z, 4, "west")
+    # Windows: tall lancets of stained glass, 3 blocks high, with a sill of stone brick slab inside.
+    for x in (3, 5, 9, 11):
+        for y in (2, 3, 4, 5):
+            put(t, x, y, z0, pane(STAINED[0] if y < 5 else STAINED[1]))
+    for x in (3, 5, 7, 9, 11):
+        for y in (2, 3, 4, 5):
+            put(t, x, y, z1, pane(STAINED[0] if y < 5 else STAINED[1]))
+    # A small round window high in the west gable, and one in the east gable over the apse.
+    put(t, x0, 8, 4, pane(STAINED[1]))
+    put(t, x0, 9, 4, pane(STAINED[1]))
+    put(t, x1, 9, 4, pane(STAINED[1]))
+    # The door in the middle of the street side: a double door under a pointed arch of stairs.
+    door(t, 7, 1, z0, "north", "left")
+    for y in (1, 2, 3):
+        put(t, 6, y, z0, "minecraft:polished_andesite")
+        put(t, 8, y, z0, "minecraft:polished_andesite")
+    put(t, 6, 4, z0, stair("minecraft:stone_brick_stairs", "east", "top"))
+    put(t, 8, 4, z0, stair("minecraft:stone_brick_stairs", "west", "top"))
+    put(t, 7, 3, z0, "minecraft:chiseled_stone_bricks")
+    put(t, 7, 4, z0, pane(STAINED[1]))
+    put(t, 7, 5, z0, "minecraft:chiseled_stone_bricks")
+    put(t, 6, 2, 0, wall_torch("north"))
+    put(t, 8, 2, 0, wall_torch("north"))
+    t.set(7, 0, 0, "minecraft:stone_bricks")
+    # The apse: a half octagon of stone, lower, with its own slate roof, and the altar in it.
+    for x, z in ((x1, 3), (x1, 4), (x1, 5)):
+        for y in range(1, 5):
+            t.set(x, y, z, "minecraft:air")
+        put(t, x, 5, z, "minecraft:chiseled_stone_bricks" if z == 4 else church_stone(rng))
+    put(t, x1, 4, 3, stair("minecraft:stone_brick_stairs", "south", "top"))
+    put(t, x1, 4, 5, stair("minecraft:stone_brick_stairs", "north", "top"))
+    apse_wall = [(13, 2), (14, 3), (14, 4), (14, 5), (13, 6)]
+    for x, z in apse_wall:
+        for y in range(1, 6):
+            put(t, x, y, z, rubble(rng, 0.2) if y == 1 else church_stone(rng))
+    for z in (3, 4, 5):
+        t.set(13, 0, z, "minecraft:polished_andesite")
+    for y in (2, 3, 4):
+        put(t, 14, y, 4, pane(STAINED[1] if y == 4 else STAINED[0]))
+    # Apse roof: a half hip of slate stairs.
+    put(t, 13, 6, 2, stair(ROOF_TILES[0], "south"))
+    put(t, 13, 6, 6, stair(ROOF_TILES[0], "north"))
+    for z in (3, 4, 5):
+        put(t, 14, 6, z, stair(ROOF_TILES[0], "west"))
+        put(t, 13, 6, z, ROOF_TILES[2])
+    put(t, 13, 7, 3, stair(ROOF_TILES[0], "south"))
+    put(t, 13, 7, 5, stair(ROOF_TILES[0], "north"))
+    put(t, 13, 7, 4, stair(ROOF_TILES[0], "west"))
+    put(t, 14, 6, 2, slab(ROOF_TILES[1]))
+    put(t, 14, 6, 6, slab(ROOF_TILES[1]))
+    # Sanctuary: a step of polished andesite slabs, the altar, candles, the lectern.
+    put(t, 13, 1, 4, "minecraft:chiseled_stone_bricks")
+    put(t, 13, 2, 4, candle("white", 3))
+    put(t, 13, 1, 3, stair("minecraft:polished_andesite_stairs", "east"))
+    put(t, 13, 1, 5, stair("minecraft:polished_andesite_stairs", "east"))
+    put(t, 13, 2, 3, candle(None, 2))
+    put(t, 13, 2, 5, candle(None, 2))
+    put(t, 11, 1, 2, ("minecraft:lectern", {"facing": "west", "has_book": "false", "powered": "false"}))
+    put(t, 11, 1, 6, ("minecraft:white_banner", {"rotation": "12"}))
+    # Pews: rows of spruce stairs that face the altar, on the 2 sides of the aisle.
+    for x in (4, 5, 9, 10):
+        for z in (2, 3, 5, 6):
+            put(t, x, 1, z, stair("minecraft:spruce_stairs", "west"))
+    # The font at the west end, near the door.
+    put(t, 3, 1, 4, ("minecraft:water_cauldron", {"level": "3"}))
+    # Carpet of the aisle to the altar.
+    for x in range(6, 12):
+        put(t, x, 1, 4, "minecraft:red_carpet")
+    # The open timber roof: tie beams with hanging lanterns.
+    for x in (4, 10):
+        for z in range(z0 + 1, z1):
+            put(t, x, top, z, (DARK_LOG, {"axis": "z"}))
+        hanging_lantern(t, x, top - 1, 4)
+    put(t, 7, ridge - 2, 4, "minecraft:chain")
+    put(t, 7, ridge - 3, 4, "minecraft:chain")
+    hanging_lantern(t, 7, ridge - 4, 4)
+    # The graveyard on the west side: mounds, head stones and flowers, a lantern post at the street.
+    for z in (3, 5, 7):
+        put(t, 0, 1, z, "minecraft:stone_brick_wall" if z != 5 else "minecraft:mossy_stone_brick_wall")
+        put(t, 1, 0, z, "minecraft:coarse_dirt")
+        put(t, 1, 1, z, flower(rng))
+    put(t, 0, 0, 8, "minecraft:podzol")
+    put(t, 0, 1, 8, "minecraft:fern")
+    for y in (1, 2):
+        put(t, 0, y, 0, "minecraft:spruce_fence")
+    lantern(t, 0, 3, 0)
+    t.jigsaw(7, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def chapel_wayside():
+    """Church B, the wayside chapel (9 x 9, the plot of a home): the gable and the door face the street. A bell gable
+    stands on the top of the front gable, and a tall window of stained glass is over the door. Buttresses stand at the
+    4 corners. The roof rises 2 blocks for each block."""
+    rng = random.Random(2202)
+    t = open_ground(9, 20, 9)
+    x0, x1, z0, z1, top = 1, 7, 1, 7, 5
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            t.set(x, 0, z, "minecraft:polished_andesite" if x != 4 else "minecraft:stone_bricks")
+            if x in (x0, x1) or z in (z0, z1):
+                for y in range(1, top + 1):
+                    put(t, x, y, z, rubble(rng, 0.2) if y == 1 else church_stone(rng))
+    ridge = gable_roof(t, 0, 8, z0, z1, top, roof=ROOF_TILES, rise=2)
+    gable_wall(t, 0, 8, z0, top, 2, lambda p: (church_stone(rng), None))
+    gable_wall(t, 0, 8, z1, top, 2, lambda p: (church_stone(rng), None))
+    roof_material(t, 0, 8, z0, z0, top, ridge, ROOF_TILES, STONE_ROOF)
+    roof_material(t, 0, 8, z1, z1, top, ridge, ROOF_TILES, STONE_ROOF)
+    # The bell gable on the front gable.
+    for x in (3, 5):
+        for y in range(ridge, ridge + 3):
+            put(t, x, y, z0, church_stone(rng))
+    put(t, 4, ridge, z0, "minecraft:stone_bricks")
+    put(t, 4, ridge + 3, z0, "minecraft:chiseled_stone_bricks")
+    put(t, 3, ridge + 3, z0, stair("minecraft:stone_brick_stairs", "east"))
+    put(t, 5, ridge + 3, z0, stair("minecraft:stone_brick_stairs", "west"))
+    put(t, 4, ridge + 4, z0, "minecraft:stone_brick_wall")
+    bell(t, 4, ridge + 2, z0, "ceiling", "north")
+    # Corner buttresses, on the 2 faces of each corner.
+    for x, z, facing in ((0, 1, "west"), (1, 0, "north"), (8, 1, "east"), (7, 0, "north"),
+                         (0, 7, "west"), (1, 8, "south"), (8, 7, "east"), (7, 8, "south")):
+        buttress(t, x, z, 3, facing)
+    # The door with a pointed arch, and the tall window over it.
+    door(t, 4, 1, z0, "north")
+    for y in (1, 2):
+        put(t, 3, y, z0, "minecraft:polished_andesite")
+        put(t, 5, y, z0, "minecraft:polished_andesite")
+    put(t, 3, 3, z0, stair("minecraft:stone_brick_stairs", "east", "top"))
+    put(t, 5, 3, z0, stair("minecraft:stone_brick_stairs", "west", "top"))
+    put(t, 4, 3, z0, "minecraft:chiseled_stone_bricks")
+    for y in (5, 6, 7):
+        put(t, 4, y, z0, pane(STAINED[1] if y == 7 else STAINED[0]))
+    t.set(4, 0, 0, "minecraft:stone_bricks")
+    put(t, 2, 2, 0, wall_torch("north"))
+    put(t, 6, 2, 0, wall_torch("north"))
+    # Side windows and the east window over the altar.
+    for z in (3, 5):
+        for y in (2, 3, 4):
+            put(t, x0, y, z, pane(STAINED[1] if y == 4 else STAINED[0]))
+            put(t, x1, y, z, pane(STAINED[1] if y == 4 else STAINED[0]))
+    for y in (3, 4, 5, 6):
+        put(t, 4, y, z1, pane(STAINED[1] if y == 6 else STAINED[0]))
+    # Inside: 2 rows of pews, the aisle, the altar against the east wall, a lantern on a chain.
+    for x in (2, 3, 5, 6):
+        for z in (3, 4):
+            put(t, x, 1, z, stair("minecraft:spruce_stairs", "north"))
+    for z in (2, 3, 4, 5):
+        put(t, 4, 1, z, "minecraft:red_carpet")
+    put(t, 4, 1, 6, "minecraft:chiseled_stone_bricks")
+    put(t, 4, 2, 6, candle("white", 3))
+    put(t, 3, 1, 6, stair("minecraft:polished_andesite_stairs", "south"))
+    put(t, 5, 1, 6, stair("minecraft:polished_andesite_stairs", "south"))
+    put(t, 3, 2, 6, candle(None, 1))
+    put(t, 5, 2, 6, candle(None, 1))
+    put(t, 2, 1, 6, ("minecraft:lectern", {"facing": "east", "has_book": "false", "powered": "false"}))
+    for y in range(top + 1, ridge - 1):
+        put(t, 4, y, 4, "minecraft:chain")
+    hanging_lantern(t, 4, top, 4)
+    for x in range(x0 + 1, x1):
+        put(t, x, top, 2, (DARK_LOG, {"axis": "x"}))
+        put(t, x, top, 6, (DARK_LOG, {"axis": "x"}))
+    hanging_lantern(t, 2, top - 1, 2)
+    hanging_lantern(t, 6, top - 1, 6)
+    # Flowers at the side of the path.
+    for x in (2, 6):
+        put(t, x, 1, 0, flower(rng))
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def church_tower():
+    """Church C, the town church with a west tower (13 x 21, a large plot): the tower stands at the street with the
+    door in its base. A belfry with the bell is above the ridge of the nave, and a slate spire tops the tower. The
+    nave has buttresses and pairs of tall windows. A round apse closes the east end. A churchyard with head stones
+    and a yew is on the 2 sides of the tower, behind a low wall."""
+    rng = random.Random(2203)
+    w, d = 13, 21
+    t = open_ground(w, 40, d)
+    nx0, nx1, nz0, nz1, top = 2, 10, 5, 17, 6
+    tx0, tx1, tz0, tz1, tower_top = 4, 8, 1, 5, 21
+    mid = 6
+
+    def wall_block(y):
+        return rubble(rng, 0.2) if y == 1 else church_stone(rng)
+
+    # Nave: floor, walls.
+    for x in range(nx0, nx1 + 1):
+        for z in range(nz0, nz1 + 1):
+            t.set(x, 0, z, "minecraft:polished_andesite" if x != mid else "minecraft:stone_bricks")
+            if x in (nx0, nx1) or z in (nz0, nz1):
+                for y in range(1, top + 1):
+                    put(t, x, y, z, wall_block(y))
+    ridge = gable_roof(t, nx0 - 1, nx1 + 1, nz0, nz1, top, roof=ROOF_TILES, rise=2)
+    gable_wall(t, nx0 - 1, nx1 + 1, nz0, top, 2, lambda p: (church_stone(rng), None))
+    gable_wall(t, nx0 - 1, nx1 + 1, nz1, top, 2, lambda p: (church_stone(rng), None))
+    roof_material(t, nx0 - 1, nx1 + 1, nz1, nz1, top, ridge, ROOF_TILES, STONE_ROOF)
+    # Buttresses and windows of the long sides: pairs of lancets between the buttresses.
+    for z in (8, 11, 14, 17):
+        buttress(t, nx0 - 1, z, 4, "west")
+        buttress(t, nx1 + 1, z, 4, "east")
+    for z in (6, 7, 9, 10, 12, 13, 15, 16):
+        for y in (2, 3, 4, 5):
+            glass = pane(STAINED[1] if y == 5 else STAINED[0])
+            put(t, nx0, y, z, glass)
+            put(t, nx1, y, z, glass)
+    for x in (nx0, nx1):
+        for z in (8, 11, 14):
+            put(t, x, 5, z, "minecraft:chiseled_stone_bricks")
+    # Plinth along the long sides.
+    for z in range(nz0, nz1 + 1):
+        if z not in (8, 11, 14, 17):
+            put(t, nx0 - 1, 1, z, stair("minecraft:cobblestone_stairs", "east"))
+            put(t, nx1 + 1, 1, z, stair("minecraft:cobblestone_stairs", "west"))
+    # The apse: a half octagon at the east end, with its own slate roof.
+    apse = [(3, 18), (4, 19), (5, 20), (6, 20), (7, 20), (8, 19), (9, 18)]
+    for x, z in apse:
+        for y in range(1, top + 1):
+            put(t, x, y, z, wall_block(y))
+    for x in range(4, 9):
+        for y in range(1, top):
+            t.set(x, y, nz1, "minecraft:air")
+        put(t, x, top, nz1, church_stone(rng))
+    put(t, 4, top - 1, nz1, stair("minecraft:stone_brick_stairs", "east", "top"))
+    put(t, 8, top - 1, nz1, stair("minecraft:stone_brick_stairs", "west", "top"))
+    for x, z in ((4, 18), (5, 18), (6, 18), (7, 18), (8, 18), (5, 19), (6, 19), (7, 19)):
+        t.set(x, 0, z, "minecraft:polished_andesite")
+    for x in (5, 6, 7):
+        for y in (2, 3, 4, 5):
+            if x == 6 or y > 2:
+                put(t, x, y, 20, pane(STAINED[1] if y == 5 else STAINED[0]))
+    # Apse roof: a half cone of stairs.
+    roof_ring = [((2, 18), "east"), ((3, 19), "east"), ((4, 20), "east"), ((5, 21), None), ((6, 21), None),
+                 ((7, 21), None), ((8, 20), "west"), ((9, 19), "west"), ((10, 18), "west")]
+    for (x, z), facing in roof_ring:
+        if z >= d:
+            continue
+        put(t, x, top, z, stair(ROOF_TILES[0], facing or "north"))
+    for x in range(3, 10):
+        put(t, x, top + 1, 18, ROOF_TILES[2] if 4 <= x <= 8 else stair(ROOF_TILES[0], "east" if x < 6 else "west"))
+    for x in range(4, 9):
+        put(t, x, top + 1, 19, stair(ROOF_TILES[0], "north") if 5 <= x <= 7 else
+            stair(ROOF_TILES[0], "east" if x < 6 else "west"))
+    for x in range(5, 8):
+        put(t, x, top + 1, 20, stair(ROOF_TILES[0], "north"))
+        put(t, x, top + 2, 18, stair(ROOF_TILES[0], "north"))
+    put(t, 4, top + 2, 18, stair(ROOF_TILES[0], "east"))
+    put(t, 8, top + 2, 18, stair(ROOF_TILES[0], "west"))
+    # East gable: a rose of stained glass over the apse roof.
+    for x, y in ((6, 10), (5, 11), (6, 11), (7, 11), (6, 12)):
+        put(t, x, y, nz1, pane(STAINED[1] if (x, y) == (6, 11) else STAINED[0]))
+    # The tower: 4 stages, string courses, corner buttresses, the belfry and the spire.
+    for x in range(tx0, tx1 + 1):
+        for z in range(tz0, tz1 + 1):
+            edge = x in (tx0, tx1) or z in (tz0, tz1)
+            t.set(x, 0, z, "minecraft:stone_bricks")
+            if edge:
+                for y in range(1, tower_top + 1):
+                    put(t, x, y, z, wall_block(y))
+    for y in (7, 14):
+        for x in range(tx0, tx1 + 1):
+            put(t, x, y, tz0 - 1, stair("minecraft:stone_brick_stairs", "south", "top"))
+        for z in range(tz0, tz1):
+            put(t, tx0 - 1, y, z, stair("minecraft:stone_brick_stairs", "east", "top"))
+            put(t, tx1 + 1, y, z, stair("minecraft:stone_brick_stairs", "west", "top"))
+    for x, z, facing in ((tx0 - 1, tz0, "west"), (tx1 + 1, tz0, "east"), (tx0, tz0 - 1, "north"),
+                         (tx1, tz0 - 1, "north")):
+        buttress(t, x, z, 6 if facing == "north" else 6, facing)
+    # The door of the tower, under a pointed arch, with a window over it.
+    door(t, mid, 1, tz0, "north")
+    for y in (1, 2):
+        put(t, mid - 1, y, tz0, "minecraft:polished_andesite")
+        put(t, mid + 1, y, tz0, "minecraft:polished_andesite")
+    put(t, mid - 1, 3, tz0, stair("minecraft:stone_brick_stairs", "east", "top"))
+    put(t, mid + 1, 3, tz0, stair("minecraft:stone_brick_stairs", "west", "top"))
+    put(t, mid, 3, tz0, "minecraft:chiseled_stone_bricks")
+    for y in (5, 6):
+        put(t, mid, y, tz0, pane(STAINED[0]))
+    for y in (9, 10, 11):
+        put(t, mid, y, tz0, "minecraft:air")
+        put(t, tx0, y, 3, "minecraft:air")
+        put(t, tx1, y, 3, "minecraft:air")
+    put(t, mid, 1, 0, "minecraft:air")
+    t.set(mid, 0, 0, "minecraft:stone_bricks")
+    put(t, mid - 2, 2, 0, wall_torch("north")) if False else None
+    # The passage from the tower to the nave.
+    for y in (1, 2, 3):
+        t.set(mid, y, tz1, "minecraft:air")
+    # Floors in the tower: the ringing floor and the belfry floor, with ladders.
+    for x in range(tx0 + 1, tx1):
+        for z in range(tz0 + 1, tz1):
+            for floor_y in (8, 15):
+                put(t, x, floor_y, z, "minecraft:spruce_planks")
+    for y in range(1, 16):
+        put(t, tx1 - 1, y, tz1 - 1, ("minecraft:ladder", {"facing": "west", "waterlogged": "false"})) if False \
+            else None
+    # Belfry: an opening on each face, the bell under a beam.
+    for y in (16, 17, 18):
+        for x, z in ((mid, tz0), (mid, tz1), (tx0, 3), (tx1, 3)):
+            put(t, x, y, z, "minecraft:air")
+    for x, z in ((mid, tz0), (mid, tz1)):
+        put(t, x, 19, z, "minecraft:chiseled_stone_bricks")
+        put(t, x, 15, z, slab("minecraft:stone_brick_slab", "top"))
+    for x, z in ((tx0, 3), (tx1, 3)):
+        put(t, x, 19, z, "minecraft:chiseled_stone_bricks")
+        put(t, x, 15, z, slab("minecraft:stone_brick_slab", "top"))
+    for x in range(tx0 + 1, tx1):
+        put(t, x, 19, 3, (DARK_LOG, {"axis": "x"}))
+    bell(t, mid, 18, 3, "ceiling", "north")
+    hanging_lantern(t, 5, 18, 3)
+    hanging_lantern(t, 7, 7, 4)
+    hanging_lantern(t, 5, 14, 4)
+    # The spire: a steep pyramid of slate over the whole top of the tower, 3 layers for each step in, and a finial.
+    spire(t, tx0 - 1, tx1 + 1, tz0 - 1, tz1 + 1, tower_top + 1, (1, 3, 4, 4))
+    for y in range(tower_top + 13, tower_top + 15):
+        put(t, mid, y, 3, ROOF_TILES[2])
+    # Inside the nave: pews, aisle carpet, chancel step, altar, lectern, font, tie beams with lanterns.
+    for z in range(8, 16):
+        if z % 2 == 0:
+            for x in (3, 4, 5, 7, 8, 9):
+                put(t, x, 1, z, stair("minecraft:spruce_stairs", "north"))
+    for z in range(6, 18):
+        put(t, mid, 1, z, "minecraft:red_carpet")
+    for x in range(3, 10):
+        if x != mid:
+            put(t, x, 1, 17, slab("minecraft:polished_andesite_slab")) if 4 <= x <= 8 else None
+    put(t, mid, 1, 19, "minecraft:chiseled_stone_bricks")
+    put(t, mid, 2, 19, candle("white", 3))
+    put(t, mid - 1, 1, 19, stair("minecraft:polished_andesite_stairs", "south"))
+    put(t, mid + 1, 1, 19, stair("minecraft:polished_andesite_stairs", "south"))
+    put(t, mid - 1, 2, 19, candle(None, 2))
+    put(t, mid + 1, 2, 19, candle(None, 2))
+    put(t, 4, 1, 16, ("minecraft:lectern", {"facing": "east", "has_book": "false", "powered": "false"}))
+    put(t, 3, 1, 6, ("minecraft:water_cauldron", {"level": "3"}))
+    put(t, 9, 1, 6, ("minecraft:white_banner", {"rotation": "8"}))
+    for z in (8, 11, 14):
+        for x in range(nx0 + 1, nx1):
+            put(t, x, top, z, (DARK_LOG, {"axis": "x"}))
+        hanging_lantern(t, mid, top - 1, z)
+    put(t, mid, ridge - 2, 16, "minecraft:chain")
+    hanging_lantern(t, mid, ridge - 3, 16)
+    # The churchyard on the 2 sides of the tower: a low wall at the street, head stones, flowers, a yew.
+    for x in list(range(0, tx0 - 1)) + list(range(tx1 + 2, w)):
+        put(t, x, 1, 0, "minecraft:cobblestone_wall")
+    for x in (0, w - 1):
+        for z in range(1, 5):
+            put(t, x, 1, z, "minecraft:cobblestone_wall")
+    for x, z in ((1, 2), (1, 4), (11, 2), (11, 4), (2, 3)):
+        put(t, x, 1, z, "minecraft:mossy_stone_brick_wall" if (x + z) % 3 == 0 else "minecraft:stone_brick_wall")
+        t.set(x, 0, z + 1 if z < 4 else z, "minecraft:coarse_dirt")
+    for x, z in ((2, 1), (10, 1), (10, 3), (1, 3)):
+        put(t, x, 1, z, flower(rng))
+    # The yew: a dark spruce tree in the east part of the yard.
+    for y in (1, 2, 3):
+        put(t, 11, y, 3, ("minecraft:spruce_log", LOG_Y))
+    for x in range(10, 13):
+        for z in range(2, 5):
+            for y in (3, 4):
+                if (x, z) != (11, 3) and t.get(x, y, z) in (None, "minecraft:air"):
+                    put(t, x, y, z, ("minecraft:spruce_leaves", {"persistent": "true", "distance": "1",
+                                                                "waterlogged": "false"}))
+    put(t, 11, 5, 3, ("minecraft:spruce_leaves", {"persistent": "true", "distance": "1", "waterlogged": "false"}))
+    put(t, 11, 4, 3, ("minecraft:spruce_log", LOG_Y))
+    for x in (tx0 - 1, tx1 + 1):
+        lantern(t, x, 1, 0) if False else None
+    put(t, 3, 1, 0, ("minecraft:spruce_fence", None))
+    lantern(t, 3, 2, 0)
+    put(t, 9, 1, 0, ("minecraft:spruce_fence", None))
+    lantern(t, 9, 2, 0)
+    t.jigsaw(mid, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def spire(t, x0, x1, z0, z1, y, rises, roof=ROOF_TILES):
+    """A pyramid roof over the box x0..x1, z0..z1 from the layer y: the ring n is rises[n] layers high (the last value
+    for the next rings), with stairs on its top layer and full blocks under them. The last column has a finial of a
+    stone brick wall and a lightning rod."""
+    ring = 0
+    while x0 <= x1 and z0 <= z1:
+        rise = rises[min(ring, len(rises) - 1)]
+        ring += 1
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                edge = x in (x0, x1) or z in (z0, z1)
+                if not edge:
+                    for k in range(rise):
+                        put(t, x, y + k, z, roof[2])
+                    continue
+                for k in range(rise - 1):
+                    put(t, x, y + k, z, roof[2])
+                if x0 == x1 and z0 == z1:
+                    put(t, x, y + rise - 1, z, roof[2])
+                    continue
+                facing = ("south" if z == z0 else "north" if z == z1 else "east" if x == x0 else "west")
+                put(t, x, y + rise - 1, z, stair(roof[0], facing))
+        x0, x1, z0, z1, y = x0 + 1, x1 - 1, z0 + 1, z1 - 1, y + rise
+    cx, cz = x0 - 1, z0 - 1
+    top = y
+    while t.get(cx, top, cz) not in (None, "minecraft:air"):
+        top += 1
+    put(t, cx, top, cz, "minecraft:stone_brick_wall")
+    put(t, cx, top + 1, cz, "minecraft:lightning_rod")
+
+
+# The churches of the base culture. The village plan does not place them yet: they have no pool (see BuildingPools).
+CATALOGUE.update({
+    "chapel_wayside": CataloguePiece("church", chapel_wayside, {}, type="church"),
+    "chapel_bellcote": CataloguePiece("church", chapel_bellcote, {}, type="church"),
+    "church_tower": CataloguePiece("church", church_tower, {}, type="church"),
+})
+
+
 def main():
     check_home_steps()
     check_cliff_houses()
@@ -6237,7 +7067,8 @@ def main():
         for name, data in processor_lists(v).items():
             write_json(os.path.join(WORLDGEN, "processor_list", *v.path(name).split("/")) + ".json", data)
     write_json(os.path.join(WORLDGEN, "structure", "village.json"), structure())
-    for path, meta in building_files().items():
+    write_catalogue()
+    for path, meta in {**building_files(), **catalogue_files()}.items():
         write_json(path, meta)
     write_json(os.path.join(PALETTES, "village.json"), palette_file())
     write_json(os.path.join(DATA, "tags", "worldgen", "biome", "has_village.json"),

@@ -1,0 +1,38 @@
+{
+  "type": "church",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/church/church_tower",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/church/plains/church_tower",
+    "birch": "folkhold_world:catalogue/ashmark/church/birch/church_tower",
+    "savanna": "folkhold_world:catalogue/ashmark/church/savanna/church_tower",
+    "desert": "folkhold_world:catalogue/ashmark/church/desert/church_tower",
+    "swamp": "folkhold_world:catalogue/ashmark/church/swamp/church_tower"
+  },
+  "footprint": [
+    13,
+    21
+  ],
+  "height": 40,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "beds": 0,
+    "work_blocks": 2
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
