@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Builds the site of the project for GitHub Pages.
 
-The site shows the presentation of Folkhold, the downloads of the latest release and the notes of all the releases.
-It has one page for each language file of site/lang/. The script reads the releases from the GitHub API. It reads the
-versions of Minecraft, NeoForge, GeckoLib and Cartofold from gradle.properties at the tag of the latest release. The
+The site shows the presentation of Folkhold, the downloads of the current release and the notes of all the releases.
+The current release is the newest published release, also when it is a pre-release (alpha or beta). The downloads of a
+pre-release show its label ("Beta" or "Alpha") and a link to its notes. They also show the newest stable release, when
+there is one. When the newest release is stable, the downloads show only this release.
+The site has one page for each language file of site/lang/. The script reads the releases from the GitHub API. It reads the
+versions of Minecraft, NeoForge, GeckoLib and Cartofold from gradle.properties at the tag of the current release. The
 notes of a release start with the player-facing changes of its version (the entries of changelog/, see
 scripts/changelog.py) in the language of the page. It writes these files to the output folder:
 
@@ -12,7 +15,7 @@ scripts/changelog.py) in the language of the page. It writes these files to the 
 - The files of site/static/, with no change.
 - images/: the screenshots of site/images/. The page shows the screenshot of each slot of IMAGES, for example
   site/images/villages.webp. A slot with no screenshot shows an icon, and the hero shows no image.
-- version.json: the tag of the latest release, in the format of the endpoint badges of shields.io. The version badge
+- version.json: the tag of the current release, in the format of the endpoint badges of shields.io. The version badge
   of the README reads this file.
 
 The texts of site/lang/ can contain HTML. This script gives the value of a field in braces, for example {version}. In
@@ -34,7 +37,6 @@ import shutil
 import string
 import subprocess
 import sys
-import urllib.error
 import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
@@ -255,20 +257,27 @@ def fetch_releases(repo, token):
     return releases
 
 
-def fetch_latest(repo, token):
-    """The latest release (the release with the label "Latest" on GitHub), or None when the repository has none."""
-    try:
-        return api_get(f"{API}/repos/{repo}/releases/latest", token)[0]
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return None
-        raise
-
-
 def published(releases):
     """The releases that are not drafts, the newest first."""
     return sorted((release for release in releases if not release.get("draft")),
                   key=lambda release: release.get("published_at") or "", reverse=True)
+
+
+def current_release(releases):
+    """The newest published release, also when it is a pre-release, or None when there is no published release."""
+    return next(iter(published(releases)), None)
+
+
+def stable_beside(releases, current):
+    """The newest stable release when the current release is a pre-release, else None."""
+    if current is None or not current.get("prerelease"):
+        return None
+    return next((release for release in published(releases) if not release.get("prerelease")), None)
+
+
+def channel(release, texts):
+    """The label of a pre-release: "Alpha" when its tag contains "alpha", else "Beta"."""
+    return texts["download.alpha"] if "alpha" in release["tag_name"].lower() else texts["download.beta"]
 
 
 def escape(value):
@@ -281,8 +290,12 @@ def file_list(assets, texts):
     return f'<ul class="file-list">{items}</ul>'
 
 
-def render_downloads(latest, requirements, texts, repo):
-    """The downloads of the latest release, with the install steps."""
+def render_downloads(latest, requirements, texts, repo, stable=None):
+    """The downloads of the current release, with the install steps.
+
+    When the current release is a pre-release, the downloads show its label, a link to its notes and the stable
+    release (or nothing when stable is None).
+    """
     if latest is None:
         return f'<p>{texts["download.none"]}</p>'
     values = {name: escape(value) for name, value in requirements.items()}
@@ -293,9 +306,18 @@ def render_downloads(latest, requirements, texts, repo):
     modpacks = [asset for asset in assets if asset["name"].endswith(".mrpack")]
     jars = [asset for asset in assets if asset["name"].endswith(".jar")]
     others = [asset for asset in assets if asset not in modpacks and asset not in jars]
-    parts = [f'<p class="latest">{texts["download.latest"].format(version=version, date=date)}</p>',
-             f'<p class="requirements">{texts["download.requirements"].format(**values)}</p>',
-             '<div class="files">']
+    label = (f' <span class="badge badge-pre">{channel(latest, texts)}</span>'
+             if latest.get("prerelease") else "")
+    parts = [f'<p class="latest">{texts["download.latest"].format(version=version, date=date, label=label)}</p>']
+    if latest.get("prerelease"):
+        notes = escape("#" + latest["tag_name"])
+        parts.append(f'<p class="release-info">{texts["download.prerelease"].format(notes=notes)}</p>')
+    if stable is not None:
+        stable_values = {"version": escape(stable["tag_name"].removeprefix("v")), "url": escape(stable["html_url"]),
+                         "date": format_date(stable["published_at"], texts)}
+        parts.append(f'<p class="release-info">{texts["download.stable"].format(**stable_values)}</p>')
+    parts += [f'<p class="requirements">{texts["download.requirements"].format(**values)}</p>',
+              '<div class="files">']
     if modpacks:
         buttons = " ".join(f'<a class="button" href="{escape(asset["browser_download_url"])}">'
                            f'<span class="file-name">{escape(asset["name"])}</span>'
@@ -401,8 +423,13 @@ def render_page(template, code, languages, repo, releases, latest, requirements,
         links.append(f'<a href="{href}" lang="{language}" hreflang="{language}"{current}>'
                      f'{other_texts["language.name"]}</a>')
         alternates.append(f'<link rel="alternate" hreflang="{language}" href="{href}">')
-    button = (texts["nav.download.version"].format(version=escape(latest["tag_name"].removeprefix("v")))
-              if latest else texts["nav.download"])
+    if latest is None:
+        button = texts["nav.download"]
+    elif latest.get("prerelease"):
+        button = texts["nav.download.prerelease"].format(version=escape(latest["tag_name"].removeprefix("v")),
+                                                         label=channel(latest, texts))
+    else:
+        button = texts["nav.download.version"].format(version=escape(latest["tag_name"].removeprefix("v")))
     github = f"https://github.com/{repo}"
     licenses = {"license": escape(f"{github}/blob/HEAD/LICENSE"),
                 "assets_license": escape(f"{github}/blob/HEAD/docs/ASSETS_LICENSES.md")}
@@ -410,7 +437,7 @@ def render_page(template, code, languages, repo, releases, latest, requirements,
         "part_alternates": "\n".join(alternates),
         "part_languages": "".join(links),
         "part_download_button": f'<a class="button" href="#download">{button}</a>',
-        "part_downloads": render_downloads(latest, requirements, texts, repo),
+        "part_downloads": render_downloads(latest, requirements, texts, repo, stable_beside(releases, latest)),
         "part_releases": render_releases(releases, latest, texts, code, changes),
         "part_license": texts["footer.license"].format(**licenses),
         "url_stylesheet": prefix + "style.css",
@@ -427,9 +454,13 @@ def render_page(template, code, languages, repo, releases, latest, requirements,
 
 
 def version_badge(latest):
-    """The content of version.json for the endpoint badge of shields.io: the tag of the latest release."""
+    """The content of version.json for the endpoint badge of shields.io: the tag of the current release.
+
+    The color is blue for a stable release, orange for a pre-release and light gray when there is no release.
+    """
+    color = "lightgrey" if latest is None else "orange" if latest.get("prerelease") else "blue"
     badge = {"schemaVersion": 1, "label": "version", "message": latest["tag_name"] if latest else "none",
-             "color": "blue" if latest else "lightgrey"}
+             "color": color}
     return json.dumps(badge, separators=(",", ":")) + "\n"
 
 
@@ -439,7 +470,7 @@ def changes_by_version(groups):
 
 
 def build(out, repo, releases, latest, requirements, changes=None, images_folder=SITE / "images"):
-    """Writes the site to the folder out. requirements is None when there is no latest release.
+    """Writes the site to the folder out. requirements is None when there is no published release.
 
     changes gives the player-facing changes of each version (see changes_by_version).
     """
@@ -472,7 +503,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     releases = fetch_releases(args.repo, token)
-    latest = fetch_latest(args.repo, token)
+    latest = current_release(releases)
     requirements = requirements_of(latest["tag_name"]) if latest else None
     # The changelog script reads the entries and the Git history from the current folder.
     os.chdir(ROOT)

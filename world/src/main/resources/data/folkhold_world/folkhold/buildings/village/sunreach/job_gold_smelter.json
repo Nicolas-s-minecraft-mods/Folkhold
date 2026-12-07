@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:gold_smelter",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/sunreach/job_gold_smelter_step2",
+    "3": "folkhold_world:village/sunreach/job_gold_smelter_step3"
+  },
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/job_gold_smelter",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/job_gold_smelter",
+    "birch": "folkhold_world:village/sunreach/birch/job_gold_smelter",
+    "savanna": "folkhold_world:village/sunreach/savanna/job_gold_smelter",
+    "desert": "folkhold_world:village/sunreach/desert/job_gold_smelter",
+    "swamp": "folkhold_world:village/sunreach/swamp/job_gold_smelter"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 7,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        3,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

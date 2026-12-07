@@ -26,15 +26,15 @@ The classes are client classes. Only client code (screens, HUD, network handlers
 | `UiDraw` | Frames, boxes, dashed outlines, progress bars, segment bars, badges, chips, banners, item icons, scroll bars. |
 | `UiButton` | Button: normal, primary, dangerous, menu row, chip. Disabled with a reason (tooltip). Waiting state. |
 | `UiHoldButton` | Dangerous button that the player holds for a time. |
-| `UiTabs` | Tab bar. |
+| `UiTabs` | Tab bar. When the labels do not fit in one row, `UiTabs.rows` gives the number of rows for a full label in each tab. The caller makes the tab bar this high. When the labels do not fit in the maximum number of rows, the tabs share one row, and a cut label shows in a tooltip. |
 | `UiTextField` | Text field. |
 | `UiList` | List of rows that scrolls. Optional selection. Empty state. |
-| `UiKeyValueList`, `UiRow`, `UiMeter` | List of label-value rows, with headings and meters. |
+| `UiKeyValueList`, `UiRow`, `UiMeter` | List of label-value rows, with headings and meters. When the label and the value do not fit on one line at the normal size, the label wraps on up to 2 lines and the value goes on the next line (`UiKeyValueList.textLines`). |
 | `UiScreen` | Base screen: panel, header (banner, title, subtitle, badges, close button), body, status line, footer hint. |
 | `UiOverlay` | Base of a screen above another screen. |
 | `UiMenu` | Drop-down menu: actions, value fields, separators. |
 | `UiDialog` | Confirmation dialog: click, hold, or type the name. |
-| `UiToast` | Toast: a parchment note at the top right. It replaces a chat message. |
+| `UiToast` | Toast: a parchment note at the top right. It replaces a chat message. The title has 2 lines at most, the text 3 lines at most. |
 
 ## A new screen
 
@@ -75,7 +75,7 @@ public class ExampleScreen extends UiScreen {
 - `setPrevious(screen)` gives the screen a back button in the header. The back button opens the previous screen again, and the close button closes all. For example, the caravans and quests screen of the admin screen, and the quest board opened from the village heart.
 - `UiText.draw`, `drawRight`, `drawLeft` and `drawCentered` draw a text that is a little too wide at a smaller size (down to 75 %). They cut it with "…" only below this size. A text with more words (consequences, notes, descriptions) wraps on more lines (`UiText.wrap`, `drawWrapped`).
 - Draw the content that is not a widget in `renderBody`. It is behind the widgets.
-- `showStatus(text, tone)` shows the result of an action in the screen, in place of a chat message. The status line covers the bottom of the body for some seconds.
+- `showStatus(text, tone)` shows the result of an action in the screen, in place of a chat message. The status line takes the place of the footer hint for some seconds, so it covers no widget of the body. A screen with no footer hint shows the status line at the bottom of the body.
 - A menu or a dialog is a screen above its parent. A network handler that updates or replaces the parent finds it below the overlays with `UiOverlay.rootScreen()`.
 - A widget does not change the screen and does not send a packet in a render method. A hold button ends its hold in `tick()`: `UiScreen` and `UiOverlay` call it on each game tick.
 - The client forgets the state of a world when the player leaves it (`FolkholdWorldClient.onLoggingOut`). A static field that keeps a state between two openings of a screen needs a `clear()` method, and `onLoggingOut` calls this method.

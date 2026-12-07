@@ -1,0 +1,41 @@
+{
+  "type": "field",
+  "tier": 1,
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/field_large",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/field_large",
+    "birch": "folkhold_world:village/maritime/birch/field_large",
+    "savanna": "folkhold_world:village/maritime/savanna/field_large",
+    "desert": "folkhold_world:village/maritime/desert/field_large",
+    "swamp": "folkhold_world:village/maritime/swamp/field_large"
+  },
+  "footprint": [
+    17,
+    12
+  ],
+  "height": 3,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        10,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {
+    "fields": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

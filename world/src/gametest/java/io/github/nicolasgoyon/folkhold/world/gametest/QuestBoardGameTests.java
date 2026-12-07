@@ -9,6 +9,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestState;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quests;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.settlement.SettlementState;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -17,7 +18,9 @@ import io.github.nicolasgoyon.folkhold.world.network.QuestActionPayload;
 import io.github.nicolasgoyon.folkhold.world.network.QuestBoardPayload;
 import io.github.nicolasgoyon.folkhold.world.quest.QuestBoards;
 import io.github.nicolasgoyon.folkhold.world.quest.QuestData;
+import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageSchedule;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -382,5 +385,35 @@ public final class QuestBoardGameTests {
     /** Runs the scheduled tick of the middle part of a board now. */
     private static void update(GameTestHelper helper, BlockPos middle) {
         helper.getLevel().getBlockState(middle).tick(helper.getLevel(), middle, helper.getLevel().getRandom());
+    }
+
+    /**
+     * The board gives the days to the next market day of the village, from the schedule of the server. A village in
+     * ruins has no market schedule.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "quest_board_market_day")
+    public static void boardGivesTheNextMarketDay(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Settlement village = village(helper);
+        ServerPlayer player = TestSupport.mockPlayer(helper);
+        QuestBoardPayload board;
+        QuestBoardPayload ruins;
+        int expected;
+        try {
+            board = QuestBoards.board(player, village);
+            expected = VillageSchedule.daysToMarketDay(server.overworld(), village);
+            village.setState(SettlementState.RUINS);
+            ruins = QuestBoards.board(player, village);
+        } finally {
+            server.getPlayerList().remove(player);
+            village.setState(SettlementState.RUINS);
+            SettlementData.get(server).setDirty();
+        }
+        int period = VillageSchedule.schedule().marketDayPeriod();
+        helper.assertTrue(board.marketDays() == expected && expected >= 0 && expected < period,
+                "The board must give the days to the market day " + expected + ", found " + board.marketDays());
+        helper.assertTrue(ruins.marketDays() == VillageSchedule.NO_MARKET_DAY,
+                "A village in ruins must have no market day, found " + ruins.marketDays());
+        helper.succeed();
     }
 }

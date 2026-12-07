@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:fisher",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/valeholm/job_fisher_step2",
+    "3": "folkhold_world:village/valeholm/job_fisher_step3"
+  },
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:village/valeholm/job_fisher",
+  "variants": {
+    "plains": "folkhold_world:village/valeholm/plains/job_fisher",
+    "birch": "folkhold_world:village/valeholm/birch/job_fisher",
+    "savanna": "folkhold_world:village/valeholm/savanna/job_fisher",
+    "desert": "folkhold_world:village/valeholm/desert/job_fisher",
+    "swamp": "folkhold_world:village/valeholm/swamp/job_fisher"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

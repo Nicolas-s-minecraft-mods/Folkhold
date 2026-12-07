@@ -123,6 +123,23 @@ changes, in English and in French. The CI and the release use `scripts/changelog
   gets a config, its config screen gets a button that opens this screen.
 - A file that is not valid gives a warning in the log and no screen. The game does not stop.
 
+## Building files of other people
+
+A village building is a structure file and a metadata file (see "Building files" in `docs/design.md`). A building
+of another person enters the repository only with a license that allows the distribution and the changes:
+
+- Allowed licenses: `CC0-1.0` and `CC-BY-4.0`. Other licenses are not allowed: CC BY-SA, NC and ND licenses, "all
+  rights reserved", and no license.
+- The metadata file gives `author`, `source` (the URL of the work) and `license`.
+- The table "External work" of `docs/ASSETS_LICENSES.md` has a row with the id of the building, in backticks.
+- `world/src/main/resources/buildings-attribution.txt` has one line for the building: the id, then the author, the
+  source and the license. This file goes into the root of the jar, outside the data pack.
+- A build of another person is inspiration only. Do not copy a build with no license.
+
+`python3 scripts/buildings.py check` checks these rules. The CI runs it on each pull request (workflow "Generated
+files"). A player can use any building in the folder `config/folkhold/buildings/` of his own game. The mod does not
+send these files to other players.
+
 ## Code checks
 
 `./gradlew build` runs these checks. The CI runs them on each pull request.
@@ -157,7 +174,8 @@ changes, in English and in French. The CI and the release use `scripts/changelog
 - `release_type` in `gradle.properties` gives the release type: `alpha`, `beta` or `release`. An alpha or a beta is
   a pre-release on GitHub, and CurseForge gets the same release type. The value is `beta`. It stays for each release
   until a pull request to `develop` changes it. The check **Release preview** gives the release type. The downloads
-  of the site and the version badge show the latest release, and a pre-release is never the latest release on GitHub.
+  of the site and the version badge show the newest published release, also when it is a pre-release. The site shows
+  the label "Beta" or "Alpha" of a pre-release, a link to its notes and the newest stable release beside it.
 - All mods share one version. `mod_version` in `gradle.properties` is the version of a local build.
 - The workflow **Build** gives each build a version: the version of the commit with `-dev.<commit>` for `develop`,
   and the version after the merge with `-pr.<number>.<commit>` for a pull request.

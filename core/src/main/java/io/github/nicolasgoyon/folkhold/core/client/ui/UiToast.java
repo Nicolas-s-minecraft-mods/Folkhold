@@ -14,11 +14,18 @@ import net.minecraft.util.FormattedCharSequence;
  * A toast: a small parchment note at the top right of the screen for some seconds, in place of a chat message for
  * an important event (a warning of a guard, the result of a quest).
  *
- * <p>A colored square at the left gives the tone. The title has at most 2 lines, the second text at most 2 lines.
+ * <p>A colored square at the left gives the tone. The title has at most {@link #TITLE_LINES} lines, the second text
+ * at most {@link #DETAIL_LINES} lines. The texts of the notices fit in these lines in each language of the mod.
  */
 public class UiToast implements Toast {
     private static final int WIDTH = 190;
     private static final int TEXT_LEFT = 16;
+    /** The width of the lines of text, in pixels. */
+    public static final int TEXT_WIDTH = WIDTH - TEXT_LEFT - 6;
+    /** The maximum number of lines of the title. */
+    public static final int TITLE_LINES = 2;
+    /** The maximum number of lines of the second text. */
+    public static final int DETAIL_LINES = 3;
     private static final long DEFAULT_MILLIS = 5000L;
 
     private final Component title;
@@ -48,11 +55,11 @@ public class UiToast implements Toast {
     }
 
     private List<FormattedCharSequence> titleLines(Font font) {
-        return UiText.wrap(font, title, WIDTH - TEXT_LEFT - 6, 2);
+        return UiText.wrap(font, title, TEXT_WIDTH, TITLE_LINES);
     }
 
     private List<FormattedCharSequence> detailLines(Font font) {
-        return details == null ? List.of() : UiText.wrap(font, details, WIDTH - TEXT_LEFT - 6, 2);
+        return details == null ? List.of() : UiText.wrap(font, details, TEXT_WIDTH, DETAIL_LINES);
     }
 
     @Override

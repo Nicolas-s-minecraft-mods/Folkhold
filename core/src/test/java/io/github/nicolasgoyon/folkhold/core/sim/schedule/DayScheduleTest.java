@@ -227,13 +227,54 @@ class DayScheduleTest {
         assertTransitionsMatchThePhases(new DaySchedule(2000, 2000, 3000, 3000, 22500, 7, 2, 1999));
     }
 
+    @Test
+    void marketDayOpensTheMarketAllTheDay() {
+        assertEquals(DayPhase.HOME, SCHEDULE.phaseAt(1999, true));
+        assertEquals(DayPhase.MARKET, SCHEDULE.phaseAt(2000, true));
+        assertEquals(DayPhase.MARKET, SCHEDULE.phaseAt(4999, true));
+        assertEquals(DayPhase.MARKET, SCHEDULE.phaseAt(8000, true));
+        assertEquals(DayPhase.MARKET, SCHEDULE.phaseAt(10999, true));
+        assertEquals(DayPhase.HOME, SCHEDULE.phaseAt(11000, true));
+        assertEquals(DayPhase.SLEEP, SCHEDULE.phaseAt(12000, true));
+        assertEquals(DayPhase.WORK, SCHEDULE.phaseAt(3000, false));
+        assertEquals(DayPhase.WORK, SCHEDULE.phaseAt(9000, false));
+    }
+
+    @Test
+    void marketHoursOfAMarketDayAreTheWorkHours() {
+        assertEquals(2000, SCHEDULE.marketStart(true));
+        assertEquals(11000, SCHEDULE.marketEnd(true));
+        assertEquals(5000, SCHEDULE.marketStart(false));
+        assertEquals(8000, SCHEDULE.marketEnd(false));
+    }
+
+    @Test
+    void transitionsOfAMarketDayHaveNoWork() {
+        assertEquals(List.of(new DaySchedule.Transition(0, DayPhase.HOME), new DaySchedule.Transition(2000,
+                DayPhase.MARKET), new DaySchedule.Transition(11000, DayPhase.HOME), new DaySchedule.Transition(12000,
+                DayPhase.SLEEP)), SCHEDULE.transitions(0, true));
+        assertEquals(SCHEDULE.transitions(2), SCHEDULE.transitions(2, false));
+    }
+
+    @Test
+    void transitionsOfAMarketDayMatchThePhasesOfEachStep() {
+        assertTransitionsMatchThePhases(SCHEDULE, true);
+        assertTransitionsMatchThePhases(new DaySchedule(0, 5000, 8000, 23999, 23999, 7, 2, 2000), true);
+        assertTransitionsMatchThePhases(new DaySchedule(2000, 2000, 3000, 3000, 22500, 7, 2, 1999), true);
+        assertTransitionsMatchThePhases(new DaySchedule(2000, 5000, 8000, 11000, 23900, 7, 2, 300), true);
+    }
+
+    private static void assertTransitionsMatchThePhases(DaySchedule schedule) {
+        assertTransitionsMatchThePhases(schedule, false);
+    }
+
     /**
      * For each step and each tick of the day, the phase of the last transition at or before the tick (or the last
      * transition of the list before the first one) is the phase of the worker.
      */
-    private static void assertTransitionsMatchThePhases(DaySchedule schedule) {
+    private static void assertTransitionsMatchThePhases(DaySchedule schedule, boolean marketDay) {
         for (int step = 0; step < DaySchedule.WORKER_STEPS; step++) {
-            List<DaySchedule.Transition> changes = schedule.transitions(step);
+            List<DaySchedule.Transition> changes = schedule.transitions(step, marketDay);
             for (int i = 1; i < changes.size(); i++) {
                 assertTrue(changes.get(i - 1).time() < changes.get(i).time(), "sorted with no tie: " + changes);
             }
@@ -245,7 +286,7 @@ class DayScheduleTest {
                         phase = change.phase();
                     }
                 }
-                assertEquals(schedule.phaseAt(time, delay), phase, "step " + step + " at " + time);
+                assertEquals(schedule.phaseAt(time - delay, marketDay), phase, "step " + step + " at " + time);
             }
         }
     }

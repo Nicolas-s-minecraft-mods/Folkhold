@@ -162,7 +162,7 @@ class PayloadCodecsTest {
 
     @Test
     void questBoard() {
-        QuestBoardPayload payload = new QuestBoardPayload(Component.literal("Northam"), "id-1", "neutral", 3, 20,
+        QuestBoardPayload payload = new QuestBoardPayload(Component.literal("Northam"), "id-1", "neutral", 3, 20, 4,
                 List.of(new QuestBoardPayload.Offer("q-1", "delivery", "minecraft:bread", Component.literal("Bring"),
                         Component.literal("The baker needs bread."),
                         List.of(new QuestDetail(Component.literal("Time"), Component.literal("20 min")),
@@ -176,6 +176,19 @@ class PayloadCodecsTest {
                         Optional.of(Component.literal("Missing 2")), false, 16)),
                 Optional.of(Component.literal("Quest accepted")), true);
         assertEquals(payload, roundTrip(QuestBoardPayload.STREAM_CODEC, payload));
+    }
+
+    @Test
+    void territoryStatus() {
+        TerritoryStatusPayload payload = new TerritoryStatusPayload(Optional.of(Component.literal("Ashmark")),
+                0xAA5500, Optional.of("friend"), Optional.of(Component.literal("Northam")),
+                Optional.of(new BlockPos(100, 64, -200)), 3);
+        assertEquals(payload, roundTrip(TerritoryStatusPayload.STREAM_CODEC, payload));
+        TerritoryStatusPayload noMarket = new TerritoryStatusPayload(Optional.of(Component.literal("Ashmark")),
+                0xAA5500, Optional.empty(), Optional.of(Component.literal("Northam")), Optional.empty(), -1);
+        assertEquals(noMarket, roundTrip(TerritoryStatusPayload.STREAM_CODEC, noMarket));
+        assertEquals(TerritoryStatusPayload.NONE,
+                roundTrip(TerritoryStatusPayload.STREAM_CODEC, TerritoryStatusPayload.NONE));
     }
 
     @Test

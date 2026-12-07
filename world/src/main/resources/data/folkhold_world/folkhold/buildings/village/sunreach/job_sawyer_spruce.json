@@ -1,0 +1,122 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:sawyer_spruce",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/sunreach/job_sawyer_spruce_step2",
+    "3": "folkhold_world:village/sunreach/job_sawyer_spruce_step3"
+  },
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/job_sawyer_spruce",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/job_sawyer_spruce",
+    "birch": "folkhold_world:village/sunreach/birch/job_sawyer_spruce",
+    "savanna": "folkhold_world:village/sunreach/savanna/job_sawyer_spruce",
+    "desert": "folkhold_world:village/sunreach/desert/job_sawyer_spruce",
+    "swamp": "folkhold_world:village/sunreach/swamp/job_sawyer_spruce"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 7,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "palette_keep": [
+    [
+      1,
+      1,
+      11
+    ],
+    [
+      1,
+      2,
+      11
+    ],
+    [
+      2,
+      1,
+      9
+    ],
+    [
+      2,
+      1,
+      11
+    ],
+    [
+      2,
+      2,
+      11
+    ],
+    [
+      3,
+      1,
+      9
+    ],
+    [
+      3,
+      1,
+      11
+    ],
+    [
+      5,
+      1,
+      9
+    ],
+    [
+      6,
+      1,
+      9
+    ],
+    [
+      6,
+      1,
+      11
+    ],
+    [
+      7,
+      1,
+      10
+    ],
+    [
+      7,
+      1,
+      11
+    ],
+    [
+      7,
+      2,
+      11
+    ]
+  ],
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        3,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

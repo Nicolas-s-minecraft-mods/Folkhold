@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
+import io.github.nicolasgoyon.folkhold.core.sim.schedule.DaySchedule;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -77,9 +78,10 @@ public final class WorkerScheduleGameTests {
     private static final String GARDENER = "folkhold_world:gardener";
     private static final String FARMER = "folkhold_world:farmer";
     private static final String MASON = "folkhold_world:mason";
-    private static final long MORNING = 3_000L;
-    private static final long NOON = 6_500L;
-    private static final long NIGHT = 13_000L;
+    // The times are on day 1. With the same market days for all the villages, day 1 is not a market day.
+    private static final long MORNING = DaySchedule.DAY_TICKS + 3_000L;
+    private static final long NOON = DaySchedule.DAY_TICKS + 6_500L;
+    private static final long NIGHT = DaySchedule.DAY_TICKS + 13_000L;
     /** A worker at work stays this near its job sign, in blocks. */
     private static final double NEAR_SIGN = 10.0;
     /** A worker at the market strolls near the market sign: it can be this far out of the market area, in blocks. */
@@ -114,6 +116,7 @@ public final class WorkerScheduleGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.HANDYMEN, 0);
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         TestSupport.setConfigForTest(helper, WorldConfig.SCHEDULE_WORKER_SPREAD_TICKS, 0);
+        TestSupport.setConfigForTest(helper, WorldConfig.SCHEDULE_VILLAGE_MARKET_DAYS, false);
         ServerLevel level = helper.getLevel();
         long[] dayTime = {MORNING};
         helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, dayTime[0]));
@@ -246,6 +249,7 @@ public final class WorkerScheduleGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.HANDYMEN, 1);
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         TestSupport.setConfigForTest(helper, WorldConfig.SCHEDULE_WORKER_SPREAD_TICKS, 0);
+        TestSupport.setConfigForTest(helper, WorldConfig.SCHEDULE_VILLAGE_MARKET_DAYS, false);
         ServerLevel level = helper.getLevel();
         helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, MORNING));
         List<BoundingBox> boxes = new ArrayList<>();

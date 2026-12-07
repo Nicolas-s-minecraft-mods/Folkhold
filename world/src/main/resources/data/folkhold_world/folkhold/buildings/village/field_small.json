@@ -1,0 +1,41 @@
+{
+  "type": "field",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/field_small",
+  "variants": {
+    "plains": "folkhold_world:village/plains/field_small",
+    "birch": "folkhold_world:village/birch/field_small",
+    "savanna": "folkhold_world:village/savanna/field_small",
+    "desert": "folkhold_world:village/desert/field_small",
+    "swamp": "folkhold_world:village/swamp/field_small"
+  },
+  "footprint": [
+    11,
+    12
+  ],
+  "height": 3,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {
+    "fields": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

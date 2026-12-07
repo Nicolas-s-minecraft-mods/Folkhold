@@ -1,0 +1,12 @@
+{
+  "name": "loose",
+  "extends": "baseline",
+  "description": "The baseline rules with no slope rules: no rise limit, no street slope limit, no building slope limit, no ground check at the gates.",
+  "rules": {
+    "max_rise": {"enabled": false},
+    "usable_ground": {"enabled": false},
+    "street_slope": {"enabled": false},
+    "building_slope": {"enabled": false},
+    "gate_ground": {"enabled": false}
+  }
+}

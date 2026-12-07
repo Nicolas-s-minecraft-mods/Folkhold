@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:baker",
+  "tier": 2,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/job_baker_step2",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/job_baker_step2",
+    "birch": "folkhold_world:village/sunreach/birch/job_baker_step2",
+    "savanna": "folkhold_world:village/sunreach/savanna/job_baker_step2",
+    "desert": "folkhold_world:village/sunreach/desert/job_baker_step2",
+    "swamp": "folkhold_world:village/sunreach/swamp/job_baker_step2"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        3,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 4,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

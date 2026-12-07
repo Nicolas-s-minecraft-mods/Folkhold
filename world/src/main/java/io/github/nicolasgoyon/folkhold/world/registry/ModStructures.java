@@ -1,11 +1,13 @@
 package io.github.nicolasgoyon.folkhold.world.registry;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.building.PaletteProcessor;
 import io.github.nicolasgoyon.folkhold.world.village.structure.CavePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.CaveSealPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FoundationProcessor;
 import io.github.nicolasgoyon.folkhold.world.village.structure.GroundFillPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.LavaCoverPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.OptionalReplaceProcessor;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PierPiece;
@@ -70,6 +72,10 @@ public final class ModStructures {
     public static final DeferredHolder<StructurePieceType, StructurePieceType> GROUND_FILL =
             PIECES.register("ground_fill", () -> (StructurePieceType.ContextlessType) GroundFillPiece::new);
 
+    /** A piece that covers the lava at the surface inside a wall of a village ({@link LavaCoverPiece}). */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> LAVA_COVER =
+            PIECES.register("lava_cover", () -> (StructurePieceType.ContextlessType) LavaCoverPiece::new);
+
     /** A piece with no terrain adaptation: a piece of a cave village, or a cliff house ({@link CavePiece}). */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> CAVE_PIECE =
             PIECES.register("cave_piece", () -> CavePiece::new);
@@ -85,6 +91,10 @@ public final class ModStructures {
     /** The blocks of an optional mod in a template ({@link OptionalReplaceProcessor}). */
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<OptionalReplaceProcessor>>
             OPTIONAL_REPLACE = PROCESSORS.register("optional_replace", () -> () -> OptionalReplaceProcessor.CODEC);
+
+    /** The palette swap of a building file for a biome variant ({@link PaletteProcessor}). */
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<PaletteProcessor>>
+            PALETTE = PROCESSORS.register("palette", () -> () -> PaletteProcessor.CODEC);
 
     /** The shell of rock of a carved piece of a cave village ({@link RockShellProcessor}). */
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<RockShellProcessor>>

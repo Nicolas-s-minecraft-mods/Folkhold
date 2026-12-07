@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:rancher",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/job_rancher",
+  "variants": {
+    "plains": "folkhold_world:village/plains/job_rancher",
+    "birch": "folkhold_world:village/birch/job_rancher",
+    "savanna": "folkhold_world:village/savanna/job_rancher",
+    "desert": "folkhold_world:village/desert/job_rancher",
+    "swamp": "folkhold_world:village/swamp/job_rancher"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

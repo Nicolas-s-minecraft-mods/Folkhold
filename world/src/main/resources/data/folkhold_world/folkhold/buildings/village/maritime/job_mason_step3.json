@@ -1,0 +1,73 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:mason",
+  "tier": 3,
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/job_mason_step3",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/job_mason_step3",
+    "birch": "folkhold_world:village/maritime/birch/job_mason_step3",
+    "savanna": "folkhold_world:village/maritime/savanna/job_mason_step3",
+    "desert": "folkhold_world:village/maritime/desert/job_mason_step3",
+    "swamp": "folkhold_world:village/maritime/swamp/job_mason_step3"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 18,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "palette_keep": [
+    [
+      1,
+      1,
+      6
+    ],
+    [
+      1,
+      1,
+      7
+    ],
+    [
+      1,
+      2,
+      7
+    ],
+    [
+      2,
+      1,
+      7
+    ]
+  ],
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 6,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

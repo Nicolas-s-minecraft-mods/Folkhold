@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:beekeeper",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/sunreach/job_beekeeper_step2",
+    "3": "folkhold_world:village/sunreach/job_beekeeper_step3"
+  },
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/job_beekeeper",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/job_beekeeper",
+    "birch": "folkhold_world:village/sunreach/birch/job_beekeeper",
+    "savanna": "folkhold_world:village/sunreach/savanna/job_beekeeper",
+    "desert": "folkhold_world:village/sunreach/desert/job_beekeeper",
+    "swamp": "folkhold_world:village/sunreach/swamp/job_beekeeper"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 7,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        3,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 2
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -17,6 +17,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementLevels;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.settlement.Territories;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageSchedule;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -55,7 +56,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *       {@link Journals}).</li>
  *   <li><b>territory status</b>: the server sends the territory, the tier and the nearest village of the
  *       territory (also a village that the game did not generate yet) to the client when they change. Out of the
- *       territories, the village is the village near the player. The client shows them in the territory HUD (on
+ *       territories, the village is the village near the player. The status also gives the days to the next market
+ *       day of the village (see {@link VillageSchedule#nextMarketDays}). The client shows them in the territory HUD (on
  *       by default, see {@link io.github.nicolasgoyon.folkhold.world.config.ClientConfig#showTerritoryHud}).</li>
  * </ul>
  *
@@ -96,12 +98,7 @@ public final class TerritoryMessages {
                 && PillagerTerritories.campAt(server, player.blockPosition()).isPresent();
         String territoryId = !overworld ? OUTSIDE
                 : territory.map(FactionSpec::id).orElse(pillagers ? PillagerFaction.ID : UNCLAIMED);
-        Optional<VillageHeartBlockEntity> village = VillageHearts
-                .findNearForMessage(level, player.blockPosition(), WorldConfig.VILLAGE_MESSAGE_RADIUS.get(),
-                        WorldConfig.VILLAGE_MESSAGE_MARGIN.get())
-                .map(level::getBlockEntity)
-                .filter(VillageHeartBlockEntity.class::isInstance)
-                .map(VillageHeartBlockEntity.class::cast);
+        Optional<VillageHeartBlockEntity> village = nearVillage(level, player.blockPosition());
         BlockPos villagePos = village.map(VillageHeartBlockEntity::getBlockPos).orElse(null);
         State previous = STATES.get(player.getUUID());
         if (overworld) {
@@ -123,13 +120,53 @@ public final class TerritoryMessages {
             showVillageMessage(server, player, village.get());
         }
 
-        TerritoryStatusPayload status = !overworld ? TerritoryStatusPayload.NONE
-                : pillagers ? pillagerStatus(player, village)
-                : status(server, player, territory, village);
+        TerritoryStatusPayload status = status(player, overworld, territory, pillagers, village);
         if (previous == null || !status.equals(previous.status())) {
             ModNetwork.send(player, status);
         }
         STATES.put(player.getUUID(), new State(territoryId, villagePos, status));
+    }
+
+    /**
+     * The territory status of a player at its position: the status that the server sends to the client of the player.
+     *
+     * @param player the player
+     * @return the status
+     */
+    public static TerritoryStatusPayload status(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        if (level.dimension() != Level.OVERWORLD) {
+            return TerritoryStatusPayload.NONE;
+        }
+        MinecraftServer server = level.getServer();
+        Optional<FactionSpec> territory = Territories.factionAt(server, player.blockPosition());
+        boolean pillagers = territory.isEmpty()
+                && PillagerTerritories.campAt(server, player.blockPosition()).isPresent();
+        return status(player, true, territory, pillagers, nearVillage(level, player.blockPosition()));
+    }
+
+    private static TerritoryStatusPayload status(ServerPlayer player, boolean overworld,
+            Optional<FactionSpec> territory, boolean pillagers, Optional<VillageHeartBlockEntity> village) {
+        if (!overworld) {
+            return TerritoryStatusPayload.NONE;
+        }
+        return pillagers ? pillagerStatus(player, village) : status(player.server, player, territory, village);
+    }
+
+    /** The heart of the village near a position, for the village message. */
+    private static Optional<VillageHeartBlockEntity> nearVillage(ServerLevel level, BlockPos pos) {
+        return VillageHearts
+                .findNearForMessage(level, pos, WorldConfig.VILLAGE_MESSAGE_RADIUS.get(),
+                        WorldConfig.VILLAGE_MESSAGE_MARGIN.get())
+                .map(level::getBlockEntity)
+                .filter(VillageHeartBlockEntity.class::isInstance)
+                .map(VillageHeartBlockEntity.class::cast);
+    }
+
+    /** The days to the next market day of the village of a heart, or -1 if the village has no market schedule. */
+    private static int marketDays(MinecraftServer server, Optional<VillageHeartBlockEntity> village) {
+        return VillageSchedule.nextMarketDays(server.overworld(),
+                village.flatMap(heart -> Settlements.of(server, heart)));
     }
 
     private static void showUnclaimedTitle(ServerPlayer player) {
@@ -181,7 +218,7 @@ public final class TerritoryMessages {
         return new TerritoryStatusPayload(Optional.of(PillagerFaction.name()), PillagerFaction.COLOR,
                 Optional.of(PillagerFaction.tier(player.server, player.getUUID()).serializedName()),
                 village.map(VillageHeartBlockEntity::getVillageName).map(Component::literal),
-                village.map(VillageHeartBlockEntity::getBlockPos));
+                village.map(VillageHeartBlockEntity::getBlockPos), marketDays(player.server, village));
     }
 
     private static void showVillageMessage(MinecraftServer server, ServerPlayer player, VillageHeartBlockEntity heart) {
@@ -213,7 +250,7 @@ public final class TerritoryMessages {
         Optional<BlockPos> villagePos = village.map(VillageHeartBlockEntity::getBlockPos);
         if (territory.isEmpty()) {
             return new TerritoryStatusPayload(Optional.of(unclaimedName()), -1, Optional.empty(), villageName,
-                    villagePos);
+                    villagePos, marketDays(server, village));
         }
         ReputationTier tier = village
                 .filter(heart -> territory.get().id().equals(heart.getFactionId()))
@@ -223,7 +260,9 @@ public final class TerritoryMessages {
         return new TerritoryStatusPayload(Optional.of(FactionVisuals.name(territory.get())), territory.get().color(),
                 Optional.of(tier.serializedName()),
                 nearest.<Component>map(settlement -> Component.literal(settlement.name())).or(() -> villageName),
-                nearest.map(settlement -> Settlements.position(server, settlement)).or(() -> villagePos));
+                nearest.map(settlement -> Settlements.position(server, settlement)).or(() -> villagePos),
+                nearest.isPresent() ? VillageSchedule.nextMarketDays(server.overworld(), nearest)
+                        : marketDays(server, village));
     }
 
     /**

@@ -46,9 +46,9 @@ public final class VillageTemplateGameTests {
     private static final int JOBS = 34;
     /**
      * The number of the other rigid pieces of each variant: the plaza, the bank, the market, the tower, the gate, the
-     * stone tower, the stone gate, the 2 fields and the mill.
+     * stone tower, the stone gate, the 2 fields and the 4 windmills (the mill and the tower, post and smock mills).
      */
-    private static final int OTHER_PIECES = 10;
+    private static final int OTHER_PIECES = 13;
     /**
      * The number of the street pieces of each variant: {@code street}, {@code street_bank} and
      * {@code street_end}, and the planned streets {@code street_next}, {@code street_cross} and {@code street_side}
@@ -97,12 +97,14 @@ public final class VillageTemplateGameTests {
     private static final String VILLAGE_FOLDER = "village/";
     /**
      * The templates of the village folder that are not pieces of the structure, in the resources of the GameTests: the
-     * compound of the GameTests ({@code center.nbt}) and the house-workshop of the test variant of the growth tests
-     * ({@code test/job_test_smith.nbt}, see {@link VillageGrowthGameTests}).
+     * compound of the GameTests ({@code center.nbt}), the house-workshop of the test variant of the growth tests
+     * ({@code test/job_test_smith.nbt}, see {@link VillageGrowthGameTests}) and the test building of a building file
+     * ({@code test/catalogue_test_hut.nbt}, see {@link BuildingFolderGameTests}).
      */
     private static final Set<ResourceLocation> TEST_TEMPLATES = Set.of(
             ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "center"),
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "test/job_test_smith"));
+            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "test/job_test_smith"),
+            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "test/catalogue_test_hut"));
 
     private VillageTemplateGameTests() {
     }

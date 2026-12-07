@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:tanner",
+  "tier": 1,
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/job_tanner",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/job_tanner",
+    "birch": "folkhold_world:village/maritime/birch/job_tanner",
+    "savanna": "folkhold_world:village/maritime/savanna/job_tanner",
+    "desert": "folkhold_world:village/maritime/desert/job_tanner",
+    "swamp": "folkhold_world:village/maritime/swamp/job_tanner"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

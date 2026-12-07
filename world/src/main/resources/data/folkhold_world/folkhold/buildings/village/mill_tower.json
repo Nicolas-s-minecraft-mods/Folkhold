@@ -1,0 +1,41 @@
+{
+  "type": "mill",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/mill_tower",
+  "variants": {
+    "plains": "folkhold_world:village/plains/mill_tower",
+    "birch": "folkhold_world:village/birch/mill_tower",
+    "savanna": "folkhold_world:village/savanna/mill_tower",
+    "desert": "folkhold_world:village/desert/mill_tower",
+    "swamp": "folkhold_world:village/swamp/mill_tower"
+  },
+  "footprint": [
+    13,
+    10
+  ],
+  "height": 21,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 4
+  },
+  "pools": {
+    "mills": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

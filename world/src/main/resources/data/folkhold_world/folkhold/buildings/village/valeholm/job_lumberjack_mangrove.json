@@ -1,0 +1,152 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:lumberjack_mangrove",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/valeholm/job_lumberjack_mangrove_step2",
+    "3": "folkhold_world:village/valeholm/job_lumberjack_mangrove_step3"
+  },
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:village/valeholm/job_lumberjack_mangrove",
+  "variants": {
+    "plains": "folkhold_world:village/valeholm/plains/job_lumberjack_mangrove",
+    "birch": "folkhold_world:village/valeholm/birch/job_lumberjack_mangrove",
+    "savanna": "folkhold_world:village/valeholm/savanna/job_lumberjack_mangrove",
+    "desert": "folkhold_world:village/valeholm/desert/job_lumberjack_mangrove",
+    "swamp": "folkhold_world:village/valeholm/swamp/job_lumberjack_mangrove"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "palette_keep": [
+    [
+      1,
+      1,
+      10
+    ],
+    [
+      1,
+      1,
+      11
+    ],
+    [
+      1,
+      1,
+      12
+    ],
+    [
+      1,
+      1,
+      13
+    ],
+    [
+      1,
+      1,
+      14
+    ],
+    [
+      1,
+      2,
+      10
+    ],
+    [
+      1,
+      2,
+      11
+    ],
+    [
+      1,
+      2,
+      12
+    ],
+    [
+      1,
+      2,
+      13
+    ],
+    [
+      1,
+      2,
+      14
+    ],
+    [
+      2,
+      1,
+      10
+    ],
+    [
+      2,
+      1,
+      11
+    ],
+    [
+      2,
+      1,
+      12
+    ],
+    [
+      2,
+      1,
+      13
+    ],
+    [
+      2,
+      1,
+      14
+    ],
+    [
+      6,
+      1,
+      12
+    ],
+    [
+      6,
+      1,
+      15
+    ],
+    [
+      7,
+      1,
+      15
+    ],
+    [
+      7,
+      2,
+      15
+    ]
+  ],
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 2
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

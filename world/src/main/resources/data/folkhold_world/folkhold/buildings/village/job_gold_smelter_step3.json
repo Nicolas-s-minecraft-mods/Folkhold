@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:gold_smelter",
+  "tier": 3,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/job_gold_smelter_step3",
+  "variants": {
+    "plains": "folkhold_world:village/plains/job_gold_smelter_step3",
+    "birch": "folkhold_world:village/birch/job_gold_smelter_step3",
+    "savanna": "folkhold_world:village/savanna/job_gold_smelter_step3",
+    "desert": "folkhold_world:village/desert/job_gold_smelter_step3",
+    "swamp": "folkhold_world:village/swamp/job_gold_smelter_step3"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 18,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 6,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -1,0 +1,50 @@
+{
+  "type": "storehouse",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/house_storehouse",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/house_storehouse",
+    "birch": "folkhold_world:village/sunreach/birch/house_storehouse",
+    "savanna": "folkhold_world:village/sunreach/savanna/house_storehouse",
+    "desert": "folkhold_world:village/sunreach/desert/house_storehouse",
+    "swamp": "folkhold_world:village/sunreach/swamp/house_storehouse"
+  },
+  "footprint": [
+    13,
+    13
+  ],
+  "height": 7,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 6
+  },
+  "pools": {
+    "houses": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

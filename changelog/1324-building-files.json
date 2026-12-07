@@ -1,0 +1,5 @@
+{
+  "category": "new",
+  "en_us": "Building files: new villages take their buildings from structure files with metadata. Add your own buildings in config/folkhold/buildings/. Operators can check them with /folkhold buildings validate and see them with /folkhold debug buildings files.",
+  "fr_fr": "Fichiers de bâtiment : les nouveaux villages prennent leurs bâtiments dans des fichiers de structure avec métadonnées. Ajoutez vos bâtiments dans config/folkhold/buildings/. Les opérateurs les vérifient avec /folkhold buildings validate et les voient avec /folkhold debug buildings files."
+}

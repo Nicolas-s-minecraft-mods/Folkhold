@@ -1,0 +1,73 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:mason",
+  "tier": 3,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:village/valeholm/job_mason_step3",
+  "variants": {
+    "plains": "folkhold_world:village/valeholm/plains/job_mason_step3",
+    "birch": "folkhold_world:village/valeholm/birch/job_mason_step3",
+    "savanna": "folkhold_world:village/valeholm/savanna/job_mason_step3",
+    "desert": "folkhold_world:village/valeholm/desert/job_mason_step3",
+    "swamp": "folkhold_world:village/valeholm/swamp/job_mason_step3"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 22,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "palette_keep": [
+    [
+      1,
+      1,
+      14
+    ],
+    [
+      1,
+      1,
+      15
+    ],
+    [
+      1,
+      2,
+      15
+    ],
+    [
+      2,
+      1,
+      15
+    ]
+  ],
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 6,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

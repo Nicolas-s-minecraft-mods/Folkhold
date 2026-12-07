@@ -2,8 +2,12 @@ package io.github.nicolasgoyon.folkhold.world.command;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,14 +48,15 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>A grid has rows and columns. The form {@code <style> [variant]} gives one row for each building of a folder of
  *       templates (see {@link #styleRows}), and one column for each step of the building (step 1, 2 and 3). The form
  *       {@code compare <building>} gives one row with the template of this name in each style and each biome variant
- *       (see {@link #compareRow}).</li>
+ *       (see {@link #compareRow}). The form {@code files [filter]} gives the building files of the catalogue, with one
+ *       or more rows for each type (see {@link #catalogueRows}).</li>
  *   <li>The grid starts 3 blocks to the east and 3 blocks to the south of the source. The rows go to the south, the
  *       columns go to the east. The width of a column is the largest width of its templates. The depth of a row is the
  *       largest depth of its templates. {@value #GAP} free blocks separate 2 columns and 2 rows (see
  *       {@link #layout}).</li>
  *   <li>The front of a template (its north side) faces the north. 2 signs stand {@value #SIGN_DISTANCE} blocks in front
- *       of each template: the first sign gives the template name, the second sign gives the beds, the job posts and the
- *       size (see {@link TemplateSigns}).</li>
+ *       of each template: the first sign gives the template name (the building id for the form {@code files}), the
+ *       second sign gives the beds, the job posts and the size (see {@link TemplateSigns}).</li>
  *   <li>The ground of the grid is a layer of grass blocks at the level under the source. The blocks above the ground
  *       become air, up to {@value #CLEAR_ABOVE} blocks above the highest template.</li>
  * </ul>
@@ -99,6 +104,8 @@ public final class DebugBuildings {
     /** The maximum length of a line of a sign, in characters. */
     static final int SIGN_LINE = 15;
     private static final String VILLAGE_FOLDER = "village/";
+    /** The most buildings in a row of the grid of the catalogue. */
+    public static final int CATALOGUE_COLUMNS = 10;
     private static final String STEP = "_step";
     /** The template names that are not buildings: the plaza, the streets, the gates and the towers of the wall. */
     private static final List<String> NOT_BUILDINGS = List.of("plaza", "street", "gate", "tower");
@@ -158,6 +165,7 @@ public final class DebugBuildings {
     private final ServerLevel level;
     private final BlockPos origin;
     private final List<Map<Integer, ResourceLocation>> rows;
+    private final Map<ResourceLocation, String> labels;
     private final Consumer<Component> progress;
     private final BiConsumer<End, Result> ended;
     private final long run;
@@ -177,10 +185,11 @@ public final class DebugBuildings {
     private int maxTemplatesInTick;
 
     private DebugBuildings(ServerLevel level, BlockPos origin, List<Map<Integer, ResourceLocation>> rows,
-            Consumer<Component> progress, BiConsumer<End, Result> ended) {
+            Map<ResourceLocation, String> labels, Consumer<Component> progress, BiConsumer<End, Result> ended) {
         this.level = level;
         this.origin = origin;
         this.rows = rows;
+        this.labels = Map.copyOf(labels);
         this.progress = progress;
         this.ended = ended;
         this.run = nextRun++;
@@ -199,11 +208,81 @@ public final class DebugBuildings {
      */
     public static boolean start(ServerLevel level, BlockPos origin, List<Map<Integer, ResourceLocation>> rows,
             Consumer<Component> progress, BiConsumer<End, Result> ended) {
+        return start(level, origin, rows, Map.of(), progress, ended);
+    }
+
+    /**
+     * Starts a grid with a label for some templates: the name sign of the template gives its label.
+     *
+     * @param level    the level
+     * @param origin   the north-west corner of the grid, at the level of the ground
+     * @param rows     the templates of each row, by column
+     * @param labels   the label of each template, for the name sign. A template with no label gets its path.
+     * @param progress gets the progress
+     * @param ended    gets the end of the grid and its result
+     * @return false if a grid runs already: this grid does not start
+     */
+    public static boolean start(ServerLevel level, BlockPos origin, List<Map<Integer, ResourceLocation>> rows,
+            Map<ResourceLocation, String> labels, Consumer<Component> progress, BiConsumer<End, Result> ended) {
         if (running != null) {
             return false;
         }
-        running = new DebugBuildings(level, origin, rows, progress, ended);
+        running = new DebugBuildings(level, origin, rows, labels, progress, ended);
         return true;
+    }
+
+    /**
+     * The grid of the building files of the catalogue.
+     *
+     * @param rows   the templates of each row, by column
+     * @param labels the label of each template: the id of its building, with no namespace for the buildings of the
+     *               mod and with no folder {@code village/}
+     */
+    public record CatalogueGrid(List<Map<Integer, ResourceLocation>> rows, Map<ResourceLocation, String> labels) {
+    }
+
+    /**
+     * The grid of the building files that match a filter: one or more rows for each building type, in the order of
+     * the types, and {@value #CATALOGUE_COLUMNS} buildings in a row at most, in the order of the ids. The template of
+     * a building is the template of the biome variant, else the template of the base variant.
+     *
+     * @param buildings the buildings of the catalogue
+     * @param filter    an empty text for all the buildings, else the start of the id, a type, a style or a namespace
+     * @param variant   the biome variant, or empty for the base variant
+     * @return the grid
+     */
+    public static CatalogueGrid catalogueRows(Collection<BuildingMeta> buildings, String filter,
+            Optional<String> variant) {
+        Map<String, List<BuildingMeta>> types = new TreeMap<>();
+        buildings.stream().filter(meta -> matches(meta, filter)).sorted(Comparator.comparing(BuildingMeta::id))
+                .forEach(meta -> types.computeIfAbsent(meta.type(), type -> new ArrayList<>()).add(meta));
+        List<Map<Integer, ResourceLocation>> rows = new ArrayList<>();
+        Map<ResourceLocation, String> labels = new HashMap<>();
+        for (List<BuildingMeta> metas : types.values()) {
+            for (int i = 0; i < metas.size(); i += CATALOGUE_COLUMNS) {
+                Map<Integer, ResourceLocation> row = new TreeMap<>();
+                for (BuildingMeta meta : metas.subList(i, Math.min(metas.size(), i + CATALOGUE_COLUMNS))) {
+                    ResourceLocation template = BuildingCatalogue.template(meta.structure(variant));
+                    row.put(row.size(), template);
+                    labels.putIfAbsent(template, label(meta.id()));
+                }
+                rows.add(row);
+            }
+        }
+        return new CatalogueGrid(rows, labels);
+    }
+
+    /** True if a building matches a filter of {@link #catalogueRows}. */
+    static boolean matches(BuildingMeta meta, String filter) {
+        return filter.isEmpty() || meta.id().toString().startsWith(filter) || meta.type().equals(filter)
+                || meta.styles().contains(filter) || meta.id().getNamespace().equals(filter);
+    }
+
+    /** The label of a building on its name sign. */
+    static String label(ResourceLocation id) {
+        String path = id.getPath().startsWith(VILLAGE_FOLDER) ? id.getPath().substring(VILLAGE_FOLDER.length())
+                : id.getPath();
+        return id.getNamespace().equals(FolkholdWorld.MOD_ID) ? path : id.getNamespace() + ":" + path;
     }
 
     /**
@@ -581,7 +660,7 @@ public final class DebugBuildings {
     }
 
     private void placeSigns(Cell cell) {
-        List<String> name = signLines(cell.id().getPath().substring(VILLAGE_FOLDER.length()), SignText.LINES);
+        List<String> name = signLines(labels.getOrDefault(cell.id(), label(cell.id())), SignText.LINES);
         List<Component> info = List.of(
                 Component.translatable(SIGN_KEY + "beds", cell.signs().beds()),
                 Component.translatable(SIGN_KEY + "posts", cell.signs().jobs().size()),

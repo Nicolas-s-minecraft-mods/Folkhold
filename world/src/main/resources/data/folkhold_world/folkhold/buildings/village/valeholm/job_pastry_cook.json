@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:pastry_cook",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/valeholm/job_pastry_cook_step2",
+    "3": "folkhold_world:village/valeholm/job_pastry_cook_step3"
+  },
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:village/valeholm/job_pastry_cook",
+  "variants": {
+    "plains": "folkhold_world:village/valeholm/plains/job_pastry_cook",
+    "birch": "folkhold_world:village/valeholm/birch/job_pastry_cook",
+    "savanna": "folkhold_world:village/valeholm/savanna/job_pastry_cook",
+    "desert": "folkhold_world:village/valeholm/desert/job_pastry_cook",
+    "swamp": "folkhold_world:village/valeholm/swamp/job_pastry_cook"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

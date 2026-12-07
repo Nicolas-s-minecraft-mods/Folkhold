@@ -20,6 +20,9 @@ import java.util.TreeMap;
  * </ul>
  * A start bound is in its phase. An end bound is in the next phase.
  *
+ * <p>On a market day, the market is open all the day: {@link DayPhase#MARKET} replaces the two {@link DayPhase#WORK}
+ * phases. The market is thus open from {@code workStart} to {@code homeStart}, and the workers do not work.
+ *
  * <p>The day number is the day time divided by {@link #DAY_TICKS}. A day is a market day of a village when its
  * number minus the shift of the village is a multiple of {@code marketDayPeriod}. With a shift of 0, the days 0,
  * {@code marketDayPeriod}, 2 × {@code marketDayPeriod}… are market days.
@@ -116,6 +119,43 @@ public record DaySchedule(int workStart, int marketStart, int marketEnd, int hom
     }
 
     /**
+     * The phase at a day time, for the whole village. On a market day, {@link DayPhase#MARKET} replaces
+     * {@link DayPhase#WORK}.
+     *
+     * @param dayTime   the day time of the world
+     * @param marketDay true on a market day of the village
+     * @return the phase
+     */
+    public DayPhase phaseAt(long dayTime, boolean marketDay) {
+        return onDay(phaseAt(dayTime), marketDay);
+    }
+
+    /**
+     * The start of the market on a day: {@code workStart} on a market day, else {@code marketStart}.
+     *
+     * @param marketDay true on a market day of the village
+     * @return the time of the day
+     */
+    public int marketStart(boolean marketDay) {
+        return marketDay ? workStart : marketStart;
+    }
+
+    /**
+     * The end of the market on a day: {@code homeStart} on a market day, else {@code marketEnd}.
+     *
+     * @param marketDay true on a market day of the village
+     * @return the time of the day
+     */
+    public int marketEnd(boolean marketDay) {
+        return marketDay ? homeStart : marketEnd;
+    }
+
+    /** The phase of a day: on a market day, {@link DayPhase#MARKET} replaces {@link DayPhase#WORK}. */
+    private static DayPhase onDay(DayPhase phase, boolean marketDay) {
+        return marketDay && phase == DayPhase.WORK ? DayPhase.MARKET : phase;
+    }
+
+    /**
      * The phase of one worker at a day time. The phase changes of the worker occur {@code delay} ticks after the
      * phase changes of the village.
      *
@@ -194,6 +234,19 @@ public record DaySchedule(int workStart, int marketStart, int marketEnd, int hom
      * @return the phase changes, 1 to 6 items
      */
     public List<Transition> transitions(int step) {
+        return transitions(step, false);
+    }
+
+    /**
+     * The phase changes of the workers of a step on a day, as {@link #transitions(int)}. On a market day,
+     * {@link DayPhase#MARKET} replaces {@link DayPhase#WORK}, and a change to the phase that is already active is not
+     * in the list.
+     *
+     * @param step      the step, from 0 to {@link #WORKER_STEPS} - 1
+     * @param marketDay true on a market day of the village
+     * @return the phase changes, 1 to 6 items
+     */
+    public List<Transition> transitions(int step, boolean marketDay) {
         Bounds bounds = bounds(step);
         int[] times = {bounds.homeStartMorning(), bounds.workStart(), bounds.marketStart(), bounds.marketEnd(),
             bounds.homeStart(), bounds.sleepStart()};
@@ -206,7 +259,12 @@ public record DaySchedule(int workStart, int marketStart, int marketEnd, int hom
             changes.put(times[i], phases[i]);
         }
         List<Transition> result = new ArrayList<>(changes.size());
-        changes.forEach((time, phase) -> result.add(new Transition(time, phase)));
+        changes.forEach((time, phase) -> {
+            DayPhase day = onDay(phase, marketDay);
+            if (result.isEmpty() || result.get(result.size() - 1).phase() != day) {
+                result.add(new Transition(time, day));
+            }
+        });
         return List.copyOf(result);
     }
 

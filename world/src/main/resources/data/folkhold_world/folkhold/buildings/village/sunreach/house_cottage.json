@@ -1,0 +1,51 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:village/sunreach/house_cottage",
+  "variants": {
+    "plains": "folkhold_world:village/sunreach/plains/house_cottage",
+    "birch": "folkhold_world:village/sunreach/birch/house_cottage",
+    "savanna": "folkhold_world:village/sunreach/savanna/house_cottage",
+    "desert": "folkhold_world:village/sunreach/desert/house_cottage",
+    "swamp": "folkhold_world:village/sunreach/swamp/house_cottage"
+  },
+  "footprint": [
+    9,
+    11
+  ],
+  "height": 7,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 3,
+    "work_blocks": 2
+  },
+  "pools": {
+    "houses": 3,
+    "homes": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

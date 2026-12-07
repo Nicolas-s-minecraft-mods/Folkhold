@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#minecraft:base_stone_overworld",
+    {
+      "id": "immersive_weathering:permafrost",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:dyer",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/job_dyer",
+  "variants": {
+    "plains": "folkhold_world:village/plains/job_dyer",
+    "birch": "folkhold_world:village/birch/job_dyer",
+    "savanna": "folkhold_world:village/savanna/job_dyer",
+    "desert": "folkhold_world:village/desert/job_dyer",
+    "swamp": "folkhold_world:village/swamp/job_dyer"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

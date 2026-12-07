@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:butcher",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/maritime/job_butcher_step2",
+    "3": "folkhold_world:village/maritime/job_butcher_step3"
+  },
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/job_butcher",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/job_butcher",
+    "birch": "folkhold_world:village/maritime/birch/job_butcher",
+    "savanna": "folkhold_world:village/maritime/savanna/job_butcher",
+    "desert": "folkhold_world:village/maritime/desert/job_butcher",
+    "swamp": "folkhold_world:village/maritime/swamp/job_butcher"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

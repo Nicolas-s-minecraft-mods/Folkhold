@@ -1,0 +1,41 @@
+{
+  "type": "mill",
+  "tier": 1,
+  "styles": [
+    "maritime"
+  ],
+  "structure": "folkhold_world:village/maritime/mill_post",
+  "variants": {
+    "plains": "folkhold_world:village/maritime/plains/mill_post",
+    "birch": "folkhold_world:village/maritime/birch/mill_post",
+    "savanna": "folkhold_world:village/maritime/savanna/mill_post",
+    "desert": "folkhold_world:village/maritime/desert/mill_post",
+    "swamp": "folkhold_world:village/maritime/swamp/mill_post"
+  },
+  "footprint": [
+    13,
+    13
+  ],
+  "height": 18,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        1,
+        1
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 3
+  },
+  "pools": {
+    "mills": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

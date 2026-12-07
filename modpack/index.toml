@@ -16,7 +16,7 @@ metafile = true
 
 [[files]]
 file = "mods/cartofold.pw.toml"
-hash = "d36bc3c60ba0aeecada7fe2a30a6e1c60e9a57130159481d611f955f28f65610"
+hash = "d12c9429f42e80f2945c171280ad683134cd0d3b99f96e48d444d7be23a04bb5"
 metafile = true
 
 [[files]]
@@ -25,8 +25,18 @@ hash = "1d5cc2b6dcfd1fc3adba4566b1c29b57ff1175316678c1f22e63cbc3e28a5ba0"
 metafile = true
 
 [[files]]
+file = "mods/cleanmarket.pw.toml"
+hash = "990541ef9f0528f4f5a841fd1adc30ff2540e4636124226b51a48ab1da6f3955"
+metafile = true
+
+[[files]]
 file = "mods/confee.pw.toml"
 hash = "13b4962a64463bb01c526000fb67560ffa6b60ff9fd142673d88c368b7a4a642"
+metafile = true
+
+[[files]]
+file = "mods/coupledcarts.pw.toml"
+hash = "9114e6a6176466068b6ddd29a56146fbb8a393d5a5f1321ab0085e45f1db9d39"
 metafile = true
 
 [[files]]
@@ -115,11 +125,6 @@ hash = "86711bd7f83ed6496df41c30deedf56ead770bf60a60c07b3c66c7bb19242e74"
 metafile = true
 
 [[files]]
-file = "mods/markethold.pw.toml"
-hash = "fdcd18db311f7dfcf69220c6453ccf04e1d02e1b49227a326eb8a568b98971f2"
-metafile = true
-
-[[files]]
 file = "mods/mezzconfig.pw.toml"
 hash = "cf5d87f046590b99d92096a79f6ea2f456290ba5d423c256f06674d2d10a1592"
 metafile = true
@@ -140,13 +145,13 @@ hash = "11835b8555c23090b12d6ca9be871a6b5bfcec5ff7f48e77ef09c784af40b69e"
 metafile = true
 
 [[files]]
-file = "mods/railhold.pw.toml"
-hash = "1844ebde56474b558a6e9d69590cb7726ea3acfa4373a715357b98408a8fe9ad"
+file = "mods/runesmith.pw.toml"
+hash = "a7a5269fa00fac3f1aff2d0e6c3f2247b68da445fe215cd4b201fa4dc0b0ef26"
 metafile = true
 
 [[files]]
-file = "mods/runehold.pw.toml"
-hash = "fff80a61167449ded9fdd28d692861d61b5361db0ba34a48747c0d43f24e0ef1"
+file = "mods/safehaven.pw.toml"
+hash = "f33486df3a8dac0c268b91853796a4eb827338c84454bb18799887c65d631efb"
 metafile = true
 
 [[files]]
@@ -192,4 +197,14 @@ metafile = true
 [[files]]
 file = "mods/the-roads-more-travelled.pw.toml"
 hash = "df1aca50a423d91c384e8b1ec15b0f56bc14c320cfc08ab194b590fccdb32742"
+metafile = true
+
+[[files]]
+file = "mods/yungs-api.pw.toml"
+hash = "dde31f05114c72cb2f58e522417487730b872e456f77fdd02c032c9235791f6c"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-mineshafts.pw.toml"
+hash = "e839608ebc974e9e7819adc7bf29132ea86fc41b46af540fe0fa39b2007b2439"
 metafile = true

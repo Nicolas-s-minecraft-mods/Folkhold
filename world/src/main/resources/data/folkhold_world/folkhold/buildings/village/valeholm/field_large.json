@@ -1,0 +1,41 @@
+{
+  "type": "field",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:village/valeholm/field_large",
+  "variants": {
+    "plains": "folkhold_world:village/valeholm/plains/field_large",
+    "birch": "folkhold_world:village/valeholm/birch/field_large",
+    "savanna": "folkhold_world:village/valeholm/savanna/field_large",
+    "desert": "folkhold_world:village/valeholm/desert/field_large",
+    "swamp": "folkhold_world:village/valeholm/swamp/field_large"
+  },
+  "footprint": [
+    17,
+    12
+  ],
+  "height": 3,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        10,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {
+    "fields": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

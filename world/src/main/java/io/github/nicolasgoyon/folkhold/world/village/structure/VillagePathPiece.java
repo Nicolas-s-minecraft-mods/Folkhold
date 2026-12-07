@@ -65,7 +65,7 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *       {@link #SIDE_DEPTH} blocks under the row or less. A floor of water, of a street or of another piece stops the
  *       fill.</li>
  *   <li>The column gets dirt from its floor up to 1 block under the row. The top block of the fill is the outer block
- *       of the row when it is grass, dirt or sand. Else it is dirt.</li>
+ *       of the row when it is soil (grass, dirt, see {@link TerrainPiece#isSoil}) or sand. Else it is dirt.</li>
  * </ul>
  *
  * <p>A path with a stair block puts a stair where 2 rows side by side have a difference of 1 block (see
@@ -484,7 +484,7 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
             for (int sign = -1; sign <= 1; sign += 2) {
                 BlockState outer = blocks.get(pos.set(middleX + acrossX * sign * half, levels[row],
                         middleZ + acrossZ * sign * half));
-                BlockState top = (outer.is(BlockTags.DIRT) || outer.is(BlockTags.SAND)) && !isStreet(outer) ? outer
+                BlockState top = (TerrainPiece.isSoil(outer) || outer.is(BlockTags.SAND)) && !isStreet(outer) ? outer
                         : Blocks.DIRT.defaultBlockState();
                 for (int side = half + 1; side <= half + sides; side++) {
                     int x = middleX + acrossX * sign * side;
@@ -643,8 +643,8 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
     }
 
     /**
-     * Changes the top block of the ground into a dirt path, and removes the plants above it: a block of a path with no
-     * levels in its data.
+     * Changes the top block of the ground into a dirt path when it is soil (see {@link TerrainPiece#isSoil}), and
+     * removes the plants above it: a block of a path with no levels in its data. A top block of rock stays.
      */
     private static void placePath(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z) {
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
@@ -653,7 +653,7 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
             return;
         }
         BlockState state = level.getBlockState(pos.set(x, ground, z));
-        if (!state.is(BlockTags.DIRT)) {
+        if (!TerrainPiece.isSoil(state)) {
             return;
         }
         level.setBlock(pos, Blocks.DIRT_PATH.defaultBlockState(), Block.UPDATE_CLIENTS);

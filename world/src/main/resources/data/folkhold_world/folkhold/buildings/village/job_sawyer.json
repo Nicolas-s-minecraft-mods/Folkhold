@@ -1,0 +1,122 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:sawyer",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/job_sawyer_step2",
+    "3": "folkhold_world:village/job_sawyer_step3"
+  },
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/job_sawyer",
+  "variants": {
+    "plains": "folkhold_world:village/plains/job_sawyer",
+    "birch": "folkhold_world:village/birch/job_sawyer",
+    "savanna": "folkhold_world:village/savanna/job_sawyer",
+    "desert": "folkhold_world:village/desert/job_sawyer",
+    "swamp": "folkhold_world:village/swamp/job_sawyer"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "palette_keep": [
+    [
+      1,
+      1,
+      7
+    ],
+    [
+      1,
+      2,
+      7
+    ],
+    [
+      2,
+      1,
+      5
+    ],
+    [
+      2,
+      1,
+      7
+    ],
+    [
+      2,
+      2,
+      7
+    ],
+    [
+      3,
+      1,
+      5
+    ],
+    [
+      3,
+      1,
+      7
+    ],
+    [
+      5,
+      1,
+      5
+    ],
+    [
+      6,
+      1,
+      5
+    ],
+    [
+      6,
+      1,
+      7
+    ],
+    [
+      7,
+      1,
+      6
+    ],
+    [
+      7,
+      1,
+      7
+    ],
+    [
+      7,
+      2,
+      7
+    ]
+  ],
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

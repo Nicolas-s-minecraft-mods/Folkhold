@@ -49,7 +49,7 @@ The modpack is the simple way to play. It contains the Folkhold mods and a selec
 3. Start the game and create a new world.
 4. Optional: pre-generate the area around the spawn with Chunky. The game then generates fewer chunks during the play, for example with an elytra or a boat on ice. Use the commands `/chunky spawn`, `/chunky radius 2000` and `/chunky start` (cheats must be on). A radius of 2000 blocks is about 62,500 chunks: the generation takes time, and the world uses more disk space. Chunky continues after a restart of the game.
 
-To use the mods without the modpack, put `folkhold_core`, `folkhold_blocks` and `folkhold_world` from the release in the `mods` folder of a Minecraft 1.21.1 instance. The instance needs NeoForge 21.1.259 or later, [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.3 or later and [Cartofold](https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases) 0.43.6 or later. The client also needs [Confee](https://www.curseforge.com/minecraft/mc-mods/confee) 0.2.0 or later. `folkhold_events` and `folkhold_balance` are optional.
+To use the mods without the modpack, put `folkhold_core`, `folkhold_blocks` and `folkhold_world` from the release in the `mods` folder of a Minecraft 1.21.1 instance. The instance needs NeoForge 21.1.259 or later, [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.3 or later and [Cartofold](https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases) 0.54.0 or later. The client also needs [Confee](https://www.curseforge.com/minecraft/mc-mods/confee) 0.2.0 or later. `folkhold_events` and `folkhold_balance` are optional.
 
 ## Modules
 
@@ -63,7 +63,7 @@ The project has two libraries and three mods. All mods share one version.
 | `balance` | `folkhold_balance` | A limit for the fast nights of the mod Slumber. Planned: farm limits, villager budgets, chunk loading. |
 | `events` | `folkhold_events` | Natural events: earthquakes and storms. A stabilizer block protects the buildings near it. |
 
-The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Markethold (trades), Runehold (enchantments and anvil) and Railhold (trains).
+The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Clean Market (trades), Runesmith (enchantments and anvil), Coupled Carts (trains) and SafeHaven (beacon).
 
 ## Documentation
 
@@ -74,6 +74,7 @@ The packwiz modpack (`modpack/`) adds existing mods for performance, nature and 
 | [UI framework](docs/ui-framework.md) | The shared widgets and the look of the screens |
 | [Quest definitions](docs/quest-definitions.md) | The JSON format of the quests, for the makers of data packs |
 | [Village generation study](docs/research/village-generation.md) | The village plan, a state of the art of procedural villages on terrain, and proposals |
+| [Greedy 2D prototype](docs/research/greedy-2d-prototype.md) | A 2D program that tests the rules of the greedy village plan on 6 kinds of sites, with measures and images |
 | [Archers on towers](docs/research/archers-on-towers.md) | How a ranged NPC on a tower selects its targets and its firing positions, and the option for Folkhold |
 | [Contributing](CONTRIBUTING.md) | Branches, commit titles and versions, pull requests, translations |
 

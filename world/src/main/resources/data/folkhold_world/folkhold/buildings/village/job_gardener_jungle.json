@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:gardener_jungle",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:village/job_gardener_jungle",
+  "variants": {
+    "plains": "folkhold_world:village/plains/job_gardener_jungle",
+    "birch": "folkhold_world:village/birch/job_gardener_jungle",
+    "savanna": "folkhold_world:village/savanna/job_gardener_jungle",
+    "desert": "folkhold_world:village/desert/job_gardener_jungle",
+    "swamp": "folkhold_world:village/swamp/job_gardener_jungle"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "palette": "folkhold_world:village",
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 2
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
