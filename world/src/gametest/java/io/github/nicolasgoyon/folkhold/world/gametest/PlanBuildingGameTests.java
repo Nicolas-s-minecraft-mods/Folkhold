@@ -107,18 +107,25 @@ public final class PlanBuildingGameTests {
     }
 
     /**
-     * A town placed with its pieces: a walk from the heart, inside the palisade, gets to the front of each building,
-     * the church, the tavern and the market hall included.
+     * The core of a town placed with its pieces: the church, the tavern and the market hall are in the core, and a
+     * walk from the heart, inside the first wall, gets to the front of each building of the core.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plan_buildings_reach")
     public static void townBuildingsAreReachableFromThePlaza(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_DISTANCE, TOWN_LEVEL);
         helper.assertTrue(layout.problems().isEmpty(), "Problems of the town: " + layout.problems());
-        Map<String, Integer> types = types(helper.getLevel(), layout);
-        helper.assertTrue(types.getOrDefault(CHURCH, 0) == 1 && types.getOrDefault(TAVERN, 0) == 1,
-                "The town has one church and one tavern: " + types);
-        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(helper.getLevel()),
-                start(helper, PLACED_DISTANCE), layout);
+        List<ResourceLocation> core = BuildingPlanGameTests.buildings(level, layout.village());
+        Map<ResourceLocation, BuildingMeta> files = files();
+        Map<String, Integer> types = new HashMap<>();
+        core.stream().map(files::get).filter(meta -> meta != null)
+                .forEach(meta -> types.merge(meta.type(), 1, Integer::sum));
+        helper.assertTrue(types.getOrDefault(CHURCH, 0) == 1 && types.getOrDefault(TAVERN, 0) == 1
+                && ids(level, layout, MARKET).stream().allMatch(id -> id.getPath().startsWith(CATALOGUE))
+                && types.getOrDefault(MARKET, 0) == 1, "The core of the town has one church, one tavern and one"
+                        + " market hall: " + types);
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(helper, PLACED_DISTANCE),
+                layout, core.size());
         helper.succeed();
     }
 

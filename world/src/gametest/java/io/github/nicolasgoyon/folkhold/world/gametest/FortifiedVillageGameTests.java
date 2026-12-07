@@ -88,9 +88,11 @@ public final class FortifiedVillageGameTests {
     private static final int CANDIDATES = 8;
     private static final String TOWER = "tower";
     private static final String GATE = "gate";
+    /** The folder of the templates of the catalogue buildings (see {@code tools/structures/village.py}). */
+    private static final String CATALOGUE = "catalogue/";
     /**
-     * The templates of the plots: the houses, the bank and the market. The house-workshops ({@code job_<id>}) also have
-     * plots.
+     * The templates of the plots: the houses, the bank and the market. The house-workshops ({@code job_<id>}) and the
+     * catalogue buildings also have plots.
      */
     private static final Set<String> HOUSES = Set.of("house_cottage", "house_barracks", "house_forge",
             "house_storehouse", "bank", "market");
@@ -496,8 +498,9 @@ public final class FortifiedVillageGameTests {
             helper.assertTrue(layout.isPresent(), "The village must start in " + chunk);
             VillageReference reference = VillageReference.of(level, layout.get().allPieces()).orElseThrow();
             BoundingBox area = reference.area().orElseThrow();
-            long houses = reference.pieces().stream().map(piece -> name(piece.template()))
-                    .filter(name -> HOUSES.contains(name) || name.startsWith("job_")).count();
+            long houses = reference.pieces().stream().map(VillageReference.Piece::template)
+                    .filter(template -> HOUSES.contains(name(template)) || name(template).startsWith("job_")
+                            || template.getPath().startsWith(CATALOGUE)).count();
             long built = reference.plots().stream().filter(VillagePlots.Plot::built).count();
             helper.assertTrue(built == houses && built == layout.get().built(), "Each house must have its plot: "
                     + houses + " houses, " + built + " built plots in " + chunk);
