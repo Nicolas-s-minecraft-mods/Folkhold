@@ -8782,6 +8782,350 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_forager")
 
 
+# The stables (the rancher): a long low building with a row of stall doors (a closed fence gate under an open
+# trapdoor), a hay loft with a hoist beam in the gable, water troughs and a fenced paddock with a gate. The paddock is
+# the pen of the rancher: the hay block in it is under the open sky, and the heart of the village puts the cows in it
+# (see VillagePens). Each stable is the house-workshop of the rancher: 2 beds and the job sign.
+RANCHER = ("rancher", "minecraft:lead")
+SMOKER = ("minecraft:smoker", {"facing": "east", "lit": "false"})
+
+
+def stall_door(t, x, z, facing):
+    """A stall door at (x, 1, z): a closed fence gate, and an open trapdoor above it (the top half of the door)."""
+    t.set(x, 1, z, "minecraft:spruce_fence_gate",
+          {"facing": facing, "in_wall": "false", "open": "false", "powered": "false"})
+    t.set(x, 2, z, "minecraft:spruce_trapdoor",
+          {"facing": facing, "half": "top", "open": "true", "powered": "false", "waterlogged": "false"})
+
+
+def gambrel_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, along="z"):
+    """A barn roof over x0..x1 across (odd width): the 2 lower rings rise 2 blocks each, the upper rings rise 1 block.
+    Returns the layer of the top."""
+    stair, half_slab, full = roof
+
+    def put(a, yy, b, name, props=None):
+        t.set(*((a, yy, b) if along == "z" else (b, yy, a)), name, props)
+
+    low_side, high_side = ("east", "west") if along == "z" else ("south", "north")
+    left, right, ring, level = x0, x1, 0, y
+    while left <= right:
+        rise = 2 if 1 <= ring <= 2 else 1
+        if ring:
+            level += rise
+        for b in range(z0, z1 + 1):
+            for k in range(1, rise):
+                put(left, level - k, b, full)
+                put(right, level - k, b, full)
+            if left == right:
+                put(left, level, b, *slab(half_slab))
+            else:
+                put(left, level, b, stair, stairs(low_side))
+                put(right, level, b, stair, stairs(high_side))
+        left, right, ring = left + 1, right - 1, ring + 1
+    return level
+
+
+def gambrel_wall(t, x0, x1, z, y, block, along="z"):
+    """The wall under a gambrel roof (see gambrel_roof) at the row z, from the layer y + 1."""
+    heights = {}
+    left, right, ring, level = x0, x1, 0, y
+    while left <= right:
+        rise = 2 if 1 <= ring <= 2 else 1
+        if ring:
+            level += rise
+        heights[left] = heights[right] = level - (rise - 1)
+        left, right, ring = left + 1, right - 1, ring + 1
+    for a in range(x0 + 1, x1):
+        for yy in range(y + 1, heights[a]):
+            pos = (a, yy, z) if along == "z" else (z, yy, a)
+            if t.get(*pos) in (None, "minecraft:air"):
+                t.set(*pos, *(block(pos) if callable(block) else (block, None)))
+
+
+def paddock(t, x0, z0, x1, z1, gate, hay, trough):
+    """A paddock: a fence around x0..x1, z0..z1 at the layer 1 (the sides that are not walls), a fence gate at gate
+    (x, z, facing), the hay block at hay and a water trough at trough. The ground is grass with a path of coarse
+    dirt."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            edge = x in (x0, x1) or z in (z0, z1)
+            if edge and t.get(x, 1, z) in ("minecraft:air", None):
+                t.set(x, 1, z, "minecraft:spruce_fence")
+            if not edge:
+                t.set(x, 0, z, *GRASS)
+    gx, gz, facing = gate
+    t.set(gx, 1, gz, "minecraft:spruce_fence_gate",
+          {"facing": facing, "in_wall": "false", "open": "false", "powered": "false"})
+    t.set(hay[0], 1, hay[1], "minecraft:hay_block", LOG_Y)
+    t.set(trough[0], 1, trough[1], *WATER_SLAB)
+
+
+def stable_barn(home=True):
+    """Stables A, the stable barn (9 x 9): a barn with a gambrel roof and its gable to the street, a double door, a
+    stall door, a hitching rail with a water trough on the street row, and a hay door in the gable with a hoist beam
+    and a hanging hay bale. Inside: 3 stalls with half doors on the west side of
+    the aisle, the beds of the stablemaster on the east side. A back door opens to the paddock (x 0..8, z 6..8)."""
+    rng = random.Random(1401)
+    t = open_ground(9, 13, 9)
+    # The barn: x 0..8, z 1..5, walls y 1..4, planks with a frame, a rubble course.
+    for x in range(9):
+        for z in range(1, 6):
+            t.set(x, 0, z, rubble(rng) if x in (0, 8) or z in (1, 5) else "minecraft:spruce_planks")
+    for x in range(9):
+        for z in range(1, 6):
+            if not (x in (0, 8) or z in (1, 5)):
+                continue
+            corner = x in (0, 8) and z in (1, 5)
+            for y in range(1, 5):
+                if corner or (z in (1, 5) and x in (2, 6)) or (x in (0, 8) and z == 3):
+                    t.set(x, y, z, STRIPPED, LOG_Y)
+                elif y == 4:
+                    t.set(x, y, z, STRIPPED, {"axis": "x" if z in (1, 5) else "z"})
+                elif y == 1:
+                    t.set(x, y, z, rubble(rng))
+                else:
+                    t.set(x, y, z, "minecraft:spruce_planks")
+    gambrel_roof(t, 0, 8, 0, 6, 4)
+    for z in (1, 5):
+        gambrel_wall(t, 0, 8, z, 4, lambda p: ("minecraft:spruce_planks", None))
+    # The loft floor (y 5) over the stalls, with hay bales, and the hay door in the front gable with the hoist.
+    for x in range(1, 4):
+        for z in range(2, 5):
+            t.set(x, 4, z, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
+    for (x, z) in ((2, 2), (2, 3), (3, 2), (2, 4)):
+        t.set(x, 5, z, "minecraft:hay_block", LOG_Y)
+    for y in (5, 6):
+        t.set(4, y, 1, "minecraft:air")
+    t.set(4, 5, 1, "minecraft:spruce_trapdoor", {"facing": "north", "half": "bottom", "open": "true",
+                                                  "powered": "false", "waterlogged": "false"})
+    t.set(4, 8, 1, STRIPPED, {"axis": "z"})
+    t.set(4, 8, 0, STRIPPED, {"axis": "z"})
+    t.set(4, 7, 0, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    t.set(4, 6, 0, "minecraft:hay_block", LOG_Y)
+    # The wide door of the barn (2 doors) and the back door to the paddock.
+    door(t, 4, 1, 1, "north", "left")
+    door(t, 5, 1, 1, "north", "right")
+    t.set(4, 3, 1, STRIPPED, {"axis": "x"})
+    t.set(5, 3, 1, STRIPPED, {"axis": "x"})
+    door(t, 4, 1, 5, "south")
+    t.set(4, 3, 5, STRIPPED, {"axis": "x"})
+    t.set(7, 2, 1, "minecraft:glass_pane")
+    # A stall door on the street side, in front of the first stall.
+    stall_door(t, 1, 1, "north")
+    # Stalls on the west side: half doors on the aisle (x = 3), dividers of fences.
+    for z in (2, 4):
+        stall_door(t, 3, z, "east")
+    t.set(3, 1, 3, "minecraft:spruce_fence")
+    t.set(3, 2, 3, "minecraft:spruce_fence")
+    for x in (1, 2):
+        t.set(x, 1, 3, "minecraft:spruce_fence")
+    t.set(1, 1, 2, "minecraft:hay_block", LOG_Y)
+    t.set(1, 1, 4, *WATER_SLAB)
+    # The stablemaster on the east side: 2 beds and the smoker (the work block).
+    if home:
+        bed_at(t, 7, 1, 3, HOME_BED_COLOR, "south")
+        bed_at(t, 5, 1, 3, HOME_BED_COLOR, "south")
+    t.set(7, 1, 2, *SMOKER)
+    t.set(4, 9, 3, *HANGING_LANTERN)
+    # The paddock behind the barn.
+    paddock(t, 0, 5, 8, 8, (4, 8, "south"), (2, 7), (6, 7))
+    for x in (0, 8):
+        t.set(x, 2, 8, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # The street row: the sign, a trough and a lantern post.
+    if home:
+        job_sign(t, 6, 1, 0, *RANCHER)
+    for x in (0, 8):
+        t.set(x, 0, 0, "minecraft:cobblestone")
+        t.set(x, 1, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # A hitching rail and a water trough on the street row.
+    t.set(1, 1, 0, "minecraft:spruce_fence")
+    t.set(2, 1, 0, "minecraft:water_cauldron", {"level": "3"})
+    t.set(4, 0, 0, "minecraft:dirt_path")
+    t.set(5, 0, 0, "minecraft:dirt_path")
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def log_wall(t, rng, x0, z0, x1, z1, top, posts=()):
+    """The walls of a Valeholm stable: a rubble course, horizontal spruce logs along each wall, stripped logs at the
+    corners and at posts, a beam of stripped logs at the layer top."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if not (x in (x0, x1) or z in (z0, z1)):
+                continue
+            corner = x in (x0, x1) and z in (z0, z1)
+            along = {"axis": "x" if z in (z0, z1) else "z"}
+            for y in range(1, top + 1):
+                if corner or (x, z) in posts:
+                    t.set(x, y, z, STRIPPED, LOG_Y)
+                elif y == top:
+                    t.set(x, y, z, STRIPPED, along)
+                elif y == 1:
+                    t.set(x, y, z, rubble(rng, 0.4))
+                else:
+                    t.set(x, y, z, SPRUCE_LOG, along)
+
+
+def side_stable(home=True):
+    """Stables B, the side stable (17 x 10, the wide plots of Valeholm): a long low stable with its long side to the
+    street and a row of 4 stall doors on it. The hay loft is in the west gable, with a hay door and a hoist beam. The
+    paddock is on the east side (x 12..16), with its gate on the street side."""
+    rng = random.Random(1402)
+    t = open_ground(17, 11, 10)
+    x0, x1, z0, z1 = 1, 11, 1, 6
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            t.set(x, 0, z, rubble(rng) if x in (x0, x1) or z in (z0, z1) else "minecraft:spruce_planks")
+    log_wall(t, rng, x0, z0, x1, z1, 4, posts={(3, 1), (5, 1), (7, 1), (9, 1), (6, 6)})
+    gable_roof(t, 0, 7, 0, 12, 4, ROOF_DARK, along="x")
+    for x in (x0, x1):
+        gable_wall(t, 0, 7, x, 4, 1, lambda p: ("minecraft:spruce_planks", None), along="x")
+    # The stall doors on the street side, and the stalls behind them: a divider of fences between 2 stalls, hay
+    # and a trough of water in each stall, a fence on the side of the aisle.
+    for k, x in enumerate((2, 4, 6, 8)):
+        stall_door(t, x, z0, "north")
+        t.set(x, 1, 2, "minecraft:hay_block", LOG_Y) if k % 2 == 0 else t.set(x, 1, 2, *WATER_SLAB)
+        t.set(x, 1, 3, "minecraft:spruce_fence")
+    for x in (3, 5, 7, 9):
+        for z in (2, 3):
+            t.set(x, 1, z, "minecraft:spruce_fence")
+    # Lanterns under the eave light the row of stall doors.
+    for x in (3, 7):
+        t.set(x, 3, 0, *HANGING_LANTERN)
+    # The door of the stablemaster, the aisle, the beds and the work blocks.
+    door(t, 10, 1, z0, "north")
+    t.set(10, 3, z0, STRIPPED, {"axis": "x"})
+    t.set(10, 1, 2, "minecraft:air")
+    if home:
+        bed_at(t, 9, 1, 5, HOME_BED_COLOR, "west")
+        bed_at(t, 5, 1, 5, HOME_BED_COLOR, "west")
+    t.set(2, 1, 5, *SMOKER)
+    t.set(6, 1, 5, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
+    t.set(2, 1, 4, *BARREL)
+    log_beam(t, x0 + 1, 4, x1 - 1, 4, 4)
+    for x in (4, 8):
+        t.set(x, 3, 4, *HANGING_LANTERN)
+    # The hay loft in the west gable: a floor of slabs, hay bales, the hay door and the hoist beam.
+    for x in (2, 3):
+        for z in range(2, 6):
+            t.set(x, 4, z, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
+    for z in (3, 4):
+        t.set(2, 5, z, "minecraft:hay_block", LOG_Y)
+    t.set(3, 5, 3, "minecraft:hay_block", LOG_Y)
+    t.set(x0, 5, 3, "minecraft:spruce_trapdoor", {"facing": "west", "half": "bottom", "open": "true",
+                                                   "powered": "false", "waterlogged": "false"})
+    t.set(x0, 5, 4, "minecraft:air")
+    t.set(0, 6, 3, STRIPPED, {"axis": "x"})
+    t.set(x0, 6, 3, STRIPPED, {"axis": "x"})
+    t.set(0, 5, 3, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    t.set(0, 4, 3, "minecraft:hay_block", LOG_Y)
+    # A path under the overhang of the west gable.
+    for z in range(1, 7):
+        t.set(0, 0, z, "minecraft:dirt_path")
+    # Windows of the back wall and of the east gable.
+    for x in (3, 8):
+        t.set(x, 2, z1, "minecraft:glass_pane")
+    t.set(x1, 2, 3, "minecraft:glass_pane")
+    # The paddock on the east side: x 12..16, z 1..9, with the gate on the street side.
+    paddock(t, 12, 1, 16, 9, (14, 1, "north"), (14, 6), (15, 3))
+    t.set(12, 1, 7, "minecraft:spruce_fence")
+    for x in (12, 16):
+        t.set(x, 2, 1, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # A yard of coarse dirt behind the stable, with a trough.
+    for x in range(1, 12):
+        for z in (7, 8, 9):
+            t.set(x, 0, z, "minecraft:coarse_dirt" if (x + z) % 3 else GRASS[0], None if (x + z) % 3 else GRASS[1])
+    if home:
+        job_sign(t, 11, 1, 0, *RANCHER)
+    for x in range(0, 12):
+        t.set(x, 0, 0, "minecraft:cobblestone" if x % 2 else "minecraft:mossy_cobblestone")
+    t.jigsaw(8, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def long_stable(home=True):
+    """Stables C, the long stable (9 x 17, the plots of Valeholm): a long stable with a steep roof and its gable to the
+    street, a wide door and a hay door with a hoist beam in the gable. A row of stall doors goes along the west side,
+    on a lane. Inside: the stalls on the west side of the aisle, the stablemaster on the east side. The paddock fills
+    the back of the plot (z 11..16), with a gate at the back."""
+    rng = random.Random(1403)
+    t = open_ground(9, 15, 17)
+    x0, x1, z0, z1 = 1, 7, 1, 10
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            t.set(x, 0, z, rubble(rng) if x in (x0, x1) or z in (z0, z1) else "minecraft:spruce_planks")
+    log_wall(t, rng, x0, z0, x1, z1, 4, posts={(1, 4), (1, 7), (7, 4), (7, 7), (3, 1), (5, 1)})
+    gable_roof(t, 0, 8, 0, 11, 4, ROOF_DARK)
+    for z in (z0, z1):
+        gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None))
+    # The front gable: the wide door, the hay door, the hoist beam with a hay bale.
+    door(t, 4, 1, z0, "north")
+    t.set(4, 3, z0, STRIPPED, {"axis": "x"})
+    t.set(4, 6, z0, STRIPPED, {"axis": "x"})
+    t.set(4, 5, z0, "minecraft:spruce_trapdoor", {"facing": "north", "half": "bottom", "open": "true",
+                                                   "powered": "false", "waterlogged": "false"})
+    t.set(4, 7, 0, STRIPPED, {"axis": "z"})
+    t.set(4, 6, 0, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    t.set(4, 5, 0, "minecraft:hay_block", LOG_Y)
+    t.set(2, 2, z0, "minecraft:glass_pane")
+    t.set(6, 2, z0, "minecraft:glass_pane")
+    # The loft: a floor of slabs over the front of the aisle, with hay bales.
+    for x in range(2, 7):
+        for z in (2, 3):
+            t.set(x, 4, z, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
+    for x in (3, 4, 5):
+        t.set(x, 5, 2, "minecraft:hay_block", LOG_Y)
+    t.set(3, 5, 3, "minecraft:hay_block", LOG_Y)
+    # Stalls on the west side: stall doors on the lane (x = 0), dividers, hay and water in each stall.
+    for z in (4, 6, 8):
+        stall_door(t, x0, z, "west")
+    for z in (5, 7, 9):
+        t.set(2, 1, z, "minecraft:spruce_fence")
+        t.set(3, 1, z, "minecraft:spruce_fence")
+    for z in (4, 6, 8):
+        t.set(3, 1, z, "minecraft:spruce_fence")
+        t.set(2, 1, z, "minecraft:hay_block", LOG_Y) if z == 6 else t.set(2, 1, z, *WATER_SLAB)
+    for z in range(1, 11):
+        t.set(0, 0, z, "minecraft:dirt_path")
+    for z in (5, 7):
+        t.set(0, 3, z, *HANGING_LANTERN)
+    # The stablemaster on the east side: 2 beds, the smoker, a chest, lanterns.
+    if home:
+        bed_at(t, 6, 1, 5, HOME_BED_COLOR, "south")
+        bed_at(t, 6, 1, 8, HOME_BED_COLOR, "south")
+    t.set(6, 1, 2, *SMOKER)
+    t.set(6, 1, 3, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    t.set(2, 1, 2, *BARREL)
+    for z in (5, 8):
+        t.set(4, 7, z, *HANGING_LANTERN)
+    t.set(4, 3, 3, *HANGING_LANTERN)
+    for z in (4, 7):
+        t.set(x1, 2, z + 1, "minecraft:glass_pane")
+    # The back door and the paddock.
+    door(t, 4, 1, z1, "south")
+    t.set(4, 3, z1, STRIPPED, {"axis": "x"})
+    paddock(t, 0, 10, 8, 16, (4, 16, "south"), (2, 14), (6, 14))
+    for x in (0, 8):
+        t.set(x, 2, 16, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    if home:
+        job_sign(t, 6, 1, 0, *RANCHER)
+    # A hitching rail and a water trough on the street row.
+    t.set(1, 1, 0, "minecraft:spruce_fence")
+    t.set(2, 1, 0, "minecraft:water_cauldron", {"level": "3"})
+    t.set(4, 0, 0, "minecraft:dirt_path")
+    t.set(5, 0, 0, "minecraft:dirt_path")
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    "stables_barn": CataloguePiece("stables", stable_barn, {"jobs": 1}),
+    "stables_long": CataloguePiece("stables", long_stable, {"jobs": 1}, ("valeholm",), "valeholm"),
+    "stables_side": CataloguePiece("stables", side_stable, {"houses": 1}, ("valeholm",), "valeholm"),
+})
+CATALOGUE_REPLACES.add("job_rancher")
+
+
 def main():
     check_home_steps()
     check_cliff_houses()

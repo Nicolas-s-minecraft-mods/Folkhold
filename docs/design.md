@@ -887,6 +887,12 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
   - `glasshouse`: a narrow cottage with a very steep gable to the street. Its ridge has no full blocks under it: a builder on a scaffolding under the ridge reaches it. A glasshouse of herbs is on the east side, and raised beds are at the back.
   - `tower`: an octagonal tower room with a pointed cap near the street corner, with a stone base and white daub walls. Herbs dry under the brim of the cap. The room is open up to the cap: the builders put a scaffolding in its middle. A low cottage with the beds is behind it.
   - In the plan, the herbalists replace `job_forager` of the base style.
+  - Stables (`stables/`, #1335): 3 house-workshops of the rancher, with 2 beds, the smoker and the job sign. Each has stall doors: a closed fence gate under an open trapdoor. Each has a hay loft, a hoist beam with a chain and a hay bale, and a fenced paddock with a gate.
+  - The paddock is the pen of the rancher (see "Animals in the pens"). Its hay block is under the open sky. Its troughs are slabs with water. The stall doors are gates of the village: the heart opens them by day.
+  - `stables_barn` (base, 9 x 9, pool `jobs`): a barn with a gambrel roof and its gable to the street. It has a hay door with the hoist, 2 stalls on the west side of the aisle and a paddock at the back.
+  - `stables_long` (Valeholm, 9 x 17, pool `jobs`): a long stable with walls of horizontal spruce logs and its gable to the street. 3 stall doors open on a lane on the west side. The paddock fills the back of the plot.
+  - `stables_side` (Valeholm, 17 x 10, pool `houses`, the wide plots): a long stable with its long side to the street. A row of 4 stall doors is on this side. The hay door and the hoist are in the west gable. The paddock is on the east side.
+  - In the plan, `stables_barn` replaces `job_rancher` of the base style. In Valeholm, `stables_long` and `job_rancher` share the pool `jobs`.
 - **Errors and warnings**: a file with an error gives one error line in the log and no building.
   - Errors: no type or an unknown type, `job_post` with no job, a size out of 1 to 64.
   - Errors: a tier under 1, a weight under 0.
