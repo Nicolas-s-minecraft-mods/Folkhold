@@ -9267,7 +9267,8 @@ def edge(cells):
 def steep_hip_roof(t, x0, x1, z0, z1, y, roof, rise=2):
     """A hip roof over the box x0..x1, z0..z1 with its eaves at the layer y: each ring is 1 block in and rise layers up,
     with full blocks under the stairs of each ring after the first, and outer corner stairs. A ring of 1 row is the
-    ridge: full blocks with slabs on them. Returns the layer of the top of the ridge."""
+    ridge: full blocks with slabs on them. The top ring has no full blocks under it: a builder on a scaffolding under
+    it reaches it. Returns the layer of the top of the ridge."""
     stair_name, half_slab, full = roof
     k = 0
     while x0 <= x1 and z0 <= z1:
@@ -9301,7 +9302,8 @@ def steep_hip_roof(t, x0, x1, z0, z1, y, roof, rise=2):
                 else:
                     state = stairs("west")
                 put(t, x, level, z, (stair_name, state))
-                if k:
+                top_ring = x1 - x0 <= 2 or z1 - z0 <= 2
+                if k and not top_ring:
                     for under in range(1, rise):
                         put(t, x, level - under, z, full)
         x0, x1, z0, z1, k = x0 + 1, x1 - 1, z0 + 1, z1 - 1, k + 1
@@ -9330,7 +9332,7 @@ def hut_turf():
             elif 1 <= z <= 7:
                 t.set(x, 0, z, rubble(rng))
     # The turf roof: ring r at the columns r and 6 - r, top at the layer 1 + 2 r. Turf on the top block of each step,
-    # earth under it. The ridge (x 3) is 2 blocks of turf.
+    # earth under it. The ridge (x 3) is turf.
     for z in range(0, 9):
         for r in range(3):
             for x in (r, 6 - r):
@@ -9338,8 +9340,9 @@ def hut_turf():
                 t.set(x, top, z, TURF)
                 if r:
                     t.set(x, top - 1, z, TURF)
-        t.set(3, 6, z, TURF)
-        t.set(3, 7, z, TURF)
+        # The ridge is 3 blocks of turf: with the top steps (x 2 and x 4) it makes a floor where a builder stands.
+        for y in (5, 6, 7):
+            t.set(3, y, z, TURF)
     # Plants on the turf: ferns and grass on some low steps. The steps next to the ridge stay free: the builders stand
     # there.
     for z in range(0, 9):
@@ -9360,7 +9363,7 @@ def hut_turf():
         t.set(4, 8, z, "minecraft:spruce_stairs", stairs("east"))
     # The gables (z 1 front, z 7 back): logs at the edges, planks between them.
     for z in (1, 7):
-        for x, top in ((1, 1), (2, 3), (3, 5), (4, 3), (5, 1)):
+        for x, top in ((1, 1), (2, 3), (3, 4), (4, 3), (5, 1)):
             for y in range(1, top + 1):
                 if x in (2, 4):
                     t.set(x, y, z, SPRUCE_LOG, LOG_Y)
@@ -10108,11 +10111,14 @@ def longhouse_hall():
         t.set(3, 8, z, "minecraft:spruce_stairs", stairs("west"))
         t.set(5, 8, z, "minecraft:spruce_stairs", stairs("east"))
         t.set(4, 8, z, "minecraft:spruce_fence")
-    # The smoke louvre: a small roof on posts over an opening of the ridge.
-    for z in (8, 9):
+    # The smoke louvre: an opening of the ridge (z 6..11) and a small roof on posts over its middle (z 7..10). A
+    # builder on a scaffolding in the ends of the opening reaches the small roof.
+    for z in range(6, 12):
         t.set(4, 7, z, "minecraft:air")
-        t.set(3, 7, z, "minecraft:spruce_fence")
-        t.set(5, 7, z, "minecraft:spruce_fence")
+    for z in range(7, 11):
+        if z in (7, 10):
+            t.set(3, 7, z, "minecraft:spruce_fence")
+            t.set(5, 7, z, "minecraft:spruce_fence")
         t.set(3, 8, z, "minecraft:spruce_stairs", stairs("east"))
         t.set(5, 8, z, "minecraft:spruce_stairs", stairs("west"))
         t.set(4, 8, z, *slab("minecraft:spruce_slab", "top"))
@@ -10157,7 +10163,7 @@ def longhouse_hall():
 def farmhouse_byre():
     """Long house B, the farmhouse with a byre (all the cultures, 9 x 17): the house in front, the byre at the back,
     under 2 roofs of different heights. The house is a frame of oak with white daub under a roof of brown tiles (mud
-    bricks), with a brick chimney. The byre has fieldstone walls under a lower roof of thatch, stalls with hay, a wide
+    bricks), with a brick chimney on the west wall. The byre has fieldstone walls under a lower roof of thatch, stalls with hay, a wide
     door on the east side and a hay door with a hoist in the back gable. Beds: 3 in the house."""
     rng = random.Random(3402)
     t = open_ground(9, 16, 17)
@@ -10202,14 +10208,13 @@ def farmhouse_byre():
     window(t, 4, 7, 2, "north")
     t.set(3, 3, 1, *wall_torch("north"))
     t.set(5, 3, 1, *wall_torch("north"))
-    # The brick chimney on the ridge between the house and the byre, with the hearth under it.
-    stack(t, 4, 8, 4, 8, 1, top + 2, "minecraft:bricks")
-    t.set(4, 1, 7, *LIT_CAMPFIRE)
-    t.set(3, 1, 7, "minecraft:bricks")
-    t.set(5, 1, 7, "minecraft:bricks")
-    t.set(4, 2, 7, "minecraft:brick_stairs", stairs("south", "top"))
-    for y in (3, 4):
-        t.set(4, y, 7, "minecraft:bricks")
+    # The brick chimney outside the west wall of the house, with the hearth in the wall.
+    stack(t, 0, 6, 0, 7, 1, top + 1, "minecraft:bricks")
+    t.set(1, 1, 7, *LIT_CAMPFIRE)
+    t.set(1, 1, 6, "minecraft:bricks")
+    t.set(2, 2, 7, "minecraft:brick_stairs", stairs("west", "top"))
+    for y in (2, 3):
+        t.set(1, y, 7, "minecraft:bricks")
     # House: 3 beds, a table, a chest, the crafting table, lanterns.
     bed_at(t, 2, 1, 3, HOME_BED_COLOR, "south")
     bed_at(t, 2, 1, 5, HOME_BED_COLOR, "south")
