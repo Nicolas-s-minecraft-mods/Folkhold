@@ -3,10 +3,12 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.command.DebugBuildings;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -36,6 +38,8 @@ public final class DebugBuildingsGameTests {
     private static final BlockPos ORIGIN = new BlockPos(-384_000, -60, 384_000);
     /** The buildings of the grid: a house-workshop with 3 steps and a cottage with 1 step. */
     private static final List<String> BUILDINGS = List.of("job_baker", "house_cottage");
+    /** The north-west corner of the grid of the building files. */
+    private static final BlockPos FILES_ORIGIN = new BlockPos(-384_000, -60, 385_000);
 
     private DebugBuildingsGameTests() {
     }
@@ -70,6 +74,37 @@ public final class DebugBuildingsGameTests {
                     helper.assertTrue(end[0] == DebugBuildings.End.PLACED, "The grid must place its templates: "
                             + end[0]);
                     check(helper, level, result[0]);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The grid of the building files places the buildings of a filter in a row of their type. The name sign of each
+     * template gives the id of its building.
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "debug_buildings_files")
+    public static void catalogueGridShowsTheBuildingFiles(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        DebugBuildings.CatalogueGrid grid = DebugBuildings.catalogueRows(BuildingCatalogue.all().values(), "bank",
+                Optional.empty());
+        List<String> labels = List.of("bank", "maritime/bank", "sunreach/bank", "valeholm/bank");
+        helper.assertTrue(grid.rows().size() == 1 && grid.rows().get(0).size() == labels.size(),
+                "The filter bank must give one row of " + labels.size() + " buildings: " + grid.rows());
+        DebugBuildings.End[] end = {null};
+        DebugBuildings.Result[] result = {null};
+        helper.assertTrue(DebugBuildings.start(level, FILES_ORIGIN, grid.rows(), grid.labels(), message -> { },
+                (ended, placed) -> {
+                    end[0] = ended;
+                    result[0] = placed;
+                }), "The grid must start");
+        GameTestSequence sequence = helper.startSequence();
+        TestSupport.thenWaitForWorker(helper, sequence, () -> end[0] != null, () -> "The grid must end")
+                .thenExecute(() -> {
+                    helper.assertTrue(end[0] == DebugBuildings.End.PLACED, "The grid must place its templates: "
+                            + end[0]);
+                    List<String> names = result[0].cells().stream().map(cell -> lines(level, cell.nameSign()))
+                            .toList();
+                    helper.assertTrue(names.equals(labels), "The signs must give the building ids: " + names);
                 })
                 .thenSucceed();
     }
