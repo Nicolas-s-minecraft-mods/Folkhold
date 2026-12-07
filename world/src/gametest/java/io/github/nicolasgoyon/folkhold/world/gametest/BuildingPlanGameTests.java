@@ -120,7 +120,7 @@ public final class BuildingPlanGameTests {
         helper.succeed();
     }
 
-    private static <T> T atVersion(int version, Supplier<T> supplier) {
+    static <T> T atVersion(int version, Supplier<T> supplier) {
         int current = VillagePlanVersion.current();
         try {
             VillagePlanVersion.set(version);
@@ -131,7 +131,7 @@ public final class BuildingPlanGameTests {
     }
 
     /** The layout of a village of the base variant on land, with the last level that has no ring district. */
-    private static FortifiedVillageStructure.Layout layout(GameTestHelper helper) {
+    static FortifiedVillageStructure.Layout layout(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
@@ -156,7 +156,7 @@ public final class BuildingPlanGameTests {
     }
 
     /** The templates of the rigid pieces that are not the plaza: the buildings on the plots. */
-    private static List<ResourceLocation> buildings(ServerLevel level, List<PoolElementStructurePiece> pieces) {
+    static List<ResourceLocation> buildings(ServerLevel level, List<PoolElementStructurePiece> pieces) {
         return pieces.stream().skip(1)
                 .filter(piece -> piece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID)
                 .flatMap(piece -> VillageReference.templateOf(level, piece.getElement()).stream()).toList();

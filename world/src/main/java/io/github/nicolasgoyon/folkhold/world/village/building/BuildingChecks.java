@@ -42,7 +42,7 @@ public final class BuildingChecks {
     public static List<BuildingCatalogue.Problem> check(BuildingMeta meta, StructureTemplateManager templates) {
         List<BuildingCatalogue.Problem> problems = new ArrayList<>();
         Vec3i size = new Vec3i(meta.width(), meta.height(), meta.depth());
-        Optional<StructureTemplate> base = templates.get(meta.structure());
+        Optional<StructureTemplate> base = templates.get(BuildingCatalogue.template(meta.structure()));
         if (base.isEmpty()) {
             problems.add(error(meta, "no template " + meta.structure()));
             return problems;
@@ -52,7 +52,7 @@ public final class BuildingChecks {
                     + base.get().getSize().toShortString() + ", not " + size.toShortString()));
         }
         for (Map.Entry<String, ResourceLocation> variant : meta.variants().entrySet()) {
-            Optional<StructureTemplate> template = templates.get(variant.getValue());
+            Optional<StructureTemplate> template = templates.get(BuildingCatalogue.template(variant.getValue()));
             if (template.isEmpty()) {
                 problems.add(error(meta, "no template " + variant.getValue() + " for the variant "
                         + variant.getKey()));

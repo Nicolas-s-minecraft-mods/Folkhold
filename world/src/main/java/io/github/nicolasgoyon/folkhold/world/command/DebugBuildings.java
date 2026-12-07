@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.command;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -261,7 +262,7 @@ public final class DebugBuildings {
             for (int i = 0; i < metas.size(); i += CATALOGUE_COLUMNS) {
                 Map<Integer, ResourceLocation> row = new TreeMap<>();
                 for (BuildingMeta meta : metas.subList(i, Math.min(metas.size(), i + CATALOGUE_COLUMNS))) {
-                    ResourceLocation template = meta.structure(variant);
+                    ResourceLocation template = BuildingCatalogue.template(meta.structure(variant));
                     row.put(row.size(), template);
                     labels.putIfAbsent(template, label(meta.id()));
                 }

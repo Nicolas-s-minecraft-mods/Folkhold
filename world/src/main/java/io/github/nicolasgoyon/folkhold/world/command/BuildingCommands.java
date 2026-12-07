@@ -7,16 +7,27 @@ import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingStubs;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
  * The commands of the building files (permission level 2):
@@ -24,6 +35,12 @@ import net.minecraft.resources.ResourceLocation;
  * <ul>
  *   <li>{@code /folkhold buildings list}: the number of buildings of each type.</li>
  *   <li>{@code /folkhold buildings list <type>}: the buildings of a type, with their size and their styles.</li>
+ *   <li>{@code /folkhold buildings reload}: reads the player folder {@code config/folkhold/buildings/} again and
+ *       prepares the templates (see {@link BuildingTemplates}). The chat shows the problems.</li>
+ *   <li>{@code /folkhold buildings place <id>}: places the template of a building at the source, with its door layer
+ *       at the level of the source. The front of the template faces the north.</li>
+ *   <li>{@code /folkhold buildings stub <name>}: writes a metadata file {@code <name>.json} for the structure file
+ *       {@code <name>.nbt} of the player folder (see {@link BuildingStubs}).</li>
  *   <li>{@code /folkhold buildings validate [id]}: the problems of all the buildings or of one building (see
  *       {@link BuildingCatalogue#validate}). The chat shows at most {@value #MAX_LINES} lines. The log has all the
  *       lines.</li>
@@ -47,6 +64,15 @@ public final class BuildingCommands {
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                                                 BuildingFiles.TYPES, builder))
                                         .executes(BuildingCommands::listType)))
+                        .then(Commands.literal("reload").executes(BuildingCommands::reload))
+                        .then(Commands.literal("place")
+                                .then(Commands.argument("id", ResourceLocationArgument.id())
+                                        .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
+                                                BuildingCatalogue.all().keySet(), builder))
+                                        .executes(BuildingCommands::place)))
+                        .then(Commands.literal("stub")
+                                .then(Commands.argument("name", StringArgumentType.string())
+                                        .executes(BuildingCommands::stub)))
                         .then(Commands.literal("validate")
                                 .executes(BuildingCommands::validateAll)
                                 .then(Commands.argument("id", ResourceLocationArgument.id())
@@ -94,6 +120,51 @@ public final class BuildingCommands {
             return 0;
         }
         return report(source, BuildingCatalogue.validate(id, source.getServer().getStructureManager()), 1);
+    }
+
+    private static int reload(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        List<BuildingCatalogue.Problem> problems = BuildingTemplates.prepare(source.getServer(),
+                BuildingTemplates.folder());
+        source.sendSuccess(() -> Component.translatable(KEY + "reload", BuildingCatalogue.local().size(),
+                BuildingTemplates.folder().toString()), true);
+        return report(source, problems, BuildingCatalogue.local().size());
+    }
+
+    private static int place(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        ResourceLocation id = ResourceLocationArgument.getId(context, "id");
+        BuildingMeta meta = BuildingCatalogue.all().get(id);
+        if (meta == null) {
+            source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        ResourceLocation template = BuildingCatalogue.template(meta.structure());
+        Optional<StructureTemplate> found = level.getStructureManager().get(template);
+        if (found.isEmpty()) {
+            source.sendFailure(Component.translatable(KEY + "no_template", template.toString()));
+            return 0;
+        }
+        BlockPos origin = BlockPos.containing(source.getPosition()).below(meta.groundY());
+        found.get().placeInWorld(level, origin, origin, new StructurePlaceSettings()
+                .addProcessor(JigsawReplacementProcessor.INSTANCE), level.getRandom(), Block.UPDATE_CLIENTS);
+        source.sendSuccess(() -> Component.translatable(KEY + "placed", id.toString(), origin.getX(),
+                origin.getY(), origin.getZ()), true);
+        return 1;
+    }
+
+    private static int stub(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        String name = StringArgumentType.getString(context, "name");
+        try {
+            Path file = BuildingStubs.write(BuildingTemplates.folder(), name);
+            source.sendSuccess(() -> Component.translatable(KEY + "stub", file.toString()), true);
+            return 1;
+        } catch (IOException | RuntimeException e) {
+            source.sendFailure(Component.translatable(KEY + "stub_failed", name, String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 
     private static int report(CommandSourceStack source, List<BuildingCatalogue.Problem> problems, int buildings) {
