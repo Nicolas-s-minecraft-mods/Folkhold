@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
@@ -24,10 +25,10 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * In-game tests of the job buildings of the catalogue (folder {@code catalogue/} of the building files, see
- * {@code tools/structures/village.py}). Each job building is the house-workshop of its job: 2 beds, one job sign and
- * the blocks of the signature of its type. Each test reads the template of the base variant and of each biome variant
- * of each file of the job.
+ * In-game tests of the job buildings, the granaries and the barracks of the catalogue (folder {@code catalogue/} of
+ * the building files, see {@code tools/structures/village.py}). Each job building is the house-workshop of its job: 2
+ * beds, one job sign and the blocks of the signature of its type. Each test reads the template of the base variant and
+ * of each biome variant of each file of the job or the type.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -116,6 +117,18 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
+     * Each granary (a catalogue building of the type {@code storehouse}) has the storehouse sign, a hoist (a chain),
+     * 3 barrels or more and no bed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
+    public static void granariesHaveAHoistBarrelsAndNoBed(GameTestHelper helper) {
+        Block sign = ModBlocks.buildingSign(BuildingSignKind.STOREHOUSE);
+        checkType(helper, "storehouse", 3 * 6, 0, List.of(new Need("storehouse sign", block -> block == sign, 1),
+                new Need("chain", block -> block == Blocks.CHAIN, 1),
+                new Need("barrel", block -> block == Blocks.BARREL, 3)));
+    }
+
+    /**
      * Checks the templates of the catalogue buildings of a job: 2 beds, one job sign and the needs. Then the test
      * succeeds.
      */
@@ -139,6 +152,43 @@ public final class CatalogueJobBuildingGameTests {
         });
         helper.assertTrue(checked >= FORM_TEMPLATES, "Templates of the job " + job + ": " + checked);
         helper.assertTrue(problems.isEmpty(), "Problems of the buildings of the job " + job + ": " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * Checks the templates of the catalogue buildings of a type with no job: the number of beds and the needs. Then
+     * the test succeeds.
+     */
+    private static void checkType(GameTestHelper helper, String type, int leastTemplates, int beds, List<Need> needs) {
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        StructureTemplateManager templates = helper.getLevel().getStructureManager();
+        for (BuildingMeta meta : BuildingCatalogue.all().values()) {
+            if (!BuildingFiles.builtIn(meta.id()) || !meta.id().getPath().startsWith(CATALOGUE)
+                    || !meta.type().equals(type)) {
+                continue;
+            }
+            List<ResourceLocation> ids = new ArrayList<>();
+            ids.add(meta.structure());
+            ids.addAll(meta.variants().values());
+            for (ResourceLocation id : ids) {
+                Optional<StructureTemplate> template = templates.get(id);
+                helper.assertTrue(template.isPresent(), "No template " + id);
+                int found = count(template.orElseThrow(), block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
+                if (found != beds) {
+                    problems.add(id + " has " + found + " beds, expected " + beds);
+                }
+                for (Need need : needs) {
+                    int count = count(template.orElseThrow(), need.test());
+                    if (count < need.least()) {
+                        problems.add(id + " has " + count + " " + need.what() + ", expected " + need.least());
+                    }
+                }
+                checked++;
+            }
+        }
+        helper.assertTrue(checked >= leastTemplates, "Templates of the type " + type + ": " + checked);
+        helper.assertTrue(problems.isEmpty(), "Problems of the buildings of the type " + type + ": " + problems);
         helper.succeed();
     }
 

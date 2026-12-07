@@ -12346,6 +12346,174 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_beekeeper")
 
 
+# The granaries (the village building "storehouse"): a raised floor and a door in the gable with a hoist beam, a chain
+# and a load on it. Inside: barrels, hay bales and sacks. A granary has the storehouse sign and no bed.
+STOREHOUSE = "storehouse"
+
+
+def hoist(t, x, y, z, out="north", load=("minecraft:hay_block", LOG_Y), drop=2, beam=DARK_STRIPPED):
+    """A hoist: a beam out of the wall at (x, y, z) in the direction out, a chain down from its end and the load under
+    the chain."""
+    dx, dz = SIDES[out]
+    axis = "z" if dz else "x"
+    t.set(x, y, z, beam, {"axis": axis})
+    t.set(x + dx, y, z + dz, beam, {"axis": axis})
+    for k in range(1, drop + 1):
+        t.set(x + dx, y - k, z + dz, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    t.set(x + dx, y - drop - 1, z + dz, *load)
+
+
+def granary_staddle():
+    """Granary A, the staddle granary (9 x 9, base): a store of oak boards in a dark oak frame on staddle stones (stone
+    posts), with its floor 1 block above the ground and a steep roof of red tiles. Its gable faces the street, with
+    the door on a landing and a hoist with a hay bale above it."""
+    rng = random.Random(2001)
+    t = open_ground(9, 13, 9)
+    # The staddle stones: stone posts under the floor, the floor of spruce planks at the layer 2.
+    floor_fill(t, 1, 2, 7, 8, 2, "minecraft:spruce_planks")
+    for x in (1, 4, 7):
+        for z in (2, 5, 8):
+            t.set(x, 1, z, "minecraft:stone_brick_wall")
+    # Walls x 1..7, z 3..8, from the layer 3 to the layer 6: oak boards in a dark oak frame.
+    walls(t, 1, 3, 7, 8, 3, 6, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner or (z == 3 and x in (2, 6))
+          else (DARK_STRIPPED, {"axis": "x" if z in (3, 8) else "z"}) if y == 6 else "minecraft:oak_planks")
+    top = gable_roof(t, 0, 8, 2, 8, 6, TILE_ROOF, rise=1)
+    for z in (3, 8):
+        gable_wall(t, 0, 8, z, 6, 1, lambda p: ("minecraft:oak_planks", None) if p[0] != 4 else (DARK_STRIPPED, LOG_Y))
+    # The step from the street to the landing (z 2), the door, the gable door and the hoist.
+    t.set(4, 1, 1, "minecraft:spruce_stairs", stairs("south"))
+    wood_door(t, 4, 3, 3, "north", "dark_oak")
+    t.set(4, 5, 3, DARK_STRIPPED, {"axis": "x"})
+    t.set(4, 7, 3, "minecraft:dark_oak_trapdoor", {"facing": "north", "half": "bottom", "open": "true",
+                                                    "powered": "false", "waterlogged": "false"})
+    hoist(t, 4, 9, 3, "north", drop=2)
+    for z in (5, 7):
+        window(t, 1, 4, z, "west")
+        window(t, 7, 4, z, "east")
+    t.set(2, 7, 2, *HANGING_LANTERN)
+    t.set(6, 7, 2, *HANGING_LANTERN)
+    # Inside: barrels of grain along the walls, hay bales and sacks at the back, a lantern under the ridge.
+    for x, z in ((2, 4), (2, 6), (6, 4), (6, 6), (2, 7)):
+        t.set(x, 3, z, *BARREL)
+    for x, z in ((5, 7), (6, 7)):
+        t.set(x, 3, z, "minecraft:hay_block", LOG_Y)
+    t.set(6, 4, 7, "minecraft:hay_block", LOG_Y)
+    t.set(3, top - 2, 5, *HANGING_LANTERN)
+    building_sign(t, 7, 1, 0, STOREHOUSE)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def granary_stabbur():
+    """Granary B, the stabbur (Valeholm, 9 x 17): a store on spruce stilts. The upper storey of boards juts out 1 block
+    on all the sides over the lower storey of logs. The steep roof has crossed horns, and a stair goes up from the street
+    to the door, under a hoist with a hay bale. Hay and firewood are at the back."""
+    rng = random.Random(2002)
+    t = open_ground(9, 15, 17)
+    for z in range(0, 4):
+        t.set(4, 0, z, "minecraft:dirt_path")
+    # The stilts and the floor at the layer 3 (x 1..7, z 4..12).
+    for x in (1, 4, 7):
+        for z in (4, 8, 12):
+            log_post(t, x, z, 1, 2, SPRUCE_LOG)
+            t.set(x, 0, z, "minecraft:cobblestone")
+    floor_fill(t, 1, 4, 7, 12, 3, "minecraft:spruce_planks")
+    stair_run(t, 4, 1, 1, "south", 3, "minecraft:spruce_stairs")
+    # The lower storey: walls x 2..6, z 5..11 of horizontal logs (layers 4 and 5), the door to the street.
+    walls(t, 2, 5, 6, 11, 4, 5, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
+          else (STRIPPED, {"axis": "x" if z in (5, 11) else "z"}))
+    wood_door(t, 4, 4, 5, "north")
+    # The upper storey juts out: a floor at the layer 6 over x 1..7, z 4..12, board walls at the layers 7 and 8.
+    floor_fill(t, 1, 4, 7, 12, 6, "minecraft:spruce_planks")
+    walls(t, 1, 4, 7, 12, 7, 8, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
+          else "minecraft:spruce_planks" if y == 7 else (STRIPPED, {"axis": "x" if z in (4, 12) else "z"}))
+    for x in (2, 6):
+        t.set(x, 7, 4, "minecraft:spruce_trapdoor", {"facing": "north", "half": "bottom", "open": "true",
+                                                     "powered": "false", "waterlogged": "false"})
+    top = gable_roof(t, 0, 8, 3, 13, 8, ROOF_DARK, rise=1)
+    for z in (4, 12):
+        gable_wall(t, 0, 8, z, 8, 1, lambda p: ("minecraft:spruce_planks", None) if p[0] != 4 else (SPRUCE_LOG, LOG_Y))
+    # The hoist out of the front gable, over the stair, with a hay bale on its chain.
+    hoist(t, 4, 9, 4, "north", drop=1)
+    for z in (3, 13):
+        t.set(3, top, z, "minecraft:spruce_stairs", stairs("west"))
+        t.set(5, top, z, "minecraft:spruce_stairs", stairs("east"))
+    # Inside: barrels of grain and hay in the lower storey, lanterns in the 2 storeys and under the floor.
+    for x, z in ((3, 6), (5, 6), (3, 8), (5, 10), (3, 10)):
+        t.set(x, 4, z, *BARREL)
+    t.set(5, 4, 8, "minecraft:hay_block", LOG_Y)
+    t.set(4, 5, 8, *HANGING_LANTERN)
+    t.set(4, top - 1, 8, *HANGING_LANTERN)
+    for x, z in ((2, 6), (6, 6), (2, 10), (6, 10)):
+        t.set(x, 2, z, *HANGING_LANTERN)
+    # The back: a stack of hay and firewood.
+    for x in range(1, 4):
+        for y in (1, 2):
+            t.set(x, y, 15, "minecraft:hay_block", LOG_Y)
+    t.set(2, 3, 15, "minecraft:hay_block", LOG_Y)
+    firewood(t, 5, 14, 7, 15, 1, 2)
+    building_sign(t, 7, 1, 0, STOREHOUSE)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def granary_warehouse():
+    """Granary C, the warehouse (Sunreach, 9 x 13): a tall store of plain terracotta with corners of smooth sandstone
+    and a flat roof. A loading door opens over the street door, with a hoist beam, a chain and a sack. Jars and sacks
+    wait in the front yard."""
+    rng = random.Random(2003)
+    t = open_ground(9, 11, 13)
+    floor_fill(t, 0, 1, 8, 2, 0, "minecraft:smooth_sandstone")
+    # The store: walls x 0..8, z 3..12, layers 1..6, a flat roof at the layer 7 with a parapet.
+    floor_fill(t, 0, 3, 8, 12, 0, "minecraft:smooth_sandstone")
+    walls(t, 0, 3, 8, 12, 1, 6, lambda x, y, z, corner: "minecraft:smooth_sandstone" if corner or y == 6
+          else "minecraft:terracotta")
+    floor_fill(t, 0, 3, 8, 12, 7, "minecraft:smooth_sandstone")
+    for x, z in ring(0, 3, 8, 12):
+        t.set(x, 8, z, "minecraft:sandstone_wall")
+    for x in (1, 3, 5, 7):
+        t.set(x, 6, 2, "minecraft:stripped_acacia_log", {"axis": "z"})
+    # The street door, the loading door over it and the hoist with a sack.
+    wood_door(t, 4, 1, 3, "north", "acacia")
+    t.set(4, 3, 3, "minecraft:smooth_sandstone")
+    for y in (4, 5):
+        t.set(4, y, 3, "minecraft:air")
+    t.set(4, 3, 4, "minecraft:smooth_sandstone_slab", {"type": "top", "waterlogged": "false"})
+    hoist(t, 4, 6, 3, "north", load=("minecraft:white_wool", None), drop=1, beam="minecraft:stripped_acacia_log")
+    for z in (6, 9):
+        window(t, 0, 2, z, "west")
+        window(t, 8, 2, z, "east")
+    for x in (2, 6):
+        window(t, x, 2, 3, "north")
+    # The yard: jars (decorated pots) and sacks.
+    for x in (0, 1, 7, 8):
+        t.set(x, 1, 1, "minecraft:decorated_pot", {"facing": "north", "cracked": "false", "waterlogged": "false"})
+    t.set(1, 1, 2, "minecraft:white_wool")
+    t.set(7, 1, 2, *BARREL)
+    # Inside: rows of barrels, hay and sacks, lanterns.
+    for x in (1, 7):
+        for z in (5, 7, 9, 11):
+            t.set(x, 1, z, *BARREL)
+    for x in (3, 5):
+        t.set(x, 1, 11, "minecraft:hay_block", LOG_Y)
+    t.set(4, 1, 11, "minecraft:white_wool")
+    for z in (6, 10):
+        t.set(4, 6, z, *HANGING_LANTERN)
+    t.set(4, 2, 4, *HANGING_LANTERN)
+    building_sign(t, 6, 1, 0, STOREHOUSE)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    "granary_staddle": CataloguePiece("granary", granary_staddle, {"houses": 1}, type="storehouse"),
+    "granary_stabbur": CataloguePiece("granary", granary_stabbur, {"houses": 1}, ("valeholm",), "valeholm",
+                                      type="storehouse"),
+    "granary_warehouse": CataloguePiece("granary", granary_warehouse, {"houses": 1}, ("sunreach",), "sunreach",
+                                        type="storehouse"),
+})
+
+
 def main():
     check_home_steps()
     check_cliff_houses()
