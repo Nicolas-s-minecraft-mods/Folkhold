@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -109,9 +110,9 @@ public final class SignEmblems {
 
     /** All the quads of a model: the quads of each side and the quads with no side. */
     static List<BakedQuad> quads(BakedModel model, RandomSource random) {
-        List<BakedQuad> quads = new ArrayList<>(model.getQuads(null, null, random));
+        List<BakedQuad> quads = new ArrayList<>(model.getQuads(null, null, random, ModelData.EMPTY, null));
         for (Direction side : Direction.values()) {
-            quads.addAll(model.getQuads(null, side, random));
+            quads.addAll(model.getQuads(null, side, random, ModelData.EMPTY, null));
         }
         return quads;
     }

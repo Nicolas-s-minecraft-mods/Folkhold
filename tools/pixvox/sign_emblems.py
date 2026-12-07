@@ -6,6 +6,7 @@ sign_frames.py) holds the emblem: the game puts the emblem under the arm of the 
 Java code).
 
 Each emblem is a pixel picture in EMBLEMS: rows of characters, "." is empty, the other characters are keys of PALETTE.
+An entry can also be a pair (rows, colors): the colors replace or add keys of PALETTE for this emblem.
 The script adds the outline around the shape, a light edge at the top of each color area and a dark edge at the
 bottom. A normal emblem is 12 x 12 pixels in the picture and 14 x 14 pixels with the outline. The tavern emblem is
 larger (16 x 16, 18 x 18 with the outline): the tavern sign is the largest sign of the village.
@@ -127,21 +128,29 @@ def _hex(rgb):
     return "#" + "".join(f"{int(round(min(255, max(0, c)))):02x}" for c in rgb)
 
 
+def palette(name):
+    """The palette of an emblem: PALETTE with the colors of the emblem (see the pairs of EMBLEMS)."""
+    entry = EMBLEMS[name]
+    return {**PALETTE, **entry[1]} if isinstance(entry, tuple) else PALETTE
+
+
 def picture(name):
     """The rows of the picture of an emblem, checked."""
-    rows = EMBLEMS[name]
+    entry = EMBLEMS[name]
+    rows = entry[0] if isinstance(entry, tuple) else entry
     width = len(rows[0])
     if any(len(row) != width for row in rows):
         raise ValueError(f"The rows of the emblem {name} do not have the same length")
-    unknown = set("".join(rows)) - set(PALETTE) - {"."}
+    unknown = set("".join(rows)) - set(palette(name)) - {"."}
     if unknown:
-        raise ValueError(f"The emblem {name} uses keys that are not in PALETTE: {sorted(unknown)}")
+        raise ValueError(f"The emblem {name} uses keys that are not in its palette: {sorted(unknown)}")
     return rows
 
 
 def pixels(name):
     """The colors of the emblem with the outline: rows of "#rrggbb" or None (empty), from the top row."""
     rows = picture(name)
+    colors = palette(name)
     h, w = len(rows) + 2, len(rows[0]) + 2
     keys = np.full((h, w), ".", dtype="<U1")
     for y, row in enumerate(rows):
@@ -160,7 +169,7 @@ def pixels(name):
             if outline[y, x]:
                 out[y][x] = OUTLINE
             elif filled[y, x]:
-                color = _rgb(PALETTE[keys[y, x]])
+                color = _rgb(colors[keys[y, x]])
                 # A light edge at the top of a color area, a dark edge at its bottom.
                 if keys[y - 1, x] != keys[y, x]:
                     color = color + (255 - color) * 0.18
