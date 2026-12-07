@@ -6991,7 +6991,7 @@ def yard_forge(home=True):
     # The yard: anvil, quench trough, grindstone, ore and coal.
     t.set(4, 1, 2, "minecraft:anvil", {"facing": "east"})
     t.set(7, 1, 2, "minecraft:water_cauldron", {"level": "3"})
-    t.set(2, 1, 0, "minecraft:grindstone", {"face": "floor", "facing": "north"})
+    t.set(5, 1, 2, "minecraft:grindstone", {"face": "floor", "facing": "east"})
     t.set(0, 1, 1, "minecraft:coal_block")
     t.set(0, 1, 2, "minecraft:coal_block")
     t.set(0, 2, 2, "minecraft:coal_block")
