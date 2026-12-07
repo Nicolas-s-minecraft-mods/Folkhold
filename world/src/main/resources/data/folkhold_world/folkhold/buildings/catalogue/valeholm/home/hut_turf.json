@@ -1,0 +1,49 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/home/hut_turf",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/home/plains/hut_turf",
+    "birch": "folkhold_world:catalogue/valeholm/home/birch/hut_turf",
+    "savanna": "folkhold_world:catalogue/valeholm/home/savanna/hut_turf",
+    "desert": "folkhold_world:catalogue/valeholm/home/desert/hut_turf",
+    "swamp": "folkhold_world:catalogue/valeholm/home/swamp/hut_turf"
+  },
+  "footprint": [
+    7,
+    9
+  ],
+  "height": 13,
+  "entrance": {
+    "pos": [
+      3,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 2,
+    "work_blocks": 2
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
