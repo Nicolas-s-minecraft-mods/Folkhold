@@ -1964,8 +1964,8 @@ def job_building(rng, job, icon, ground, plants, work=("minecraft:composter", {"
       east porch post.
     - The work blocks: the work block of the vanilla profession of the job (a composter for the farmer) in the west
       half of the shed, and a barrel next to the door.
-    - The home: 2 beds side by side in the east half of the shed, with the heads to the east. The path from the door to
-      the back door (x = 4) goes along the feet of the beds.
+    - The home: 2 beds side by side in the east half of the shed, with the heads to the west. The path from the door to
+      the back door (x = 4) goes along the heads of the beds.
     - The garden: ground(x, z) gives the ground block of each position, and plants(x, z) gives the block above it, or
       None. A fence goes around the garden, with a lantern on each back corner.
     """
@@ -1980,7 +1980,7 @@ def job_building(rng, job, icon, ground, plants, work=("minecraft:composter", {"
     t.set(mid - 1, 1, 2, "minecraft:barrel", {"facing": "up", "open": "false"})
     # The lantern stands on the barrel: the head of each bed has a free floor block next to it.
     lantern(t, mid - 1, 2, 2)
-    home_beds(t, (mid + 1, 2), (mid + 1, 3), facing="east")
+    home_beds(t, (mid + 2, 2), (mid + 2, 3), facing="west")
     job_sign(t, 1, 1, 0, job, icon)
     for x in range(W):
         for z in range(SHED_DEPTH, D):
@@ -2862,13 +2862,15 @@ def check_bed_walls(t, name):
 
 def reach(t):
     """The positions of a template that a walk from the front row reaches. A step goes 1 block to a side, at the same
-    level or 1 block higher or lower. A step 1 block higher needs a free block 2 blocks above the start."""
+    level or 1 block higher or lower. A step 1 block higher needs a free block 2 blocks above the start. The walk does
+    not go on a bed: a villager can sleep in it."""
     sx, sy, sz = t.size
 
     def standable(p):
         x, y, z = p
+        below = state_at(t, x, y - 1, z)
         return (0 <= x < sx and 0 <= z < sz and reach_free(t, p) and reach_free(t, (x, y + 1, z))
-                and walk(state_at(t, x, y - 1, z)) == "on")
+                and walk(below) == "on" and not below[0].endswith("_bed"))
 
     reached = set()
     todo = [(x, 1, 0) for x in range(sx) if reach_free(t, (x, 1, 0)) and reach_free(t, (x, 2, 0))]
@@ -9637,9 +9639,9 @@ def cottage_stone():
     # Ground floor: 2 beds at the back, the table with 2 chairs, a chest, the crafting table, a lantern.
     bed_at(t, 4, 1, 5, HOME_BED_COLOR, "south")
     bed_at(t, 6, 1, 5, HOME_BED_COLOR, "south")
-    cloth_table(t, 3, 1, 5, cloth=None)
-    t.set(3, 2, 5, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
-    t.set(3, 1, 6, "minecraft:crafting_table")
+    t.set(3, 1, 5, "minecraft:crafting_table")
+    cloth_table(t, 3, 1, 6, cloth=None)
+    t.set(3, 2, 6, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     t.set(6, 1, 3, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
     t.set(5, 3, 4, *HANGING_LANTERN)
     # Loft: 1 bed against the back gable, a chest, a lantern.
@@ -9715,9 +9717,10 @@ def cottage_daub():
     t.set(3, 1, 3, "minecraft:crafting_table")
     cloth_table(t, 3, 1, 5, "dark_oak", None)
     t.set(4, 3, 4, *HANGING_LANTERN)
-    # The upper room: 2 beds along the side walls, a chest, a lantern.
+    # The upper room: a bed along the west wall, a bed against the front wall, a lantern. The top of the stair opens
+    # on the free floor of the room.
     bed_at(t, 2, 5, 4, HOME_BED_COLOR, "south")
-    bed_at(t, 5, 5, 5, HOME_BED_COLOR, "south")
+    bed_at(t, 5, 5, 4, HOME_BED_COLOR, "north")
     t.set(3, 5, 3, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # Front: lanterns at the door, a bench, the sign, a path.
     for x in (2, 6):
@@ -11779,8 +11782,8 @@ def mason_yard():
     t.set(1, 1, 6, "minecraft:stonecutter", {"facing": "east"})
     t.set(7, 1, 6, "minecraft:crafting_table")
     t.set(1, 1, 7, *BARREL)
-    bed_at(t, 3, 1, 6, HOME_BED_COLOR, "south")
-    bed_at(t, 6, 1, 6, HOME_BED_COLOR, "south")
+    bed_at(t, 3, 1, 7, HOME_BED_COLOR, "east")
+    bed_at(t, 6, 1, 7, HOME_BED_COLOR, "west")
     t.set(2, top - 1, 6, *HANGING_LANTERN)
     t.set(6, top - 1, 6, *HANGING_LANTERN)
     job_sign_on(t, 2, 1, 0, *MASON)
