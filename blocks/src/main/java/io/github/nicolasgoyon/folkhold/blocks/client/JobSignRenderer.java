@@ -2,35 +2,43 @@ package io.github.nicolasgoyon.folkhold.blocks.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
+import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
- * Shows the icon item of a {@link JobSignBlockEntity} on the field of the plaque, on the two faces. The field is
- * 8 × 8 pixels, in the middle of the plaque, 12 pixels above the ground. Its front is 1 pixel north of the center of
- * the block when the sign faces north (see {@code tools/pixvox/job_sign.py}).
+ * Shows the icon item of a job sign with no emblem model of its own, on the two faces of the generic emblem (a blank
+ * shield, see {@link SignEmblems#GENERIC}). A job with an emblem model needs no icon: the emblem is in the chunk mesh
+ * (see {@link SignEmblemModel}), and this renderer draws nothing.
  *
- * <p>The renderer makes the icon flat on the Z axis. Thus the 3D model of a block item, for example an anvil, stays on
- * the face of the field and does not go through the plaque.
+ * <p>The renderer makes the icon flat. Thus the 3D model of a block item, for example an anvil, stays on the face of
+ * the shield.
  */
 public class JobSignRenderer implements BlockEntityRenderer<JobSignBlockEntity> {
-    /** The height of the center of the field, in blocks. */
-    private static final float FIELD_Y = 12.0F / 16.0F;
-    /** The distance from the center of the block to a face of the field, plus a small gap. */
-    private static final float FIELD_DEPTH = 1.0F / 16.0F + 1.0F / 128.0F;
-    /** The item of a flat icon has a width of 1 block: the field has a width of 0.5 block. */
-    private static final float ICON_SCALE = 0.5F;
+    /** The size of the icon, as a part of the height of the shield. */
+    private static final float ICON_SIZE = 0.6F;
     /** The scale of the icon on the Z axis: the icon is flat. */
     private static final float ICON_DEPTH_SCALE = 0.01F;
+    /** The gap between the face of the shield and the icon, in blocks. */
+    private static final float GAP = 1.0F / 128.0F;
 
     private final ItemRenderer itemRenderer;
+    private BakedModel shieldModel;
+    private float[] shieldBox;
 
     public JobSignRenderer(BlockEntityRendererProvider.Context context) {
         itemRenderer = context.getItemRenderer();
@@ -40,18 +48,38 @@ public class JobSignRenderer implements BlockEntityRenderer<JobSignBlockEntity> 
     public void render(JobSignBlockEntity sign, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
             int packedLight, int packedOverlay) {
         ItemStack icon = sign.iconStack();
-        if (icon.isEmpty()) {
+        BlockState state = sign.getBlockState();
+        if (icon.isEmpty() || !state.hasProperty(BuildingSignBlock.FORM)) {
             return;
         }
-        Direction facing = sign.getBlockState().getValue(JobSignBlock.FACING);
+        ModelManager models = Minecraft.getInstance().getModelManager();
+        ResourceLocation emblem = sign.emblem().orElse(SignEmblems.GENERIC);
+        if (!emblem.equals(SignEmblems.GENERIC)
+                && models.getModel(SignEmblems.location(emblem)) != models.getMissingModel()) {
+            return;
+        }
+        BakedModel shield = models.getModel(SignEmblems.location(SignEmblems.GENERIC));
+        if (shield != shieldModel) {
+            shieldModel = shield;
+            shieldBox = SignEmblems.bounds(shield);
+        }
+        SignForm form = state.getValue(BuildingSignBlock.FORM);
+        Direction facing = state.getValue(BuildingSignBlock.FACING);
+        Matrix4f placement = SignEmblems.placement(shieldBox, form, facing);
+        float scale = new Vector3f(1.0F, 0.0F, 0.0F).mulDirection(placement).length();
+        float size = (shieldBox[4] - shieldBox[1]) * scale * ICON_SIZE;
+        float middleX = (shieldBox[0] + shieldBox[3]) / 2.0F;
+        float middleY = (shieldBox[1] + shieldBox[4]) / 2.0F;
         int seed = (int) sign.getBlockPos().asLong();
-        // The front face, then the back face.
-        for (float turn : new float[] {0.0F, 180.0F}) {
+        // The front face (the north face of the emblem model), then the back face.
+        for (int face = 0; face < 2; face++) {
+            float z = face == 0 ? shieldBox[2] : shieldBox[5];
+            Vector3f point = placement.transformPosition(new Vector3f(middleX, middleY, z));
+            Vector3f normal = new Vector3f(0.0F, 0.0F, face == 0 ? -1.0F : 1.0F).mulDirection(placement).normalize();
             poseStack.pushPose();
-            poseStack.translate(0.5F, 0.0F, 0.5F);
-            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - facing.toYRot() + turn));
-            poseStack.translate(0.0F, FIELD_Y, -FIELD_DEPTH);
-            poseStack.scale(ICON_SCALE, ICON_SCALE, ICON_DEPTH_SCALE);
+            poseStack.translate(point.x + normal.x * GAP, point.y, point.z + normal.z * GAP);
+            poseStack.mulPose(Axis.YP.rotation((float) Math.atan2(-normal.x, -normal.z)));
+            poseStack.scale(size, size, ICON_DEPTH_SCALE);
             itemRenderer.renderStatic(icon, ItemDisplayContext.FIXED, packedLight, packedOverlay, poseStack, buffer,
                     sign.getLevel(), seed);
             poseStack.popPose();
