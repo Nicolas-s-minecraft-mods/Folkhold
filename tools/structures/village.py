@@ -240,6 +240,8 @@ def collision(name, props):
         return tuple(box(*b) for b in ((0, 0, 0, 16, 2, 16), (0, 0, 0, 2, 16, 16), (14, 0, 0, 16, 16, 16),
                                        (0, 0, 0, 16, 16, 2), (0, 0, 14, 16, 16, 16)))
     if name.startswith("folkhold_blocks:building_sign_") or name == "folkhold_blocks:job_sign":
+        if props.get("form", "post") != "post":
+            return ()
         return (box(0, 0, 6, 16, 24, 10) if props["facing"] in ("north", "south") else box(6, 0, 0, 10, 24, 16),)
     if name in PARTIAL:
         return PARTIAL[name]
@@ -1047,9 +1049,12 @@ D = 9   # z: 0 = porch, 1..8 = body
 H = 10
 
 
-def building_sign(t, x, y, z, kind, facing="north"):
-    """The building sign of a kind (see tools/pixvox/building_signs.py)."""
-    t.set(x, y, z, f"{BLOCKS}:building_sign_{kind}", {"facing": facing})
+def building_sign(t, x, y, z, kind, facing="north", form="post"):
+    """The building sign of a kind (see tools/pixvox/building_signs.py). The form of the frame (see
+    tools/pixvox/sign_frames.py): "post" on the ground, "wall" on an arm out of a wall (the facing points away from the
+    wall), "hanging" under the block above. The post form is the default state of the block: the template has no form
+    property for it."""
+    t.set(x, y, z, f"{BLOCKS}:building_sign_{kind}", {"facing": facing, **({"form": form} if form != "post" else {})})
 
 
 def house_shell(rng, wall_lower, wall_upper, sign, door=True, wide_front=False, depth=D):
@@ -1923,9 +1928,11 @@ def home_beds(t, *feet, facing="south"):
         bed(t, foot[0], foot[1], HOME_BED_COLOR, foot[2] if len(foot) > 2 else facing)
 
 
-def job_sign(t, x, y, z, job, icon, facing="north"):
-    """The job sign of a building: the job id (the name of the job file) and the icon item (see JobSignBlockEntity)."""
-    t.set(x, y, z, JOB_SIGN, {"facing": facing}, {"id": JOB_SIGN, "job": job, "icon": icon})
+def job_sign(t, x, y, z, job, icon, facing="north", emblem=None):
+    """The job sign of a building: the job id (the name of the job file), the icon item and, for a building with an
+    emblem that is not the emblem of the job, the emblem id (see JobSignBlockEntity)."""
+    t.set(x, y, z, JOB_SIGN, {"facing": facing},
+          {"id": JOB_SIGN, "job": job, "icon": icon, **({"emblem": emblem} if emblem else {})})
 
 
 def block(entry):
@@ -6958,6 +6965,8 @@ def yard_forge(home=True):
     # The yard: anvil, quench trough, grindstone, ore and coal.
     t.set(4, 1, 2, "minecraft:anvil", {"facing": "east"})
     t.set(7, 1, 2, "minecraft:water_cauldron", {"level": "3"})
+    # A shelf over the quench trough: a villager does not stand on the trough in the corner of the yard.
+    t.set(7, 2, 2, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
     t.set(5, 1, 2, "minecraft:grindstone", {"face": "floor", "facing": "east"})
     t.set(0, 1, 1, "minecraft:coal_block")
     t.set(0, 1, 2, "minecraft:coal_block")
@@ -7692,9 +7701,9 @@ def pallet(t, x, y, z, color="white"):
 
 
 def tavern_sign(t, x, y, z):
-    """The hanging sign of a tavern on its bracket at (x, y, z), on a front wall at the row z + 1. The board is across
-    the wall: a walk along the street sees it."""
-    put(t, x, y, z, ("minecraft:spruce_wall_hanging_sign", {"facing": "east", "waterlogged": "false"}))
+    """The tavern sign at (x, y, z) on an arm out of the front wall at the row z + 1. The tankard hangs across the
+    wall: a walk along the street sees it."""
+    building_sign(t, x, y, z, "tavern", form="wall")
 
 
 def tavern_alehouse():
@@ -8465,6 +8474,8 @@ CATALOGUE.update({
 # raised beds of many herbs and flowers in a walled garden, the brewing stand and the cauldron. Each cottage is the
 # house-workshop of the forager: 2 beds and the job sign.
 FORAGER = ("forager", "minecraft:red_mushroom")
+# The emblem of the job sign of the herbalist cottages: a mortar and a leaf, in place of the mushroom of the forager.
+HERBALIST = "folkhold_blocks:herbalist"
 # The herbs of the raised beds, in the order of the beds.
 HERBS = ("minecraft:allium", "minecraft:azure_bluet", "minecraft:cornflower", "minecraft:oxeye_daisy",
          "minecraft:lily_of_the_valley", "minecraft:fern", "minecraft:poppy", "minecraft:dandelion",
@@ -8610,7 +8621,7 @@ def garden_cottage(home=True):
     for y in range(1, 10):
         for z in (7, 8):
             t.set(0, y, z, rubble(rng) if y < 4 else stone_mix(rng))
-    job_sign(t, 6, 1, 3, *FORAGER, facing="north") if home else None
+    job_sign(t, 6, 1, 3, *FORAGER, facing="north", emblem=HERBALIST) if home else None
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -8683,7 +8694,7 @@ def glasshouse_cottage(home=True):
     t.set(4, 1, 3, "minecraft:water_cauldron", {"level": "3"})
     t.set(3, 9, 4, *HANGING_LANTERN)
     if home:
-        job_sign(t, 1, 1, 0, *FORAGER)
+        job_sign(t, 1, 1, 0, *FORAGER, emblem=HERBALIST)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -8770,7 +8781,7 @@ def tower_cottage(home=True):
     t.set(4, 1, 7, *BARREL)
     t.set(3, 4, 7, *HANGING_LANTERN)
     if home:
-        job_sign(t, 7, 1, 0, *FORAGER)
+        job_sign(t, 7, 1, 0, *FORAGER, emblem=HERBALIST)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 

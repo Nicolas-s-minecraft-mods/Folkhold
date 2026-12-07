@@ -349,7 +349,7 @@ public final class BuildingTemplates {
     static Optional<String> signKind(String type) {
         return Optional.ofNullable(switch (type) {
             case "home" -> "house";
-            case "storehouse", "barracks", "forge", "market", "bank", "mill" -> type;
+            case "storehouse", "barracks", "forge", "market", "bank", "mill", "tavern" -> type;
             case "field" -> "farm";
             default -> null;
         });

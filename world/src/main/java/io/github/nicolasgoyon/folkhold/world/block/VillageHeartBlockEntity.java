@@ -1479,7 +1479,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *
      * <ul>
      *   <li>Night: the gates close, the braziers burn, and the guards (not the captain, not the units with a
-     *       post) watch the gates.</li>
+     *       post) watch the gates. A gate with an entity in it, or on the path of a mob near it, stays open (see
+     *       {@link UsePassageGoal#isFree}). Thus a gate does not close on a villager that walks through it to its
+     *       bed. The check of the heart closes this gate when it is free (see {@link #closeGates}).</li>
      *   <li>Day: the gates open, and the guards go back to their day stations (see {@link #assignStations()}). In a village with no handymen, the
      *       braziers go out. In a village with handymen, the braziers burn until the handymen put them out in the
      *       morning (see {@link VillageBraziers}).</li>
@@ -1497,7 +1499,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
         boolean soundPlayed = false;
         for (BlockPos gate : layout.gates()) {
             BlockState gateState = level.getBlockState(gate);
-            if (gateState.getBlock() instanceof FenceGateBlock && gateState.getValue(FenceGateBlock.OPEN) == night) {
+            if (gateState.getBlock() instanceof FenceGateBlock && gateState.getValue(FenceGateBlock.OPEN) == night
+                    && (!night || UsePassageGoal.isFree(level, gate))) {
                 level.setBlock(gate, gateState.setValue(FenceGateBlock.OPEN, !night), Block.UPDATE_ALL);
                 if (!soundPlayed) {
                     level.playSound(null, gate, night ? SoundEvents.FENCE_GATE_CLOSE : SoundEvents.FENCE_GATE_OPEN,
