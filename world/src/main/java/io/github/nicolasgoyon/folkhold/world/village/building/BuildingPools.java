@@ -153,8 +153,8 @@ public final class BuildingPools {
     }
 
     /**
-     * The element of a building for a variant: the template of the biome variant (field {@code variants}), else the
-     * template of {@code structure}. A building with a palette and no template for the biome variant gets the palette
+     * The element of a building for a variant: the template of the biome variant in the metadata, else the base
+     * template. A building with a palette and no template for the biome variant gets the palette
      * processor of the variant before the processors of the variant (see {@link PaletteProcessor}).
      */
     private static StructurePoolElement element(BuildingMeta meta, Variant variant,
