@@ -6584,12 +6584,13 @@ def slab(name, half="bottom"):
     return name, {"type": half, "waterlogged": "false"}
 
 
-def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z"):
+def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z", hollow_ridge=False):
     """A gable roof over the box x0..x1 (across) and z0..z1 (along the ridge), with its eaves at the layer y.
 
     The roof goes up by rise blocks for each block to the ridge: a full block of the roof fills each layer under a
     stair. An odd width has a ridge of slabs (rise 1) or of full blocks with a slab on them (rise 2). With along "x",
-    x and z change roles: the ridge goes along x. Returns the layer of the top of the ridge."""
+    x and z change roles: the ridge goes along x. With hollow_ridge, the top ring has no full blocks under it: a
+    builder on a scaffolding under the ridge reaches it. Returns the layer of the top of the ridge."""
     stair, half_slab, full = roof
 
     def put(a, yy, b, name, props=None):
@@ -6603,7 +6604,7 @@ def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z"):
     top = y
     while left <= right:
         level = y + ring * rise
-        under = range(1, rise) if ring else range(0)
+        under = range(1, rise) if ring and not (hollow_ridge and right - left <= 1) else range(0)
         for b in range(z0, z1 + 1):
             for k in under:
                 put(left, level - k, b, full)
@@ -6618,13 +6619,15 @@ def gable_roof(t, x0, x1, z0, z1, y, roof=ROOF_DARK, rise=1, along="z"):
     return top
 
 
-def gable_wall(t, x0, x1, z, y, rise, block, along="z"):
-    """The wall under a gable roof (see gable_roof, with the same x0, x1, y and rise) at the row z: each free position
-    of the columns x0 + 1 to x1 - 1 from the layer y + 1 up to the roof. block is a name or a function of the
-    position that returns (name, properties)."""
+def gable_wall(t, x0, x1, z, y, rise, block, along="z", hollow_ridge=False):
+    """The wall under a gable roof (see gable_roof, with the same x0, x1, y, rise and hollow_ridge) at the row z: each
+    free position of the columns x0 + 1 to x1 - 1 from the layer y + 1 up to the roof. block is a name or a function of
+    the position that returns (name, properties)."""
+    top_ring = (x1 - x0) // 2
     for a in range(x0 + 1, x1):
         ring = min(a - x0, x1 - a)
-        for level in range(y + 1, y + ring * rise - (rise - 1)):
+        under = 0 if hollow_ridge and ring == top_ring else rise - 1
+        for level in range(y + 1, y + ring * rise - under):
             pos = (a, level, z) if along == "z" else (z, level, a)
             if t.get(*pos) in (None, "minecraft:air"):
                 t.set(*pos, *(block(pos) if callable(block) else (block, None)))
@@ -8456,6 +8459,327 @@ CATALOGUE.update({
     "market_halle": CataloguePiece("market", market_halle, {"market": 0}, type="market"),
     "market_hall_stone": CataloguePiece("market", market_hall_stone, {"market": 0}, type="market"),
 })
+
+
+# The herbalist cottages (the forager): a deep eave with herbs that dry under it (hanging roots and spore blossoms),
+# raised beds of many herbs and flowers in a walled garden, the brewing stand and the cauldron. Each cottage is the
+# house-workshop of the forager: 2 beds and the job sign.
+FORAGER = ("forager", "minecraft:red_mushroom")
+# The herbs of the raised beds, in the order of the beds.
+HERBS = ("minecraft:allium", "minecraft:azure_bluet", "minecraft:cornflower", "minecraft:oxeye_daisy",
+         "minecraft:lily_of_the_valley", "minecraft:fern", "minecraft:poppy", "minecraft:dandelion",
+         "minecraft:blue_orchid", "minecraft:red_tulip", "minecraft:white_tulip", "minecraft:torchflower")
+HERB_SOIL = ("minecraft:podzol", {"snowy": "false"})
+# The herbs that dry under an eave: they hang from the block above them.
+DRYING = ("minecraft:hanging_roots", "minecraft:spore_blossom")
+
+
+def raised_bed(t, x0, z0, x1, z1, start=0):
+    """A raised bed: a frame of spruce slabs around soil at the layer 1, with a herb on each soil block. Returns the
+    index of the next herb."""
+    k = start
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            t.set(x, 1, z, *HERB_SOIL)
+            t.set(x, 2, z, HERBS[k % len(HERBS)])
+            k += 1
+    return k
+
+
+def drying_herbs(t, positions):
+    """Herbs that hang under an eave: hanging roots and spore blossoms in turn, with a chain now and then."""
+    for k, (x, y, z) in enumerate(positions):
+        t.set(x, y, z, DRYING[k % 2], {"waterlogged": "false"} if DRYING[k % 2].endswith("roots") else None)
+
+
+def garden_wall(t, rng, cells):
+    """A low wall of mossy cobblestone walls on the positions, at the layer 1."""
+    for (x, z) in cells:
+        t.set(x, 1, z, "minecraft:mossy_cobblestone_wall" if rng.random() < 0.5 else "minecraft:cobblestone_wall")
+
+
+def timber_box(t, rng, x0, z0, x1, z1, top, daub="minecraft:calcite", posts=()):
+    """The walls of a timber frame box: a rubble course at the layer 1, daub, logs at the corners and at the x or z of
+    posts, a beam at the layer top."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if not (x in (x0, x1) or z in (z0, z1)):
+                continue
+            corner = x in (x0, x1) and z in (z0, z1)
+            for y in range(1, top + 1):
+                if corner or (x, z) in posts:
+                    t.set(x, y, z, STRIPPED, LOG_Y)
+                elif y == top:
+                    t.set(x, y, z, STRIPPED, {"axis": "x" if z in (z0, z1) else "z"})
+                elif y == 1:
+                    t.set(x, y, z, rubble(rng))
+                else:
+                    t.set(x, y, z, daub)
+
+
+def garden_cottage(home=True):
+    """Herbalist A, the garden cottage (9 x 9): a long low cottage at the back of a walled herb garden. The roof is
+    steep, with its eaves to the street, and the front eave is 2 blocks deep: a porch where the herbs dry. A path goes
+    from the gap in the garden wall to the door, between 2 raised beds."""
+    rng = random.Random(1301)
+    t = open_ground(9, 12, 9)
+    for x in range(9):
+        for z in range(9):
+            t.set(x, 0, z, *GRASS)
+    # The cottage: x 1..7, z 5..8.
+    for x in range(1, 8):
+        for z in range(5, 9):
+            t.set(x, 0, z, rubble(rng) if x in (1, 7) or z in (5, 8) else "minecraft:spruce_planks")
+    timber_box(t, rng, 1, 5, 7, 8, 4, posts={(4, 8)})
+    # Roof: ridge along x, rise 2. Rows z 3..8: the front eave (z 3, 4) is a porch.
+    gable_roof(t, 3, 8, 0, 8, 4, ROOF_DARK, rise=2, along="x")
+    for x in (1, 7):
+        gable_wall(t, 3, 8, x, 4, 2, lambda p: ("minecraft:calcite", None), along="x")
+    # The front wall goes up under the roof (z 5), and the gables get a center post.
+    for x in range(1, 8):
+        for y in (5, 6):
+            if t.get(x, y, 5) in ("minecraft:air", None):
+                t.set(x, y, 5, "minecraft:calcite")
+    for x in (1, 7):
+        t.set(x, 5, 6, STRIPPED, LOG_Y)
+        t.set(x, 6, 6, STRIPPED, LOG_Y)
+    # A dormer in the middle of the front slope, open to the room.
+    for z in (3, 4):
+        for x in (3, 4, 5):
+            for y in range(4, 9):
+                if y > 4 or z == 4:
+                    t.set(x, y, z, "minecraft:air")
+    log_post(t, 3, 4, 5, 6)
+    log_post(t, 5, 4, 5, 6)
+    t.set(4, 5, 4, "minecraft:glass_pane")
+    t.set(4, 6, 4, STRIPPED, {"axis": "x"})
+    t.set(4, 5, 5, "minecraft:air")
+    t.set(4, 6, 5, "minecraft:air")
+    for z in (3, 4):
+        t.set(3, 7, z, ROOF_DARK[0], stairs("east"))
+        t.set(5, 7, z, ROOF_DARK[0], stairs("west"))
+        t.set(4, 8, z, *slab(ROOF_DARK[1]))
+        t.set(4, 7, z, "minecraft:calcite") if z == 4 else None
+    t.set(3, 4, 3, ROOF_DARK[0], stairs("south"))
+    t.set(5, 4, 3, ROOF_DARK[0], stairs("south"))
+    t.set(4, 4, 3, ROOF_DARK[0], stairs("south"))
+    t.set(3, 4, 4, "minecraft:calcite")
+    t.set(5, 4, 4, "minecraft:calcite")
+    t.set(4, 4, 4, "minecraft:calcite")
+    # The eave of the porch: herbs dry under the stairs (z 3) and under the blocks (z 4).
+    for x in (0, 8):
+        log_post(t, x, 3, 1, 3, SPRUCE_LOG)
+    drying_herbs(t, [(x, 3, 3) for x in (1, 2, 3, 5, 6, 7)] + [(x, 4, 4) for x in (2, 6)])
+    # The porch floor and the door.
+    for x in range(0, 9):
+        t.set(x, 0, 4, "minecraft:spruce_planks")
+        t.set(x, 0, 3, "minecraft:coarse_dirt")
+    door(t, 4, 1, 5, "north")
+    t.set(4, 3, 5, STRIPPED, {"axis": "x"})
+    for x in (2, 6):
+        t.set(x, 2, 5, "minecraft:glass_pane")
+    t.set(2, 3, 5, "minecraft:spruce_trapdoor", {"facing": "north", "half": "top", "open": "false",
+                                                  "powered": "false", "waterlogged": "false"})
+    t.set(6, 3, 5, "minecraft:spruce_trapdoor", {"facing": "north", "half": "top", "open": "false",
+                                                  "powered": "false", "waterlogged": "false"})
+    for z in (6, 7):
+        t.set(7, 2, z, "minecraft:glass_pane")
+    t.set(1, 2, 7, "minecraft:glass_pane")
+    # The porch: a barrel of finds and a composter.
+    t.set(1, 1, 4, *BARREL)
+    t.set(7, 1, 4, "minecraft:composter", {"level": "0"})
+    # The garden: z 0..2, a low wall with a gap at x = 3..5, 2 raised beds, lanterns on the gate posts.
+    garden_wall(t, rng, [(x, 0) for x in range(9) if x not in (2, 3, 4, 5, 6)] + [(0, z) for z in (1, 2)]
+                + [(8, z) for z in (1, 2)])
+    for x in (2, 6):
+        t.set(x, 1, 0, "minecraft:mossy_cobblestone")
+        t.set(x, 2, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    k = raised_bed(t, 1, 1, 3, 2)
+    raised_bed(t, 5, 1, 7, 2, k)
+    for z in range(0, 5):
+        t.set(4, 0, z, "minecraft:dirt_path")
+    # Inside: 2 beds along the back wall, the cauldron and the brewing stand, a lantern.
+    if home:
+        bed_at(t, 2, 1, 7, HOME_BED_COLOR, "east")
+        bed_at(t, 6, 1, 7, HOME_BED_COLOR, "west")
+    t.set(2, 1, 6, "minecraft:water_cauldron", {"level": "3"})
+    t.set(6, 1, 6, "minecraft:brewing_stand", {"has_bottle_0": "false", "has_bottle_1": "false",
+                                               "has_bottle_2": "false"})
+    t.set(4, 6, 6, *HANGING_LANTERN)
+    # A short stone chimney on the west gable.
+    for y in range(1, 10):
+        for z in (7, 8):
+            t.set(0, y, z, rubble(rng) if y < 4 else stone_mix(rng))
+    job_sign(t, 6, 1, 3, *FORAGER, facing="north") if home else None
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def glasshouse_cottage(home=True):
+    """Herbalist B, the apothecary with a glasshouse (9 x 9): a narrow cottage with a very steep gable to the street
+    and a roof that goes 2 blocks out over the front, where the herbs dry. A small glasshouse of herbs stands on the
+    east side, and raised beds fill the back of the plot."""
+    rng = random.Random(1302)
+    t = open_ground(9, 13, 9)
+    # The cottage: x 1..5, z 2..7.
+    for x in range(1, 6):
+        for z in range(2, 8):
+            t.set(x, 0, z, rubble(rng) if x in (1, 5) or z in (2, 7) else "minecraft:spruce_planks")
+    timber_box(t, rng, 1, 2, 5, 7, 4, posts={(1, 4), (5, 4), (1, 5), (5, 5)})
+    gable_roof(t, 0, 6, 0, 8, 4, ROOF_DARK, rise=2, hollow_ridge=True)
+    for z in (2, 7):
+        gable_wall(t, 0, 6, z, 4, 2, lambda p: ("minecraft:calcite", None), hollow_ridge=True)
+        log_post(t, 3, z, 5, 8)
+        t.set(2, 6, z, STRIPPED, {"axis": "x"})
+        t.set(4, 6, z, STRIPPED, {"axis": "x"})
+    t.set(3, 6, 2, "minecraft:glass_pane")
+    t.set(3, 7, 2, "minecraft:glass_pane")
+    t.set(3, 6, 7, "minecraft:glass_pane")
+    # Herbs dry under the deep front roof: under the eaves and under the first blocks of each slope.
+    drying_herbs(t, [(0, 3, 0), (0, 3, 1), (6, 3, 0), (6, 3, 1), (1, 4, 0), (5, 4, 1), (1, 4, 1), (5, 4, 0),
+                     (2, 6, 0), (4, 6, 0)])
+    for z in (0, 1):
+        t.set(3, 0, z, "minecraft:dirt_path")
+    # Door and windows.
+    door(t, 3, 1, 2, "north")
+    t.set(3, 3, 2, STRIPPED, {"axis": "x"})
+    for x in (2, 4):
+        t.set(x, 2, 2, "minecraft:glass_pane")
+    t.set(1, 2, 3, "minecraft:glass_pane")
+    t.set(1, 2, 6, "minecraft:glass_pane")
+    t.set(5, 2, 6, "minecraft:glass_pane")
+    # The glasshouse: x 6..8, z 1..5, a stone course, glass walls and a glass roof on a spruce frame.
+    for x in range(6, 9):
+        for z in range(1, 6):
+            edge = x in (6, 8) or z in (1, 5)
+            if edge:
+                t.set(x, 0, z, "minecraft:cobblestone")
+                t.set(x, 1, z, "minecraft:cobblestone")
+                corner = x in (6, 8) and z in (1, 5)
+                t.set(x, 2, z, SPRUCE_LOG if corner else "minecraft:glass_pane", LOG_Y if corner else None)
+                t.set(x, 3, z, SPRUCE_LOG if corner else "minecraft:glass_pane", LOG_Y if corner else None)
+            else:
+                t.set(x, 0, z, *HERB_SOIL)
+            t.set(x, 4, z, "minecraft:glass" if not (x in (6, 8) or z in (1, 5)) else "minecraft:spruce_slab",
+                  None if not (x in (6, 8) or z in (1, 5)) else {"type": "bottom", "waterlogged": "false"})
+    for z in (2, 3, 4):
+        t.set(7, 1, z, HERBS[z + 4])
+    t.set(7, 3, 3, *HANGING_LANTERN)
+    t.set(7, 1, 1, "minecraft:spruce_door", {"facing": "north", "half": "lower", "hinge": "left", "open": "false",
+                                              "powered": "false"})
+    t.set(7, 2, 1, "minecraft:spruce_door", {"facing": "north", "half": "upper", "hinge": "left", "open": "false",
+                                              "powered": "false"})
+    # The back garden: raised beds and a low wall.
+    garden_wall(t, rng, [(x, 8) for x in range(9)] + [(8, 6), (8, 7), (0, 8)])
+    raised_bed(t, 6, 6, 7, 7, 2)
+    t.set(0, 1, 2, "minecraft:composter", {"level": "0"})
+    t.set(2, 1, 4, *BARREL)
+    # Inside: 2 beds against the back wall, the brewing stand, the cauldron, a barrel, a lantern.
+    if home:
+        bed_at(t, 2, 1, 5, HOME_BED_COLOR, "south")
+        bed_at(t, 4, 1, 5, HOME_BED_COLOR, "south")
+    t.set(2, 1, 3, "minecraft:brewing_stand", {"has_bottle_0": "false", "has_bottle_1": "false",
+                                               "has_bottle_2": "false"})
+    t.set(4, 1, 3, "minecraft:water_cauldron", {"level": "3"})
+    t.set(3, 9, 4, *HANGING_LANTERN)
+    if home:
+        job_sign(t, 1, 1, 0, *FORAGER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def witch_cone(t, cx, cz, y, roof=ROOF_DARK):
+    """A pointed cap on an octagon of 5: a ring of 5 stairs at the layer y, a ring of 3 stairs above it and a slab in
+    the middle of this ring. A builder on a scaffolding in the middle of the room reaches each block."""
+    stair, half_slab, _ = roof
+    for size, level in ((5, y), (3, y + 1)):
+        x0, z0 = cx - size // 2, cz - size // 2
+        for dx in range(size):
+            for dz in range(size):
+                if dx in (0, size - 1) or dz in (0, size - 1):
+                    t.set(x0 + dx, level, z0 + dz, stair, roof_stairs(dx, dz, 0, size - 1)[1])
+    t.set(cx, y + 1, cz, *slab(half_slab))
+
+
+def tower_cottage(home=True):
+    """Herbalist C, the cottage with a tower room (9 x 9): an octagonal tower near the street corner with a tall
+    pointed cap (the brewing room), a low cottage behind it with the beds, and a walled herb garden in front of the
+    cottage. The tower has a stone base and white daub walls. Herbs dry under the brim of the cap and under the eave of
+    the cottage. The street row stays free in front of the entrance."""
+    rng = random.Random(1303)
+    t = open_ground(9, 16, 9)
+    # The cottage: x 0..6, z 5..8, a low gable roof along x.
+    for x in range(0, 7):
+        for z in range(5, 9):
+            t.set(x, 0, z, rubble(rng) if x in (0, 6) or z in (5, 8) else "minecraft:spruce_planks")
+    timber_box(t, rng, 0, 5, 6, 8, 3, posts={(3, 8)})
+    for x in range(0, 7):
+        for z, y, facing in ((4, 3, "south"), (5, 4, "south"), (6, 5, "south"), (7, 5, "north"), (8, 4, "north")):
+            t.set(x, y, z, ROOF_DARK[0], stairs(facing))
+    for x in (0, 6):
+        t.set(x, 4, 6, STRIPPED, LOG_Y)
+        t.set(x, 4, 7, "minecraft:calcite")
+    # The tower: an octagon of 5 at x 4..8, z 1..5, a stone base, white daub, a band of logs, the pointed cap.
+    cells = {(4 + dx, 1 + dz) for dx, dz in octagon(5)}
+    ring = ring_of(cells)
+    for (x, z) in cells:
+        t.set(x, 0, z, rubble(rng) if (x, z) in ring else "minecraft:spruce_planks")
+    for (x, z) in ring:
+        for y in range(1, 7):
+            if y < 3:
+                t.set(x, y, z, rubble(rng, 0.35))
+            elif y < 6:
+                t.set(x, y, z, "minecraft:calcite")
+            else:
+                t.set(x, y, z, STRIPPED, LOG_Y)
+    # The room is open up to the cap: the scaffolding of the builders goes up in its middle.
+    witch_cone(t, 6, 3, 7)
+    # Herbs dry under the brim of the cap, at the 4 corners of the tower.
+    drying_herbs(t, [(4, 6, 1), (8, 6, 1), (8, 6, 5), (4, 6, 5)])
+    for z in (1, 5):
+        t.set(8, 1, z, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # Doors: the tower to the street, the tower to the cottage, the cottage to the garden.
+    door(t, 6, 1, 1, "north")
+    t.set(6, 3, 1, "minecraft:stone_bricks")
+    t.set(5, 1, 5, "minecraft:air")
+    t.set(5, 2, 5, "minecraft:air")
+    door(t, 2, 1, 5, "north")
+    # Windows.
+    t.set(8, 3, 3, "minecraft:glass_pane")
+    t.set(4, 3, 3, "minecraft:glass_pane")
+    t.set(6, 4, 1, "minecraft:glass_pane")
+    t.set(0, 2, 6, "minecraft:glass_pane")
+    t.set(4, 2, 8, "minecraft:glass_pane")
+    # Herbs dry under the eave of the cottage (z 4).
+    drying_herbs(t, [(x, 2, 4) for x in (0, 1, 3)])
+    # The garden: x 0..3, z 0..3, a low wall, 2 raised beds, a path to the door.
+    garden_wall(t, rng, [(0, 0), (1, 0), (0, 1), (0, 2), (0, 3)])
+    raised_bed(t, 1, 1, 1, 3)
+    raised_bed(t, 3, 2, 3, 3, 3)
+    for z in range(0, 5):
+        t.set(2, 0, z, "minecraft:dirt_path")
+    # The tower room: the brewing stand, the cauldron, the composter; the cottage: beds, a barrel.
+    t.set(7, 1, 3, "minecraft:brewing_stand", {"has_bottle_0": "false", "has_bottle_1": "false",
+                                               "has_bottle_2": "false"})
+    t.set(7, 1, 4, "minecraft:water_cauldron", {"level": "3"})
+    t.set(5, 1, 3, "minecraft:composter", {"level": "0"})
+    t.set(5, 3, 3, *wall_torch("east"))
+    if home:
+        bed_at(t, 1, 1, 6, HOME_BED_COLOR, "south")
+        bed_at(t, 3, 1, 6, HOME_BED_COLOR, "south")
+    t.set(4, 1, 7, *BARREL)
+    t.set(3, 4, 7, *HANGING_LANTERN)
+    if home:
+        job_sign(t, 7, 1, 0, *FORAGER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    f"herbalist_{name}": CataloguePiece("herbalist", build, {"jobs": 1})
+    for name, build in (("garden", garden_cottage), ("glasshouse", glasshouse_cottage), ("tower", tower_cottage))
+})
+CATALOGUE_REPLACES.add("job_forager")
 
 
 def main():

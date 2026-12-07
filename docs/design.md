@@ -882,6 +882,11 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - `market_halle` (15 x 9, 13 high): an open halle. A large hip roof of spruce on dark oak posts, with low eaves and a louvre on the ridge.
     - `market_hall_stone` (13 x 17, 22 high): an arcade of stone arches with 6 stalls, the post and the sign. A forecourt with the caravan rail is in front. The upper storey of bricks has crow-stepped gables, a round window to the street and a slate roof.
     - The village plan does not place the market halls: their weight in the pool `market` is 0. The plan needs a rule that gives the hall to a town or a larger village and the square to a smaller village. The stone hall also needs a large plot (#1258).
+  - Herbalists (`herbalist/`, #1334): 3 cottages of 9 x 9 for the forager (`herbalist_<form>`, 2 beds, pool `jobs`). Herbs dry under a deep eave (hanging roots and spore blossoms). Raised beds have 12 herbs and flowers on podzol. Inside are a brewing stand and a water cauldron.
+  - `garden`: a long low cottage at the back of a walled herb garden. It has a steep roof, a dormer, and a porch under a front eave of 2 blocks.
+  - `glasshouse`: a narrow cottage with a very steep gable to the street. Its ridge has no full blocks under it: a builder on a scaffolding under the ridge reaches it. A glasshouse of herbs is on the east side, and raised beds are at the back.
+  - `tower`: an octagonal tower room with a pointed cap near the street corner, with a stone base and white daub walls. Herbs dry under the brim of the cap. The room is open up to the cap: the builders put a scaffolding in its middle. A low cottage with the beds is behind it.
+  - In the plan, the herbalists replace `job_forager` of the base style.
 - **Errors and warnings**: a file with an error gives one error line in the log and no building.
   - Errors: no type or an unknown type, `job_post` with no job, a size out of 1 to 64.
   - Errors: a tier under 1, a weight under 0.
