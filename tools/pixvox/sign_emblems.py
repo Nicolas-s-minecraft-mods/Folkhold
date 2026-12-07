@@ -40,10 +40,10 @@ PALETTE = {
 EMBLEMS = {
     # The blacksmith: an anvil with a hammer on it.
     "blacksmith": [
-        "..........w.",
-        ".........w..",
-        ".....LLLw...",
-        ".....iIIi...",
+        "..LLL.......",
+        ".LLLLL......",
+        "..LIIBB.....",
+        "......BB....",
         "LLLLLLLLLLL.",
         ".LLIIIIIIIIi",
         "...iIIIIIi..",
