@@ -169,6 +169,9 @@ the market.
   - Long houses (#1348): `longhouse_hall` (Valeholm, log hall with a smoke louvre, 9 x 17), `farmhouse_byre` (all
     the cultures, house and byre under 2 roofs, 9 x 17, waits for #1258), `courtyard_farm` (Sunreach, 3 ranges around
     a yard, 13 x 13).
+  - Manors (#1347, wait for #1258): `manor_hall` (all the cultures, stone and timber, slate hip roof, walled
+    garden, 13 x 17), `manor_tower` (all the cultures, brick with a tower and a copper roof, 17 x 21),
+    `villa_courtyard` (Sunreach, rooms around a courtyard with an arcade and a pool, 17 x 21).
 
 ### Check of a new piece
 

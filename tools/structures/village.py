@@ -10432,6 +10432,403 @@ CATALOGUE.update({
 })
 
 
+# ---------------------------------------------------------------- manors
+
+# The manors (family "manor", class L and XL): the largest homes, wide and tall, with 7 or 8 beds, a garden and 2
+# hearths. Each manor has its own form and materials: a hall of stone and timber under a slate hip roof behind a walled
+# garden, a brick manor with a tower and a copper roof, and a Sunreach villa around a courtyard with a pool.
+COPPER = COPPER_ROOF
+
+
+def hedge():
+    """A block of a hedge: persistent oak leaves."""
+    return "minecraft:oak_leaves", {"distance": "7", "persistent": "true", "waterlogged": "false"}
+
+
+def manor_hall():
+    """Manor A, the hall (base, 13 x 17): a ground floor of stone bricks and an upper storey of dark oak frame and
+    white daub under a slate hip roof. The roof goes 1 block out on all the sides. 2 stone chimneys stand on the
+    side walls. A porch on 2 stone posts carries a balcony. A walled garden with a gate, hedges and flower beds is in
+    front. Beds: 7 on the upper storey."""
+    rng = random.Random(3501)
+    t = open_ground(13, 20, 17)
+    # The garden: z 0..5, a low wall with a gate at x 5..7, hedges and flowers, a path to the porch.
+    for x in range(13):
+        if x not in (5, 6, 7):
+            t.set(x, 1, 0, "minecraft:stone_brick_wall")
+    for z in range(0, 6):
+        t.set(0, 1, z, "minecraft:stone_brick_wall")
+        t.set(12, 1, z, "minecraft:stone_brick_wall")
+    for x in (4, 8):
+        t.set(x, 1, 0, "minecraft:stone_bricks")
+        t.set(x, 2, 0, "minecraft:stone_bricks")
+        t.set(x, 3, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    for x in list(range(1, 4)) + list(range(9, 12)):
+        t.set(x, 1, 1, hedge()[0], hedge()[1])
+        t.set(x, 0, 3, "minecraft:coarse_dirt")
+    for k, x in enumerate((1, 2, 3, 9, 10, 11)):
+        t.set(x, 1, 3, ("minecraft:red_tulip", "minecraft:white_tulip", "minecraft:allium")[k % 3])
+    for z in range(0, 6):
+        t.set(6, 0, z, "minecraft:stone_bricks")
+        if z:
+            t.set(5, 0, z, "minecraft:gravel")
+            t.set(7, 0, z, "minecraft:gravel")
+    # The house: x 1..11, z 6..15. Ground floor of stone (layers 1..4), upper storey of frame (5..8).
+    floor_fill(t, 1, 6, 11, 15, 0, lambda p: "minecraft:stone_bricks" if p[0] in (1, 11) or p[1] in (6, 15)
+               else "minecraft:dark_oak_planks")
+
+    def stone(x, y, z, corner):
+        if corner:
+            return "minecraft:chiseled_stone_bricks" if y == 4 else "minecraft:stone_bricks"
+        return rubble(rng, 0.2) if y == 1 else stone_mix(rng, 0.08)
+    walls(t, 1, 6, 11, 15, 1, 4, stone)
+    posts = {(3, 6), (6, 6), (9, 6), (3, 15), (6, 15), (9, 15), (1, 9), (1, 12), (11, 9), (11, 12)}
+
+    def frame(x, y, z, corner):
+        if corner or (x, z) in posts:
+            return DARK_STRIPPED, LOG_Y
+        if y == 8:
+            return DARK_STRIPPED, {"axis": "x" if z in (6, 15) else "z"}
+        return "minecraft:calcite"
+    walls(t, 1, 6, 11, 15, 5, 8, frame)
+    for x in range(1, 12):
+        t.set(x, 5, 5, "minecraft:dark_oak_stairs", stairs("north", "top"))
+        t.set(x, 5, 16, "minecraft:dark_oak_stairs", stairs("south", "top"))
+    floor_fill(t, 2, 7, 10, 14, 4, "minecraft:dark_oak_planks")
+    # The hip roof: 13 x 14, thus its ridge is a row of 2 slabs that a builder reaches from under it.
+    hip_roof(t, 0, 12, 3, 16, 9, ROOF_TILES)
+    floor_fill(t, 2, 7, 10, 14, 9, "minecraft:dark_oak_planks")
+    # The chimneys: on the west and east walls, with the hearths in the walls of the ground floor.
+    for x, inside, out in ((0, 1, "east"), (12, 11, "west")):
+        stack(t, x, 10, x, 11, 1, 17, lambda p: rubble(rng) if p[1] < 5 else stone_mix(rng, 0.1))
+        t.set(inside, 1, 10, *LIT_CAMPFIRE)
+        t.set(inside, 1, 11, "minecraft:stone_bricks")
+        t.set(inside + SIDES[out][0], 2, 10, "minecraft:stone_brick_stairs", stairs(TOWARD[out], "top"))
+        for y in (2, 3):
+            t.set(inside, y, 10, "minecraft:stone_bricks")
+    # The porch: 2 stone posts, a roof of slabs that is the floor of the balcony, a railing of fences.
+    for x in (5, 7):
+        for y in (1, 2, 3):
+            t.set(x, y, 4, "minecraft:stone_bricks" if y != 2 else "minecraft:stone_brick_wall")
+    for x in (5, 6, 7):
+        for z in (4, 5):
+            t.set(x, 4, z, "minecraft:stone_brick_slab", {"type": "top", "waterlogged": "false"})
+        t.set(x, 5, 4, "minecraft:dark_oak_fence")
+    t.set(5, 5, 5, "minecraft:dark_oak_fence")
+    t.set(7, 5, 5, "minecraft:dark_oak_fence")
+    t.set(6, 3, 5, *HANGING_LANTERN)
+    front_door(t, 6, 6, "dark_oak")
+    t.set(6, 3, 6, "minecraft:chiseled_stone_bricks")
+    wood_door(t, 6, 5, 6, "north", "dark_oak")
+    # Windows: tall windows with stone sills on the ground floor, windows with shutters on the upper storey.
+    for x in (2, 4, 8, 10):
+        window(t, x, 2, 6, "north", height=2, sill="minecraft:stone_brick_stairs")
+        window(t, x, 6, 6, "north", shutters="dark_oak")
+    for x in (2, 4, 8, 10):
+        window(t, x, 2, 15, "south", height=2)
+        window(t, x, 6, 15, "south")
+    for z in (7, 13):
+        window(t, 1, 2, z, "west", height=2)
+        window(t, 11, 2, z, "east", height=2)
+        window(t, 1, 6, z, "west")
+        window(t, 11, 6, z, "east")
+    # Ground floor: the long table with chairs, the kitchen corner, chests, the stair to the upper storey.
+    for x in (3, 4, 5):
+        cloth_table(t, x, 1, 11, "dark_oak", "minecraft:white_carpet")
+        chair(t, x, 1, 10, "north", "dark_oak")
+        chair(t, x, 1, 12, "south", "dark_oak")
+    t.set(10, 1, 14, "minecraft:furnace", {"facing": "west", "lit": "false"})
+    t.set(10, 1, 13, "minecraft:crafting_table")
+    t.set(8, 1, 14, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
+    t.set(2, 1, 14, "minecraft:bookshelf")
+    t.set(2, 2, 14, "minecraft:bookshelf")
+    t.set(3, 1, 14, "minecraft:bookshelf")
+    stair_run(t, 7, 1, 10, "south", 4, "minecraft:dark_oak_stairs")
+    for x, z in ((4, 8), (8, 8), (4, 13), (8, 13)):
+        t.set(x, 3, z, *HANGING_LANTERN)
+    # Upper storey: 4 beds along the back wall, 3 along the front wall, chests and lanterns.
+    for x in (2, 4, 9):
+        bed_at(t, x, 5, 13, HOME_BED_COLOR, "south")
+    for x in (2, 4, 8, 10):
+        bed_at(t, x, 5, 8, HOME_BED_COLOR, "north")
+    t.set(10, 5, 11, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    t.set(3, 5, 10, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    for x, z in ((3, 9), (9, 9), (3, 12), (9, 12)):
+        t.set(x, 8, z, *HANGING_LANTERN)
+    t.set(4, 10, 11, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    house_sign(t, 3, 0)
+    return t
+
+
+def manor_tower():
+    """Manor B, the tower manor (base, 17 x 21): a brick house of 2 storeys with stone corners and bands under a
+    steep roof of green copper, and a square tower of 4 storeys at the front east corner with a copper spire. A
+    forecourt with a gate is in front, and a walled orchard is on the east side. Beds: 7 on the upper storey of the
+    house, 1 in the tower."""
+    rng = random.Random(3502)
+    t = open_ground(17, 30, 21)
+    # The forecourt: z 0..5, a brick wall with a gate at x 7..9, pillars with lanterns.
+    for x in range(17):
+        if x not in (7, 8, 9):
+            t.set(x, 1, 0, "minecraft:bricks")
+            t.set(x, 2, 0, *slab("minecraft:stone_brick_slab"))
+    for x in (6, 10):
+        for y in (1, 2, 3):
+            t.set(x, y, 0, "minecraft:stone_bricks")
+        t.set(x, 4, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    for z in range(0, 6):
+        t.set(0, 1, z, "minecraft:bricks")
+        t.set(0, 2, z, *slab("minecraft:stone_brick_slab"))
+        t.set(8, 0, z, "minecraft:stone_bricks")
+    # The house: x 1..9, z 6..19. Bricks, stone corners, stone bands at the layers 1 and 5.
+    floor_fill(t, 1, 6, 9, 19, 0, lambda p: "minecraft:stone_bricks" if p[0] in (1, 9) or p[1] in (6, 19)
+               else "minecraft:spruce_planks")
+
+    def brick(x, y, z, corner):
+        if corner:
+            return "minecraft:stone_bricks"
+        return "minecraft:stone_bricks" if y in (1, 5) else "minecraft:bricks"
+    walls(t, 1, 6, 9, 19, 1, 9, brick)
+    floor_fill(t, 2, 7, 8, 18, 4, "minecraft:spruce_planks")
+    top = gable_roof(t, 0, 10, 5, 20, 10, COPPER, rise=2, hollow_ridge=True)
+    solid_ridge(t, 5, top, 5, 20, COPPER[2])
+    top -= 1
+    for z in (6, 19):
+        gable_wall(t, 0, 10, z, 10, 2, lambda p: ("minecraft:bricks", None), hollow_ridge=True)
+        window(t, 5, 13, z, "north" if z == 6 else "south", height=2)
+    floor_fill(t, 2, 7, 8, 18, 9, "minecraft:spruce_planks")
+    # The tower: x 10..14, z 4..8, 5 storeys, floors at the layers 4, 8, 12 and 16, a copper spire.
+    floor_fill(t, 10, 4, 14, 8, 0, "minecraft:stone_bricks")
+    walls(t, 10, 4, 14, 8, 1, 20, lambda x, y, z, c: "minecraft:stone_bricks" if c or y in (1, 8, 16, 20)
+          else "minecraft:bricks")
+    for y in (4, 8, 12, 16):
+        floor_fill(t, 11, 5, 13, 7, y, "minecraft:spruce_planks")
+    # The spire: a hip roof of copper that ends in a full block, open under it to the top floor.
+    hip_roof(t, 9, 15, 3, 9, 21, COPPER)
+    t.set(12, 24, 6, "minecraft:air")
+    t.set(12, 23, 6, COPPER[2])
+    for y in (2, 6, 10, 14, 18):
+        window(t, 12, y, 4, "north", height=2)
+        window(t, 14, y, 6, "east", height=2)
+    # The door of the house and the door from the house to the tower on the upper storey.
+    front_door(t, 8, 6, "dark_oak")
+    t.set(8, 3, 6, "minecraft:chiseled_stone_bricks")
+    for y in (5, 6):
+        t.set(9, y, 7, "minecraft:air")
+    wood_door(t, 10, 5, 7, "east", "dark_oak")
+    # Windows of the house with stone sills.
+    for x in (3, 5):
+        window(t, x, 2, 6, "north", height=2, sill="minecraft:stone_brick_stairs")
+    for x in (3, 5, 7):
+        window(t, x, 6, 6, "north", height=2, sill="minecraft:stone_brick_stairs")
+    for z in (9, 12, 15, 18):
+        window(t, 1, 2, z, "west", height=2)
+        window(t, 1, 6, z, "west", height=2)
+        window(t, 9, 2, z, "east", height=2)
+        window(t, 9, 6, z, "east", height=2)
+    # The chimneys: a stack on the back gable, with the hearth in the back wall.
+    stack(t, 4, 20, 6, 20, 1, top + 2, "minecraft:bricks")
+    t.set(5, 1, 19, *LIT_CAMPFIRE)
+    t.set(5, 2, 19, "minecraft:bricks")
+    t.set(5, 2, 18, "minecraft:brick_stairs", stairs("south", "top"))
+    t.set(4, 1, 18, "minecraft:bricks")
+    t.set(6, 1, 18, "minecraft:bricks")
+    # The orchard on the east side: a brick wall, fruit trees of oak with leaves, grass and flowers.
+    for z in range(9, 21):
+        t.set(16, 1, z, "minecraft:bricks")
+        t.set(16, 2, z, *slab("minecraft:stone_brick_slab"))
+    for x in range(10, 17):
+        t.set(x, 1, 20, "minecraft:bricks")
+        t.set(x, 2, 20, *slab("minecraft:stone_brick_slab"))
+    for cx, cz in ((12, 11), (13, 16)):
+        for y in (1, 2, 3):
+            t.set(cx, y, cz, "minecraft:oak_log", LOG_Y)
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for y in (4, 5):
+                    if (dx, dz) == (0, 0) and y == 4:
+                        t.set(cx, y, cz, "minecraft:oak_log", LOG_Y)
+                    elif y == 4 or (dx == 0 or dz == 0):
+                        t.set(cx + dx, y, cz + dz, *hedge())
+    for x, z in ((11, 18), (14, 10), (15, 13), (11, 14)):
+        t.set(x, 1, z, ("minecraft:poppy", "minecraft:oxeye_daisy", "minecraft:cornflower", "minecraft:allium")
+              [(x + z) % 4])
+    t.set(15, 1, 19, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    t.set(11, 1, 9, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # Ground floor: the hall with the long table, the kitchen, the stair.
+    for z in (10, 11, 12):
+        cloth_table(t, 4, 1, z, "spruce", "minecraft:green_carpet")
+        chair(t, 3, 1, z, "west")
+        chair(t, 5, 1, z, "east")
+    t.set(8, 1, 17, "minecraft:furnace", {"facing": "west", "lit": "false"})
+    t.set(8, 1, 16, "minecraft:crafting_table")
+    t.set(8, 1, 15, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    t.set(2, 1, 7, "minecraft:bookshelf")
+    t.set(2, 2, 7, "minecraft:bookshelf")
+    stair_run(t, 7, 1, 9, "south", 4, "minecraft:spruce_stairs")
+    for z in (8, 11, 14, 17):
+        t.set(5, 3, z, *HANGING_LANTERN)
+    # Upper storey: 7 beds along the walls, chests, lanterns.
+    for z in (8, 11, 14, 17):
+        bed_at(t, 3, 5, z, HOME_BED_COLOR, "west")
+    for z in (14, 17):
+        bed_at(t, 7, 5, z, HOME_BED_COLOR, "east")
+    bed_at(t, 5, 5, 17, HOME_BED_COLOR, "south")
+    t.set(8, 5, 11, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    for z in (8, 11, 14, 17):
+        t.set(5, 8, z, *HANGING_LANTERN)
+    for z in (9, 15):
+        t.set(5, 10, z, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # The tower: a bed and a chest on the first storey, lanterns on each storey.
+    bed_at(t, 13, 5, 5, HOME_BED_COLOR, "south")
+    t.set(11, 5, 5, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    for y in (3, 7, 11, 15):
+        t.set(12, y, 6, *HANGING_LANTERN)
+    t.set(12, 17, 6, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    house_sign(t, 11, 1)
+    return t
+
+
+def villa_courtyard():
+    """Manor C, the courtyard villa (Sunreach, 17 x 21): a ring of rooms of smooth sandstone around a courtyard with
+    an arcade of columns and a pool. The roof of red tiles slopes out to the street and in to the courtyard. The door
+    in the middle of the front opens on a hall to the arcade. Beds: 3 in each side wing, 1 in the back hall."""
+    rng = random.Random(3503)
+    t = open_ground(17, 12, 21)
+    floor_fill(t, 0, 2, 16, 20, 0, "minecraft:smooth_sandstone")
+    # The outer walls (x 0..16, z 2..20) and the inner walls (x 4..12, z 6..16), 5 layers high.
+
+    def outer(x, y, z, corner):
+        if corner:
+            return "minecraft:cut_sandstone"
+        return "minecraft:terracotta" if y == 5 else "minecraft:sandstone" if y == 1 else "minecraft:smooth_sandstone"
+    walls(t, 0, 2, 16, 20, 1, 5, outer)
+    walls(t, 4, 6, 12, 16, 1, 4, lambda x, y, z, c: "minecraft:cut_sandstone" if c else "minecraft:smooth_sandstone")
+    # The arcade: columns on the ring x 6..10, z 8..14 under the inner eave, the courtyard inside it.
+    for x, z in ring(6, 8, 10, 14):
+        if (x + z) % 2 == 0:
+            for y in (1, 2, 3):
+                t.set(x, y, z, "minecraft:sandstone_wall" if y == 2 else "minecraft:cut_sandstone")
+    floor_fill(t, 7, 9, 9, 13, 0, "minecraft:smooth_sandstone")
+    # The pool in the middle of the courtyard, palms in 2 corners.
+    for z in (10, 11, 12):
+        t.set(8, 0, z, "minecraft:water")
+    for x, z in ((7, 9), (9, 13)):
+        for y in (1, 2, 3, 4):
+            t.set(x, y, z, "minecraft:jungle_log", LOG_Y)
+        for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            t.set(x + dx, 5, z + dz, "minecraft:jungle_leaves", {"distance": "7", "persistent": "true",
+                                                               "waterlogged": "false"})
+    # The roof: an outer hip of red tiles (rings 0..2), a flat top, and an inner slope down to the courtyard.
+    for k in range(3):
+        x0, x1, z0, z1, y = k, 16 - k, 2 + k, 20 - k, 6 + k
+        for x, z in ring(x0, z0, x1, z1):
+            if (x, z) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
+                state = {**stairs("south" if z == z0 else "north"),
+                         "shape": "outer_left" if (x == x0) == (z == z0) else "outer_right"}
+            elif z == z0:
+                state = stairs("south")
+            elif z == z1:
+                state = stairs("north")
+            elif x == x0:
+                state = stairs("east")
+            else:
+                state = stairs("west")
+            t.set(x, y, z, RED_TILES[0], state)
+    for x, z in ring(3, 5, 13, 17):
+        t.set(x, 7, z, "minecraft:red_sandstone")
+    for k, y in ((4, 7), (5, 6)):
+        x0, x1, z0, z1 = k, 16 - k, 2 + k, 20 - k
+        for x, z in ring(x0, z0, x1, z1):
+            if x in (x0, x1) and z in (z0, z1):
+                t.set(x, y, z, "minecraft:red_sandstone")
+            elif z == z0:
+                t.set(x, y, z, RED_TILES[0], stairs("north"))
+            elif z == z1:
+                t.set(x, y, z, RED_TILES[0], stairs("south"))
+            elif x == x0:
+                t.set(x, y, z, RED_TILES[0], stairs("west"))
+            else:
+                t.set(x, y, z, RED_TILES[0], stairs("east"))
+    for x, z in ring(6, 8, 10, 14):
+        if (x + z) % 2 == 0:
+            t.set(x, 4, z, "minecraft:cut_sandstone")
+        t.set(x, 5, z, "minecraft:smooth_sandstone")
+    # The ceilings of the rooms under the outer roof.
+    for x in range(1, 16):
+        for z in range(3, 20):
+            if not (4 <= x <= 12 and 6 <= z <= 16) and t.get(x, 6, z) in (None, "minecraft:air"):
+                t.set(x, 6, z, "minecraft:smooth_sandstone")
+    for x in range(5, 12):
+        for z in range(7, 16):
+            if not (6 <= x <= 10 and 8 <= z <= 14) and t.get(x, 5, z) in (None, "minecraft:air"):
+                t.set(x, 5, z, "minecraft:smooth_sandstone")
+    # The door, the hall to the arcade, the doors of the wings and of the back hall.
+    front_door(t, 8, 2, "jungle")
+    t.set(8, 3, 2, "minecraft:chiseled_sandstone")
+    for y in (1, 2):
+        t.set(8, y, 6, "minecraft:air")
+        t.set(4, y, 11, "minecraft:air")
+        t.set(12, y, 11, "minecraft:air")
+        t.set(8, y, 16, "minecraft:air")
+    t.set(8, 3, 6, "minecraft:chiseled_sandstone")
+    for x in (5, 11):
+        for y in (1, 2, 3):
+            t.set(x, y, 5, "minecraft:smooth_sandstone")
+            t.set(x, y, 17, "minecraft:smooth_sandstone")
+    for x in (3, 13):
+        for y in (1, 2, 3):
+            t.set(x, y, 5, "minecraft:smooth_sandstone")
+    for x in (2, 4, 12, 14):
+        window(t, x, 2, 2, "north", height=2)
+    for z in (5, 9, 13, 17):
+        window(t, 0, 2, z, "west", height=2)
+        window(t, 16, 2, z, "east", height=2)
+    for x in (4, 8, 12):
+        window(t, x, 2, 20, "south", height=2)
+    for x in (6, 10):
+        for y in (2, 3):
+            t.set(x, y, 2, "minecraft:cut_sandstone")
+        t.set(x, 1, 1, potted("cactus"))
+    # Wings: 3 beds against the outer wall of each side wing, chests, lanterns.
+    for z in (8, 11, 14):
+        bed_at(t, 2, 1, z, HOME_BED_COLOR, "west")
+        bed_at(t, 14, 1, z, HOME_BED_COLOR, "east")
+    t.set(1, 1, 16, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(15, 1, 16, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    # The back hall: a bed, the table with stools, bookshelves.
+    bed_at(t, 2, 1, 18, HOME_BED_COLOR, "west")
+    for x in (6, 7, 8, 9, 10):
+        cloth_table(t, x, 1, 18, "acacia", "minecraft:orange_carpet")
+    for x in (13, 14):
+        t.set(x, 1, 19, "minecraft:bookshelf")
+    # The front range: the kitchen on the west (an oven and a flue), a store on the east.
+    t.set(1, 1, 3, *LIT_CAMPFIRE)
+    t.set(1, 2, 3, "minecraft:sandstone_stairs", stairs("west", "top"))
+    for y in (3, 4, 5):
+        t.set(1, y, 3, "minecraft:sandstone")
+    stack(t, 1, 3, 1, 3, 6, 9, "minecraft:cut_sandstone")
+    t.set(2, 1, 3, "minecraft:furnace", {"facing": "east", "lit": "false"})
+    t.set(1, 1, 5, "minecraft:crafting_table")
+    t.set(15, 1, 3, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    t.set(15, 1, 4, "minecraft:decorated_pot", {"facing": "west", "cracked": "false", "waterlogged": "false"})
+    # Light: lanterns under the ceilings of the rooms and of the arcade.
+    for x, z in ((2, 4), (8, 4), (14, 4), (2, 10), (2, 15), (14, 10), (14, 15), (4, 19), (8, 19), (12, 19)):
+        t.set(x, 5, z, *HANGING_LANTERN)
+    for x, z in ((5, 7), (11, 7), (5, 15), (11, 15), (8, 7), (8, 15), (5, 11), (11, 11)):
+        t.set(x, 4, z, *HANGING_LANTERN)
+    house_sign(t, 11, 1)
+    path_to_door(t, 8, 2, "minecraft:smooth_sandstone")
+    return t
+
+
+CATALOGUE.update({
+    "manor_hall": CataloguePiece("home", manor_hall, {"houses": 0}),
+    "manor_tower": CataloguePiece("home", manor_tower, {"houses": 0}),
+    "villa_courtyard": CataloguePiece("home", villa_courtyard, {"houses": 0}, ("sunreach",), "sunreach"),
+})
+
+
 # ---------------------------------------------------------------- job buildings of the catalogue
 
 # The job buildings of the catalogue (batch 4): each type has a signature that a player reads from the street, and

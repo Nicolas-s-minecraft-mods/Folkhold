@@ -1,0 +1,49 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/manor_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/manor_hall",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/manor_hall",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/manor_hall",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/manor_hall",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/manor_hall"
+  },
+  "footprint": [
+    13,
+    17
+  ],
+  "height": 20,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        3,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 7,
+    "work_blocks": 5
+  },
+  "pools": {
+    "houses": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
