@@ -126,6 +126,7 @@ grove, snowy biomes and maritime sites.
 The job buildings of the catalogue in the mod (see "Building files" in `docs/design.md`):
 
 - Bakery: `bakery_bakehouse` (base), `bakery_hall` (Valeholm), `bakery_court` (Sunreach).
+- Butchery: `butcher_shambles` (base), `butcher_smokehouse` (Valeholm), `butcher_icehouse` (Sunreach).
 
 ### Village buildings
 
