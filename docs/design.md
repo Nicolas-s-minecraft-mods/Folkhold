@@ -900,6 +900,9 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - Huts (#1344): 2 beds, pool `houses` with the weight 1 in their style. `hut_turf` (Valeholm, 7 x 9, 13 high) is an A-frame with a roof of turf (moss) down to the ground. Crossed horns stand on the 2 gables. The hearth is in the back gable, with a stone chimney.
     - `hut_wattle` (base, 9 x 9, 12 high): a round wall of packed mud between oak posts, on a rubble course, under a cone of hay. The fire is in the middle of the floor, under the smoke hole at the top of the cone.
     - `hut_dome` (Sunreach, 7 x 8, 11 high): a round wall of sandstone under a dome with a band of terracotta. The door has an awning of wool, and the oven at the back has a flue through the dome.
+    - Cottages (#1345): 3 beds, 1 storey and a half, pool `houses` with the weight 2 in their style. `cottage_stone` (base, 9 x 9, 14 high) has walls of fieldstone on a mossy plinth with stone brick corners. The gable faces the street, and the spruce roof goes 1 block out on all the sides. The chimney stands outside the east wall. A low fence closes 2 flower beds in front. The loft has 1 bed.
+    - `cottage_daub` (base, 9 x 9, 15 high): a frame of dark oak with white daub (calcite) under a steep hip roof of thatch (bamboo mosaic). The eaves face the street. A brick chimney goes up through the back slope. The room under the roof has 2 beds.
+    - `cottage_terrace` (Sunreach, 9 x 11, 12 high): walls of smooth sandstone under a flat roof with a parapet. An outside stair along the east wall goes up to the roof terrace, with a pergola of acacia. An awning of wool shades the door.
 - **Errors and warnings**: a file with an error gives one error line in the log and no building.
   - Errors: no type or an unknown type, `job_post` with no job, a size out of 1 to 64.
   - Errors: a tier under 1, a weight under 0.

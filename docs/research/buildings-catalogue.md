@@ -156,6 +156,9 @@ the market.
 - The homes of the mod (folder `catalogue/<culture>/home/`, see "Building files" in `docs/design.md`):
   - Huts (#1344): `hut_turf` (Valeholm, A-frame with a turf roof, 7 x 9), `hut_wattle` (all the cultures, round
     wattle hut with a cone of hay, 9 x 9), `hut_dome` (Sunreach, sandstone dome, 7 x 8).
+  - Cottages (#1345): `cottage_stone` (all the cultures, fieldstone with the gable to the street, 9 x 9),
+    `cottage_daub` (all the cultures, white daub under a thatch hip roof, 9 x 9), `cottage_terrace` (Sunreach, flat
+    roof with a terrace and an outside stair, 9 x 11).
 
 ### Check of a new piece
 
