@@ -11,6 +11,7 @@ import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
+import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -205,7 +206,9 @@ public final class MarketGameTests {
                         }
                     }
                 }
-                boolean generated = layout.get().village().stream().anyMatch(piece -> piece.getElement() == market);
+                // The plan of the version CATALOGUE makes its own element for the template of the market.
+                boolean generated = layout.get().village().stream().anyMatch(piece -> VillageReference.templateOf(
+                        level, piece.getElement()).equals(VillageReference.templateOf(level, market)));
                 if (wide && marketPlots == 0 && !generated) {
                     problems.add("the village " + style + " in " + chunk + " has no free plot for its market");
                 }
