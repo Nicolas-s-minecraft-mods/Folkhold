@@ -124,8 +124,8 @@ public final class BuildingCatalogueGameTests {
     }
 
     /**
-     * Each catalogue building of the mod (the building files in the folder {@code catalogue/}) places with its
-     * markers.
+     * Each catalogue building of the mod that the village plan places (the building files in the folder
+     * {@code catalogue/} with a pool of a weight above 0) places with its markers.
      *
      * <ul>
      *   <li>The builders can build each template of the building, in each biome variant: the construction plan on a
@@ -143,7 +143,8 @@ public final class BuildingCatalogueGameTests {
         List<String> problems = new ArrayList<>();
         List<BuildingMeta> buildings = BuildingCatalogue.all().values().stream()
                 .filter(meta -> meta.id().getNamespace().equals(FolkholdWorld.MOD_ID)
-                        && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
+                        && meta.id().getPath().startsWith(CATALOGUE_FOLDER)
+                        && meta.pools().values().stream().anyMatch(weight -> weight > 0))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
             List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));

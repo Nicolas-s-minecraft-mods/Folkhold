@@ -6494,7 +6494,6 @@ def catalogue_files():
         if entrance:
             meta["entrance"] = entrance
             meta["ground_y"] = entrance["pos"][1]
-        meta["palette"] = VILLAGE_PALETTE
         meta["foundation"] = "fill"
         meta["markers"] = {**({"sign": sign} if sign else {}), "beds": bed_count(t), "work_blocks": work}
         meta["pools"] = dict(piece.pools)
