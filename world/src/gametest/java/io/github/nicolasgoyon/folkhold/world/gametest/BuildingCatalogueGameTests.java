@@ -157,8 +157,10 @@ public final class BuildingCatalogueGameTests {
                 Plan plan = ConstructionPlanner.plan(ConstructionTargets.fromTemplate(level, template.get(), origin,
                         new StructurePlaceSettings()), ConstructionTargets.view(level), Reach.DEFAULT);
                 if (!plan.warnings().isEmpty()) {
-                    problems.add(id + ": " + plan.warnings().size() + " warnings, first "
-                            + plan.warnings().get(0).problem());
+                    var first = plan.warnings().get(0);
+                    problems.add(id + ": " + plan.warnings().size() + " warnings, first " + first.problem() + " at "
+                            + (first.pos().x() - origin.getX()) + " " + (first.pos().y() - origin.getY()) + " "
+                            + (first.pos().z() - origin.getZ()));
                 }
             }
             level.getStructureManager().get(meta.structure())

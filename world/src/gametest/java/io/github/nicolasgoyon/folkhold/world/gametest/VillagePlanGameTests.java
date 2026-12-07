@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.level.LevelTable;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageBuildings;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -14,9 +15,11 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePathPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -34,12 +37,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -121,7 +126,8 @@ public final class VillagePlanGameTests {
      *       market under the level of the market, and each free plot keeps its space.</li>
      *   <li>the village has the buildings of its level and the job posts of its level (see {@link #checkLevel}).</li>
      *   <li>the same seed gives the same village (the top level of each tier).</li>
-     *   <li>each home of the pool {@code houses} of the variant is in a village of the style: the pieces with no
+     *   <li>each home of the pool {@code houses} of the variant (the catalogue list in a plan of the version
+     *       {@code CATALOGUE}) is in a village of the style: the pieces with no
      *       building sign of a level kind, and with no job sign or a job sign of an allowed job (see
      *       {@link #checkVariety}).</li>
      *   <li>the pieces of the plan stay in the maximum distance from the middle, and all the pieces stay in the range of
@@ -330,10 +336,17 @@ public final class VillagePlanGameTests {
     private static void checkVariety(ServerLevel level, FortifiedVillageStructure.Variant variant, Set<String> placed,
             List<String> eligible, List<String> problems) {
         Set<String> kinds = new HashSet<>(VillageBuildings.kinds(VillageBuildingTable.get(), Integer.MAX_VALUE));
+        ResourceLocation homes = variant.homes().unwrapKey().orElseThrow().location();
         ResourceKey<StructureTemplatePool> houses = ResourceKey.create(Registries.TEMPLATE_POOL,
-                VillagePlots.sibling(variant.homes().unwrapKey().orElseThrow().location(), "houses"));
-        for (var element : level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
-                .getShuffledTemplates(RandomSource.create(0L))) {
+                VillagePlots.sibling(homes, "houses"));
+        // A plan of the version CATALOGUE takes the houses from the catalogue when the catalogue has them.
+        Optional<BuildingPools> catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)
+                ? BuildingPools.of(level.registryAccess(), homes) : Optional.empty();
+        List<StructurePoolElement> elements = catalogue.filter(pools -> pools.has("houses"))
+                .map(pools -> pools.shuffled("houses", RandomSource.create(0L)))
+                .orElseGet(() -> level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
+                        .getShuffledTemplates(RandomSource.create(0L)));
+        for (var element : elements) {
             VillageReference.templateOf(level, element).ifPresent(id -> {
                 TemplateSigns signs = level.getStructureManager().get(id).map(template -> TemplateSigns.of(id, template))
                         .orElseThrow();

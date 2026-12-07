@@ -88,9 +88,11 @@ public final class FortifiedVillageGameTests {
     private static final int CANDIDATES = 8;
     private static final String TOWER = "tower";
     private static final String GATE = "gate";
+    /** The folder of the templates of the catalogue buildings (see {@code tools/structures/village.py}). */
+    private static final String CATALOGUE = "catalogue/";
     /**
-     * The templates of the plots: the houses, the bank and the market. The house-workshops ({@code job_<id>}) also have
-     * plots.
+     * The templates of the plots: the houses, the bank and the market. The house-workshops ({@code job_<id>}) and the
+     * catalogue buildings also have plots.
      */
     private static final Set<String> HOUSES = Set.of("house_cottage", "house_barracks", "house_forge",
             "house_storehouse", "bank", "market");
@@ -306,8 +308,8 @@ public final class FortifiedVillageGameTests {
 
         Village village = generate(helper, level);
         VillageReference reference = VillageReference.of(level, village.start().getPieces()).orElseThrow();
-        helper.assertTrue(reference.pieces().stream().allMatch(piece -> piece.template().getPath()
-                .startsWith("village/plains/")), "The pieces must be the pieces of the plains: "
+        helper.assertTrue(reference.pieces().stream().allMatch(piece -> ofVariant(piece.template(), "plains")),
+                "The pieces must be the pieces of the plains: "
                 + reference.pieces().stream().map(VillageReference.Piece::template).distinct().toList());
         helper.assertTrue(reference.palisades().stream().allMatch(palisade -> palisade.log().is(Blocks.OAK_LOG)),
                 "The palisade of the plains must be of oak logs");
@@ -496,8 +498,9 @@ public final class FortifiedVillageGameTests {
             helper.assertTrue(layout.isPresent(), "The village must start in " + chunk);
             VillageReference reference = VillageReference.of(level, layout.get().allPieces()).orElseThrow();
             BoundingBox area = reference.area().orElseThrow();
-            long houses = reference.pieces().stream().map(piece -> name(piece.template()))
-                    .filter(name -> HOUSES.contains(name) || name.startsWith("job_")).count();
+            long houses = reference.pieces().stream().map(VillageReference.Piece::template)
+                    .filter(template -> HOUSES.contains(name(template)) || name(template).startsWith("job_")
+                            || template.getPath().startsWith(CATALOGUE)).count();
             long built = reference.plots().stream().filter(VillagePlots.Plot::built).count();
             helper.assertTrue(built == houses && built == layout.get().built(), "Each house must have its plot: "
                     + houses + " houses, " + built + " built plots in " + chunk);
@@ -850,8 +853,8 @@ public final class FortifiedVillageGameTests {
             }
         });
         VillageReference reference = VillageReference.of(level, village.start().getPieces()).orElseThrow();
-        helper.assertTrue(reference.pieces().stream().noneMatch(piece -> piece.template().getPath()
-                .startsWith("village/plains/")), "The village of the grove must not use the pieces of the plains");
+        helper.assertTrue(reference.pieces().stream().noneMatch(piece -> ofVariant(piece.template(), "plains")),
+                "The village of the grove must not use the pieces of the plains");
         BoundingBox area = reference.area().orElseThrow();
         BoundingBox snowBox = VillageClearing.snowBox(reference).orElseThrow();
         helper.assertTrue(!blocksIn(level, area, state -> state.is(Blocks.POWDER_SNOW)).isEmpty(),
@@ -1078,6 +1081,16 @@ public final class FortifiedVillageGameTests {
     }
 
     /** The name of a template with no folder, for example {@code tower} for {@code village/plains/tower}. */
+    /**
+     * True if a template is a piece of a biome variant: a piece of the folder of the variant in the village, or a
+     * catalogue building in the folder of the variant.
+     */
+    private static boolean ofVariant(ResourceLocation template, String variant) {
+        String path = template.getPath();
+        return path.startsWith("village/" + variant + "/")
+                || path.startsWith(CATALOGUE) && path.contains("/" + variant + "/");
+    }
+
     private static String name(ResourceLocation template) {
         String path = template.getPath();
         return path.substring(path.lastIndexOf('/') + 1);

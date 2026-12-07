@@ -6374,9 +6374,50 @@ def catalogue_template(piece, variant):
     return variant.apply(wall_beds(piece.build()))
 
 
+# The plants that need the block below them, as the bushes of the game (BlockKinds of the world mod).
+BUSHES = ("_tulip", "_sapling", "_mushroom", "fern", "short_grass", "dandelion", "poppy", "cornflower", "allium",
+          "azure_bluet", "oxeye_daisy", "lily_of_the_valley", "blue_orchid", "torchflower", "sweet_berry_bush")
+# The blocks that need the block above them (tag folkhold_world:construction/support_above).
+HANGING_PLANTS = ("minecraft:hanging_roots", "minecraft:spore_blossom", "minecraft:cave_vines",
+                  "minecraft:weeping_vines")
+
+
+def support_of(name, props):
+    """The (dx, dy, dz) of the block that holds an attached block, as BlockKinds of the world mod, or None."""
+    if name in ("minecraft:lantern", "minecraft:soul_lantern"):
+        return (0, 1, 0) if props.get("hanging") == "true" else (0, -1, 0)
+    if name.endswith("wall_torch"):
+        dx, dz = SIDES[TOWARD[props["facing"]]]
+        return dx, 0, dz
+    if name in HANGING_PLANTS:
+        return 0, 1, 0
+    if (name in ("minecraft:torch", "minecraft:grindstone") or name.endswith("_carpet")
+            or any(name.endswith(bush) for bush in BUSHES)):
+        return 0, -1, 0
+    if (name.endswith("_door") and props.get("half") == "lower") or (name.endswith("_bed")
+                                                                       and props.get("part") == "foot"):
+        return 0, -1, 0
+    return None
+
+
+def unsupported(t):
+    """The attached blocks of a template with air or no block on the side of their support: the builders get the
+    warning NO_SUPPORT for them."""
+    missing = []
+    for (x, y, z), ((name, props), _) in sorted(t.blocks.items()):
+        side = support_of(name, dict(props))
+        if side is None:
+            continue
+        holder = state_at(t, x + side[0], y + side[1], z + side[2])[0]
+        if holder in ("minecraft:air", "minecraft:cave_air"):
+            missing.append(f"{name} {x} {y} {z}")
+    return missing
+
+
 def check_catalogue_piece(name, t):
     """The checks of a catalogue building: the bed heads and the beds against the walls, the reach of the work blocks
-    and the beds, and no dark place under a roof. Each problem stops the script."""
+    and the beds, no dark place in the building, and a support for each attached block. Each problem stops the
+    script."""
     check_bed_heads(t, name)
     check_bed_walls(t, name)
     missing = unreachable(t)
@@ -6385,6 +6426,9 @@ def check_catalogue_piece(name, t):
     dark = catalogue_dark_places(t)
     if dark:
         raise SystemExit(f"{name}: dark places under the roof {dark}")
+    loose = unsupported(t)
+    if loose:
+        raise SystemExit(f"{name}: blocks with no support {loose}")
 
 
 def write_catalogue():
@@ -6614,7 +6658,7 @@ def yard_forge(home=True):
         home_beds(t, (5, 6, "south"), (7, 5, "south"))
     t.set(4, 6, 5, *HANGING_LANTERN)
     forge_signs(t, 5, home)
-    t.set(5, 3, 3, *wall_torch("north"))
+    t.set(5, 3, 2, *wall_torch("north"))
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -6717,7 +6761,9 @@ def tower_forge(home=True):
         bed_at(t, 6, 5, 6, HOME_BED_COLOR, "south")
         bed_at(t, 4, 5, 6, HOME_BED_COLOR, "south")
     t.set(6, 5, 2, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
-    t.set(4, 8, 5, *HANGING_LANTERN)
+    # A tie beam across the upper storey holds the lantern.
+    log_beam(t, 2, 5, 6, 5, 8)
+    t.set(4, 7, 5, *HANGING_LANTERN)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
