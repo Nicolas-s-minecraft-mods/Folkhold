@@ -11169,6 +11169,278 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_baker")
 
 
+# The butcheries (the butcher): meat that hangs at the street (red banners on hooks, and red vines), the hatch of a
+# cold cellar, and the chimney of a smoker. Inside: the smokers, a chopping block, barrels and 2 beds.
+BUTCHER = ("butcher", "minecraft:cooked_beef")
+NETHER_ROOF = ("minecraft:nether_brick_stairs", "minecraft:nether_brick_slab", "minecraft:nether_bricks")
+MEAT = ("minecraft:red_wall_banner", "minecraft:weeping_vines")
+CHOPPING_BLOCK = ("minecraft:stripped_oak_log", LOG_Y)
+
+
+def meat_banner(t, x, y, z, facing):
+    """A side of meat: a red banner on a wall (the facing points away from the wall)."""
+    t.set(x, y, z, MEAT[0], {"facing": facing})
+
+
+def cellar_hatch(t, cells, frame="minecraft:stone_bricks", wood="spruce"):
+    """The hatch of a cold cellar in the ground: closed trapdoors at the layer 0 on the cells, in a frame of stone on
+    the cells around them that are free at the layer 0."""
+    for (x, z) in cells:
+        t.set(x, 0, z, *trapdoor(wood, "north", "top"))
+    for (x, z) in edge({(x + dx, z + dz) for (x, z) in cells for dx in (-1, 0, 1) for dz in (-1, 0, 1)}):
+        if (x, z) not in cells and t.inside(x, 0, z):
+            t.set(x, 0, z, frame)
+
+
+def butcher_shambles():
+    """Butcher A, the shambles shop (9 x 9, base): a shop of grey stone with the eaves to the street and an upper
+    storey of red planks in a dark frame. The upper storey juts out 1 block over the street, and the meat hangs under
+    the jetty: red sides of meat on the shop front and red vines on hooks. The hatch of the cold cellar is in the ground
+    at the shop front. The chimney of the smoker goes up the back wall. The roof is dark red brick."""
+    rng = random.Random(1501)
+    t = open_ground(9, 15, 9)
+    floor_fill(t, 0, 1, 8, 1, 0, "minecraft:polished_andesite")
+    floor_fill(t, 0, 2, 8, 8, 0, lambda p: "minecraft:polished_andesite" if (p[0] + p[1]) % 2 else
+               "minecraft:smooth_stone")
+    t.set(4, 0, 0, "minecraft:dirt_path")
+    t.set(3, 0, 0, "minecraft:dirt_path")
+    # Ground floor: walls x 0..8, z 2..8, y 1..3 of polished andesite with stone brick corners.
+    walls(t, 0, 2, 8, 8, 1, 3, lambda x, y, z, corner: "minecraft:stone_bricks" if corner or x in (3, 5) and z == 2
+          else "minecraft:polished_andesite")
+    # The upper floor (layer 4) goes 1 block out over the street (z 1), on the ends of dark oak joists.
+    floor_fill(t, 0, 1, 8, 8, 4, "minecraft:spruce_planks")
+    for x in range(0, 9, 2):
+        t.set(x, 4, 1, DARK_STRIPPED, {"axis": "z"})
+    # Upper storey: walls x 0..8, z 1..8, y 5..7, red planks in a frame of dark oak.
+    walls(t, 0, 1, 8, 8, 5, 7, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner or (x in (2, 6) and z == 1)
+          or (x == 4 and z == 8) else (DARK_STRIPPED, {"axis": "x" if z in (1, 8) else "z"}) if y == 7
+          else "minecraft:mangrove_planks")
+    # Roof: dark red brick, eaves to the street, ridge along x.
+    top = gable_roof(t, 0, 8, 0, 8, 7, NETHER_ROOF, rise=1, along="x")
+    for x in (0, 8):
+        gable_wall(t, 0, 8, x, 7, 1, lambda p: ("minecraft:mangrove_planks", None) if p[2] != 4
+                   else (DARK_STRIPPED, LOG_Y), along="x")
+    t.set(0, 9, 4, "minecraft:glass_pane")
+    t.set(8, 9, 4, "minecraft:glass_pane")
+    # The shop front: a door, 2 counters with open shutters above them, the meat under the jetty.
+    wood_door(t, 4, 1, 2, "north", "dark_oak")
+    for x in (1, 2, 6, 7):
+        t.set(x, 1, 2, "minecraft:dark_oak_slab", {"type": "top", "waterlogged": "false"})
+        t.set(x, 2, 2, "minecraft:air")
+        t.set(x, 3, 2, *trapdoor("dark_oak", "north", "top", True))
+    for x in (0, 3, 5, 8):
+        meat_banner(t, x, 2, 1, "north")
+    # Hooks under the jetty: chains on the 2 outer joists, red vines (strips of meat) between them.
+    for x in (0, 8):
+        t.set(x, 3, 1, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    for x in (1, 2, 6, 7):
+        t.set(x, 3, 1, MEAT[1])
+    t.set(4, 3, 1, *HANGING_LANTERN)
+    # The hatch of the cold cellar, at the street in front of the east counter, and a block of ice by it.
+    cellar_hatch(t, [(6, 1), (7, 1)])
+    t.set(8, 1, 1, "minecraft:packed_ice")
+    # The upper storey: windows with shutters to the street, a stair up on the east side.
+    for x in (1, 3, 5, 7):
+        window(t, x, 6, 1, "north")
+    for z in (3, 6):
+        window(t, 0, 6, z, "west")
+        window(t, 8, 6, z, "east")
+    for x in (1, 7):
+        window(t, x, 2, 8, "south")
+    stair_run(t, 7, 1, 7, "north", 3, "minecraft:spruce_stairs")
+    # The smoker chimney: a stack of stone up the back wall, from the smokers to above the ridge.
+    stack(t, 3, 8, 3, 8, 1, top + 1, lambda p: rubble(rng) if p[1] < 8 else "minecraft:stone_bricks")
+    t.set(3, 1, 7, "minecraft:smoker", {"facing": "north", "lit": "true"})
+    t.set(2, 1, 7, "minecraft:smoker", {"facing": "north", "lit": "false"})
+    # The shop: a chopping block, a barrel of salt, a crafting table, the counter row.
+    t.set(2, 1, 4, *CHOPPING_BLOCK)
+    t.set(2, 2, 4, "minecraft:spruce_pressure_plate", {"powered": "false"})
+    t.set(1, 1, 3, *BARREL)
+    t.set(1, 1, 7, *BARREL)
+    t.set(6, 1, 3, "minecraft:crafting_table")
+    t.set(1, 1, 5, "minecraft:packed_ice")
+    for x in (2, 5):
+        t.set(x, 3, 5, *HANGING_LANTERN)
+    # Upper storey: 2 beds at the back, a chest, a lantern.
+    bed_at(t, 1, 5, 6, HOME_BED_COLOR, "south")
+    bed_at(t, 3, 5, 6, HOME_BED_COLOR, "south")
+    t.set(1, 5, 2, "minecraft:chest", {"facing": "south", "type": "single", "waterlogged": "false"})
+    t.set(4, 10, 4, *HANGING_LANTERN)
+    job_sign_on(t, 0, 1, 0, *BUTCHER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def butcher_smokehouse():
+    """Butcher B, the smokehouse (Valeholm, 9 x 17): a square stone tower at the street with a cap of stone and the
+    smoke at its top: the meat hangs in it over the fire. The smoker is in its front wall. A root cellar under a mound
+    of turf, with a stone face and a plank door, stands on the other side of the yard. The long house behind has walls
+    of light spruce logs, a dark roof and a porch where the meat hangs."""
+    rng = random.Random(1502)
+    t = open_ground(9, 17, 17)
+    for x in range(3, 6):
+        for z in range(1, 8):
+            t.set(x, 0, z, "minecraft:dirt_path" if x == 4 else "minecraft:coarse_dirt")
+    # The smokehouse tower: x 0..2, z 1..3, a cap of stone brick stairs, a fire inside and the meat over it.
+    floor_fill(t, 0, 1, 2, 3, 0, "minecraft:cobblestone")
+    walls(t, 0, 1, 2, 3, 1, 8, lambda x, y, z, corner: "minecraft:stone_bricks" if corner and y % 2
+          else rubble(rng, 0.3))
+    for y in (3, 6):
+        t.set(1, y, 1, "minecraft:iron_bars")
+        t.set(2, y, 2, "minecraft:iron_bars")
+    floor_fill(t, 0, 1, 2, 3, 9, "minecraft:stone_bricks")
+    steep_hip_roof(t, 0, 2, 1, 3, 9, ("minecraft:stone_brick_stairs", "minecraft:stone_brick_slab",
+                                      "minecraft:stone_bricks"), rise=1)
+    t.set(1, 9, 2, "minecraft:stone_bricks")
+    t.set(1, 10, 2, "minecraft:stone_bricks")
+    t.set(1, 11, 2, *LIT_CAMPFIRE)
+    t.set(1, 1, 2, *LIT_CAMPFIRE)
+    t.set(1, 8, 2, "minecraft:stone_bricks")
+    t.set(1, 7, 2, MEAT[1])
+    t.set(1, 1, 1, "minecraft:smoker", {"facing": "north", "lit": "true"})
+    t.set(1, 2, 1, "minecraft:stone_brick_stairs", stairs("south", "top"))
+    job_sign_on(t, 1, 3, 0, *BUTCHER, form="wall")
+    # The root cellar: a mound of turf on x 6..8, z 1..4 with a stone face and a plank door to the street, and ice.
+    for x in range(6, 9):
+        for z in range(1, 5):
+            for y in (1, 2):
+                t.set(x, y, z, "minecraft:dirt" if z > 1 else rubble(rng, 0.4))
+            t.set(x, 3, z, TURF if z > 1 else "minecraft:moss_block")
+    for x, z in ((7, 2), (7, 3), (6, 3), (8, 3)):
+        t.set(x, 4 if (x, z) == (7, 3) else 3, z, TURF)
+    for x in range(6, 9):
+        t.set(x, 3, 1, "minecraft:stone_brick_slab", {"type": "bottom", "waterlogged": "false"})
+    t.set(7, 1, 1, *trapdoor("spruce", "south", is_open=True))
+    t.set(7, 2, 1, *trapdoor("spruce", "south", is_open=True))
+    t.set(7, 1, 2, "minecraft:packed_ice")
+    t.set(7, 2, 2, "minecraft:packed_ice")
+    for x, z in ((6, 4), (8, 2)):
+        t.set(x, 4, z, "minecraft:fern")
+    t.set(7, 5, 3, "minecraft:short_grass")
+    # The house: walls x 1..7, z 8..16 of horizontal spruce logs on a rubble plinth, a dark roof with its gable to the
+    # street, and a porch (z 6..7) under the front of the roof.
+    floor_fill(t, 1, 8, 7, 16, 0, lambda p: rubble(rng) if p[0] in (1, 7) or p[1] in (8, 16)
+               else "minecraft:spruce_planks")
+    floor_fill(t, 1, 6, 7, 7, 0, "minecraft:spruce_planks")
+    walls(t, 1, 8, 7, 16, 1, 4, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
+          else rubble(rng) if y == 1 else (STRIPPED, {"axis": "x" if z in (8, 16) else "z"}))
+    top = gable_roof(t, 0, 8, 6, 16, 4, ROOF_DARK, rise=1)
+    for z in (8, 16):
+        gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None))
+    for x in (1, 7):
+        log_post(t, x, 6, 1, 3, SPRUCE_LOG)
+    # The meat of the porch: red sides on the front wall and red vines on hooks under the porch roof.
+    for x in (2, 6):
+        meat_banner(t, x, 2, 7, "north")
+    for x in (2, 6):
+        t.set(x, 5, 6, MEAT[1])
+    wood_door(t, 4, 1, 8, "north")
+    t.set(4, 3, 8, STRIPPED, {"axis": "x"})
+    for x in (2, 6):
+        window(t, x, 3, 8, "north")
+    for z in (11, 14):
+        window(t, 1, 2, z, "west")
+        window(t, 7, 2, z, "east")
+    # Inside: a chopping block, a smoker, barrels of salt, a crafting table, 2 beds at the back.
+    t.set(2, 1, 9, *CHOPPING_BLOCK)
+    t.set(6, 1, 9, "minecraft:smoker", {"facing": "west", "lit": "false"})
+    t.set(6, 1, 10, *BARREL)
+    t.set(2, 1, 11, "minecraft:crafting_table")
+    t.set(6, 1, 12, *BARREL)
+    bed_at(t, 2, 1, 14, HOME_BED_COLOR, "south")
+    bed_at(t, 6, 1, 14, HOME_BED_COLOR, "south")
+    for z in (10, 14):
+        t.set(4, top - 1, z, *HANGING_LANTERN)
+    t.set(4, top - 1, 7, *HANGING_LANTERN)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def butcher_icehouse():
+    """Butcher C, the tiled shop with an ice house (Sunreach, 9 x 13): a white shop with bands of cyan tiles and a
+    flat roof. A red and white awning shades the street front, with the meat under it. A white dome on the roof is the
+    ice house, and a white chimney goes up from the smokers. The hatch of the cold cellar is in the ground under the
+    awning."""
+    rng = random.Random(1503)
+    t = open_ground(9, 13, 13)
+    floor_fill(t, 0, 1, 8, 2, 0, "minecraft:smooth_sandstone")
+    t.set(4, 0, 0, "minecraft:smooth_sandstone")
+    # The shop: walls x 0..8, z 3..12, y 1..4: white with a band of cyan tiles at the foot and at the top.
+    floor_fill(t, 0, 3, 8, 12, 0, lambda p: "minecraft:white_terracotta" if (p[0] + p[1]) % 2 else
+               "minecraft:cyan_terracotta")
+    walls(t, 0, 3, 8, 12, 1, 5, lambda x, y, z, corner: "minecraft:cyan_terracotta" if y in (1, 5) and not corner
+          else "minecraft:smooth_quartz" if corner else "minecraft:calcite")
+    floor_fill(t, 0, 3, 8, 12, 6, "minecraft:smooth_quartz")
+    for x, z in ring(0, 3, 8, 12):
+        t.set(x, 7, z, "minecraft:diorite_wall")
+    # The awning: red and white wool from the wall over the street front, on 2 posts.
+    for x in range(0, 9):
+        for z in (1, 2):
+            t.set(x, 4 if z == 2 else 3, z, "minecraft:red_wool" if x % 2 == 0 else "minecraft:white_wool")
+    for z in (1,):
+        for x in range(0, 9):
+            t.set(x, 4, z, "minecraft:air")
+    for x in (0, 8):
+        t.set(x, 1, 1, "minecraft:birch_fence")
+        t.set(x, 2, 1, "minecraft:birch_fence")
+    # The shop front: a door, 2 wide counters, the meat on the front wall and on hooks under the awning.
+    wood_door(t, 4, 1, 3, "north", "birch")
+    for x in (1, 2, 6, 7):
+        t.set(x, 1, 3, "minecraft:quartz_slab", {"type": "top", "waterlogged": "false"})
+        t.set(x, 2, 3, "minecraft:air")
+        t.set(x, 3, 3, "minecraft:air")
+    for x in (3, 5):
+        meat_banner(t, x, 3, 2, "north")
+    for x in (1, 2, 6, 7):
+        t.set(x, 3, 2, MEAT[1])
+    # The hatch of the cold cellar under the awning: iron trapdoors in a stone frame, with ice by it.
+    for x in (1, 2):
+        t.set(x, 0, 1, "minecraft:iron_trapdoor", {"facing": "north", "half": "top", "open": "false", "powered": "false",
+                                                   "waterlogged": "false"})
+    t.set(7, 1, 1, "minecraft:packed_ice")
+    # The ice house: a white dome on the roof (x 2..6, z 6..10) with a band of light blue, and the smoker chimney.
+    cells = [(x, z) for x, z in disc(4, 8, 2.3)]
+    dome(t, cells, 7, lambda p: "minecraft:light_blue_terracotta" if p[1] == 7 else "minecraft:calcite",
+         rises=(2, 1))
+    for x, z in cells:
+        for y in range(7, 10):
+            if t.get(x, y, z) in (None, "minecraft:air"):
+                t.set(x, y, z, "minecraft:packed_ice")
+    t.set(4, 7, 6, "minecraft:iron_bars")
+    stack(t, 7, 11, 7, 11, 7, 9, "minecraft:smooth_quartz")
+    for x in (1, 7):
+        window(t, x, 3, 12, "south")
+    for z in (6, 9):
+        window(t, 0, 3, z, "west")
+        window(t, 8, 3, z, "east")
+    # Inside: the shop (z 4..7) and the beds at the back (z 10..11).
+    t.set(1, 1, 5, *CHOPPING_BLOCK)
+    t.set(7, 1, 11, "minecraft:smoker", {"facing": "west", "lit": "true"})
+    t.set(7, 1, 10, "minecraft:smoker", {"facing": "west", "lit": "false"})
+    t.set(7, 1, 5, "minecraft:crafting_table")
+    t.set(1, 1, 7, *BARREL)
+    t.set(7, 1, 7, *BARREL)
+    t.set(1, 1, 8, "minecraft:packed_ice")
+    t.set(1, 2, 8, "minecraft:packed_ice")
+    cloth_table(t, 3, 1, 6, "birch", "minecraft:red_carpet")
+    cloth_table(t, 5, 1, 6, "birch", "minecraft:white_carpet")
+    bed_at(t, 2, 1, 10, HOME_BED_COLOR, "south")
+    bed_at(t, 4, 1, 10, HOME_BED_COLOR, "south")
+    for z in (5, 9):
+        t.set(4, 5, z, *HANGING_LANTERN)
+    job_sign_on(t, 6, 1, 0, *BUTCHER)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+CATALOGUE.update({
+    "butcher_shambles": CataloguePiece("butcher", butcher_shambles, {"jobs": 1}),
+    "butcher_smokehouse": CataloguePiece("butcher", butcher_smokehouse, {"jobs": 2}, ("valeholm",), "valeholm"),
+    "butcher_icehouse": CataloguePiece("butcher", butcher_icehouse, {"jobs": 2}, ("sunreach",), "sunreach"),
+})
+CATALOGUE_REPLACES.add("job_butcher")
+
+
 def main():
     check_home_steps()
     check_cliff_houses()

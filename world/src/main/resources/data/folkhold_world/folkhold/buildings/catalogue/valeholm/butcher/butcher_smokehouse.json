@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:butcher",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/butcher/butcher_smokehouse",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/butcher/plains/butcher_smokehouse",
+    "birch": "folkhold_world:catalogue/valeholm/butcher/birch/butcher_smokehouse",
+    "savanna": "folkhold_world:catalogue/valeholm/butcher/savanna/butcher_smokehouse",
+    "desert": "folkhold_world:catalogue/valeholm/butcher/desert/butcher_smokehouse",
+    "swamp": "folkhold_world:catalogue/valeholm/butcher/swamp/butcher_smokehouse"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 17,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        3,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
