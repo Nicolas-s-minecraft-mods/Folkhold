@@ -84,7 +84,8 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     }
 
     /**
-     * Replaces all the buildings. The reload of the data packs calls it. The GameTests also call it with a test set
+     * Replaces all the buildings of the packs. The reload of the data packs calls it. The prepared templates stay until
+     * the next preparation (see {@link BuildingTemplates#onDatapackSync}). The GameTests also call it with a test set
      * of buildings, and then with the buildings of before.
      *
      * @param loaded   the buildings, by id
@@ -94,8 +95,6 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
             Map<ResourceLocation, List<Problem>> problems) {
         packBuildings = Collections.unmodifiableMap(new LinkedHashMap<>(loaded));
         packProblems = Collections.unmodifiableMap(new LinkedHashMap<>(problems));
-        changedBuildings = Map.of();
-        preparedTemplates = Map.of();
         merge();
     }
 
