@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.building;
 
+import com.google.common.base.Splitter;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -132,7 +133,7 @@ public final class SpongeSchematicReader {
         Map<String, String> properties = new LinkedHashMap<>();
         if (open >= 0) {
             String inside = text.substring(open + 1, text.endsWith("]") ? text.length() - 1 : text.length());
-            for (String pair : inside.split(",")) {
+            for (String pair : Splitter.on(',').split(inside)) {
                 int equals = pair.indexOf('=');
                 if (equals > 0) {
                     properties.put(pair.substring(0, equals).trim(), pair.substring(equals + 1).trim());
