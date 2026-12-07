@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:fisher",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/fisher/fisher_blue_house",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/fisher/plains/fisher_blue_house",
+    "birch": "folkhold_world:catalogue/sunreach/fisher/birch/fisher_blue_house",
+    "savanna": "folkhold_world:catalogue/sunreach/fisher/savanna/fisher_blue_house",
+    "desert": "folkhold_world:catalogue/sunreach/fisher/desert/fisher_blue_house",
+    "swamp": "folkhold_world:catalogue/sunreach/fisher/swamp/fisher_blue_house"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
