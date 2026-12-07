@@ -130,6 +130,7 @@ The job buildings of the catalogue in the mod (see "Building files" in `docs/des
 - Carpenter shop: `carpenter_yard` (base), `carpenter_lumber_yard` (Valeholm), `carpenter_pergola` (Sunreach).
 - Mason yard: `mason_yard` (base), `mason_quarry` (Valeholm), `mason_arcade` (Sunreach).
 - Fisher hut: `fisher_stilts` (base), `fisher_boathouse` (Valeholm), `fisher_blue_house` (Sunreach).
+- Apiary: `apiary_cottage` (base), `apiary_bee_wall` (Valeholm), `apiary_roof` (Sunreach).
 
 ### Village buildings
 
