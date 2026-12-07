@@ -72,6 +72,17 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
+     * Each carpenter shop has a saw (a stonecutter), logs in a stack, a crafting table and a barrel.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
+    public static void carpenterShopsHaveASawAndLogs(GameTestHelper helper) {
+        checkJob(helper, "carpenter", List.of(new Need("stonecutter", block -> block == Blocks.STONECUTTER, 1),
+                new Need("logs", block -> block.defaultBlockState().is(BlockTags.LOGS), 6),
+                new Need("crafting table", block -> block == Blocks.CRAFTING_TABLE, 1),
+                new Need("barrel", block -> block == Blocks.BARREL, 1)));
+    }
+
+    /**
      * Checks the templates of the catalogue buildings of a job: 2 beds, one job sign and the needs. Then the test
      * succeeds.
      */

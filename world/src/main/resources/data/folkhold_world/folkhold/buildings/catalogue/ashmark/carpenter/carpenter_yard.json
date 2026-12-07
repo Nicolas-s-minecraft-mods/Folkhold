@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:carpenter",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/carpenter/carpenter_yard",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/carpenter/plains/carpenter_yard",
+    "birch": "folkhold_world:catalogue/ashmark/carpenter/birch/carpenter_yard",
+    "savanna": "folkhold_world:catalogue/ashmark/carpenter/savanna/carpenter_yard",
+    "desert": "folkhold_world:catalogue/ashmark/carpenter/desert/carpenter_yard",
+    "swamp": "folkhold_world:catalogue/ashmark/carpenter/swamp/carpenter_yard"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 6
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

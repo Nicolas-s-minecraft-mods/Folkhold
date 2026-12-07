@@ -79,7 +79,7 @@
     "work_blocks": 5
   },
   "pools": {
-    "jobs": 1
+    "jobs": 0
   },
   "author": "nicolas-goyon",
   "source": "tools/structures/village.py",
