@@ -9340,9 +9340,10 @@ def hut_turf():
                     t.set(x, top - 1, z, TURF)
         t.set(3, 6, z, TURF)
         t.set(3, 7, z, TURF)
-    # Plants on the turf: ferns and grass on some steps.
+    # Plants on the turf: ferns and grass on some low steps. The steps next to the ridge stay free: the builders stand
+    # there.
     for z in range(0, 9):
-        for x, y in ((0, 2), (6, 2), (1, 4), (5, 4), (2, 6), (4, 6)):
+        for x, y in ((0, 2), (6, 2), (1, 4), (5, 4)):
             k = rng.random()
             if k < 0.25:
                 t.set(x, y, z, "minecraft:fern")
@@ -9384,11 +9385,11 @@ def hut_turf():
     bed_at(t, 5, 1, 3, HOME_BED_COLOR, "south")
     t.set(1, 1, 5, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
     t.set(5, 1, 5, "minecraft:crafting_table")
-    t.set(3, 5, 4, *HANGING_LANTERN)
-    t.set(3, 5, 2, *HANGING_LANTERN)
-    t.set(3, 5, 0, *HANGING_LANTERN)
-    t.set(2, 3, 8, *HANGING_LANTERN)
-    t.set(4, 3, 8, *HANGING_LANTERN)
+    # The lanterns hang from the second step of the roof: the middle column under the ridge stays free for the
+    # scaffolding of the builders.
+    for z in (0, 4, 8):
+        t.set(2, 3, z, *HANGING_LANTERN)
+        t.set(4, 3, z, *HANGING_LANTERN)
     # Outside: a woodpile on the west, the sign and a path to the door.
     house_sign(t, 1, 0)
     path_to_door(t, 3, 1)
@@ -9499,7 +9500,9 @@ def hut_dome():
     bed_at(t, 5, 1, 3, HOME_BED_COLOR, "south")
     t.set(1, 1, 5, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
     t.set(5, 1, 5, "minecraft:decorated_pot", {"facing": "north", "cracked": "false", "waterlogged": "false"})
-    t.set(3, 6, 4, *HANGING_LANTERN)
+    # The lantern hangs beside the middle column: the column under the top of the dome stays free for the
+    # scaffolding of the builders.
+    t.set(2, 5, 4, *HANGING_LANTERN)
     house_sign(t, 6, 0)
     path_to_door(t, 3, 1, "minecraft:sandstone")
     return t
