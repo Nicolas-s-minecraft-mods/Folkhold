@@ -5,6 +5,8 @@ import java.util.Locale;
 /**
  * The kinds of building signs. Each kind has its own block ({@code building_sign_<name>}). The description
  * {@code tools/pixvox/building_signs.py} makes the model and the resources of each kind: it must have the same kinds.
+ * A kind with an emblem model ({@code models/emblem/<name>.json}) has a sign frame with its emblem. A kind with no
+ * emblem has a sign stand with a plaque.
  */
 public enum BuildingSignKind {
     /** A house of the inhabitants. */
@@ -24,7 +26,9 @@ public enum BuildingSignKind {
     /** A market. */
     MARKET,
     /** A windmill, outside the palisade. */
-    MILL;
+    MILL,
+    /** A tavern. Its emblem, a tankard, is the largest emblem of the village. */
+    TAVERN;
 
     /** The name in the block id, for example {@code house}. */
     public String serializedName() {
