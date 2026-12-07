@@ -1,6 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
@@ -9,7 +15,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -17,8 +25,17 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -31,6 +48,20 @@ public final class BuildingCatalogueGameTests {
     /** The pools of the buildings on the plots, as {@code tools/structures/village.py} names them. */
     private static final Set<String> BUILDING_POOLS = Set.of("houses", "homes", "bank", "jobs", "jobs_step2",
             "jobs_step3", "market", "cliff_houses", "fields", "mills");
+
+    /** The folder of the catalogue buildings of the mod, in the ids of the building files. */
+    private static final String CATALOGUE_FOLDER = "catalogue/";
+    /** The size of the floor of the test of the catalogue buildings: the largest building and a margin. */
+    private static final int CATALOGUE_FLOOR = 33;
+    /** The origin of the templates of the test of the catalogue buildings. */
+    private static final BlockPos CATALOGUE_ORIGIN = new BlockPos(3, 1, 3);
+    /** The work blocks of the metadata, as {@code tools/structures/village.py} counts them (REACH_WORK_BLOCKS). */
+    private static final Set<Block> WORK_BLOCKS = Set.of(Blocks.BARREL, Blocks.CHEST, Blocks.TRAPPED_CHEST,
+            Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.BLAST_FURNACE, Blocks.SMOKER, Blocks.SMITHING_TABLE,
+            Blocks.GRINDSTONE, Blocks.LOOM, Blocks.LECTERN, Blocks.FLETCHING_TABLE, Blocks.STONECUTTER,
+            Blocks.COMPOSTER, Blocks.CARTOGRAPHY_TABLE, Blocks.BREWING_STAND, Blocks.CAULDRON, Blocks.WATER_CAULDRON,
+            Blocks.LAVA_CAULDRON, Blocks.POWDER_SNOW_CAULDRON, Blocks.ANVIL, Blocks.CHIPPED_ANVIL,
+            Blocks.DAMAGED_ANVIL);
 
     private BuildingCatalogueGameTests() {
     }
@@ -90,5 +121,95 @@ public final class BuildingCatalogueGameTests {
         helper.assertTrue(BuildingCatalogue.all().size() > 300, "Building files: " + BuildingCatalogue.all().size());
         helper.assertTrue(problems.isEmpty(), "Problems of the building files of the mod: " + problems);
         helper.succeed();
+    }
+
+    /**
+     * Each catalogue building of the mod that the village plan places (the building files in the folder
+     * {@code catalogue/} with a pool of a weight above 0) places with its markers.
+     *
+     * <ul>
+     *   <li>The builders can build each template of the building, in each biome variant: the construction plan on a
+     *       flat floor has no warning.</li>
+     *   <li>After the placement of the template of the base variant, the entrance is free (the door connector becomes
+     *       air), the sign anchor has the job sign or the building sign of the metadata, and the box has the beds and
+     *       the work blocks of the metadata.</li>
+     * </ul>
+     */
+    @GameTest(template = "arena_huge", timeoutTicks = 200, batch = "building_catalogue_place", skyAccess = true)
+    public static void catalogueBuildingsPlaceWithTheirMarkers(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, CATALOGUE_FLOOR);
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(CATALOGUE_ORIGIN);
+        List<String> problems = new ArrayList<>();
+        List<BuildingMeta> buildings = BuildingCatalogue.all().values().stream()
+                .filter(meta -> meta.id().getNamespace().equals(FolkholdWorld.MOD_ID)
+                        && meta.id().getPath().startsWith(CATALOGUE_FOLDER)
+                        && meta.pools().values().stream().anyMatch(weight -> weight > 0))
+                .sorted((a, b) -> a.id().compareTo(b.id())).toList();
+        for (BuildingMeta meta : buildings) {
+            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            templates.addAll(meta.variants().values().stream().sorted().toList());
+            for (ResourceLocation id : templates) {
+                Optional<StructureTemplate> template = level.getStructureManager().get(id);
+                if (template.isEmpty()) {
+                    problems.add("no template " + id);
+                    continue;
+                }
+                Plan plan = ConstructionPlanner.plan(ConstructionTargets.fromTemplate(level, template.get(), origin,
+                        new StructurePlaceSettings()), ConstructionTargets.view(level), Reach.DEFAULT);
+                if (!plan.warnings().isEmpty()) {
+                    var first = plan.warnings().get(0);
+                    problems.add(id + ": " + plan.warnings().size() + " warnings, first " + first.problem() + " at "
+                            + (first.pos().x() - origin.getX()) + " " + (first.pos().y() - origin.getY()) + " "
+                            + (first.pos().z() - origin.getZ()));
+                }
+            }
+            level.getStructureManager().get(meta.structure())
+                    .ifPresent(template -> checkPlaced(level, origin, meta, template, problems));
+        }
+        helper.assertTrue(!buildings.isEmpty(), "The catalogue must have buildings in the folder " + CATALOGUE_FOLDER);
+        helper.assertTrue(problems.isEmpty(), "Problems of the catalogue buildings: " + problems);
+        helper.succeed();
+    }
+
+    /** Places the template of a building, checks its markers, and removes it. */
+    private static void checkPlaced(ServerLevel level, BlockPos origin, BuildingMeta meta, StructureTemplate template,
+            List<String> problems) {
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
+        template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
+        BoundingBox box = template.getBoundingBox(settings, origin);
+        try {
+            meta.entrance().ifPresent(entrance -> {
+                BlockState state = level.getBlockState(origin.offset(entrance.pos()));
+                if (!state.getCollisionShape(level, origin.offset(entrance.pos())).isEmpty()) {
+                    problems.add(meta.id() + ": the entrance is not free: " + state);
+                }
+            });
+            meta.sign().ifPresent(sign -> {
+                Block block = level.getBlockState(origin.offset(sign.pos())).getBlock();
+                boolean job = sign.form().equals("job");
+                if (job ? !(block instanceof JobSignBlock)
+                        : !(block instanceof BuildingSignBlock) || block instanceof JobSignBlock) {
+                    problems.add(meta.id() + ": no " + sign.form() + " sign at the anchor, found " + block);
+                }
+            });
+            int[] counts = new int[2];
+            BlockPos.betweenClosedStream(box).forEach(pos -> {
+                BlockState state = level.getBlockState(pos);
+                if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD) {
+                    counts[0]++;
+                } else if (WORK_BLOCKS.contains(state.getBlock())) {
+                    counts[1]++;
+                }
+            });
+            if (counts[0] != meta.beds() || counts[1] != meta.workBlocks()) {
+                problems.add(meta.id() + ": beds " + counts[0] + " and work blocks " + counts[1] + ", expected "
+                        + meta.beds() + " and " + meta.workBlocks());
+            }
+        } finally {
+            BlockPos.betweenClosedStream(box).forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(),
+                    Block.UPDATE_CLIENTS));
+        }
     }
 }

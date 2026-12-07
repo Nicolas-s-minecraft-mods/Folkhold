@@ -425,6 +425,30 @@ public final class VillageStructureGameTests {
         helper.succeed();
     }
 
+    /** The tower mill has the mill sign. */
+    @GameTest(template = "village/mill_tower", timeoutTicks = 20, batch = "village_land_signs")
+    public static void towerMillHasTheMillSign(GameTestHelper helper) {
+        List<BuildingSignKind> signs = signsIn(helper);
+        helper.assertTrue(signs.equals(List.of(BuildingSignKind.MILL)), "Expected 1 mill sign, found " + signs);
+        helper.succeed();
+    }
+
+    /** The post mill has the mill sign. */
+    @GameTest(template = "village/mill_post", timeoutTicks = 20, batch = "village_land_signs")
+    public static void postMillHasTheMillSign(GameTestHelper helper) {
+        List<BuildingSignKind> signs = signsIn(helper);
+        helper.assertTrue(signs.equals(List.of(BuildingSignKind.MILL)), "Expected 1 mill sign, found " + signs);
+        helper.succeed();
+    }
+
+    /** The smock mill has the mill sign. */
+    @GameTest(template = "village/mill_smock", timeoutTicks = 20, batch = "village_land_signs")
+    public static void smockMillHasTheMillSign(GameTestHelper helper) {
+        List<BuildingSignKind> signs = signsIn(helper);
+        helper.assertTrue(signs.equals(List.of(BuildingSignKind.MILL)), "Expected 1 mill sign, found " + signs);
+        helper.succeed();
+    }
+
     /** The bank has its sign, the 4 bank chests, and its walls are bank walls. */
     @GameTest(template = "village/bank", timeoutTicks = 20, batch = "village_bank_building")
     public static void bankHasItsSignAndItsVault(GameTestHelper helper) {

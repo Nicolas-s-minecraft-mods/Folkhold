@@ -9,6 +9,33 @@
         "projection": "rigid",
         "processors": "folkhold_world:village/maritime/plains/foundation"
       }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/maritime/plains/mill_tower",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/maritime/plains/foundation"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/maritime/plains/mill_post",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/maritime/plains/foundation"
+      }
+    },
+    {
+      "weight": 2,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/maritime/plains/mill_smock",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/maritime/plains/foundation"
+      }
     }
   ]
 }

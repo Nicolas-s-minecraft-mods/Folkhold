@@ -4675,6 +4675,275 @@ def windmill(style):
     return t
 
 
+# The windmills of the catalogue: 3 forms for the land of a village (pool mills): a tower mill, a post mill and a
+# smock mill. Each mill has 4 sails that turn to the street side, a hoist over the door, sacks of grain (hay bales and
+# barrels) and the millstone (a grindstone) inside. The sails span 13 blocks: the template is wider than the tower.
+MILL_SPAN = 13
+MILL_SAIL = 6
+
+
+def octagon(size):
+    """The positions (dx, dz) of a filled octagon of an odd size: a square with cut corners."""
+    cut = size // 3
+    out = set()
+    for dx in range(size):
+        for dz in range(size):
+            a, b = min(dx, size - 1 - dx), min(dz, size - 1 - dz)
+            if a + b >= cut:
+                out.add((dx, dz))
+    return out
+
+
+def ring_of(cells):
+    """The edge positions of a set of positions: a position with a side that is not in the set."""
+    return {(x, z) for (x, z) in cells if any((x + dx, z + dz) not in cells for _, dx, dz in STEP_SIDES)}
+
+
+def mill_sails(t, hx, hy, z, style, arm=MILL_SAIL):
+    """The 4 sails around the hub at (hx, hy, z), in the plane z. Each sail is a spar (a log) with a cloth of 2 blocks
+    on the side of the rotation, and a frame of the style at its root and at its tip."""
+    t.set(hx, hy, z, "minecraft:stripped_spruce_log", {"axis": "z"})
+    # (spar direction, cloth direction): up with the cloth to the east, then a quarter turn each.
+    for (sx, sy), (cx, cy) in (((0, 1), (1, 0)), ((1, 0), (0, -1)), ((0, -1), (-1, 0)), ((-1, 0), (0, 1))):
+        for k in range(1, arm + 1):
+            px, py = hx + sx * k, hy + sy * k
+            t.set(px, py, z, "minecraft:stripped_spruce_log", {"axis": "y" if sx == 0 else "x"})
+            if k >= 2:
+                stripe = style.stripe if style.stripe and k == arm // 2 + 1 else style.cloth
+                t.set(px + cx, py + cy, z, stripe)
+                t.set(px + 2 * cx, py + 2 * cy, z, style.frame if k in (2, arm) else style.cloth)
+
+
+def mill_hoist(t, x, y, z_wall, style):
+    """The sack hoist over the door: a beam out of the wall at the layer y, a chain and a hay bale on it."""
+    t.set(x, y, z_wall - 1, "minecraft:stripped_spruce_log", {"axis": "z"})
+    t.set(x, y - 1, z_wall - 1, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    t.set(x, y - 2, z_wall - 1, "minecraft:hay_block", LOG_Y)
+
+
+def cone_cap(t, cx, cz, y, size, style):
+    """A pyramid cap of the roof stairs of the style, from a ring of size (odd) at the layer y to a slab in the middle
+    of the top ring. Returns the layer of the slab."""
+    level = y
+    while size >= 3:
+        low, high = 0, size - 1
+        x0, z0 = cx - size // 2, cz - size // 2
+        for dx in range(size):
+            for dz in range(size):
+                if dx in (low, high) or dz in (low, high):
+                    name, props = roof_stairs(dx, dz, low, high)
+                    t.set(x0 + dx, level, z0 + dz, style.roof, props)
+        size -= 2
+        level += 1
+    # The slab is in the middle of the top ring, not above it: a builder who places the ring reaches it.
+    t.set(cx, level - 1, cz, *slab(style.roof_slab))
+    return level - 1
+
+
+def tower_mill(style):
+    """The tower mill: an octagonal stone tower that gets narrower to the top (7 blocks, then 5 blocks), a band of
+    the style at each step, a pyramid cap with eaves, and the sails on the north side of the cap."""
+    rng = random.Random(1201)
+    mid = MILL_SPAN // 2
+    t = open_ground(MILL_SPAN, 21, 10)
+    lower = {(mid - 3 + dx, 1 + dz) for dx, dz in octagon(7)}
+    upper = {(mid - 2 + dx, 2 + dz) for dx, dz in octagon(5)}
+    for (x, z) in lower:
+        t.set(x, 0, z, style.base(rng) if (x, z) in ring_of(lower) else style.room_floor)
+    for y in range(1, 8):
+        for (x, z) in ring_of(lower):
+            t.set(x, y, z, style.base(rng) if y <= 2 else ("minecraft:stone_bricks" if y == 7 else "minecraft:calcite"))
+    # The step of the tower: a floor at y 8 on the lower ring, the narrow tower from y 8 to y 13.
+    for (x, z) in lower:
+        if (x, z) not in upper or (x, z) in ring_of(upper):
+            t.set(x, 8, z, style.roof_slab, {"type": "bottom", "waterlogged": "false"})
+    for y in range(8, 15):
+        for (x, z) in ring_of(upper):
+            t.set(x, y, z, "minecraft:stone_bricks" if y == 14 else "minecraft:calcite")
+    cone_cap(t, mid, 4, 15, 7, style)
+    mill_sails(t, mid, 13, 0, style)
+    t.set(mid, 13, 1, "minecraft:stripped_spruce_log", {"axis": "z"})
+    # Door, windows, hoist.
+    for y, half in ((1, "lower"), (2, "upper")):
+        t.set(mid, y, 1, "minecraft:spruce_door",
+              {"facing": "north", "half": half, "hinge": "left", "open": "false", "powered": "false"})
+    for y in (4, 10):
+        t.set(mid - 3, y, 4, style.window) if y == 4 else t.set(mid - 2, y, 4, style.window)
+        t.set(mid + 3, y, 4, style.window) if y == 4 else t.set(mid + 2, y, 4, style.window)
+    t.set(mid, 5, 1, style.window)
+    mill_hoist(t, mid, 6, 1, style)
+    # Inside: the millstone, the grain and the flour, a lantern.
+    t.set(mid - 1, 1, 4, "minecraft:grindstone", {"face": "floor", "facing": "east"})
+    t.set(mid + 1, 1, 5, *BARREL)
+    t.set(mid + 1, 1, 6, *BARREL)
+    t.set(mid - 1, 1, 6, "minecraft:hay_block", LOG_Y)
+    # The middle of the tower stays free: the scaffolding of the builders goes up there to the slab of the cap.
+    t.set(mid + 1, 2, 5, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # Sacks at the door and the mill sign.
+    t.set(mid - 2, 1, 0, "minecraft:hay_block", LOG_Y)
+    t.set(mid - 3, 1, 0, *BARREL)
+    building_sign(t, mid + 2, 1, 0, "mill")
+    t.set(mid, 0, 0, style.path)
+    return t
+
+
+def post_mill(style):
+    """The post mill: a wooden body on a trestle of logs and stone piers, with a gable roof. A stair goes up from the
+    ground to the door at the back of the body. The sails turn in front of the body."""
+    rng = random.Random(1202)
+    mid = MILL_SPAN // 2
+    t = open_ground(MILL_SPAN, 18, 13)
+    # The trestle: 4 piers, 2 cross beams, the central post.
+    for x in (mid - 2, mid + 2):
+        for z in (3, 7):
+            t.set(x, 1, z, style.base(rng))
+            t.set(x, 0, z, style.base(rng))
+    log_beam(t, mid - 2, 5, mid + 2, 5, 2, SPRUCE_LOG)
+    log_beam(t, mid, 3, mid, 7, 2, SPRUCE_LOG)
+    for x in (mid - 2, mid + 2):
+        for z in (3, 7):
+            t.set(x, 2, z, SPRUCE_LOG, LOG_Y)
+            t.set(x, 3, z, "minecraft:spruce_fence")
+    log_post(t, mid, 5, 1, 4, SPRUCE_LOG)
+    t.set(mid, 2, 5, SPRUCE_LOG, LOG_Y)
+    # The body: x mid-2..mid+2, z 2..7, floor at y 5, walls y 6..9 with a frame of stripped logs.
+    x0, x1, z0, z1 = mid - 2, mid + 2, 2, 7
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            t.set(x, 5, z, "minecraft:spruce_planks")
+            if not (x in (x0, x1) or z in (z0, z1)):
+                continue
+            corner = x in (x0, x1) and z in (z0, z1)
+            for y in range(6, 10):
+                if corner:
+                    t.set(x, y, z, STRIPPED, LOG_Y)
+                elif y == 9:
+                    t.set(x, y, z, STRIPPED, {"axis": "x" if z in (z0, z1) else "z"})
+                else:
+                    t.set(x, y, z, "minecraft:spruce_planks")
+    for x in (x0, x1):
+        for z in (z0, z1):
+            t.set(x, 4, z, "minecraft:spruce_stairs", stairs("south" if z == z0 else "north", "top"))
+    gable_roof(t, x0 - 1, x1 + 1, z0 - 1, z1 + 1, 9, ROOF_DARK)
+    for z in (z0, z1):
+        gable_wall(t, x0 - 1, x1 + 1, z, 9, 1, lambda p: ("minecraft:spruce_planks", None))
+    t.set(mid, 10, z0, STRIPPED, {"axis": "z"})
+    # Windows and the door at the back.
+    t.set(x0, 7, 4, style.window)
+    t.set(x1, 7, 5, style.window)
+    for y, half in ((6, "lower"), (7, "upper")):
+        t.set(mid, y, z1, "minecraft:spruce_door",
+              {"facing": "south", "half": half, "hinge": "left", "open": "false", "powered": "false"})
+    # The stair at the back, with a rail.
+    t.set(mid, 5, z1 + 1, "minecraft:spruce_planks")
+    for k in range(4):
+        t.set(mid, 4 - k, z1 + 2 + k, "minecraft:spruce_stairs", stairs("north"))
+        t.set(mid + 1, 5 - k, z1 + 2 + k, "minecraft:spruce_fence") if k < 3 else None
+    for k in range(3):
+        log_post(t, mid, z1 + 2 + k, 1, 3 - k, SPRUCE_LOG)
+    # The sails and the windshaft.
+    t.set(mid, 9, 1, "minecraft:stripped_spruce_log", {"axis": "z"})
+    mill_sails(t, mid, 9, 0, style)
+    # Inside the body: millstone, grain, flour, light.
+    t.set(mid - 1, 6, 3, "minecraft:grindstone", {"face": "floor", "facing": "east"})
+    t.set(mid + 1, 6, 3, *BARREL)
+    t.set(mid + 1, 6, 4, "minecraft:hay_block", LOG_Y)
+    log_beam(t, x0 + 1, 4, x1 - 1, 4, 9)
+    t.set(mid, 8, 4, *HANGING_LANTERN)
+    # Under the body: sacks and a lantern on the post.
+    t.set(mid - 1, 1, 4, "minecraft:hay_block", LOG_Y)
+    t.set(mid + 1, 1, 6, *BARREL)
+    t.set(mid + 1, 1, 4, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    t.set(mid - 1, 1, 7, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    building_sign(t, mid + 2, 1, 1, "mill")
+    t.set(mid, 0, 0, style.path)
+    return t
+
+
+def smock_mill(style):
+    """The smock mill: an octagonal stone base with a stage (a gallery with a rail) around its top, an octagonal
+    wooden body that gets narrower to the top, and a small gable cap. The sails turn in front of the cap."""
+    rng = random.Random(1203)
+    mid = MILL_SPAN // 2
+    t = open_ground(MILL_SPAN, 23, 12)
+    cz = 6
+    base = {(mid - 4 + dx, cz - 4 + dz) for dx, dz in octagon(9)}
+    stage = {(mid - 5 + dx, cz - 5 + dz) for dx, dz in octagon(11)}
+    body = {(mid - 3 + dx, cz - 3 + dz) for dx, dz in octagon(7)}
+    top = {(mid - 2 + dx, cz - 2 + dz) for dx, dz in octagon(5)}
+    for (x, z) in base:
+        t.set(x, 0, z, style.base(rng) if (x, z) in ring_of(base) else style.room_floor)
+    for y in range(1, 4):
+        for (x, z) in ring_of(base):
+            t.set(x, y, z, style.base(rng) if y < 3 else "minecraft:stone_bricks")
+    # The stage: a ring of slabs on the base, with a rail of fences on its edge.
+    for (x, z) in stage:
+        if (x, z) not in body:
+            t.set(x, 4, z, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
+    for (x, z) in ring_of(stage):
+        t.set(x, 5, z, "minecraft:spruce_fence")
+    for (x, z) in ring_of(base):
+        if (x, z) not in body:
+            t.set(x, 3, z, "minecraft:stone_bricks")
+    # A trodden path under the stage: no monster spawns on it.
+    for (x, z) in stage:
+        if (x, z) not in base:
+            t.set(x, 0, z, "minecraft:dirt_path")
+    # The wooden body: octagon 7 from y 4 to y 10, octagon 5 from y 11 to y 15. Dark planks, stripped log corners.
+    corners7 = {p for p in ring_of(body) if sum(1 for _, dx, dz in STEP_SIDES if (p[0] + dx, p[1] + dz) in body) == 2}
+    for y in range(4, 11):
+        for (x, z) in ring_of(body):
+            t.set(x, y, z, STRIPPED if (x, z) in corners7 else "minecraft:dark_oak_planks",
+                  LOG_Y if (x, z) in corners7 else None)
+    for (x, z) in body:
+        if (x, z) not in top or (x, z) in ring_of(top):
+            t.set(x, 11, z, "minecraft:dark_oak_slab", {"type": "bottom", "waterlogged": "false"})
+    for y in range(11, 16):
+        for (x, z) in ring_of(top):
+            t.set(x, y, z, "minecraft:dark_oak_planks" if y < 15 else STRIPPED, None if y < 15 else {
+                "axis": "x" if z in (cz - 2, cz + 2) else "z"})
+    # The cap: a small gable roof along z over the top, with the windshaft out of its front.
+    gable_roof(t, mid - 3, mid + 3, cz - 3, cz + 3, 15, ROOF_DARK)
+    for z in (cz - 3, cz + 3):
+        gable_wall(t, mid - 3, mid + 3, z, 15, 1, lambda p: ("minecraft:dark_oak_planks", None))
+    for z in range(0, cz - 3):
+        t.set(mid, 14, z, "minecraft:stripped_spruce_log", {"axis": "z"})
+    mill_sails(t, mid, 14, 0, style)
+    # Door and windows.
+    for y, half in ((1, "lower"), (2, "upper")):
+        t.set(mid, y, cz - 4, "minecraft:spruce_door",
+              {"facing": "north", "half": half, "hinge": "left", "open": "false", "powered": "false"})
+    t.set(mid - 4, 2, cz, style.window)
+    t.set(mid + 4, 2, cz, style.window)
+    t.set(mid, 8, cz - 3, style.window)
+    t.set(mid - 3, 7, cz, style.window)
+    t.set(mid + 3, 7, cz, style.window)
+    t.set(mid, 3, cz - 4, "minecraft:stone_bricks")
+    # Inside: the millstone, the grain, a lantern.
+    t.set(mid - 2, 1, cz, "minecraft:grindstone", {"face": "floor", "facing": "east"})
+    t.set(mid + 2, 1, cz + 1, *BARREL)
+    t.set(mid + 2, 1, cz + 2, *BARREL)
+    t.set(mid, 1, cz + 3, "minecraft:hay_block", LOG_Y)
+    # The middle of the mill stays free: the scaffolding of the builders goes up there to the ridge of the cap.
+    t.set(mid + 2, 2, cz + 1, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    for z in (cz - 2, cz + 2):
+        t.set(mid, 16, z, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # The hoist over the door, the sacks and the sign.
+    t.set(mid - 2, 1, 1, "minecraft:hay_block", LOG_Y)
+    t.set(mid - 3, 1, 1, *BARREL)
+    t.set(mid - 2, 2, 1, "minecraft:hay_block", LOG_Y)
+    building_sign(t, mid + 2, 1, 0, "mill")
+    t.set(mid, 0, 0, style.path)
+    t.set(mid, 0, 1, style.path)
+    return t
+
+
+# The forms of the windmills of the catalogue, by name: the pieces mill_<form> of each style, in the pool mills with
+# the weight MILL_FORM_WEIGHT. The windmill of 9 x 8 (the piece mill) stays in the pool with the weight 1.
+MILL_FORMS = {"tower": tower_mill, "post": post_mill, "smock": smock_mill}
+MILL_FORM_WEIGHT = 2
+
+
 # The job buildings: the piece job_<id> of each job, in the pool village/jobs of each variant. The id is the name of
 # the job file.
 JOBS = {
@@ -5121,6 +5390,7 @@ PIECES = {
     **{f"job_{job}": build for job, build in JOBS.items()},
     **{f"field_{size}": functools.partial(field, LAND, size) for size in FIELDS},
     "mill": functools.partial(windmill, LAND),
+    **{f"mill_{form}": functools.partial(build, LAND) for form, build in MILL_FORMS.items()},
     **CLIFF_PIECES[None],
 }
 
@@ -5147,6 +5417,7 @@ STYLES = {
         **stone_pieces("valeholm"),
         **{f"field_{size}": functools.partial(field, NORSE_LAND, size) for size in FIELDS},
         "mill": functools.partial(windmill, NORSE_LAND),
+        **{f"mill_{form}": functools.partial(build, NORSE_LAND) for form, build in MILL_FORMS.items()},
     },
     "sunreach": {
         "street_cross": lambda: street_cross(CW),
@@ -5162,6 +5433,7 @@ STYLES = {
         **stone_pieces("sunreach"),
         **{f"field_{size}": functools.partial(field, SUN_LAND, size) for size in FIELDS},
         "mill": functools.partial(windmill, SUN_LAND),
+        **{f"mill_{form}": functools.partial(build, SUN_LAND) for form, build in MILL_FORMS.items()},
     },
 }
 # The pieces of the maritime villages: the village of a site on the coast or on an island, in all the cultures. The
@@ -5289,7 +5561,8 @@ TUNNELS_POOL = f"{NS}:village/tunnels"
 
 # The light of the blocks that give light (Block.lightEmission): the blocks of the pieces.
 LIGHTS = {"minecraft:lantern": 15, "minecraft:torch": 14, "minecraft:wall_torch": 14, "minecraft:soul_lantern": 10,
-          "minecraft:glowstone": 15, "minecraft:sea_lantern": 15, "minecraft:jack_o_lantern": 15}
+          "minecraft:glowstone": 15, "minecraft:sea_lantern": 15, "minecraft:jack_o_lantern": 15,
+          "minecraft:lava_cauldron": 15, "minecraft:magma_block": 3}
 # The blocks that stop the light in the check of the pieces, with the full blocks: the slabs and the stairs stop it on
 # some faces, and the check takes no risk.
 DARK_BLOCKS = ("minecraft:farmland", "minecraft:dirt_path")
@@ -5892,7 +6165,7 @@ def pools(v):
         "market": pool([(1, house("market"))]),
         "cliff_houses": pool([(1, house(name)) for name in CLIFF_PIECES[None]]),
         "fields": pool([(1, house(f"field_{size}")) for size in FIELDS]),
-        "mills": pool([(1, house("mill"))]),
+        "mills": pool([(1, house("mill"))] + [(MILL_FORM_WEIGHT, house(f"mill_{form}")) for form in MILL_FORMS]),
         "streets_first": pool([(1, street("street"))], v.id("street_ends")),
         "streets_bank": pool([(1, street("street_bank"))], v.id("street_ends")),
         "street_ends": pool([(1, street("street_end"))]),
@@ -6210,7 +6483,8 @@ def building_files():
             # The beds of a barracks are the beds of the garrison, not home beds (VillageBeds.GARRISON_SUFFIX).
             beds = 0 if name.endswith("barracks") else bed_count(t)
             meta["markers"] = {**({"sign": sign} if sign else {}), "beds": beds, "work_blocks": work}
-            meta["pools"] = pool_weights
+            replaced = style_of(v) == BASE_STYLE and name in CATALOGUE_REPLACES
+            meta["pools"] = {pool_name: 0 for pool_name in pool_weights} if replaced else pool_weights
             meta.update({"author": AUTHOR, "source": SOURCE, "license": LICENSE})
             files[os.path.join(BUILDINGS, *v.path(name).split("/")) + ".json"] = meta
     return files
@@ -6445,8 +6719,9 @@ def unsupported(t):
 
 def check_catalogue_piece(name, t):
     """The checks of a catalogue building: the bed heads and the beds against the walls, the reach of the work blocks
-    and the beds, no dark place in the building, and a support for each attached block. Each problem stops the
-    script."""
+    and the beds, no dark place in the building, and a support for each attached block. The entrance and the 2
+    positions next to it on the street row stay free on 2 layers: the plot can put the front of the building 1 block
+    to a side of the connector. Each problem stops the script."""
     check_bed_heads(t, name)
     check_bed_walls(t, name)
     missing = unreachable(t)
@@ -6458,6 +6733,12 @@ def check_catalogue_piece(name, t):
     loose = unsupported(t)
     if loose:
         raise SystemExit(f"{name}: blocks with no support {loose}")
+    entrance, _, _, _ = markers(t)
+    if entrance:
+        x, y, z = entrance["pos"]
+        blocked = [(x + dx, y + dy, z) for dx in (-1, 0, 1) for dy in (0, 1) if not reach_free(t, (x + dx, y + dy, z))]
+        if blocked:
+            raise SystemExit(f"{name}: blocks next to the entrance on the street row {blocked}")
 
 
 def write_catalogue():
@@ -6498,6 +6779,303 @@ def catalogue_files():
         meta.update({"author": AUTHOR, "source": SOURCE, "license": LICENSE})
         files[os.path.join(BUILDINGS, *catalogue_path(piece, name).split("/")) + ".json"] = meta
     return files
+
+
+# The forges (blacksmith, and the village building "forge"): the tall stone chimney with a lit campfire on it (the
+# smoke), a slate roof (deepslate tiles: the roof of a building with a fire), a glowing crucible (a lava cauldron)
+# and the anvil on the street side. With home, the forge is the house-workshop of the blacksmith: 2 beds and the job
+# sign. Else it is the village building, with the building sign and no bed.
+FORGE_SIGN = "forge"
+
+
+def forge_signs(t, x, home, z=0):
+    """The job sign (home) or the forge sign at (x, 1, z), facing the street."""
+    if home:
+        job_sign(t, x, 1, z, *BLACKSMITH)
+    else:
+        building_sign(t, x, 1, z, FORGE_SIGN)
+
+
+def lean_to_forge(home=True):
+    """Forge A, the lean-to smithy (9 x 9): a timber frame cottage on the east, and the smithy on the west under a
+    catslide roof (the west slope of the roof goes down over the smithy). The smithy is open to the street. The
+    chimney stands at the back of the smithy, with the hearth fire in its base. The anvil and the quench trough stand
+    on the street row."""
+    rng = random.Random(1101)
+    t = open_ground(9, 13, 9)
+    # Floors: stone in the smithy, planks in the cottage.
+    for x in range(0, 9):
+        for z in range(1, 9):
+            if x <= 2:
+                t.set(x, 0, z, rubble(rng, 0.2) if x == 0 or z == 8 else "minecraft:stone_bricks")
+            else:
+                t.set(x, 0, z, rubble(rng) if x in (3, 7) or z in (2, 8) else "minecraft:spruce_planks")
+    for x in range(0, 9):
+        t.set(x, 0, 0, "minecraft:cobblestone" if x <= 2 else GRASS[0], None if x <= 2 else GRASS[1])
+    t.set(4, 0, 0, "minecraft:dirt_path")
+    t.set(5, 0, 0, "minecraft:dirt_path")
+    t.set(5, 0, 1, "minecraft:dirt_path")
+    t.set(4, 0, 1, "minecraft:dirt_path")
+    # Cottage walls: x 3..7, z 2..8. Rubble base, white daub, stripped spruce frame.
+    for x in range(3, 8):
+        for z in range(2, 9):
+            if not (x in (3, 7) or z in (2, 8)):
+                continue
+            corner = x in (3, 7) and z in (2, 8)
+            for y in range(1, 5):
+                if corner:
+                    t.set(x, y, z, STRIPPED, LOG_Y)
+                elif y == 4:
+                    t.set(x, y, z, STRIPPED, {"axis": "x" if z in (2, 8) else "z"})
+                elif y == 1:
+                    t.set(x, y, z, rubble(rng))
+                else:
+                    t.set(x, y, z, "minecraft:calcite")
+    log_post(t, 7, 5, 1, 3)
+    # Roof: the cottage slopes, and the catslide over the smithy. Profile across x: eave of the smithy at x = 0.
+    profile = {0: 2, 1: 3, 2: 4, 3: 5, 4: 6, 6: 6, 7: 5, 8: 4}
+    stair, half_slab, full = ROOF_TILES
+    for z in range(1, 9):
+        for x, y in profile.items():
+            t.set(x, y, z, stair, stairs("east" if x < 5 else "west"))
+        t.set(5, 7, z, *slab(half_slab))
+        t.set(5, 6, z, full) if z in (1, 8) else None
+    # Gables of the cottage, front and back: daub with a center post.
+    for z in (2, 8):
+        for x in (4, 5, 6):
+            t.set(x, 5, z, "minecraft:calcite")
+        t.set(5, 5, z, STRIPPED, LOG_Y)
+        t.set(5, 6, z, STRIPPED, LOG_Y)
+    # The wall of the cottage on the smithy side carries the catslide: no gap under the roof.
+    for z in range(2, 9):
+        t.set(3, 5, z, STRIPPED, {"axis": "z"}) if z in (2, 8) else None
+    # Door, windows and shutters of the cottage.
+    door(t, 5, 1, 2, "north")
+    t.set(5, 3, 2, STRIPPED, {"axis": "x"})
+    for x in (4, 6):
+        t.set(x, 2, 2, "minecraft:glass_pane")
+    for z in (4, 6):
+        t.set(7, 2, z, "minecraft:glass_pane")
+    t.set(5, 2, 8, "minecraft:glass_pane")
+    t.set(4, 3, 1, *wall_torch("north"))
+    # Smithy: the low wall of the west side, the posts of the front and the chimney at the back.
+    for z in range(2, 7):
+        t.set(0, 1, z, rubble(rng))
+    log_post(t, 0, 1, 1, 1, SPRUCE_LOG)
+    t.set(0, 2, 1, "minecraft:spruce_fence")
+    chimney(t, rng, 0, 7, 1, 8, 1, 10)
+    # The hearth: a fire in the base of the chimney, under a stone hood.
+    t.set(1, 1, 7, *LIT_CAMPFIRE)
+    t.set(0, 2, 6, "minecraft:stone_brick_stairs", stairs("north", "top"))
+    # Work blocks along the low wall: blast furnace, crucible, smithing table, grindstone, coal chest.
+    t.set(0, 1, 6, "minecraft:blast_furnace", {"facing": "east", "lit": "false"})
+    t.set(0, 2, 5, "minecraft:air")
+    t.set(0, 1, 5, "minecraft:lava_cauldron")
+    t.set(0, 1, 4, "minecraft:smithing_table")
+    t.set(0, 1, 3, "minecraft:grindstone", {"face": "floor", "facing": "east"})
+    t.set(0, 1, 2, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    # Coal and ore store at the back of the smithy.
+    t.set(2, 1, 8, "minecraft:coal_block")
+    t.set(2, 2, 8, "minecraft:iron_ore")
+    t.set(2, 1, 7, *BARREL)
+    t.set(2, 1, 5, "minecraft:anvil", {"facing": "north"})
+    # Street row: the anvil on a stump, the quench trough, the sign.
+    t.set(1, 1, 0, "minecraft:anvil", {"facing": "east"})
+    t.set(2, 1, 0, "minecraft:water_cauldron", {"level": "3"})
+    t.set(0, 1, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    forge_signs(t, 7, home)
+    # Inside the cottage: 2 beds against the back wall, a chest, a lantern under the ridge.
+    if home:
+        home_beds(t, (4, 6), (6, 6))
+    t.set(4, 1, 3, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    t.set(6, 1, 3, "minecraft:crafting_table")
+    t.set(5, 6, 5, *HANGING_LANTERN)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def yard_forge(home=True):
+    """Forge B, the forge hall with an anvil yard (9 x 9): a stone hall at the back with its eaves to the street, and
+    an open yard in front of it. The chimney stands in the yard against the hall, with the hearth fire in its base
+    and a stone hood. The anvil, the quench trough and the grindstone stand in the yard under a pent roof on posts."""
+    rng = random.Random(1102)
+    t = open_ground(9, 13, 9)
+    stair, half_slab, full = ROOF_TILES
+    # The yard: cobblestone with mossy cobblestone, a low stone wall on the east side.
+    for x in range(9):
+        for z in range(0, 4):
+            t.set(x, 0, z, "minecraft:mossy_cobblestone" if (x * 7 + z * 3) % 5 == 0 else "minecraft:cobblestone")
+    for z in range(0, 3):
+        t.set(8, 1, z, "minecraft:cobblestone_wall")
+    t.set(8, 2, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # The hall: x 0..8, z 3..8. Stone ground course, stone brick walls, a beam of stripped spruce at the top.
+    for x in range(9):
+        for z in range(3, 9):
+            edge = x in (0, 8) or z in (3, 8)
+            t.set(x, 0, z, rubble(rng) if edge else "minecraft:spruce_planks")
+            if not edge:
+                continue
+            corner = x in (0, 8) and z in (3, 8)
+            for y in range(1, 5):
+                if corner:
+                    t.set(x, y, z, "minecraft:stone_bricks" if y < 4 else STRIPPED, None if y < 4 else LOG_Y)
+                elif y == 4:
+                    t.set(x, y, z, STRIPPED, {"axis": "x" if z in (3, 8) else "z"})
+                elif y == 1:
+                    t.set(x, y, z, rubble(rng))
+                else:
+                    t.set(x, y, z, stone_mix(rng))
+    # Roof: ridge along x, eaves over the yard (z = 2) and at the back wall (z = 8).
+    gable_roof(t, 2, 8, 0, 8, 4, ROOF_TILES, along="x")
+    for x in (0, 8):
+        gable_wall(t, 2, 8, x, 4, 1, lambda p: ("minecraft:spruce_planks", None), along="x")
+    for x in (0, 8):
+        t.set(x, 5, 5, STRIPPED, {"axis": "x"})
+        t.set(x, 6, 5, "minecraft:glass_pane")
+    # Door and windows of the hall.
+    door(t, 6, 1, 3, "north")
+    t.set(2, 2, 8, "minecraft:glass_pane")
+    t.set(6, 2, 8, "minecraft:glass_pane")
+    t.set(0, 2, 6, "minecraft:glass_pane")
+    t.set(8, 2, 5, "minecraft:glass_pane")
+    t.set(8, 2, 6, "minecraft:glass_pane")
+    t.set(4, 2, 3, "minecraft:glass_pane")
+    # The chimney in the yard, against the hall: x 1..2, z 2..3. The hearth fire in its base faces the yard.
+    chimney(t, rng, 1, 2, 2, 3, 1, 10)
+    t.set(1, 1, 2, *LIT_CAMPFIRE)
+    t.set(1, 2, 1, "minecraft:stone_brick_stairs", stairs("south", "top"))
+    t.set(2, 1, 2, "minecraft:lava_cauldron")
+    # The pent roof of the yard on 2 posts: from the chimney to the east wall, over the anvil.
+    for x in range(3, 8):
+        t.set(x, 4, 1, stair, stairs("south"))
+        t.set(x, 4, 2, full)
+    for x in (3, 7):
+        log_post(t, x, 1, 1, 3, SPRUCE_LOG)
+    t.set(5, 3, 1, *HANGING_LANTERN)
+    # The yard: anvil, quench trough, grindstone, ore and coal.
+    t.set(4, 1, 2, "minecraft:anvil", {"facing": "east"})
+    t.set(7, 1, 2, "minecraft:water_cauldron", {"level": "3"})
+    t.set(2, 1, 0, "minecraft:grindstone", {"face": "floor", "facing": "north"})
+    t.set(0, 1, 1, "minecraft:coal_block")
+    t.set(0, 1, 2, "minecraft:coal_block")
+    t.set(0, 2, 2, "minecraft:coal_block")
+    t.set(0, 1, 0, *BARREL)
+    # Inside the hall: blast furnace, smithing table, chest, beds, light.
+    t.set(1, 1, 4, "minecraft:blast_furnace", {"facing": "east", "lit": "false"})
+    t.set(1, 1, 5, "minecraft:smithing_table")
+    t.set(1, 1, 7, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
+    if home:
+        home_beds(t, (5, 6, "south"), (7, 5, "south"))
+    t.set(4, 6, 5, *HANGING_LANTERN)
+    forge_signs(t, 6, home)
+    t.set(5, 3, 2, *wall_torch("north"))
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+
+def tower_forge(home=True):
+    """Forge C, the forge house (9 x 9): a stone ground floor with a wide arch to the street (the smithy) and a timber
+    upper storey that juts out over the street side, with the beds. The chimney stands outside the east wall. A
+    stair along the west wall goes up to the upper storey."""
+    rng = random.Random(1103)
+    t = open_ground(9, 17, 9)
+    stair, half_slab, full = ROOF_TILES
+    for x in range(9):
+        t.set(x, 0, 0, "minecraft:cobblestone" if x in (2, 3, 4, 5, 6) else GRASS[0],
+              None if x in (2, 3, 4, 5, 6) else GRASS[1])
+    # Ground floor: x 1..7, z 2..8, stone.
+    for x in range(1, 8):
+        for z in range(2, 9):
+            edge = x in (1, 7) or z in (2, 8)
+            t.set(x, 0, z, rubble(rng) if edge else "minecraft:stone_bricks")
+            if not edge:
+                continue
+            for y in range(1, 4):
+                t.set(x, y, z, rubble(rng) if y == 1 else stone_mix(rng))
+    # The arch of the smithy: x 3..5, y 1..2, with stair corners at y 3.
+    for x in (3, 4, 5):
+        for y in (1, 2):
+            t.set(x, y, 2, "minecraft:air")
+    t.set(3, 3, 2, "minecraft:stone_brick_stairs", stairs("east", "top"))
+    t.set(5, 3, 2, "minecraft:stone_brick_stairs", stairs("west", "top"))
+    t.set(4, 3, 2, "minecraft:air")
+    t.set(4, 3, 2, "minecraft:chiseled_stone_bricks")
+    # The floor of the upper storey (y = 4) on beams, jutting out 1 block over the front (z = 1).
+    for x in range(1, 8):
+        for z in range(1, 9):
+            t.set(x, 4, z, "minecraft:spruce_planks")
+    for x in (1, 3, 5, 7):
+        t.set(x, 4, 1, STRIPPED, {"axis": "z"})
+    for x in (1, 7):
+        t.set(x, 3, 1, "minecraft:spruce_stairs", stairs("south", "top"))
+    # The hole of the stair in the upper floor.
+    for z in (3, 4, 5):
+        t.set(2, 4, z, "minecraft:air")
+    # Upper storey: x 1..7, z 1..8, timber frame and daub, y 5..7, beam at y 8.
+    for x in range(1, 8):
+        for z in range(1, 9):
+            if not (x in (1, 7) or z in (1, 8)):
+                continue
+            corner = x in (1, 7) and z in (1, 8)
+            for y in range(5, 9):
+                if corner or (y < 8 and x in (1, 7) and z == 4) or (y < 8 and z in (1, 8) and x == 4):
+                    t.set(x, y, z, STRIPPED, LOG_Y)
+                elif y == 8:
+                    t.set(x, y, z, STRIPPED, {"axis": "x" if z in (1, 8) else "z"})
+                else:
+                    t.set(x, y, z, "minecraft:calcite")
+    # Roof: ridge along z, eaves at x = 0 and x = 8, over the front (z = 0) and the back.
+    gable_roof(t, 0, 8, 0, 8, 8, ROOF_TILES)
+    for z in (1, 8):
+        gable_wall(t, 0, 8, z, 8, 1, lambda p: ("minecraft:calcite", None))
+        t.set(4, 9, z, STRIPPED, LOG_Y)
+        t.set(4, 10, z, STRIPPED, LOG_Y)
+    t.set(4, 11, 1, "minecraft:spruce_planks")
+    # Windows of the upper storey.
+    for x in (2, 6):
+        t.set(x, 6, 1, "minecraft:glass_pane")
+        t.set(x, 6, 8, "minecraft:glass_pane")
+    for z in (3, 6):
+        t.set(1, 6, z, "minecraft:glass_pane")
+        t.set(7, 6, z, "minecraft:glass_pane")
+    t.set(4, 9, 1, "minecraft:glass_pane")
+    # The chimney outside the east wall: x 8, z 4..6, with the hearth inside the east wall.
+    chimney(t, rng, 8, 4, 8, 6, 1, 13)
+    t.set(7, 1, 5, *LIT_CAMPFIRE)
+    t.set(7, 2, 5, "minecraft:stone_brick_slab", {"type": "top", "waterlogged": "false"})
+    t.set(6, 3, 5, "minecraft:stone_brick_stairs", stairs("east", "top"))
+    t.set(6, 3, 4, "minecraft:stone_brick_stairs", stairs("east", "top"))
+    t.set(6, 3, 6, "minecraft:stone_brick_stairs", stairs("east", "top"))
+    # The stair to the upper storey, along the west wall: from z 3 (y 1) to z 6 (y 4).
+    for k, z in enumerate((3, 4, 5, 6)):
+        t.set(2, 1 + k, z, "minecraft:spruce_stairs", stairs("south"))
+        for y in range(1, 1 + k):
+            t.set(2, y, z, "minecraft:spruce_planks")
+    # Firewood behind the chimney.
+    log_beam(t, 8, 7, 8, 8, 1, SPRUCE_LOG)
+    t.set(8, 2, 8, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # Ground floor: the smithy.
+    t.set(6, 1, 4, "minecraft:blast_furnace", {"facing": "west", "lit": "false"})
+    t.set(6, 1, 6, "minecraft:lava_cauldron")
+    t.set(5, 1, 7, "minecraft:smithing_table")
+    t.set(4, 1, 7, "minecraft:grindstone", {"face": "floor", "facing": "north"})
+    t.set(3, 1, 7, *BARREL)
+    t.set(4, 1, 5, "minecraft:anvil", {"facing": "north"})
+    t.set(4, 3, 4, *HANGING_LANTERN)
+    # The street row: the anvil, the quench trough and the sign.
+    t.set(2, 1, 1, "minecraft:anvil", {"facing": "east"})
+    t.set(6, 1, 1, "minecraft:water_cauldron", {"level": "3"})
+    forge_signs(t, 7, home, 0)
+    # Upper storey: beds, chest, light.
+    if home:
+        bed_at(t, 6, 5, 6, HOME_BED_COLOR, "south")
+        bed_at(t, 4, 5, 6, HOME_BED_COLOR, "south")
+    t.set(6, 5, 2, "minecraft:chest", {"facing": "west", "type": "single", "waterlogged": "false"})
+    # A tie beam across the upper storey holds the lantern.
+    log_beam(t, 2, 5, 6, 5, 8)
+    t.set(4, 7, 5, *HANGING_LANTERN)
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
 
 
 # ---------------------------------------------------------------- village buildings of the catalogue: helpers
@@ -6804,6 +7382,15 @@ def chapel_wayside():
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
+
+CATALOGUE.update({
+    **{f"blacksmith_{name}": CataloguePiece("forge", functools.partial(build, home=True), {"jobs": 1})
+       for name, build in (("lean_to", lean_to_forge), ("yard", yard_forge), ("house", tower_forge))},
+    **{f"forge_{name}": CataloguePiece("forge", functools.partial(build, home=False), {"houses": 1})
+       for name, build in (("lean_to", lean_to_forge), ("yard", yard_forge), ("house", tower_forge))},
+})
+# The pieces of the base style that the catalogue buildings replace in the village plan of the version CATALOGUE.
+CATALOGUE_REPLACES.update({"house_forge", "job_blacksmith"})
 
 def church_tower():
     """Church C, the town church with a west tower (13 x 21, a large plot): the tower stands at the street with the

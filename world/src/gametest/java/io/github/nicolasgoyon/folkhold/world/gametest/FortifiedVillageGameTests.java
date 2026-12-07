@@ -308,8 +308,8 @@ public final class FortifiedVillageGameTests {
 
         Village village = generate(helper, level);
         VillageReference reference = VillageReference.of(level, village.start().getPieces()).orElseThrow();
-        helper.assertTrue(reference.pieces().stream().allMatch(piece -> piece.template().getPath()
-                .startsWith("village/plains/")), "The pieces must be the pieces of the plains: "
+        helper.assertTrue(reference.pieces().stream().allMatch(piece -> ofVariant(piece.template(), "plains")),
+                "The pieces must be the pieces of the plains: "
                 + reference.pieces().stream().map(VillageReference.Piece::template).distinct().toList());
         helper.assertTrue(reference.palisades().stream().allMatch(palisade -> palisade.log().is(Blocks.OAK_LOG)),
                 "The palisade of the plains must be of oak logs");
@@ -853,8 +853,8 @@ public final class FortifiedVillageGameTests {
             }
         });
         VillageReference reference = VillageReference.of(level, village.start().getPieces()).orElseThrow();
-        helper.assertTrue(reference.pieces().stream().noneMatch(piece -> piece.template().getPath()
-                .startsWith("village/plains/")), "The village of the grove must not use the pieces of the plains");
+        helper.assertTrue(reference.pieces().stream().noneMatch(piece -> ofVariant(piece.template(), "plains")),
+                "The village of the grove must not use the pieces of the plains");
         BoundingBox area = reference.area().orElseThrow();
         BoundingBox snowBox = VillageClearing.snowBox(reference).orElseThrow();
         helper.assertTrue(!blocksIn(level, area, state -> state.is(Blocks.POWDER_SNOW)).isEmpty(),
@@ -1078,6 +1078,16 @@ public final class FortifiedVillageGameTests {
     /** The number of pieces of a template, in the folder of any variant. */
     private static long count(VillageReference reference, String template) {
         return reference.pieces().stream().filter(piece -> name(piece.template()).equals(template)).count();
+    }
+
+    /**
+     * True if a template is a piece of a biome variant: a piece of the folder of the variant in the village, or a
+     * catalogue building in the folder of the variant.
+     */
+    private static boolean ofVariant(ResourceLocation template, String variant) {
+        String path = template.getPath();
+        return path.startsWith("village/" + variant + "/")
+                || (path.startsWith(CATALOGUE) && path.contains("/" + variant + "/"));
     }
 
     /** The name of a template with no folder, for example {@code tower} for {@code village/plains/tower}. */
