@@ -72,6 +72,7 @@ packwiz resolves most dependencies automatically (for example GlitchCore for Ser
 **Schematics** (Forgematica 0.4.3, MaFgLib 0.4.3):
 
 - Forgematica and MaFgLib run only on the client. The server does not need them. Forgematica requires MaFgLib 0.4 or later.
+- Keys: the key M opens the map of the world of Cartofold. The pack sets Alt + M for the main menu of Litematica (`openGuiMainMenu`, M by default). The file `config/defaultoptions/extra/config/litematica.json` of Default Options gives this value at the first start. A player who has a `config/litematica.json` keeps it. The other hotkeys of Litematica keep their defaults (for example M + C for the config menu).
 - Shaders: the Forgematica page gives a problem for Minecraft 1.21.3 and later. In these versions, its rendering does not work correctly with shaders, also with Iris.
 - For Minecraft 1.21.1, the page says that the rendering works better with Iris shaders. The result depends on the shader pack: some shader packs break the rendering.
 - The pack has no shader mod. A player who adds Iris and a shader pack must check the rendering of the schematics. If the rendering is not correct, disable the shaders to use Forgematica.
