@@ -132,8 +132,8 @@ of another person enters the repository only with a license that allows the dist
   rights reserved", and no license.
 - The metadata file gives `author`, `source` (the URL of the work) and `license`.
 - The table "External work" of `docs/ASSETS_LICENSES.md` has a row with the id of the building, in backticks.
-- `world/src/main/resources/data/folkhold_world/folkhold/buildings/ATTRIBUTION.txt` has one line for the building:
-  the id, then the author, the source and the license. This file goes into the jar.
+- `world/src/main/resources/buildings-attribution.txt` has one line for the building: the id, then the author, the
+  source and the license. This file goes into the root of the jar, outside the data pack.
 - A build of another person is inspiration only. Do not copy a build with no license.
 
 `python3 scripts/buildings.py check` checks these rules. The CI runs it on each pull request (workflow "Generated
