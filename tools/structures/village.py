@@ -4775,8 +4775,8 @@ def tower_mill(style):
     t.set(mid + 1, 1, 5, *BARREL)
     t.set(mid + 1, 1, 6, *BARREL)
     t.set(mid - 1, 1, 6, "minecraft:hay_block", LOG_Y)
-    t.set(mid, 7, 4, "minecraft:spruce_planks")
-    t.set(mid, 6, 4, *HANGING_LANTERN)
+    # The middle of the tower stays free: the scaffolding of the builders goes up there to the slab of the cap.
+    t.set(mid + 1, 2, 5, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # Sacks at the door and the mill sign.
     t.set(mid - 2, 1, 0, "minecraft:hay_block", LOG_Y)
     t.set(mid - 3, 1, 0, *BARREL)
@@ -4846,7 +4846,8 @@ def post_mill(style):
     t.set(mid - 1, 6, 3, "minecraft:grindstone", {"face": "floor", "facing": "east"})
     t.set(mid + 1, 6, 3, *BARREL)
     t.set(mid + 1, 6, 4, "minecraft:hay_block", LOG_Y)
-    t.set(mid, 9, 4, *HANGING_LANTERN)
+    log_beam(t, x0 + 1, 4, x1 - 1, 4, 9)
+    t.set(mid, 8, 4, *HANGING_LANTERN)
     # Under the body: sacks and a lantern on the post.
     t.set(mid - 1, 1, 4, "minecraft:hay_block", LOG_Y)
     t.set(mid + 1, 1, 6, *BARREL)
@@ -4899,7 +4900,6 @@ def smock_mill(style):
         for (x, z) in ring_of(top):
             t.set(x, y, z, "minecraft:dark_oak_planks" if y < 15 else STRIPPED, None if y < 15 else {
                 "axis": "x" if z in (cz - 2, cz + 2) else "z"})
-    t.set(mid, 4, cz, "minecraft:spruce_planks")
     # The cap: a small gable roof along z over the top, with the windshaft out of its front.
     gable_roof(t, mid - 3, mid + 3, cz - 3, cz + 3, 15, ROOF_DARK)
     for z in (cz - 3, cz + 3):
@@ -4922,9 +4922,10 @@ def smock_mill(style):
     t.set(mid + 2, 1, cz + 1, *BARREL)
     t.set(mid + 2, 1, cz + 2, *BARREL)
     t.set(mid, 1, cz + 3, "minecraft:hay_block", LOG_Y)
-    t.set(mid, 3, cz, *HANGING_LANTERN)
-    t.set(mid, 9, cz, *HANGING_LANTERN)
-    t.set(mid, 10, cz, "minecraft:dark_oak_planks")
+    # The middle of the mill stays free: the scaffolding of the builders goes up there to the ridge of the cap.
+    t.set(mid + 2, 2, cz + 1, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    for z in (cz - 2, cz + 2):
+        t.set(mid, 16, z, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # The hoist over the door, the sacks and the sign.
     t.set(mid - 2, 1, 1, "minecraft:hay_block", LOG_Y)
     t.set(mid - 3, 1, 1, *BARREL)
