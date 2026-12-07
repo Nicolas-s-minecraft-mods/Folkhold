@@ -246,6 +246,75 @@ public final class BuildingFolderGameTests {
         helper.succeed();
     }
 
+    /**
+     * A Litematica file in the player folder loads and places: one region of 3 x 3 x 3 blocks with a negative size on
+     * x, stone with air inside.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_folder_litematic")
+    public static void litematicaFileLoadsAndPlaces(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Path folder = server.getServerDirectory().resolve("folkhold-building-litematic-test");
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(BuildingTemplates.LOCAL, "stone_cube");
+        List<BuildingCatalogue.Problem> problems;
+        try {
+            delete(folder);
+            Files.createDirectories(folder);
+            ListTag palette = new ListTag();
+            palette.add(TemplateTags.state("minecraft:air", Map.of()));
+            palette.add(TemplateTags.state("minecraft:stone", Map.of()));
+            // 2 bits for each block, 27 blocks: 54 bits in one long. Each block is stone (1), the center is air (0).
+            long data = 0L;
+            for (int i = 0; i < 27; i++) {
+                data |= (i == 13 ? 0L : 1L) << (2 * i);
+            }
+            CompoundTag region = new CompoundTag();
+            region.put("Position", xyz(2, 0, 0));
+            region.put("Size", xyz(-3, 3, 3));
+            region.put("BlockStatePalette", palette);
+            region.putLongArray("BlockStates", new long[] {data});
+            region.put("TileEntities", new ListTag());
+            CompoundTag regions = new CompoundTag();
+            regions.put("cube", region);
+            CompoundTag root = new CompoundTag();
+            root.putInt("MinecraftDataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+            root.put("Regions", regions);
+            try (OutputStream out = Files.newOutputStream(folder.resolve("stone_cube.litematic"))) {
+                NbtIo.writeCompressed(root, out);
+            }
+            Files.writeString(folder.resolve("stone_cube.json"), "{\"type\": \"home\", \"footprint\": [3, 3],"
+                    + " \"height\": 3, \"entrance\": {\"pos\": [1, 1, 0], \"side\": \"north\"},"
+                    + " \"author\": \"test\", \"source\": \"test\", \"license\": \"CC0-1.0\"}",
+                    StandardCharsets.UTF_8);
+            problems = BuildingTemplates.prepare(server, folder);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            delete(folder);
+        }
+        try {
+            helper.assertTrue(BuildingCatalogue.local().containsKey(id), "The Litematica file must load: "
+                    + problems);
+            StructureTemplate template = server.getStructureManager().get(id).orElseThrow();
+            BlockPos origin = helper.absolutePos(new BlockPos(1, 1, 1));
+            template.placeInWorld(helper.getLevel(), origin, origin, new StructurePlaceSettings()
+                    .addProcessor(JigsawReplacementProcessor.INSTANCE), helper.getLevel().getRandom(), 2);
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(1, 1, 1));
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(3, 3, 3));
+            helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, 2, 2));
+        } finally {
+            BuildingTemplates.prepare(server, BuildingTemplates.folder());
+        }
+        helper.succeed();
+    }
+
+    private static CompoundTag xyz(int x, int y, int z) {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("x", x);
+        tag.putInt("y", y);
+        tag.putInt("z", z);
+        return tag;
+    }
+
     private static void delete(Path folder) {
         if (!Files.exists(folder)) {
             return;
