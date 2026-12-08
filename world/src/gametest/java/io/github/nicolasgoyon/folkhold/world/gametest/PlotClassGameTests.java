@@ -62,6 +62,7 @@ public final class PlotClassGameTests {
     private static final String STONE_HALL = "/market_hall_stone";
     private static final String FARMHOUSE = "/farmhouse_byre";
     private static final String MANOR = "/manor_hall";
+    private static final String MANOR_TOWER = "/manor_tower";
     private static final String STABLES = "/stables_yard";
     private static final String RANCHER = FolkholdWorld.MOD_ID + ":rancher";
     private static final List<String> TOWNHOUSES = List.of("/townhouse_jettied", "/townhouse_brick");
@@ -124,17 +125,27 @@ public final class PlotClassGameTests {
         helper.succeed();
     }
 
-    /** A capital gets the church with a tower, the coaching inn and the stone market hall in its core. */
+    /**
+     * A capital gets the church with a tower, the coaching inn and the stone market hall in its core. It also gets a
+     * manor hall and the manor with a tower on its plot of 17 x 21, next to the other large plots: inside the first
+     * wall, and it touches no other piece and no path. A capital of the plan version {@link PlanVersion#POST_CLASSES}
+     * keeps its 2 manor halls and has no manor with a tower.
+     */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_capital")
     public static void capitalGetsTheStoneMarketHall(GameTestHelper helper) {
         FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, CAPITAL_LEVEL);
-        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE, STABLES),
-                "capital");
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, MANOR_TOWER, FARMHOUSE,
+                STABLES), "capital");
         assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "capital");
         assertApart(helper, layout, "capital");
         assertStablesPost(helper, layout, "capital");
-        assertCount(helper, layout, List.of(MANOR), 2, "capital");
+        assertCount(helper, layout, List.of(MANOR), 1, "capital");
+        assertCount(helper, layout, List.of(MANOR_TOWER), 1, "capital");
         assertCount(helper, layout, TOWNHOUSES, 2, "capital");
+        FortifiedVillageStructure.Layout old = BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
+                () -> layout(helper, DISTANCE, CAPITAL_LEVEL));
+        assertCount(helper, old, List.of(MANOR), 2, "capital of the plan version " + PlanVersion.POST_CLASSES);
+        assertCount(helper, old, List.of(MANOR_TOWER), 0, "capital of the plan version " + PlanVersion.POST_CLASSES);
         helper.succeed();
     }
 

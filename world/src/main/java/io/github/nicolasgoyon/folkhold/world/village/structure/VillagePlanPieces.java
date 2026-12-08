@@ -182,6 +182,11 @@ final class VillagePlanPieces {
         private final Map<String, StructurePoolElement> planned = new HashMap<>();
         /** The plot class of the row of the plan of each kind with a plot class (see {@link #planKinds}). */
         private final Map<String, String> plannedPlots = new HashMap<>();
+        /**
+         * The piece and the plot class of an earlier row of the same kind, for each kind with a later row of a plan
+         * version (see {@link #fallBack}).
+         */
+        private final Map<String, Map.Entry<StructurePoolElement, String>> earlier = new HashMap<>();
         private final List<PoolElementStructurePiece> pieces = new ArrayList<>();
         private final List<BoundingBox> reserved = new ArrayList<>();
         private final List<String> postJobs = new ArrayList<>();
@@ -251,7 +256,7 @@ final class VillagePlanPieces {
             }
             for (int i = 0; i < rows.size(); i++) {
                 VillageBuildingTable.PlanRow row = rows.get(i);
-                if (!row.applies(level)) {
+                if (!row.applies(level, VillagePlanVersion.current())) {
                     continue;
                 }
                 RandomSource random = RandomSource.create(seed + i);
@@ -267,6 +272,10 @@ final class VillagePlanPieces {
                 if (piece.isEmpty()) {
                     continue;
                 }
+                if (planned.containsKey(row.kind()) && row.minVersion() > 1) {
+                    earlier.put(row.kind(), Map.entry(planned.get(row.kind()),
+                            plannedPlots.getOrDefault(row.kind(), "")));
+                }
                 planned.put(row.kind(), piece.get());
                 if (row.hasPlot()) {
                     plannedPlots.put(row.kind(), row.plot());
@@ -278,6 +287,27 @@ final class VillagePlanPieces {
                 }
             }
             return added;
+        }
+
+        /**
+         * Gives a kind the piece of its earlier row back, when the plan with the piece of the later row of a plan version
+         * misses a wide plot: for example the manor with a tower in a capital on small ground.
+         *
+         * @param kind the kind of the building
+         * @return true if the kind has a piece of an earlier row
+         */
+        boolean fallBack(String kind) {
+            Map.Entry<StructurePoolElement, String> entry = earlier.remove(kind);
+            if (entry == null) {
+                return false;
+            }
+            planned.put(kind, entry.getKey());
+            if (entry.getValue().isEmpty()) {
+                plannedPlots.remove(kind);
+            } else {
+                plannedPlots.put(kind, entry.getValue());
+            }
+            return true;
         }
 
         /**
