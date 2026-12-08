@@ -7696,7 +7696,13 @@ CATALOGUE.update({
 # chimney, a hanging sign on a bracket and barrels at the door. The common room has a bar, tables and a fireplace.
 # The guest rooms have straw pallets and no bed: the tavern gives no home places.
 SPRUCE_ROOF = ("minecraft:spruce_stairs", "minecraft:spruce_slab", "minecraft:spruce_planks")
+SLATE_ROOF = ("minecraft:deepslate_tile_stairs", "minecraft:deepslate_tile_slab", "minecraft:deepslate_tiles")
 DAUB = "minecraft:calcite"
+ALE_TIMBER = "minecraft:spruce_log"
+ALE_PLASTER = "minecraft:yellow_terracotta"
+INN_TIMBER = "minecraft:oak_log"
+INN_FILL = "minecraft:bricks"
+INN_ROOF = ("minecraft:polished_granite_stairs", "minecraft:polished_granite_slab", "minecraft:polished_granite")
 
 
 def brick(rng):
@@ -7704,10 +7710,10 @@ def brick(rng):
     return "minecraft:cobblestone" if rng.random() < 0.06 else "minecraft:bricks"
 
 
-def frame_wall(t, x0, x1, z0, z1, y0, y1, posts, beam_y=None):
-    """The walls of a timber frame storey around the box x0..x1, z0..z1 from the layer y0 to y1. Dark oak posts stand
-    at the corners and at each x or z of posts. A beam goes along the walls at the layer beam_y. White daub fills the
-    panels."""
+def frame_wall(t, x0, x1, z0, z1, y0, y1, posts, beam_y=None, log=DARK_LOG, fill=DAUB):
+    """The walls of a timber frame storey around the box x0..x1, z0..z1 from the layer y0 to y1. Posts of the log (dark
+    oak) stand at the corners and at each x or z of posts. A beam goes along the walls at the layer beam_y. The fill
+    (white daub) fills the panels."""
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             if not (x in (x0, x1) or z in (z0, z1)):
@@ -7717,11 +7723,11 @@ def frame_wall(t, x0, x1, z0, z1, y0, y1, posts, beam_y=None):
                 corner = x in (x0, x1) and z in (z0, z1)
                 post = corner or (along_x and x in posts) or (not along_x and z in posts)
                 if post:
-                    put(t, x, y, z, (DARK_LOG, LOG_Y))
+                    put(t, x, y, z, (log, LOG_Y))
                 elif y == beam_y:
-                    put(t, x, y, z, (DARK_LOG, {"axis": "x" if along_x else "z"}))
+                    put(t, x, y, z, (log, {"axis": "x" if along_x else "z"}))
                 else:
-                    put(t, x, y, z, DAUB)
+                    put(t, x, y, z, fill)
 
 
 def table(t, x, z, top=("minecraft:spruce_pressure_plate", {"powered": "false"})):
@@ -7743,9 +7749,10 @@ def tavern_sign(t, x, y, z):
 
 
 def tavern_alehouse():
-    """Tavern A, the alehouse (15 x 9, a wide plot): 3 storeys along the street. The ground floor is bricks, with a
-    porch under the jetty of the 2 upper storeys. A cross gable over the door faces the street. The stone chimney
-    stands against the west gable. A yard of barrels is at the east end."""
+    """Tavern A, the alehouse (15 x 9, a wide plot): 3 storeys along the street. The ground floor is fieldstone, with a
+    porch under the jetty of the 2 upper storeys. The upper storeys are a frame of spruce logs with ochre plaster, under
+    a roof of slate. A cross gable over the door faces the street. The stone chimney stands against the west gable. A
+    yard of barrels is at the east end."""
     rng = random.Random(2301)
     t = open_ground(15, 19, 9)
     x0, x1 = 2, 12
@@ -7758,34 +7765,34 @@ def tavern_alehouse():
             t.set(x, 0, z, rubble(rng) if edge else "minecraft:spruce_planks")
             if edge:
                 for y in range(1, g_top + 1):
-                    put(t, x, y, z, rubble(rng) if y == 1 else brick(rng))
+                    put(t, x, y, z, rubble(rng) if y == 1 else fieldstone(rng))
     # The porch under the jetty: paving and the posts of the jetty.
     for x in range(x0, x1 + 1):
         for z in (0, 1):
             t.set(x, 0, z, "minecraft:cobblestone" if (x + z) % 3 else "minecraft:stone_bricks")
     for x in (x0, 5, 9, x1):
         for y in range(1, g_top + 1):
-            put(t, x, y, uz0, (DARK_LOG, LOG_Y))
+            put(t, x, y, uz0, (ALE_TIMBER, LOG_Y))
     for x in (3, 4, 6, 8, 10, 11):
         put(t, x, g_top, uz0, stair("minecraft:spruce_stairs", "south", "top"))
     # First floor, jettied 1 block over the porch, with a frame of dark oak at its edges.
     for x in range(x0, x1 + 1):
         for z in range(uz0, z1 + 1):
             edge_x, edge_z = x in (x0, x1), z in (uz0, z1)
-            put(t, x, u_floor, z, (DARK_LOG, {"axis": "x"}) if edge_z else (DARK_LOG, {"axis": "z"}) if edge_x
+            put(t, x, u_floor, z, (ALE_TIMBER, {"axis": "x"}) if edge_z else (ALE_TIMBER, {"axis": "z"}) if edge_x
                 else "minecraft:spruce_planks")
     # Upper storeys: a timber frame with white daub, up to the eaves, and a ceiling under the roof.
-    frame_wall(t, x0, x1, uz0, z1, u_floor + 1, u_top, posts=(5, 9, 4), beam_y=7)
+    frame_wall(t, x0, x1, uz0, z1, u_floor + 1, u_top, posts=(5, 9, 4), beam_y=7, log=ALE_TIMBER, fill=ALE_PLASTER)
     for x in range(x0 + 1, x1):
         for z in range(uz0 + 1, z1):
             put(t, x, u_top + 1, z, "minecraft:spruce_planks")
     # Roof: spruce, along x, eaves on the rows 0 and 8, gables of daub with a king post.
-    ridge = gable_roof(t, 0, z1, x0 - 1, x1 + 1, u_top + 1, roof=SPRUCE_ROOF, rise=1, along="x")
-    gable_wall(t, 0, z1, x0, u_top + 1, 1, lambda p: (DAUB, None), along="x")
-    gable_wall(t, 0, z1, x1, u_top + 1, 1, lambda p: (DAUB, None), along="x")
+    ridge = gable_roof(t, 0, z1, x0 - 1, x1 + 1, u_top + 1, roof=SLATE_ROOF, rise=1, along="x")
+    gable_wall(t, 0, z1, x0, u_top + 1, 1, lambda p: (ALE_PLASTER, None), along="x")
+    gable_wall(t, 0, z1, x1, u_top + 1, 1, lambda p: (ALE_PLASTER, None), along="x")
     for x in (x0, x1):
         for y in range(u_top + 2, ridge):
-            put(t, x, y, 4, (DARK_LOG, LOG_Y))
+            put(t, x, y, 4, (ALE_TIMBER, LOG_Y))
         put(t, x, u_top + 3, 4, pane("minecraft:glass_pane"))
     # The cross gable over the door: a gable wall to the street and its own roof.
     cg0, cg1 = 4, 10
@@ -7793,15 +7800,15 @@ def tavern_alehouse():
         ring = min(x - cg0, cg1 - x)
         for z in range(0, 4):
             for y in range(u_top + 1, u_top + 1 + ring * 2):
-                if t.get(x, y, z) in SPRUCE_ROOF and not (y == u_top + 1 and z > uz0):
+                if t.get(x, y, z) in SLATE_ROOF and not (y == u_top + 1 and z > uz0):
                     t.set(x, y, z, "minecraft:air")
-    cross = gable_roof(t, cg0, cg1, 0, 4, u_top + 1, roof=SPRUCE_ROOF, rise=2)
-    gable_wall(t, cg0, cg1, uz0, u_top + 1, 2, lambda p: (DAUB, None))
-    gable_wall(t, cg0, cg1, 4, u_top + 1, 2, lambda p: (DAUB, None))
+    cross = gable_roof(t, cg0, cg1, 0, 4, u_top + 1, roof=SLATE_ROOF, rise=2)
+    gable_wall(t, cg0, cg1, uz0, u_top + 1, 2, lambda p: (ALE_PLASTER, None))
+    gable_wall(t, cg0, cg1, 4, u_top + 1, 2, lambda p: (ALE_PLASTER, None))
     for y in range(u_top + 1, cross):
-        put(t, 7, y, uz0, (DARK_LOG, LOG_Y))
+        put(t, 7, y, uz0, (ALE_TIMBER, LOG_Y))
     for x in range(cg0 + 1, cg1):
-        put(t, x, u_top + 1, uz0, (DARK_LOG, {"axis": "x"}))
+        put(t, x, u_top + 1, uz0, (ALE_TIMBER, {"axis": "x"}))
     for x in (6, 8):
         put(t, x, u_top + 2, uz0, pane("minecraft:glass_pane"))
         put(t, x, u_top + 3, uz0, pane("minecraft:glass_pane"))
@@ -7818,7 +7825,7 @@ def tavern_alehouse():
     put(t, 1, ridge + 3, 4, LIT_CAMPFIRE)
     # The door, the windows, the sign, the barrels at the door.
     door(t, 7, 1, gz0, "north")
-    put(t, 7, 3, gz0, (DARK_LOG, {"axis": "x"}))
+    put(t, 7, 3, gz0, (ALE_TIMBER, {"axis": "x"}))
     for x in (4, 10):
         for y in (2, 3):
             put(t, x, y, gz0, pane("minecraft:glass_pane"))
@@ -8028,7 +8035,8 @@ def inn_courtyard():
     """Tavern C, the coaching inn (13 x 17, a large plot): a front range of 3 storeys on the street with a carriage arch
     in the middle, and a yard behind it. The common room and the bar are on the west of the arch, the kitchen on the
     east. The guest rooms are on the upper storeys, also over the arch. The yard has a stable shed, a well and the
-    barrels. The roof of the front range has a cross gable over the arch."""
+    barrels. The front range has a ground floor of stone bricks, a frame of oak logs with brick panels, and a hip roof
+    of granite tiles with a lantern turret over the arch."""
     rng = random.Random(2303)
     w, d = 13, 17
     t = open_ground(w, 20, d)
@@ -8043,7 +8051,7 @@ def inn_courtyard():
             t.set(x, 0, z, "minecraft:cobblestone" if in_arch else rubble(rng) if edge else "minecraft:spruce_planks")
             if edge and not in_arch:
                 for y in range(1, g_top + 1):
-                    put(t, x, y, z, rubble(rng) if y == 1 else brick(rng))
+                    put(t, x, y, z, rubble(rng) if y == 1 else stone_mix(rng, 0.08))
     for x in range(x0, x1 + 1):
         for z in (0, 1):
             t.set(x, 0, z, "minecraft:cobblestone" if (x + z) % 3 else "minecraft:stone_bricks")
@@ -8055,47 +8063,38 @@ def inn_courtyard():
         put(t, ax0, 4, z, "minecraft:stone_bricks")
         put(t, ax1, 4, z, "minecraft:stone_bricks")
     for z in range(gz0 + 1, z1):
-        put(t, 6, 4, z, (DARK_LOG, {"axis": "z"}))
+        put(t, 6, 4, z, (INN_TIMBER, {"axis": "z"}))
     hanging_lantern(t, 6, 3, 4)
     # Upper storeys over the whole range, jettied over the porch.
     for x in range(x0, x1 + 1):
         for z in range(uz0, z1 + 1):
             edge_x, edge_z = x in (x0, x1), z in (uz0, z1)
-            put(t, x, u_floor, z, (DARK_LOG, {"axis": "x"}) if edge_z else (DARK_LOG, {"axis": "z"}) if edge_x
+            put(t, x, u_floor, z, (INN_TIMBER, {"axis": "x"}) if edge_z else (INN_TIMBER, {"axis": "z"}) if edge_x
                 else "minecraft:spruce_planks")
     for x in (1, 3, 9, 11):
         put(t, x, g_top, uz0, stair("minecraft:spruce_stairs", "south", "top"))
     for x in (x0, ax0 - 1, ax1 + 1, x1):
         for y in range(1, g_top + 1):
-            put(t, x, y, uz0, (DARK_LOG, LOG_Y))
-    frame_wall(t, x0, x1, uz0, z1, u_floor + 1, u_top, posts=(4, 8, 4), beam_y=7)
+            put(t, x, y, uz0, (INN_TIMBER, LOG_Y))
+    frame_wall(t, x0, x1, uz0, z1, u_floor + 1, u_top, posts=(4, 8, 4), beam_y=7, log=INN_TIMBER,
+               fill=INN_FILL)
     for x in range(x0 + 1, x1):
         for z in range(uz0 + 1, z1):
             put(t, x, u_top + 1, z, "minecraft:spruce_planks")
-    # The roof of the front range: along x, with the eaves on the rows 0 and 8 and the gables of daub.
-    ridge = gable_roof(t, 0, 8, x0, x1, u_top + 1, roof=SPRUCE_ROOF, rise=1, along="x")
-    gable_wall(t, 0, 8, x0, u_top + 1, 1, lambda p: (DAUB, None), along="x")
-    gable_wall(t, 0, 8, x1, u_top + 1, 1, lambda p: (DAUB, None), along="x")
-    # The cross gable over the arch, as on the alehouse.
-    cg0, cg1 = 3, 9
-    for x in range(cg0 + 1, cg1):
-        ring = min(x - cg0, cg1 - x)
-        for z in range(0, 4):
-            for y in range(u_top + 1, u_top + 1 + ring * 2):
-                if t.get(x, y, z) in SPRUCE_ROOF and not (y == u_top + 1 and z > uz0):
-                    t.set(x, y, z, "minecraft:air")
-    cross = gable_roof(t, cg0, cg1, 0, 4, u_top + 1, roof=SPRUCE_ROOF, rise=2)
-    gable_wall(t, cg0, cg1, uz0, u_top + 1, 2, lambda p: (DAUB, None))
-    gable_wall(t, cg0, cg1, 4, u_top + 1, 2, lambda p: (DAUB, None))
-    for y in range(u_top + 1, cross):
-        put(t, 6, y, uz0, (DARK_LOG, LOG_Y))
-    for x in range(cg0 + 1, cg1):
-        put(t, x, u_top + 1, uz0, (DARK_LOG, {"axis": "x"}))
-    for x in (5, 7):
-        for y in (u_top + 2, u_top + 3):
-            put(t, x, y, uz0, pane("minecraft:glass_pane"))
-    hanging_lantern(t, 6, cross - 1, 2)
-    # Two chimneys at the gables, with smoke.
+    # The roof of the front range: a hip roof with the ridge along the street.
+    ridge = hip_roof(t, x0, x1, 0, 8, u_top + 1, INN_ROOF)
+    # The lantern turret over the arch: a base on the ridge, 4 posts round a lantern, and a cap.
+    for x in range(5, 8):
+        for z in range(3, 6):
+            put(t, x, ridge, z, INN_ROOF[2])
+    for x, z in ((5, 3), (7, 3), (5, 5), (7, 5)):
+        for y in (ridge + 1, ridge + 2):
+            put(t, x, y, z, ("minecraft:oak_fence", None))
+    hip_roof(t, 5, 7, 3, 5, ridge + 3, INN_ROOF)
+    t.set(6, ridge + 4, 4, "minecraft:air")
+    put(t, 6, ridge + 3, 4, "minecraft:chiseled_stone_bricks")
+    hanging_lantern(t, 6, ridge + 2, 4)
+    # Two chimneys at the ends of the range, with smoke.
     for x in (1, 11):
         for y in range(u_top + 1, ridge + 3):
             put(t, x, y, 6, stone_mix(rng, 0.1))
@@ -8154,7 +8153,7 @@ def inn_courtyard():
     for x in (2, 6, 10):
         hanging_lantern(t, x, u_top, 3)
         hanging_lantern(t, x, u_top, 6)
-    for x in (2, 9):
+    for x in (4, 8):
         hanging_lantern(t, x, ridge - 1, 4)
     # The yard behind the range: gravel and cobblestone, a low wall, the stable shed, the well, the barrels.
     for x in range(w):
@@ -8167,11 +8166,11 @@ def inn_courtyard():
     # The stable shed on the east side: a lean-to on posts with 2 stalls.
     for z in range(z1 + 1, d - 1):
         for y in range(1, 4):
-            put(t, 12, y, z, "minecraft:spruce_planks" if y < 3 else (DARK_LOG, {"axis": "z"}))
+            put(t, 12, y, z, "minecraft:spruce_planks" if y < 3 else (INN_TIMBER, {"axis": "z"}))
     for z in (z1 + 1, 11, 14):
         for y in (1, 2):
             put(t, 9, y, z, ("minecraft:spruce_fence", None))
-        put(t, 9, 3, z, (DARK_LOG, LOG_Y))
+        put(t, 9, 3, z, (INN_TIMBER, LOG_Y))
     for z in range(z1 + 1, d - 1):
         put(t, 9, 4, z, stair("minecraft:spruce_stairs", "west"))
         put(t, 10, 4, z, stair("minecraft:spruce_stairs", "west"))
@@ -11299,17 +11298,23 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_baker")
 
 
-# The butcheries (the butcher): meat that hangs at the street (red banners on hooks, and red vines), the hatch of a
+# The butcheries (the butcher): hams that hang at the street (cocoa pods on a meat rail of jungle logs), the hatch of a
 # cold cellar, and the chimney of a smoker. Inside: the smokers, a chopping block, barrels and 2 beds.
 BUTCHER = ("butcher", "minecraft:cooked_beef")
 NETHER_ROOF = ("minecraft:nether_brick_stairs", "minecraft:nether_brick_slab", "minecraft:nether_bricks")
-MEAT = ("minecraft:red_wall_banner", "minecraft:weeping_vines")
+MEAT = ("minecraft:cocoa", "minecraft:weeping_vines")
+MEAT_RAIL = "minecraft:stripped_jungle_log"
 CHOPPING_BLOCK = ("minecraft:stripped_oak_log", LOG_Y)
 
 
-def meat_banner(t, x, y, z, facing):
-    """A side of meat: a red banner on a wall (the facing points away from the wall)."""
-    t.set(x, y, z, MEAT[0], {"facing": facing})
+def meat_rail(t, xs, y, z, side, hams):
+    """A meat rail: a beam of stripped jungle logs along x at the row z and the layer y, over each x of xs. A ham (a
+    ripe cocoa pod) hangs on the side of the rail at each x of hams. side is the direction from the rail to the hams."""
+    dx, dz = SIDES[side]
+    for x in xs:
+        t.set(x, y, z, MEAT_RAIL, {"axis": "x"})
+    for x in hams:
+        t.set(x, y, z + dz, MEAT[0], {"age": "2", "facing": TOWARD[side]})
 
 
 def cellar_hatch(t, cells, frame="minecraft:stone_bricks", wood="spruce"):
@@ -11325,7 +11330,7 @@ def cellar_hatch(t, cells, frame="minecraft:stone_bricks", wood="spruce"):
 def butcher_shambles():
     """Butcher A, the shambles shop (9 x 9, base): a shop of grey stone with the eaves to the street and an upper
     storey of red planks in a dark frame. The upper storey juts out 1 block over the street, and the meat hangs under
-    the jetty: red sides of meat on the shop front and red vines on hooks. The hatch of the cold cellar is in the ground
+    the jetty: hams on a meat rail at the street. The hatch of the cold cellar is in the ground
     at the shop front. The chimney of the smoker goes up the back wall. The roof is dark red brick."""
     rng = random.Random(1501)
     t = open_ground(9, 15, 9)
@@ -11358,13 +11363,8 @@ def butcher_shambles():
         t.set(x, 1, 2, "minecraft:dark_oak_slab", {"type": "top", "waterlogged": "false"})
         t.set(x, 2, 2, "minecraft:air")
         t.set(x, 3, 2, *trapdoor("dark_oak", "north", "top", True))
-    for x in (0, 3, 5, 8):
-        meat_banner(t, x, 2, 1, "north")
-    # Hooks under the jetty: chains on the 2 outer joists, red vines (strips of meat) between them.
-    for x in (0, 8):
-        t.set(x, 3, 1, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
-    for x in (1, 2, 6, 7):
-        t.set(x, 3, 1, MEAT[1])
+    # The meat rail under the jetty, with the hams on its street side.
+    meat_rail(t, (0, 1, 2, 3, 5, 6, 7, 8), 3, 1, "north", (1, 2, 3, 5, 6, 7))
     t.set(4, 3, 1, *HANGING_LANTERN)
     # The hatch of the cold cellar, at the street in front of the east counter, and a block of ice by it.
     cellar_hatch(t, [(6, 1), (7, 1)])
@@ -11459,11 +11459,10 @@ def butcher_smokehouse():
         gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None))
     for x in (1, 7):
         log_post(t, x, 6, 1, 3, SPRUCE_LOG)
-    # The meat of the porch: red sides on the front wall and red vines on hooks under the porch roof.
-    for x in (2, 6):
-        meat_banner(t, x, 2, 7, "north")
-    for x in (2, 6):
-        t.set(x, 5, 6, MEAT[1])
+    # The meat of the porch: a meat rail between the 2 posts, with hams on its 2 sides.
+    meat_rail(t, range(2, 7), 3, 6, "north", (2, 3, 5, 6))
+    for x in (2, 3, 5, 6):
+        t.set(x, 3, 7, MEAT[0], {"age": "2", "facing": "north"})
     wood_door(t, 4, 1, 8, "north")
     t.set(4, 3, 8, STRIPPED, {"axis": "x"})
     for x in (2, 6):
@@ -11506,23 +11505,20 @@ def butcher_icehouse():
     # The awning: red and white wool from the wall over the street front, on 2 posts.
     for x in range(0, 9):
         for z in (1, 2):
-            t.set(x, 4 if z == 2 else 3, z, "minecraft:red_wool" if x % 2 == 0 else "minecraft:white_wool")
-    for z in (1,):
-        for x in range(0, 9):
-            t.set(x, 4, z, "minecraft:air")
+            t.set(x, 4, z, "minecraft:red_wool" if x % 2 == 0 else "minecraft:white_wool")
     for x in (0, 8):
-        t.set(x, 1, 1, "minecraft:birch_fence")
-        t.set(x, 2, 1, "minecraft:birch_fence")
-    # The shop front: a door, 2 wide counters, the meat on the front wall and on hooks under the awning.
+        for y in (1, 2, 3):
+            t.set(x, y, 1, "minecraft:birch_fence")
+    # The shop front: a door and 2 wide counters.
     wood_door(t, 4, 1, 3, "north", "birch")
     for x in (1, 2, 6, 7):
         t.set(x, 1, 3, "minecraft:quartz_slab", {"type": "top", "waterlogged": "false"})
         t.set(x, 2, 3, "minecraft:air")
         t.set(x, 3, 3, "minecraft:air")
-    for x in (3, 5):
-        meat_banner(t, x, 3, 2, "north")
-    for x in (1, 2, 6, 7):
-        t.set(x, 3, 2, MEAT[1])
+    # The meat rail under the awning: hams hang on its street side, and on its shop side over the 2 counters.
+    meat_rail(t, range(0, 9), 3, 2, "south", (1, 2, 6, 7))
+    for x in (1, 2, 3, 5, 6, 7):
+        t.set(x, 3, 1, MEAT[0], {"age": "2", "facing": "south"})
     # The hatch of the cold cellar under the awning: iron trapdoors in a stone frame, with ice by it.
     for x in (1, 2):
         t.set(x, 0, 1, "minecraft:iron_trapdoor", {"facing": "north", "half": "top", "open": "false", "powered": "false",
