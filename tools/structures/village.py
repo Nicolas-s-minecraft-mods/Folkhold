@@ -9745,6 +9745,7 @@ def stable_court():
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
+
 CATALOGUE.update({
     "stables_yard": CataloguePiece("stables", stable_yard, {"jobs": 0}),
     "stables_hall": CataloguePiece("stables", stable_hall, {"jobs": 0}, ("valeholm",), "valeholm"),
