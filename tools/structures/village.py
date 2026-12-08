@@ -9367,6 +9367,50 @@ def solid_ridge(t, x, top, z0, z1, full, along="z"):
         t.set(*pos_under, full)
 
 
+def slope_stair(cells, x, z):
+    """The stair state of the position (x, z) on the edge of the set cells of a roof layer: the stair rises to the
+    inside of the set. An edge position with 2 free sides gets an outer corner, and a position with only a free
+    diagonal gets an inner corner. Returns None for a position that is not on the edge."""
+    out = {name for name, dx, dz in STEP_SIDES if (x + dx, z + dz) not in cells}
+    back = {"north": "south", "south": "north", "west": "east", "east": "west"}
+    if len(out) == 1:
+        return stairs(back[out.pop()])
+    vertical, horizontal = out & {"north", "south"}, out & {"west", "east"}
+    if len(out) == 2 and vertical and horizontal:
+        v, h = vertical.pop(), horizontal.pop()
+        facing = back[v]
+        left = "east" if facing == "south" else "west"
+        return {**stairs(facing), "shape": "outer_left" if back[h] == left else "outer_right"}
+    if out:
+        return None
+    for v, dz in (("north", -1), ("south", 1)):
+        for h, dx in (("west", -1), ("east", 1)):
+            if (x + dx, z + dz) not in cells:
+                facing = back[v]
+                right = "west" if facing == "south" else "east"
+                return {**stairs(facing), "shape": "inner_left" if h == right else "inner_right"}
+    return None
+
+
+def cone_roof(t, cx, cz, radii, y, roof, under):
+    """A cone roof of stairs: the layer y + k is the ring of the disc radii[k] round (cx, cz) that the next disc does not
+    cover. Each stair rises to the inside, with corner stairs on the curve. A block under (a name or a state) fills the
+    layer under each ring after the first, but not under the top ring: a builder on a scaffolding inside reaches the
+    top ring. The position (cx, cz) stays free on all the layers: the smoke hole. Returns the layer of the top ring."""
+    stair_name, half_slab, _full = roof
+    discs = [disc(cx, cz, r) for r in radii] + [set()]
+    for k, cells in enumerate(discs[:-1]):
+        ring = cells - discs[k + 1]
+        for x, z in sorted(ring):
+            if (x, z) == (cx, cz) or not t.inside(x, y + k, z):
+                continue
+            state = slope_stair(cells, x, z)
+            put(t, x, y + k, z, (stair_name, state) if state else slab(half_slab))
+            if 0 < k < len(radii) - 1:
+                put(t, x, y + k - 1, z, under)
+    return y + len(radii) - 1
+
+
 # ---------------------------------------------------------------- huts
 
 # The huts (family "hut", class XS): the smallest homes, with 2 beds. The roof goes down to the ground or to a low
@@ -9458,8 +9502,8 @@ def hut_turf():
 
 def hut_wattle():
     """Hut B, the round wattle hut (all the cultures, 9 x 9): a low round wall of daub (packed mud) between oak
-    posts, on a rubble course, under a cone of thatch (hay). The cone goes 1 block out past the wall. The hearth is a
-    fire in the middle of the floor, under the smoke hole at the top of the cone."""
+    posts, on a rubble course, under a cone of thatch (bamboo mosaic stairs on hay). The cone goes 1 block out past the
+    wall. The hearth is a fire in the middle of the floor, under the smoke hole at the top of the cone."""
     rng = random.Random(3102)
     t = open_ground(9, 12, 9)
     inside = disc(4, 4, 3.5)
@@ -9476,15 +9520,12 @@ def hut_wattle():
                 t.set(x, y, z, rubble(rng))
             else:
                 t.set(x, y, z, "minecraft:packed_mud")
-    # The cone: each layer is a ring of hay, 1 block in from the layer under it. The top has the smoke hole.
-    radii = (4.4, 3.6, 2.9, 2.2, 1.5, 0.9)
-    for k, outer in enumerate(radii):
-        y = 4 + k
-        cells = disc(4, 4, outer)
-        upper = disc(4, 4, radii[k + 1]) if k + 1 < len(radii) else set()
-        for x, z in ((cells - upper) | edge(cells)) - {(4, 4)}:
-            if 0 <= x <= 8 and 0 <= z <= 8:
-                t.set(x, y, z, "minecraft:hay_block", LOG_Y)
+    # The cone of thatch: a ring of stairs on each layer, 1 block in from the ring under it, on a wall plate of oak.
+    # The first ring goes 1 block out past the wall. Hay fills the inside of the cone. The top ring closes round the
+    # smoke hole.
+    for x, z in wall:
+        t.set(x, 4, z, "minecraft:stripped_oak_wood", LOG_Y)
+    cone_roof(t, 4, 4, (4.5, 3.5, 2.5, 1.5), 4, THATCH, ("minecraft:hay_block", LOG_Y))
     # The door, with the lintel, and 2 windows with shutters.
     t.set(4, 1, 1, "minecraft:air")
     t.set(4, 2, 1, "minecraft:air")
@@ -9666,8 +9707,8 @@ def cottage_stone():
 
 def cottage_daub():
     """Cottage B, the thatched daub cottage (base, 9 x 9): a timber frame of dark oak with white daub on a rubble
-    plinth, under a steep hip roof of thatch. The eaves face the street, and the roof goes 1 block out on all the
-    sides. A brick chimney goes up through the back slope, with the hearth in the back wall. Ground floor: 1 bed and
+    plinth, under a hip roof of thatch with a ridge roll. The eaves face the street, and the roof goes 1 block out on
+    all the sides. A brick chimney goes up through the back slope, with the hearth in the back wall. Ground floor: 1 bed and
     the kitchen. The room under the roof has 2 beds."""
     rng = random.Random(3202)
     t = open_ground(9, 15, 9)
@@ -9684,7 +9725,14 @@ def cottage_daub():
             return DARK_STRIPPED, {"axis": "x" if z in (2, 7) else "z"}
         return "minecraft:calcite"
     walls(t, 1, 2, 7, 7, 1, 6, wall)
-    top = steep_hip_roof(t, 0, 8, 1, 8, 5, THATCH)
+    # The eaves are at the layer 6: the room under the roof has 2 free layers over the top of the stair.
+    top = hip_roof(t, 0, 8, 1, 8, 6, THATCH)
+    # The ridge: a roll of thatch blocks in place of the top ring, with a cap of slabs in the middle.
+    for z in (4, 5):
+        for x in range(3, 6):
+            t.set(x, top, z, THATCH[2])
+        t.set(4, top + 1, z, *slab(THATCH[1]))
+    top += 1
     # The room under the roof: floor at the layer 4.
     floor_fill(t, 2, 3, 6, 6, 4, "minecraft:dark_oak_planks")
     loft_stair(t, 6, 3, "south", "minecraft:dark_oak_stairs")
@@ -9726,7 +9774,7 @@ def cottage_daub():
     t.set(3, 5, 3, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # Front: lanterns at the door, a bench, the sign, a path.
     for x in (2, 6):
-        t.set(x, 4, 1, *HANGING_LANTERN)
+        t.set(x, 5, 1, *HANGING_LANTERN)
     t.set(1, 1, 1, "minecraft:dark_oak_stairs", stairs("south"))
     t.set(7, 1, 1, "minecraft:dark_oak_stairs", stairs("south"))
     house_sign(t, 7, 0)
