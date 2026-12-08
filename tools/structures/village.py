@@ -9273,14 +9273,17 @@ def stable_yard(home=True):
         gable_wall(t, r0 - 1, r1 + 1, x, 4, 1, lambda p: ("minecraft:spruce_planks", None), along="x")
     for x in (w0, w1):
         t.set(x, 6, aisle, "minecraft:glass_pane")
-    # ---- the stall doors: 4 on the yard, 2 on the paddock. Each stall is 1 block wide, with a hay manger at the
-    # back and a divider of planks on each side.
+    # ---- the stall doors: 4 on the yard, 2 on the paddock. Each stall is 1 block wide and 1 block deep, with a
+    # floor of straw (hay), a divider of planks on each side and a stall front on the aisle: a fence under an open
+    # trapdoor, as the stall door.
     for x in (1, 3, 9, 11):
         stable_half_door(t, x, r0, "north")
-        t.set(x, 1, r0 + 2, "minecraft:hay_block", LOG_Y)
+        stable_half_door(t, x, r0 + 2, "north")
+        t.set(x, 0, r0 + 1, "minecraft:hay_block", LOG_Y)
     for x in (1, 3):
         stable_half_door(t, x, r1, "south")
-        t.set(x, 1, r1 - 2, "minecraft:hay_block", LOG_Y)
+        stable_half_door(t, x, r1 - 2, "south")
+        t.set(x, 0, r1 - 1, "minecraft:hay_block", LOG_Y)
     for x in (2, 10):
         for z in (r0 + 1, r0 + 2):
             for y in (1, 2):
