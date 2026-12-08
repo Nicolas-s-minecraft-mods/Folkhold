@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.StreetStyle;
+import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
@@ -33,7 +34,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * catalogue in the towns, the cities and the capitals of the base variant. The large homes: the farmhouse with a byre
  * from the village tier, the townhouses from the town tier and the manors in the cities and the capitals. The large
  * stables: a job post of the rancher on the edge plot L deep from the town tier (see
- * {@link PlanVersion#POST_CLASSES}).
+ * {@link PlanVersion#POST_CLASSES}). The church at the plaza: on the plaza plot from the plan version
+ * {@link PlanVersion#PLAZA_PLOT}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -48,6 +50,13 @@ public final class PlotClassGameTests {
     private static final int DISTANCE = 60;
     /** The start chunk of the placed city is this number of chunks east of the test. */
     private static final int PLACED_DISTANCE = 600;
+    /**
+     * The start chunk of the placed town is this number of chunks east of the test. The placed villages of the same
+     * batch do not touch.
+     */
+    private static final int PLACED_TOWN = 1040;
+    /** The start chunk of the placed capital is this number of chunks east of the test. */
+    private static final int PLACED_CAPITAL = 1120;
     private static final String CHURCH_TOWER = "/church_tower";
     private static final String INN = "/inn_courtyard";
     private static final String STONE_HALL = "/market_hall_stone";
@@ -58,6 +67,17 @@ public final class PlotClassGameTests {
     private static final List<String> TOWNHOUSES = List.of("/townhouse_jettied", "/townhouse_brick");
     /** The first level of the village tier. */
     private static final int VILLAGE_LEVEL = 5;
+    /** A level of the hamlet tier: a village with no church. */
+    private static final int HAMLET_LEVEL = 3;
+    /** The chapels of a village. */
+    private static final List<String> CHAPELS = List.of("/chapel_bellcote", "/chapel_wayside");
+    /**
+     * The largest gap between the box of the church at the plaza and the box of the plaza: the 4 blocks from the edge
+     * of the plaza to the first plot of an axis street.
+     */
+    private static final int PLAZA_FRONT = 4;
+    /** The smallest gap between the church and the stone market hall. */
+    private static final int PLAZA_GAP = VillagePlan.PLAZA_GAP;
 
     private PlotClassGameTests() {
     }
@@ -71,6 +91,7 @@ public final class PlotClassGameTests {
     public static void townGetsTheChurchWithATowerAndTheInn(GameTestHelper helper) {
         FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, TOWN_LEVEL);
         assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, FARMHOUSE, STABLES), "town");
+        assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "town");
         assertStablesPost(helper, layout, "town");
         assertCount(helper, layout, TOWNHOUSES, 1, "town");
         assertCount(helper, layout, List.of(MANOR), 0, "town");
@@ -96,6 +117,8 @@ public final class PlotClassGameTests {
     public static void cityGetsTheStoneMarketHall(GameTestHelper helper) {
         FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, CITY_LEVEL);
         assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE, STABLES), "city");
+        assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "city");
+        assertApart(helper, layout, "city");
         assertStablesPost(helper, layout, "city");
         assertCount(helper, layout, TOWNHOUSES, 2, "city");
         helper.succeed();
@@ -107,6 +130,8 @@ public final class PlotClassGameTests {
         FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, CAPITAL_LEVEL);
         assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE, STABLES),
                 "capital");
+        assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "capital");
+        assertApart(helper, layout, "capital");
         assertStablesPost(helper, layout, "capital");
         assertCount(helper, layout, List.of(MANOR), 2, "capital");
         assertCount(helper, layout, TOWNHOUSES, 2, "capital");
@@ -133,6 +158,39 @@ public final class PlotClassGameTests {
                 .map(piece -> distance(center, piece.getBoundingBox())).findFirst().orElseThrow();
         helper.assertTrue(farmhouse >= distances.get(distances.size() / 2), "The farmhouse of the village is at the"
                 + " edge: " + farmhouse + " of " + distances);
+        assertAtPlaza(helper, layout, CHAPELS, "village");
+        helper.succeed();
+    }
+
+    /**
+     * The plan version {@link PlanVersion#PLAZA_PLOT} changes no village with no church: a hamlet and a Valeholm town
+     * get the same pieces as in the version {@link PlanVersion#POST_CLASSES}. A town of the version
+     * {@link PlanVersion#POST_CLASSES} keeps its church at the first crossroads, away from the plaza: an old world
+     * keeps its villages.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_town")
+    public static void plazaPlotKeepsTheVillagesWithNoChurch(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<String> hamlet = pieces(level, layout(helper, DISTANCE, HAMLET_LEVEL));
+        List<String> oldHamlet = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
+                () -> layout(helper, DISTANCE, HAMLET_LEVEL)));
+        helper.assertTrue(hamlet.equals(oldHamlet), "A hamlet gets the same pieces in the plan versions "
+                + PlanVersion.POST_CLASSES + " and " + PlanVersion.PLAZA_PLOT + ": " + hamlet + " / " + oldHamlet);
+        List<String> valeholm = pieces(level, cultureLayout(helper, "valeholm", TOWN_LEVEL));
+        List<String> oldValeholm = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
+                () -> cultureLayout(helper, "valeholm", TOWN_LEVEL)));
+        helper.assertTrue(valeholm.equals(oldValeholm), "A Valeholm town gets the same pieces in the plan versions "
+                + PlanVersion.POST_CLASSES + " and " + PlanVersion.PLAZA_PLOT + ": " + valeholm + " / "
+                + oldValeholm);
+        FortifiedVillageStructure.Layout old = BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
+                () -> layout(helper, DISTANCE, TOWN_LEVEL));
+        assertLargeBuildings(helper, old, List.of(CHURCH_TOWER), "town of the plan version "
+                + PlanVersion.POST_CLASSES);
+        helper.assertTrue(old.style().wide().stream().noneMatch(home -> home.name().equals(StreetStyle.PLAZA)),
+                "A town of the plan version " + PlanVersion.POST_CLASSES + " has no plaza plot");
+        BoundingBox church = box(level, old, CHURCH_TOWER);
+        helper.assertTrue(gap(church, old.village().get(0).getBoundingBox()) > PLAZA_GAP, "The church of a town of"
+                + " the plan version " + PlanVersion.POST_CLASSES + " stays away from the plaza: " + church);
         helper.succeed();
     }
 
@@ -185,15 +243,100 @@ public final class PlotClassGameTests {
         return structure.layout(context(helper, DISTANCE), variant, false, startLevel).orElseThrow();
     }
 
-    /** The core of a city placed with its pieces: a walk from the heart gets to the front of each building. */
+    /**
+     * The core of a city placed with its pieces: a walk from the heart gets to the front of each building, the church
+     * at the plaza included.
+     */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_reach")
     public static void cityBuildingsAreReachableFromThePlaza(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_DISTANCE, CITY_LEVEL);
         assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL), "city");
+        assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "city");
         VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(helper,
                 PLACED_DISTANCE), layout, BuildingPlanGameTests.buildings(level, layout.village()).size());
         helper.succeed();
+    }
+
+    /**
+     * The core of a town placed with its pieces: a walk from the heart gets to the front of each building, the church
+     * at the plaza included.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_reach")
+    public static void townChurchIsReachableFromThePlaza(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FortifiedVillageStructure.Layout layout = layout(helper, PLACED_TOWN, TOWN_LEVEL);
+        assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "town");
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(helper,
+                PLACED_TOWN), layout, BuildingPlanGameTests.buildings(level, layout.village()).size());
+        helper.succeed();
+    }
+
+    /**
+     * The core of a capital placed with its pieces: a walk from the heart gets to the front of each building, the
+     * church at the plaza included.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_reach")
+    public static void capitalChurchIsReachableFromThePlaza(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FortifiedVillageStructure.Layout layout = layout(helper, PLACED_CAPITAL, CAPITAL_LEVEL);
+        assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "capital");
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(helper,
+                PLACED_CAPITAL), layout, BuildingPlanGameTests.buildings(level, layout.village()).size());
+        helper.succeed();
+    }
+
+    /**
+     * The church of a layout (one of some template names) stands at the plaza: on the plaza plot of the plan, with a
+     * gap of {@link #PLAZA_FRONT} blocks at most between its box and the box of the plaza. It is inside the first wall
+     * and touches no other piece and no path (see {@link #assertLargeBuildings}).
+     */
+    private static void assertAtPlaza(GameTestHelper helper, FortifiedVillageStructure.Layout layout,
+            List<String> churches, String tier) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(layout.plan().plots().stream().anyMatch(plot -> plot.wide()
+                && plot.homes().get(1).name().equals(StreetStyle.PLAZA)), "The plan of the " + tier
+                + " has the plaza plot: " + layout.style().wide());
+        List<String> found = names(level, layout.village()).stream()
+                .filter(name -> churches.stream().anyMatch(name::endsWith)).toList();
+        helper.assertTrue(found.size() == 1, "The core of the " + tier + " has one of " + churches + ": " + found);
+        String church = churches.stream().filter(found.get(0)::endsWith).findFirst().orElseThrow();
+        assertLargeBuildings(helper, layout, List.of(church), tier);
+        BoundingBox box = box(level, layout, church);
+        BoundingBox plaza = layout.village().get(0).getBoundingBox();
+        helper.assertTrue(gap(box, plaza) <= PLAZA_FRONT, "The " + church + " of the " + tier + " " + box
+                + " stands at the plaza " + plaza + ": gap " + gap(box, plaza));
+    }
+
+    /**
+     * The stone market hall of a city or a capital is not next to the church: they are in different quarters around
+     * the middle of the plaza, with a gap of {@link #PLAZA_GAP} blocks or more.
+     */
+    private static void assertApart(GameTestHelper helper, FortifiedVillageStructure.Layout layout, String tier) {
+        ServerLevel level = helper.getLevel();
+        BoundingBox church = box(level, layout, CHURCH_TOWER);
+        BoundingBox hall = box(level, layout, STONE_HALL);
+        BlockPos center = layout.center();
+        helper.assertTrue(gap(church, hall) >= PLAZA_GAP && quarter(center, church) != quarter(center, hall),
+                "The stone market hall of the " + tier + " " + hall + " is not next to the church " + church);
+    }
+
+    /** The quarter of the middle of a box around a position: 0 to 3 (see {@link VillagePlan#quarter}). */
+    private static int quarter(BlockPos center, BoundingBox box) {
+        return VillagePlan.quarter((box.minX() + box.maxX()) / 2 - center.getX(),
+                (box.minZ() + box.maxZ()) / 2 - center.getZ());
+    }
+
+    /** The box of the first building of a template name in the core of a layout. */
+    private static BoundingBox box(ServerLevel level, FortifiedVillageStructure.Layout layout, String suffix) {
+        return layout.village().stream().filter(piece -> name(level, piece).endsWith(suffix)).findFirst()
+                .orElseThrow().getBoundingBox();
+    }
+
+    /** The number of blocks between 2 boxes on the horizontal plane, or 0 when they touch. */
+    private static int gap(BoundingBox box, BoundingBox other) {
+        return Math.max(0, Math.max(Math.max(other.minX() - box.maxX(), box.minX() - other.maxX()),
+                Math.max(other.minZ() - box.maxZ(), box.minZ() - other.maxZ())) - 1);
     }
 
     /**

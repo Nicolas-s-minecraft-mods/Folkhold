@@ -768,8 +768,14 @@ final class VillagePlanPieces {
             return Optional.empty();
         }
 
-        /** The test of the size of a piece on a plot: the home of the style, or the wide home and not the home. */
+        /**
+         * The test of the size of a piece on a plot: the home of the style, or the wide home and not the home. A piece
+         * on the plaza plot fits the plaza plot (see {@link StreetStyle#PLAZA}).
+         */
         private static Predicate<Vec3i> sizeTest(StreetStyle style, Plot plot) {
+            if (plot.wide() && plot.homes().get(1).name().equals(StreetStyle.PLAZA)) {
+                return size -> fits(size, plot.homes().get(1));
+            }
             return plot.wide() ? size -> fits(size, plot.homes().get(1)) && !fits(size, style.home())
                     : size -> fits(size, style.home());
         }
