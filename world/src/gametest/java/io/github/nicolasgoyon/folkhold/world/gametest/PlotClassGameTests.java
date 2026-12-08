@@ -31,7 +31,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * In-game tests of the plot classes of the large buildings in the plan of the core (see {@link StreetStyle#CLASSES}
  * and {@link PlanVersion#PLOT_CLASSES}): the church with a tower, the coaching inn and the stone market hall of the
  * catalogue in the towns, the cities and the capitals of the base variant. The large homes: the farmhouse with a byre
- * from the village tier, the townhouses from the town tier and the manors in the cities and the capitals.
+ * from the village tier, the townhouses from the town tier and the manors in the cities and the capitals. The large
+ * stables: a job post of the rancher on the edge plot L deep from the town tier (see
+ * {@link PlanVersion#POST_CLASSES}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -51,6 +53,8 @@ public final class PlotClassGameTests {
     private static final String STONE_HALL = "/market_hall_stone";
     private static final String FARMHOUSE = "/farmhouse_byre";
     private static final String MANOR = "/manor_hall";
+    private static final String STABLES = "/stables_yard";
+    private static final String RANCHER = FolkholdWorld.MOD_ID + ":rancher";
     private static final List<String> TOWNHOUSES = List.of("/townhouse_jettied", "/townhouse_brick");
     /** The first level of the village tier. */
     private static final int VILLAGE_LEVEL = 5;
@@ -66,7 +70,8 @@ public final class PlotClassGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_town")
     public static void townGetsTheChurchWithATowerAndTheInn(GameTestHelper helper) {
         FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, TOWN_LEVEL);
-        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, FARMHOUSE), "town");
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, FARMHOUSE, STABLES), "town");
+        assertStablesPost(helper, layout, "town");
         assertCount(helper, layout, TOWNHOUSES, 1, "town");
         assertCount(helper, layout, List.of(MANOR), 0, "town");
         helper.assertTrue(names(helper.getLevel(), layout.village()).stream().noneMatch(name -> name.endsWith(
@@ -90,7 +95,8 @@ public final class PlotClassGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_city")
     public static void cityGetsTheStoneMarketHall(GameTestHelper helper) {
         FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, CITY_LEVEL);
-        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE), "city");
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE, STABLES), "city");
+        assertStablesPost(helper, layout, "city");
         assertCount(helper, layout, TOWNHOUSES, 2, "city");
         helper.succeed();
     }
@@ -99,7 +105,9 @@ public final class PlotClassGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_capital")
     public static void capitalGetsTheStoneMarketHall(GameTestHelper helper) {
         FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, CAPITAL_LEVEL);
-        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE), "capital");
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE, STABLES),
+                "capital");
+        assertStablesPost(helper, layout, "capital");
         assertCount(helper, layout, List.of(MANOR), 2, "capital");
         assertCount(helper, layout, TOWNHOUSES, 2, "capital");
         helper.succeed();
@@ -116,6 +124,7 @@ public final class PlotClassGameTests {
         assertLargeBuildings(helper, layout, List.of(FARMHOUSE), "village");
         assertCount(helper, layout, TOWNHOUSES, 0, "village");
         assertCount(helper, layout, List.of(MANOR), 0, "village");
+        assertCount(helper, layout, List.of(STABLES), 0, "village");
         BlockPos center = layout.center();
         List<Double> distances = layout.village().stream().skip(1)
                 .filter(piece -> piece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID)
@@ -129,22 +138,24 @@ public final class PlotClassGameTests {
 
     /**
      * The plan version {@link PlanVersion#POST_CLASSES} changes no village with no job post on a plot of a class: a
-     * village and a town get the same pieces as in the version {@link PlanVersion#PLOT_CLASSES}. A town of the version
-     * {@link PlanVersion#PLOT_CLASSES} has no edge plot L deep.
+     * village gets the same pieces as in the version {@link PlanVersion#PLOT_CLASSES}. A town of the version
+     * {@link PlanVersion#PLOT_CLASSES} has no edge plot L deep and no large stables: an old world keeps its villages.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_post")
     public static void postClassesKeepTheVillagesWithNoPostOnAClassPlot(GameTestHelper helper) {
-        for (int startLevel : List.of(VILLAGE_LEVEL, TOWN_LEVEL)) {
-            List<String> latest = pieces(helper.getLevel(), BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
-                    () -> layout(helper, DISTANCE, startLevel)));
-            FortifiedVillageStructure.Layout old = BuildingPlanGameTests.atVersion(PlanVersion.PLOT_CLASSES,
-                    () -> layout(helper, DISTANCE, startLevel));
-            helper.assertTrue(old.style().wide().stream().noneMatch(StreetStyle.PLOT_L_DEEP_EDGE::equals),
-                    "A village of the plan version " + PlanVersion.PLOT_CLASSES + " has no edge plot L deep");
-            helper.assertTrue(latest.equals(pieces(helper.getLevel(), old)), "The level " + startLevel
-                    + " gets the same pieces in the plan versions " + PlanVersion.PLOT_CLASSES + " and "
-                    + PlanVersion.POST_CLASSES + ": " + latest + " / " + pieces(helper.getLevel(), old));
-        }
+        List<String> latest = pieces(helper.getLevel(), BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
+                () -> layout(helper, DISTANCE, VILLAGE_LEVEL)));
+        List<String> previous = pieces(helper.getLevel(), BuildingPlanGameTests.atVersion(PlanVersion.PLOT_CLASSES,
+                () -> layout(helper, DISTANCE, VILLAGE_LEVEL)));
+        helper.assertTrue(latest.equals(previous), "A village gets the same pieces in the plan versions "
+                + PlanVersion.PLOT_CLASSES + " and " + PlanVersion.POST_CLASSES + ": " + latest + " / " + previous);
+        FortifiedVillageStructure.Layout old = BuildingPlanGameTests.atVersion(PlanVersion.PLOT_CLASSES,
+                () -> layout(helper, DISTANCE, TOWN_LEVEL));
+        helper.assertTrue(old.style().wide().stream().noneMatch(StreetStyle.PLOT_L_DEEP_EDGE::equals),
+                "A town of the plan version " + PlanVersion.PLOT_CLASSES + " has no edge plot L deep");
+        assertCount(helper, old, List.of(STABLES), 0, "town of the plan version " + PlanVersion.PLOT_CLASSES);
+        helper.assertTrue(old.problems().isEmpty(), "Problems of the town of the plan version "
+                + PlanVersion.PLOT_CLASSES + ": " + old.problems());
         helper.succeed();
     }
 
@@ -197,6 +208,24 @@ public final class PlotClassGameTests {
             helper.assertTrue(touched.isEmpty(), "The " + suffix + " of the " + tier + " " + box
                     + " touches other pieces: " + touched);
         }
+    }
+
+    /**
+     * The large stables of a layout are a job post of the rancher, at the edge of the core: as far from the plaza as
+     * the middle building, or farther.
+     */
+    private static void assertStablesPost(GameTestHelper helper, FortifiedVillageStructure.Layout layout, String tier) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(layout.posts().contains(RANCHER), "The stables of the " + tier + " are a job post of the"
+                + " rancher: " + layout.posts());
+        BlockPos center = layout.center();
+        List<Double> distances = layout.village().stream().skip(1)
+                .filter(piece -> piece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID)
+                .map(piece -> distance(center, piece.getBoundingBox())).sorted().toList();
+        double stables = layout.village().stream().filter(piece -> name(level, piece).endsWith(STABLES))
+                .map(piece -> distance(center, piece.getBoundingBox())).findFirst().orElseThrow();
+        helper.assertTrue(stables >= distances.get(distances.size() / 2), "The stables of the " + tier + " are at"
+                + " the edge: " + stables + " of " + distances);
     }
 
     /** The buildings of the core of a layout with one of some template names: the count must be a number. */

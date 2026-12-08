@@ -9202,6 +9202,235 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_rancher")
 
 
+# The large stables (the rancher, plot class plot_l_deep_edge of 13 x 21): a stable yard. A walled yard at the street
+# with a wide gateway under a beam and the hanging stables sign, a long stable range across the plot behind the yard,
+# and a paddock behind the range. The range has a row of stall doors (the top half open) on the yard and on the
+# paddock, a wide double door under a hay dormer with a hoist, a cupola with a weather vane on the ridge, a tack room
+# and the room of the grooms. The yard has a water trough, a cart and a dung heap. The paddock is the pen of the
+# rancher: the heart of the village puts the cows in it (see VillagePens).
+STABLE_YARD_ROOF = ("minecraft:deepslate_tile_stairs", "minecraft:deepslate_tile_slab", "minecraft:deepslate_tiles")
+
+
+def stable_half_door(t, x, z, facing, wood="dark_oak"):
+    """A stall door at (x, 1, z) in a stable wall: a fence (the closed bottom half of the door), and an open trapdoor
+    above it (the top half of the door, open against the wall). A villager does not open a fence: no path goes
+    through a stall."""
+    t.set(x, 1, z, f"minecraft:{wood}_fence")
+    t.set(x, 2, z, *trapdoor(wood, facing, "top", is_open=True))
+
+
+def stable_yard(home=True):
+    """Stables D, the stable yard (13 x 21). See the comment of STABLE_YARD_ROOF."""
+    rng = random.Random(1336)
+    t = open_ground(13, 15, 21)
+    w0, w1 = 0, 12
+    r0, r1 = 9, 15          # the range: walls z = 9 (yard) and z = 15 (paddock)
+    aisle = 12
+    # ---- the yard (z 1..8): a low wall of rubble with a coping of cobblestone walls, piers at the gateway.
+    for x in range(13):
+        for z in range(1, r0):
+            t.set(x, 0, z, "minecraft:cobblestone" if rng.random() < 0.55 else "minecraft:mossy_cobblestone")
+    for x in range(5, 8):
+        for z in range(0, r0):
+            t.set(x, 0, z, "minecraft:dirt_path" if z == 0 else
+                  ("minecraft:coarse_dirt" if (x + z) % 3 else "minecraft:packed_mud"))
+    for x in range(13):
+        for z in range(1, r0):
+            edge = z == 1 or x in (w0, w1)
+            if not edge or 4 <= x <= 8 and z == 1:
+                continue
+            t.set(x, 1, z, rubble(rng))
+            t.set(x, 2, z, "minecraft:cobblestone_wall")
+    # The piers of the gateway and the beam with the sign under it.
+    for x in (4, 8):
+        for y in (1, 2, 3):
+            t.set(x, y, 1, stone_mix(rng, 0.2))
+        lantern(t, x, 5, 1)
+    log_beam(t, 4, 1, 8, 1, 4)
+    # ---- the range (x 0..12, z 9..15).
+    for x in range(13):
+        for z in range(r0, r1 + 1):
+            t.set(x, 0, z, "minecraft:stone_bricks" if x in (w0, w1) or z in (r0, r1) else "minecraft:spruce_planks")
+    posts = {(x, z) for x in (0, 2, 4, 8, 10, 12) for z in (r0, r1)} | {(x, z) for x in (w0, w1) for z in (12,)}
+    for x in range(13):
+        for z in range(r0, r1 + 1):
+            if not (x in (w0, w1) or z in (r0, r1)):
+                continue
+            for y in range(1, 5):
+                if (x, z) in posts:
+                    t.set(x, y, z, STRIPPED, LOG_Y)
+                elif y == 4:
+                    t.set(x, y, z, STRIPPED, {"axis": "x" if z in (r0, r1) else "z"})
+                elif y == 1:
+                    t.set(x, y, z, stone_mix(rng, 0.2))
+                else:
+                    t.set(x, y, z, "minecraft:spruce_planks")
+    # The roof: a low gable of slate along x, 1 block out over the yard and the paddock.
+    gable_roof(t, r0 - 1, r1 + 1, 0, 12, 4, STABLE_YARD_ROOF, along="x")
+    for x in (w0, w1):
+        gable_wall(t, r0 - 1, r1 + 1, x, 4, 1, lambda p: ("minecraft:spruce_planks", None), along="x")
+    for x in (w0, w1):
+        t.set(x, 6, aisle, "minecraft:glass_pane")
+    # ---- the stall doors: 4 on the yard, 2 on the paddock. Each stall is 1 block wide, with a hay manger at the
+    # back and a divider of planks on each side.
+    for x in (1, 3, 9, 11):
+        stable_half_door(t, x, r0, "north")
+        t.set(x, 1, r0 + 2, "minecraft:hay_block", LOG_Y)
+    for x in (1, 3):
+        stable_half_door(t, x, r1, "south")
+        t.set(x, 1, r1 - 2, "minecraft:hay_block", LOG_Y)
+    for x in (2, 10):
+        for z in (r0 + 1, r0 + 2):
+            for y in (1, 2):
+                t.set(x, y, z, "minecraft:spruce_planks")
+    for z in (r1 - 1, r1 - 2):
+        for y in (1, 2):
+            t.set(2, y, z, "minecraft:spruce_planks")
+    # The partitions between the stalls and the middle rooms: x = 4 and x = 8, the full height of the ground floor.
+    for x in (4, 8):
+        for z in (r0 + 1, r0 + 2, r1 - 2, r1 - 1):
+            for y in (1, 2, 3):
+                t.set(x, y, z, "minecraft:spruce_planks")
+    # Lanterns on the dividers of the stalls light the stalls and the aisle.
+    for x in (2, 10):
+        lantern(t, x, 3, r0 + 2)
+    lantern(t, 2, 3, r1 - 2)
+    # ---- the wide double door: 2 dark oak doors open against the jambs of a 3 block opening, under a lintel.
+    for x in (5, 6, 7):
+        for y in (1, 2, 3):
+            t.set(x, y, r0, "minecraft:air")
+        t.set(x, 4, r0, STRIPPED, {"axis": "x"})
+    for x, hinge in ((5, "left"), (7, "right")):
+        for half, dy in (("lower", 0), ("upper", 1)):
+            t.set(x, 1 + dy, r0, "minecraft:dark_oak_door",
+                  {"facing": "south", "half": half, "hinge": hinge, "open": "true", "powered": "false"})
+    # ---- the lofts over the stalls (y 3, top slabs) with hay; the aisle stays open up to the ridge.
+    for x in range(1, 12):
+        for z in (r0 + 1, r0 + 2, r1 - 2, r1 - 1):
+            if t.get(x, 3, z) in (None, "minecraft:air"):
+                t.set(x, 3, z, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
+    for (x, z) in ((1, 10), (1, 11), (2, 10), (10, 10), (11, 10), (11, 11), (1, 14), (2, 14), (10, 14)):
+        t.set(x, 4, z, "minecraft:hay_block", LOG_Y)
+    # ---- the hay dormer over the wide door: a small gable to the yard, the hay door and the hoist beam.
+    for y in (5, 6, 7):
+        for x in (5, 6, 7):
+            for z in (r0 - 1, r0, r0 + 1, r0 + 2):
+                t.set(x, y, z, "minecraft:air")
+    for x in (4, 8):
+        for z in (r0 - 1, r0, r0 + 1, r0 + 2):
+            t.set(x, 5, z, STABLE_YARD_ROOF[0], stairs("east" if x == 4 else "west"))
+    for x in (5, 7):
+        for z in (r0 - 1, r0, r0 + 1, r0 + 2):
+            t.set(x, 6, z, STABLE_YARD_ROOF[0], stairs("east" if x == 5 else "west"))
+            t.set(x, 5, z, "minecraft:spruce_planks" if z == r0 else STABLE_YARD_ROOF[2])
+    for z in (r0 - 1, r0, r0 + 1, r0 + 2):
+        t.set(6, 7, z, *slab(STABLE_YARD_ROOF[1]))
+    for x in (5, 7):
+        t.set(x, 5, r0, STRIPPED, LOG_Y)
+    t.set(6, 6, r0, STRIPPED, {"axis": "x"})
+    t.set(6, 5, r0, "minecraft:air")
+    for x in (5, 7):
+        t.set(x, 5, r0 - 1, *trapdoor("dark_oak", "north", is_open=True))
+    t.set(6, 6, r0 - 1, STRIPPED, {"axis": "z"})
+    t.set(6, 6, r0 - 2, STRIPPED, {"axis": "z"})
+    t.set(6, 5, r0 - 2, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    t.set(6, 4, r0 - 2, "minecraft:hay_block", LOG_Y)
+    t.set(6, 4, r0 + 1, "minecraft:hay_block", LOG_Y)
+    # ---- the cupola with a weather vane on the ridge, over the aisle: 4 posts, a lantern, a cap of
+    # slate and a lightning rod as the vane.
+    ridge = 8
+    for x in (5, 6, 7):
+        for z in (aisle - 1, aisle, aisle + 1):
+            t.set(x, ridge, z, "minecraft:spruce_planks")
+    for x in (5, 7):
+        for z in (aisle - 1, aisle + 1):
+            for y in (ridge + 1, ridge + 2):
+                t.set(x, y, z, STRIPPED, LOG_Y)
+    for x in (5, 6, 7):
+        for z in (aisle - 1, aisle, aisle + 1):
+            if x == 6 and z == aisle:
+                t.set(x, ridge + 3, z, "minecraft:lightning_rod",
+                      {"facing": "up", "powered": "false", "waterlogged": "false"})
+            elif x == 6 or z == aisle:
+                t.set(x, ridge + 3, z, STABLE_YARD_ROOF[0],
+                      stairs({(-1, 0): "east", (1, 0): "west", (0, -1): "south", (0, 1): "north"}[
+                          (x - 6, z - aisle)]))
+            else:
+                t.set(x, ridge + 3, z, STABLE_YARD_ROOF[2])
+    lantern(t, 6, ridge + 1, aisle)
+    # The aisle: lanterns hang from the ridge.
+    for x in (2, 10):
+        t.set(x, 7, aisle, *HANGING_LANTERN)
+    # ---- the tack room (x 5..7, z 13..14): saddle pegs, horse blankets, the tack chests.
+    t.set(5, 1, r1 - 1, *BARREL)
+    t.set(7, 1, r1 - 1, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
+    for x in (5, 7):
+        t.set(x, 2, r1 - 1, "minecraft:tripwire_hook",
+              {"facing": "north", "attached": "false", "powered": "false"})
+    t.set(6, 1, r1 - 1, *SMOKER)
+    t.set(6, 2, r1 - 1, "minecraft:brown_wall_banner", {"facing": "north"})
+    # ---- the room of the grooms (x 9..11, z 13..14): 2 beds against the paddock wall and the smoker.
+    if home:
+        bed_at(t, 9, 1, r1 - 2, HOME_BED_COLOR, "south")
+        bed_at(t, 11, 1, r1 - 2, HOME_BED_COLOR, "south")
+    t.set(10, 3, r1 - 1, *HANGING_LANTERN)
+    t.set(w1, 2, r1 - 1, "minecraft:glass_pane")
+    # ---- the yard: a trough closed on all its sides, a cart, a dung heap, a hay bale.
+    for z in (4, 5):
+        t.set(11, 1, z, *WATER_SLAB)
+        t.set(10, 1, z, *trapdoor("spruce", "west", is_open=True))
+    for z in (3, 6):
+        t.set(11, 1, z, "minecraft:stone_bricks")
+    # The cart: a bed of top slabs on 2 wheels, a load of hay, the shafts on the ground.
+    for z in (4, 5):
+        t.set(2, 1, z, "minecraft:spruce_slab", {"type": "top", "waterlogged": "false"})
+    t.set(1, 1, 5, *trapdoor("dark_oak", "west", is_open=True))
+    t.set(3, 1, 5, *trapdoor("dark_oak", "east", is_open=True))
+    t.set(2, 2, 4, "minecraft:hay_block", LOG_Y)
+    t.set(2, 2, 5, "minecraft:hay_block", {"axis": "z"})
+    for z in (2, 3):
+        t.set(2, 1, z, *trapdoor("spruce", "south", "bottom"))
+    # The dung heap against the paddock side of the yard wall, by the stall doors: podzol, mud and a mushroom.
+    t.set(11, 1, 8, "minecraft:mud")
+    t.set(11, 1, 7, "minecraft:podzol", {"snowy": "false"})
+    t.set(10, 1, 8, "minecraft:podzol", {"snowy": "false"})
+    t.set(11, 2, 8, "minecraft:brown_mushroom")
+    # Lanterns hang under the eave over the stall doors.
+    for x in (2, 10):
+        t.set(x, 3, r0 - 1, *HANGING_LANTERN)
+    # ---- the paddock (z 16..20): a fence with a gate on the east side, the hay block, grass.
+    for x in range(13):
+        for z in range(r1 + 1, 21):
+            t.set(x, 0, z, *GRASS)
+            if x in (w0, w1) or z == 20:
+                t.set(x, 1, z, "minecraft:spruce_fence")
+    for (x, z) in ((4, 18), (8, 19), (5, 17)):
+        t.set(x, 0, z, "minecraft:coarse_dirt")
+    t.set(w1, 1, 18, "minecraft:spruce_fence_gate",
+          {"facing": "east", "in_wall": "false", "open": "false", "powered": "false"})
+    t.set(6, 1, r1 + 2, "minecraft:hay_block", LOG_Y)
+    for x in (w0, w1):
+        t.set(x, 2, 20, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # ---- the street row: the hitching rail, the mounting block, the lanterns.
+    for x in (1, 2, 3):
+        t.set(x, 1, 0, "minecraft:spruce_fence")
+    lantern(t, 1, 2, 0)
+    t.set(10, 1, 0, "minecraft:stone_brick_stairs", stairs("west"))
+    t.set(11, 1, 0, "minecraft:stone_bricks")
+    lantern(t, 11, 2, 0)
+    for x in (0, 4, 8, 9, 12):
+        t.set(x, 0, 0, "minecraft:cobblestone")
+    # The sign: the job sign of the rancher with the stables emblem, hanging under the beam of the gateway.
+    if home:
+        job_sign_on(t, 6, 3, 1, *RANCHER, form="hanging", emblem="stables")
+    t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+    return t
+
+CATALOGUE.update({
+    "stables_yard": CataloguePiece("stables", stable_yard, {"jobs": 0}),
+})
+
+
 # ---------------------------------------------------------------- homes of the catalogue
 
 # The homes of the catalogue (type "home", the house sign): 5 families (hut, cottage, townhouse, long house, manor) of
