@@ -27,8 +27,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>The {@link #SIZE} scales the sign (see {@link SignGeometry}): a large sign goes out into the blocks next to it.
  * The outline shape covers the full sign. The collision box of the post form is its post in its own block, 1.5 blocks
- * high, as a fence. The path finders do not go through it. A mob cannot jump over it. The wall and hanging forms have
- * no collision box: a player walks under them. The {@link BlockFeature} of the block
+ * high, as a fence. The path finders do not go through it. A mob cannot jump over it. The wall, hanging and board
+ * forms have no collision box: a player walks under them. The {@link BlockFeature} of the block
  * can add actions.
  */
 public class BuildingSignBlock extends HorizontalFeatureBlock {
@@ -59,15 +59,17 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
 
     /**
      * The form comes from the clicked face. A click on the side of a block gives the wall form: the emblem hangs from
-     * an arm out of that block. A click on the bottom of a block gives the hanging form. Else the sign gets the post
-     * form. The emblem of the post and hanging forms faces the player.
+     * an arm out of that block. The same click with the sneak key gives the board form: a flat board on that block.
+     * A click on the bottom of a block gives the hanging form. Else the sign gets the post form. The emblem of the
+     * post and hanging forms faces the player.
      */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction clicked = context.getClickedFace();
         if (clicked.getAxis().isHorizontal()) {
-            return defaultBlockState().setValue(FACING, clicked).setValue(FORM, SignForm.WALL)
-                    .setValue(SIZE, SignSize.STANDARD);
+            boolean board = context.getPlayer() != null && context.getPlayer().isShiftKeyDown();
+            return defaultBlockState().setValue(FACING, clicked).setValue(FORM, board ? SignForm.BOARD
+                    : SignForm.WALL).setValue(SIZE, SignSize.STANDARD);
         }
         SignForm form = clicked == Direction.DOWN ? SignForm.HANGING : SignForm.POST;
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())

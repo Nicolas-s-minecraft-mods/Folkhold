@@ -1960,8 +1960,9 @@ def framed(t, culture):
 SIGN_SIZES = {"small": 1.0, "standard": 1.6, "large": 2.5}
 # The outline of each form of a sign that faces north, in pixels, and the fixed point of the form (SignGeometry in the
 # Java code): keep the two in agreement.
-SIGN_OUTLINES = {"post": (0, 0, 6, 18, 24, 10), "wall": (6, -4, -5, 10, 16, 16), "hanging": (0, -3, 6, 16, 16, 10)}
-SIGN_PIVOTS = {"post": (0, 0, 8), "wall": (8, 16, 16), "hanging": (8, 16, 8)}
+SIGN_OUTLINES = {"post": (0, 0, 6, 18, 24, 10), "wall": (6, -4, -5, 10, 16, 16), "hanging": (0, -3, 6, 16, 16, 10),
+                 "board": (0, 0, 12, 16, 16, 16)}
+SIGN_PIVOTS = {"post": (0, 0, 8), "wall": (8, 16, 16), "hanging": (8, 16, 8), "board": (8, 0, 16)}
 FACING_YROT = {"south": 0, "west": 90, "north": 180, "east": 270}
 
 
@@ -7426,8 +7427,8 @@ def chapel_bellcote():
     for y in (1, 2):
         put(t, 0, y, 0, "minecraft:spruce_fence")
     lantern(t, 0, 3, 0)
-    # The church sign (a bell) on an arm out of the front wall, west of the door.
-    building_sign(t, 6, 6, 0, "church", form="wall", size="large")
+    # The church sign (a bell) on a board over the door.
+    building_sign(t, 7, 3, 0, "church", form="board", size="large")
     t.jigsaw(7, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -7508,8 +7509,8 @@ def chapel_wayside():
     # Flowers at the side of the path.
     for x in (2, 6):
         put(t, x, 1, 0, flower(rng))
-    # The church sign (a bell) on an arm out of the front wall, east of the door.
-    building_sign(t, 6, 7, 0, "church", form="wall", size="large")
+    # The church sign (a bell) on a board over the door.
+    building_sign(t, 4, 3, 0, "church", form="board", size="large")
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -7724,8 +7725,8 @@ def church_tower():
     lantern(t, 3, 2, 0)
     put(t, 9, 1, 0, ("minecraft:spruce_fence", None))
     lantern(t, 9, 2, 0)
-    # The church sign (a bell) on an arm out of the tower, west of the door.
-    building_sign(t, mid - 1, 6, 0, "church", form="wall", size="large")
+    # The church sign (a bell) on a board over the door of the tower.
+    building_sign(t, mid, 3, 0, "church", form="board", size="large")
     t.jigsaw(mid, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
