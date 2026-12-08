@@ -11708,7 +11708,7 @@ def butcher_shambles():
     bed_at(t, 3, 5, 6, HOME_BED_COLOR, "south")
     t.set(1, 5, 2, "minecraft:chest", {"facing": "south", "type": "single", "waterlogged": "false"})
     t.set(4, 10, 4, *HANGING_LANTERN)
-    job_sign_on(t, 0, 1, 0, *BUTCHER, size="standard")
+    job_sign_on(t, 0, 4, 0, *BUTCHER, form="wall", size="standard")
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
