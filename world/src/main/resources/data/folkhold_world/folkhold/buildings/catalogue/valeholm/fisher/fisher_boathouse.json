@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:fisher",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/fisher/fisher_boathouse",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/fisher/plains/fisher_boathouse",
+    "birch": "folkhold_world:catalogue/valeholm/fisher/birch/fisher_boathouse",
+    "savanna": "folkhold_world:catalogue/valeholm/fisher/savanna/fisher_boathouse",
+    "desert": "folkhold_world:catalogue/valeholm/fisher/desert/fisher_boathouse",
+    "swamp": "folkhold_world:catalogue/valeholm/fisher/swamp/fisher_boathouse"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 2
+  },
+  "pools": {
+    "jobs": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

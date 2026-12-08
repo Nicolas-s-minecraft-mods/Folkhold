@@ -123,6 +123,17 @@ grove, snowy biomes and maritime sites.
 | Farmstead | farmer, gardeners, shepherd | M, L | A house with a field or a pen and a small barn | Trellis rows (gardener), long low fold (shepherd) | Farm, barn house, field hut |
 | Mill | village mill (a job `miller` is an open question) | Windmill 9 x 9 base, watermill L, mill group XL | Sails, or a water wheel of stairs half in the water | Sacks at the door, a cart, a millstone inside | Tower mill, post mill, smock mill, watermill |
 
+The job buildings of the catalogue in the mod (see "Building files" in `docs/design.md`):
+
+- Bakery: `bakery_bakehouse` (base), `bakery_hall` (Valeholm), `bakery_court` (Sunreach).
+- Butchery: `butcher_shambles` (base), `butcher_smokehouse` (Valeholm), `butcher_icehouse` (Sunreach).
+- Carpenter shop: `carpenter_yard` (base), `carpenter_lumber_yard` (Valeholm), `carpenter_pergola` (Sunreach).
+- Mason yard: `mason_yard` (base), `mason_quarry` (Valeholm), `mason_arcade` (Sunreach).
+- Fisher hut: `fisher_stilts` (base), `fisher_boathouse` (Valeholm), `fisher_blue_house` (Sunreach).
+- Apiary: `apiary_cottage` (base), `apiary_bee_wall` (Valeholm), `apiary_roof` (Sunreach).
+- Granary (type `storehouse`): `granary_staddle` (base), `granary_stabbur` (Valeholm), `granary_warehouse` (Sunreach).
+- Barracks: `barracks_yard` (base), `barracks_hall` (Valeholm).
+
 ### Village buildings
 
 | Type | Classes | Signature | Other elements | Variants by culture |

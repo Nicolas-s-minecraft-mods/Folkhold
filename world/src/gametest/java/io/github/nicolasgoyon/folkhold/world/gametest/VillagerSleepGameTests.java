@@ -953,8 +953,11 @@ public final class VillagerSleepGameTests {
 
     /**
      * The nearest unit of the village that can take the monster fights it: the test gives the monster to the unit as
-     * its target, as an archer that sees a monster in the night. An archer on its tower does not take a monster with no
-     * line of fire, so the test tries the units from the nearest to the farthest.
+     * its target, as an archer that sees a monster in the night. The units with a line of fire to the monster come
+     * first, as for the target goals of the units ({@link FactionUnit#hasLineOfFire}). A guard behind the wall can be
+     * nearer to the monster than the archer on the tower, but it cannot shoot or reach the monster. An archer on its
+     * tower does not take a monster with no line of fire, so the test tries the units from the nearest to the
+     * farthest.
      */
     private static void fight(VillageHeartBlockEntity heart, Zombie zombie) {
         List<FactionUnit> units = heart.getUnits();
@@ -962,7 +965,9 @@ public final class VillagerSleepGameTests {
             return;
         }
         List<FactionUnit> free = units.stream().filter(unit -> unit.getTarget() == null)
-                .sorted(Comparator.comparingDouble(unit -> unit.distanceToSqr(zombie))).toList();
+                .sorted(Comparator.comparing((FactionUnit unit) -> !unit.hasLineOfFire(zombie))
+                        .thenComparingDouble(unit -> unit.distanceToSqr(zombie)))
+                .toList();
         for (FactionUnit unit : free) {
             unit.setTarget(zombie);
             if (unit.getTarget() == zombie) {
@@ -979,12 +984,19 @@ public final class VillagerSleepGameTests {
                         <= TOWER_PLATFORM && Math.abs(unit.getY() - post.getY()) <= 1.5;
     }
 
-    /** The units, their distance to the monster, their target and their line of fire, for the messages. */
-    private static List<String> describeUnits(List<FactionUnit> units, Zombie zombie) {
-        return units.stream().map(unit -> unit.getType().toShortString() + " " + Math.round(unit.distanceTo(zombie))
-                + " blocks, on its tower " + isOnTower(unit) + ", target " + (unit.getTarget() == null ? "none"
-                : unit.getTarget().getType().toShortString()) + ", line of fire " + unit.hasLineOfFire(zombie) + ", giving up "
-                + unit.isGivingUp() + ", line of sight " + unit.hasLineOfSight(zombie))
+    /**
+     * The monster position, and for each unit its position, its post, its distance to the monster, its target and its
+     * line of fire, for the messages.
+     */
+    private static String describeUnits(List<FactionUnit> units, Zombie zombie) {
+        return "monster at " + zombie.blockPosition().toShortString() + ", units " + units.stream()
+                .map(unit -> unit.getType().toShortString() + " at " + unit.blockPosition().toShortString() + " post "
+                        + (unit.getPostPos() == null ? "none" : unit.getPostPos().toShortString()) + ", "
+                        + Math.round(unit.distanceTo(zombie)) + " blocks, on its tower " + isOnTower(unit)
+                        + ", target " + (unit.getTarget() == null ? "none"
+                                : unit.getTarget().getType().toShortString())
+                        + ", line of fire " + unit.hasLineOfFire(zombie) + ", giving up " + unit.isGivingUp()
+                        + ", line of sight " + unit.hasLineOfSight(zombie))
                 .toList();
     }
 

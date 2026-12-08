@@ -179,4 +179,19 @@ class PlotUsesTest {
         assertTrue(result.missing().size() > 0);
         assertTrue(result.posts() <= 3);
     }
+
+    /**
+     * With the plot classes, the market of the level on a plot of the class L leaves no plot of the market. A market on
+     * the plot of the market keeps it, and a level with no market keeps the plot of the market for the growth.
+     */
+    @Test
+    void marketOnAClassPlotLeavesNoMarketPlot() {
+        StreetStyle hall = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("market", "plot_l"),
+                new Building("church", "plot_l_deep")));
+        assertEquals(List.of(0, 0, 0, 1, 1, 0), hall.wide().stream().map(StreetStyle.Home::count).toList());
+        StreetStyle square = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("market", "market")));
+        assertEquals(1, square.wide().get(0).count());
+        StreetStyle none = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("storehouse", "house")));
+        assertEquals(1, none.wide().get(0).count());
+    }
 }

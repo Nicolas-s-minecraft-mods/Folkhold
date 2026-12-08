@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:baker",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/bakery/bakery_bakehouse",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/bakery/plains/bakery_bakehouse",
+    "birch": "folkhold_world:catalogue/ashmark/bakery/birch/bakery_bakehouse",
+    "savanna": "folkhold_world:catalogue/ashmark/bakery/savanna/bakery_bakehouse",
+    "desert": "folkhold_world:catalogue/ashmark/bakery/desert/bakery_bakehouse",
+    "swamp": "folkhold_world:catalogue/ashmark/bakery/swamp/bakery_bakehouse"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 13,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

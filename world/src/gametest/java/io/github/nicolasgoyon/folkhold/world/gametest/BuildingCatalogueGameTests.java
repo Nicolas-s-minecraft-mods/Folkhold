@@ -132,6 +132,42 @@ public final class BuildingCatalogueGameTests {
     }
 
     /**
+     * In each template of each catalogue building of the mod (the building files in the folder {@code catalogue/}),
+     * in each biome variant, a villager can go from the street to each work block and to each bed. The walk does not
+     * go on a bed (see {@link TemplateReach#unreachable}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
+    public static void eachCatalogueWorkBlockAndBedCanBeReached(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        List<BuildingMeta> buildings = BuildingCatalogue.all().values().stream()
+                .filter(meta -> meta.id().getNamespace().equals(FolkholdWorld.MOD_ID)
+                        && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
+                .sorted((a, b) -> a.id().compareTo(b.id())).toList();
+        for (BuildingMeta meta : buildings) {
+            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            templates.addAll(meta.variants().values().stream().sorted().toList());
+            for (ResourceLocation id : templates) {
+                Optional<StructureTemplate> template = level.getStructureManager().get(id);
+                if (template.isEmpty()) {
+                    problems.add("no template " + id);
+                    continue;
+                }
+                checked++;
+                List<String> blocks = TemplateReach.unreachable(level, template.get());
+                if (!blocks.isEmpty()) {
+                    problems.add(id + ": " + blocks);
+                }
+            }
+        }
+        helper.assertTrue(checked > 0, "No catalogue building to check");
+        helper.assertTrue(problems.isEmpty(), "Work blocks and beds that a villager cannot reach from the street: "
+                + problems);
+        helper.succeed();
+    }
+
+    /**
      * Each catalogue building of the mod that the village plan places (the building files in the folder
      * {@code catalogue/} with a pool of a weight above 0) places with its markers.
      *

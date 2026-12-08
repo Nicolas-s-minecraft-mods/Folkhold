@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:butcher",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/butcher/butcher_icehouse",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/butcher/plains/butcher_icehouse",
+    "birch": "folkhold_world:catalogue/sunreach/butcher/birch/butcher_icehouse",
+    "savanna": "folkhold_world:catalogue/sunreach/butcher/savanna/butcher_icehouse",
+    "desert": "folkhold_world:catalogue/sunreach/butcher/desert/butcher_icehouse",
+    "swamp": "folkhold_world:catalogue/sunreach/butcher/swamp/butcher_icehouse"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 13,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

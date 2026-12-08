@@ -99,11 +99,32 @@ public final class PlotUses {
     public static StreetStyle withWide(StreetStyle style, List<Building> buildings) {
         List<Home> wide = style.wide().stream().map(home -> {
             int needed = (int) buildings.stream().filter(building -> building.home().equals(home.name())).count();
-            return needed > home.count() ? new Home(home.name(), home.frontage(), home.depth(), needed) : home;
+            return needed > home.count() ? home.withCount(needed) : home;
         }).toList();
         return new StreetStyle(style.name(), style.segment(), style.segmentPlots(), style.crossArm(),
                 style.crossPlots(), style.side(), style.home(), wide, style.endOverflow(), style.shortSegment(),
                 style.shortPlots());
+    }
+
+    /**
+     * The style with the plot classes and with the wide plots of the buildings of the level (see
+     * {@link StreetStyle#withClasses()} and {@link #withWide}). A wide home of the style with the name of a building
+     * kind of the level (the market) gets no plot when each building of this kind takes another home. For example,
+     * the stone market hall of a city takes a plot of the class L: the plan has no free plot of the market.
+     *
+     * @param style     the style
+     * @param buildings the buildings of the level
+     * @return the style for the plan
+     */
+    public static StreetStyle withClasses(StreetStyle style, List<Building> buildings) {
+        StreetStyle wide = withWide(style.withClasses(), buildings);
+        List<Home> homes = wide.wide().stream().map(home -> {
+            boolean kind = buildings.stream().anyMatch(building -> building.kind().equals(home.name()));
+            boolean needed = buildings.stream().anyMatch(building -> building.home().equals(home.name()));
+            return kind && !needed ? home.withCount(0) : home;
+        }).toList();
+        return new StreetStyle(wide.name(), wide.segment(), wide.segmentPlots(), wide.crossArm(), wide.crossPlots(),
+                wide.side(), wide.home(), homes, wide.endOverflow(), wide.shortSegment(), wide.shortPlots());
     }
 
     /**

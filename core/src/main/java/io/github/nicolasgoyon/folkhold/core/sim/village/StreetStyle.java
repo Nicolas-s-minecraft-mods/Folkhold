@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -13,6 +14,10 @@ import java.util.List;
  * than {@link #home()} goes only on a plot that the plan marks for it. For example, the 13 x 13 Sunreach courtyard
  * houses (the cottage, the barracks, the storehouse) and the Valeholm side long houses ({@code house_cottage_side}
  * and {@code house_storehouse_side}) never go on a plot that is not wide.
+ *
+ * <p>The plot classes ({@link #CLASSES}) are wide homes for the large buildings of the catalogue: a church, an inn, a
+ * market hall, a manor. {@link #withClasses()} adds them to the wide homes of a style, with the count 0. Thus a plan
+ * marks a plot of a class only for a building of the level that needs it (see {@link PlotUses#withWide}).
  *
  * @param name          the name of the style
  * @param segment       the length of the piece {@code street_next}
@@ -54,6 +59,19 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
     public static final StreetStyle VALEHOLM = new StreetStyle("valeholm", 21, List.of(6, 16), 19, List.of(10, 32),
             19, new Home("long_house", 9, 17, 0), List.of(new Home("side_long_house", 17, 10, 2)), 0, 13, List.of(8));
 
+    /** The plot class M: a townhouse. */
+    public static final Home PLOT_M = new Home("plot_m", 9, 13, 0);
+    /** The plot class M deep: a farmhouse with its byre, at the edge of the plan. */
+    public static final Home PLOT_M_DEEP = new Home("plot_m_deep", 9, 17, 0, Place.EDGE);
+    /** The plot class L: an inn, a market hall, a manor hall. Near the middle of the plan. */
+    public static final Home PLOT_L = new Home("plot_l", 13, 17, 0, Place.CENTER);
+    /** The plot class L deep: a church with a tower. Near the middle of the plan. */
+    public static final Home PLOT_L_DEEP = new Home("plot_l_deep", 13, 21, 0, Place.CENTER);
+    /** The plot class XL: a manor with a tower, a villa. Near the middle of the plan. */
+    public static final Home PLOT_XL = new Home("plot_xl", 17, 21, 0, Place.CENTER);
+    /** The plot classes, from the smallest to the largest (see {@link #withClasses()}). */
+    public static final List<Home> CLASSES = List.of(PLOT_M, PLOT_M_DEEP, PLOT_L, PLOT_L_DEEP, PLOT_XL);
+
     /** The styles of the village structure. */
     public static final List<StreetStyle> ALL = List.of(BASE, MARITIME, SUNREACH, VALEHOLM);
 
@@ -80,9 +98,42 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
         return new StreetStyle(name, segment, segmentPlots, crossArm, crossPlots, side, home, wide, endOverflow);
     }
 
+    /**
+     * This style with the plot classes (see {@link #CLASSES}) after its wide homes, with the count 0. A class that fits
+     * the home of the style is not a wide home: the style does not get it.
+     *
+     * @return the style with the plot classes
+     */
+    public StreetStyle withClasses() {
+        List<Home> all = new ArrayList<>(wide);
+        for (Home plot : CLASSES) {
+            boolean larger = plot.frontage() > home.frontage() || plot.depth() > home.depth();
+            if (larger && all.stream().noneMatch(other -> other.name().equals(plot.name()))) {
+                all.add(plot);
+            }
+        }
+        return new StreetStyle(name, segment, segmentPlots, crossArm, crossPlots, side, home, all, endOverflow,
+                shortSegment, shortPlots);
+    }
+
     /** The length of the piece {@code street_cross}: 2 arms and the crossing. */
     public int cross() {
         return 2 * crossArm + WIDTH;
+    }
+
+    /**
+     * The place of the plots of a wide home in the plan (see {@link VillagePlan}).
+     */
+    public enum Place {
+        /**
+         * The plan marks these plots before the other wide homes, the largest home first, on the good plots nearest
+         * to the middle. Thus a church stands near the plaza.
+         */
+        CENTER,
+        /** The plan marks these plots after the {@link #CENTER} homes, on the good plots nearest to the middle. */
+        NEAR,
+        /** The plan marks these plots last, on the good plots farthest from the middle: at the edge of the plan. */
+        EDGE
     }
 
     /**
@@ -92,7 +143,17 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
      * @param frontage the width along the street, in blocks
      * @param depth    the depth from the street, in blocks
      * @param count    for a wide home: the number of plots that the plan marks for it
+     * @param place    for a wide home: the place of its plots in the plan
      */
-    public record Home(String name, int frontage, int depth, int count) {
+    public record Home(String name, int frontage, int depth, int count, Place place) {
+        /** A home with the place {@link Place#NEAR}. */
+        public Home(String name, int frontage, int depth, int count) {
+            this(name, frontage, depth, count, Place.NEAR);
+        }
+
+        /** This home with another count. */
+        public Home withCount(int count) {
+            return new Home(name, frontage, depth, count, place);
+        }
     }
 }

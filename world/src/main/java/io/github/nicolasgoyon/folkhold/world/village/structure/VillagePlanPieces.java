@@ -71,8 +71,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       piece {@code job_<id>} of the pool {@code jobs}) or a home (a piece of the pool {@code houses} with the
  *       weights of the pool, see {@link Builder#home}). The building must fit the area of the plot in the plan. A plot
  *       that is not wide takes a piece that fits the home of the style. A wide plot takes a piece that fits the wide
- *       home and not the home of the style. A free plot stays free: the wall keeps its space. A plot with no building
- *       for its use is a problem of the result.</li>
+ *       home and not the home of the style. A free plot stays free: the wall keeps its space. From the plan version
+ *       {@link PlanVersion#PLOT_CLASSES}, this space stays in the area of the plot. A plot with no building for its use
+ *       is a problem of the result.</li>
  *   <li>A cliff plot of the plan (see {@link Plot#cliff()}) holds a cliff house: the piece {@code cliff_house_<n>}
  *       of the pool {@code cliff_houses} with the storeys of the plot, else the piece with the most storeys under them
  *       (see {@link Builder#cliff}). The house stands at the back of the plot, against the rock face, and its door at
@@ -404,7 +405,12 @@ final class VillagePlanPieces {
                 } else {
                     free++;
                     List<BoundingBox> space = new ArrayList<>(List.of(site.area()));
-                    VillagePlots.space(templates, homePools, site.connector()).ifPresent(space::add);
+                    Optional<BoundingBox> homes = VillagePlots.space(templates, homePools, site.connector());
+                    // From the plot classes, the space stays in the area of the plot: it touches no other plot.
+                    if (VillagePlanVersion.atLeast(PlanVersion.PLOT_CLASSES)) {
+                        homes = homes.flatMap(box -> clip(box, site.area()));
+                    }
+                    homes.ifPresent(space::add);
                     reserved.add(BoundingBox.encapsulatingBoxes(space).orElseThrow());
                 }
             }
@@ -812,6 +818,16 @@ final class VillagePlanPieces {
     /** True if a template with a size fits a home: its width along the street and its depth. */
     private static boolean fits(Vec3i size, StreetStyle.Home home) {
         return size.getX() <= home.frontage() && size.getZ() <= home.depth();
+    }
+
+    /** The part of a box in an area on the horizontal plane, with the Y of the box, or empty. */
+    private static Optional<BoundingBox> clip(BoundingBox box, BoundingBox area) {
+        int minX = Math.max(box.minX(), area.minX());
+        int minZ = Math.max(box.minZ(), area.minZ());
+        int maxX = Math.min(box.maxX(), area.maxX());
+        int maxZ = Math.min(box.maxZ(), area.maxZ());
+        return minX <= maxX && minZ <= maxZ ? Optional.of(new BoundingBox(minX, box.minY(), minZ, maxX, box.maxY(),
+                maxZ)) : Optional.empty();
     }
 
     /** True if a box is inside an area on the horizontal plane. */
