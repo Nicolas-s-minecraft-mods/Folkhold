@@ -9593,9 +9593,9 @@ def stable_yard(home=True):
     lantern(t, 11, 2, 0)
     for x in (0, 4, 8, 9, 12):
         t.set(x, 0, 0, "minecraft:cobblestone")
-    # The sign: the job sign of the rancher with the stables emblem, hanging under the beam of the gateway.
+    # The sign: the job sign of the rancher with the stables emblem, on an arm out of the beam of the gateway.
     if home:
-        job_sign_on(t, 6, 3, 1, *RANCHER, form="hanging", emblem=STABLES_EMBLEM)
+        job_sign_on(t, 6, 4, 0, *RANCHER, form="wall", emblem=STABLES_EMBLEM)
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -9785,7 +9785,7 @@ def stable_court():
     for x in (4, 8):
         t.set(x, 5, 1, SUN_WALL)
         lantern(t, x, 6, 1)
-    job_sign_on(t, 6, 3, 1, *RANCHER, form="hanging", emblem=STABLES_EMBLEM)
+    job_sign_on(t, 6, 4, 0, *RANCHER, form="wall", emblem=STABLES_EMBLEM)
     # ---- the wing of the grooms (x 0..3, z 1..10): flat roof, a door with an awning on the court.
     floor_fill(t, 0, 2, 3, s0 - 1, 0, "minecraft:smooth_sandstone")
     walls(t, 0, 1, 3, s0 - 1, 1, 4, lambda x, y, z, corner: "minecraft:cut_sandstone" if corner
@@ -10451,7 +10451,7 @@ def cottage_stone():
         t.set(0, 1, z, "minecraft:spruce_fence")
         t.set(8, 1, z, "minecraft:spruce_fence")
     path_to_door(t, 4, 2, "minecraft:cobblestone")
-    house_sign(t, 3, 1)
+    building_sign(t, 2, 5, 1, HOME_SIGN, form="wall")
     return t
 
 
