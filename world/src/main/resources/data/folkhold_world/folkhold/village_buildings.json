@@ -18,9 +18,9 @@
     {"tier": "town", "buildings": ["storehouse", "storehouse"]}
   ],
   "plan": [
-    {"kind": "church", "min_level": 5, "max_level": 8,
+    {"kind": "church", "min_level": 5, "max_level": 8, "plaza": true,
      "buildings": [["folkhold_world:catalogue/ashmark/church/chapel_bellcote", "folkhold_world:catalogue/ashmark/church/chapel_wayside"]]},
-    {"kind": "church", "min_level": 9,
+    {"kind": "church", "min_level": 9, "plaza": true,
      "buildings": ["folkhold_world:catalogue/ashmark/church/church_tower", "folkhold_world:catalogue/ashmark/church/chapel_bellcote"]},
     {"kind": "tavern", "min_level": 5, "max_level": 8,
      "buildings": [["folkhold_world:catalogue/ashmark/tavern/tavern_tall", "folkhold_world:catalogue/ashmark/tavern/tavern_alehouse"]]},
