@@ -70,7 +70,7 @@ when the type gives another rule.
 | M | 9 x 13 | Yes in Sunreach and Valeholm. The base style needs #1258. | Workshop, chapel, townhouse |
 | W | 15 x 9, 17 x 10 or 13 x 13 | Yes, on the wide plots | Alehouse, market hall, small stables |
 | L | 13 x 17 | No, needs #1258 | Large forge, church, watermill, town hall |
-| L deep edge | 13 x 21, at the edge of the plan | Yes, plan version 13 (`plot_l_deep_edge`) | Large stables with a paddock: a job post on a class plot |
+| L deep edge | 13 x 21, at the edge of the plan | Yes, plan version 13 (`plot_l_deep_edge`) | Large stables with a paddock (`stables_yard`): a job post on a class plot |
 | XL | 17 x 21 | No, needs #1258 | Large church, stables with a paddock, manor |
 | XXL | 21 x 29 | No, needs #1258 | Church of a capital, horse ranch |
 

@@ -9208,6 +9208,8 @@ CATALOGUE_REPLACES.add("job_rancher")
 # paddock, a wide double door under a hay dormer with a hoist, a cupola with a weather vane on the ridge, a tack room
 # and the room of the grooms. The yard has a water trough, a cart and a dung heap. The paddock is the pen of the
 # rancher: the heart of the village puts the cows in it (see VillagePens).
+STABLES_EMBLEM = "folkhold_blocks:stables"
+STABLE_DAUB = "minecraft:calcite"
 STABLE_YARD_ROOF = ("minecraft:deepslate_tile_stairs", "minecraft:deepslate_tile_slab", "minecraft:deepslate_tiles")
 
 
@@ -9240,7 +9242,7 @@ def stable_yard(home=True):
             if not edge or 4 <= x <= 8 and z == 1:
                 continue
             t.set(x, 1, z, rubble(rng))
-            t.set(x, 2, z, "minecraft:cobblestone_wall")
+            t.set(x, 2, z, "minecraft:spruce_fence" if z == 1 else "minecraft:cobblestone_wall")
     # The piers of the gateway and the beam with the sign under it.
     for x in (4, 8):
         for y in (1, 2, 3):
@@ -9264,7 +9266,7 @@ def stable_yard(home=True):
                 elif y == 1:
                     t.set(x, y, z, stone_mix(rng, 0.2))
                 else:
-                    t.set(x, y, z, "minecraft:spruce_planks")
+                    t.set(x, y, z, STABLE_DAUB)
     # The roof: a low gable of slate along x, 1 block out over the yard and the paddock.
     gable_roof(t, r0 - 1, r1 + 1, 0, 12, 4, STABLE_YARD_ROOF, along="x")
     for x in (w0, w1):
@@ -9336,7 +9338,7 @@ def stable_yard(home=True):
     t.set(6, 5, r0 - 2, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
     t.set(6, 4, r0 - 2, "minecraft:hay_block", LOG_Y)
     t.set(6, 4, r0 + 1, "minecraft:hay_block", LOG_Y)
-    # ---- the cupola with a weather vane on the ridge, over the aisle: 4 posts, a lantern, a cap of
+    # ---- the cupola with a weather vane on the ridge, over the aisle: 4 fence posts, a chain, a pointed cap of
     # slate and a lightning rod as the vane.
     ridge = 8
     for x in (5, 6, 7):
@@ -9344,20 +9346,16 @@ def stable_yard(home=True):
             t.set(x, ridge, z, "minecraft:spruce_planks")
     for x in (5, 7):
         for z in (aisle - 1, aisle + 1):
-            for y in (ridge + 1, ridge + 2):
-                t.set(x, y, z, STRIPPED, LOG_Y)
-    for x in (5, 6, 7):
-        for z in (aisle - 1, aisle, aisle + 1):
-            if x == 6 and z == aisle:
-                t.set(x, ridge + 3, z, "minecraft:lightning_rod",
-                      {"facing": "up", "powered": "false", "waterlogged": "false"})
-            elif x == 6 or z == aisle:
-                t.set(x, ridge + 3, z, STABLE_YARD_ROOF[0],
-                      stairs({(-1, 0): "east", (1, 0): "west", (0, -1): "south", (0, 1): "north"}[
-                          (x - 6, z - aisle)]))
-            else:
-                t.set(x, ridge + 3, z, STABLE_YARD_ROOF[2])
-    lantern(t, 6, ridge + 1, aisle)
+            t.set(x, ridge + 1, z, "minecraft:spruce_fence")
+    t.set(6, ridge + 1, aisle, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
+    corners = {(5, aisle - 1): ("south", "outer_right"), (7, aisle - 1): ("south", "outer_left"),
+               (5, aisle + 1): ("north", "outer_left"), (7, aisle + 1): ("north", "outer_right")}
+    sides = {(6, aisle - 1): "south", (6, aisle + 1): "north", (5, aisle): "east", (7, aisle): "west"}
+    for (x, z), (facing, shape) in corners.items():
+        t.set(x, ridge + 2, z, STABLE_YARD_ROOF[0], {**stairs(facing), "shape": shape})
+    for (x, z), facing in sides.items():
+        t.set(x, ridge + 2, z, STABLE_YARD_ROOF[0], stairs(facing))
+    t.set(6, ridge + 2, aisle, "minecraft:lightning_rod", {"facing": "up", "powered": "false", "waterlogged": "false"})
     # The aisle: lanterns hang from the ridge.
     for x in (2, 10):
         t.set(x, 7, aisle, *HANGING_LANTERN)
@@ -9422,7 +9420,7 @@ def stable_yard(home=True):
         t.set(x, 0, 0, "minecraft:cobblestone")
     # The sign: the job sign of the rancher with the stables emblem, hanging under the beam of the gateway.
     if home:
-        job_sign_on(t, 6, 3, 1, *RANCHER, form="hanging", emblem="stables")
+        job_sign_on(t, 6, 3, 1, *RANCHER, form="hanging", emblem=STABLES_EMBLEM)
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
