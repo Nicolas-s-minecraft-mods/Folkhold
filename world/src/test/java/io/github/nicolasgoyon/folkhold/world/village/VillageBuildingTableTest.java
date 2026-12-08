@@ -110,8 +110,9 @@ class VillageBuildingTableTest {
                 .getAsJsonObject()));
     }
     /**
-     * The data file of the mod gives the rows of the village plan: a chapel and a tavern from the level 5, a church,
-     * a tavern and a market hall from the level 9. Each building of a row has a building file in the mod.
+     * The data file of the mod gives the rows of the village plan: a chapel, a tavern and a farmhouse from the level 5.
+     * A church, a tavern, a market hall and a townhouse from the level 9. A second townhouse and a manor from the level
+     * 13, and a second manor from the level 17. Each building of a row has a building file in the mod.
      */
     @Test
     void dataFileHasThePlanRows() throws IOException {
@@ -122,9 +123,13 @@ class VillageBuildingTableTest {
                     JsonParser.parseReader(reader).getAsJsonObject());
 
             assertTrue(rows.stream().noneMatch(row -> row.applies(4)), "A hamlet gets no row: " + rows);
-            assertEquals(List.of("church", "tavern"), kinds(rows, 5));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET), kinds(rows, 9));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET), kinds(rows, 20));
+            assertEquals(List.of("church", "tavern", "farmhouse"), kinds(rows, 5));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse"),
+                    kinds(rows, 9));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse",
+                    "townhouse_2", "manor"), kinds(rows, 13));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse",
+                    "townhouse_2", "manor", "manor_2"), kinds(rows, 20));
             for (VillageBuildingTable.PlanRow row : rows) {
                 row.buildings().stream().flatMap(List::stream).forEach(id -> assertTrue(
                         VillageBuildingTableTest.class.getResource("/data/" + id.getNamespace()
