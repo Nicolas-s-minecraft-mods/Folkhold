@@ -41,6 +41,7 @@
     {"kind": "manor_2", "min_level": 17,
      "buildings": ["folkhold_world:catalogue/ashmark/home/manor_hall"]},
     {"kind": "stables", "min_level": 9, "plot": "plot_l_deep_edge",
-     "buildings": ["folkhold_world:catalogue/ashmark/stables/stables_yard"]}
+     "buildings": ["folkhold_world:catalogue/ashmark/stables/stables_yard",
+                   "folkhold_world:catalogue/sunreach/stables/stables_court"]}
   ]
 }
