@@ -9362,14 +9362,14 @@ def stable_yard(home=True):
     # The aisle: lanterns hang from the ridge.
     for x in (2, 10):
         t.set(x, 7, aisle, *HANGING_LANTERN)
-    # ---- the tack room (x 5..7, z 13..14): saddle pegs, horse blankets, the tack chests.
+    # ---- the tack room (x 5..7, z 13..14): the tack chests with saddle cloths on them, a saddle peg.
     t.set(5, 1, r1 - 1, *BARREL)
     t.set(7, 1, r1 - 1, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
-    for x in (5, 7):
-        t.set(x, 2, r1 - 1, "minecraft:tripwire_hook",
-              {"facing": "north", "attached": "false", "powered": "false"})
+    t.set(5, 2, r1 - 1, "minecraft:brown_carpet")
+    t.set(7, 2, r1 - 1, "minecraft:brown_carpet")
+    t.set(6, 2, r1 - 1, "minecraft:tripwire_hook", {"facing": "north", "attached": "false", "powered": "false"})
     t.set(6, 1, r1 - 1, *SMOKER)
-    t.set(6, 2, r1 - 1, "minecraft:brown_wall_banner", {"facing": "north"})
+
     # ---- the room of the grooms (x 9..11, z 13..14): 2 beds against the paddock wall and the smoker.
     if home:
         bed_at(t, 9, 1, r1 - 2, HOME_BED_COLOR, "south")
