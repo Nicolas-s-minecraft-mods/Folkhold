@@ -23,13 +23,15 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the plot classes of the large buildings in the plan of the core (see {@link StreetStyle#CLASSES}
  * and {@link PlanVersion#PLOT_CLASSES}): the church with a tower, the coaching inn and the stone market hall of the
- * catalogue in the towns, the cities and the capitals of the base variant.
+ * catalogue in the towns, the cities and the capitals of the base variant. The large homes: the farmhouse with a byre
+ * from the village tier, the townhouses from the town tier and the manors in the cities and the capitals.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -47,6 +49,11 @@ public final class PlotClassGameTests {
     private static final String CHURCH_TOWER = "/church_tower";
     private static final String INN = "/inn_courtyard";
     private static final String STONE_HALL = "/market_hall_stone";
+    private static final String FARMHOUSE = "/farmhouse_byre";
+    private static final String MANOR = "/manor_hall";
+    private static final List<String> TOWNHOUSES = List.of("/townhouse_jettied", "/townhouse_brick");
+    /** The first level of the village tier. */
+    private static final int VILLAGE_LEVEL = 5;
 
     private PlotClassGameTests() {
     }
@@ -59,7 +66,9 @@ public final class PlotClassGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_town")
     public static void townGetsTheChurchWithATowerAndTheInn(GameTestHelper helper) {
         FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, TOWN_LEVEL);
-        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN), "town");
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, FARMHOUSE), "town");
+        assertCount(helper, layout, TOWNHOUSES, 1, "town");
+        assertCount(helper, layout, List.of(MANOR), 0, "town");
         helper.assertTrue(names(helper.getLevel(), layout.village()).stream().noneMatch(name -> name.endsWith(
                 STONE_HALL)), "A town has no stone market hall");
 
@@ -68,7 +77,8 @@ public final class PlotClassGameTests {
         List<String> oldNames = names(helper.getLevel(), old.village());
         helper.assertTrue(oldNames.stream().anyMatch(name -> name.endsWith("/chapel_bellcote"))
                 && oldNames.stream().anyMatch(name -> name.endsWith("/tavern_alehouse"))
-                && oldNames.stream().noneMatch(name -> name.endsWith(CHURCH_TOWER) || name.endsWith(INN)),
+                && oldNames.stream().noneMatch(name -> name.endsWith(CHURCH_TOWER) || name.endsWith(INN)
+                        || name.endsWith(FARMHOUSE) || TOWNHOUSES.stream().anyMatch(name::endsWith)),
                 "A town of the plan version " + PlanVersion.PLAN_BUILDINGS + " keeps its chapel and its alehouse: "
                         + oldNames);
         helper.assertTrue(old.style().wide().stream().noneMatch(StreetStyle.CLASSES::contains),
@@ -79,16 +89,41 @@ public final class PlotClassGameTests {
     /** A city gets the church with a tower, the coaching inn and the stone market hall in its core. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_city")
     public static void cityGetsTheStoneMarketHall(GameTestHelper helper) {
-        assertLargeBuildings(helper, layout(helper, DISTANCE, CITY_LEVEL), List.of(CHURCH_TOWER, INN, STONE_HALL),
-                "city");
+        FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, CITY_LEVEL);
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE), "city");
+        assertCount(helper, layout, TOWNHOUSES, 2, "city");
         helper.succeed();
     }
 
     /** A capital gets the church with a tower, the coaching inn and the stone market hall in its core. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_capital")
     public static void capitalGetsTheStoneMarketHall(GameTestHelper helper) {
-        assertLargeBuildings(helper, layout(helper, DISTANCE, CAPITAL_LEVEL),
-                List.of(CHURCH_TOWER, INN, STONE_HALL), "capital");
+        FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, CAPITAL_LEVEL);
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE), "capital");
+        assertCount(helper, layout, List.of(MANOR), 2, "capital");
+        assertCount(helper, layout, TOWNHOUSES, 2, "capital");
+        helper.succeed();
+    }
+
+    /**
+     * A village gets the farmhouse with a byre at the edge of its plan: as far from the plaza as the middle home or
+     * farther. It gets no townhouse and no manor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_village")
+    public static void villageGetsTheFarmhouseAtTheEdge(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FortifiedVillageStructure.Layout layout = layout(helper, DISTANCE, VILLAGE_LEVEL);
+        assertLargeBuildings(helper, layout, List.of(FARMHOUSE), "village");
+        assertCount(helper, layout, TOWNHOUSES, 0, "village");
+        assertCount(helper, layout, List.of(MANOR), 0, "village");
+        BlockPos center = layout.center();
+        List<Double> distances = layout.village().stream().skip(1)
+                .filter(piece -> piece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID)
+                .map(piece -> distance(center, piece.getBoundingBox())).sorted().toList();
+        double farmhouse = layout.village().stream().filter(piece -> name(level, piece).endsWith(FARMHOUSE))
+                .map(piece -> distance(center, piece.getBoundingBox())).findFirst().orElseThrow();
+        helper.assertTrue(farmhouse >= distances.get(distances.size() / 2), "The farmhouse of the village is at the"
+                + " edge: " + farmhouse + " of " + distances);
         helper.succeed();
     }
 
@@ -104,26 +139,33 @@ public final class PlotClassGameTests {
     }
 
     /**
-     * Each large building is once in the core of a layout, inside the line of the first wall. Its box touches no
-     * other piece of the core and of the first wall, and no path.
+     * Each large building is once in the core of a layout, or more for a manor. Each large building and each townhouse
+     * is inside the line of the first wall. Its box touches no other piece of the core and of the first wall, and no
+     * path.
      */
     private static void assertLargeBuildings(GameTestHelper helper, FortifiedVillageStructure.Layout layout,
             List<String> large, String tier) {
         ServerLevel level = helper.getLevel();
         helper.assertTrue(layout.problems().isEmpty(), "Problems of the " + tier + ": " + layout.problems());
-        List<StructurePiece> pieces = layout.pieces();
         for (String suffix : large) {
-            List<PoolElementStructurePiece> found = layout.village().stream()
-                    .filter(piece -> name(level, piece).endsWith(suffix)).toList();
-            helper.assertTrue(found.size() == 1, "The core of the " + tier + " has one " + suffix + ": "
-                    + names(level, layout.village()));
-            BoundingBox box = found.get(0).getBoundingBox();
+            long found = layout.village().stream().filter(piece -> name(level, piece).endsWith(suffix)).count();
+            helper.assertTrue(found == 1 || (suffix.equals(MANOR) && found > 0), "The core of the " + tier
+                    + " has one " + suffix + ": " + names(level, layout.village()));
+        }
+        List<String> checked = new ArrayList<>(large);
+        checked.addAll(TOWNHOUSES);
+        for (PoolElementStructurePiece building : layout.village()) {
+            String suffix = checked.stream().filter(name(level, building)::endsWith).findFirst().orElse("");
+            if (suffix.isEmpty()) {
+                continue;
+            }
+            BoundingBox box = building.getBoundingBox();
             WallLayout.Box flat = new WallLayout.Box(box.minX(), box.minZ(), box.maxX(), box.maxZ());
             helper.assertTrue(layout.firstWall().layout().holds(flat), "The " + suffix + " of the " + tier
                     + " is inside the first wall: " + box);
             List<String> touched = new ArrayList<>();
-            for (StructurePiece other : pieces) {
-                if (other == found.get(0)) {
+            for (StructurePiece other : layout.pieces()) {
+                if (other == building) {
                     continue;
                 }
                 Optional<String> column = other instanceof VillagePathPiece path ? onPath(path, box)
@@ -134,6 +176,21 @@ public final class PlotClassGameTests {
             helper.assertTrue(touched.isEmpty(), "The " + suffix + " of the " + tier + " " + box
                     + " touches other pieces: " + touched);
         }
+    }
+
+    /** The buildings of the core of a layout with one of some template names: the count must be a number. */
+    private static void assertCount(GameTestHelper helper, FortifiedVillageStructure.Layout layout,
+            List<String> suffixes, int count, String tier) {
+        List<String> found = names(helper.getLevel(), layout.village()).stream()
+                .filter(name -> suffixes.stream().anyMatch(name::endsWith)).toList();
+        helper.assertTrue(found.size() == count, "The core of the " + tier + " has " + count + " of " + suffixes
+                + ": " + found);
+    }
+
+    /** The distance on the horizontal plane from a position to the middle of a box. */
+    private static double distance(BlockPos center, BoundingBox box) {
+        return Math.hypot((box.minX() + box.maxX()) / 2.0 - center.getX(),
+                (box.minZ() + box.maxZ()) / 2.0 - center.getZ());
     }
 
     /** The first column of a box on the path or the edges of a path, or empty. */

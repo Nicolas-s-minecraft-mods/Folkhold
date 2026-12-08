@@ -198,6 +198,38 @@ class VillagePlanTest {
         }
     }
 
+    /**
+     * The core of a Sunreach town, city and capital holds the XL plot of the villa with its 4 courtyard plots and the
+     * plot of its market.
+     */
+    @Test
+    void sunreachCoreHoldsTheVilla() {
+        List<PlotUses.Building> buildings = new ArrayList<>(List.of(new PlotUses.Building("market", "market"),
+                new PlotUses.Building("manor", "plot_xl")));
+        for (int i = 0; i < 4; i++) {
+            buildings.add(new PlotUses.Building("storehouse", "courtyard_house"));
+        }
+        StreetStyle style = PlotUses.withWide(StreetStyle.SUNREACH.withClasses(), buildings);
+        for (VillageSize size : VillageSizeTable.DEFAULT.sizes()) {
+            if (!size.hasBands()) {
+                continue;
+            }
+            int target = size.corePlots(size.plots(0, 0));
+            VillageSize core = new VillageSize(size.tier(), size.plots(), size.bedsPerPlot(), size.spareShare(),
+                    size.coreRadius(), size.rings(), size.wall(), size.minTerritoryRadius());
+            for (long seed = 0; seed < 4; seed++) {
+                for (Predicate<Box> terrain : List.<Predicate<Box>>of(VillagePlanTest::good,
+                        VillagePlanTest::someBad)) {
+                    VillagePlan plan = VillagePlan.plan(core, target, style, PLAZA, STARTS, terrain, seed);
+                    String name = size.tier() + " seed " + seed;
+                    checkLayout(plan, style, name);
+                    assertTrue(plan.missingWide().isEmpty(), name + " " + plan.missingWide());
+                    assertEquals(List.of(), PlotUses.assign(plan, buildings, 0).missing(), name);
+                }
+            }
+        }
+    }
+
     /** Each tier and style marks plots for its wide homes. */
     @Test
     void wideHomesGetTheirPlots() {
