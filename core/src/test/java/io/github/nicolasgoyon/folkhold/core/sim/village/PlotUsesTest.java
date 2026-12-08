@@ -188,10 +188,45 @@ class PlotUsesTest {
     void marketOnAClassPlotLeavesNoMarketPlot() {
         StreetStyle hall = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("market", "plot_l"),
                 new Building("church", "plot_l_deep")));
-        assertEquals(List.of(0, 0, 0, 1, 1, 0), hall.wide().stream().map(StreetStyle.Home::count).toList());
+        assertEquals(List.of(0, 0, 0, 1, 0, 1, 0), hall.wide().stream().map(StreetStyle.Home::count).toList());
         StreetStyle square = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("market", "market")));
         assertEquals(1, square.wide().get(0).count());
         StreetStyle none = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("storehouse", "house")));
         assertEquals(1, none.wide().get(0).count());
+    }
+
+    /**
+     * A building of the level with a job is a job post on the plot of its class: it takes the last post of the level,
+     * and the other posts keep the plot of the first job post. With no job post left, it is a building with no post.
+     */
+    @Test
+    void buildingWithAJobIsTheLastPost() {
+        VillageSize size = VillageSizeTable.DEFAULT.sizes().stream().filter(other -> other.tier().equals("town"))
+                .findFirst().orElseThrow();
+        List<Building> buildings = List.of(new Building("stables", "plot_l_edge", "folkhold_world:rancher"));
+        StreetStyle style = PlotUses.withClasses(StreetStyle.BASE, buildings);
+        VillagePlan plan = VillagePlan.plan(size, size.plots(0, 0), style, PLAZA, Start.around(PLAZA),
+                box -> true, 1);
+        PlotUses.Result result = PlotUses.assign(plan, buildings, 5);
+        assertEquals(List.of(), result.missing());
+        assertEquals(5, result.posts());
+        List<Use> uses = result.uses();
+        for (int i = 0; i < uses.size(); i++) {
+            Plot plot = plan.plots().get(i);
+            if (plot.wide() && plot.homes().get(1).name().equals("plot_l_edge")) {
+                assertEquals(new Use(PlotUses.Type.POST, "stables", 4), uses.get(i));
+            }
+            if (plot.role() == PlotRole.JOBS_FIRST) {
+                assertEquals(new Use(PlotUses.Type.POST, "", 0), uses.get(i));
+            }
+        }
+        assertEquals(5, uses.stream().filter(use -> use.type() == PlotUses.Type.POST).count());
+        assertEquals(List.of(0, 1, 2, 3, 4), uses.stream().filter(use -> use.type() == PlotUses.Type.POST)
+                .map(Use::post).sorted().toList());
+
+        PlotUses.Result none = PlotUses.assign(plan, buildings, 0);
+        assertEquals(0, none.posts());
+        assertEquals(1, none.uses().stream().filter(use -> use.type() == PlotUses.Type.BUILDING
+                && use.kind().equals("stables")).count());
     }
 }

@@ -127,6 +127,27 @@ public final class PlotClassGameTests {
         helper.succeed();
     }
 
+    /**
+     * The plan version {@link PlanVersion#POST_CLASSES} changes no village with no job post on a plot of a class: a
+     * village and a town get the same pieces as in the version {@link PlanVersion#PLOT_CLASSES}. A town of the version
+     * {@link PlanVersion#PLOT_CLASSES} has no edge plot L.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_post")
+    public static void postClassesKeepTheVillagesWithNoPostOnAClassPlot(GameTestHelper helper) {
+        for (int startLevel : List.of(VILLAGE_LEVEL, TOWN_LEVEL)) {
+            List<String> latest = pieces(helper.getLevel(), BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
+                    () -> layout(helper, DISTANCE, startLevel)));
+            FortifiedVillageStructure.Layout old = BuildingPlanGameTests.atVersion(PlanVersion.PLOT_CLASSES,
+                    () -> layout(helper, DISTANCE, startLevel));
+            helper.assertTrue(old.style().wide().stream().noneMatch(StreetStyle.PLOT_L_EDGE::equals),
+                    "A village of the plan version " + PlanVersion.PLOT_CLASSES + " has no edge plot L");
+            helper.assertTrue(latest.equals(pieces(helper.getLevel(), old)), "The level " + startLevel
+                    + " gets the same pieces in the plan versions " + PlanVersion.PLOT_CLASSES + " and "
+                    + PlanVersion.POST_CLASSES + ": " + latest + " / " + pieces(helper.getLevel(), old));
+        }
+        helper.succeed();
+    }
+
     /** The core of a city placed with its pieces: a walk from the heart gets to the front of each building. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_reach")
     public static void cityBuildingsAreReachableFromThePlaza(GameTestHelper helper) {
@@ -211,6 +232,11 @@ public final class PlotClassGameTests {
         int z = Math.max(other.minZ(), box.minZ());
         return x <= Math.min(other.maxX(), box.maxX()) && z <= Math.min(other.maxZ(), box.maxZ())
                 ? Optional.of(x + " " + z) : Optional.empty();
+    }
+
+    /** The template name and the box of each piece of a layout. */
+    private static List<String> pieces(ServerLevel level, FortifiedVillageStructure.Layout layout) {
+        return layout.pieces().stream().map(piece -> name(level, piece) + " " + piece.getBoundingBox()).toList();
     }
 
     private static List<String> names(ServerLevel level, List<? extends StructurePiece> pieces) {

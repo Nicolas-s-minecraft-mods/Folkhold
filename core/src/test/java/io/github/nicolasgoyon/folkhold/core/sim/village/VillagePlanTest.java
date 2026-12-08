@@ -137,14 +137,86 @@ class VillagePlanTest {
     /** A style gets the classes that do not fit its home, after its own wide homes. */
     @Test
     void eachStyleGetsTheClassesLargerThanItsHome() {
-        assertEquals(List.of("market", "plot_m", "plot_m_deep", "plot_l", "plot_l_deep", "plot_xl"),
+        assertEquals(List.of("market", "plot_m", "plot_m_deep", "plot_l", "plot_l_edge", "plot_l_deep", "plot_xl"),
                 StreetStyle.BASE.withClasses().wide().stream().map(Home::name).toList());
-        assertEquals(List.of("market", "courtyard_house", "plot_m_deep", "plot_l", "plot_l_deep", "plot_xl"),
-                StreetStyle.SUNREACH.withClasses().wide().stream().map(Home::name).toList());
-        assertEquals(List.of("side_long_house", "plot_l", "plot_l_deep", "plot_xl"),
+        assertEquals(List.of("market", "courtyard_house", "plot_m_deep", "plot_l", "plot_l_edge", "plot_l_deep",
+                "plot_xl"), StreetStyle.SUNREACH.withClasses().wide().stream().map(Home::name).toList());
+        assertEquals(List.of("side_long_house", "plot_l", "plot_l_edge", "plot_l_deep", "plot_xl"),
                 StreetStyle.VALEHOLM.withClasses().wide().stream().map(Home::name).toList());
         assertTrue(StreetStyle.BASE.withClasses().wide().stream().allMatch(home -> home.name().equals("market")
                 || home.count() == 0));
+    }
+
+    /**
+     * The classes of a plan version: no class before {@link PlanVersion#PLOT_CLASSES}, the classes with no edge class
+     * L in this version, and all the classes from {@link PlanVersion#POST_CLASSES}.
+     */
+    @Test
+    void classesFollowThePlanVersion() {
+        assertEquals(List.of(), StreetStyle.classes(PlanVersion.PLAN_BUILDINGS));
+        assertEquals(List.of(StreetStyle.PLOT_M, StreetStyle.PLOT_M_DEEP, StreetStyle.PLOT_L,
+                StreetStyle.PLOT_L_DEEP, StreetStyle.PLOT_XL), StreetStyle.classes(PlanVersion.PLOT_CLASSES));
+        assertEquals(StreetStyle.CLASSES, StreetStyle.classes(PlanVersion.POST_CLASSES));
+        assertEquals(StreetStyle.CLASSES, StreetStyle.classes(PlanVersion.LATEST));
+        for (StreetStyle style : StreetStyle.ALL) {
+            assertEquals(style.withClasses(StreetStyle.classes(PlanVersion.PLOT_CLASSES)).wide().stream()
+                    .map(Home::name).toList(), style.withClasses().wide().stream().map(Home::name)
+                    .filter(name -> !name.equals(StreetStyle.PLOT_L_EDGE.name())).toList(), style.name());
+        }
+    }
+
+    /**
+     * The core of a town, a city and a capital holds the edge plot L of a job post (the large stables) with the plots
+     * of the other large buildings, on flat ground and with some bad plots. The edge plot is as far from the middle
+     * as the middle home plot or farther. The post in the building takes the last job post of the core: the other job
+     * posts of the level that get no plot in the core go to the bands.
+     */
+    @Test
+    void edgeClassPlotHoldsAJobPost() {
+        for (VillageSize size : VillageSizeTable.DEFAULT.sizes()) {
+            if (!size.hasBands()) {
+                continue;
+            }
+            boolean city = !size.tier().equals("town");
+            List<PlotUses.Building> buildings = new ArrayList<>(List.of(
+                    new PlotUses.Building("market", city ? "plot_l" : "market"),
+                    new PlotUses.Building("church", "plot_l_deep"), new PlotUses.Building("tavern", "plot_l"),
+                    new PlotUses.Building("townhouse", "plot_m"), new PlotUses.Building("farmhouse", "plot_m_deep"),
+                    new PlotUses.Building("stables", "plot_l_edge", "folkhold_world:rancher")));
+            if (city) {
+                buildings.add(new PlotUses.Building("manor", "plot_l"));
+                buildings.add(new PlotUses.Building("townhouse_2", "plot_m"));
+            }
+            StreetStyle style = PlotUses.withWide(StreetStyle.BASE.withClasses(), buildings);
+            int target = size.corePlots(size.plots(0, 0));
+            VillageSize core = new VillageSize(size.tier(), size.plots(), size.bedsPerPlot(), size.spareShare(),
+                    size.coreRadius(), size.rings(), size.wall(), size.minTerritoryRadius());
+            for (long seed = 0; seed < 4; seed++) {
+                for (Predicate<Box> terrain : List.<Predicate<Box>>of(VillagePlanTest::good,
+                        VillagePlanTest::someBad)) {
+                    VillagePlan plan = VillagePlan.plan(core, target, style, PLAZA, STARTS, terrain, seed);
+                    String name = size.tier() + " seed " + seed;
+                    checkLayout(plan, style, name);
+                    assertTrue(plan.missingWide().isEmpty(), name + " " + plan.missingWide());
+                    PlotUses.Result uses = PlotUses.assign(plan, buildings, 4);
+                    assertEquals(List.of(), uses.missing(), name);
+                    int stables = -1;
+                    for (int i = 0; i < plan.plots().size(); i++) {
+                        if (uses.uses().get(i).kind().equals("stables")) {
+                            stables = i;
+                        }
+                    }
+                    Plot plot = plan.plots().get(stables);
+                    assertEquals(new PlotUses.Use(PlotUses.Type.POST, "stables", uses.posts() - 1),
+                            uses.uses().get(stables), name);
+                    assertEquals("plot_l_edge", plot.homes().get(1).name(), name);
+                    List<Double> homes = plan.plots().stream().filter(other -> !other.wide() && !other.spare())
+                            .map(other -> Math.hypot(other.x(), other.z())).sorted().toList();
+                    assertTrue(Math.hypot(plot.x(), plot.z()) >= homes.get(homes.size() / 2),
+                            name + " " + Math.hypot(plot.x(), plot.z()) + " " + homes);
+                }
+            }
+        }
     }
 
     /**
