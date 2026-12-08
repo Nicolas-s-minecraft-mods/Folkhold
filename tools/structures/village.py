@@ -9725,7 +9725,8 @@ def cottage_daub():
             return DARK_STRIPPED, {"axis": "x" if z in (2, 7) else "z"}
         return "minecraft:calcite"
     walls(t, 1, 2, 7, 7, 1, 6, wall)
-    top = hip_roof(t, 0, 8, 1, 8, 5, THATCH)
+    # The eaves are at the layer 6: the room under the roof has 2 free layers over the top of the stair.
+    top = hip_roof(t, 0, 8, 1, 8, 6, THATCH)
     # The ridge: a roll of thatch blocks in place of the top ring, with a cap of slabs in the middle.
     for z in (4, 5):
         for x in range(3, 6):
@@ -9773,7 +9774,7 @@ def cottage_daub():
     t.set(3, 5, 3, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # Front: lanterns at the door, a bench, the sign, a path.
     for x in (2, 6):
-        t.set(x, 4, 1, *HANGING_LANTERN)
+        t.set(x, 5, 1, *HANGING_LANTERN)
     t.set(1, 1, 1, "minecraft:dark_oak_stairs", stairs("south"))
     t.set(7, 1, 1, "minecraft:dark_oak_stairs", stairs("south"))
     house_sign(t, 7, 0)
