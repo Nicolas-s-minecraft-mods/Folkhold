@@ -311,6 +311,148 @@ class VillagePlanTest {
     }
 
     /**
+     * The buildings of the core of a base village, town, city or capital, with the church on the plaza plot (see
+     * {@link PlotUses#withPlaza}). The market comes before the church, as the buildings of the level come before the
+     * rows of the plan.
+     */
+    private static PlotUses.Plaza plazaCore(VillageSize size, String chapel) {
+        boolean village = size.tier().equals("village");
+        boolean city = size.tier().equals("city") || size.tier().equals("capital");
+        List<PlotUses.Building> buildings = new ArrayList<>(List.of(
+                new PlotUses.Building("market", city ? "plot_l" : "market"),
+                new PlotUses.Building("church", village ? chapel : "plot_l_deep"),
+                new PlotUses.Building("tavern", village ? "house" : "plot_l"),
+                new PlotUses.Building("farmhouse", "plot_m_deep")));
+        if (!village) {
+            buildings.add(new PlotUses.Building("townhouse", "plot_m"));
+            buildings.add(new PlotUses.Building("stables", "plot_l_deep_edge", "folkhold_world:rancher"));
+        }
+        if (city) {
+            buildings.add(new PlotUses.Building("manor", "plot_l"));
+            buildings.add(new PlotUses.Building("townhouse_2", "plot_m"));
+        }
+        if (size.tier().equals("capital")) {
+            buildings.add(new PlotUses.Building("manor_2", "plot_l"));
+        }
+        PlotUses.Plaza plaza = PlotUses.withPlaza(StreetStyle.BASE.withClasses(), buildings, List.of("church"));
+        return new PlotUses.Plaza(PlotUses.withClasses(plaza.style(), plaza.buildings()), plaza.buildings());
+    }
+
+    /** The plan of the core of a tier: the core plots in the core radius. */
+    private static VillagePlan corePlan(VillageSize size, StreetStyle style, Predicate<Box> terrain, long seed) {
+        VillageSize core = new VillageSize(size.tier(), size.plots(), size.bedsPerPlot(), size.spareShare(),
+                size.coreRadius(), size.rings(), size.wall(), size.minTerritoryRadius());
+        int target = size.hasBands() ? size.corePlots(size.plots(0, 0)) : size.plots(0, 0);
+        return VillagePlan.plan(core, target, style, PLAZA, STARTS, terrain, seed);
+    }
+
+    /** The plot of the first building of a kind in the uses of a plan. */
+    private static Plot plotOf(VillagePlan plan, PlotUses.Result uses, String kind) {
+        for (int i = 0; i < plan.plots().size(); i++) {
+            if (uses.uses().get(i).kind().equals(kind)) {
+                return plan.plots().get(i);
+            }
+        }
+        throw new AssertionError("No plot of the " + kind);
+    }
+
+    /** The number of blocks between the areas of 2 plots on the horizontal plane, or 0 when they touch. */
+    private static int gap(Plot plot, Plot other) {
+        Box a = plot.area();
+        Box b = other.area();
+        return Math.max(0, Math.max(Math.max(b.minX() - a.maxX(), a.minX() - b.maxX()),
+                Math.max(b.minZ() - a.maxZ(), a.minZ() - b.maxZ())) - 1);
+    }
+
+    /**
+     * The church of a village, a town, a city and a capital takes the plaza plot, on flat ground and with some bad
+     * plots: a plot of the first piece of an axis street, next to the plaza. The plan keeps its plots, its homes and
+     * its wide plots. In a city and a capital, the stone market hall is in another quarter, 12 blocks or more from the
+     * church.
+     */
+    @Test
+    void churchTakesThePlazaPlot() {
+        for (VillageSize size : VillageSizeTable.DEFAULT.sizes()) {
+            if (!size.hasBands() && !size.tier().equals("village")) {
+                continue;
+            }
+            for (String chapel : List.of("house", "market")) {
+                PlotUses.Plaza core = plazaCore(size, chapel);
+                for (long seed = 0; seed < 4; seed++) {
+                    for (Predicate<Box> terrain : List.<Predicate<Box>>of(VillagePlanTest::good,
+                            VillagePlanTest::someBad)) {
+                        VillagePlan plan = corePlan(size, core.style(), terrain, seed);
+                        String name = size.tier() + " " + chapel + " seed " + seed;
+                        checkLayout(plan, core.style(), name);
+                        assertTrue(plan.missingWide().isEmpty(), name + " " + plan.missingWide());
+                        assertEquals(0, plan.missingPlots() + plan.missingHomes(), name);
+                        PlotUses.Result uses = PlotUses.assign(plan, core.buildings(), 4);
+                        assertEquals(List.of(), uses.missing(), name);
+                        Plot church = plotOf(plan, uses, "church");
+                        assertEquals(StreetStyle.PLAZA, church.homes().get(1).name(), name);
+                        assertEquals(-1, plan.pieces().get(church.piece()).parent(), name);
+                        assertTrue(Math.hypot(church.x(), church.z()) < 20, name + " " + church);
+                        if (size.tier().equals("city") || size.tier().equals("capital")) {
+                            Plot market = plotOf(plan, uses, "market");
+                            assertNotEquals(VillagePlan.quarter(church.x(), church.z()),
+                                    VillagePlan.quarter(market.x(), market.z()), name + " " + market);
+                            assertTrue(gap(church, market) >= VillagePlan.PLAZA_GAP, name + " " + market);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * With bad terrain near the plaza, the church takes a plot of the class L deep away from the plaza: the plan never
+     * loses the church.
+     */
+    @Test
+    void churchFallsBackToTheCenterPlot() {
+        Predicate<Box> farGood = box -> Math.max(Math.max(Math.abs(box.minX()), Math.abs(box.maxX())),
+                Math.max(Math.abs(box.minZ()), Math.abs(box.maxZ()))) > 26;
+        for (VillageSize size : VillageSizeTable.DEFAULT.sizes()) {
+            if (!size.hasBands()) {
+                continue;
+            }
+            PlotUses.Plaza core = plazaCore(size, "house");
+            for (long seed = 0; seed < 4; seed++) {
+                VillagePlan plan = corePlan(size, core.style(), farGood, seed);
+                String name = size.tier() + " seed " + seed;
+                checkLayout(plan, core.style(), name);
+                PlotUses.Result uses = PlotUses.assign(plan, core.buildings(), 4);
+                assertTrue(plan.missingWide().isEmpty(), name + " " + plan.missingWide());
+                assertEquals(List.of(), uses.missing(), name);
+                Plot church = plotOf(plan, uses, "church");
+                assertTrue(church.good() && church.area().reach() <= size.coreRadius(), name + " " + church);
+            }
+        }
+    }
+
+    /**
+     * A village with no building of the plaza keeps its plan: the style and the buildings do not change, for each tier
+     * and style.
+     */
+    @Test
+    void noPlazaBuildingKeepsThePlan() {
+        List<PlotUses.Building> buildings = List.of(new PlotUses.Building("storehouse", "house"),
+                new PlotUses.Building("market", "market"), new PlotUses.Building("farmhouse", "plot_m_deep"));
+        for (VillageSize size : VillageSizeTable.DEFAULT.sizes()) {
+            for (StreetStyle style : StreetStyle.ALL) {
+                PlotUses.Plaza plaza = PlotUses.withPlaza(style.withClasses(), buildings, List.of("church"));
+                assertEquals(style.withClasses(), plaza.style(), style.name());
+                assertEquals(buildings, plaza.buildings(), style.name());
+                for (long seed = 0; seed < 2; seed++) {
+                    assertEquals(plan(size, PlotUses.withClasses(style, buildings), VillagePlanTest::someBad, seed),
+                            plan(size, PlotUses.withClasses(plaza.style(), plaza.buildings()),
+                                    VillagePlanTest::someBad, seed), size.tier() + " " + style.name() + " " + seed);
+                }
+            }
+        }
+    }
+
+    /**
      * The core of a Sunreach town, city and capital holds the XL plot of the villa with its 4 courtyard plots and the
      * plot of its market.
      */

@@ -59,6 +59,12 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
     public static final StreetStyle VALEHOLM = new StreetStyle("valeholm", 21, List.of(6, 16), 19, List.of(10, 32),
             19, new Home("long_house", 9, 17, 0), List.of(new Home("side_long_house", 17, 10, 2)), 0, 13, List.of(8));
 
+    /**
+     * The name of the wide home of the plaza plot: the plot of one building of the level next to the plaza, for example
+     * the church (see {@link Place#PLAZA} and {@link #withPlaza(Home)}).
+     */
+    public static final String PLAZA = "plaza";
+
     /** The plot class M: a townhouse. */
     public static final Home PLOT_M = new Home("plot_m", 9, 13, 0);
     /** The plot class M deep: a farmhouse with its byre, at the edge of the plan. */
@@ -150,6 +156,20 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
                 shortSegment, shortPlots);
     }
 
+    /**
+     * This style with the plaza plot after its wide homes, with the count 0: a wide home {@link #PLAZA} with the size of
+     * a home of the style and the place {@link Place#PLAZA}.
+     *
+     * @param size the home of the building of the plaza: the home of the style or a wide home
+     * @return the style with the plaza plot
+     */
+    public StreetStyle withPlaza(Home size) {
+        List<Home> all = new ArrayList<>(wide);
+        all.add(new Home(PLAZA, size.frontage(), size.depth(), 0, Place.PLAZA));
+        return new StreetStyle(name, segment, segmentPlots, crossArm, crossPlots, side, home, all, endOverflow,
+                shortSegment, shortPlots);
+    }
+
     /** The length of the piece {@code street_cross}: 2 arms and the crossing. */
     public int cross() {
         return 2 * crossArm + WIDTH;
@@ -159,6 +179,12 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
      * The place of the plots of a wide home in the plan (see {@link VillagePlan}).
      */
     public enum Place {
+        /**
+         * The plan marks this plot first, on a good plot of the first piece of an axis street: the plot is next to the
+         * plaza. The plot can take the place of home plots of other pieces. When no such plot fits, the plot is a
+         * {@link #CENTER} plot. Thus the church stands at the plaza.
+         */
+        PLAZA,
         /**
          * The plan marks these plots before the other wide homes, the largest home first, on the good plots nearest
          * to the middle. Thus a church stands near the plaza.
