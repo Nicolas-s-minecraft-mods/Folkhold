@@ -36,9 +36,11 @@ import java.util.function.Predicate;
  *       touch no piece and no plot of another piece. A wide home can take the place of a home plot of its own piece
  *       (for example the 2 plots on a side of a Valeholm segment) when the plan keeps its target. A wide home goes
  *       past the end of its piece by {@link StreetStyle#endOverflow()} blocks at most, except before a street end.
- *       The place of a wide home ({@link StreetStyle.Place}) gives the order of the marks: first the
- *       {@code CENTER} homes, the largest first, then the {@code NEAR} homes. The {@code EDGE} homes come last, and
- *       take the good plots farthest from the middle.</li>
+ *       The place of a wide home ({@link StreetStyle.Place}) gives the order of the marks: first the {@code PLAZA}
+ *       home on a plot of the first piece of an axis street, then the {@code CENTER} homes, the largest first, then
+ *       the {@code NEAR} homes. The {@code EDGE} homes come last, and take the good plots farthest from the middle.
+ *       The plaza plot can take the place of home plots of other pieces. The {@code CENTER} homes take the plots away
+ *       from the plaza plot first: across the plaza, then in a quarter next to it.</li>
  *   <li>Each plot that is not wide gets a random setback from the street and a random shift along the street (see
  *       {@link Plot#setback()}), when its area stays free: the homes are not in a straight line.</li>
  *   <li>A plot of a piece that obeys the rules of the ground, with a rock face behind it, is a cliff plot (see
@@ -726,6 +728,11 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
 
     /** The number of layouts that the plan tries. It keeps the best one. */
     private static final int ATTEMPTS = 8;
+    /**
+     * The {@link StreetStyle.Place#CENTER} plots keep this number of blocks or more from the plaza plot when a plot
+     * permits: the large buildings stand on different sides of the plaza.
+     */
+    public static final int PLAZA_GAP = 12;
     /** The pieces that the plan adds after it has its plots, to get the plots of the wide homes. */
     private static final int WIDE_PIECES = 4;
     /**
@@ -859,7 +866,7 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
             int widePieces = 0;
             while (!tails.isEmpty()) {
                 if (enough()) {
-                    Choice choice = choose();
+                    Choice choice = choose(false);
                     if (choice.missingWide().isEmpty() || widePieces++ >= WIDE_PIECES) {
                         break;
                     }
@@ -891,7 +898,7 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
             }
             tails.addAll(closed);
             closed.clear();
-            Choice choice = choose();
+            Choice choice = choose(true);
             for (Tail tail : tails) {
                 pieces.add(new Piece(Kind.END, tail.start().x(), tail.start().z(), tail.start().dir(), StreetStyle.END,
                         tail.end(), tail.parent(), tail.exit(), tail.level()));
@@ -1212,8 +1219,16 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
          * role. A wide home can take the place of other home plots of its piece when the plan keeps its target without
          * them. Then the plots with a role, the wide plots and the good plots nearest to the middle are the homes. The
          * spare plots are the bad plots first, then the farthest plots of the plan.
+         *
+         * <p>The plaza plot ({@link Place#PLAZA}) comes first, on a good plot of the first piece of an axis street. It
+         * can take the place of home plots of other pieces, but not of a plot with a role or of a wide plot. When the
+         * plan does not keep its target without these plots, the plan grows and tries again. In the last choice, a
+         * plaza plot that does not fit is a {@link Place#CENTER} plot. After the plaza plot, the {@link Place#CENTER}
+         * homes take the plots away from it first (see {@link #PLAZA_GAP}).
+         *
+         * @param last true for the last choice of the plan: the plan does not grow after it
          */
-        private Choice choose() {
+        private Choice choose(boolean last) {
             List<Slot> order = new ArrayList<>(slots);
             // A plot of a side street counts at a part of its distance, as its open end (see #priority).
             order.sort(Comparator.comparingDouble(slot -> pieces.get(slot.piece()).level() > 0
@@ -1226,11 +1241,51 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
                     wideOf.put(slot, slot.shallow());
                 }
             }
+            // The plot of the plaza: its quarter and its area. The CENTER homes go away from it when a plot permits.
+            Slot plazaSlot = null;
             for (Home wide : marking(style.wide())) {
                 int marked = (int) wideOf.values().stream().filter(wide::equals).count();
+                if (wide.place() == Place.PLAZA && axis) {
+                    boolean shortOfPlots = false;
+                    for (Slot slot : new ArrayList<>(order)) {
+                        if (marked >= wide.count()) {
+                            break;
+                        }
+                        if (pieces.get(slot.piece()).parent() >= 0 || !order.contains(slot) || !slot.good()
+                                || slot.reserved() || slot.cliff() > 0 || wideOf.containsKey(slot)) {
+                            continue;
+                        }
+                        Box area = wideArea(slot, wide);
+                        if (area == null) {
+                            continue;
+                        }
+                        List<Slot> lost = order.stream().filter(other -> other != slot
+                                && areas.getOrDefault(other, other.area()).overlaps(area)).toList();
+                        if (lost.stream().anyMatch(o -> o.reserved() || wideOf.containsKey(o))) {
+                            continue;
+                        }
+                        if (!keepsTarget(order, lost)) {
+                            shortOfPlots = true;
+                            continue;
+                        }
+                        order.removeAll(lost);
+                        wideOf.put(slot, wide);
+                        areas.put(slot, area);
+                        plazaSlot = slot;
+                        marked++;
+                    }
+                    if (marked < wide.count() && shortOfPlots && !last) {
+                        // The plan grows: with more plots, the plaza plot can take the place of other home plots.
+                        missingWide.put(wide.name(), wide.count() - marked);
+                        continue;
+                    }
+                }
                 List<Slot> candidates = new ArrayList<>(order);
                 if (wide.place() == Place.EDGE) {
                     candidates = candidates.reversed();
+                } else if (wide.place() == Place.CENTER && plazaSlot != null) {
+                    Slot plaza = plazaSlot;
+                    candidates.sort(Comparator.comparingInt(slot -> apart(slot, plaza, areas)));
                 }
                 for (Slot slot : candidates) {
                     if (marked >= wide.count()) {
@@ -1246,12 +1301,9 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
                     }
                     List<Slot> lost = order.stream().filter(other -> other != slot
                             && areas.getOrDefault(other, other.area()).overlaps(area)).toList();
-                    boolean keepsTarget = order.size() - lost.size() >= target
-                            && order.stream().filter(o -> (o.good() || o.reserved()) && !lost.contains(o)).count()
-                                    >= needed;
                     if (lost.stream()
                                     .allMatch(o -> o.piece() == slot.piece() && !o.reserved() && !wideOf.containsKey(o))
-                            && (lost.isEmpty() || keepsTarget)) {
+                            && (lost.isEmpty() || keepsTarget(order, lost))) {
                         order.removeAll(lost);
                         wideOf.put(slot, wide);
                         areas.put(slot, area);
@@ -1289,13 +1341,34 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
             return new Choice(plots, target - count, Math.max(0, needed - homes.size()), missingWide);
         }
 
+        /** True when the plan keeps its plot target and the homes that the village needs with no lost plot. */
+        private boolean keepsTarget(List<Slot> order, List<Slot> lost) {
+            return order.size() - lost.size() >= target
+                    && order.stream().filter(o -> (o.good() || o.reserved()) && !lost.contains(o)).count() >= needed;
+        }
+
         /**
-         * The wide homes in the order of their marks: the {@link Place#CENTER} homes first, the largest first, then
+         * The rank of a plot from the plaza plot: 0 in the quarter across the plaza (see {@link #quarter}), 1 in a
+         * quarter next to it, 2 in the same quarter or nearer than {@link #PLAZA_GAP} blocks to its area.
+         */
+        private static int apart(Slot slot, Slot plaza, Map<Slot, Box> areas) {
+            Box area = slot.area();
+            Box other = areas.getOrDefault(plaza, plaza.area());
+            int gap = Math.max(Math.max(other.minX() - area.maxX(), area.minX() - other.maxX()),
+                    Math.max(other.minZ() - area.maxZ(), area.minZ() - other.maxZ())) - 1;
+            int turns = Math.floorMod(quarter(slot.x(), slot.z()) - quarter(plaza.x(), plaza.z()), 4);
+            return turns == 0 || gap < PLAZA_GAP ? 2 : turns == 2 ? 0 : 1;
+        }
+
+        /**
+         * The wide homes in the order of their marks: the {@link Place#PLAZA} home first, then the {@link Place#CENTER}
+         * homes, the largest first, then
          * the {@link Place#NEAR} homes and the {@link Place#EDGE} homes, each in the order of the style.
          */
         private static List<Home> marking(List<Home> wide) {
             List<Home> order = new ArrayList<>(wide);
             order.sort(Comparator.comparingInt((Home home) -> switch (home.place()) {
+                case PLAZA -> -1;
                 case CENTER -> 0;
                 case NEAR -> 1;
                 case EDGE -> 2;

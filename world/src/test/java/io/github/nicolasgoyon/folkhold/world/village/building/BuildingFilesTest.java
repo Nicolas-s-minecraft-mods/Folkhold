@@ -205,4 +205,39 @@ class BuildingFilesTest {
             assertEquals(id, meta.structure(), id.toString());
         }
     }
+
+    /** Each sign anchor of the mod has a size. The taverns and the churches have large signs. */
+    @Test
+    void eachSignOfTheModHasASize() throws IOException, URISyntaxException {
+        Path files = Path.of(Objects.requireNonNull(BuildingFilesTest.class.getResource(
+                "/data/folkhold_world/folkhold/buildings/village/bank.json")).toURI()).getParent().getParent();
+        List<Path> paths;
+        try (Stream<Path> walk = Files.walk(files)) {
+            paths = walk.filter(path -> path.toString().endsWith(".json")).sorted().toList();
+        }
+        int signs = 0;
+        for (Path path : paths) {
+            BuildingMeta meta = BuildingFiles.parse(PACK, json(Files.readString(path, StandardCharsets.UTF_8)),
+                    warning -> {
+                    });
+            if (meta.sign().isEmpty()) {
+                continue;
+            }
+            signs++;
+            Optional<String> size = meta.sign().get().size();
+            assertTrue(size.isPresent(), path + " has a sign with no size");
+            if (meta.type().equals("tavern") || meta.type().equals("church")) {
+                assertEquals(Optional.of("large"), size, path.toString());
+            }
+        }
+        assertTrue(signs > 300, "signs: " + signs);
+    }
+
+    @Test
+    void largeFacadesGetALargeSignByDefault() {
+        assertEquals("large", BuildingFiles.defaultSignSize("tavern"));
+        assertEquals("large", BuildingFiles.defaultSignSize("church"));
+        assertEquals("standard", BuildingFiles.defaultSignSize("job_post"));
+        assertEquals("standard", BuildingFiles.defaultSignSize("home"));
+    }
 }

@@ -40,6 +40,8 @@ import java.util.OptionalInt;
  *       {@link StreetStyle#CLASSES}): for example the church with a tower, the inn and the stone market hall.</li>
  *   <li>{@link #POST_CLASSES}: a job post of a row {@code plan} can take a plot of a class, and the class
  *       {@link StreetStyle#PLOT_L_DEEP_EDGE} is at the edge of the plan: for example the large stables.</li>
+ *   <li>{@link #PLAZA_PLOT}: the building of the plaza (a row {@code plan} with {@code plaza}, the church) takes a plot
+ *       on the first piece of an axis street, next to the plaza (see {@link StreetStyle.Place#PLAZA}).</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -69,8 +71,10 @@ public final class PlanVersion {
     public static final int PLOT_CLASSES = 12;
     /** The version of the job posts on the plots of a class and of the class at the edge of the plan. */
     public static final int POST_CLASSES = 13;
+    /** The version of the plaza plot of the church. */
+    public static final int PLAZA_PLOT = 14;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = POST_CLASSES;
+    public static final int LATEST = PLAZA_PLOT;
 
     private PlanVersion() {
     }

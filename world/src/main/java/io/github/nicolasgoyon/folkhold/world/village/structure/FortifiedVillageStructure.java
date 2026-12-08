@@ -649,7 +649,8 @@ public final class FortifiedVillageStructure extends Structure {
      * {@link PlanVersion#PLOT_CLASSES}, the plan of the core also has the plot classes of the large buildings (see
      * {@link StreetStyle#classes(int)}). The bands have no plot class. From the plan version
      * {@link PlanVersion#POST_CLASSES}, a job post of a row of the plan can take a plot of a class (see
-     * {@link PlotUses#assign}).
+     * {@link PlotUses#assign}). From the plan version {@link PlanVersion#PLAZA_PLOT}, the building of a row of the
+     * plan with {@code plaza} (the church) takes the plaza plot (see {@link PlotUses#withPlaza}).
      *
      * <p>A village with band plots in a world with the rings (see {@link VillageSize#hasBands()} and
      * {@link VillageRings#enabled()}) has 2 parts. The core is the plan of the core plots in the core radius, in the
@@ -680,6 +681,14 @@ public final class FortifiedVillageStructure extends Structure {
         // The short segment of small ground applies from its plan version.
         StreetStyle variantStyle = VillagePlanVersion.atLeast(PlanVersion.SHORT_SEGMENT) ? coreStyle
                 : coreStyle.withoutShort();
+        // The plaza plot of the building of the plaza (the church) applies from its plan version.
+        if (VillagePlanVersion.atLeast(PlanVersion.PLAZA_PLOT)) {
+            PlotUses.Plaza plaza = PlotUses.withPlaza(variantStyle, buildings, VillageBuildingTable.plan().stream()
+                    .filter(row -> row.plaza() && row.applies(level)).map(VillageBuildingTable.PlanRow::kind)
+                    .toList());
+            variantStyle = plaza.style();
+            buildings = plaza.buildings();
+        }
         StreetStyle style = VillagePlanVersion.atLeast(PlanVersion.PLOT_CLASSES)
                 ? PlotUses.withClasses(variantStyle, buildings, StreetStyle.classes(VillagePlanVersion.current()))
                 : PlotUses.withWide(variantStyle, buildings);

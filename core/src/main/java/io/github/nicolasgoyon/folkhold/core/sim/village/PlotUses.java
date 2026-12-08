@@ -5,8 +5,11 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Plot;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.PlotRole;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The use of each plot of a village plan at the generation of the village (see {@link VillagePlan}): the buildings of
@@ -156,6 +159,44 @@ public final class PlotUses {
         }).toList();
         return new StreetStyle(wide.name(), wide.segment(), wide.segmentPlots(), wide.crossArm(), wide.crossPlots(),
                 wide.side(), wide.home(), homes, wide.endOverflow(), wide.shortSegment(), wide.shortPlots());
+    }
+
+    /**
+     * The style and the buildings of a plan with a plaza plot (see {@link #withPlaza}).
+     *
+     * @param style     the style with the plaza plot, or the style with no change
+     * @param buildings the buildings of the level: the building of the plaza takes the home {@link StreetStyle#PLAZA}
+     */
+    public record Plaza(StreetStyle style, List<Building> buildings) {
+        public Plaza {
+            Objects.requireNonNull(style, "style");
+            buildings = List.copyOf(buildings);
+        }
+    }
+
+    /**
+     * The plaza plot of a building of the level: the first building of one of some kinds takes the wide home
+     * {@link StreetStyle#PLAZA}, with the size of its home (see {@link StreetStyle#withPlaza}). Apply
+     * {@link #withClasses} or {@link #withWide} after this method: they give the plaza plot its count. With no building
+     * of these kinds, the style and the buildings do not change.
+     *
+     * @param style     the style
+     * @param buildings the buildings of the level
+     * @param kinds     the kinds of the buildings of the plaza, for example {@code church}
+     * @return the style and the buildings for the plan
+     */
+    public static Plaza withPlaza(StreetStyle style, List<Building> buildings, Collection<String> kinds) {
+        for (int i = 0; i < buildings.size(); i++) {
+            Building building = buildings.get(i);
+            Optional<Home> size = Stream.concat(Stream.of(style.home()), style.wide().stream())
+                    .filter(home -> home.name().equals(building.home())).findFirst();
+            if (kinds.contains(building.kind()) && size.isPresent()) {
+                List<Building> changed = new ArrayList<>(buildings);
+                changed.set(i, new Building(building.kind(), StreetStyle.PLAZA, building.job()));
+                return new Plaza(style.withPlaza(size.get()), changed);
+            }
+        }
+        return new Plaza(style, buildings);
     }
 
     /**
