@@ -188,7 +188,7 @@ class PlotUsesTest {
     void marketOnAClassPlotLeavesNoMarketPlot() {
         StreetStyle hall = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("market", "plot_l"),
                 new Building("church", "plot_l_deep")));
-        assertEquals(List.of(0, 0, 0, 1, 0, 1, 0), hall.wide().stream().map(StreetStyle.Home::count).toList());
+        assertEquals(List.of(0, 0, 0, 1, 1, 0, 0), hall.wide().stream().map(StreetStyle.Home::count).toList());
         StreetStyle square = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("market", "market")));
         assertEquals(1, square.wide().get(0).count());
         StreetStyle none = PlotUses.withClasses(StreetStyle.BASE, List.of(new Building("storehouse", "house")));
@@ -203,7 +203,7 @@ class PlotUsesTest {
     void buildingWithAJobIsTheLastPost() {
         VillageSize size = VillageSizeTable.DEFAULT.sizes().stream().filter(other -> other.tier().equals("town"))
                 .findFirst().orElseThrow();
-        List<Building> buildings = List.of(new Building("stables", "plot_l_edge", "folkhold_world:rancher"));
+        List<Building> buildings = List.of(new Building("stables", "plot_l_deep_edge", "folkhold_world:rancher"));
         StreetStyle style = PlotUses.withClasses(StreetStyle.BASE, buildings);
         VillagePlan plan = VillagePlan.plan(size, size.plots(0, 0), style, PLAZA, Start.around(PLAZA),
                 box -> true, 1);
@@ -213,7 +213,7 @@ class PlotUsesTest {
         List<Use> uses = result.uses();
         for (int i = 0; i < uses.size(); i++) {
             Plot plot = plan.plots().get(i);
-            if (plot.wide() && plot.homes().get(1).name().equals("plot_l_edge")) {
+            if (plot.wide() && plot.homes().get(1).name().equals("plot_l_deep_edge")) {
                 assertEquals(new Use(PlotUses.Type.POST, "stables", 4), uses.get(i));
             }
             if (plot.role() == PlotRole.JOBS_FIRST) {

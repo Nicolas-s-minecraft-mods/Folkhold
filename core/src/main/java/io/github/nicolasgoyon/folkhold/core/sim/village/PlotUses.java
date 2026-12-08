@@ -21,9 +21,9 @@ import java.util.Objects;
  *       the free home plots that are not wide and not on a cliff, in the order of the plan. The post 0 is on the plot
  *       of the first job post.</li>
  *   <li>A building of the level with a job (see {@link Building#job()}) is a job post on the plot of its building:
- *       for example the large stables of a rancher on a plot of the class {@link StreetStyle#PLOT_L_EDGE}. It takes
- *       one of the job posts of the level, and it comes after the other posts. A building with a job and no free job
- *       post is a building with no post.</li>
+ *       for example the large stables of a rancher on a plot of the class {@link StreetStyle#PLOT_L_DEEP_EDGE}. It
+ *       takes one of the job posts of the level, and it comes after the other posts. A building with a job and no
+ *       free job post is a building with no post.</li>
  *   <li>A cliff plot holds no building of the level and no job post: it holds a cliff house (see
  *       {@link VillagePlan.Plot#cliff()}).</li>
  *   <li>The other plots hold a home, except the spare plots and a wide plot of the market ({@link

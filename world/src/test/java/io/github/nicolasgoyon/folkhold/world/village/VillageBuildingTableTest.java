@@ -158,11 +158,11 @@ class VillageBuildingTableTest {
     @Test
     void planRowReadsItsPlotClass() {
         List<VillageBuildingTable.PlanRow> rows = VillageBuildingTable.parsePlan(JsonParser.parseString(
-                "{\"plan\": [{\"kind\": \"stables\", \"min_level\": 9, \"plot\": \"plot_l_edge\","
+                "{\"plan\": [{\"kind\": \"stables\", \"min_level\": 9, \"plot\": \"plot_l_deep_edge\","
                         + " \"buildings\": [\"a:b\"]}, {\"kind\": \"tavern\", \"min_level\": 9,"
                         + " \"buildings\": []}]}").getAsJsonObject());
 
-        assertEquals("plot_l_edge", rows.get(0).plot());
+        assertEquals("plot_l_deep_edge", rows.get(0).plot());
         assertTrue(rows.get(0).hasPlot());
         assertEquals("", rows.get(1).plot());
         assertTrue(!rows.get(1).hasPlot());

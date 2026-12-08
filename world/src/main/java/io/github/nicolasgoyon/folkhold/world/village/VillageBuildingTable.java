@@ -83,7 +83,7 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
      *       the village that fits a plot of the style. A row with no such building gives nothing.</li>
      *   <li>A row with the kind of a building of the level (for example {@code market}) gives the building of this
      *       kind. Else the row adds a building of this kind to the plan, for example {@code church}.</li>
-     *   <li>{@code plot} is optional: the name of the plot class of the building, for example {@code plot_l_edge}
+     *   <li>{@code plot} is optional: the name of the plot class of the building, for example {@code plot_l_deep_edge}
      *       (see {@link io.github.nicolasgoyon.folkhold.core.sim.village.StreetStyle#CLASSES}). The class gives the
      *       place of the plot in the plan. A building of the row that is a job post is a job post on this plot. A row
      *       with a plot applies only from the plan version

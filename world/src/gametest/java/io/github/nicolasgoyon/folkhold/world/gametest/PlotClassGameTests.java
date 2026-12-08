@@ -130,7 +130,7 @@ public final class PlotClassGameTests {
     /**
      * The plan version {@link PlanVersion#POST_CLASSES} changes no village with no job post on a plot of a class: a
      * village and a town get the same pieces as in the version {@link PlanVersion#PLOT_CLASSES}. A town of the version
-     * {@link PlanVersion#PLOT_CLASSES} has no edge plot L.
+     * {@link PlanVersion#PLOT_CLASSES} has no edge plot L deep.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_post")
     public static void postClassesKeepTheVillagesWithNoPostOnAClassPlot(GameTestHelper helper) {
@@ -139,8 +139,8 @@ public final class PlotClassGameTests {
                     () -> layout(helper, DISTANCE, startLevel)));
             FortifiedVillageStructure.Layout old = BuildingPlanGameTests.atVersion(PlanVersion.PLOT_CLASSES,
                     () -> layout(helper, DISTANCE, startLevel));
-            helper.assertTrue(old.style().wide().stream().noneMatch(StreetStyle.PLOT_L_EDGE::equals),
-                    "A village of the plan version " + PlanVersion.PLOT_CLASSES + " has no edge plot L");
+            helper.assertTrue(old.style().wide().stream().noneMatch(StreetStyle.PLOT_L_DEEP_EDGE::equals),
+                    "A village of the plan version " + PlanVersion.PLOT_CLASSES + " has no edge plot L deep");
             helper.assertTrue(latest.equals(pieces(helper.getLevel(), old)), "The level " + startLevel
                     + " gets the same pieces in the plan versions " + PlanVersion.PLOT_CLASSES + " and "
                     + PlanVersion.POST_CLASSES + ": " + latest + " / " + pieces(helper.getLevel(), old));
