@@ -37,6 +37,8 @@ public final class WallTopPathGameTests {
     private static final BlockPos START = new BlockPos(5, 1, 4);
     /** The target on the other side of the wall. */
     private static final BlockPos TARGET = new BlockPos(5, 1, 12);
+    /** The height of the top of a cobblestone wall above the bottom of its block, in blocks. */
+    private static final double WALL_TOP = 1.5;
     /** The time of the walk to the target, in ticks. */
     private static final int WALK_TICKS = 400;
     /** The speed of the walk, as a multiple of the speed of the villager. */
@@ -85,7 +87,8 @@ public final class WallTopPathGameTests {
     @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "wall_top_path")
     public static void villagerOnTheTopOfALowWallWalksDown(GameTestHelper helper) {
         scene(helper);
-        Villager villager = villager(helper, CAULDRON.south().above());
+        // The villager appears on the top of the wall: 1.5 blocks above the block of the wall.
+        Villager villager = villager(helper, Vec3.atBottomCenterOf(CAULDRON.south()).add(0.0, WALL_TOP, 0.0));
         long added = helper.getLevel().getGameTime();
         BlockPos target = helper.absolutePos(TARGET);
         helper.startSequence()
@@ -130,6 +133,11 @@ public final class WallTopPathGameTests {
 
     /** A villager of a faction village with no behaviors of its brain: the test gives its walk. */
     private static Villager villager(GameTestHelper helper, BlockPos pos) {
+        return villager(helper, Vec3.atBottomCenterOf(pos));
+    }
+
+    /** A villager of a faction village at a position relative to the test, with no behaviors of its brain. */
+    private static Villager villager(GameTestHelper helper, Vec3 pos) {
         Villager villager = helper.spawn(EntityType.VILLAGER, pos);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
