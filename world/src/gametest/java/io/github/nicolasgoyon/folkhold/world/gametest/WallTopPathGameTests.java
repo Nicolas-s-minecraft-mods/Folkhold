@@ -60,6 +60,7 @@ public final class WallTopPathGameTests {
         long added = helper.getLevel().getGameTime();
         BlockPos target = helper.absolutePos(TARGET);
         helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must stand on the floor"))
                 .thenExecute(() -> {
                     Path path = villager.getNavigation().createPath(target, 0);
                     helper.assertTrue(path != null && path.canReach(), "The villager must find a path to the "

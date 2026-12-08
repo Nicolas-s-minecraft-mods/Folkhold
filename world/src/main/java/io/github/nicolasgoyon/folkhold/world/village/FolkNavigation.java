@@ -909,7 +909,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         private boolean isOnWallTop(Node node) {
             BlockState below = currentContext.getBlockState(new BlockPos(node.x, node.y - 1, node.z));
             return below.is(BlockTags.WALLS) || below.is(BlockTags.FENCES)
-                    || below.getBlock() instanceof FenceGateBlock && !below.getValue(FenceGateBlock.OPEN);
+                    || (below.getBlock() instanceof FenceGateBlock && !below.getValue(FenceGateBlock.OPEN));
         }
 
         /**
