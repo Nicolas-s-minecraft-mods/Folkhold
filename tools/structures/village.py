@@ -11429,21 +11429,20 @@ def butcher_icehouse():
     # The awning: red and white wool from the wall over the street front, on 2 posts.
     for x in range(0, 9):
         for z in (1, 2):
-            t.set(x, 4 if z == 2 else 3, z, "minecraft:red_wool" if x % 2 == 0 else "minecraft:white_wool")
-    for z in (1,):
-        for x in range(0, 9):
-            t.set(x, 4, z, "minecraft:air")
+            t.set(x, 4, z, "minecraft:red_wool" if x % 2 == 0 else "minecraft:white_wool")
     for x in (0, 8):
-        t.set(x, 1, 1, "minecraft:birch_fence")
-        t.set(x, 2, 1, "minecraft:birch_fence")
+        for y in (1, 2, 3):
+            t.set(x, y, 1, "minecraft:birch_fence")
     # The shop front: a door and 2 wide counters.
     wood_door(t, 4, 1, 3, "north", "birch")
     for x in (1, 2, 6, 7):
         t.set(x, 1, 3, "minecraft:quartz_slab", {"type": "top", "waterlogged": "false"})
         t.set(x, 2, 3, "minecraft:air")
         t.set(x, 3, 3, "minecraft:air")
-    # The meat rail under the awning: the hams hang on its shop side, over the 2 counters.
+    # The meat rail under the awning: hams hang on its street side, and on its shop side over the 2 counters.
     meat_rail(t, range(0, 9), 3, 2, "south", (1, 2, 6, 7))
+    for x in (1, 2, 3, 5, 6, 7):
+        t.set(x, 3, 1, MEAT[0], {"age": "2", "facing": "south"})
     # The hatch of the cold cellar under the awning: iron trapdoors in a stone frame, with ice by it.
     for x in (1, 2):
         t.set(x, 0, 1, "minecraft:iron_trapdoor", {"facing": "north", "half": "top", "open": "false", "powered": "false",
