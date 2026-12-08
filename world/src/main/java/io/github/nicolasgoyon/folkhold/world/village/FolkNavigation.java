@@ -17,6 +17,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -66,6 +67,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
  *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
  *       walk more. Thus the wander targets and the paths of the villagers do not go into a pit.</li>
+ *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
+ *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
+ *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
+ *       {@link Evaluator#isOnWallTop}).</li>
  *   <li>The zones come from the heart of the village of the villager (see
  *       {@link VillageHeartBlockEntity#wallZones}). With the chunk of the heart not loaded, the villager has no
  *       zone.</li>
@@ -880,7 +885,7 @@ public final class FolkNavigation extends GroundPathNavigation {
                 Direction direction, PathType pathType) {
             Node node = super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, pathType);
             if (node != null && folk) {
-                node = withDrops(node);
+                node = isOnWallTop(node) ? null : withDrops(node);
             }
             if (node == null || zones.isEmpty()) {
                 return node;
@@ -895,6 +900,16 @@ public final class FolkNavigation extends GroundPathNavigation {
             }
             boolean fromColumn = zones.onColumn(from.x, from.y, from.z);
             return fromColumn || (!column && zones.inTower(from.x, from.y, from.z)) ? node : null;
+        }
+
+        /**
+         * True if a node stands on the top of a wall, a fence or a closed fence gate: the top is 1.5 blocks high. A
+         * villager on such a top can stand still: the vanilla move control does not get it off the narrow top.
+         */
+        private boolean isOnWallTop(Node node) {
+            BlockState below = currentContext.getBlockState(new BlockPos(node.x, node.y - 1, node.z));
+            return below.is(BlockTags.WALLS) || below.is(BlockTags.FENCES)
+                    || below.getBlock() instanceof FenceGateBlock && !below.getValue(FenceGateBlock.OPEN);
         }
 
         /**
