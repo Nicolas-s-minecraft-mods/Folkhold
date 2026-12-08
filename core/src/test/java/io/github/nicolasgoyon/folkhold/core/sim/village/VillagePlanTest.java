@@ -437,7 +437,6 @@ class VillagePlanTest {
                     assertEquals("plot_xl", manor.homes().get(1).name(), name);
                     assertTrue(manor.area().reach() <= size.coreRadius(), name + " " + manor);
                 } else {
-
                     VillagePlan other = corePlan(size, hall.style(), terrain, seed);
                     assertTrue(other.missingWide().isEmpty(), name + " " + other.missingWide());
                     assertEquals(List.of(), PlotUses.assign(other, hall.buildings(), 4).missing(), name);
