@@ -1,5 +1,5 @@
 {
   "category": "changed",
-  "en_us": "Larger and brighter signs: taverns and churches get signs of 2.5 blocks with a lantern, and some shops and homes get signs of 1.5 blocks. Each emblem has a light outline and stays readable at night. Signs in existing worlds keep their size.",
-  "fr_fr": "Des enseignes plus grandes et plus claires : les tavernes et les églises ont des enseignes de 2,5 blocs avec une lanterne, et des boutiques et des maisons des enseignes de 1,5 bloc. Chaque emblème a un contour clair, lisible la nuit. Les enseignes des mondes existants gardent leur taille."
+  "en_us": "Larger and brighter signs: shops and homes get signs of 1.5 blocks, and taverns, inns, churches, market halls and barracks signs of 2.5 blocks with a lantern. Each emblem has a light outline and stays readable at night. Signs in existing worlds keep their size.",
+  "fr_fr": "Des enseignes plus grandes et plus claires : 1,5 bloc pour les boutiques et les maisons, 2,5 blocs avec une lanterne pour les tavernes, auberges, églises, halles et casernes. Chaque emblème a un contour clair, lisible la nuit. Les enseignes des mondes existants gardent leur taille."
 }
