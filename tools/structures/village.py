@@ -9441,16 +9441,20 @@ def stable_hall():
                else "minecraft:spruce_planks")
 
     def logs(x, y, z, corner):
-        if corner or (x == h1 and z in (2, 4, 6, 8, 10, 12, 14)) or (z == z0 and x in (2, 6)):
+        if corner or (x == h1 and z in (2, 4, 6, 8, 10, 12, 14)):
             return STRIPPED, LOG_Y
         if y == 1:
             return rubble(rng, 0.4)
         return SPRUCE_LOG, {"axis": "x" if z in (z0, z1) else "z"}
     walls(t, h0, z0, h1, z1, 1, 4, logs)
     # The steep roof: ridge along z at x = 4, eaves at the layer 4, 1 block out on the 2 long sides and the gables.
-    top = gable_roof(t, h0 - 1, h1 + 1, z0 - 1, z1 + 1, 4, ROOF_DARK, rise=2, hollow_ridge=True)
+    gable_roof(t, h0 - 1, h1 + 1, z0 - 1, z1 + 1, 4, ROOF_DARK, rise=2)
+    # The ridge is a row of full blocks with no slab on it: a builder on a scaffolding in the aisle reaches it.
+    for z in range(z0 - 1, z1 + 2):
+        t.set(4, 12, z, "minecraft:air")
+    top = 11
     for z in (z0, z1):
-        gable_wall(t, h0 - 1, h1 + 1, z, 4, 2, lambda p: (SPRUCE_LOG, {"axis": "x"}), hollow_ridge=True)
+        gable_wall(t, h0 - 1, h1 + 1, z, 4, 2, lambda p: (SPRUCE_LOG, {"axis": "x"}))
     # Crossed horns on the 2 gables.
     for z in (z0 - 1, z1 + 1):
         for x in (3, 5):
@@ -9479,6 +9483,7 @@ def stable_hall():
     t.set(4, 7, z0 - 1, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
     t.set(4, 6, z0 - 1, "minecraft:hay_block", LOG_Y)
     for x in (2, 6):
+        stable_half_door(t, x, z0, "north", "spruce")
         t.set(x, 3, z0 - 1, WALL_BANNER, {"facing": "north"})
     # ---- the stalls on the east side: a cell of 2 blocks (x 5..6) for each stall, the stall door in the east wall,
     # the stall front on the aisle (x = 4), dividers of planks and a floor of straw.
@@ -9593,13 +9598,13 @@ def stable_court():
     for x in range(13):
         if 5 <= x <= 7:
             continue
-        for y in (1, 2, 3):
+        for y in (1, 2, 3) if x in (4, 8) else (1,):
             t.set(x, y, 1, "minecraft:cut_sandstone" if x in (0, 4, 8, 12) else STABLE_SAND_WALL)
-        t.set(x, 4, 1, SUN_WALL if x % 2 == 0 else "minecraft:air")
+        if x not in (4, 8):
+            t.set(x, 2, 1, SUN_WALL if x % 2 == 0 else "minecraft:air")
     for z in range(2, s0):
-        for y in (1, 2, 3):
-            t.set(12, y, z, STABLE_SAND_WALL)
-        t.set(12, 4, z, SUN_WALL if z % 2 == 0 else "minecraft:air")
+        t.set(12, 1, z, STABLE_SAND_WALL)
+        t.set(12, 2, z, SUN_WALL if z % 2 == 0 else "minecraft:air")
     # The arch of the gate: 2 corbels and a lintel with a chiseled key stone, the sign under it.
     for x, facing in ((5, "east"), (7, "west")):
         t.set(x, 3, 1, "minecraft:sandstone_stairs", stairs(facing, "top"))
@@ -9739,7 +9744,6 @@ def stable_court():
     t.set(11, 1, 0, "minecraft:cut_sandstone")
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
-
 
 CATALOGUE.update({
     "stables_yard": CataloguePiece("stables", stable_yard, {"jobs": 0}),
