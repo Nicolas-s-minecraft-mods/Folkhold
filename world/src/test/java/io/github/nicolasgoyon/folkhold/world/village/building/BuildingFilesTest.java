@@ -92,6 +92,22 @@ class BuildingFilesTest {
     }
 
     @Test
+    void signAnchorKeepsItsSize() {
+        BuildingMeta meta = BuildingFiles.parse(PACK, json(minimal(", \"markers\": {\"sign\": {\"pos\": [1, 1, 0],"
+                + " \"facing\": \"north\", \"size\": \"large\"}}")), warning -> {
+                });
+
+        assertEquals(Optional.of("large"), meta.sign().get().size());
+        assertEquals(Optional.empty(), BuildingFiles.parse(BUILT_IN, json(minimal(", \"markers\": {\"sign\":"
+                + " {\"pos\": [1, 1, 0], \"facing\": \"north\"}}")), warning -> {
+                }).sign().get().size());
+        assertThrows(BuildingFiles.BuildingFileException.class, () -> BuildingFiles.parse(PACK, json(minimal(
+                ", \"markers\": {\"sign\": {\"pos\": [1, 1, 0], \"facing\": \"north\", \"size\": \"huge\"}}")),
+                warning -> {
+                }));
+    }
+
+    @Test
     void signFrameComesFromTheOnlyStyle() {
         assertEquals("valeholm", BuildingTemplates.signFrame(List.of("valeholm")));
         assertEquals("sunreach", BuildingTemplates.signFrame(List.of("sunreach")));

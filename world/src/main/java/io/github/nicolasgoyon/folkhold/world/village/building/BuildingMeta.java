@@ -70,14 +70,21 @@ public record BuildingMeta(ResourceLocation id, String type, Optional<String> jo
      * @param form   {@code job} for a job sign, {@code building} for a building sign
      * @param mount  the form of the frame of the sign (see {@code SignForm} of the blocks library): a sign on the
      *               ground ({@value #POST}), on an arm out of a wall or under the block above
+     * @param size   the size of the sign (see {@code SignSize} of the blocks library): {@code small},
+     *               {@code standard} or {@code large}. Empty: the sign of the template keeps its size.
      */
-    public record Sign(BlockPos pos, Direction facing, String form, String mount) {
+    public record Sign(BlockPos pos, Direction facing, String form, String mount, Optional<String> size) {
         /** The mount of a sign on the ground. */
         public static final String POST = "post";
 
-        /** An anchor with the mount {@value #POST}. */
+        /** An anchor with the mount {@value #POST} and no size. */
         public Sign(BlockPos pos, Direction facing, String form) {
             this(pos, facing, form, POST);
+        }
+
+        /** An anchor with no size. */
+        public Sign(BlockPos pos, Direction facing, String form, String mount) {
+            this(pos, facing, form, mount, Optional.empty());
         }
     }
 

@@ -774,6 +774,7 @@
   "commands.folkhold_world.debug.buildings.no_templates": "No building template for %s",
   "commands.folkhold_world.debug.signs.success": "Debug signs: %s signs with the frame %s placed from %s %s %s to %s %s %s",
   "commands.folkhold_world.debug.signs.unknown_frame": "Unknown sign frame: %s. The frames: ashmark, valeholm, sunreach",
+  "commands.folkhold_world.debug.signs.unknown_size": "Unknown sign size: %s. The sizes: small, standard, large",
   "commands.folkhold_world.debug.buildings.unknown_style": "Unknown style: %s. The styles: %s",
   "commands.folkhold_world.debug.buildings.unknown_variant": "Unknown biome variant %s for the style %s",
   "commands.folkhold_world.buildings.list.count": "%s building files of %s types:",

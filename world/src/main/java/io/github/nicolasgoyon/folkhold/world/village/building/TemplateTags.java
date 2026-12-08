@@ -261,6 +261,28 @@ public final class TemplateTags {
     }
 
     /**
+     * Sets a property of the block state at a position. The block keeps its block entity data. A position with no
+     * block does not change.
+     *
+     * @param tag   the structure tag, changed in place
+     * @param pos   the position
+     * @param key   the name of the property
+     * @param value the value of the property
+     */
+    public static void setProperty(CompoundTag tag, BlockPos pos, String key, String value) {
+        for (CompoundTag block : blocks(tag)) {
+            if (pos(block).equals(pos)) {
+                CompoundTag state = palette(tag).getCompound(block.getInt("state")).copy();
+                CompoundTag properties = state.getCompound("Properties");
+                properties.putString(key, value);
+                state.put("Properties", properties);
+                setBlock(tag, pos, state, block.contains("nbt") ? block.getCompound("nbt") : null);
+                return;
+            }
+        }
+    }
+
+    /**
      * A block state tag.
      *
      * @param name       the block id
