@@ -11174,17 +11174,23 @@ CATALOGUE.update({
 CATALOGUE_REPLACES.add("job_baker")
 
 
-# The butcheries (the butcher): meat that hangs at the street (red banners on hooks, and red vines), the hatch of a
+# The butcheries (the butcher): hams that hang at the street (cocoa pods on a meat rail of jungle logs), the hatch of a
 # cold cellar, and the chimney of a smoker. Inside: the smokers, a chopping block, barrels and 2 beds.
 BUTCHER = ("butcher", "minecraft:cooked_beef")
 NETHER_ROOF = ("minecraft:nether_brick_stairs", "minecraft:nether_brick_slab", "minecraft:nether_bricks")
-MEAT = ("minecraft:red_wall_banner", "minecraft:weeping_vines")
+MEAT = ("minecraft:cocoa", "minecraft:weeping_vines")
+MEAT_RAIL = "minecraft:stripped_jungle_log"
 CHOPPING_BLOCK = ("minecraft:stripped_oak_log", LOG_Y)
 
 
-def meat_banner(t, x, y, z, facing):
-    """A side of meat: a red banner on a wall (the facing points away from the wall)."""
-    t.set(x, y, z, MEAT[0], {"facing": facing})
+def meat_rail(t, xs, y, z, side, hams):
+    """A meat rail: a beam of stripped jungle logs along x at the row z and the layer y, over each x of xs. A ham (a
+    ripe cocoa pod) hangs on the side of the rail at each x of hams. side is the direction from the rail to the hams."""
+    dx, dz = SIDES[side]
+    for x in xs:
+        t.set(x, y, z, MEAT_RAIL, {"axis": "x"})
+    for x in hams:
+        t.set(x, y, z + dz, MEAT[0], {"age": "2", "facing": TOWARD[side]})
 
 
 def cellar_hatch(t, cells, frame="minecraft:stone_bricks", wood="spruce"):
@@ -11200,7 +11206,7 @@ def cellar_hatch(t, cells, frame="minecraft:stone_bricks", wood="spruce"):
 def butcher_shambles():
     """Butcher A, the shambles shop (9 x 9, base): a shop of grey stone with the eaves to the street and an upper
     storey of red planks in a dark frame. The upper storey juts out 1 block over the street, and the meat hangs under
-    the jetty: red sides of meat on the shop front and red vines on hooks. The hatch of the cold cellar is in the ground
+    the jetty: hams on a meat rail at the street. The hatch of the cold cellar is in the ground
     at the shop front. The chimney of the smoker goes up the back wall. The roof is dark red brick."""
     rng = random.Random(1501)
     t = open_ground(9, 15, 9)
@@ -11233,13 +11239,8 @@ def butcher_shambles():
         t.set(x, 1, 2, "minecraft:dark_oak_slab", {"type": "top", "waterlogged": "false"})
         t.set(x, 2, 2, "minecraft:air")
         t.set(x, 3, 2, *trapdoor("dark_oak", "north", "top", True))
-    for x in (0, 3, 5, 8):
-        meat_banner(t, x, 2, 1, "north")
-    # Hooks under the jetty: chains on the 2 outer joists, red vines (strips of meat) between them.
-    for x in (0, 8):
-        t.set(x, 3, 1, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
-    for x in (1, 2, 6, 7):
-        t.set(x, 3, 1, MEAT[1])
+    # The meat rail under the jetty, with the hams on its street side.
+    meat_rail(t, (0, 1, 2, 3, 5, 6, 7, 8), 3, 1, "north", (1, 2, 3, 5, 6, 7))
     t.set(4, 3, 1, *HANGING_LANTERN)
     # The hatch of the cold cellar, at the street in front of the east counter, and a block of ice by it.
     cellar_hatch(t, [(6, 1), (7, 1)])
@@ -11334,11 +11335,10 @@ def butcher_smokehouse():
         gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None))
     for x in (1, 7):
         log_post(t, x, 6, 1, 3, SPRUCE_LOG)
-    # The meat of the porch: red sides on the front wall and red vines on hooks under the porch roof.
-    for x in (2, 6):
-        meat_banner(t, x, 2, 7, "north")
-    for x in (2, 6):
-        t.set(x, 5, 6, MEAT[1])
+    # The meat of the porch: a meat rail between the 2 posts, with hams on its 2 sides.
+    meat_rail(t, range(2, 7), 3, 6, "north", (2, 3, 5, 6))
+    for x in (2, 3, 5, 6):
+        t.set(x, 3, 7, MEAT[0], {"age": "2", "facing": "north"})
     wood_door(t, 4, 1, 8, "north")
     t.set(4, 3, 8, STRIPPED, {"axis": "x"})
     for x in (2, 6):
@@ -11388,16 +11388,14 @@ def butcher_icehouse():
     for x in (0, 8):
         t.set(x, 1, 1, "minecraft:birch_fence")
         t.set(x, 2, 1, "minecraft:birch_fence")
-    # The shop front: a door, 2 wide counters, the meat on the front wall and on hooks under the awning.
+    # The shop front: a door and 2 wide counters.
     wood_door(t, 4, 1, 3, "north", "birch")
     for x in (1, 2, 6, 7):
         t.set(x, 1, 3, "minecraft:quartz_slab", {"type": "top", "waterlogged": "false"})
         t.set(x, 2, 3, "minecraft:air")
         t.set(x, 3, 3, "minecraft:air")
-    for x in (3, 5):
-        meat_banner(t, x, 3, 2, "north")
-    for x in (1, 2, 6, 7):
-        t.set(x, 3, 2, MEAT[1])
+    # The meat rail under the awning: the hams hang on its shop side, over the 2 counters.
+    meat_rail(t, range(0, 9), 3, 2, "south", (1, 2, 6, 7))
     # The hatch of the cold cellar under the awning: iron trapdoors in a stone frame, with ice by it.
     for x in (1, 2):
         t.set(x, 0, 1, "minecraft:iron_trapdoor", {"facing": "north", "half": "top", "open": "false", "powered": "false",

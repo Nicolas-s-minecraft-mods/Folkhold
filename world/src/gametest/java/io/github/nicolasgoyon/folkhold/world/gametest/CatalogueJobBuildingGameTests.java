@@ -60,13 +60,13 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
-     * Each butchery has meat at the street (a red banner and red vines), ice of the cold cellar (packed ice), a smoker
-     * and a lit campfire (the smoke of the smoker chimney).
+     * Each butchery has meat at the street (hams: ripe cocoa pods on a meat rail of stripped jungle logs), ice of the
+     * cold cellar (packed ice), a smoker and a lit campfire (the smoke of the smoker chimney).
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
     public static void butcheriesHaveMeatIceAndASmoker(GameTestHelper helper) {
-        checkJob(helper, "butcher", List.of(new Need("red banner", block -> block == Blocks.RED_WALL_BANNER, 1),
-                new Need("red vines", block -> block == Blocks.WEEPING_VINES, 1),
+        checkJob(helper, "butcher", List.of(new Need("ham", block -> block == Blocks.COCOA, 4),
+                new Need("meat rail", block -> block == Blocks.STRIPPED_JUNGLE_LOG, 1),
                 new Need("packed ice", block -> block == Blocks.PACKED_ICE, 1),
                 new Need("smoker", block -> block == Blocks.SMOKER, 1),
                 new Need("campfire", block -> block == Blocks.CAMPFIRE, 1)));
