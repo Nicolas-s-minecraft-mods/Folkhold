@@ -220,9 +220,9 @@ class VillagePlanTest {
     }
 
     /**
-     * The core of a Sunreach and of a Valeholm town, city and capital holds the edge plot L deep of the large stables
-     * with the plot of the market, on flat ground and with some bad plots. A Sunreach city and capital also hold the
-     * XL plot of the villa.
+     * The core of a Sunreach and of a Valeholm town, city and capital holds the edge plot L deep of a job post with
+     * the plot of the market, on flat ground and with some bad plots. A Sunreach city and capital also hold the XL plot
+     * of the villa.
      */
     @Test
     void edgeClassPlotInTheOtherStyles() {

@@ -160,25 +160,29 @@ public final class PlotClassGameTests {
     }
 
     /**
-     * A Valeholm town gets the stable hall and a Sunreach town gets the stable court: a job post of the rancher at the
-     * edge of the core, inside the first wall, that touches no street and no other piece.
+     * A Sunreach town gets the stable court: a job post of the rancher at the edge of the core, inside the first wall,
+     * that touches no street and no other piece. A Valeholm town gets no large stables: the row has no building of
+     * this style.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_town")
-    public static void cultureTownsGetTheirStables(GameTestHelper helper) {
-        for (List<String> culture : List.of(List.of("valeholm", "/stables_hall"),
-                List.of("sunreach", "/stables_court"))) {
-            FortifiedVillageStructure structure = structure(helper.getLevel());
-            FortifiedVillageStructure.Variant variant = structure.variants().stream()
-                    .filter(other -> other.culture().equals(Optional.of(culture.get(0))))
-                    .filter(other -> other.biomes().size() == 0).findFirst().orElseThrow();
-            FortifiedVillageStructure.Layout layout = structure.layout(context(helper, DISTANCE), variant, false,
-                    TOWN_LEVEL).orElseThrow();
-            String tier = culture.get(0) + " town";
-            assertLargeBuildings(helper, layout, List.of(culture.get(1)), tier);
-            helper.assertTrue(layout.posts().contains(RANCHER), "The stables of the " + tier + " are a job post of"
-                    + " the rancher: " + layout.posts());
-        }
+    public static void sunreachTownGetsTheStableCourt(GameTestHelper helper) {
+        FortifiedVillageStructure.Layout sunreach = cultureLayout(helper, "sunreach", TOWN_LEVEL);
+        assertLargeBuildings(helper, sunreach, List.of("/stables_court"), "sunreach town");
+        helper.assertTrue(sunreach.posts().contains(RANCHER), "The stables of the sunreach town are a job post of"
+                + " the rancher: " + sunreach.posts());
+        assertCount(helper, cultureLayout(helper, "valeholm", TOWN_LEVEL), List.of("/stables_hall", STABLES), 0,
+                "valeholm town");
         helper.succeed();
+    }
+
+    /** The layout of a village of the variant of a culture with no biome, on land, at a start level. */
+    private static FortifiedVillageStructure.Layout cultureLayout(GameTestHelper helper, String culture,
+            int startLevel) {
+        FortifiedVillageStructure structure = structure(helper.getLevel());
+        FortifiedVillageStructure.Variant variant = structure.variants().stream()
+                .filter(other -> other.culture().equals(Optional.of(culture)))
+                .filter(other -> other.biomes().size() == 0).findFirst().orElseThrow();
+        return structure.layout(context(helper, DISTANCE), variant, false, startLevel).orElseThrow();
     }
 
     /** The core of a city placed with its pieces: a walk from the heart gets to the front of each building. */
