@@ -158,8 +158,8 @@ public final class SignEmblems {
     /**
      * The matrix that moves the lantern model of a large sign (see {@link #LANTERN}) to its place, in blocks. The
      * lantern model hangs from the middle of the top of its block. The lantern keeps its size. It hangs between the
-     * emblem and the wall (wall form), from a nail on the back of the post (post form), or from the beam next to the
-     * emblem (hanging form).
+     * emblem and the wall (wall form), from a nail on the back of the post (post form), from the beam next to the
+     * emblem (hanging form), or from a hook on the wall next to the board (board form).
      *
      * @param form   the form of the frame
      * @param facing the facing of the sign
@@ -171,6 +171,7 @@ public final class SignEmblems {
             case WALL -> new Vector3f(8.0F, 16.0F - 4.0F * scale, 12.5F);
             case POST -> new Vector3f(-4.0F, 20.0F * scale, 8.0F);
             case HANGING -> new Vector3f(8.0F - 8.0F * scale - 4.0F, 16.0F, 8.0F);
+            case BOARD -> new Vector3f(8.0F + 8.0F * scale + 3.0F, 16.0F * scale - 2.0F, 12.0F);
         };
         Matrix4f matrix = SignGeometry.frame(form, facing, SignSize.SMALL);
         matrix.translate(hook.div(16.0F).sub(0.5F, 1.0F, 0.5F));
@@ -191,12 +192,14 @@ public final class SignEmblems {
         private static final Anchor POST = pixels(10, 18, 8, 16, 16);
         private static final Anchor WALL = pixels(8, 12, 5, 20, 20);
         private static final Anchor HANGING = pixels(8, 13, 8, 16, 16);
+        private static final Anchor BOARD = pixels(8, 14, 13, 12, 12);
 
         static Anchor of(SignForm form) {
             return switch (form) {
                 case POST -> POST;
                 case WALL -> WALL;
                 case HANGING -> HANGING;
+                case BOARD -> BOARD;
             };
         }
 

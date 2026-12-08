@@ -14,7 +14,7 @@ import org.joml.Vector3f;
  *
  * <p>The models of the frames face north. The game turns a model around the middle of the block for the facing. A
  * sign with a size larger than {@link SignSize#SMALL} grows around the fixed point of its form ({@link #pivot}): the
- * foot of the post, the top of the wall plate, or the top of the hanging bar. Thus a large sign stays on its wall and
+ * foot of the post, the top of the wall plate, the top of the hanging bar, or the bottom of the board on the wall. Thus a large sign stays on its wall and
  * under its beam, and it goes out into the blocks next to it.
  */
 public final class SignGeometry {
@@ -22,7 +22,8 @@ public final class SignGeometry {
     private static final Map<SignForm, float[]> OUTLINES = new EnumMap<>(Map.of(
             SignForm.POST, new float[] {0, 0, 6, 18, 24, 10},
             SignForm.WALL, new float[] {6, -4, -5, 10, 16, 16},
-            SignForm.HANGING, new float[] {0, -3, 6, 16, 16, 10}));
+            SignForm.HANGING, new float[] {0, -3, 6, 16, 16, 10},
+            SignForm.BOARD, new float[] {0, 0, 12, 16, 16, 16}));
     /** The collision box of the post form, in pixels: the post and the arm in the block of the sign. */
     private static final float[] POST_COLLISION = {0, 0, 6, 16, 24, 10};
     private static final Map<SignForm, Map<Direction, Map<SignSize, VoxelShape>>> SHAPES = shapes();
@@ -40,6 +41,7 @@ public final class SignGeometry {
             case POST -> new Vector3f(0, 0, 8);
             case WALL -> new Vector3f(8, 16, 16);
             case HANGING -> new Vector3f(8, 16, 8);
+            case BOARD -> new Vector3f(8, 0, 16);
         };
     }
 
