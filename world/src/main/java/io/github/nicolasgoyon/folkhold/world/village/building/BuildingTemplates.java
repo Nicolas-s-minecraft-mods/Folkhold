@@ -320,13 +320,14 @@ public final class BuildingTemplates {
     /**
      * Puts the job sign or the building sign of a building at its anchor, when the template has no such sign. The
      * mount of the anchor gives the form of the sign, and the style of the building gives the frame (see
-     * {@link #signFrame}). The size of the anchor goes on the sign, also on a sign of the template.
+     * {@link #signFrame}). The size of the anchor goes on the sign, also on a sign of the template. A new sign with no
+     * size in the anchor gets the size of the building type (see {@link BuildingFiles#defaultSignSize}).
      */
     private static void placeSign(BuildingMeta meta, CompoundTag tag, BuildingMeta.Sign anchor,
             Consumer<BuildingCatalogue.Problem> problems) {
         Map<String, String> facing = new HashMap<>(Map.of("facing", anchor.facing().getSerializedName(), "form",
                 anchor.mount(), "frame", signFrame(meta.styles())));
-        anchor.size().ifPresent(size -> facing.put("size", size));
+        facing.put("size", anchor.size().orElse(BuildingFiles.defaultSignSize(meta.type())));
         if (meta.job().isPresent()) {
             List<BlockPos> signs = TemplateTags.find(tag, JOB_SIGN);
             if (!signs.isEmpty()) {

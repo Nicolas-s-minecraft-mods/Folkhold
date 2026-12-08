@@ -37,7 +37,8 @@
       ],
       "facing": "north",
       "form": "job",
-      "mount": "hanging"
+      "mount": "hanging",
+      "size": "small"
     },
     "beds": 2,
     "work_blocks": 3
