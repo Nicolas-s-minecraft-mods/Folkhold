@@ -9,8 +9,8 @@ A frame has a form and the style of a culture. The forms:
 - hanging: a short bar under the block above, with a ring. The emblem hangs under the bar.
 - board: a flat board of 16 x 16 x 2 voxels on a wall (the wall is on the south side of the block), as the sign over
   the door of an inn. The emblem is on the front face of the board (the north face): a view from straight in front of
-  the wall sees it. A dark wood edge goes around a light painted line and a dark painted field: the board reads on a
-  light wall and on a dark wall, and the light outline of the emblem reads on the field.
+  the wall sees it. A dark wood edge goes around a gilded line and a dark painted field: the board reads on a light
+  wall and on a dark wall, and the light outline of the emblem reads on the field.
 
 A sign with the size standard or large (SignSize in the Java code) is the same model, scaled by the game. A large
 sign also has the lantern of lantern(): the model sign_lantern.
@@ -182,7 +182,7 @@ BOARD_FIELDS = {"ashmark": "#2f4536", "valeholm": "#2b3d5c", "sunreach": "#8c3a2
 
 def board_frame(culture):
     """The board form: the voxel z = 0 is at the model z 14, the back of the board is on the wall at the model z 16.
-    An edge of 1 voxel goes around a light line of 1 voxel and the painted field. Ashmark has black iron corners,
+    An edge of 1 voxel goes around a gilded line of 1 voxel and the painted field. Ashmark has black iron corners,
     Valeholm a spruce edge with a carved crest at the top, and Sunreach a birch edge with brass corners."""
     v = Volume(16, 16, 2)
     seed = 1455 + len(culture)
@@ -196,7 +196,7 @@ def board_frame(culture):
     v.set(field, BOARD_FIELDS[culture])
     v.noise(ramp(BOARD_FIELDS[culture], n=3, spread=0.18, hue_shift=6), cells=(4, 4, 1), octaves=2, seed=seed,
             mask=field, weights=[1, 4, 1])
-    v.set(line, PAINT_WHITE[3])
+    v.set(line, GOLD[2])
     if culture == "ashmark":
         v.set(edge, DARK_OAK_EDGE)
         paint(v, edge, "dark_oak_planks", seed=seed, along="x")
