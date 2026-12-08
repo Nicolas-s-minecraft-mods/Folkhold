@@ -9582,7 +9582,8 @@ def stable_yard(home=True):
         t.set(x, 0, z, "minecraft:coarse_dirt")
     t.set(w1, 1, 18, "minecraft:spruce_fence_gate",
           {"facing": "east", "in_wall": "false", "open": "false", "powered": "false"})
-    t.set(6, 1, r1 + 2, "minecraft:hay_block", LOG_Y)
+    # The hay block is 16 blocks or less from the job sign: the village finds the pen from the sign.
+    t.set(6, 1, r1 + 1, "minecraft:hay_block", LOG_Y)
     for x in (w0, w1):
         t.set(x, 2, 20, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # ---- the street row: the hitching rail, the mounting block, the lanterns.
