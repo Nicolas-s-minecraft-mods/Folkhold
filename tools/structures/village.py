@@ -8990,7 +8990,7 @@ def stable_barn(home=True):
     t.set(7, 1, 5, *SMOKER)
     t.set(4, top - 1, 6, *HANGING_LANTERN)
     # The paddock at the street (x 0..8, z 1..3): a fence with an opening in front of the door, a hay bale and a water
-    # trough. The ground is grass with a path of coarse dirt to the door.
+    # trough (a cauldron: the water stays in it). The ground is grass with a path of coarse dirt to the door.
     for x in range(9):
         for z in range(1, z0):
             t.set(x, 0, z, *GRASS)
@@ -9001,7 +9001,7 @@ def stable_barn(home=True):
             for z in range(1, z0):
                 t.set(x, 0, z, "minecraft:coarse_dirt")
     t.set(1, 1, 3, "minecraft:hay_block", LOG_Y)
-    t.set(7, 1, 3, *WATER_SLAB)
+    t.set(7, 1, 3, "minecraft:water_cauldron", {"level": "3"})
     for x in (3, 6):
         t.set(x, 2, 1, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # The street row: the sign, a trough and a lantern post.
