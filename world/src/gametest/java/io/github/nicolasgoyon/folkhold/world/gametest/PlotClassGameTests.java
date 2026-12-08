@@ -132,7 +132,7 @@ public final class PlotClassGameTests {
      * village and a town get the same pieces as in the version {@link PlanVersion#PLOT_CLASSES}. A town of the version
      * {@link PlanVersion#PLOT_CLASSES} has no edge plot L deep.
      */
-    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_post")
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_town")
     public static void postClassesKeepTheVillagesWithNoPostOnAClassPlot(GameTestHelper helper) {
         for (int startLevel : List.of(VILLAGE_LEVEL, TOWN_LEVEL)) {
             List<String> latest = pieces(helper.getLevel(), BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
