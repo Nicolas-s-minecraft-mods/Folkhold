@@ -7,9 +7,11 @@ Java code).
 
 Each emblem is a pixel picture in EMBLEMS: rows of characters, "." is empty, the other characters are keys of PALETTE.
 An entry can also be a pair (rows, colors): the colors replace or add keys of PALETTE for this emblem.
-The script adds the outline around the shape, a light edge at the top of each color area and a dark edge at the
-bottom. A normal emblem is 12 x 12 pixels in the picture and 14 x 14 pixels with the outline. The tavern emblem is
-larger (16 x 16, 18 x 18 with the outline): the tavern sign is the largest sign of the village.
+The script adds the dark outline around the shape, then a light outline (HALO) around the dark outline, a light edge
+at the top of each color area and a dark edge at the bottom. The light outline keeps the emblem clear on a dark wall,
+and the dark outline keeps it clear on a light wall. A normal emblem is 12 x 12 pixels in the picture and 16 x 16
+pixels with the two outlines. The tavern emblem is larger (16 x 16, 20 x 20 with the two outlines): the tavern sign is
+the largest sign of the village.
 
 build() makes the models emblem_<name> for export.py. export.py writes them to models/emblem/<name>.json: the game
 loads each model of that folder as an emblem. The emblem of a job has the name of the job file. The emblem of a
@@ -20,6 +22,8 @@ import numpy as np
 from pixvox import Model, Volume
 
 OUTLINE = "#1e1712"
+# The light outline around the dark outline: a pale painted edge.
+HALO = "#efe3c4"
 # The colors of the pictures. Upper case is the main tone, lower case is a dark tone of the same material.
 PALETTE = {
     "I": "#7b818a", "i": "#4b5058", "L": "#b4bac3",  # iron
@@ -629,26 +633,36 @@ def picture(name):
     return rows
 
 
-def pixels(name):
-    """The colors of the emblem with the outline: rows of "#rrggbb" or None (empty), from the top row."""
-    rows = picture(name)
-    colors = palette(name)
-    h, w = len(rows) + 2, len(rows[0]) + 2
-    keys = np.full((h, w), ".", dtype="<U1")
-    for y, row in enumerate(rows):
-        keys[y + 1, 1:w - 1] = list(row)
-    filled = keys != "."
-    # The outline: each empty pixel next to the shape, also on a diagonal.
-    padded = np.pad(filled, 1)
-    near = np.zeros_like(filled)
+def grow(mask):
+    """The mask with each pixel next to it, also on a diagonal."""
+    h, w = mask.shape
+    padded = np.pad(mask, 1)
+    near = np.zeros_like(mask)
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1):
             near |= padded[1 + dy:1 + dy + h, 1 + dx:1 + dx + w]
-    outline = near & ~filled
+    return near
+
+
+def pixels(name):
+    """The colors of the emblem with the two outlines: rows of "#rrggbb" or None (empty), from the top row."""
+    rows = picture(name)
+    colors = palette(name)
+    h, w = len(rows) + 4, len(rows[0]) + 4
+    keys = np.full((h, w), ".", dtype="<U1")
+    for y, row in enumerate(rows):
+        keys[y + 2, 2:w - 2] = list(row)
+    filled = keys != "."
+    # The dark outline: each empty pixel next to the shape, also on a diagonal. The light outline: each empty pixel
+    # next to the dark outline, also on a diagonal.
+    outline = grow(filled) & ~filled
+    halo = grow(filled | outline) & ~(filled | outline)
     out = [[None] * w for _ in range(h)]
     for y in range(h):
         for x in range(w):
-            if outline[y, x]:
+            if halo[y, x]:
+                out[y][x] = HALO
+            elif outline[y, x]:
                 out[y][x] = OUTLINE
             elif filled[y, x]:
                 color = _rgb(colors[keys[y, x]])

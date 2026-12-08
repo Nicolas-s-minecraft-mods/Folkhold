@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -319,14 +320,17 @@ public final class BuildingTemplates {
     /**
      * Puts the job sign or the building sign of a building at its anchor, when the template has no such sign. The
      * mount of the anchor gives the form of the sign, and the style of the building gives the frame (see
-     * {@link #signFrame}).
+     * {@link #signFrame}). The size of the anchor goes on the sign, also on a sign of the template.
      */
     private static void placeSign(BuildingMeta meta, CompoundTag tag, BuildingMeta.Sign anchor,
             Consumer<BuildingCatalogue.Problem> problems) {
-        Map<String, String> facing = Map.of("facing", anchor.facing().getSerializedName(), "form", anchor.mount(),
-                "frame", signFrame(meta.styles()));
+        Map<String, String> facing = new HashMap<>(Map.of("facing", anchor.facing().getSerializedName(), "form",
+                anchor.mount(), "frame", signFrame(meta.styles())));
+        anchor.size().ifPresent(size -> facing.put("size", size));
         if (meta.job().isPresent()) {
-            if (!TemplateTags.find(tag, JOB_SIGN).isEmpty()) {
+            List<BlockPos> signs = TemplateTags.find(tag, JOB_SIGN);
+            if (!signs.isEmpty()) {
+                anchor.size().ifPresent(size -> signs.forEach(pos -> TemplateTags.setProperty(tag, pos, "size", size)));
                 return;
             }
             CompoundTag nbt = new CompoundTag();
@@ -346,8 +350,11 @@ public final class BuildingTemplates {
             return;
         }
         String block = BUILDING_SIGN + kind.get();
-        if (TemplateTags.find(tag, block).isEmpty()) {
+        List<BlockPos> signs = TemplateTags.find(tag, block);
+        if (signs.isEmpty()) {
             TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(block, facing), null);
+        } else {
+            anchor.size().ifPresent(size -> signs.forEach(pos -> TemplateTags.setProperty(tag, pos, "size", size)));
         }
     }
 

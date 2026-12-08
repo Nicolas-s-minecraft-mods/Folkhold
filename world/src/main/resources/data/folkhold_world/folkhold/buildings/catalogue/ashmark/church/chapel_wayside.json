@@ -31,12 +31,13 @@
     "sign": {
       "pos": [
         6,
-        4,
+        7,
         0
       ],
       "facing": "north",
       "form": "building",
-      "mount": "wall"
+      "mount": "wall",
+      "size": "large"
     },
     "beds": 0,
     "work_blocks": 1
