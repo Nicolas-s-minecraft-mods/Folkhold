@@ -154,6 +154,20 @@ class VillageBuildingTableTest {
         assertTrue(rows.get(1).applies(20) && !rows.get(1).applies(8));
     }
 
+    /** A row reads its plot class. A row with no plot class has an empty plot. */
+    @Test
+    void planRowReadsItsPlotClass() {
+        List<VillageBuildingTable.PlanRow> rows = VillageBuildingTable.parsePlan(JsonParser.parseString(
+                "{\"plan\": [{\"kind\": \"stables\", \"min_level\": 9, \"plot\": \"plot_l_deep_edge\","
+                        + " \"buildings\": [\"a:b\"]}, {\"kind\": \"tavern\", \"min_level\": 9,"
+                        + " \"buildings\": []}]}").getAsJsonObject());
+
+        assertEquals("plot_l_deep_edge", rows.get(0).plot());
+        assertTrue(rows.get(0).hasPlot());
+        assertEquals("", rows.get(1).plot());
+        assertTrue(!rows.get(1).hasPlot());
+    }
+
     /** A file with no plan gives no row. */
     @Test
     void fileWithNoPlanGivesNoRow() {

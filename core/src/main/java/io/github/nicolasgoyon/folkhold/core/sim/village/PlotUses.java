@@ -20,6 +20,10 @@ import java.util.Objects;
  *   <li>The job posts take the plot of the first job post, then the plots of the next job posts of the start, then
  *       the free home plots that are not wide and not on a cliff, in the order of the plan. The post 0 is on the plot
  *       of the first job post.</li>
+ *   <li>A building of the level with a job (see {@link Building#job()}) is a job post on the plot of its building:
+ *       for example the large stables of a rancher on a plot of the class {@link StreetStyle#PLOT_L_DEEP_EDGE}. It
+ *       takes one of the job posts of the level, and it comes after the other posts. A building with a job and no
+ *       free job post is a building with no post.</li>
  *   <li>A cliff plot holds no building of the level and no job post: it holds a cliff house (see
  *       {@link VillagePlan.Plot#cliff()}).</li>
  *   <li>The other plots hold a home, except the spare plots and a wide plot of the market ({@link
@@ -47,7 +51,8 @@ public final class PlotUses {
      * The use of a plot.
      *
      * @param type the type of the use
-     * @param kind for a building: its kind, for example {@code storehouse}. Else an empty text.
+     * @param kind for a building, or for a job post in a building of the level: the kind of the building, for example
+     *             {@code storehouse}. Else an empty text.
      * @param post for a job post: the index of the post. Else -1.
      */
     public record Use(Type type, String kind, int post) {
@@ -63,11 +68,24 @@ public final class PlotUses {
      * @param kind the kind of the building, for example {@code storehouse}
      * @param home the name of the home of the style that holds the piece of the building: the home of the style or a
      *             wide home (see {@link StreetStyle})
+     * @param job  for a building that is a job post: the id of its job, for example {@code folkhold_world:rancher}.
+     *             Else an empty text
      */
-    public record Building(String kind, String home) {
+    public record Building(String kind, String home, String job) {
         public Building {
             Objects.requireNonNull(kind, "kind");
             Objects.requireNonNull(home, "home");
+            Objects.requireNonNull(job, "job");
+        }
+
+        /** A building that is not a job post. */
+        public Building(String kind, String home) {
+            this(kind, home, "");
+        }
+
+        /** True if the building is a job post. */
+        public boolean post() {
+            return !job.isEmpty();
         }
     }
 
@@ -117,7 +135,20 @@ public final class PlotUses {
      * @return the style for the plan
      */
     public static StreetStyle withClasses(StreetStyle style, List<Building> buildings) {
-        StreetStyle wide = withWide(style.withClasses(), buildings);
+        return withClasses(style, buildings, StreetStyle.CLASSES);
+    }
+
+    /**
+     * The style with some plot classes and with the wide plots of the buildings of the level (see
+     * {@link #withClasses(StreetStyle, List)}).
+     *
+     * @param style     the style
+     * @param buildings the buildings of the level
+     * @param classes   the plot classes, for example {@link StreetStyle#classes(int)}
+     * @return the style for the plan
+     */
+    public static StreetStyle withClasses(StreetStyle style, List<Building> buildings, List<Home> classes) {
+        StreetStyle wide = withWide(style.withClasses(classes), buildings);
         List<Home> homes = wide.wide().stream().map(home -> {
             boolean kind = buildings.stream().anyMatch(building -> building.kind().equals(home.name()));
             boolean needed = buildings.stream().anyMatch(building -> building.home().equals(home.name()));
@@ -146,6 +177,8 @@ public final class PlotUses {
                 uses[i] = new Use(Type.BANK, "", -1);
             }
         }
+        // The plots of the buildings with a job that take a job post, in the order of the buildings.
+        List<Integer> postPlots = new ArrayList<>();
         for (Building building : buildings) {
             int plot = -1;
             for (int i = 0; i < plots.size() && plot < 0; i++) {
@@ -158,16 +191,23 @@ public final class PlotUses {
                 missing.add(building.kind());
             } else {
                 uses[plot] = new Use(Type.BUILDING, building.kind(), -1);
+                if (building.post() && postPlots.size() < posts) {
+                    postPlots.add(plot);
+                }
             }
         }
         int placed = 0;
         for (PlotRole role : List.of(PlotRole.JOBS_FIRST, PlotRole.JOBS_START, PlotRole.HOME)) {
-            for (int i = 0; i < plots.size() && placed < posts; i++) {
+            for (int i = 0; i < plots.size() && placed < posts - postPlots.size(); i++) {
                 if (uses[i] == null && plots.get(i).role() == role && !plots.get(i).wide()
                         && !plots.get(i).onCliff()) {
                     uses[i] = new Use(Type.POST, "", placed++);
                 }
             }
+        }
+        // The posts in the buildings of the level come after the other posts.
+        for (int plot : postPlots) {
+            uses[plot] = new Use(Type.POST, uses[plot].kind(), placed++);
         }
         for (int i = 0; i < plots.size(); i++) {
             if (uses[i] == null) {
