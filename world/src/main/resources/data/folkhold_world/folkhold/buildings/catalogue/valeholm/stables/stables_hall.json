@@ -1,0 +1,50 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:rancher",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/stables/stables_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/stables/plains/stables_hall",
+    "birch": "folkhold_world:catalogue/valeholm/stables/birch/stables_hall",
+    "savanna": "folkhold_world:catalogue/valeholm/stables/savanna/stables_hall",
+    "desert": "folkhold_world:catalogue/valeholm/stables/desert/stables_hall",
+    "swamp": "folkhold_world:catalogue/valeholm/stables/swamp/stables_hall"
+  },
+  "footprint": [
+    13,
+    21
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        9,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 2
+  },
+  "pools": {
+    "jobs": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -220,6 +220,46 @@ class VillagePlanTest {
     }
 
     /**
+     * The core of a Sunreach and of a Valeholm town, city and capital holds the edge plot L deep of the large stables
+     * with the plot of the market, on flat ground and with some bad plots. A Sunreach city and capital also hold the
+     * XL plot of the villa.
+     */
+    @Test
+    void edgeClassPlotInTheOtherStyles() {
+        for (StreetStyle base : List.of(StreetStyle.SUNREACH, StreetStyle.VALEHOLM)) {
+            for (VillageSize size : VillageSizeTable.DEFAULT.sizes()) {
+                if (!size.hasBands()) {
+                    continue;
+                }
+                boolean city = !size.tier().equals("town");
+                List<PlotUses.Building> buildings = new ArrayList<>(List.of(
+                        new PlotUses.Building("market", base == StreetStyle.VALEHOLM ? "long_house" : "market"),
+                        new PlotUses.Building("stables", "plot_l_deep_edge", "folkhold_world:rancher")));
+                if (city && base == StreetStyle.SUNREACH) {
+                    buildings.add(new PlotUses.Building("manor", "plot_xl"));
+                }
+                StreetStyle style = PlotUses.withWide(base.withClasses(), buildings);
+                int target = size.corePlots(size.plots(0, 0));
+                VillageSize core = new VillageSize(size.tier(), size.plots(), size.bedsPerPlot(), size.spareShare(),
+                        size.coreRadius(), size.rings(), size.wall(), size.minTerritoryRadius());
+                for (long seed = 0; seed < 4; seed++) {
+                    for (Predicate<Box> terrain : List.<Predicate<Box>>of(VillagePlanTest::good,
+                            VillagePlanTest::someBad)) {
+                        VillagePlan plan = VillagePlan.plan(core, target, style, PLAZA, STARTS, terrain, seed);
+                        String name = base.name() + " " + size.tier() + " seed " + seed;
+                        checkLayout(plan, style, name);
+                        assertTrue(plan.missingWide().isEmpty(), name + " " + plan.missingWide());
+                        PlotUses.Result uses = PlotUses.assign(plan, buildings, 4);
+                        assertEquals(List.of(), uses.missing(), name);
+                        assertTrue(uses.uses().contains(new PlotUses.Use(PlotUses.Type.POST, "stables",
+                                uses.posts() - 1)), name);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * The core of a town, a city and a capital holds the plots of the classes of its large buildings, on flat ground
      * and with some bad plots. The plot of the church is in 3/4 of the core radius. The M deep plot is at the edge:
      * as far as the middle home plot or farther.

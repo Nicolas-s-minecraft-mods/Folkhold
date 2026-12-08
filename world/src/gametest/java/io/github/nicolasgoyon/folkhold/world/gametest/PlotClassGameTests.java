@@ -159,6 +159,28 @@ public final class PlotClassGameTests {
         helper.succeed();
     }
 
+    /**
+     * A Valeholm town gets the stable hall and a Sunreach town gets the stable court: a job post of the rancher at the
+     * edge of the core, inside the first wall, that touches no street and no other piece.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_town")
+    public static void cultureTownsGetTheirStables(GameTestHelper helper) {
+        for (List<String> culture : List.of(List.of("valeholm", "/stables_hall"),
+                List.of("sunreach", "/stables_court"))) {
+            FortifiedVillageStructure structure = structure(helper.getLevel());
+            FortifiedVillageStructure.Variant variant = structure.variants().stream()
+                    .filter(other -> other.culture().equals(Optional.of(culture.get(0))))
+                    .filter(other -> other.biomes().size() == 0).findFirst().orElseThrow();
+            FortifiedVillageStructure.Layout layout = structure.layout(context(helper, DISTANCE), variant, false,
+                    TOWN_LEVEL).orElseThrow();
+            String tier = culture.get(0) + " town";
+            assertLargeBuildings(helper, layout, List.of(culture.get(1)), tier);
+            helper.assertTrue(layout.posts().contains(RANCHER), "The stables of the " + tier + " are a job post of"
+                    + " the rancher: " + layout.posts());
+        }
+        helper.succeed();
+    }
+
     /** The core of a city placed with its pieces: a walk from the heart gets to the front of each building. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_reach")
     public static void cityBuildingsAreReachableFromThePlaza(GameTestHelper helper) {
@@ -288,14 +310,20 @@ public final class PlotClassGameTests {
         return new ChunkPos((origin.getX() >> 4) + distance, origin.getZ() >> 4);
     }
 
+    /** The context of the generation of a village with its start chunk at a distance east of the test. */
+    private static Structure.GenerationContext context(GameTestHelper helper, int distance) {
+        ServerLevel level = helper.getLevel();
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        return new Structure.GenerationContext(level.registryAccess(), generator, generator.getBiomeSource(),
+                level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(),
+                start(helper, distance), level, biome -> true);
+    }
+
     /** The layout of a village of the base variant on land, at a start level. */
     private static FortifiedVillageStructure.Layout layout(GameTestHelper helper, int distance, int startLevel) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = structure(level);
-        ChunkGenerator generator = level.getChunkSource().getGenerator();
-        Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
-                generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
-                level.getSeed(), start(helper, distance), level, biome -> true);
+        Structure.GenerationContext context = context(helper, distance);
         FortifiedVillageStructure.Variant land = new FortifiedVillageStructure.Variant(HolderSet.direct(),
                 structure.startPool(), structure.wall(), structure.homes(), Optional.empty());
         return structure.layout(context, land, false, startLevel).orElseThrow();
