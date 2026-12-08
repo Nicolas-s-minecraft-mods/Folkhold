@@ -11111,6 +11111,49 @@ def bakery_hall():
     return t
 
 
+def dress_walls(t, x0, z0, x1, z1, y0, y1, plain, pier, piers=(), base=None, band=None, band_y=None):
+    """The second and third materials of the plain walls of a box (Sunreach): piers of pier at the corners and at the
+    positions piers (x, z), a course of base at the layer y0 and a band at the layer band_y. Only the plain blocks
+    change: the doors, the windows and the logs stay."""
+    for x, z in ring(x0, z0, x1, z1):
+        is_pier = (x in (x0, x1) and z in (z0, z1)) or (x, z) in piers
+        for y in range(y0, y1 + 1):
+            if t.get(x, y, z) != plain:
+                continue
+            if is_pier:
+                t.set(x, y, z, pier)
+            elif y == band_y and band:
+                t.set(x, y, z, band)
+            elif y == y0 and base:
+                t.set(x, y, z, base)
+
+
+def merlons(t, x0, z0, x1, z1, y, block, cap=None):
+    """A parapet with merlons on the edge of the box x0..x1, z0..z1 at the layer y: a block on the corners and on every
+    other position, and a cap (a slab, optional) on the corners."""
+    for x, z in ring(x0, z0, x1, z1):
+        corner = x in (x0, x1) and z in (z0, z1)
+        if corner or (x + z) % 2 == 0:
+            t.set(x, y, z, block)
+        if corner and cap:
+            t.set(x, y + 1, z, *slab(cap))
+
+
+def trapdoor_awning(t, xs, y, z, wood, out):
+    """A flat awning of closed trapdoors on the top half of the layer y, at the row z, over each x of xs. out is the
+    side of the street."""
+    for x in xs:
+        t.set(x, y, z, *trapdoor(wood, out, "top"))
+
+
+def sun_buttress(t, x, z, top, block, stair_name, wall):
+    """A buttress at (x, z) against a wall in the direction wall: a column of block from the layer 1 to top - 1 and a
+    stair at the layer top that rises to the wall."""
+    for y in range(1, top):
+        t.set(x, y, z, block)
+    t.set(x, top, z, stair_name, stairs(wall))
+
+
 def bakery_court():
     """Bakery C, the oven court (Sunreach, 9 x 13): a tall round oven of orange terracotta in a front court, with a
     white band and the smoke at its top. A counter of bread is under a blue awning at the street. The house of packed
@@ -11208,6 +11251,12 @@ def bakery_court():
     for z in (7, 10):
         t.set(4, 4, z, *HANGING_LANTERN)
     t.set(4, 8, 11, *HANGING_LANTERN)
+    # Depth and materials: piers of smooth sandstone, merlons of calcite on the 2 parapets, awnings of acacia over the
+    # door and the windows.
+    dress_walls(t, 0, 5, 8, 12, 1, 3, "minecraft:packed_mud", "minecraft:smooth_sandstone", piers=((0, 9), (8, 9)))
+    merlons(t, 0, 5, 8, 12, 6, "minecraft:calcite", "minecraft:smooth_sandstone_slab")
+    merlons(t, 1, 9, 7, 12, 10, "minecraft:calcite")
+    trapdoor_awning(t, (2, 4, 6), 3, 4, "acacia", "north")
     job_sign_on(t, 6, 1, 0, *BAKER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
@@ -11736,6 +11785,14 @@ def carpenter_pergola():
     for z in (8, 10):
         t.set(4, 4, z, *HANGING_LANTERN)
     t.set(4, 3, 4, *HANGING_LANTERN)
+    # Depth and materials: piers of smooth sandstone on the sides, blue lintels over the front windows, merlons of
+    # smooth sandstone on the parapet, an awning of jungle trapdoors over the door.
+    dress_walls(t, 0, 6, 8, 12, 2, 3, "minecraft:cut_red_sandstone", "minecraft:smooth_sandstone",
+                piers=((0, 9), (8, 9), (4, 12)))
+    for x in (2, 6):
+        t.set(x, 3, 6, "minecraft:light_blue_terracotta")
+    merlons(t, 0, 6, 8, 12, 6, "minecraft:smooth_sandstone", "minecraft:smooth_sandstone_slab")
+    trapdoor_awning(t, (3, 4, 5), 3, 5, "jungle", "north")
     job_sign_on(t, 7, 1, 0, *CARPENTER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
@@ -12552,6 +12609,18 @@ def granary_warehouse():
     for z in (6, 10):
         t.set(4, 6, z, *HANGING_LANTERN)
     t.set(4, 4, 4, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    # Depth and materials: piers of smooth sandstone and a course of cut sandstone, a blue band under the cornice,
+    # corbels between the beam ends, buttresses at the front corners, merlons on the parapet, awnings over the
+    # windows.
+    dress_walls(t, 0, 3, 8, 12, 1, 5, "minecraft:terracotta", "minecraft:smooth_sandstone",
+                piers=((0, 8), (8, 8), (4, 12)), base="minecraft:cut_sandstone", band="minecraft:light_blue_terracotta",
+                band_y=5)
+    for x in (0, 2, 6, 8):
+        t.set(x, 6, 2, "minecraft:smooth_sandstone_stairs", stairs("south", "top"))
+    for x in (0, 8):
+        sun_buttress(t, x, 2, 3, "minecraft:smooth_sandstone", "minecraft:smooth_sandstone_stairs", "south")
+    merlons(t, 0, 3, 8, 12, 8, "minecraft:cut_sandstone", "minecraft:smooth_sandstone_slab")
+    trapdoor_awning(t, (2, 6), 3, 2, "acacia", "north")
     building_sign(t, 6, 1, 0, STOREHOUSE)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
