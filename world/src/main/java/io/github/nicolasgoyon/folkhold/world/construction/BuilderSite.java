@@ -821,7 +821,7 @@ public final class BuilderSite {
     /**
      * Removes the trees of the work zone once, before the fences: the box, the band of the builders and the ring of
      * fences, from {@link WorkZone#BELOW} layers below the box to {@link WorkZone#ABOVE} layers above it (see
-     * {@link VillageClearing#clearSite}). The trees of a free plot stay until a site uses the plot. A repair site and a
+     * {@link VillageClearing#clearSite}). The natural features higher than the lowest layer of the box also go. The trees of a free plot stay until a site uses the plot. A repair site and a
      * site after its fences remove no tree.
      *
      * @return false while a chunk of the clearing is not ready
@@ -832,7 +832,7 @@ public final class BuilderSite {
             BoundingBox ring = new BoundingBox(current.ringMinX(), current.minY() - WorkZone.BELOW, current.ringMinZ(),
                     current.ringMaxX(), current.maxY() + WorkZone.ABOVE, current.ringMaxZ());
             Optional<Integer> removed = VillageClearing.clearSite(level, heart,
-                    village.repairReference(level).orElse(null), ring);
+                    village.repairReference(level).orElse(null), ring, current.minY());
             if (removed.isEmpty()) {
                 return false;
             }
