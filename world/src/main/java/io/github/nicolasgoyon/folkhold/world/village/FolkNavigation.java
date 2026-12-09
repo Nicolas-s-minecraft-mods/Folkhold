@@ -118,7 +118,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       search that is nearest to its aim, is the stage. The villager walks the stage, then searches again from its
  *       end. A stage must get the villager {@value #STAGE_PROGRESS} blocks nearer to its target at least, around the
  *       heart (see {@link #ringDistance}). With no such stage in the 2 directions, the villager comes back through
- *       a gate and tries the next gate.</li>
+ *       a gate and tries the next gate. In the core, a gate that is farther than {@value #PATH_RANGE} blocks gives
+ *       a stage to it in a straight line (see {@link #coreStage}).</li>
  *   <li>A builder at work gets the navigation of a builder (see
  *       {@link io.github.nicolasgoyon.folkhold.world.construction.BuilderNavigation}). This navigation has no zone: a
  *       builder repairs the towers and the palisade. After the work, the builder gets this navigation again.</li>
@@ -322,8 +323,11 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (path != null && path.canReach()) {
             return path;
         }
-        return region > 0 ? bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset,
-                offsetUpward, 1, followRange) : null;
+        if (region == 0) {
+            return coreStage(path, from, end);
+        }
+        return bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
+                followRange);
     }
 
     /**
@@ -427,6 +431,36 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
+     * A stage in the core to the end of a route through a gate that is more than {@value #PATH_RANGE} blocks away: the
+     * path of the search to the end of the route, when its last node is {@value #STAGE_PROGRESS} blocks nearer to the
+     * end in a straight line at least. The core has no wall between the villager and a gate of the first wall.
+     *
+     * @return the stage, or null
+     */
+    @Nullable
+    private static Path coreStage(@Nullable Path path, BlockPos from, BlockPos end) {
+        if (path == null || path.getNodeCount() < 2) {
+            return null;
+        }
+        BlockPos last = path.getEndNode().asBlockPos();
+        return Math.sqrt(last.distSqr(end)) > Math.sqrt(from.distSqr(end)) - STAGE_PROGRESS ? null
+                : reached(path, last);
+    }
+
+    /** A copy of a path that reaches its last node, at the same next node. */
+    private static Path reached(Path path, BlockPos last) {
+        List<Node> nodes = new ArrayList<>(path.getNodeCount());
+        for (int i = 0; i < path.getNodeCount(); i++) {
+            nodes.add(path.getNode(i));
+        }
+        Path stage = new Path(nodes, last, true);
+        for (int i = 0; i < path.getNextNodeIndex(); i++) {
+            stage.advance();
+        }
+        return stage;
+    }
+
+    /**
      * A stage of a route: the path of a search, as a path that reaches its last node. The last node must be in the
      * region of the villager, and {@value #STAGE_PROGRESS} blocks nearer to the goal than the villager at least,
      * around the heart (see {@link #ringDistance}). The villager walks to the last node, then the vanilla behaviors
@@ -451,15 +485,7 @@ public final class FolkNavigation extends GroundPathNavigation {
                 || rings.region(end) != region) {
             return null;
         }
-        List<Node> nodes = new ArrayList<>(path.getNodeCount());
-        for (int i = 0; i < path.getNodeCount(); i++) {
-            nodes.add(path.getNode(i));
-        }
-        Path stage = new Path(nodes, end, true);
-        for (int i = 0; i < path.getNextNodeIndex(); i++) {
-            stage.advance();
-        }
-        return stage;
+        return reached(path, end);
     }
 
     /**
