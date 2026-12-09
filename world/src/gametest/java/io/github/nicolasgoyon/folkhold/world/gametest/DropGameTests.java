@@ -35,7 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@link FolkNavigation}).
  *
  * <p>The scene is a ground of stone, {@value #DEPTH} blocks above the floor of the arena, with a pit of 3 x 3 blocks
- * and {@value #DEPTH} blocks deep in the middle.
+ * and {@value #DEPTH} blocks deep in the middle. The trench test has a trench across the ground in place of the pit.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -52,6 +52,14 @@ public final class DropGameTests {
     private static final int WANDER_TICKS = 2400;
     /** The wander test gives a new walk target in the pit at this interval, in ticks. */
     private static final int TARGET_TICKS = 60;
+    /** The first row of the trench across the arena, on the Z axis. */
+    private static final int TRENCH_Z = 14;
+    /** The width of the trench, in blocks. */
+    private static final int TRENCH_WIDTH = 3;
+    /** The walk target in the trench test: a closed room of 2 blocks in the stone, behind the far wall of the trench. */
+    private static final BlockPos TRENCH_TARGET = new BlockPos(15, 1, TRENCH_Z + TRENCH_WIDTH + 1);
+    /** The time of the trench test, in ticks. */
+    private static final int TRENCH_TICKS = 600;
 
     private DropGameTests() {
     }
@@ -153,6 +161,99 @@ public final class DropGameTests {
             helper.assertTrue(problems.isEmpty(), "No villager must fall into the pit: " + problems);
             helper.succeed();
         });
+    }
+
+    /**
+     * A trench across the arena is a trap, not a pit: a walk in it goes far, but does not get back up. A villager of
+     * the village on one side has a walk target in a closed room behind the far wall of the trench. Its searches find
+     * no complete path, and the node nearest to the target is at the bottom of the trench. The villager stays on the
+     * ground: a path of a villager of the village does not fall into a trap. A villager of the village also finds no
+     * path to the bottom of the trench. A vanilla villager finds a path: it drops into the trench.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = TRENCH_TICKS + 100, batch = "drops_trench",
+            skyAccess = true)
+    public static void villagerWithNoWayDoesNotFallIntoATrench(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = trenchScene(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos bottom = helper.absolutePos(new BlockPos(TRENCH_TARGET.getX(), 1, TRENCH_Z + TRENCH_WIDTH - 1));
+        helper.assertTrue(Pits.isTrap(level, bottom, helper.absolutePos(BlockPos.ZERO).getY() + GROUND),
+                "The bottom of the trench must be a trap");
+        helper.assertFalse(Pits.isPit(level, bottom), "The trench must be too large for a pit");
+        Villager folk = villager(helper, heart, new BlockPos(TRENCH_TARGET.getX(), GROUND, TRENCH_Z - 4),
+                ModProfessions.INHABITANT.get());
+        Villager vanilla = villager(helper, null, new BlockPos(TRENCH_TARGET.getX() + 6, GROUND, TRENCH_Z - 6),
+                VillagerProfession.NONE);
+        BlockPos target = helper.absolutePos(TRENCH_TARGET);
+        long start = helper.getLevel().getGameTime();
+        List<String> problems = new ArrayList<>();
+        String[] last = {"-"};
+        helper.onEachTick(() -> {
+            long time = helper.getLevel().getGameTime() - start;
+            if (time % TARGET_TICKS == 0) {
+                folk.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 0.6F, 0));
+            }
+            if (folk.getY() < helper.absolutePos(BlockPos.ZERO).getY() + GROUND - 0.5) {
+                if (problems.size() < 3) {
+                    problems.add(folk.blockPosition() + " (tick " + time + ", before: " + last[0] + ")");
+                }
+            } else {
+                last[0] = describe(folk);
+            }
+        });
+        helper.runAtTickTime(TRENCH_TICKS, () -> {
+            helper.assertTrue(problems.isEmpty(), "The villager must not fall into the trench: " + problems);
+            Path path = folk.getNavigation().createPath(bottom, 0);
+            helper.assertTrue(path == null || !path.canReach(), "A villager of the village must find no path into "
+                    + "the trench: " + path);
+            Path vanillaPath = vanilla.getNavigation().createPath(bottom, 0);
+            helper.assertTrue(vanillaPath != null && vanillaPath.canReach(), "A vanilla villager must find a path "
+                    + "into the trench");
+            helper.succeed();
+        });
+    }
+
+    /** The exact position, the walk target and the path of a villager, for a failure message. */
+    private static String describe(Villager villager) {
+        Path path = villager.getNavigation().getPath();
+        StringBuilder nodes = new StringBuilder();
+        if (path != null) {
+            for (int i = 0; i < path.getNodeCount(); i++) {
+                nodes.append(path.getNode(i).asBlockPos().toShortString()).append(i == path.getNextNodeIndex() ? "*" : "")
+                        .append("; ");
+            }
+        }
+        return String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f walk %s path %s", villager.getX(), villager.getY(),
+                villager.getZ(), villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET)
+                        .map(walk -> walk.getTarget().currentBlockPosition().toShortString()).orElse("-"),
+                path == null ? "-" : (path.canReach() ? "reach " : "no reach ") + nodes);
+    }
+
+    /**
+     * Builds the ground with a trench across the arena, a closed room behind the far wall of the trench, and the
+     * heart. The blocks go away at the end of the test.
+     */
+    private static VillageHeartBlockEntity trenchScene(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, ARENA);
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                boolean trench = x >= 1 && x < ARENA - 1 && z >= TRENCH_Z && z < TRENCH_Z + TRENCH_WIDTH;
+                if (!trench) {
+                    for (int y = 1; y <= DEPTH; y++) {
+                        helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                    }
+                }
+            }
+        }
+        helper.setBlock(TRENCH_TARGET, Blocks.AIR);
+        helper.setBlock(TRENCH_TARGET.above(), Blocks.AIR);
+        helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
+        TestSupport.atTestEnd(helper, () -> {
+            BlockPos first = helper.absolutePos(new BlockPos(0, 1, 0));
+            BlockPos last = helper.absolutePos(new BlockPos(ARENA - 1, GROUND + 1, ARENA - 1));
+            BlockPos.betweenClosedStream(first, last).forEach(pos -> helper.getLevel().setBlock(pos,
+                    Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        });
+        return helper.getBlockEntity(HEART);
     }
 
     /** True if a villager is in the pit: in its square, below the ground. */

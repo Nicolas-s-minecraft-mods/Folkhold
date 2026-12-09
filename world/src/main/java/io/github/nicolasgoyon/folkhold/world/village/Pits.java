@@ -25,6 +25,10 @@ import net.minecraft.world.level.block.state.BlockState;
  *       but it does not climb them. The path finder of the villagers does not climb a ladder. Thus a pit with a
  *       ladder, for example the column of a rescue (see
  *       {@link io.github.nicolasgoyon.folkhold.world.construction.VillageRescues}), stays a pit.</li>
+ *   <li>A trap is a low space next to a drop: a walk from a position in it, with the same steps, does not get back
+ *       up to the level of the top of the drop in {@value #TRAP_RADIUS} blocks from the position. A pit is a small
+ *       trap. A trap can be much larger than a pit, for example a long trench along a wall. A path with no complete
+ *       way to its target does not fall into a trap (see {@link FolkNavigation}).</li>
  *   <li>A position is at the edge of a drop when a position next to it has no floor in the {@value #EDGE_DROP} blocks
  *       below the floor of the position. It is at the edge of a pit when the floor below this position is in a
  *       pit.</li>
@@ -37,6 +41,8 @@ public final class Pits {
     public static final int ESCAPE_HEIGHT = 2;
     /** The walk goes down this number of blocks at most in one step, as the path finder of the villagers. */
     public static final int MAX_DOWN = 3;
+    /** The walk out of a trap goes this number of blocks away from the start at most, on the horizontal plane. */
+    public static final int TRAP_RADIUS = 16;
     /** A drop of this number of blocks or more makes an edge. */
     public static final int EDGE_DROP = 2;
 
@@ -51,6 +57,34 @@ public final class Pits {
      * @return true in a pit, false out of a pit or with no floor at the position
      */
     public static boolean isPit(BlockGetter level, BlockPos feet) {
+        return isClosed(level, feet, RADIUS, feet.getY() + ESCAPE_HEIGHT, true);
+    }
+
+    /**
+     * True if a position is in a trap: a walk from the position does not get back up to a level in
+     * {@value #TRAP_RADIUS} blocks from the position.
+     *
+     * @param level the level
+     * @param feet  the position of the feet
+     * @param top   the level of the feet at the top of the drop
+     * @return true in a trap, false with a way up or with no floor at the position
+     */
+    public static boolean isTrap(BlockGetter level, BlockPos feet, int top) {
+        return isClosed(level, feet, TRAP_RADIUS, top, false);
+    }
+
+    /**
+     * True if a walk from a position does not get to a level. The walk stays in a radius around the position.
+     *
+     * @param level        the level
+     * @param feet         the position of the feet
+     * @param radius       the walk stays less than this number of blocks from the position, on each axis
+     * @param escape       a position of the walk at this level or higher is a way out
+     * @param radiusEscape true if a position of the walk at the radius is a way out
+     * @return true with no way out, false with a way out or with no floor at the position
+     */
+    private static boolean isClosed(BlockGetter level, BlockPos feet, int radius, int escape,
+            boolean radiusEscape) {
         if (!isStand(level, feet)) {
             return false;
         }
@@ -75,11 +109,14 @@ public final class Pits {
                     if (!isStand(level, next)) {
                         continue;
                     }
-                    if (Math.abs(x - feet.getX()) >= RADIUS || Math.abs(z - feet.getZ()) >= RADIUS
-                            || next.getY() >= feet.getY() + ESCAPE_HEIGHT) {
+                    if (next.getY() >= escape) {
                         return false;
                     }
-                    if (visited.add(next.asLong())) {
+                    boolean out = Math.abs(x - feet.getX()) >= radius || Math.abs(z - feet.getZ()) >= radius;
+                    if (out && radiusEscape) {
+                        return false;
+                    }
+                    if (!out && visited.add(next.asLong())) {
                         queue.enqueue(next.asLong());
                     }
                     break;
