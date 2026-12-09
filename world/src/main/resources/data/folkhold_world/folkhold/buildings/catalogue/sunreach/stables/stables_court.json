@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:rancher",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/stables/stables_court",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/stables/plains/stables_court",
+    "birch": "folkhold_world:catalogue/sunreach/stables/birch/stables_court",
+    "savanna": "folkhold_world:catalogue/sunreach/stables/savanna/stables_court",
+    "desert": "folkhold_world:catalogue/sunreach/stables/desert/stables_court",
+    "swamp": "folkhold_world:catalogue/sunreach/stables/swamp/stables_court"
+  },
+  "footprint": [
+    13,
+    21
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

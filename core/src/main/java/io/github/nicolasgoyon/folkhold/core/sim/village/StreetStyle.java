@@ -59,6 +59,12 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
     public static final StreetStyle VALEHOLM = new StreetStyle("valeholm", 21, List.of(6, 16), 19, List.of(10, 32),
             19, new Home("long_house", 9, 17, 0), List.of(new Home("side_long_house", 17, 10, 2)), 0, 13, List.of(8));
 
+    /**
+     * The name of the wide home of the plaza plot: the plot of one building of the level next to the plaza, for example
+     * the church (see {@link Place#PLAZA} and {@link #withPlaza(Home)}).
+     */
+    public static final String PLAZA = "plaza";
+
     /** The plot class M: a townhouse. */
     public static final Home PLOT_M = new Home("plot_m", 9, 13, 0);
     /** The plot class M deep: a farmhouse with its byre, at the edge of the plan. */
@@ -67,10 +73,19 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
     public static final Home PLOT_L = new Home("plot_l", 13, 17, 0, Place.CENTER);
     /** The plot class L deep: a church with a tower. Near the middle of the plan. */
     public static final Home PLOT_L_DEEP = new Home("plot_l_deep", 13, 21, 0, Place.CENTER);
+    /**
+     * The plot class L deep at the edge: a large building that belongs at the edge of the plan, for example the large
+     * stables with a paddock.
+     */
+    public static final Home PLOT_L_DEEP_EDGE = new Home("plot_l_deep_edge", 13, 21, 0, Place.EDGE);
     /** The plot class XL: a manor with a tower, a villa. Near the middle of the plan. */
     public static final Home PLOT_XL = new Home("plot_xl", 17, 21, 0, Place.CENTER);
-    /** The plot classes, from the smallest to the largest (see {@link #withClasses()}). */
-    public static final List<Home> CLASSES = List.of(PLOT_M, PLOT_M_DEEP, PLOT_L, PLOT_L_DEEP, PLOT_XL);
+    /**
+     * The plot classes, from the smallest to the largest (see {@link #withClasses()}). A building of a row with no plot
+     * class takes the first class that it fits: {@link #PLOT_L_DEEP} comes before {@link #PLOT_L_DEEP_EDGE}.
+     */
+    public static final List<Home> CLASSES = List.of(PLOT_M, PLOT_M_DEEP, PLOT_L, PLOT_L_DEEP, PLOT_L_DEEP_EDGE,
+            PLOT_XL);
 
     /** The styles of the village structure. */
     public static final List<StreetStyle> ALL = List.of(BASE, MARITIME, SUNREACH, VALEHOLM);
@@ -99,19 +114,58 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
     }
 
     /**
+     * The plot classes of a plan version: all the classes from {@link PlanVersion#POST_CLASSES}, the classes with no
+     * {@link #PLOT_L_DEEP_EDGE} from {@link PlanVersion#PLOT_CLASSES}, else no class.
+     *
+     * @param version the plan version of the world
+     * @return the plot classes, from the smallest to the largest
+     */
+    public static List<Home> classes(int version) {
+        if (PlanVersion.atLeast(version, PlanVersion.POST_CLASSES)) {
+            return CLASSES;
+        }
+        return PlanVersion.atLeast(version, PlanVersion.PLOT_CLASSES)
+                ? CLASSES.stream().filter(plot -> plot != PLOT_L_DEEP_EDGE).toList() : List.of();
+    }
+
+    /**
      * This style with the plot classes (see {@link #CLASSES}) after its wide homes, with the count 0. A class that fits
      * the home of the style is not a wide home: the style does not get it.
      *
      * @return the style with the plot classes
      */
     public StreetStyle withClasses() {
+        return withClasses(CLASSES);
+    }
+
+    /**
+     * This style with some plot classes after its wide homes, with the count 0 (see {@link #withClasses()}).
+     *
+     * @param classes the plot classes, for example {@link #classes(int)}
+     * @return the style with the plot classes
+     */
+    public StreetStyle withClasses(List<Home> classes) {
         List<Home> all = new ArrayList<>(wide);
-        for (Home plot : CLASSES) {
+        for (Home plot : classes) {
             boolean larger = plot.frontage() > home.frontage() || plot.depth() > home.depth();
             if (larger && all.stream().noneMatch(other -> other.name().equals(plot.name()))) {
                 all.add(plot);
             }
         }
+        return new StreetStyle(name, segment, segmentPlots, crossArm, crossPlots, side, home, all, endOverflow,
+                shortSegment, shortPlots);
+    }
+
+    /**
+     * This style with the plaza plot after its wide homes, with the count 0: a wide home {@link #PLAZA} with the size of
+     * a home of the style and the place {@link Place#PLAZA}.
+     *
+     * @param size the home of the building of the plaza: the home of the style or a wide home
+     * @return the style with the plaza plot
+     */
+    public StreetStyle withPlaza(Home size) {
+        List<Home> all = new ArrayList<>(wide);
+        all.add(new Home(PLAZA, size.frontage(), size.depth(), 0, Place.PLAZA));
         return new StreetStyle(name, segment, segmentPlots, crossArm, crossPlots, side, home, all, endOverflow,
                 shortSegment, shortPlots);
     }
@@ -125,6 +179,12 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
      * The place of the plots of a wide home in the plan (see {@link VillagePlan}).
      */
     public enum Place {
+        /**
+         * The plan marks this plot first, on a good plot of the first piece of an axis street: the plot is next to the
+         * plaza. The plot can take the place of home plots of other pieces. When no such plot fits, the plot is a
+         * {@link #CENTER} plot. Thus the church stands at the plaza.
+         */
+        PLAZA,
         /**
          * The plan marks these plots before the other wide homes, the largest home first, on the good plots nearest
          * to the middle. Thus a church stands near the plaza.

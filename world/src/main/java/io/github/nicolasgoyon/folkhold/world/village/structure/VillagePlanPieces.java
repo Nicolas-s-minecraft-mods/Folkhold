@@ -180,6 +180,13 @@ final class VillagePlanPieces {
         private final Map<StructurePoolElement, TemplateSigns> signs = new HashMap<>();
         /** The piece of the row of the plan of each kind: it comes before the other pieces of the kind. */
         private final Map<String, StructurePoolElement> planned = new HashMap<>();
+        /** The plot class of the row of the plan of each kind with a plot class (see {@link #planKinds}). */
+        private final Map<String, String> plannedPlots = new HashMap<>();
+        /**
+         * The piece and the plot class of an earlier row of the same kind, for each kind with a later row of a plan
+         * version (see {@link #fallBack}).
+         */
+        private final Map<String, Map.Entry<StructurePoolElement, String>> earlier = new HashMap<>();
         private final List<PoolElementStructurePiece> pieces = new ArrayList<>();
         private final List<BoundingBox> reserved = new ArrayList<>();
         private final List<String> postJobs = new ArrayList<>();
@@ -228,9 +235,11 @@ final class VillagePlanPieces {
         /**
          * Chooses the pieces of the rows of the plan for a start level (see {@link VillageBuildingTable.PlanRow}).
          * For each row of the level, the piece is the first building of the row that the catalogue has for the style
-         * of the variant and that fits a home of the style: the home or a wide home. The seed gives the order inside a
-         * group of the row. A later row of the same kind replaces the piece of an earlier row. A plan with no
-         * catalogue has no piece of a row.
+         * of the variant and that fits a home of the style: the home or a wide home. A row with a plot class takes a
+         * piece that fits this class, and it gives nothing when the style does not have the class: for example in a
+         * world of a plan version before {@link PlanVersion#POST_CLASSES}. The seed gives the order inside a group of
+         * the row. A later row of the same kind replaces the piece of an earlier row. A plan with no catalogue has no
+         * piece of a row.
          *
          * @param rows  the rows of the plan
          * @param level the start level
@@ -247,20 +256,32 @@ final class VillagePlanPieces {
             }
             for (int i = 0; i < rows.size(); i++) {
                 VillageBuildingTable.PlanRow row = rows.get(i);
-                if (!row.applies(level)) {
+                if (!row.applies(level, VillagePlanVersion.current())) {
                     continue;
                 }
                 RandomSource random = RandomSource.create(seed + i);
+                List<StreetStyle.Home> homes = row.hasPlot()
+                        ? style.wide().stream().filter(home -> home.name().equals(row.plot())).toList()
+                        : Stream.concat(Stream.of(style.home()), style.wide().stream()).toList();
                 Optional<StructurePoolElement> piece = row.buildings().stream()
                         .flatMap(group -> Util.shuffledCopy(new ObjectArrayList<>(group), random).stream())
                         .flatMap(id -> catalogue.get().building(id).stream())
-                        .filter(element -> Stream.concat(Stream.of(style.home()), style.wide().stream())
+                        .filter(element -> homes.stream()
                                 .anyMatch(home -> fits(element.getSize(templates, Rotation.NONE), home)))
                         .findFirst();
                 if (piece.isEmpty()) {
                     continue;
                 }
+                if (planned.containsKey(row.kind()) && row.minVersion() > 1) {
+                    earlier.put(row.kind(), Map.entry(planned.get(row.kind()),
+                            plannedPlots.getOrDefault(row.kind(), "")));
+                }
                 planned.put(row.kind(), piece.get());
+                if (row.hasPlot()) {
+                    plannedPlots.put(row.kind(), row.plot());
+                } else {
+                    plannedPlots.remove(row.kind());
+                }
                 if (!kinds.contains(row.kind()) && !added.contains(row.kind())) {
                     added.add(row.kind());
                 }
@@ -269,8 +290,32 @@ final class VillagePlanPieces {
         }
 
         /**
+         * Gives a kind the piece of its earlier row back, when the plan with the piece of the later row of a plan version
+         * misses a wide plot: for example the manor with a tower in a capital on small ground.
+         *
+         * @param kind the kind of the building
+         * @return true if the kind has a piece of an earlier row
+         */
+        boolean fallBack(String kind) {
+            Map.Entry<StructurePoolElement, String> entry = earlier.remove(kind);
+            if (entry == null) {
+                return false;
+            }
+            planned.put(kind, entry.getKey());
+            if (entry.getValue().isEmpty()) {
+                plannedPlots.remove(kind);
+            } else {
+                plannedPlots.put(kind, entry.getValue());
+            }
+            return true;
+        }
+
+        /**
          * The buildings of a level, with the home of the style that holds the piece of each one. A kind with no piece
-         * in the variant, or with a piece that fits no home of the style, is a problem of the result.
+         * in the variant, or with a piece that fits no home of the style, is a problem of the result. The piece of a
+         * row of the plan with a plot class goes on a plot of this class. When this piece is a job post (a building
+         * file of the type {@code job_post} with a job), the building is a job post of this job (see
+         * {@link PlotUses.Building#job()}).
          *
          * @param kinds the kinds of the buildings of the level, in their order
          * @param style the style of the plan
@@ -279,14 +324,19 @@ final class VillagePlanPieces {
         List<PlotUses.Building> buildings(List<String> kinds, StreetStyle style) {
             List<PlotUses.Building> buildings = new ArrayList<>();
             for (String kind : kinds) {
-                Optional<Vec3i> size = candidates(kind, style).stream().findFirst()
-                        .map(element -> element.getSize(templates, Rotation.NONE));
+                Optional<StructurePoolElement> first = candidates(kind, style).stream().findFirst();
+                Optional<Vec3i> size = first.map(element -> element.getSize(templates, Rotation.NONE));
+                String plot = first.isPresent() && first.get() == planned.get(kind)
+                        ? plannedPlots.getOrDefault(kind, "") : "";
                 Optional<StreetStyle.Home> home = size.flatMap(found -> Stream.concat(Stream.of(style.home()),
-                        style.wide().stream()).filter(candidate -> fits(found, candidate)).findFirst());
+                        style.wide().stream()).filter(candidate -> plot.isEmpty() || candidate.name().equals(plot))
+                        .filter(candidate -> fits(found, candidate)).findFirst());
                 if (home.isEmpty()) {
                     problems.add("no piece of the building " + kind + " that fits a plot");
                 } else {
-                    buildings.add(new PlotUses.Building(kind, home.get().name()));
+                    String job = plot.isEmpty() ? "" : catalogue.flatMap(files -> files.meta(first.get()))
+                            .flatMap(BuildingMeta::job).orElse("");
+                    buildings.add(new PlotUses.Building(kind, home.get().name(), job));
                 }
             }
             return buildings;
@@ -394,7 +444,9 @@ final class VillagePlanPieces {
                     case FREE -> false;
                     case BANK -> build(site, shuffled("bank", random), "the bank");
                     case BUILDING -> build(site, candidates(use.kind(), style), "the building " + use.kind());
-                    case POST -> (postJobs.size() < postLimit && post(site, posts(), random)) || home(site, random);
+                    case POST -> use.kind().isEmpty()
+                            ? (postJobs.size() < postLimit && post(site, posts(), random)) || home(site, random)
+                            : buildingPost(site, use.kind(), style);
                     case HOME -> (plot.onCliff() && cliff(site, plot, style)) || home(site, random);
                 };
                 if (use.type() == PlotUses.Type.HOME) {
@@ -599,6 +651,22 @@ final class VillagePlanPieces {
         }
 
         /**
+         * Places the job post in a building of the level: the piece of the row of the plan of its kind (see
+         * {@link PlotUses.Building#job()}). The job of the post is the job of its building file.
+         *
+         * @return true if the plot has the building
+         */
+        private boolean buildingPost(Site site, String kind, StreetStyle style) {
+            Optional<StructurePoolElement> placed = place(site, candidates(kind, style));
+            if (placed.isEmpty()) {
+                problems.add("no piece of the building " + kind + " for the plot " + site.connector().connector());
+                return false;
+            }
+            catalogue.flatMap(files -> files.meta(placed.get())).flatMap(BuildingMeta::job).ifPresent(postJobs::add);
+            return true;
+        }
+
+        /**
          * Places a home: an element of the pool of the houses, with the weights of the pool. A piece with a building
          * sign of a level kind is not a home. A piece with a job sign is a job post: it comes only while the village
          * has fewer posts than {@link Posts#count()}, with a job that the level and the biome allow.
@@ -730,8 +798,14 @@ final class VillagePlanPieces {
             return Optional.empty();
         }
 
-        /** The test of the size of a piece on a plot: the home of the style, or the wide home and not the home. */
+        /**
+         * The test of the size of a piece on a plot: the home of the style, or the wide home and not the home. A piece
+         * on the plaza plot fits the plaza plot (see {@link StreetStyle#PLAZA}).
+         */
         private static Predicate<Vec3i> sizeTest(StreetStyle style, Plot plot) {
+            if (plot.wide() && plot.homes().get(1).name().equals(StreetStyle.PLAZA)) {
+                return size -> fits(size, plot.homes().get(1));
+            }
             return plot.wide() ? size -> fits(size, plot.homes().get(1)) && !fits(size, style.home())
                     : size -> fits(size, style.home());
         }

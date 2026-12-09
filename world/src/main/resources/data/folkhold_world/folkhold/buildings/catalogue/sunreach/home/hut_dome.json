@@ -32,10 +32,11 @@
       "pos": [
         6,
         1,
-        0
+        1
       ],
-      "facing": "north",
-      "form": "building"
+      "facing": "south",
+      "form": "building",
+      "size": "standard"
     },
     "beds": 2,
     "work_blocks": 2

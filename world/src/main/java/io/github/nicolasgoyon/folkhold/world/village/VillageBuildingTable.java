@@ -83,16 +83,35 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
      *       the village that fits a plot of the style. A row with no such building gives nothing.</li>
      *   <li>A row with the kind of a building of the level (for example {@code market}) gives the building of this
      *       kind. Else the row adds a building of this kind to the plan, for example {@code church}.</li>
+     *   <li>{@code plot} is optional: the name of the plot class of the building, for example {@code plot_l_deep_edge}
+     *       (see {@link io.github.nicolasgoyon.folkhold.core.sim.village.StreetStyle#CLASSES}). The class gives the
+     *       place of the plot in the plan. A building of the row that is a job post is a job post on this plot. A row
+     *       with a plot applies only from the plan version
+     *       {@link io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion#POST_CLASSES}. With no plot, the
+     *       building takes the first home of the style that it fits.</li>
+     *   <li>{@code plaza} is optional, false by default: true for the building of the plaza, for example the church.
+     *       From the plan version {@link io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion#PLAZA_PLOT},
+     *       the building of the first such row of the level takes the plaza plot: a plot of its size on the first
+     *       piece of an axis street, next to the plaza (see
+     *       {@link io.github.nicolasgoyon.folkhold.core.sim.village.PlotUses#withPlaza}).</li>
+     *   <li>{@code min_plan_version} is optional, 1 by default: the row applies only from this plan version (see
+     *       {@link io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion}). Thus a new row changes no village
+     *       of an old world. A later row of the same kind gives the building in place of an earlier row.</li>
      * </ul>
      *
      * @param kind      the kind of the building, for example {@code church}
      * @param minLevel  the lowest start level of the row
      * @param maxLevel  the highest start level of the row
      * @param buildings the groups of building ids, in the order of preference
+     * @param plot      the name of the plot class of the building, or an empty text
+     * @param plaza     true for the building of the plaza
+     * @param minVersion the first plan version of the row
      */
-    public record PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings) {
+    public record PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings,
+            String plot, boolean plaza, int minVersion) {
         public PlanRow {
             Objects.requireNonNull(kind, "kind");
+            Objects.requireNonNull(plot, "plot");
             if (minLevel < 1 || maxLevel < minLevel) {
                 throw new IllegalArgumentException("Bad levels of the plan row " + kind + ": " + minLevel + " to "
                         + maxLevel);
@@ -100,9 +119,35 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
             buildings = buildings.stream().map(List::copyOf).toList();
         }
 
+        /** A row with no plot class. */
+        public PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings) {
+            this(kind, minLevel, maxLevel, buildings, "");
+        }
+
+        /** A row that is not the building of the plaza. */
+        public PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings, String plot) {
+            this(kind, minLevel, maxLevel, buildings, plot, false);
+        }
+
+        /** A row of all the plan versions. */
+        public PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings, String plot,
+                boolean plaza) {
+            this(kind, minLevel, maxLevel, buildings, plot, plaza, 1);
+        }
+
+        /** True if the row names a plot class. */
+        public boolean hasPlot() {
+            return !plot.isEmpty();
+        }
+
         /** True if the row applies to a village of a start level. */
         public boolean applies(int level) {
             return level >= minLevel && level <= maxLevel;
+        }
+
+        /** True if the row applies to a village of a start level in a world of a plan version. */
+        public boolean applies(int level, int version) {
+            return applies(level) && version >= minVersion;
         }
     }
 
@@ -225,7 +270,9 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
                 groups.add(group);
             }
             rows.add(new PlanRow(GsonHelper.getAsString(row, "kind"), GsonHelper.getAsInt(row, "min_level"),
-                    GsonHelper.getAsInt(row, "max_level", Integer.MAX_VALUE), groups));
+                    GsonHelper.getAsInt(row, "max_level", Integer.MAX_VALUE), groups,
+                    GsonHelper.getAsString(row, "plot", ""), GsonHelper.getAsBoolean(row, "plaza", false),
+                    GsonHelper.getAsInt(row, "min_plan_version", 1)));
         }
         return List.copyOf(rows);
     }

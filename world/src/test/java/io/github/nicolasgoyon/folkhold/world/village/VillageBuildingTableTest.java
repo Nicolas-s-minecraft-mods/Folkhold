@@ -112,7 +112,8 @@ class VillageBuildingTableTest {
     /**
      * The data file of the mod gives the rows of the village plan: a chapel, a tavern and a farmhouse from the level 5.
      * A church, a tavern, a market hall and a townhouse from the level 9. A second townhouse and a manor from the level
-     * 13, and a second manor from the level 17. Each building of a row has a building file in the mod.
+     * 13, and a second manor from the level 17. The large stables from the level 9, on the edge plot L deep.
+     * Each building of a row has a building file in the mod.
      */
     @Test
     void dataFileHasThePlanRows() throws IOException {
@@ -124,12 +125,14 @@ class VillageBuildingTableTest {
 
             assertTrue(rows.stream().noneMatch(row -> row.applies(4)), "A hamlet gets no row: " + rows);
             assertEquals(List.of("church", "tavern", "farmhouse"), kinds(rows, 5));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse"),
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse", "stables"),
                     kinds(rows, 9));
             assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse",
-                    "townhouse_2", "manor"), kinds(rows, 13));
+                    "townhouse_2", "manor", "stables"), kinds(rows, 13));
             assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse",
-                    "townhouse_2", "manor", "manor_2"), kinds(rows, 20));
+                    "townhouse_2", "manor", "manor_2", "stables"), kinds(rows, 20));
+            assertEquals("plot_l_deep_edge", rows.stream().filter(row -> row.kind().equals("stables")).findFirst()
+                    .orElseThrow().plot());
             for (VillageBuildingTable.PlanRow row : rows) {
                 row.buildings().stream().flatMap(List::stream).forEach(id -> assertTrue(
                         VillageBuildingTableTest.class.getResource("/data/" + id.getNamespace()
@@ -152,6 +155,20 @@ class VillageBuildingTableTest {
                 List.of(ResourceLocation.parse("a:c"), ResourceLocation.parse("a:d"))), rows.get(0).buildings());
         assertTrue(rows.get(0).applies(5) && rows.get(0).applies(8) && !rows.get(0).applies(9));
         assertTrue(rows.get(1).applies(20) && !rows.get(1).applies(8));
+    }
+
+    /** A row reads its plot class. A row with no plot class has an empty plot. */
+    @Test
+    void planRowReadsItsPlotClass() {
+        List<VillageBuildingTable.PlanRow> rows = VillageBuildingTable.parsePlan(JsonParser.parseString(
+                "{\"plan\": [{\"kind\": \"stables\", \"min_level\": 9, \"plot\": \"plot_l_deep_edge\","
+                        + " \"buildings\": [\"a:b\"]}, {\"kind\": \"tavern\", \"min_level\": 9,"
+                        + " \"buildings\": []}]}").getAsJsonObject());
+
+        assertEquals("plot_l_deep_edge", rows.get(0).plot());
+        assertTrue(rows.get(0).hasPlot());
+        assertEquals("", rows.get(1).plot());
+        assertTrue(!rows.get(1).hasPlot());
     }
 
     /** A file with no plan gives no row. */
