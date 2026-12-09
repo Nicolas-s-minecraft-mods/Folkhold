@@ -33,7 +33,9 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
@@ -68,6 +70,11 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
  *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
  *       walk more. Thus the wander targets and the paths of the villagers do not go into a pit.</li>
+ *   <li>A closed trapdoor on the top half of a block is at the height of the head of a villager of a faction village,
+ *       at the level of its feet and one level higher. The vanilla path finder walks under it: a trapdoor has no cost
+ *       for a path. The villager then stops against it, for example at a counter of trapdoors next to a door. For
+ *       this path finder, such a trapdoor is a fence (see {@link Evaluator#getPathType}). A trapdoor under the
+ *       feet keeps the vanilla rule.</li>
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
@@ -1076,8 +1083,22 @@ public final class FolkNavigation extends GroundPathNavigation {
                     && z <= Mth.floor(box.maxZ);
         }
 
+        /**
+         * The path type of a block in the box of the villager. A closed fence gate of a gate of the village is a
+         * closed wooden door. For a villager of a faction village, a closed trapdoor on the top half of a block is a
+         * fence: the villager does not walk under it, and does not jump onto it. The type of the block under the feet
+         * comes from the vanilla rules (see {@link WalkNodeEvaluator#getPathTypeStatic}), so a trapdoor floor keeps
+         * the vanilla rule.
+         */
         @Override
         public PathType getPathType(PathfindingContext context, int x, int y, int z) {
+            if (folk) {
+                BlockState state = context.getBlockState(new BlockPos(x, y, z));
+                if (state.getBlock() instanceof TrapDoorBlock && !state.getValue(TrapDoorBlock.OPEN)
+                        && state.getValue(TrapDoorBlock.HALF) == Half.TOP) {
+                    return PathType.FENCE;
+                }
+            }
             if (!gates.isEmpty() && gates.contains(BlockPos.asLong(x, y, z))) {
                 if (closedGates) {
                     return PathType.BLOCKED;
