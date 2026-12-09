@@ -316,6 +316,11 @@ class VillagePlanTest {
      * rows of the plan.
      */
     private static PlotUses.Plaza plazaCore(VillageSize size, String chapel) {
+        return plazaCore(size, chapel, "plot_l");
+    }
+
+    /** As {@link #plazaCore(VillageSize, String)}, with the home of the second manor of a capital. */
+    private static PlotUses.Plaza plazaCore(VillageSize size, String chapel, String secondManor) {
         boolean village = size.tier().equals("village");
         boolean city = size.tier().equals("city") || size.tier().equals("capital");
         List<PlotUses.Building> buildings = new ArrayList<>(List.of(
@@ -332,7 +337,7 @@ class VillagePlanTest {
             buildings.add(new PlotUses.Building("townhouse_2", "plot_m"));
         }
         if (size.tier().equals("capital")) {
-            buildings.add(new PlotUses.Building("manor_2", "plot_l"));
+            buildings.add(new PlotUses.Building("manor_2", secondManor));
         }
         PlotUses.Plaza plaza = PlotUses.withPlaza(StreetStyle.BASE.withClasses(), buildings, List.of("church"));
         return new PlotUses.Plaza(PlotUses.withClasses(plaza.style(), plaza.buildings()), plaza.buildings());
@@ -402,6 +407,43 @@ class VillagePlanTest {
                 }
             }
         }
+    }
+
+    /**
+     * The core of a capital with the church on the plaza plot holds the XL plot (17 x 21) of the manor with a tower as
+     * its second manor in 3 plans of 4 or more, with all the other large plots. The test uses 16 seeds, flat ground and
+     * ground with some bad plots. When a large plot does not fit, the plan with a second manor on a plot L holds all
+     * the large plots: the layout takes the manor hall of the earlier row.
+     */
+    @Test
+    void capitalHoldsTheManorTower() {
+        VillageSize size = VillageSizeTable.DEFAULT.sizes().stream().filter(tier -> tier.tier().equals("capital"))
+                .findFirst().orElseThrow();
+        PlotUses.Plaza tower = plazaCore(size, "house", "plot_xl");
+        PlotUses.Plaza hall = plazaCore(size, "house", "plot_l");
+        int fits = 0;
+        int plans = 0;
+        for (long seed = 0; seed < 16; seed++) {
+            for (Predicate<Box> terrain : List.<Predicate<Box>>of(VillagePlanTest::good, VillagePlanTest::someBad)) {
+                String name = "capital seed " + seed;
+                plans++;
+                VillagePlan plan = corePlan(size, tower.style(), terrain, seed);
+                checkLayout(plan, tower.style(), name);
+                PlotUses.Result uses = PlotUses.assign(plan, tower.buildings(), 4);
+                if (plan.missingWide().isEmpty()) {
+                    fits++;
+                    assertEquals(List.of(), uses.missing(), name);
+                    Plot manor = plotOf(plan, uses, "manor_2");
+                    assertEquals("plot_xl", manor.homes().get(1).name(), name);
+                    assertTrue(manor.area().reach() <= size.coreRadius(), name + " " + manor);
+                } else {
+                    VillagePlan other = corePlan(size, hall.style(), terrain, seed);
+                    assertTrue(other.missingWide().isEmpty(), name + " " + other.missingWide());
+                    assertEquals(List.of(), PlotUses.assign(other, hall.buildings(), 4).missing(), name);
+                }
+            }
+        }
+        assertTrue(fits * 4 >= plans * 3, "The XL plot fits in " + fits + " plans of " + plans);
     }
 
     /**

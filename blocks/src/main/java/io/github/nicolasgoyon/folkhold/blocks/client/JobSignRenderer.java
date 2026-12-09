@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -35,6 +36,8 @@ public class JobSignRenderer implements BlockEntityRenderer<JobSignBlockEntity> 
     private static final float ICON_DEPTH_SCALE = 0.01F;
     /** The gap between the face of the shield and the icon, in blocks. */
     private static final float GAP = 1.0F / 128.0F;
+    /** The distance in blocks from the block of the sign to the far end of a large sign. */
+    private static final double RENDER_REACH = 3.0;
 
     private final ItemRenderer itemRenderer;
     private BakedModel shieldModel;
@@ -42,6 +45,12 @@ public class JobSignRenderer implements BlockEntityRenderer<JobSignBlockEntity> 
 
     public JobSignRenderer(BlockEntityRendererProvider.Context context) {
         itemRenderer = context.getItemRenderer();
+    }
+
+    /** The box of a large sign: the icon can be out of the block of the sign. */
+    @Override
+    public AABB getRenderBoundingBox(JobSignBlockEntity sign) {
+        return new AABB(sign.getBlockPos()).inflate(RENDER_REACH);
     }
 
     @Override
@@ -65,7 +74,7 @@ public class JobSignRenderer implements BlockEntityRenderer<JobSignBlockEntity> 
         }
         SignForm form = state.getValue(BuildingSignBlock.FORM);
         Direction facing = state.getValue(BuildingSignBlock.FACING);
-        Matrix4f placement = SignEmblems.placement(shieldBox, form, facing);
+        Matrix4f placement = SignEmblems.placement(shieldBox, form, facing, state.getValue(BuildingSignBlock.SIZE));
         float scale = new Vector3f(1.0F, 0.0F, 0.0F).mulDirection(placement).length();
         float size = (shieldBox[4] - shieldBox[1]) * scale * ICON_SIZE;
         float middleX = (shieldBox[0] + shieldBox[3]) / 2.0F;

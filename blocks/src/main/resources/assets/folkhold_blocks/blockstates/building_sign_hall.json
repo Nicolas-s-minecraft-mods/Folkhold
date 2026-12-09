@@ -27,6 +27,15 @@
     "facing=north,form=hanging,frame=sunreach": {
       "model": "folkhold_blocks:block/sign_frame_sunreach_hanging"
     },
+    "facing=north,form=board,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_board"
+    },
+    "facing=north,form=board,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_board"
+    },
+    "facing=north,form=board,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_board"
+    },
     "facing=east,form=post,frame=ashmark": {
       "model": "folkhold_blocks:block/sign_frame_ashmark_post",
       "y": 90
@@ -61,6 +70,18 @@
     },
     "facing=east,form=hanging,frame=sunreach": {
       "model": "folkhold_blocks:block/sign_frame_sunreach_hanging",
+      "y": 90
+    },
+    "facing=east,form=board,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_board",
+      "y": 90
+    },
+    "facing=east,form=board,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_board",
+      "y": 90
+    },
+    "facing=east,form=board,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_board",
       "y": 90
     },
     "facing=south,form=post,frame=ashmark": {
@@ -99,6 +120,18 @@
       "model": "folkhold_blocks:block/sign_frame_sunreach_hanging",
       "y": 180
     },
+    "facing=south,form=board,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_board",
+      "y": 180
+    },
+    "facing=south,form=board,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_board",
+      "y": 180
+    },
+    "facing=south,form=board,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_board",
+      "y": 180
+    },
     "facing=west,form=post,frame=ashmark": {
       "model": "folkhold_blocks:block/sign_frame_ashmark_post",
       "y": 270
@@ -133,6 +166,18 @@
     },
     "facing=west,form=hanging,frame=sunreach": {
       "model": "folkhold_blocks:block/sign_frame_sunreach_hanging",
+      "y": 270
+    },
+    "facing=west,form=board,frame=ashmark": {
+      "model": "folkhold_blocks:block/sign_frame_ashmark_board",
+      "y": 270
+    },
+    "facing=west,form=board,frame=valeholm": {
+      "model": "folkhold_blocks:block/sign_frame_valeholm_board",
+      "y": 270
+    },
+    "facing=west,form=board,frame=sunreach": {
+      "model": "folkhold_blocks:block/sign_frame_sunreach_board",
       "y": 270
     }
   }

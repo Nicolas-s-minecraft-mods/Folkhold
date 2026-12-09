@@ -7,6 +7,13 @@ A frame has a form and the style of a culture. The forms:
   (the facing of the block points away from the wall). The arm goes 3 pixels out of the block on the north side. The
   emblem hangs under the arm across the wall: a walk along the street sees its two faces.
 - hanging: a short bar under the block above, with a ring. The emblem hangs under the bar.
+- board: a flat board of 16 x 16 x 2 voxels on a wall (the wall is on the south side of the block), as the sign over
+  the door of an inn. The emblem is on the front face of the board (the north face): a view from straight in front of
+  the wall sees it. A dark wood edge goes around a gilded line and a dark painted field: the board reads on a light
+  wall and on a dark wall, and the light outline of the emblem reads on the field.
+
+A sign with the size standard or large (SignSize in the Java code) is the same model, scaled by the game. A large
+sign also has the lantern of lantern(): the model sign_lantern.
 
 The styles of the cultures:
 - ashmark: a dark oak post and a black wrought iron arm with a scroll.
@@ -16,15 +23,16 @@ The styles of the cultures:
 The models face north. build() makes the models sign_frame_<culture>_<form> for export.py. The ring of each form is at
 the point where the game hangs the emblem (SignForm in the Java code): keep the two in agreement.
 """
-from _palette import BIRCH, GOLD, IRON, PAINT_RED, PAINT_WHITE, SPRUCE
+from _palette import BIRCH, DARK_OAK, GOLD, IRON, PAINT_RED, PAINT_WHITE, SPRUCE
 from building_signs import paint
 from pixvox import Model, Volume, ramp
 
-FORMS = ("post", "wall", "hanging")
+FORMS = ("post", "wall", "hanging", "board")
 CULTURES = ("ashmark", "valeholm", "sunreach")
 # Black wrought iron.
 BLACK_IRON = ramp("#34323a", n=5, spread=0.40, hue_shift=10, tint=0.01)
 LIGHT = (-0.5, 1.0, -0.35)
+DARK_OAK_EDGE = DARK_OAK[2]
 # The wall form goes 4 pixels out of the block on the north side: the voxel z = 0 is at the model z = -4.
 WALL_OUT = 4
 
@@ -41,13 +49,13 @@ def ring(v, mask, colors):
 
 
 def post_frame(culture):
-    """The post form. The post is at x 0 and 1, the arm at y 20 and 21, the ring at x 8 and 9, y 18 and 19."""
+    """The post form. The post is at x 0 and 1, the arm at y 20 and 21, the ring at x 9 and 10, y 18 and 19."""
     v = Volume(16, 24, 16)
     seed = 1357 + len(culture)
     foot = v.m_box(0, 0, 5, 3, 0, 10)
     post = v.m_box(0, 1, 7, 1, 21, 8)
     arm = v.m_box(2, 20, 7, 15, 21, 8)
-    link = v.m_box(8, 18, 7, 9, 19, 8)
+    link = v.m_box(9, 18, 7, 10, 19, 8)
     if culture == "ashmark":
         cap = v.m_box(0, 22, 6, 1, 23, 9)
         # The scroll under the arm, next to the post, and a curl down at the end of the arm.
@@ -149,7 +157,62 @@ def hanging_frame(culture):
     return v
 
 
-FRAMES = {"post": post_frame, "wall": wall_frame, "hanging": hanging_frame}
+def lantern():
+    """The lantern of a large sign: a black iron cage with a warm light, 6 x 10 x 6 voxels, with a hook at the top. The
+    model has the lantern at x 5 to 10, y 6 to 15 and z 5 to 10: the top of the hook is at the middle of the top of the
+    block. The game hangs the lantern next to the emblem (SignEmblems.lantern in the Java code). The light voxels glow:
+    the lantern shows at night."""
+    v = Volume(6, 10, 6)
+    hook = v.m_box(2, 8, 2, 3, 9, 3)
+    cap = v.m_box(1, 7, 1, 4, 7, 4) | v.m_box(2, 6, 2, 3, 6, 3)
+    base = v.m_box(0, 0, 0, 5, 0, 5)
+    bars = v.m_box(0, 1, 0, 5, 5, 5) & (((v.X == 0) | (v.X == 5)) & ((v.Z == 0) | (v.Z == 5)))
+    light = v.m_box(1, 1, 1, 4, 5, 4)
+    v.set(hook | cap | base | bars, BLACK_IRON[2])
+    metal(v, hook | cap | base | bars, BLACK_IRON)
+    v.set(light, "#ffd27a")
+    v.set(light & (v.Y >= 4), "#fff0b8")
+    v.set(light & (v.Y <= 1), "#f2a640")
+    return v, light
+
+
+# The painted field of the board of each culture: a deep color under the emblem.
+BOARD_FIELDS = {"ashmark": "#2f4536", "valeholm": "#2b3d5c", "sunreach": "#8c3a24"}
+
+
+def board_frame(culture):
+    """The board form: the voxel z = 0 is at the model z 14, the back of the board is on the wall at the model z 16.
+    An edge of 1 voxel goes around a gilded line of 1 voxel and the painted field. Ashmark has black iron corners,
+    Valeholm a spruce edge with a carved crest at the top, and Sunreach a birch edge with brass corners."""
+    v = Volume(16, 16, 2)
+    seed = 1455 + len(culture)
+    whole = v.m_box(0, 0, 0, 15, 15, 1)
+    inner = v.m_box(1, 1, 0, 14, 14, 1)
+    field = v.m_box(2, 2, 0, 13, 13, 1)
+    edge = whole & ~inner
+    line = inner & ~field
+    corners = (((v.X <= 1) | (v.X >= 14)) & ((v.Y <= 1) | (v.Y >= 14))) & (v.Z == 0)
+    v.set(whole, PAINT_WHITE[2])
+    v.set(field, BOARD_FIELDS[culture])
+    v.noise(ramp(BOARD_FIELDS[culture], n=3, spread=0.18, hue_shift=6), cells=(4, 4, 1), octaves=2, seed=seed,
+            mask=field, weights=[1, 4, 1])
+    v.set(line, GOLD[2])
+    if culture == "ashmark":
+        v.set(edge, DARK_OAK_EDGE)
+        paint(v, edge, "dark_oak_planks", seed=seed, along="x")
+        metal(v, corners, BLACK_IRON)
+    elif culture == "valeholm":
+        paint(v, edge, "spruce_planks", seed=seed, along="x")
+        crest = v.m_box(6, 15, 0, 9, 15, 1)
+        paint(v, crest, "stripped_spruce", seed=seed + 1)
+    elif culture == "sunreach":
+        paint(v, edge, "stripped_oak", seed=seed)
+        v.noise(BIRCH, cells=(8, 8, 1), octaves=2, seed=seed, mask=edge, weights=[0, 2, 4, 3, 1])
+        metal(v, corners, GOLD)
+    return v
+
+
+FRAMES = {"post": post_frame, "wall": wall_frame, "hanging": hanging_frame, "board": board_frame}
 
 
 def frame_name(culture, form):
@@ -161,8 +224,11 @@ def build():
     for culture in CULTURES:
         for form in FORMS:
             volume = FRAMES[form](culture)
-            origin = (0.0, 0.0, -WALL_OUT) if form == "wall" else (0.0, 0.0, 0.0)
+            origin = {"wall": (0.0, 0.0, -WALL_OUT), "board": (0.0, 0.0, 14.0)}.get(form, (0.0, 0.0, 0.0))
             models.append(Model(frame_name(culture, form), volume, origin=origin, inventory_scale=0.8,
                                 inventory_center=True))
+    volume, light = lantern()
+    models.append(Model("sign_lantern", volume, origin=(5.0, 6.0, 5.0), emissive=light, emission=15,
+                        inventory_scale=1.0, inventory_center=True))
     return models
 

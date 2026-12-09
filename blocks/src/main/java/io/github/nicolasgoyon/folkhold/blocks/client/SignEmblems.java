@@ -3,6 +3,8 @@ package io.github.nicolasgoyon.folkhold.blocks.client;
 import io.github.nicolasgoyon.folkhold.blocks.FolkholdBlocks;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
+import io.github.nicolasgoyon.folkhold.blocks.block.SignGeometry;
+import io.github.nicolasgoyon.folkhold.blocks.block.SignSize;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +34,14 @@ import org.joml.Vector3f;
  * <p>The game moves the emblem model under the arm of the frame of the sign ({@link #placement}). The emblem model is
  * flat on the X-Y plane, and its front is the north face. Its size can change: the top of its box goes to the ring of
  * the frame, and the middle of its box goes under the ring. An emblem that is larger than the space of the form gets
- * smaller.
+ * smaller. Then the emblem grows with the size of the sign ({@link SignSize}).
  */
 public final class SignEmblems {
     /** The emblem of a job sign with no emblem model: a blank shield with the icon item on it. */
     public static final ResourceLocation GENERIC = ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "generic");
+    /** The lantern of a large sign: the model {@code folkhold_blocks:block/sign_lantern}. */
+    public static final ModelResourceLocation LANTERN = ModelResourceLocation.standalone(
+            ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "block/sign_lantern"));
     private static final String FOLDER = "emblem";
 
     private SignEmblems() {
@@ -47,8 +52,9 @@ public final class SignEmblems {
         return ModelResourceLocation.standalone(emblem.withPrefix(FOLDER + "/"));
     }
 
-    /** Loads each model of the folder {@code models/emblem}. */
+    /** Loads each model of the folder {@code models/emblem}, and the lantern of the large signs. */
     static void registerModels(ModelEvent.RegisterAdditional event) {
+        event.register(LANTERN);
         String prefix = "models/" + FOLDER + "/";
         Minecraft.getInstance().getResourceManager()
                 .listResources("models/" + FOLDER, path -> path.getPath().endsWith(".json")).keySet()
@@ -79,7 +85,8 @@ public final class SignEmblems {
             ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
             BakedModel frame = models.get(key);
             if (frame != null) {
-                models.put(key, new SignEmblemModel(frame, emblem, id -> Optional.ofNullable(models.get(location(id)))));
+                models.put(key, new SignEmblemModel(frame, emblem, id -> Optional.ofNullable(models.get(location(id))),
+                        Optional.ofNullable(models.get(LANTERN))));
             }
         }
     }
@@ -118,23 +125,21 @@ public final class SignEmblems {
     }
 
     /**
-     * The matrix that moves an emblem model under the arm of a frame, in blocks.
+     * The matrix that moves an emblem model under the arm of a frame, in blocks. The emblem grows with the frame (see
+     * {@link SignGeometry#frame}).
      *
      * @param box    the box of the emblem model (see {@link #bounds})
      * @param form   the form of the frame
      * @param facing the facing of the sign
+     * @param size   the size of the sign
      * @return the matrix
      */
-    public static Matrix4f placement(float[] box, SignForm form, Direction facing) {
+    public static Matrix4f placement(float[] box, SignForm form, Direction facing, SignSize size) {
         Anchor anchor = Anchor.of(form);
         float width = box[3] - box[0];
         float height = box[4] - box[1];
         float scale = Math.min(1.0F, Math.min(anchor.maxWidth() / width, anchor.maxHeight() / height));
-        Matrix4f matrix = new Matrix4f();
-        // The facing turns the sign around the middle of the block, as the "y" rotation of a block state.
-        matrix.translate(0.5F, 0.0F, 0.5F);
-        matrix.rotateY((float) Math.toRadians(-((facing.toYRot() + 180.0F) % 360.0F)));
-        matrix.translate(-0.5F, 0.0F, -0.5F);
+        Matrix4f matrix = SignGeometry.frame(form, facing, size);
         matrix.translate(anchor.x(), anchor.top(), anchor.z());
         if (form == SignForm.WALL) {
             matrix.rotateY((float) Math.toRadians(90.0));
@@ -145,9 +150,32 @@ public final class SignEmblems {
     }
 
     /** The middle of the front face of the box of an emblem after the placement, in blocks. */
-    public static Vector3f center(float[] box, SignForm form, Direction facing) {
-        return placement(box, form, facing).transformPosition(new Vector3f((box[0] + box[3]) / 2.0F,
+    public static Vector3f center(float[] box, SignForm form, Direction facing, SignSize size) {
+        return placement(box, form, facing, size).transformPosition(new Vector3f((box[0] + box[3]) / 2.0F,
                 (box[1] + box[4]) / 2.0F, box[2]));
+    }
+
+    /**
+     * The matrix that moves the lantern model of a large sign (see {@link #LANTERN}) to its place, in blocks. The
+     * lantern model hangs from the middle of the top of its block. The lantern keeps its size. It hangs between the
+     * emblem and the wall (wall form), from a nail on the back of the post (post form), from the beam next to the
+     * emblem (hanging form), or from a hook on the wall next to the board (board form).
+     *
+     * @param form   the form of the frame
+     * @param facing the facing of the sign
+     * @return the matrix
+     */
+    public static Matrix4f lantern(SignForm form, Direction facing) {
+        float scale = SignSize.LARGE.scale();
+        Vector3f hook = switch (form) {
+            case WALL -> new Vector3f(8.0F, 16.0F - 4.0F * scale, 12.5F);
+            case POST -> new Vector3f(-4.0F, 20.0F * scale, 8.0F);
+            case HANGING -> new Vector3f(8.0F - 8.0F * scale - 4.0F, 16.0F, 8.0F);
+            case BOARD -> new Vector3f(8.0F + 8.0F * scale + 3.0F, 16.0F * scale - 2.0F, 12.0F);
+        };
+        Matrix4f matrix = SignGeometry.frame(form, facing, SignSize.SMALL);
+        matrix.translate(hook.div(16.0F).sub(0.5F, 1.0F, 0.5F));
+        return matrix;
     }
 
     /**
@@ -161,15 +189,17 @@ public final class SignEmblems {
      * @param maxHeight the largest height of the emblem
      */
     record Anchor(float x, float top, float z, float maxWidth, float maxHeight) {
-        private static final Anchor POST = pixels(9, 18, 8, 14, 16);
-        private static final Anchor WALL = pixels(8, 12, 5, 18, 20);
+        private static final Anchor POST = pixels(10, 18, 8, 16, 16);
+        private static final Anchor WALL = pixels(8, 12, 5, 20, 20);
         private static final Anchor HANGING = pixels(8, 13, 8, 16, 16);
+        private static final Anchor BOARD = pixels(8, 14, 13, 12, 12);
 
         static Anchor of(SignForm form) {
             return switch (form) {
                 case POST -> POST;
                 case WALL -> WALL;
                 case HANGING -> HANGING;
+                case BOARD -> BOARD;
             };
         }
 

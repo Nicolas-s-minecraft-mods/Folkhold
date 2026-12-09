@@ -53,6 +53,7 @@ The compound gets a foundation of FOUNDATION layers under its ground layer (see 
 import dataclasses
 import functools
 import json
+import math
 import os
 import random
 import sys
@@ -1051,12 +1052,14 @@ D = 9   # z: 0 = porch, 1..8 = body
 H = 10
 
 
-def building_sign(t, x, y, z, kind, facing="north", form="post"):
+def building_sign(t, x, y, z, kind, facing="north", form="post", size=None):
     """The building sign of a kind (see tools/pixvox/building_signs.py). The form of the frame (see
     tools/pixvox/sign_frames.py): "post" on the ground, "wall" on an arm out of a wall (the facing points away from the
     wall), "hanging" under the block above. The post form is the default state of the block: the template has no form
-    property for it. The culture of the piece gives the frame (see framed)."""
-    t.set(x, y, z, f"{BLOCKS}:building_sign_{kind}", {"facing": facing, **({"form": form} if form != "post" else {})})
+    property for it. The size (see SIGN_SIZES): "small", "standard" or "large". With no size, the template has no
+    size property. The culture of the piece gives the frame (see framed)."""
+    t.set(x, y, z, f"{BLOCKS}:building_sign_{kind}", {"facing": facing, **({"form": form} if form != "post" else {}),
+                                                     **({"size": size} if size else {})})
 
 
 def house_shell(rng, wall_lower, wall_upper, sign, door=True, wide_front=False, depth=D):
@@ -1735,7 +1738,8 @@ def flat_house_shell(rng, sign, width, depth, wide_front=False, courtyard=False)
     # Lights: on the front wall, next to the door. An open front has no wall there: the torches go outside the awning.
     for x in ((mid - 3, mid + 3) if wide_front else (mid - 1, mid + 1)):
         t.set(x, 2, 0, *wall_torch("north"))
-    building_sign(t, mid + 1, 1, 0, sign)
+    # The house sign stands east of the awning: the awning leaves no space for a sign of 1.5 blocks under it.
+    building_sign(t, mid + 3, 1, 0, sign)
     # Jigsaw connector in the porch, facing out (north).
     t.jigsaw(mid, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
@@ -1943,13 +1947,182 @@ SIGN_FRAMES = {"valeholm": "valeholm", "sunreach": "sunreach"}
 
 
 def framed(t, culture):
-    """The template with the frame of the culture on each job sign and building sign."""
+    """The template with the frame of the culture on each job sign and building sign, and with the size of each sign
+    (see sized)."""
+    sized(t, street_layer(t))
     frame = SIGN_FRAMES.get(culture)
     if frame is None:
         return t
     for pos, ((name, props), nbt) in list(t.blocks.items()):
         if name == JOB_SIGN or name.startswith(f"{BLOCKS}:building_sign_"):
             t.blocks[pos] = ((name, tuple(sorted({**dict(props), "frame": frame}.items()))), nbt)
+    return t
+
+
+# The sizes of the signs (SignSize in the Java code): the scale of the frame and of the emblem.
+SIGN_SIZES = {"small": 1.0, "standard": 1.6, "large": 2.5}
+# The outline of each form of a sign that faces north, in pixels, and the fixed point of the form (SignGeometry in the
+# Java code): keep the two in agreement.
+SIGN_OUTLINES = {"post": (0, 0, 6, 18, 24, 10), "wall": (6, -4, -5, 10, 16, 16), "hanging": (0, -3, 6, 16, 16, 10),
+                 "board": (0, 0, 12, 16, 16, 16)}
+SIGN_PIVOTS = {"post": (0, 0, 8), "wall": (8, 16, 16), "hanging": (8, 16, 8), "board": (8, 0, 16)}
+FACING_YROT = {"south": 0, "west": 90, "north": 180, "east": 270}
+
+
+def sign_box(x, y, z, props):
+    """The box of a sign at (x, y, z) with its block properties, in blocks: (min x, min y, min z, max x, max y, max z).
+    The size scales the outline of the form around the fixed point of the form, then the facing turns it around the
+    middle of the block (SignGeometry.frame in the Java code)."""
+    props = dict(props)
+    form = props.get("form", "post")
+    scale = SIGN_SIZES[props.get("size", "small")]
+    box = SIGN_OUTLINES[form]
+    pivot = SIGN_PIVOTS[form]
+    angle = math.radians(-((FACING_YROT[props.get("facing", "north")] + 180) % 360))
+    cos, sin = math.cos(angle), math.sin(angle)
+    xs, ys, zs = [], [], []
+    for cx in (box[0], box[3]):
+        for cy in (box[1], box[4]):
+            for cz in (box[2], box[5]):
+                px, py, pz = (pivot[i] + (c - pivot[i]) * scale for i, c in enumerate((cx, cy, cz)))
+                px, pz = px / 16 - 0.5, pz / 16 - 0.5
+                xs.append(x + 0.5 + px * cos + pz * sin)
+                zs.append(z + 0.5 - px * sin + pz * cos)
+                ys.append(y + py / 16)
+    return min(xs), min(ys), min(zs), max(xs), max(ys), max(zs)
+
+
+def sign_obstacle(name, props):
+    """The boxes of a block that a sign must not cross, in 1/16 of a block: its collision shape, else the shape of a
+    torch on a wall, else the full block (a plant, a carpet or another small block)."""
+    props = dict(props)
+    shape = collision(name, props)
+    if shape != ():
+        return shape
+    if name in ("minecraft:wall_torch", "minecraft:soul_wall_torch", "minecraft:redstone_wall_torch"):
+        return {"north": (box(5, 3, 11, 11, 13, 16),), "south": (box(5, 3, 0, 11, 13, 5),),
+                "west": (box(11, 3, 5, 16, 13, 11),), "east": (box(0, 3, 5, 5, 13, 11),)}[props.get("facing", "north")]
+    if name in ("minecraft:torch", "minecraft:soul_torch", "minecraft:redstone_torch"):
+        return (box(6, 0, 6, 10, 10, 10),)
+    return FULL
+
+
+def sign_space_problems(t, ground):
+    """The problems of the space of each sign of a template. A sign is larger than its block (see sign_box):
+    - no block of the template, other than the sign, is in the box (see sign_obstacle): no wall, no torch, no flower;
+    - the box stays in the template, except above it and on the side of the street (the facing of the sign);
+    - a wall sign or a hanging sign leaves 2 free blocks under it: a villager and a player walk under it. Out of the
+      template, the street is at the layer ground;
+    - the box is not in the way to the door: the 2 blocks of the door connector (house_front) and the block above.
+    A part of a block of at most 1/16 does not count: the post of a sign touches the next block."""
+    problems = []
+    eps = 1.0 / 16
+    doors = [(px, py + dy, pz) for (px, py, pz), ((_name, _props), nbt) in t.blocks.items()
+             if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT
+             for dy in (0, 1)]
+    for (x, y, z), ((name, props), _nbt) in sorted(t.blocks.items()):
+        if name != JOB_SIGN and not name.startswith(f"{BLOCKS}:building_sign_"):
+            continue
+        p = dict(props)
+        box = sign_box(x, y, z, props)
+        lo = [math.floor(box[i] + eps) for i in range(3)]
+        hi = [math.ceil(box[i + 3] - eps) - 1 for i in range(3)]
+        for door in doors:
+            if all(lo[i] <= door[i] <= hi[i] for i in range(3)):
+                problems.append(f"sign {(x, y, z)} hangs in the way to the door at {door}")
+        street = p.get("facing", "north")
+        for bx in range(lo[0], hi[0] + 1):
+            for by in range(lo[1], hi[1] + 1):
+                for bz in range(lo[2], hi[2] + 1):
+                    if (bx, by, bz) == (x, y, z):
+                        continue
+                    inside = 0 <= bx < t.size[0] and 0 <= by < t.size[1] and 0 <= bz < t.size[2]
+                    if not inside and 0 <= bx < t.size[0] and 0 <= bz < t.size[2] and by >= t.size[1]:
+                        continue
+                    if not inside:
+                        out = {"north": bz < 0, "south": bz >= t.size[2], "west": bx < 0, "east": bx >= t.size[0]}
+                        if not out[street] or (bx < 0 or bx >= t.size[0]) and street in ("north", "south") \
+                                or (bz < 0 or bz >= t.size[2]) and street in ("west", "east"):
+                            problems.append(f"sign {(x, y, z)} goes out of the template at {(bx, by, bz)}")
+                        continue
+                    other = state_at(t, bx, by, bz)
+                    if other[0] in ("minecraft:air", "minecraft:cave_air", "minecraft:structure_void"):
+                        continue
+                    for b in sign_obstacle(*other):
+                        if all(box[i] + eps < (bx, by, bz)[i] + b[i + 3] / 16 and (bx, by, bz)[i] + b[i] / 16
+                               < box[i + 3] - eps for i in range(3)):
+                            problems.append(f"sign {(x, y, z)} goes into {other[0]} at {(bx, by, bz)}")
+                            break
+        if p.get("form", "post") == "post":
+            continue
+        for bx in range(lo[0], hi[0] + 1):
+            for bz in range(lo[2], hi[2] + 1):
+                floor = ground
+                if 0 <= bx < t.size[0] and 0 <= bz < t.size[2]:
+                    floor = 0
+                    for by in range(min(hi[1], t.size[1] - 1), -1, -1):
+                        if by < box[1] and collision(*state_at(t, bx, by, bz)) != ():
+                            floor = by + 1
+                            break
+                if box[1] < floor + 2 - eps:
+                    problems.append(f"sign {(x, y, z)} leaves {box[1] - floor:.2f} blocks under it at {(bx, bz)}")
+    return problems
+
+
+# The size of the sign of each building sign kind: the large facades get a large sign. The other kinds and the job
+# signs get a standard sign. The job sign of the large stables (emblem stables) is large.
+LARGE_SIGN_KINDS = {"tavern", "church", "market", "barracks", "stables", "town_hall"}
+SIZE_ORDER = ("large", "standard", "small")
+
+
+def default_sign_size(name, nbt):
+    """The size of a sign with no size property: see LARGE_SIGN_KINDS."""
+    if name.startswith(BUILDING_SIGN):
+        return "large" if name[len(BUILDING_SIGN):] in LARGE_SIGN_KINDS else "standard"
+    emblem = (nbt or {}).get("emblem", "")
+    return "large" if emblem.endswith(":stables") else "standard"
+
+
+def street_layer(t):
+    """The layer of the street of a template: the layer of its door connector, else 1."""
+    for (_x, y, _z), ((_name, _props), nbt) in t.blocks.items():
+        if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT:
+            return y
+    return 1
+
+
+def check_sign_space(t, path):
+    """Stops the script when a sign larger than small has no space for its size (see sign_space_problems)."""
+    sizes = {pos: dict(props).get("size", "small") for pos, ((name, props), _nbt) in t.blocks.items()
+             if name == JOB_SIGN or name.startswith(BUILDING_SIGN)}
+    problems = [p for p in sign_space_problems(t, street_layer(t))
+                if sizes[tuple(int(v) for v in p.split("(", 1)[1].split(")", 1)[0].split(", "))] != "small"]
+    if problems:
+        raise SystemExit(f"{path}: {problems}")
+
+
+def sized(t, ground=1):
+    """The template with a size on each sign with no size property. The size is the default size of the sign (see
+    default_sign_size), or the next smaller size when the sign has no space for it (see sign_space_problems). The
+    street is at the layer ground. A post sign can also turn to the opposite facing: its post goes to the other side
+    of its block, and its arm goes the other way. The two faces of the emblem show the same picture."""
+    turn = {"north": "south", "south": "north", "east": "west", "west": "east"}
+    for pos, ((name, props), nbt) in sorted(t.blocks.items()):
+        if name != JOB_SIGN and not name.startswith(BUILDING_SIGN) or "size" in dict(props):
+            continue
+        facing = dict(props)["facing"]
+        facings = (facing, turn[facing]) if dict(props).get("form", "post") == "post" else (facing,)
+        sizes = SIZE_ORDER[SIZE_ORDER.index(default_sign_size(name, nbt)):]
+        choice = None
+        for size in sizes:
+            for side in facings:
+                t.blocks[pos] = ((name, tuple(sorted({**dict(props), "size": size, "facing": side}.items()))), nbt)
+                if not [p for p in sign_space_problems(t, ground) if p.startswith(f"sign {pos} ")]:
+                    choice = t.blocks[pos]
+                    break
+            if choice:
+                break
+        t.blocks[pos] = choice or ((name, tuple(sorted({**dict(props), "size": "small"}.items()))), nbt)
     return t
 
 
@@ -3983,7 +4156,7 @@ def sun_yard_workshop(rng, job, icon, ground, plants, work=COMPOSTER):
     t.set(mid - 1, 1, 2, *BARREL)
     lantern(t, FW - 2, 1, 2)
     home_beds(t, (mid + 1, back - 3), (mid + 1, back - 2), facing="east")
-    job_sign(t, mid - 1, 1, 0, job, icon)
+    job_sign(t, mid - 3, 1, 0, job, icon)
     for x in range(FW):
         for z in range(SUN_SHED, CD):
             if x in SUN_YARD_X and z in SUN_YARD_Z:
@@ -4062,7 +4235,7 @@ def sun_workshop(rng, job, icon, beds, wide_front=False, wall_lower=None):
     blocks: the workshop does not use wall_lower. The caller adds the blocks of the job."""
     t = sun_workshop_shell(rng, wide_front=wide_front)
     home_beds(t, *beds)
-    job_sign(t, FW // 2 - 1, 1, 0, job, icon)
+    job_sign(t, FW // 2 - 3, 1, 0, job, icon)
     return t
 
 
@@ -6423,12 +6596,14 @@ def building_type(name, t):
 
 
 def sign_anchor(x, y, z, props, form):
-    """The sign anchor of a building file: the position, the facing, the form (job or building) and, for a sign that
-    is not on a post, the mount (the form of the frame)."""
+    """The sign anchor of a building file: the position, the facing, the form (job or building), for a sign that is
+    not on a post the mount (the form of the frame), and the size of a sign with a size property."""
     props = dict(props)
     anchor = {"pos": [x, y, z], "facing": props["facing"], "form": form}
     if props.get("form", "post") != "post":
         anchor["mount"] = props["form"]
+    if "size" in props:
+        anchor["size"] = props["size"]
     return anchor
 
 
@@ -6489,6 +6664,7 @@ def building_files():
             raw = v.pieces[name]()
             source = raw if name in STEP_NAMES else wall_beds(raw)
             t = v.apply(source)
+            sized(t, street_layer(t))
             entrance, sign, job, work = markers(t)
             step = 1
             if "_step" in name:
@@ -6787,6 +6963,7 @@ def write_catalogue():
         for v in VARIANTS:
             t = catalogue_template(piece, v)
             check_catalogue_piece(catalogue_path(piece, name, v), t)
+            check_sign_space(t, catalogue_path(piece, name, v))
             path = os.path.join(DATA, "structure", *catalogue_path(piece, name, v).split("/")) + ".nbt"
             os.makedirs(os.path.dirname(path), exist_ok=True)
             t.write(path)
@@ -7341,8 +7518,8 @@ def chapel_bellcote():
     for y in (1, 2):
         put(t, 0, y, 0, "minecraft:spruce_fence")
     lantern(t, 0, 3, 0)
-    # The church sign (a bell) on an arm out of the front wall, west of the door.
-    building_sign(t, 6, 4, 0, "church", form="wall")
+    # The church sign (a bell) on a board over the door.
+    building_sign(t, 7, 3, 0, "church", form="board", size="large")
     t.jigsaw(7, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -7423,8 +7600,8 @@ def chapel_wayside():
     # Flowers at the side of the path.
     for x in (2, 6):
         put(t, x, 1, 0, flower(rng))
-    # The church sign (a bell) on an arm out of the front wall, east of the door.
-    building_sign(t, 6, 4, 0, "church", form="wall")
+    # The church sign (a bell) on a board over the door.
+    building_sign(t, 4, 3, 0, "church", form="board", size="large")
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -7639,8 +7816,8 @@ def church_tower():
     lantern(t, 3, 2, 0)
     put(t, 9, 1, 0, ("minecraft:spruce_fence", None))
     lantern(t, 9, 2, 0)
-    # The church sign (a bell) on an arm out of the tower, west of the door.
-    building_sign(t, mid - 1, 4, 0, "church", form="wall")
+    # The church sign (a bell) on a board over the door of the tower.
+    building_sign(t, mid, 3, 0, "church", form="board", size="large")
     t.jigsaw(mid, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -7743,9 +7920,9 @@ def pallet(t, x, y, z, color="white"):
 
 
 def tavern_sign(t, x, y, z):
-    """The tavern sign at (x, y, z) on an arm out of the front wall at the row z + 1. The tankard hangs across the
-    wall: a walk along the street sees it."""
-    building_sign(t, x, y, z, "tavern", form="wall")
+    """The large tavern sign at (x, y, z) on an arm out of the front wall at the row z + 1. The tankard hangs across
+    the wall: a walk along the street sees it. The lantern of the large sign lights it at night."""
+    building_sign(t, x, y, z, "tavern", form="wall", size="large")
 
 
 def tavern_alehouse():
@@ -7844,7 +8021,6 @@ def tavern_alehouse():
                                                               "powered": "false", "waterlogged": "false"}))
         put(t, x, u_floor + 1, 0, ("minecraft:potted_red_tulip", None))
     tavern_sign(t, 9, 7, 0)
-    hanging_lantern(t, 9, 6, 0)
     for x, y in ((3, 1), (4, 1), (3, 2)):
         put(t, x, y, 0, BARREL)
     put(t, 11, 1, 0, BARREL)
@@ -7981,7 +8157,6 @@ def tavern_tall():
     for z in (4, 6):
         put(t, x0, 2, z, pane("minecraft:glass_pane"))
     tavern_sign(t, 7, 7, 0)
-    hanging_lantern(t, 7, 6, 0)
     for x, y in ((1, 1), (2, 1), (1, 2)):
         put(t, x, y, 0, BARREL)
     put(t, 6, 1, 0, BARREL)
@@ -8108,9 +8283,7 @@ def inn_courtyard():
             put(t, x, 6, z, pane("minecraft:glass_pane"))
             put(t, x, 8, z, pane("minecraft:glass_pane"))
     tavern_sign(t, 4, 7, 0)
-    hanging_lantern(t, 4, 6, 0)
     tavern_sign(t, 8, 7, 0)
-    hanging_lantern(t, 8, 6, 0)
     for x, y in ((1, 1), (2, 1), (1, 2), (11, 1)):
         put(t, x, y, 0, BARREL)
     put(t, 3, 3, 1, wall_torch("north"))
@@ -9409,7 +9582,8 @@ def stable_yard(home=True):
         t.set(x, 0, z, "minecraft:coarse_dirt")
     t.set(w1, 1, 18, "minecraft:spruce_fence_gate",
           {"facing": "east", "in_wall": "false", "open": "false", "powered": "false"})
-    t.set(6, 1, r1 + 2, "minecraft:hay_block", LOG_Y)
+    # The hay block is 16 blocks or less from the job sign: the village finds the pen from the sign.
+    t.set(6, 1, r1 + 1, "minecraft:hay_block", LOG_Y)
     for x in (w0, w1):
         t.set(x, 2, 20, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # ---- the street row: the hitching rail, the mounting block, the lanterns.
@@ -9421,9 +9595,9 @@ def stable_yard(home=True):
     lantern(t, 11, 2, 0)
     for x in (0, 4, 8, 9, 12):
         t.set(x, 0, 0, "minecraft:cobblestone")
-    # The sign: the job sign of the rancher with the stables emblem, hanging under the beam of the gateway.
+    # The sign: the job sign of the rancher with the stables emblem, on an arm out of the beam of the gateway.
     if home:
-        job_sign_on(t, 6, 3, 1, *RANCHER, form="hanging", emblem=STABLES_EMBLEM)
+        job_sign_on(t, 6, 4, 0, *RANCHER, form="wall", emblem=STABLES_EMBLEM)
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -9613,7 +9787,7 @@ def stable_court():
     for x in (4, 8):
         t.set(x, 5, 1, SUN_WALL)
         lantern(t, x, 6, 1)
-    job_sign_on(t, 6, 3, 1, *RANCHER, form="hanging", emblem=STABLES_EMBLEM)
+    job_sign_on(t, 6, 4, 0, *RANCHER, form="wall", emblem=STABLES_EMBLEM)
     # ---- the wing of the grooms (x 0..3, z 1..10): flat roof, a door with an awning on the court.
     floor_fill(t, 0, 2, 3, s0 - 1, 0, "minecraft:smooth_sandstone")
     walls(t, 0, 1, 3, s0 - 1, 1, 4, lambda x, y, z, corner: "minecraft:cut_sandstone" if corner
@@ -9857,9 +10031,9 @@ def stair_run(t, x, y, z, toward, steps, name="minecraft:spruce_stairs", clear=3
                 t.set(sx, sy + c, sz, "minecraft:air")
 
 
-def house_sign(t, x, z, facing="north", y=1):
-    """The house sign of a home (the building sign of the kind "house")."""
-    building_sign(t, x, y, z, HOME_SIGN, facing)
+def house_sign(t, x, z, facing="north", y=1, size=None):
+    """The house sign of a home (the building sign of the kind "house"). The size: see building_sign."""
+    building_sign(t, x, y, z, HOME_SIGN, facing, size=size)
 
 
 def front_door(t, x, z=1, wood="spruce", hinge="left"):
@@ -10176,7 +10350,7 @@ def hut_dome():
     # The lantern hangs beside the middle column: the column under the top of the dome stays free for the
     # scaffolding of the builders.
     t.set(2, 5, 4, *HANGING_LANTERN)
-    house_sign(t, 6, 0)
+    house_sign(t, 6, 1)
     path_to_door(t, 3, 1, "minecraft:sandstone")
     return t
 
@@ -10279,7 +10453,7 @@ def cottage_stone():
         t.set(0, 1, z, "minecraft:spruce_fence")
         t.set(8, 1, z, "minecraft:spruce_fence")
     path_to_door(t, 4, 2, "minecraft:cobblestone")
-    house_sign(t, 3, 1)
+    building_sign(t, 2, 5, 1, HOME_SIGN, form="wall")
     return t
 
 
@@ -10355,7 +10529,7 @@ def cottage_daub():
         t.set(x, 5, 1, *HANGING_LANTERN)
     t.set(1, 1, 1, "minecraft:dark_oak_stairs", stairs("south"))
     t.set(7, 1, 1, "minecraft:dark_oak_stairs", stairs("south"))
-    house_sign(t, 7, 0)
+    house_sign(t, 7, 0, size="standard")
     path_to_door(t, 4, 2, "minecraft:dirt_path")
     return t
 
@@ -11051,7 +11225,7 @@ def courtyard_farm():
     t.set(9, 1, 11, "minecraft:chest", {"facing": "east", "type": "single", "waterlogged": "false"})
     for z in (3, 7, 10):
         t.set(10, 4, z, *HANGING_LANTERN)
-    house_sign(t, 9, 0)
+    house_sign(t, 8, 0)
     path_to_door(t, 6, 1, "minecraft:smooth_sandstone")
     return t
 
@@ -11187,7 +11361,7 @@ def manor_hall():
     for x, z in ((3, 9), (9, 9), (3, 12), (9, 12)):
         t.set(x, 8, z, *HANGING_LANTERN)
     t.set(4, 10, 11, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
-    house_sign(t, 3, 0)
+    house_sign(t, 4, 1)
     return t
 
 
@@ -11473,13 +11647,14 @@ DEEPSLATE_BRICKS = ("minecraft:deepslate_brick_stairs", "minecraft:deepslate_bri
 LIT_SMOKER = ("minecraft:smoker", {"facing": "north", "lit": "true"})
 
 
-def job_sign_on(t, x, y, z, job, icon, facing="north", form="post", emblem=None):
+def job_sign_on(t, x, y, z, job, icon, facing="north", form="post", emblem=None, size=None):
     """The job sign of a job building at (x, y, z). The form of the frame: "post" on the ground, "wall" on an arm out of
-    a wall (facing points away from the wall), "hanging" under the block above."""
+    a wall (facing points away from the wall), "hanging" under the block above. The size: see building_sign."""
     job_sign(t, x, y, z, job, icon, facing, emblem)
-    if form != "post":
+    extra = {**({"form": form} if form != "post" else {}), **({"size": size} if size else {})}
+    if extra:
         (name, props), nbt = t.blocks[(x, y, z)]
-        t.blocks[(x, y, z)] = ((name, tuple(sorted({**dict(props), "form": form}.items()))), nbt)
+        t.blocks[(x, y, z)] = ((name, tuple(sorted({**dict(props), **extra}.items()))), nbt)
 
 
 def dome(t, cells, y0, block, rises=(2,), cap=None):
@@ -11947,7 +12122,7 @@ def butcher_shambles():
     bed_at(t, 3, 5, 6, HOME_BED_COLOR, "south")
     t.set(1, 5, 2, "minecraft:chest", {"facing": "south", "type": "single", "waterlogged": "false"})
     t.set(4, 10, 4, *HANGING_LANTERN)
-    job_sign_on(t, 0, 1, 0, *BUTCHER)
+    job_sign_on(t, 0, 4, 0, *BUTCHER, form="wall", size="standard")
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -11980,7 +12155,7 @@ def butcher_smokehouse():
     t.set(1, 7, 2, MEAT[1])
     t.set(1, 1, 1, "minecraft:smoker", {"facing": "north", "lit": "true"})
     t.set(1, 2, 1, "minecraft:stone_brick_stairs", stairs("south", "top"))
-    job_sign_on(t, 1, 3, 0, *BUTCHER, form="wall")
+    job_sign_on(t, 1, 5, 0, *BUTCHER, form="wall")
     # The root cellar: a mound of turf on x 6..8, z 1..4 with a stone face and a plank door to the street, and ice.
     for x in range(6, 9):
         for z in range(1, 5):
@@ -12213,7 +12388,7 @@ def carpenter_yard():
     bed_at(t, 2, 1, 6, HOME_BED_COLOR, "south")
     bed_at(t, 6, 1, 6, HOME_BED_COLOR, "south")
     t.set(3, 8, 6, *HANGING_LANTERN)
-    job_sign_on(t, 8, 1, 0, *CARPENTER)
+    job_sign_on(t, 7, 1, 0, *CARPENTER, size="standard")
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -12781,7 +12956,7 @@ def fisher_boathouse():
     t.set(2, 1, 13, *BARREL)
     t.set(6, 1, 13, "minecraft:smoker", {"facing": "west", "lit": "false"})
     t.set(4, top2 - 1, 14, *HANGING_LANTERN)
-    job_sign_on(t, 1, 1, 0, *FISHER)
+    job_sign_on(t, 3, 1, 1, *FISHER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13366,6 +13541,7 @@ def main():
             raw = build() if name in STEP_NAMES else wall_beds(build())
             t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture)
             check_bed_heads(t, v.path(name))
+            check_sign_space(t, v.path(name))
             check_bed_walls(t, v.path(name))
             t.write(path)
             print("wrote", os.path.normpath(path))
