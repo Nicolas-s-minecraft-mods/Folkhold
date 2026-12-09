@@ -130,8 +130,9 @@ public final class SignEmblemGameTests {
     }
 
     /**
-     * The signs of the large facades are large: the taverns and the churches of the catalogue. The church sign is a
-     * board over the door: a view from straight in front of the church sees it.
+     * The signs of the large facades are large: the taverns, the churches and the large stables of the catalogue. The
+     * church sign is a board over the door, and the sign of the large stables is a board over the gateway: a view from
+     * straight in front of the building sees it.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void largeFacadesHaveLargeSigns(GameTestHelper helper) {
@@ -146,6 +147,17 @@ public final class SignEmblemGameTests {
         }
         frame(helper, "catalogue/ashmark/church/church_tower", ModBlocks.buildingSign(BuildingSignKind.CHURCH),
                 SignFrame.ASHMARK, SignForm.BOARD);
+        for (String path : List.of("catalogue/ashmark/stables/stables_yard",
+                "catalogue/sunreach/stables/stables_court")) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
+            StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
+            boolean large = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(),
+                    ModBlocks.JOB_SIGN.get()).stream()
+                    .allMatch(info -> info.state().getValue(BuildingSignBlock.SIZE) == SignSize.LARGE);
+            helper.assertTrue(large, id + " has a job sign that is not large");
+            frame(helper, path, ModBlocks.JOB_SIGN.get(),
+                    path.contains("sunreach") ? SignFrame.SUNREACH : SignFrame.ASHMARK, SignForm.BOARD);
+        }
         helper.succeed();
     }
 
