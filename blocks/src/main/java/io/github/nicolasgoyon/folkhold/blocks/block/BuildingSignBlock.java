@@ -14,7 +14,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -22,11 +21,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * arm. The frame has a {@link #FORM} and the style of a culture ({@link #FRAME}). The emblem faces the {@link #FACING}
  * direction.
  *
- * <p>The default state is the form {@link SignForm#POST} and the frame {@link SignFrame#ASHMARK}. A saved sign with no
- * form and no frame gets the default state: it stays a sign on the ground.
+ * <p>The default state is the form {@link SignForm#POST}, the frame {@link SignFrame#ASHMARK} and the size
+ * {@link SignSize#SMALL}. A saved sign with no form, no frame and no size gets the default state: it stays a sign on
+ * the ground of one block. A sign that a player places gets the size {@link SignSize#STANDARD}.
  *
- * <p>The post form is 1.5 blocks high, as a fence. The path finders do not go through it. A mob cannot jump over it.
- * The wall and hanging forms have no collision box: a player walks under them. The {@link BlockFeature} of the block
+ * <p>The {@link #SIZE} scales the sign (see {@link SignGeometry}): a large sign goes out into the blocks next to it.
+ * The outline shape covers the full sign. The collision box of the post form is its post in its own block, 1.5 blocks
+ * high, as a fence. The path finders do not go through it. A mob cannot jump over it. The wall and hanging forms have
+ * no collision box: a player walks under them. The {@link BlockFeature} of the block
  * can add actions.
  */
 public class BuildingSignBlock extends HorizontalFeatureBlock {
@@ -36,19 +38,13 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
     /** The style of the frame. */
     public static final EnumProperty<SignFrame> FRAME = EnumProperty.create("frame", SignFrame.class);
 
-    private static final VoxelShape POST_NORTH_SOUTH = Block.box(0.0, 0.0, 6.0, 16.0, 24.0, 10.0);
-    private static final VoxelShape POST_EAST_WEST = Block.box(6.0, 0.0, 0.0, 10.0, 24.0, 16.0);
-    /** The outline of the wall form: the arm and the emblem, across the wall. */
-    private static final VoxelShape WALL_NORTH_SOUTH = Block.box(6.0, 0.0, 0.0, 10.0, 16.0, 16.0);
-    private static final VoxelShape WALL_EAST_WEST = Block.box(0.0, 0.0, 6.0, 16.0, 16.0, 10.0);
-    /** The outline of the hanging form: the bar and the emblem. */
-    private static final VoxelShape HANGING_NORTH_SOUTH = Block.box(1.0, 0.0, 6.0, 15.0, 16.0, 10.0);
-    private static final VoxelShape HANGING_EAST_WEST = Block.box(6.0, 0.0, 1.0, 10.0, 16.0, 15.0);
+    /** The size of the sign: the scale of the frame and of the emblem. */
+    public static final EnumProperty<SignSize> SIZE = EnumProperty.create("size", SignSize.class);
 
     public BuildingSignBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORM, SignForm.POST)
-                .setValue(FRAME, SignFrame.ASHMARK));
+                .setValue(FRAME, SignFrame.ASHMARK).setValue(SIZE, SignSize.SMALL));
     }
 
     @Override
@@ -58,7 +54,7 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FORM, FRAME);
+        builder.add(FACING, FORM, FRAME, SIZE);
     }
 
     /**
@@ -70,11 +66,12 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction clicked = context.getClickedFace();
         if (clicked.getAxis().isHorizontal()) {
-            return defaultBlockState().setValue(FACING, clicked).setValue(FORM, SignForm.WALL);
+            return defaultBlockState().setValue(FACING, clicked).setValue(FORM, SignForm.WALL)
+                    .setValue(SIZE, SignSize.STANDARD);
         }
         SignForm form = clicked == Direction.DOWN ? SignForm.HANGING : SignForm.POST;
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(FORM, form);
+                .setValue(FORM, form).setValue(SIZE, SignSize.STANDARD);
     }
 
     /**
@@ -88,17 +85,17 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        boolean northSouth = state.getValue(FACING).getAxis() == Direction.Axis.Z;
-        return switch (state.getValue(FORM)) {
-            case POST -> northSouth ? POST_NORTH_SOUTH : POST_EAST_WEST;
-            case WALL -> northSouth ? WALL_NORTH_SOUTH : WALL_EAST_WEST;
-            case HANGING -> northSouth ? HANGING_NORTH_SOUTH : HANGING_EAST_WEST;
-        };
+        return SignGeometry.shape(state.getValue(FORM), state.getValue(FACING), state.getValue(SIZE));
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
             CollisionContext context) {
-        return state.getValue(FORM) == SignForm.POST ? getShape(state, level, pos, context) : Shapes.empty();
+        return SignGeometry.collision(state.getValue(FORM), state.getValue(FACING));
+    }
+
+    /** The light level of a sign: the lantern of a large sign gives light (see {@link SignSize#light()}). */
+    public static int lightLevel(BlockState state) {
+        return state.hasProperty(SIZE) ? state.getValue(SIZE).light() : 0;
     }
 }

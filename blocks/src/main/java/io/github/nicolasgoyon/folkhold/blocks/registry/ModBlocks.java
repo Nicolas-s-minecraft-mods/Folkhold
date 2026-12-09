@@ -85,6 +85,7 @@ public final class ModBlocks {
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F, 3.0F)
                     .sound(SoundType.WOOD)
+                    .lightLevel(BuildingSignBlock::lightLevel)
                     .noOcclusion()));
 
     /**
@@ -108,6 +109,7 @@ public final class ModBlocks {
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F, 3.0F)
                     .sound(SoundType.WOOD)
+                    .lightLevel(BuildingSignBlock::lightLevel)
                     .noOcclusion())));
         }
         return Collections.unmodifiableMap(signs);
