@@ -44,8 +44,8 @@ public final class SignEmblems {
             ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "block/sign_lantern"));
     private static final String FOLDER = "emblem";
     /**
-     * The size of the end mark of a wall sign (see {@link #endMark}), from the size of the emblem under the arm. The
-     * signs of the size {@link SignSize#LARGE} have no end mark.
+     * The size of the end mark of a job sign on a wall (see {@link #endMark}), from the size of the emblem under the
+     * arm. The signs of the size {@link SignSize#LARGE} and the building signs have no end mark.
      */
     public static final float END_MARK_SCALE = 0.5F;
     /** The space between the emblem under the arm and its end mark, in blocks. */
@@ -157,7 +157,7 @@ public final class SignEmblems {
     }
 
     /**
-     * The matrix that moves the end mark of a wall sign (see {@link #END_MARK_SCALE}), in blocks. The end mark is a
+     * The matrix that moves the end mark of a job sign on a wall (see {@link #END_MARK_SCALE}), in blocks. The end mark is a
      * small copy of the emblem at the outer end of the emblem under the arm, at the middle of its height. Its front
      * faces the facing of the sign. A view along the wall sees the emblem under the arm. A view from straight in front
      * of the wall sees the end mark.
