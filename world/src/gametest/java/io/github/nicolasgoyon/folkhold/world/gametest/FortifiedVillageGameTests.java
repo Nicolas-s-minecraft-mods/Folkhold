@@ -862,13 +862,13 @@ public final class FortifiedVillageGameTests {
         heart.clearTrees(level);
 
         wallIce = blocksIn(level, wallSpike, ice).stream().filter(inWallBand).toList();
-        helper.assertTrue(wallIce.isEmpty(), "No packed ice must stay above the base of the palisade: " + wallIce);
+        helper.assertTrue(wallIce.isEmpty(), "No packed ice must stay above the base of the palisade: " + summary(wallIce));
         houseIce = blocksIn(level, houseSpike, ice).stream().filter(houseZone::isInside).toList();
-        helper.assertTrue(houseIce.isEmpty(), "No packed ice must stay in the house and its margin: " + houseIce);
+        helper.assertTrue(houseIce.isEmpty(), "No packed ice must stay in the house and its margin: " + summary(houseIce));
         List<BlockPos> holes = new ArrayList<>(wallRoots);
         holes.addAll(houseRoots);
         holes.removeIf(pos -> level.getBlockState(pos).is(Blocks.PACKED_ICE));
-        helper.assertTrue(holes.isEmpty(), "The packed ice under the ground must stay: " + holes);
+        helper.assertTrue(holes.isEmpty(), "The packed ice under the ground must stay: " + summary(holes));
         helper.assertTrue(!palisade.isEmpty(), "The spike must be on the palisade");
         palisade.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos).is(state.getBlock()),
                 "The palisade must have no gap in the spike: " + pos + " " + level.getBlockState(pos)));
@@ -876,7 +876,12 @@ public final class FortifiedVillageGameTests {
         // A segment of palisade in an ice spike that the game placed first.
         PalisadePiece segment = village.start().getPieces().stream().filter(PalisadePiece.class::isInstance)
                 .map(PalisadePiece.class::cast).findFirst().orElseThrow();
-        BlockPos alone = ground(level, new BlockPos(clearing.maxX() + 2 * SPIKE_HEIGHT, 0, village.heart().getZ()));
+        BlockPos aloneColumn = new BlockPos(clearing.maxX() + 2 * SPIKE_HEIGHT, 0, village.heart().getZ());
+        for (int dz = -1; dz <= 1; dz++) {
+            level.getChunk(aloneColumn.offset(SPIKE_RADIUS, 0, dz * SPIKE_RADIUS));
+            level.getChunk(aloneColumn.offset(-SPIKE_RADIUS, 0, dz * SPIKE_RADIUS));
+        }
+        BlockPos alone = ground(level, aloneColumn);
         int base = alone.getY() - 1;
         iceSpike(level, alone.getX(), alone.getZ(), base);
         PalisadePiece inSpike = new PalisadePiece(alone.getX(), alone.getZ() - 1, 0, 1, new int[] {base, base, base},
@@ -886,8 +891,22 @@ public final class FortifiedVillageGameTests {
         helper.assertTrue(level.getBlockState(alone.atY(base + PalisadeHeights.LOGS)).is(segment.blocks().log()
                 .getBlock()), "The column in the spike must have its logs");
         helper.assertTrue(!level.getBlockState(alone.atY(base + PalisadeHeights.LOGS + 2)).is(BlockTags.LOGS),
-                "The column in the spike must keep its height");
+                "The column in the spike must keep its height: " + columnStates(level, alone, base));
         helper.succeed();
+    }
+
+    /** The number of positions of a list and its first 8 positions, for the message of a test. */
+    private static String summary(List<BlockPos> positions) {
+        return positions.size() + " " + positions.subList(0, Math.min(8, positions.size()));
+    }
+
+    /** The blocks of a column of palisade, from its base to 4 blocks above its logs, for the message of a test. */
+    private static List<String> columnStates(ServerLevel level, BlockPos column, int base) {
+        List<String> states = new ArrayList<>();
+        for (int y = base - 1; y <= base + PalisadeHeights.LOGS + 4; y++) {
+            states.add(y + " " + level.getBlockState(column.atY(y)).getBlock());
+        }
+        return states;
     }
 
     /**
