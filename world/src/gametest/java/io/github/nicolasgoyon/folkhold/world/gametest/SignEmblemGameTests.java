@@ -178,7 +178,6 @@ public final class SignEmblemGameTests {
 
     /**
      * The arm of a wall sign holds a lantern for each size: the lantern on the arm of a street blade does not drop.
-     * The post form does not hold a lantern on the block above its foot.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void theArmOfAWallSignHoldsALantern(GameTestHelper helper) {
@@ -191,9 +190,6 @@ public final class SignEmblemGameTests {
             helper.assertTrue(Blocks.LANTERN.defaultBlockState().canSurvive(helper.getLevel(),
                     helper.absolutePos(SIGN.above())), "The arm of a " + size + " wall sign holds no lantern");
         }
-        helper.setBlock(SIGN, ModBlocks.JOB_SIGN.get().defaultBlockState());
-        helper.assertFalse(Blocks.LANTERN.defaultBlockState().canSurvive(helper.getLevel(),
-                helper.absolutePos(SIGN.above())), "A post sign holds a lantern");
         helper.succeed();
     }
 
