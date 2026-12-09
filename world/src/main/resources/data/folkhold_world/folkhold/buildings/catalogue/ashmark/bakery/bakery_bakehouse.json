@@ -32,11 +32,12 @@
     "sign": {
       "pos": [
         8,
-        1,
+        4,
         0
       ],
-      "facing": "south",
+      "facing": "north",
       "form": "job",
+      "mount": "wall",
       "size": "standard"
     },
     "beds": 2,

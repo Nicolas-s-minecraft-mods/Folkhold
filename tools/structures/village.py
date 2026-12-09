@@ -1946,9 +1946,13 @@ def job_sign(t, x, y, z, job, icon, facing="north", emblem=None):
 SIGN_FRAMES = {"valeholm": "valeholm", "sunreach": "sunreach"}
 
 
-def framed(t, culture):
-    """The template with the frame of the culture on each job sign and building sign, and with the size of each sign
-    (see sized)."""
+def framed(t, culture, blades=True, others=()):
+    """The template with the job sign and the home sign on an arm over the street (see street_blades, not for the
+    cave pieces: blades False), with the frame of the culture on each job sign and building sign, and with the size of
+    each sign (see sized). The others are the templates of the other steps of a home that grows in place (see
+    step_family)."""
+    if blades:
+        street_blades(t, street_layer(t), culture, others)
     sized(t, street_layer(t))
     frame = SIGN_FRAMES.get(culture)
     if frame is None:
@@ -2124,6 +2128,149 @@ def sized(t, ground=1):
                 break
         t.blocks[pos] = choice or ((name, tuple(sorted({**dict(props), "size": "small"}.items()))), nbt)
     return t
+
+
+# A street blade: a job sign or a home sign in the wall form on the front wall, as the sign of a shop. The street is
+# on the north side of a building piece (z < 0). The arm comes out of the wall toward the street, and the emblem hangs
+# across the street: a player who walks along the street sees the two faces of the emblem. The arm is at BLADE_HEIGHT
+# blocks over the street layer: the middle of a standard emblem is about 2.8 blocks over the street, and 2 blocks stay
+# free under the sign. A lantern stands on the arm.
+BLADE_HEIGHT = 3
+# The rows from the street edge (z = 0) where the script looks for the front wall.
+BLADE_DEPTH = 3
+# The columns on each side of a blade that stay free at the height of the emblem: a porch post or a wall there hides
+# the emblem from the street.
+BLADE_CLEAR = 2
+BLADE_LANTERN = ("minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+# The sign pole of a building with no front wall at the street: a fence of the wood of the frame of the culture, with
+# a log at the top. The blade hangs from the log.
+POLE_WOODS = {None: "dark_oak", "ashmark": "dark_oak", "valeholm": "spruce", "sunreach": "birch"}
+
+
+def blade_hidden(t, x, y, z):
+    """True when a block hides the emblem of a blade at (x, y, z) from a view along the street: a block with a
+    collision box, or a sign, in the BLADE_CLEAR columns on each side of the sign, in the rows from the street edge to
+    the sign, at the layers y - 1 and y (the emblem)."""
+    for row in range(0, z + 1):
+        for bx in range(x - BLADE_CLEAR, x + BLADE_CLEAR + 1):
+            for by in (y - 1, y):
+                if bx == x or not t.inside(bx, by, row):
+                    continue
+                state = state_at(t, bx, by, row)
+                if collision(*state) != () or state[0] == JOB_SIGN or state[0].startswith(BUILDING_SIGN):
+                    return True
+    return False
+
+
+def blade_fits(t, ground, origin, x, y, z, pole=None):
+    """True when the sign at origin of the template t can move to a blade at (x, y, z), with the pole blocks
+    (position: state) of a sign pole: the sign has the space of a standard sign (see sign_space_problems), no block
+    hides the emblem (see blade_hidden), and the pole changes no walk to a bed or a work block (see unreachable). The
+    template does not change."""
+    if origin not in t.blocks:
+        return False
+    saved = dict(t.blocks)
+    try:
+        (name, props), nbt = t.blocks[origin]
+        t.set(*origin, "minecraft:air")
+        if pole and any(state_at(t, *p)[0] != "minecraft:air" for p in pole):
+            return False
+        if state_at(t, x, y, z)[0] != "minecraft:air" or blade_hidden(t, x, y, z):
+            return False
+        walks = unreachable(t) if pole else None
+        put_blade(t, name, dict(props), nbt, x, y, z, pole)
+        if [p for p in sign_space_problems(t, ground) if p.startswith(f"sign {(x, y, z)} ")]:
+            return False
+        return not pole or unreachable(t) == walks
+    finally:
+        t.blocks = saved
+
+
+def put_blade(t, name, props, nbt, x, y, z, pole=None):
+    """Puts a blade at (x, y, z), with the lantern on its arm when the block above is free, and with the pole blocks
+    (position: state)."""
+    t.set(x, y, z, name, {**{k: v for k, v in props.items() if k not in ("form", "size", "facing")},
+                          "facing": "north", "form": "wall", "size": "standard"}, nbt)
+    if t.inside(x, y + 1, z) and state_at(t, x, y + 1, z)[0] == "minecraft:air":
+        t.set(x, y + 1, z, *BLADE_LANTERN)
+    for p, state in (pole or {}).items():
+        t.set(*p, *state)
+
+
+def street_blades(t, ground, culture=None, others=()):
+    """Moves the job sign of a house-workshop, or the home sign of a home, from its post to a street blade (see
+    BLADE_HEIGHT). The home sign of a house-workshop stays on its post: 2 blades on one front hide each other. A
+    piece with no door connector on the north side keeps its signs.
+
+    The script tries the column of the door first, then the column of the sign, then the other columns from the door.
+    In each column, the blade goes in the first free row in front of a full block (the front wall), in the BLADE_DEPTH
+    rows from the street edge. The place is valid when it fits (see blade_fits). With no valid place on a wall, the
+    blade hangs from a sign pole (see POLE_WOODS) in the row behind the street edge. With no valid place, the sign
+    stays on its post. The others are the templates of the other steps of a home that grows in place (see home_step):
+    a place is valid only when it fits in each step, so the sign does not move when the home grows.
+
+    The lantern stands on the arm when the block above the sign is free. A job sign that is already on a wall gets the
+    lantern on its arm when the block above is free."""
+    names = {name for ((name, _props), _nbt) in t.blocks.values()}
+    doors = [(x, y, z) for (x, y, z), ((_name, props), nbt) in t.blocks.items()
+             if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT
+             and z == 0 and dict(props)["orientation"].startswith("north")]
+    if not doors:
+        return t
+    door = doors[0][0]
+    y = ground + BLADE_HEIGHT
+    wood = POLE_WOODS.get(culture, "dark_oak")
+    templates = [t, *others]
+    for origin, ((name, props), nbt) in sorted(t.blocks.items()):
+        if name != JOB_SIGN and (name != BUILDING_SIGN + HOME_SIGN or JOB_SIGN in names):
+            continue
+        props = dict(props)
+        x0, y0, z0 = origin
+        form = props.get("form", "post")
+        if form == "wall" and name == JOB_SIGN:
+            if t.inside(x0, y0 + 1, z0) and state_at(t, x0, y0 + 1, z0)[0] == "minecraft:air":
+                t.set(x0, y0 + 1, z0, *BLADE_LANTERN)
+            continue
+        if form != "post":
+            continue
+        columns = list(dict.fromkeys([door, x0] + sorted(range(t.size[0]), key=lambda c: (abs(c - door), c))))
+        place = None
+        for x in columns:
+            for z in range(min(BLADE_DEPTH, t.size[2] - 1)):
+                if not t.inside(x, y, z) or state_at(t, x, y, z)[0] != "minecraft:air":
+                    break
+                if collision(*state_at(t, x, y, z + 1)) != FULL:
+                    continue
+                if all(blade_fits(o, ground, origin, x, y, z) for o in templates):
+                    place = (x, y, z, None)
+                break
+            if place:
+                break
+        if not place:
+            for x in columns:
+                pole = {(x, py, 1): (f"minecraft:{wood}_fence", {"east": "false", "north": "false", "south": "false",
+                                                                 "waterlogged": "false", "west": "false"})
+                        for py in range(ground, y)}
+                pole[(x, y, 1)] = (f"minecraft:stripped_{wood}_log", {"axis": "y"})
+                if t.inside(x, y + 1, 1) and collision(*state_at(t, x, ground - 1, 1)) != () \
+                        and all(blade_fits(o, ground, origin, x, y, 0, pole) for o in templates):
+                    place = (x, y, 0, pole)
+                    break
+        if place:
+            t.set(*origin, "minecraft:air")
+            put_blade(t, name, props, nbt, *place)
+    return t
+
+
+def step_family(v, name):
+    """The templates of the other steps of the home of a piece of the variant v that grows in place (job_<id> and
+    job_<id>_step<step>, see home_step), with the blocks of the variant. Empty for another piece."""
+    for job in HOME_STEP_JOBS.get(v.culture, ()):
+        family = [f"job_{job}"] + [f"job_{job}_step{step}" for step in HOME_STEPS]
+        if name in family:
+            return [v.apply(v.pieces[other]() if other in STEP_NAMES else wall_beds(v.pieces[other]()))
+                    for other in family if other != name and other in v.pieces]
+    return []
 
 
 def block(entry):
@@ -6664,6 +6811,7 @@ def building_files():
             raw = v.pieces[name]()
             source = raw if name in STEP_NAMES else wall_beds(raw)
             t = v.apply(source)
+            street_blades(t, street_layer(t), v.culture, step_family(v, name))
             sized(t, street_layer(t))
             entrance, sign, job, work = markers(t)
             step = 1
@@ -13550,7 +13698,8 @@ def main():
             path = os.path.join(folder, *(name + ".nbt").split("/"))
             os.makedirs(os.path.dirname(path), exist_ok=True)
             raw = build() if name in STEP_NAMES else wall_beds(build())
-            t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture)
+            t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture, blades=not v.cave,
+                       others=() if v.cave else step_family(v, name))
             check_bed_heads(t, v.path(name))
             check_sign_space(t, v.path(name))
             check_bed_walls(t, v.path(name))

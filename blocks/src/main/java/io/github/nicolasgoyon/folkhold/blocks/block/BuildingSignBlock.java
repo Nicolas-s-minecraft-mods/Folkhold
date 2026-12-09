@@ -96,6 +96,15 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
         return SignGeometry.collision(state.getValue(FORM), state.getValue(FACING));
     }
 
+    /**
+     * The arm of the wall form holds a lantern on its top (see {@link SignGeometry#support}): the street blades of the
+     * village buildings have a lantern on the arm. The arm has no collision box.
+     */
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return SignGeometry.support(state.getValue(FORM), state.getValue(FACING));
+    }
+
     /** The light level of a sign: the lantern of a large sign gives light (see {@link SignSize#light()}). */
     public static int lightLevel(BlockState state) {
         return state.hasProperty(SIZE) ? state.getValue(SIZE).light() : 0;
