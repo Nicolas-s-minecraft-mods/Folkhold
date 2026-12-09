@@ -66,10 +66,11 @@ public record BuildingMeta(ResourceLocation id, String type, Optional<String> jo
      * The anchor of a sign.
      *
      * @param pos    the position in the template
-     * @param facing the direction of the face of the sign. For the mount {@code wall}, the direction away from the wall
+     * @param facing the direction of the face of the sign. For the mounts {@code wall} and {@code board}, the direction
+     *               away from the wall
      * @param form   {@code job} for a job sign, {@code building} for a building sign
      * @param mount  the form of the frame of the sign (see {@code SignForm} of the blocks library): a sign on the
-     *               ground ({@value #POST}), on an arm out of a wall or under the block above
+     *               ground ({@value #POST}), on an arm out of a wall, under the block above, or a board on a wall
      * @param size   the size of the sign (see {@code SignSize} of the blocks library): {@code small},
      *               {@code standard} or {@code large}. Empty: the sign of the template keeps its size.
      */
