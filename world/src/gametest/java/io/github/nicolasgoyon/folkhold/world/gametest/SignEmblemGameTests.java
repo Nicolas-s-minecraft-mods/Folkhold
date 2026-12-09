@@ -116,6 +116,10 @@ public final class SignEmblemGameTests {
                 SignSize.LARGE).getShape(helper.getLevel(), pos).bounds();
         helper.assertTrue(wall.minZ < -2.0 && wall.maxZ <= 1.0 && wall.minY < -1.5,
                 "A large wall sign that faces north goes 2 blocks north and 1.5 blocks down: " + wall);
+        AABB board = sign.setValue(BuildingSignBlock.FORM, SignForm.BOARD).setValue(BuildingSignBlock.SIZE,
+                SignSize.LARGE).getShape(helper.getLevel(), pos).bounds();
+        helper.assertTrue(board.maxZ <= 1.0 && board.minZ > 0.3 && board.minY >= 0.0 && board.maxY > 2.4
+                && board.minX < -0.7 && board.maxX > 1.7, "A large board that faces north is flat on its wall: " + board);
         for (SignSize size : SignSize.values()) {
             AABB collision = sign.setValue(BuildingSignBlock.SIZE, size).getCollisionShape(helper.getLevel(), pos)
                     .bounds();
@@ -125,7 +129,10 @@ public final class SignEmblemGameTests {
         helper.succeed();
     }
 
-    /** The signs of the large facades are large: the taverns and the churches of the catalogue. */
+    /**
+     * The signs of the large facades are large: the taverns and the churches of the catalogue. The church sign is a
+     * board over the door: a view from straight in front of the church sees it.
+     */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void largeFacadesHaveLargeSigns(GameTestHelper helper) {
         for (String path : List.of("catalogue/ashmark/tavern/tavern_tall", "catalogue/ashmark/church/church_tower")) {
@@ -137,6 +144,8 @@ public final class SignEmblemGameTests {
                     .allMatch(info -> info.state().getValue(BuildingSignBlock.SIZE) == SignSize.LARGE);
             helper.assertTrue(large, id + " has a sign that is not large");
         }
+        frame(helper, "catalogue/ashmark/church/church_tower", ModBlocks.buildingSign(BuildingSignKind.CHURCH),
+                SignFrame.ASHMARK, SignForm.BOARD);
         helper.succeed();
     }
 

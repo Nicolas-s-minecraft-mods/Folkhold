@@ -58,11 +58,11 @@ import net.minecraft.resources.ResourceLocation;
  *       default). A type with no pool gives no pool: the village plan does not place the building yet.</li>
  *   <li>{@code author}, {@code source} and {@code license}: necessary for a building of the mod, with a license of
  *       {@link #LICENSES}. A building of another source with no author, source or license gets a warning.</li>
- *   <li>{@code markers.sign.mount}: the form of the frame of the sign, {@code post} (the default), {@code wall} or
- *       {@code hanging} (see {@link #MOUNTS}).</li>
+ *   <li>{@code markers.sign.mount}: the form of the frame of the sign, {@code post} (the default), {@code wall},
+ *       {@code hanging} or {@code board} (see {@link #MOUNTS}).</li>
  *   <li>{@code markers.sign.size}: the size of the sign, {@code small}, {@code standard} or {@code large} (see
  *       {@link #SIGN_SIZES}). The size goes on the sign of the template. With no size, the sign of the template keeps
- *       its size.</li>
+ *       its size, and a new sign at the anchor gets the size of the type (see {@link #defaultSignSize}).</li>
  *   <li>A field that this version of the mod does not use gives a warning.</li>
  * </ul>
  */
@@ -83,11 +83,24 @@ public final class BuildingFiles {
             "markers", "pools", "weight", "author", "source", "license");
     private static final Set<String> MARKER_FIELDS = Set.of("sign", "beds", "work_blocks");
     /** The mounts of a sign anchor: the forms of the frame of the sign. */
-    public static final Set<String> MOUNTS = Set.of(BuildingMeta.Sign.POST, "wall", "hanging");
+    public static final Set<String> MOUNTS = Set.of(BuildingMeta.Sign.POST, "wall", "hanging", "board");
     /** The sizes of a sign anchor (see {@code SignSize} of the blocks library). */
     public static final Set<String> SIGN_SIZES = Set.of("small", "standard", "large");
+    /** The building types with a large facade: their sign is large by default. */
+    public static final Set<String> LARGE_SIGN_TYPES = Set.of("tavern", "church", "market", "barracks", "stables",
+            "town_hall");
 
     private BuildingFiles() {
+    }
+
+    /**
+     * The size of a new sign of a building type with no size in its anchor: {@code large} for the types of
+     * {@link #LARGE_SIGN_TYPES}, else {@code standard}.
+     *
+     * @param type the building type
+     */
+    public static String defaultSignSize(String type) {
+        return LARGE_SIGN_TYPES.contains(type) ? "large" : "standard";
     }
 
     /** An error in a metadata file: the file gives no building. */

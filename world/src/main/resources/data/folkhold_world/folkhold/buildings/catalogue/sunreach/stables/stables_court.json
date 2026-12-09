@@ -32,12 +32,13 @@
     "sign": {
       "pos": [
         6,
-        3,
-        1
+        4,
+        0
       ],
       "facing": "north",
       "form": "job",
-      "mount": "hanging"
+      "mount": "wall",
+      "size": "standard"
     },
     "beds": 2,
     "work_blocks": 5
