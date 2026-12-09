@@ -233,6 +233,10 @@ public final class VillageHomes {
      *       from its bed. A builder and a handyman do not count: they have no bed of the homes, and their work can
      *       keep them still on a site. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS}
      *       blocks around a position. A villager that walks to its bed on a long way is not still.</li>
+     *   <li>A bed in an other region of the rings of the village (see {@link WallRings}) keeps its villager while a
+     *       gate of the next wall on the way is not a tried gate for this bed (see
+     *       {@link FolkNavigation#hasUntriedGate}). The walk through a gate can be much longer than the range of a
+     *       search, so a failed search is not a proof that the villager has no way. This check does no search.</li>
      *   <li>The still villager gets a check of a way to its bed. First its navigation searches its path to the bed
      *       (see {@link FolkNavigation#pathReaches}): a path that reaches the bed is a way. With no such path, a
      *       search of a way follows (see {@link FolkNavigation#hasLongWay}). Its walk can be longer than the walk
@@ -281,7 +285,8 @@ public final class VillageHomes {
             }
             searches--;
             watches.put(id, new Watch(watch.anchor(), now));
-            if (FolkNavigation.pathReaches(villager, bed.get()) || FolkNavigation.hasLongWay(villager, bed.get(), 1)) {
+            if (FolkNavigation.hasUntriedGate(villager, bed.get()) || FolkNavigation.pathReaches(villager, bed.get())
+                    || FolkNavigation.hasLongWay(villager, bed.get(), 1)) {
                 continue;
             }
             noWay.put(bed.get(), now + NO_WAY_BED_TICKS);
