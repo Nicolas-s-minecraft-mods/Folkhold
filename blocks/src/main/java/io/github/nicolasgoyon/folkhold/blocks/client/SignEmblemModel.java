@@ -32,6 +32,9 @@ import org.joml.Matrix4f;
  * its block entity ({@link JobSignBlockEntity#EMBLEM}). A job sign with no emblem model shows the
  * {@link SignEmblems#GENERIC} emblem. {@link JobSignRenderer} shows the icon item on it.
  *
+ * <p>A wall sign that is not large also has the end mark: a small copy of the emblem at the outer end of the emblem,
+ * with its front toward the facing (see {@link SignEmblems#endMark}). A view from straight in front of the wall sees it.
+ *
  * <p>The size of the sign ({@link BuildingSignBlock#SIZE}) scales the frame and the emblem (see
  * {@link SignGeometry#frame}). The faces of a sign larger than {@link SignSize#SMALL} have no cull face: the sign goes
  * out of its block. A large sign also has a lantern ({@link SignEmblems#LANTERN}).
@@ -112,8 +115,14 @@ public class SignEmblemModel extends BakedModelWrapper<BakedModel> {
     private List<BakedQuad> place(Key key) {
         List<BakedQuad> result = new ArrayList<>();
         emblem(key.emblem()).ifPresent(model -> {
-            Matrix4f matrix = SignEmblems.placement(SignEmblems.bounds(model), key.form(), key.facing(), key.size());
-            List<BakedQuad> quads = transform(SignEmblems.quads(model, RandomSource.create(0)), matrix);
+            float[] bounds = SignEmblems.bounds(model);
+            Matrix4f matrix = SignEmblems.placement(bounds, key.form(), key.facing(), key.size());
+            List<BakedQuad> quads = new ArrayList<>(transform(SignEmblems.quads(model, RandomSource.create(0)),
+                    matrix));
+            if (key.form() == SignForm.WALL && key.size() != SignSize.LARGE) {
+                quads.addAll(transform(SignEmblems.quads(model, RandomSource.create(0)),
+                        SignEmblems.endMark(bounds, key.facing(), key.size())));
+            }
             QuadTransformers.applyingLightmap(EMBLEM_LIGHT, 0).processInPlace(quads);
             result.addAll(quads);
         });
