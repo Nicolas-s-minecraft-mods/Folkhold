@@ -16,7 +16,12 @@ public enum SignForm implements StringRepresentable {
      */
     WALL,
     /** A short bar under the block above. The emblem hangs under the bar. */
-    HANGING;
+    HANGING,
+    /**
+     * A flat board on a wall, as the sign over the door of an inn. The facing of the block points away from the wall.
+     * The emblem is on the front face of the board: a view from straight in front of the wall sees it.
+     */
+    BOARD;
 
     @Override
     public String getSerializedName() {

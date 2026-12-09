@@ -35,7 +35,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * <p>Each column has one sign in each form: the post form on the ground, the hanging form under a beam 2 blocks
  * behind, and the wall form on an arm out of a stone brick wall at the back. The columns, the beam and the wall are
  * far enough apart for the size of the signs ({@link Layout}). The hanging and wall signs leave 2 free blocks under
- * them. An oak sign on the wall gives the name of the sign. A lantern stands between the columns for the night views.
+ * them. The board form is on the back of the wall: look at it from the south. An oak sign on the wall gives the
+ * name of the sign. A lantern stands between the columns for the night views.
  * The columns: the building signs of each kind, the job sign of each job, and the job signs with another emblem
  * ({@link #EXTRA_EMBLEMS}).
  *
@@ -104,7 +105,7 @@ public final class DebugSigns {
         Layout layout = Layout.of(size);
         int length = columns.size() * layout.step() + 1;
         BoundingBox box = new BoundingBox(origin.getX() - 3, origin.getY() - 1, origin.getZ() - 3,
-                origin.getX() + length + 3, origin.getY() + layout.height(), origin.getZ() + layout.wallZ() + 1);
+                origin.getX() + length + 3, origin.getY() + layout.height(), origin.getZ() + layout.wallZ() + 4);
         BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())
                 .forEach(pos -> level.setBlock(pos, pos.getY() == box.minY() ? Blocks.GRASS_BLOCK.defaultBlockState()
                         : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
@@ -123,6 +124,7 @@ public final class DebugSigns {
             sign(level, base, column, SignForm.POST, frame, size);
             sign(level, base.offset(0, layout.wallY(), layout.wallZ() - 1), column, SignForm.WALL, frame, size);
             sign(level, base.offset(0, layout.hangingY(), layout.hangingZ()), column, SignForm.HANGING, frame, size);
+            sign(level, base.offset(0, 1, layout.wallZ() + 1), column, SignForm.BOARD, frame, size, Direction.SOUTH);
             label(level, base.offset(0, 1, layout.wallZ() - 1), column.label());
             level.setBlock(base.offset(1, 0, 1), Blocks.LANTERN.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
@@ -131,8 +133,13 @@ public final class DebugSigns {
 
     private static void sign(ServerLevel level, BlockPos pos, Column column, SignForm form, SignFrame frame,
             SignSize size) {
+        sign(level, pos, column, form, frame, size, Direction.NORTH);
+    }
+
+    private static void sign(ServerLevel level, BlockPos pos, Column column, SignForm form, SignFrame frame,
+            SignSize size, Direction facing) {
         Block block = column.kind() != null ? ModBlocks.buildingSign(column.kind()) : ModBlocks.JOB_SIGN.get();
-        BlockState state = block.defaultBlockState().setValue(BuildingSignBlock.FACING, Direction.NORTH)
+        BlockState state = block.defaultBlockState().setValue(BuildingSignBlock.FACING, facing)
                 .setValue(BuildingSignBlock.FORM, form).setValue(BuildingSignBlock.FRAME, frame)
                 .setValue(BuildingSignBlock.SIZE, size);
         level.setBlock(pos, state, Block.UPDATE_CLIENTS);
