@@ -18,6 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -167,11 +168,55 @@ public final class SignEmblemGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void piecesHaveTheFrameOfTheirCulture(GameTestHelper helper) {
-        frame(helper, "village/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.ASHMARK, SignForm.POST);
+        frame(helper, "village/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.ASHMARK, SignForm.WALL);
         frame(helper, "village/valeholm/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.VALEHOLM, SignForm.POST);
         frame(helper, "village/sunreach/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.SUNREACH, SignForm.POST);
         frame(helper, "catalogue/ashmark/tavern/tavern_tall", ModBlocks.buildingSign(BuildingSignKind.TAVERN),
                 SignFrame.ASHMARK, SignForm.WALL);
+        helper.succeed();
+    }
+
+    /**
+     * The arm of a wall sign holds a lantern for each size: the lantern on the arm of a street blade does not drop.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
+    public static void theArmOfAWallSignHoldsALantern(GameTestHelper helper) {
+        BlockPos wall = SIGN.south();
+        helper.setBlock(wall, Blocks.STONE);
+        for (SignSize size : SignSize.values()) {
+            helper.setBlock(SIGN, ModBlocks.JOB_SIGN.get().defaultBlockState().setValue(BuildingSignBlock.FACING,
+                    Direction.NORTH).setValue(BuildingSignBlock.FORM, SignForm.WALL).setValue(BuildingSignBlock.SIZE,
+                    size));
+            helper.assertTrue(Blocks.LANTERN.defaultBlockState().canSurvive(helper.getLevel(),
+                    helper.absolutePos(SIGN.above())), "The arm of a " + size + " wall sign holds no lantern");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The job sign of each house-workshop of the base style hangs on an arm out of the front wall (a street blade): a
+     * player who walks along the street sees its emblem. The emblem is 2.5 to 4 blocks over the street layer (y = 1),
+     * and a lantern stands on the arm.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
+    public static void jobSignsHangOverTheStreet(GameTestHelper helper) {
+        for (String job : List.of("baker", "farmer", "butcher", "mason", "carpenter", "blacksmith")) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/job_" + job);
+            StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
+            List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
+                    new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
+            helper.assertTrue(signs.size() == 1, id + " has " + signs.size() + " job signs");
+            StructureTemplate.StructureBlockInfo sign = signs.get(0);
+            helper.assertTrue(sign.state().getValue(BuildingSignBlock.FORM) == SignForm.WALL
+                    && sign.state().getValue(BuildingSignBlock.FACING) == Direction.NORTH
+                    && sign.state().getValue(BuildingSignBlock.SIZE) == SignSize.STANDARD,
+                    id + " has the job sign " + sign.state());
+            double middle = sign.pos().getY() - 0.2 - 1;
+            helper.assertTrue(middle >= 2.5 && middle <= 4.0, id + ": the emblem is " + middle + " over the street");
+            boolean lantern = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.LANTERN)
+                    .stream().anyMatch(info -> info.pos().equals(sign.pos().above()));
+            helper.assertTrue(lantern, id + " has no lantern on the arm of its job sign");
+        }
         helper.succeed();
     }
 

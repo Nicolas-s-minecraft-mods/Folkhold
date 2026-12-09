@@ -26,8 +26,11 @@ public final class SignGeometry {
             SignForm.BOARD, new float[] {0, 0, 12, 16, 16, 16}));
     /** The collision box of the post form, in pixels: the post and the arm in the block of the sign. */
     private static final float[] POST_COLLISION = {0, 0, 6, 16, 24, 10};
+    /** The top of the arm of the wall form, in pixels: a lantern stands on it. */
+    private static final float[] WALL_ARM_TOP = {6, 14, 0, 10, 16, 16};
     private static final Map<SignForm, Map<Direction, Map<SignSize, VoxelShape>>> SHAPES = shapes();
     private static final Map<Direction, VoxelShape> POST_COLLISIONS = postCollisions();
+    private static final Map<Direction, VoxelShape> WALL_SUPPORTS = wallSupports();
 
     private SignGeometry() {
     }
@@ -80,6 +83,22 @@ public final class SignGeometry {
      */
     public static VoxelShape collision(SignForm form, Direction facing) {
         return form == SignForm.POST ? POST_COLLISIONS.get(facing) : Shapes.empty();
+    }
+
+    /**
+     * The support shape of a sign: the shape that holds a block on the sign. The arm of the wall form holds a lantern
+     * on its top, for each size: the arm stays at the top of the block. The other forms use their collision shape.
+     */
+    public static VoxelShape support(SignForm form, Direction facing) {
+        return form == SignForm.WALL ? WALL_SUPPORTS.get(facing) : collision(form, facing);
+    }
+
+    private static Map<Direction, VoxelShape> wallSupports() {
+        Map<Direction, VoxelShape> shapes = new EnumMap<>(Direction.class);
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            shapes.put(facing, box(frame(SignForm.WALL, facing, SignSize.SMALL), WALL_ARM_TOP));
+        }
+        return shapes;
     }
 
     private static Map<SignForm, Map<Direction, Map<SignSize, VoxelShape>>> shapes() {
