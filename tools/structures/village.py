@@ -9416,12 +9416,18 @@ def stable_yard(home=True):
                 continue
             t.set(x, 1, z, rubble(rng))
             t.set(x, 2, z, "minecraft:spruce_fence" if z == 1 else "minecraft:cobblestone_wall")
-    # The piers of the gateway and the beam with the sign under it.
+    # The piers of the gateway and the beam. Over the beam, a gable of planks with a cap of slabs carries the board
+    # of the sign.
     for x in (4, 8):
         for y in (1, 2, 3):
             t.set(x, y, 1, stone_mix(rng, 0.2))
         lantern(t, x, 5, 1)
     log_beam(t, 4, 1, 8, 1, 4)
+    if home:
+        for x in (5, 6, 7):
+            for y in (5, 6):
+                t.set(x, y, 1, "minecraft:spruce_planks")
+            t.set(x, 7, 1, *slab("minecraft:spruce_slab"))
     # ---- the range (x 0..12, z 9..15).
     for x in range(13):
         for z in range(r0, r1 + 1):
@@ -9595,9 +9601,9 @@ def stable_yard(home=True):
     lantern(t, 11, 2, 0)
     for x in (0, 4, 8, 9, 12):
         t.set(x, 0, 0, "minecraft:cobblestone")
-    # The sign: the job sign of the rancher with the stables emblem, on an arm out of the beam of the gateway.
+    # The sign: the job sign of the rancher with the stables emblem, a board on the front of the gable over the gateway.
     if home:
-        job_sign_on(t, 6, 4, 0, *RANCHER, form="wall", emblem=STABLES_EMBLEM)
+        job_sign_on(t, 6, 4, 0, *RANCHER, form="board", emblem=STABLES_EMBLEM)
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -9779,15 +9785,20 @@ def stable_court():
     for z in range(2, s0):
         t.set(12, 1, z, STABLE_SAND_WALL)
         t.set(12, 2, z, SUN_WALL if z % 2 == 0 else "minecraft:air")
-    # The arch of the gate: 2 corbels and a lintel with a chiseled key stone, the sign under it.
+    # The arch of the gate: 2 corbels and a lintel, and a panel of cut sandstone over the lintel with a cap of slabs.
+    # The sign is a board on the front of the lintel and of the panel.
     for x, facing in ((5, "east"), (7, "west")):
         t.set(x, 3, 1, "minecraft:sandstone_stairs", stairs(facing, "top"))
     for x in (4, 5, 6, 7, 8):
-        t.set(x, 4, 1, "minecraft:chiseled_sandstone" if x == 6 else "minecraft:cut_sandstone")
+        t.set(x, 4, 1, "minecraft:cut_sandstone")
+    for x in (5, 6, 7):
+        for y in (5, 6):
+            t.set(x, y, 1, "minecraft:cut_sandstone")
+        t.set(x, 7, 1, *slab("minecraft:smooth_sandstone_slab"))
     for x in (4, 8):
         t.set(x, 5, 1, SUN_WALL)
         lantern(t, x, 6, 1)
-    job_sign_on(t, 6, 4, 0, *RANCHER, form="wall", emblem=STABLES_EMBLEM)
+    job_sign_on(t, 6, 4, 0, *RANCHER, form="board", emblem=STABLES_EMBLEM)
     # ---- the wing of the grooms (x 0..3, z 1..10): flat roof, a door with an awning on the court.
     floor_fill(t, 0, 2, 3, s0 - 1, 0, "minecraft:smooth_sandstone")
     walls(t, 0, 1, 3, s0 - 1, 1, 4, lambda x, y, z, corner: "minecraft:cut_sandstone" if corner
