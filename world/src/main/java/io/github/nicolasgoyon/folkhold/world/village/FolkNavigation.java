@@ -458,7 +458,7 @@ public final class FolkNavigation extends GroundPathNavigation {
 
     /**
      * The part of a path before its first fall into a trap: a step down of {@value #FALL} blocks or more to a node in
-     * a trap (see {@link Pits#isTrap}). The level of the node before the step is the top of the trap. The part does
+     * a trap (see {@link Pits#isTrap}). The node before the step is the top of the drop. The part does
      * not reach the target. The search of a trap occurs only at a fall, so most paths cost no more.
      *
      * @param path the path, or null
@@ -472,7 +472,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         for (int i = Math.max(1, path.getNextNodeIndex()); i < path.getNodeCount(); i++) {
             Node above = path.getNode(i - 1);
             Node below = path.getNode(i);
-            if (above.y - below.y >= FALL && Pits.isTrap(level, below.asBlockPos(), above.y)) {
+            if (above.y - below.y >= FALL && Pits.isTrap(level, below.asBlockPos(), above.asBlockPos())) {
                 List<Node> nodes = new ArrayList<>(i);
                 for (int j = 0; j < i; j++) {
                     nodes.add(path.getNode(j));

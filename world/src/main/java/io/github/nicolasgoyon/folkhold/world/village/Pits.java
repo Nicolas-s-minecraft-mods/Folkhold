@@ -21,6 +21,9 @@ import net.minecraft.world.level.block.state.BlockState;
  *       not go {@value #ESCAPE_HEIGHT} blocks higher than the position. A villager in a pit cannot walk out of it with
  *       no help (see {@link BlockedVillagers}).</li>
  *   <li>The walk goes through the doors, the fence gates and the trapdoors: a room with a door is not a pit.</li>
+ *   <li>The walk does not stand on the top of a wall, a fence or a closed fence gate, as the path finder of the
+ *       villagers (see {@link FolkNavigation}). Thus a low place with its only way out over a garden wall is a
+ *       trap.</li>
  *   <li>The walk goes through the climbable blocks (block tag {@code minecraft:climbable}), for example the ladders,
  *       but it does not climb them. The path finder of the villagers does not climb a ladder. Thus a pit with a
  *       ladder, for example the column of a rescue (see
@@ -61,16 +64,17 @@ public final class Pits {
     }
 
     /**
-     * True if a position is in a trap: a walk from the position does not get back up to a level in
-     * {@value #TRAP_RADIUS} blocks from the position.
+     * True if a position is in a trap: a walk from the position does not get back up to the level of the top of the
+     * drop in {@value #TRAP_RADIUS} blocks from the position. A drop from a position that is not a floor of the walk,
+     * for example the top of a wall, does not make a trap: the villager must get down from such a position.
      *
      * @param level the level
      * @param feet  the position of the feet
-     * @param top   the level of the feet at the top of the drop
-     * @return true in a trap, false with a way up or with no floor at the position
+     * @param top   the position of the feet at the top of the drop
+     * @return true in a trap, false with a way up, with no floor at the position or at the top
      */
-    public static boolean isTrap(BlockGetter level, BlockPos feet, int top) {
-        return isClosed(level, feet, TRAP_RADIUS, top, false);
+    public static boolean isTrap(BlockGetter level, BlockPos feet, BlockPos top) {
+        return isStand(level, top) && isClosed(level, feet, TRAP_RADIUS, top.getY(), false);
     }
 
     /**
@@ -169,12 +173,15 @@ public final class Pits {
         return false;
     }
 
-    /** True if a villager stands at a position: 2 free blocks on a block with a collision shape. */
+    /**
+     * True if a villager stands at a position: 2 free blocks on a block with a collision shape. The top of a wall, a
+     * fence or a fence gate is not a floor.
+     */
     private static boolean isStand(BlockGetter level, BlockPos feet) {
         BlockPos below = feet.below();
         BlockState floor = level.getBlockState(below);
         return isFree(level, feet) && isFree(level, feet.above()) && !floor.getCollisionShape(level, below).isEmpty()
-                && !isPassage(floor);
+                && !isPassage(floor) && !floor.is(BlockTags.WALLS) && !floor.is(BlockTags.FENCES);
     }
 
     /**

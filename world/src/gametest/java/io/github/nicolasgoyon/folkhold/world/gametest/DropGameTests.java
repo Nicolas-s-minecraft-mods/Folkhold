@@ -164,8 +164,11 @@ public final class DropGameTests {
     }
 
     /**
-     * A trench across the arena is a trap, not a pit: a walk in it goes far, but does not get back up. A villager of
-     * the village on one side has a walk target in a closed room behind the far wall of the trench. Its searches find
+     * A trench across the arena is a trap, not a pit: a walk in it goes far, but does not get back up. At its east end,
+     * steps of 1 block go up to the ground, but a cobblestone wall stands on the last step. Cobblestone walls also
+     * stand on the ground along the steps. The path finder of the villagers does not walk on the top of a wall: the
+     * steps are not a way out. A villager of the village on one side
+     * has a walk target in a closed room behind the far wall of the trench. Its searches find
      * no complete path, and the node nearest to the target is at the bottom of the trench. The villager stays on the
      * ground: a path of a villager of the village does not fall into a trap. A villager of the village also finds no
      * path to the bottom of the trench. A vanilla villager finds a path: it drops into the trench.
@@ -176,8 +179,8 @@ public final class DropGameTests {
         VillageHeartBlockEntity heart = trenchScene(helper);
         ServerLevel level = helper.getLevel();
         BlockPos bottom = helper.absolutePos(new BlockPos(TRENCH_TARGET.getX(), 1, TRENCH_Z + TRENCH_WIDTH - 1));
-        helper.assertTrue(Pits.isTrap(level, bottom, helper.absolutePos(BlockPos.ZERO).getY() + GROUND),
-                "The bottom of the trench must be a trap");
+        BlockPos top = helper.absolutePos(new BlockPos(TRENCH_TARGET.getX(), GROUND, TRENCH_Z - 1));
+        helper.assertTrue(Pits.isTrap(level, bottom, top), "The bottom of the trench must be a trap");
         helper.assertFalse(Pits.isPit(level, bottom), "The trench must be too large for a pit");
         Villager folk = villager(helper, heart, new BlockPos(TRENCH_TARGET.getX(), GROUND, TRENCH_Z - 4),
                 ModProfessions.INHABITANT.get());
@@ -243,6 +246,16 @@ public final class DropGameTests {
                     }
                 }
             }
+        }
+        for (int step = 1; step <= DEPTH; step++) {
+            int x = ARENA - 2 - DEPTH + step;
+            for (int z = TRENCH_Z; z < TRENCH_Z + TRENCH_WIDTH; z++) {
+                for (int y = 1; y <= step; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), y == DEPTH ? Blocks.COBBLESTONE_WALL : Blocks.STONE);
+                }
+            }
+            helper.setBlock(new BlockPos(x, GROUND, TRENCH_Z - 1), Blocks.COBBLESTONE_WALL);
+            helper.setBlock(new BlockPos(x, GROUND, TRENCH_Z + TRENCH_WIDTH), Blocks.COBBLESTONE_WALL);
         }
         helper.setBlock(TRENCH_TARGET, Blocks.AIR);
         helper.setBlock(TRENCH_TARGET.above(), Blocks.AIR);
