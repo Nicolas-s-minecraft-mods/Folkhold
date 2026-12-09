@@ -8,6 +8,7 @@ import it.unimi.dsi.fastutil.longs.Long2BooleanMap;
 import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -96,6 +97,16 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       a mountain, the nearest gate can lead to a part of the band with no way to the target. Then the villager
  *       comes back and tries the next gate. The path ends {@value #ROUTE_STEP} blocks behind the gate. At the end of
  *       this path, the vanilla behaviors search the path to the target again.</li>
+ *   <li>Stages of a route (see {@link #bandPath}): the walk along a band to a target or to a gate can be longer than
+ *       {@value #PATH_RANGE} blocks, for example from the east gate to a home on the west side of the band. Then the
+ *       villager walks along the band in stages. The aim of a stage is a point of the band at
+ *       {@value #STAGE_ARC} blocks around the heart in the direction of the target (see {@link #waypoint}), or the
+ *       target when it is nearer. The search of a stage is a long search with the gates of the village closed, so
+ *       its path stays in the band and does not go back into the core. The path to its aim, or to the node of the
+ *       search that is nearest to its aim, is the stage. The villager walks the stage, then searches again from its
+ *       end. A stage must get the villager {@value #STAGE_PROGRESS} blocks nearer to its target at least, around the
+ *       heart (see {@link #ringDistance}). With no such stage in the 2 directions, the villager comes back through
+ *       a gate and tries the next gate.</li>
  *   <li>A builder at work gets the navigation of a builder (see
  *       {@link io.github.nicolasgoyon.folkhold.world.construction.BuilderNavigation}). This navigation has no zone: a
  *       builder repairs the towers and the palisade. After the work, the builder gets this navigation again.</li>
@@ -162,6 +173,13 @@ public final class FolkNavigation extends GroundPathNavigation {
      * more. Thus a gate on the way to the target wins over a gate that sends the villager around the ring.
      */
     private static final double NOT_BETWEEN_COST = 1000.0;
+    /**
+     * A stage of a route (see {@link #bandPath}) gets the villager this number of blocks nearer to its target at
+     * least.
+     */
+    public static final int STAGE_PROGRESS = 8;
+    /** The aim of a stage of a route is this number of blocks around the heart from the villager, at most. */
+    public static final int STAGE_ARC = 48;
     /** The target of the last route through a gate of the rings, or null. */
     @Nullable
     private BlockPos routeTarget;
@@ -218,7 +236,7 @@ public final class FolkNavigation extends GroundPathNavigation {
                 failedTargets = allowed;
                 failedFrom = mob.blockPosition();
                 failedUntil = level.getGameTime() + FAILED_SEARCH_TICKS;
-                Path route = routeThroughGate(allowed, regionOffset, offsetUpward, followRange);
+                Path route = routeThroughGate(allowed, path, regionOffset, offsetUpward, accuracy, followRange);
                 if (route != null) {
                     path = route;
                 }
@@ -244,13 +262,22 @@ public final class FolkNavigation extends GroundPathNavigation {
      * class). With rings (see {@link WallRings}), the gate is a gate of the wall between the region of the villager
      * and the next region on the way to the region of the target (see {@link #ringGate}). With no palisade, a gate is
      * between them when the villager and the target are on 2 sides of the line of the fence gate across its axis. The
-     * path ends {@value #ROUTE_STEP} blocks behind the gate, on the side of the target. With the village not calm, or
-     * with no such gate, or with no complete path to the end of the route, there is no route.
+     * path ends {@value #ROUTE_STEP} blocks behind the gate, on the side of the target. With the target in the band of
+     * the villager, a stage along the band comes first (see {@link #bandPath}). In a band, a gate with no complete path
+     * to the end of its route also gives a stage along the band. With the village not calm, or with no such gate, or
+     * with no complete path and no stage, there is no route.
      *
+     * @param targets      the targets of the failed search
+     * @param failed       the path of the failed search, or null
+     * @param regionOffset the region offset of the failed search
+     * @param offsetUpward the upward offset of the failed search
+     * @param accuracy     the accuracy of the failed search
+     * @param followRange  the follow range of the villager
      * @return the path, or null with no route
      */
     @Nullable
-    private Path routeThroughGate(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, float followRange) {
+    private Path routeThroughGate(Set<BlockPos> targets, @Nullable Path failed, int regionOffset,
+            boolean offsetUpward, int accuracy, float followRange) {
         if (!(mob instanceof Villager villager) || !(level instanceof ServerLevel serverLevel)) {
             return null;
         }
@@ -262,20 +289,165 @@ public final class FolkNavigation extends GroundPathNavigation {
         BlockPos target = targets.stream().min((a, b) -> Double.compare(a.distSqr(from), b.distSqr(from)))
                 .orElseThrow();
         WallZones zones = heart.wallZones(serverLevel);
-        BlockPos end = zones.hasNoColumn() ? lineGate(serverLevel, heart, from, target)
-                : ringGate(serverLevel, heart, new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos()), from,
-                        target);
+        if (zones.hasNoColumn()) {
+            BlockPos end = lineGate(serverLevel, heart, from, target);
+            return end == null ? null : longPath(Set.of(end), regionOffset, offsetUpward, 1, followRange, false);
+        }
+        WallRings rings = new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos());
+        int region = rings.region(from);
+        if (region > 0 && rings.region(target) == region && failed != null) {
+            Path band = bandPath(targets, rings, heart.getBlockPos(), region, from, target, regionOffset,
+                    offsetUpward, accuracy, followRange);
+            if (band != null) {
+                return band;
+            }
+        }
+        BlockPos end = ringGate(serverLevel, heart, rings, from, target);
         if (end == null) {
             return null;
         }
+        Path path = longPath(Set.of(end), regionOffset, offsetUpward, 1, followRange, false);
+        if (path != null && path.canReach()) {
+            return path;
+        }
+        return region > 0 ? bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset,
+                offsetUpward, 1, followRange) : null;
+    }
+
+    /**
+     * A stage along the band of the villager to a goal: a target in the band, or the end of a route through a gate.
+     * The aim of the stage is a point of the band in the direction of the goal around the heart (see
+     * {@link #waypoint}), or the goal when it is {@value #STAGE_ARC} blocks away or nearer. The search of the stage is
+     * a long search with the gates of the village closed: its path stays in the band. A complete path to the goal
+     * reaches it. Else the path to the aim, or to the node of the search that is nearest to the aim, is the stage when
+     * it gets the villager {@value #STAGE_PROGRESS} blocks nearer to the goal at least (see {@link #ringDistance}).
+     * The other direction around the heart comes next when the first direction gives no stage, for example with a
+     * cliff across the band.
+     *
+     * @param goals the goals of the stage, with the goal nearest to the villager first or alone
+     * @return the complete path or the stage, or null
+     */
+    @Nullable
+    private Path bandPath(Set<BlockPos> goals, WallRings rings, BlockPos heart, int region, BlockPos from,
+            BlockPos goal, int regionOffset, boolean offsetUpward, int accuracy, float followRange) {
+        for (int direction : new int[] {1, -1}) {
+            BlockPos aim = waypoint(heart, from, goal, direction);
+            boolean toGoal = aim.equals(goal);
+            searches++;
+            Path path = longPath(toGoal ? goals : Set.of(aim), regionOffset, offsetUpward, accuracy, followRange,
+                    true);
+            if (toGoal && path != null && path.canReach()) {
+                return path;
+            }
+            Path stage = stage(path, rings, region, heart, from, goal);
+            if (stage != null || toGoal) {
+                return stage;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The aim of a stage along the band: the point at the distance of the villager from the heart, {@value #STAGE_ARC}
+     * blocks around the heart from the villager. The point is on the shorter way around the heart to the goal, or on
+     * the longer way for the direction -1. A goal that is {@value #STAGE_ARC} blocks away around the heart or nearer is
+     * the aim. The point can be in a wall or in a building: the search then ends at the nearest node.
+     *
+     * @param heart     the position of the heart
+     * @param from      the position of the villager
+     * @param goal      the goal
+     * @param direction 1 for the shorter way, -1 for the longer way
+     * @return the aim
+     */
+    static BlockPos waypoint(BlockPos heart, BlockPos from, BlockPos goal, int direction) {
+        double fromX = from.getX() - heart.getX();
+        double fromZ = from.getZ() - heart.getZ();
+        double radius = Math.max(1.0, Math.sqrt(fromX * fromX + fromZ * fromZ));
+        double angle = Math.atan2(fromZ, fromX);
+        double turn = Mth.wrapDegrees(Math.toDegrees(Math.atan2(goal.getZ() - heart.getZ(),
+                goal.getX() - heart.getX()) - angle));
+        if (direction > 0 && Math.abs(Math.toRadians(turn)) * radius <= STAGE_ARC) {
+            return goal;
+        }
+        double sign = turn >= 0.0 ? direction : -direction;
+        double step = angle + sign * STAGE_ARC / radius;
+        return new BlockPos(heart.getX() + (int) Math.round(radius * Math.cos(step)), from.getY(),
+                heart.getZ() + (int) Math.round(radius * Math.sin(step)));
+    }
+
+    /**
+     * The distance from a position to a goal around the heart: the arc at the distance of the goal from the heart,
+     * plus the difference of the distances from the heart. A walk along a band around the heart makes this distance
+     * smaller at each step, also when the straight distance gets larger, for example at a corner of the band.
+     *
+     * @param heart the position of the heart
+     * @param pos   the position
+     * @param goal  the goal
+     * @return the distance, in blocks
+     */
+    static double ringDistance(BlockPos heart, BlockPos pos, BlockPos goal) {
+        double posX = pos.getX() - heart.getX();
+        double posZ = pos.getZ() - heart.getZ();
+        double goalX = goal.getX() - heart.getX();
+        double goalZ = goal.getZ() - heart.getZ();
+        double goalRadius = Math.sqrt(goalX * goalX + goalZ * goalZ);
+        double turn = Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(goalZ, goalX) - Math.atan2(posZ, posX))));
+        return goalRadius * Math.toRadians(turn) + Math.abs(Math.sqrt(posX * posX + posZ * posZ) - goalRadius);
+    }
+
+    /**
+     * A long search with the range {@value #PATH_RANGE}.
+     *
+     * @param closedGates true to close the gates of the village for the path finder
+     */
+    @Nullable
+    private Path longPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy,
+            float followRange, boolean closedGates) {
+        Evaluator evaluator = (Evaluator) nodeEvaluator;
         setMaxVisitedNodesMultiplier(PATH_RANGE / followRange);
-        Path path;
+        evaluator.closedGates = closedGates;
         try {
-            path = super.createPath(Set.of(end), regionOffset, offsetUpward, 1, PATH_RANGE);
+            return super.createPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
         } finally {
+            evaluator.closedGates = false;
             resetMaxVisitedNodesMultiplier();
         }
-        return path != null && path.canReach() ? path : null;
+    }
+
+    /**
+     * A stage of a route: the path of a search, as a path that reaches its last node. The last node must be in the
+     * region of the villager, and {@value #STAGE_PROGRESS} blocks nearer to the goal than the villager at least,
+     * around the heart (see {@link #ringDistance}). The villager walks to the last node, then the vanilla behaviors
+     * search the path to the target again.
+     *
+     * @param path   the path of the search, or null
+     * @param rings  the rings of the village
+     * @param region the region of the villager
+     * @param heart  the position of the heart
+     * @param from   the position of the villager
+     * @param goal   the goal of the route
+     * @return the stage, or null
+     */
+    @Nullable
+    static Path stage(@Nullable Path path, WallRings rings, int region, BlockPos heart, BlockPos from,
+            BlockPos goal) {
+        if (path == null || path.getNodeCount() < 2) {
+            return null;
+        }
+        BlockPos end = path.getEndNode().asBlockPos();
+        if (ringDistance(heart, end, goal) > ringDistance(heart, from, goal) - STAGE_PROGRESS
+                || rings.region(end) != region) {
+            return null;
+        }
+        List<Node> nodes = new ArrayList<>(path.getNodeCount());
+        for (int i = 0; i < path.getNodeCount(); i++) {
+            nodes.add(path.getNode(i));
+        }
+        Path stage = new Path(nodes, end, true);
+        for (int i = 0; i < path.getNextNodeIndex(); i++) {
+            stage.advance();
+        }
+        return stage;
     }
 
     /**
@@ -604,6 +776,48 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
+     * True if a route through a gate can still get a villager of a faction village to a target in an other region of
+     * the rings of its village (see {@link WallRings}). The target is in an other region than the villager, and a
+     * gate of the next wall on the way is not a tried gate of the routes to this target (see {@link #ringGate}). A
+     * walk through a gate can be much longer than the range of a search. Thus a search with no complete path to such
+     * a target does not show that the villager has no way: the routes and their stages can still get it there. This
+     * check does no path search.
+     *
+     * @param villager the villager
+     * @param target   the target
+     * @return true with a gate to try, false for a target in the region of the villager or with no such gate
+     */
+    public static boolean hasUntriedGate(Villager villager, BlockPos target) {
+        if (!(villager.getNavigation() instanceof FolkNavigation navigation)
+                || !(villager.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        VillageHeartBlockEntity heart = heartOf(villager);
+        if (heart == null || heart.getAlertState() != AlertState.CALM) {
+            return false;
+        }
+        WallZones zones = heart.wallZones(level);
+        if (zones.hasNoColumn()) {
+            return false;
+        }
+        WallRings rings = new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos());
+        int region = rings.region(villager.blockPosition());
+        int targetRegion = rings.region(target);
+        if (targetRegion == region) {
+            return false;
+        }
+        int wall = targetRegion > region ? region + 1 : region;
+        boolean sameTarget = navigation.routeTarget != null && navigation.routeTarget.distManhattan(target) <= 1;
+        for (BlockPos gate : heart.getLayout().gates()) {
+            if (level.getBlockState(gate).getBlock() instanceof FenceGateBlock && rings.wallOf(gate) == wall
+                    && !(sameTarget && navigation.triedGates.contains(gate))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * True if a mob has a way to a target: the path finder of the mob finds a path that reaches the target. A villager
      * uses the path finder of the villagers, with the zones of the wall of its village. A unit of a garrison uses the
      * path finder of the units (see {@link UnitNavigation#newEvaluator}). The search does not change the path of the
@@ -788,8 +1002,10 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
-     * The path types of a vanilla villager. A closed fence gate of a gate of the village is a closed wooden door. A position in a zone of the wall is a neighbor only of a position in a zone
-     * on the same level or above it. A position on a palisade column is a neighbor only of a position on a column.
+     * The path types of a vanilla villager. A closed fence gate of a gate of the village is a closed wooden door. In a
+     * search of a stage along the band, a fence gate of a gate of the village is a wall. A position in a zone of the
+     * wall is a neighbor only of a position in a zone on the same level or above it. A position on a palisade column
+     * is a neighbor only of a position on a column.
      */
     private static final class Evaluator extends WalkNodeEvaluator {
         private WallZones zones = WallZones.NONE;
@@ -797,6 +1013,8 @@ public final class FolkNavigation extends GroundPathNavigation {
         private LongSet gates = LongSets.EMPTY_SET;
         /** True for a villager of a faction village: the rules of the pits and of the edges apply. */
         private boolean folk;
+        /** True in a search of the band (see {@link #bandPath}): the gates of the village are closed walls. */
+        private boolean closedGates;
         /** The pits of this search (see {@link Pits#isPit}), by position. */
         private final Long2BooleanMap pits = new Long2BooleanOpenHashMap();
         /** The node of the search that gets its neighbors, or null. */
@@ -856,6 +1074,9 @@ public final class FolkNavigation extends GroundPathNavigation {
         @Override
         public PathType getPathType(PathfindingContext context, int x, int y, int z) {
             if (!gates.isEmpty() && gates.contains(BlockPos.asLong(x, y, z))) {
+                if (closedGates) {
+                    return PathType.BLOCKED;
+                }
                 BlockState state = context.getBlockState(new BlockPos(x, y, z));
                 if (UnitNavigation.isClosedGate(state)) {
                     return PathType.DOOR_WOOD_CLOSED;
