@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.HashSet;
 import java.util.List;
@@ -11,9 +12,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.FluidState;
 
@@ -24,10 +23,9 @@ import net.minecraft.world.level.material.FluidState;
  * <ul>
  *   <li>An entry of a trap is a move from a cell with a walk to the plaza down into a trap cell (see
  *       {@link GroundTraps.Result#entries}).</li>
- *   <li>A trap with water cells gets a step out first, at the first entry from a bank. A bank 1 block above shallow
- *       water gets a bottom slab in the water next to it: the villager steps up onto the slab, then onto the bank. A
- *       bank 2 blocks above deep water gets a block of ground in the water: the villager floats up onto it. The pond
- *       stays.</li>
+ *   <li>A trap with water cells gets a way out first, and the pond stays. Its shallow flowing water becomes still
+ *       water (sources): a villager floats in it and gets over a bank of 1 block. A bank 2 blocks above deep water
+ *       gets a block of ground in the water next to it: the villager floats up onto it.</li>
  *   <li>Each other entry gets a cover: a block of ground 1 block below the cell of the entry, in the column of the trap
  *       cell. The column gets the level of the cell of the entry, and the hole under it closes. Thus the mouth of a
  *       cave gets a cover at the level of the street, and a cut gets a floor at the level of its rim.</li>
@@ -111,19 +109,24 @@ public final class GroundTrapFill {
         int before = result.trapCells();
         while (rounds < MAX_ROUNDS && !result.entries().isEmpty()) {
             int changes = 0;
-            Set<BlockPos> stepped = new HashSet<>();
-            for (GroundTraps.Entry entry : result.entries()) {
-                BlockPos trap = entry.trap();
-                int group = result.groupOf(trap);
-                if (result.traps().get(group).water() > 0 && !stepped.contains(result.traps().get(group).sample())
-                        && step(level, entry, pieces)) {
-                    stepped.add(result.traps().get(group).sample());
+            Set<Integer> stepped = new HashSet<>();
+            for (int group = 0; group < result.traps().size(); group++) {
+                if (result.traps().get(group).water() > 0 && still(level, result, group, pieces) > 0) {
+                    stepped.add(group);
                     steps++;
                     changes++;
                 }
             }
             for (GroundTraps.Entry entry : result.entries()) {
-                if (stepped.contains(result.traps().get(result.groupOf(entry.trap())).sample())) {
+                int group = result.groupOf(entry.trap());
+                if (!stepped.contains(group) && result.traps().get(group).water() > 0 && step(level, entry, pieces)) {
+                    stepped.add(group);
+                    steps++;
+                    changes++;
+                }
+            }
+            for (GroundTraps.Entry entry : result.entries()) {
+                if (stepped.contains(result.groupOf(entry.trap()))) {
                     continue;
                 }
                 if (cover(level, entry, pieces)) {
@@ -141,8 +144,30 @@ public final class GroundTrapFill {
     }
 
     /**
-     * A step out of the water at an entry from a bank: a bottom slab in shallow water 1 block below the bank, or a block
-     * of ground in deep water 2 blocks below the bank.
+     * Makes the shallow flowing water of a trap still: each water cell of the group with a fluid height below
+     * {@link GroundTraps#CLIMB_WATER} becomes a source. A villager floats in a source and gets over a bank of 1 block.
+     *
+     * @return the number of new sources
+     */
+    private static int still(Level level, GroundTraps.Result result, int group, List<BoundingBox> pieces) {
+        int count = 0;
+        for (Long2IntMap.Entry cell : result.cells().long2IntEntrySet()) {
+            if (cell.getIntValue() != group) {
+                continue;
+            }
+            BlockPos pos = BlockPos.of(cell.getLongKey());
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() == Blocks.WATER && !state.getFluidState().isSource() && !isInPiece(pieces, pos)
+                    && state.getFluidState().getHeight(level, pos) < GroundTraps.CLIMB_WATER) {
+                level.setBlock(pos, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * A step out of the water at an entry from a bank: a block of ground in deep water 2 blocks below the bank.
      *
      * @return true if the step is in place
      */
@@ -154,10 +179,6 @@ public final class GroundTrapFill {
             return false;
         }
         float height = fluid.getHeight(level, trap);
-        if (drop == 1) {
-            return level.setBlock(trap, Blocks.SMOOTH_SANDSTONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,
-                    SlabType.BOTTOM), Block.UPDATE_ALL);
-        }
         if (drop == 2 && height >= GroundTraps.CLIMB_WATER) {
             return level.setBlock(trap, ground(level, entry.from().below()), Block.UPDATE_ALL);
         }

@@ -59,8 +59,8 @@ public final class GroundTrapFillGameTests {
 
     /**
      * A pond of water sources, 2 blocks below the ground, and a pond of shallow flowing water, 1 block below the
-     * ground. A villager in the water cannot get out of them. The fill gives each pond a step: a block of ground in the
-     * deep pond and a bottom slab in the shallow pond. The ponds stay: all their other water cells stay.
+     * ground. A villager in the water cannot get out of them. The fill gives each pond a way out: a block of ground in
+     * the deep pond, and still water (sources) in the shallow pond. The ponds stay: their other water cells stay.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_water", skyAccess = true)
     public static void waterHollowsGetAStepOut(GameTestHelper helper) {
@@ -80,13 +80,19 @@ public final class GroundTrapFillGameTests {
             }
         }
         GroundTrapFill.Report report = fillAndCheck(helper, List.of());
-        helper.assertTrue(report.steps() == 2, "The fill must give one step to each pond: " + report);
+        helper.assertTrue(report.steps() == 2, "The fill must give one way out to each pond: " + report);
         int deepWater = water(helper, DEEP_POND.above(), DEEP_SIZE);
         helper.assertTrue(deepWater == DEEP_SIZE * DEEP_SIZE - 1, "The deep pond must keep all its water cells but "
                 + "one: " + deepWater);
         int shallowWater = water(helper, SHALLOW_POND, SHALLOW_SIZE);
-        helper.assertTrue(shallowWater == SHALLOW_SIZE * SHALLOW_SIZE - 1, "The shallow pond must keep all its water "
-                + "cells but one: " + shallowWater);
+        helper.assertTrue(shallowWater == SHALLOW_SIZE * SHALLOW_SIZE, "The shallow pond must keep all its water "
+                + "cells: " + shallowWater);
+        for (int x = 0; x < SHALLOW_SIZE; x++) {
+            for (int z = 0; z < SHALLOW_SIZE; z++) {
+                helper.assertTrue(helper.getBlockState(SHALLOW_POND.offset(x, 0, z)).getFluidState().isSource(),
+                        "The water of the shallow pond must be still water (sources)");
+            }
+        }
         helper.succeed();
     }
 

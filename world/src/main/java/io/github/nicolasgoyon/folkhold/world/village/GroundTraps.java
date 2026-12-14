@@ -41,8 +41,8 @@ import net.minecraft.world.level.material.FluidState;
  *       needs a free block above the head. From a water cell, a step up needs deep water: a fluid height of
  *       {@value #CLIMB_WATER} blocks or more (a source or a falling column), or a fluid height of {@value #JUMP_WATER}
  *       blocks or less (the villager jumps from the bottom). In shallow flowing water between these heights, the
- *       villager stands on the bottom: it does not jump, and it does not float high enough to get over a bank of 1
- *       block. It steps up onto a block of {@value #STEP_UP} blocks or lower, for example a bottom slab.</li>
+ *       villager swims near the bottom: it does not jump, and its box does not get out of the water for the climb.
+ *       Thus it gets over no bank, also not over a bottom slab.</li>
  *   <li>The reach of the plaza is the set of the cells that a villager gets to from the plaza: a walk, or a fall of any
  *       height. The cells of the plaza are the cells {@value #PLAZA_RADIUS} blocks from the heart or nearer, and
  *       {@value #PLAZA_HEIGHT} blocks above or below the heart at most. A trap is a cell of the reach with no walk to
@@ -58,8 +58,6 @@ public final class GroundTraps {
     public static final float CLIMB_WATER = 0.8F;
     /** A villager in water with this fluid height or less jumps from the bottom, as on the ground. */
     public static final float JUMP_WATER = 0.4F;
-    /** A villager steps up onto a block of this height with no jump, in blocks (the step height of a villager). */
-    public static final double STEP_UP = 0.6;
     /** The cells of the plaza are this number of blocks from the heart or nearer, on each horizontal axis. */
     public static final int PLAZA_RADIUS = 4;
     /** The cells of the plaza are this number of blocks above or below the heart at most. */
@@ -296,12 +294,10 @@ public final class GroundTraps {
 
         /**
          * The move from a cell to the column next to it: the first cell up, on the same level, or down. A step up
-         * needs room above the head. From shallow water, a step up gets only onto a block of {@value #STEP_UP}
-         * blocks or lower, for example a bottom slab.
+         * needs room above the head. From shallow water, there is no step up.
          */
         private void move(int from, int x, int y, int z, boolean headRoom, boolean canClimb) {
-            if (headRoom && isSolid(x, y, z) && kind(x, y + 1, z) != NONE
-                    && (canClimb || height(x, y, z) <= STEP_UP)) {
+            if (headRoom && canClimb && isSolid(x, y, z) && kind(x, y + 1, z) != NONE) {
                 link(from, BlockPos.asLong(x, y + 1, z), true);
                 return;
             }
@@ -518,11 +514,6 @@ public final class GroundTraps {
                         || gates.opens(new BlockPos(x, y, z));
             }
             return state.is(BlockTags.CLIMBABLE) || state.getCollisionShape(level, cursor.set(x, y, z)).isEmpty();
-        }
-
-        /** The top of the collision shape of a block, in blocks above its bottom. */
-        private double height(int x, int y, int z) {
-            return state(x, y, z).getCollisionShape(level, cursor.set(x, y, z)).max(Direction.Axis.Y);
         }
 
         private boolean isSolid(int x, int y, int z) {
