@@ -1133,11 +1133,13 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * Keeps the chunks of the village loaded for {@link VillageTickets#LIFESPAN} ticks (see {@link VillageTickets}).
+     * Keeps the chunks of the village loaded and alive for {@link VillageTickets#LIFESPAN} ticks (see
+     * {@link VillageTickets}).
      * The chunks are the chunks of the box of the clearing (see {@link VillageClearing#box}), or of the scan area for a
      * heart with no village structure. The box of the clearing contains the scan area, the band of the powder snow and
      * the approaches of the gates. Thus the clearing, the scan, the garrison and the villagers do not wait for the
-     * view distance of a player.
+     * view distance of a player. The entities of these chunks tick: a villager in the outer band of a capital does not
+     * stop out of the simulation distance of the player.
      *
      * @param serverLevel the level of the heart
      * @return the number of chunks with a ticket
@@ -2046,7 +2048,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
         double activation = WorldConfig.GARRISON_ACTIVATION_RADIUS.get();
         boolean playerNear = level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 activation);
-        // The game loads the chunks to the view distance of the players only: the box of a capital goes farther.
+        // The game loads the chunks to the view distance of the players only, and ticks the entities to their
+        // simulation distance only: the box of a capital goes farther.
         if (playerNear && time % TICKET_INTERVAL == 0) {
             heart.holdArea(areaLevel);
         }

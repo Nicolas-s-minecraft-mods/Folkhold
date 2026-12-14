@@ -10,19 +10,25 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * The chunk tickets of a village: while a player is near the heart, the heart keeps all the chunks of its village
- * loaded (see {@code VillageHeartBlockEntity#holdArea}).
+ * loaded and alive (see {@code VillageHeartBlockEntity#holdArea}).
  *
  * <p>The work of a heart (the clearing, the scan, the garrison, the villagers) starts only when all the chunks of its
  * box are ready. The game loads the chunks around a player to the view distance and 2 chunks more. The box of a city
  * or a capital goes farther than this from the heart with a view distance of 8 or less. The tickets of the heart load
  * the chunks of its box, so the heart works at all the view distances.
  *
- * <p>Each ticket keeps one chunk at the full status: the level has the complete chunk, its block entities and its
- * entities, but its blocks, its block entities and its entities do not tick. The worker threads of the world
- * generation generate a chunk that is not complete. The game does not send these chunks to the
- * players. A ticket expires {@link #LIFESPAN} ticks after its last refresh: when no player is near the heart, the
- * heart does not refresh its tickets, and the chunks unload. The game does not save the tickets: after a restart, the
- * heart adds them again when a player comes near.
+ * <p>An entity ticks only in a chunk in the simulation distance of a player, or in a chunk with a ticket at the
+ * entity-ticking level. The box of a capital goes 11 chunks from the chunk of the heart. Thus with a small simulation
+ * distance, a villager in the outer band of a capital stops, also with a player at the heart. The tickets of the heart
+ * are at the entity-ticking level: the entities, the block entities and the scheduled ticks of the chunks of the box
+ * tick, as in the simulation distance of a player. The random ticks and the natural spawns stay in 128 blocks around
+ * a player (vanilla rule). A ticket at this level also loads the 2 rings of chunks around the box, at lower levels with
+ * no ticking of the entities.
+ *
+ * <p>The worker threads of the world generation generate a chunk that is not complete. The game does not send the
+ * chunks of the tickets to the players. A ticket expires {@link #LIFESPAN} ticks after its last refresh: when no player
+ * is near the heart, the heart does not refresh its tickets, and the chunks unload. The game does not save the
+ * tickets: after a restart, the heart adds them again when a player comes near.
  */
 public final class VillageTickets {
     /** A ticket expires after this number of ticks with no refresh. */
@@ -31,11 +37,14 @@ public final class VillageTickets {
     public static final TicketType<BlockPos> TYPE = TicketType.create("folkhold_world_village", Vec3i::compareTo,
             LIFESPAN);
 
+    /** The distance of a ticket: 2 levels under the full status, thus the entity-ticking level. */
+    private static final int ENTITY_TICKING_DISTANCE = 2;
+
     private VillageTickets() {
     }
 
     /**
-     * Adds a ticket to each chunk with a part of the box, or refreshes it.
+     * Adds a ticket at the entity-ticking level to each chunk with a part of the box, or refreshes it.
      *
      * @param level the level
      * @param heart the position of the heart
@@ -48,8 +57,8 @@ public final class VillageTickets {
                 chunkX <= SectionPos.blockToSectionCoord(box.maxX()); chunkX++) {
             for (int chunkZ = SectionPos.blockToSectionCoord(box.minZ());
                     chunkZ <= SectionPos.blockToSectionCoord(box.maxZ()); chunkZ++) {
-                // Distance 0: the level of the ticket is the full status, with no ticking.
-                level.getChunkSource().addRegionTicket(TYPE, new ChunkPos(chunkX, chunkZ), 0, heart.immutable());
+                level.getChunkSource().addRegionTicket(TYPE, new ChunkPos(chunkX, chunkZ), ENTITY_TICKING_DISTANCE,
+                        heart.immutable());
                 count++;
             }
         }
