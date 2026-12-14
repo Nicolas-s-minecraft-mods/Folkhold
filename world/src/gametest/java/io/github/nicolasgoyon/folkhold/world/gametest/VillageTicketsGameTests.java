@@ -127,6 +127,7 @@ public final class VillageTicketsGameTests {
                     return VillageLayout.isAreaReady(level, box);
                 }, "The tickets of the heart must load all the chunks of the village")
                 .thenExecute(() -> {
+                    boolean ready = VillageLayout.isAreaReady(level, box);
                     heart.clearTrees(level);
                     heart.clearTrees(level);
                     heart.ensureGarrison(level.getGameTime());
@@ -140,6 +141,8 @@ public final class VillageTicketsGameTests {
                     level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                     level.setChunkForced(heartChunk.x, heartChunk.z, false);
 
+                    // A failed wait does not stop the sequence: this check gives the cause of the failure.
+                    helper.assertTrue(ready, "The tickets of the heart must load all the chunks of the village");
                     helper.assertTrue(cleared, "The heart must clear the village when its chunks are ready");
                     helper.assertTrue(treeGone, "The tree on the street in the far chunk must go: " + treeRoot);
                     helper.assertTrue(scanned, "The heart must scan the village when its chunks are ready");
