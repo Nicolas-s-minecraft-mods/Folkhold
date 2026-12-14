@@ -24,6 +24,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -187,6 +188,13 @@ final class VillagePlanPieces {
          * version (see {@link #fallBack}).
          */
         private final Map<String, Map.Entry<StructurePoolElement, String>> earlier = new HashMap<>();
+        /**
+         * The smaller pieces of the row of the plan of each kind, in the order of preference: the pieces after the
+         * piece of the row with a smaller footprint (see {@link #smaller}).
+         */
+        private final Map<String, List<StructurePoolElement>> smallerPieces = new HashMap<>();
+        /** The kinds with a smaller piece of their row: a job post stays a job post (see {@link #buildings}). */
+        private final Set<String> shrunk = new HashSet<>();
         private final List<PoolElementStructurePiece> pieces = new ArrayList<>();
         private final List<BoundingBox> reserved = new ArrayList<>();
         private final List<String> postJobs = new ArrayList<>();
@@ -260,18 +268,25 @@ final class VillagePlanPieces {
                     continue;
                 }
                 RandomSource random = RandomSource.create(seed + i);
+                List<StreetStyle.Home> all = Stream.concat(Stream.of(style.home()), style.wide().stream()).toList();
                 List<StreetStyle.Home> homes = row.hasPlot()
                         ? style.wide().stream().filter(home -> home.name().equals(row.plot())).toList()
-                        : Stream.concat(Stream.of(style.home()), style.wide().stream()).toList();
-                Optional<StructurePoolElement> piece = row.buildings().stream()
+                        : all;
+                List<StructurePoolElement> ordered = row.buildings().stream()
                         .flatMap(group -> Util.shuffledCopy(new ObjectArrayList<>(group), random).stream())
-                        .flatMap(id -> catalogue.get().building(id).stream())
+                        .flatMap(id -> catalogue.get().building(id).stream()).toList();
+                Optional<StructurePoolElement> piece = ordered.stream()
                         .filter(element -> homes.stream()
                                 .anyMatch(home -> fits(element.getSize(templates, Rotation.NONE), home)))
                         .findFirst();
                 if (piece.isEmpty()) {
                     continue;
                 }
+                int area = area(piece.get());
+                smallerPieces.put(row.kind(), ordered.subList(ordered.indexOf(piece.get()) + 1, ordered.size()).stream()
+                        .filter(element -> area(element) < area && all.stream()
+                                .anyMatch(home -> fits(element.getSize(templates, Rotation.NONE), home)))
+                        .collect(Collectors.toCollection(ArrayList::new)));
                 if (planned.containsKey(row.kind()) && row.minVersion() > 1) {
                     earlier.put(row.kind(), Map.entry(planned.get(row.kind()),
                             plannedPlots.getOrDefault(row.kind(), "")));
@@ -301,6 +316,9 @@ final class VillagePlanPieces {
             if (entry == null) {
                 return false;
             }
+            int area = area(entry.getKey());
+            smallerPieces.computeIfPresent(kind, (key, pieces) -> new ArrayList<>(pieces.stream()
+                    .filter(element -> area(element) < area).toList()));
             planned.put(kind, entry.getKey());
             if (entry.getValue().isEmpty()) {
                 plannedPlots.remove(kind);
@@ -311,11 +329,38 @@ final class VillagePlanPieces {
         }
 
         /**
+         * Gives a kind the next smaller piece of its row of the plan, when the plan has no plot for its piece: for
+         * example the stable barn in place of the large stables, or the chapel in place of the church with a tower
+         * (plan version {@link PlanVersion#LARGE_PLOT_ROOM}). The smaller piece takes the first home of the style
+         * that it fits, with no plot class. A job post stays a job post of its job.
+         *
+         * @param kind the kind of the building
+         * @return true if the kind has a smaller piece
+         */
+        boolean smaller(String kind) {
+            List<StructurePoolElement> pieces = smallerPieces.get(kind);
+            if (pieces == null || pieces.isEmpty()) {
+                return false;
+            }
+            planned.put(kind, pieces.remove(0));
+            plannedPlots.remove(kind);
+            shrunk.add(kind);
+            return true;
+        }
+
+        /** The area of the footprint of a piece, in blocks. */
+        private int area(StructurePoolElement element) {
+            Vec3i size = element.getSize(templates, Rotation.NONE);
+            return size.getX() * size.getZ();
+        }
+
+        /**
          * The buildings of a level, with the home of the style that holds the piece of each one. A kind with no piece
          * in the variant, or with a piece that fits no home of the style, is a problem of the result. The piece of a
          * row of the plan with a plot class goes on a plot of this class. When this piece is a job post (a building
          * file of the type {@code job_post} with a job), the building is a job post of this job (see
-         * {@link PlotUses.Building#job()}).
+         * {@link PlotUses.Building#job()}). A smaller piece of a row (see {@link #smaller}) that is a job post is also
+         * a job post, on a plot of the home that it fits.
          *
          * @param kinds the kinds of the buildings of the level, in their order
          * @param style the style of the plan
@@ -334,7 +379,8 @@ final class VillagePlanPieces {
                 if (home.isEmpty()) {
                     problems.add("no piece of the building " + kind + " that fits a plot");
                 } else {
-                    String job = plot.isEmpty() ? "" : catalogue.flatMap(files -> files.meta(first.get()))
+                    boolean post = !plot.isEmpty() || (shrunk.contains(kind) && first.get() == planned.get(kind));
+                    String job = !post ? "" : catalogue.flatMap(files -> files.meta(first.get()))
                             .flatMap(BuildingMeta::job).orElse("");
                     buildings.add(new PlotUses.Building(kind, home.get().name(), job));
                 }

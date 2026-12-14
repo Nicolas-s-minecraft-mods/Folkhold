@@ -690,6 +690,9 @@ public final class FortifiedVillageStructure extends Structure {
         StreetStyle style;
         VillagePlan plan;
         boolean again;
+        // From its plan version, the plan adds more pieces to get the wide plots of the large buildings.
+        int widePieces = VillagePlanVersion.atLeast(PlanVersion.LARGE_PLOT_ROOM) ? VillagePlan.LARGE_PLOT_PIECES
+                : VillagePlan.WIDE_PIECES;
         do {
             buildings = pieces.buildings(kinds, coreStyle);
             // The short segment of small ground applies from its plan version.
@@ -708,13 +711,22 @@ public final class FortifiedVillageStructure extends Structure {
                     : PlotUses.withWide(variantStyle, buildings);
             plan = VillagePlan.plan(limited, bands ? size.corePlots(target) : target, style, plazaSize,
                     VillagePlan.Start.around(plazaSize), plots.plan(start.center(), turn),
-                    plots.foundation(start.center(), turn), ground, seed, true);
+                    plots.foundation(start.center(), turn), ground, seed, true, widePieces);
             // A plan with a missing wide plot gives each building of a later row of a plan version the building of
             // the earlier row of its kind: for example the manor hall in place of the manor with a tower.
             again = false;
             for (PlotUses.Building building : buildings) {
                 if (!plan.missingWide().isEmpty() && pieces.fallBack(building.kind())) {
                     again = true;
+                }
+            }
+            // Then each building with no plot gets the next smaller building of its row: for example the stable
+            // barn in place of the large stables.
+            if (!again && !plan.missingWide().isEmpty() && VillagePlanVersion.atLeast(PlanVersion.LARGE_PLOT_ROOM)) {
+                for (String kind : PlotUses.assign(plan, buildings, 0).missing()) {
+                    if (pieces.smaller(kind)) {
+                        again = true;
+                    }
                 }
             }
         } while (again);

@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.core.sim.level.Tier;
 import io.github.nicolasgoyon.folkhold.core.sim.village.CliffSide;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanGround;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlotTerrain;
 import io.github.nicolasgoyon.folkhold.core.sim.village.StreetStyle;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageBuildings;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -127,6 +129,10 @@ public final class PlotTerrainGameTests {
     private static final int MEASURE_MOUNTAIN_SITES = 20;
     /** The highest start level of a village. */
     private static final int VILLAGE_LEVEL = 8;
+    /** The first level of the town tier. */
+    private static final int TOWN_START = 9;
+    /** The first level of the capital tier. */
+    private static final int CAPITAL_START = 17;
 
     private PlotTerrainGameTests() {
     }
@@ -597,6 +603,98 @@ public final class PlotTerrainGameTests {
         helper.assertTrue(steep > 0, "No mountain site has a steep side");
         helper.assertTrue(lowerRings > 0, "No ring of the mountain sites goes around the high ground of its band");
         helper.assertTrue(problems.isEmpty(), "Problems of the ground: " + problems);
+        helper.succeed();
+    }
+
+    /** The number of sites of each kind of ground of the measure of the large buildings. */
+    private static final int LARGE_SITES = 16;
+    /** The large buildings of the measure, with their smaller buildings of the same row after a slash. */
+    private static final List<String> LARGE_BUILDINGS = List.of("church_tower/chapel_bellcote",
+            "inn_courtyard/tavern_alehouse", "market_hall_stone/market_hall_jettied/market_hall_halle",
+            "market_hall_jettied/market_hall_halle", "stables_yard/stables_barn", "manor_tower/manor_hall");
+
+    /**
+     * The measure of the large buildings of the base style on the ground of the noise world: a town and a capital at
+     * {@value #LARGE_SITES} land sites, {@value #LARGE_SITES} mountain sites and {@value #LARGE_SITES} sites on a
+     * beach, in the plan versions {@link PlanVersion#PLAZA_PLOT} and {@link PlanVersion#LARGE_PLOT_ROOM}. The test runs
+     * only with the environment variable {@link #MEASURE_VARIABLE}.
+     *
+     * <p>The log has a line {@code Large measure:} for each village with the large buildings that it misses, and a
+     * line {@code Large measure |} for each tier, ground and version. A building is lost when the village has none of
+     * its pieces. It is small when the village has a smaller piece of its row. The capital has 2 manors: a manor hall
+     * in place of the manor with a tower counts as small.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "village_measure_large", required = false)
+    public static void measureLargeBuildings(GameTestHelper helper) {
+        if (System.getenv(MEASURE_VARIABLE) == null) {
+            helper.succeed();
+            return;
+        }
+        Measure measure = new Measure(helper.getLevel());
+        ServerLevel level = helper.getLevel();
+        FortifiedVillageStructure structure = measure.structure;
+        FortifiedVillageStructure.Variant base = new FortifiedVillageStructure.Variant(HolderSet.direct(),
+                structure.startPool(), structure.wall(), structure.homes(), Optional.empty());
+        Map<String, List<Structure.GenerationContext>> grounds = new LinkedHashMap<>();
+        grounds.put("land", new ArrayList<>());
+        grounds.put("mountain", new ArrayList<>());
+        grounds.put("coast", new ArrayList<>());
+        for (int i = 0; i < TRIES && grounds.get("coast").size() < LARGE_SITES; i++) {
+            measure.maritimeSite(i).ifPresent(grounds.get("coast")::add);
+        }
+        for (int i = 0; i < TRIES && (grounds.get("land").size() < LARGE_SITES
+                || grounds.get("mountain").size() < LARGE_SITES); i++) {
+            Structure.GenerationContext context = measure.context(new ChunkPos((i % ROW) * LAND_STEP,
+                    (i / ROW) * LAND_STEP));
+            List<Structure.GenerationContext> list = grounds.get(measure.isMountain(context) ? "mountain" : "land");
+            if (list.size() < LARGE_SITES
+                    && structure.site(context).equals(Optional.of(VillageSite.Result.ACCEPTED))) {
+                list.add(context);
+            }
+        }
+        for (Map.Entry<String, List<Structure.GenerationContext>> ground : grounds.entrySet()) {
+            for (int startLevel : List.of(TOWN_START, CAPITAL_START)) {
+                for (int version : List.of(PlanVersion.PLAZA_PLOT, PlanVersion.LARGE_PLOT_ROOM)) {
+                    Map<String, Integer> counts = new TreeMap<>();
+                    for (Structure.GenerationContext context : ground.getValue()) {
+                        FortifiedVillageStructure.Layout layout = BuildingPlanGameTests.atVersion(version,
+                                () -> structure.layout(context, base, false, startLevel).orElseThrow());
+                        List<String> names = layout.pieces().stream()
+                                .filter(piece -> piece instanceof PoolElementStructurePiece)
+                                .map(piece -> VillageReference.templateOf(level,
+                                        ((PoolElementStructurePiece) piece).getElement()).map(ResourceLocation::getPath)
+                                        .orElse(""))
+                                .map(path -> path.substring(path.lastIndexOf('/') + 1)).toList();
+                        List<String> missed = new ArrayList<>();
+                        for (String building : LARGE_BUILDINGS) {
+                            List<String> forms = List.of(building.split("/"));
+                            boolean stone = forms.get(0).equals("market_hall_stone");
+                            boolean tower = forms.get(0).equals("manor_tower");
+                            if (((stone || tower) && startLevel < CAPITAL_START)
+                                    || (forms.get(0).equals("market_hall_jettied") && startLevel >= CAPITAL_START)) {
+                                continue;
+                            }
+                            boolean hall = forms.get(0).equals("market_hall_jettied");
+                            String result = names.contains(forms.get(0)) ? "kept"
+                                    : forms.stream().skip(1).anyMatch(names::contains) ? (hall ? "kept" : "small")
+                                            : "lost";
+                            if (tower && result.equals("small") && names.stream()
+                                    .filter(forms.get(1)::equals).count() < 2) {
+                                result = "lost";
+                            }
+                            counts.merge(forms.get(0) + " " + result, 1, Integer::sum);
+                            if (!result.equals("kept")) {
+                                missed.add(forms.get(0) + " " + result);
+                            }
+                        }
+                        FolkholdWorld.LOGGER.info("Large measure: {} {} level {} version {}: {} {}", ground.getKey(),
+                                context.chunkPos(), startLevel, version, missed, layout.problems());
+                    }
+                    FolkholdWorld.LOGGER.info("Large measure | {} | level {} | version {} | {} sites | {} |",
+                            ground.getKey(), startLevel, version, ground.getValue().size(), counts);
+                }
+            }
+        }
         helper.succeed();
     }
 
