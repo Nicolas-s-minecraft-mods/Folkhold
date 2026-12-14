@@ -96,6 +96,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -152,6 +153,11 @@ public final class BuilderSiteGameTests {
     private static final int PIT_RING = 6;
     /** The height of the glass ring of the test of a direct move into a closed place. */
     private static final int PIT_RING_HEIGHT = 3;
+    /**
+     * The village radius of the test of a position out of the area of the village: the ring of glass of
+     * {@link #PIT_RING} is out of the area, and the heart is in it.
+     */
+    private static final int OUT_OF_AREA_RADIUS = 8;
     /** The lowest corner of the two rooms of {@link #twoRoomsPlan}. */
     private static final BlockPos ROOMS = new BlockPos(12, 1, 12);
     /**
@@ -682,6 +688,64 @@ public final class BuilderSiteGameTests {
                     helper.assertTrue(alive, "The builder must stay alive");
                     helper.assertTrue(out, "The builder must go back out of the ring when it leaves the site: it is"
                             + " at " + where);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A builder on a position of the work zone stays a builder of the site when the position is out of the area of the
+     * village, for example on the outer side of the wall of the village (issue #1522).
+     *
+     * <p>The layout is the layout of {@link #builderThatGoesDirectlyIntoAClosedPlaceGoesBackOut}, with the smallest
+     * village radius. Thus the ring of glass is out of the area of the village, and the heart is in it. The builder
+     * must go into the ring directly only once, and the site must end. A builder that leaves the site in the ring goes
+     * back directly to its place near the heart, then into the ring again.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 1200, batch = "builder_site_out_of_area", skyAccess = true)
+    public static void builderOnAPositionOutOfTheVillageAreaStaysOnTheSite(GameTestHelper helper) {
+        List<Villager> builders = village(helper, ARENA, 1);
+        TestSupport.setConfigForTest(helper, WorldConfig.VILLAGE_RADIUS, OUT_OF_AREA_RADIUS);
+        Villager builder = builders.get(0);
+        ServerLevel level = helper.getLevel();
+        BlockPos block = new BlockPos(16, 1, 16);
+        ResourceLocation id = template(helper, "builder_out_of_area", block, block, Blocks.OAK_PLANKS);
+        List<BlockPos> ring = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(block.getX() - PIT_RING, 1, block.getZ() - PIT_RING,
+                block.getX() + PIT_RING, PIT_RING_HEIGHT, block.getZ() + PIT_RING)) {
+            if (Math.max(Math.abs(pos.getX() - block.getX()), Math.abs(pos.getZ() - block.getZ())) == PIT_RING) {
+                helper.setBlock(pos, Blocks.GLASS);
+                ring.add(pos.immutable());
+            }
+        }
+        BlockPos heart = helper.absolutePos(HEART);
+        AABB area = VillageHearts.area(level, heart);
+        BlockPos inner = helper.absolutePos(block.offset(-PIT_RING + 1, 0, -PIT_RING + 1));
+        helper.assertFalse(area.intersects(new AABB(inner)), "The ring must be out of the area of the village: the test"
+                + " needs this. Area " + area + ", ring " + inner.toShortString());
+        BlockPos origin = helper.absolutePos(block);
+        BuilderSite site = BuilderSites.start(level, id, origin, Rotation.NONE, Mirror.NONE, heart, null);
+        int[] entries = {0};
+        boolean[] inRing = {false};
+        helper.onEachTick(() -> {
+            boolean now = isInRing(helper, builder, block);
+            if (now && !inRing[0]) {
+                entries[0]++;
+            }
+            inRing[0] = now;
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ended(helper, origin), "The site must end: " + site.phase()
+                        + " " + site.status() + " " + site.appliedSteps() + "/" + site.totalSteps()
+                        + ", moves into the ring " + entries[0]))
+                .thenExecute(() -> {
+                    List<BlockPos> missing = missing(helper, block, block, Blocks.OAK_PLANKS);
+                    cleanUp(helper, builders, block, block);
+                    ring.forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+                    helper.assertTrue(missing.isEmpty(), "The block of the site must be in place: " + missing);
+                    helper.assertTrue(entries[0] >= 1, "The builder must go directly into the ring: the test needs"
+                            + " this");
+                    helper.assertTrue(entries[0] == 1, "The builder must go into the ring only once: it went into"
+                            + " the ring " + entries[0] + " times");
                 })
                 .thenSucceed();
     }
