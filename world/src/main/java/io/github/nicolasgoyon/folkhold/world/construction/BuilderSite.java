@@ -746,7 +746,7 @@ public final class BuilderSite {
             Villager villager = villager(level, worker);
             if (villager == null || worker.leave(level, villager)) {
                 if (villager != null) {
-                    worker.release(villager);
+                    worker.release(villager, heart);
                 }
                 if (schedule != null) {
                     schedule.release(worker.id());
@@ -770,7 +770,7 @@ public final class BuilderSite {
             if (!available.contains(worker.id()) && !worker.isOnTheWay()) {
                 Villager villager = villager(level, worker);
                 if (villager != null) {
-                    worker.release(villager);
+                    worker.release(villager, heart);
                 }
                 removeWorker(worker);
             }
@@ -1645,7 +1645,7 @@ public final class BuilderSite {
         for (BuilderWorker worker : workers.values()) {
             Villager villager = villager(level, worker);
             if (villager != null) {
-                worker.release(villager);
+                worker.release(villager, heart);
             }
         }
         workers.clear();

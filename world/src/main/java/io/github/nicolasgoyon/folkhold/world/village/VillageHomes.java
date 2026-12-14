@@ -51,7 +51,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>A villager in its bed is not pushable (see {@link #staysInBed}).</li>
  *   <li>A villager in the bed of an other villager wakes up when it loses this bed.</li>
  *   <li>At night, a still villager with no way to its bed takes a free bed that it can reach (see
- *       {@link #reroute}). Its bed has no place for a day.</li>
+ *       {@link #reroute}). Its bed has no place for a day. A villager on a high place with no walk out drops to the
+ *       ground next to it and keeps its bed.</li>
  * </ul>
  */
 public final class VillageHomes {
@@ -244,7 +245,10 @@ public final class VillageHomes {
      *       A wall can make the walk much longer than the distance. With a way, the villager waits
      *       {@value #STILL_TICKS} ticks for the next check. Each call does {@value #SEARCHES} of these checks at
      *       most.</li>
-     *   <li>With no way, the villager tries the {@value #FREE_BED_TRIES} nearest free beds of the village, and takes
+     *   <li>With no way from a high place with no walk out (for example the eave of a low roof next to a slope), the
+     *       villager drops to the walkable ground next to it (see {@link FolkNavigation#stepDown}) and keeps its bed.
+     *       The place of the villager is the cause, not the bed.</li>
+     *   <li>Else, the villager tries the {@value #FREE_BED_TRIES} nearest free beds of the village, and takes
      *       the first bed with a way. A free bed has a free ticket (no villager holds it), and no villager in it.</li>
      *   <li>With no free bed with a way, the villager loses its bed. With no bed, the vanilla behaviors of the rest
      *       apply: the villager walks near the village, and it takes a free bed that it can reach.</li>
@@ -287,6 +291,11 @@ public final class VillageHomes {
             watches.put(id, new Watch(watch.anchor(), now));
             if (FolkNavigation.hasUntriedGate(villager, bed.get()) || FolkNavigation.pathReaches(villager, bed.get())
                     || FolkNavigation.hasLongWay(villager, bed.get(), 1)) {
+                continue;
+            }
+            if (FolkNavigation.stepDown(level, villager, bed.get())) {
+                // The place of the villager has no walk out: the bed is not the cause, and the villager keeps it.
+                watches.remove(id);
                 continue;
             }
             noWay.put(bed.get(), now + NO_WAY_BED_TICKS);
