@@ -52,6 +52,9 @@ import java.util.OptionalInt;
  *   <li>{@link #HIGH_GROUND}: the terrain next to a building is not level with its roof. The terrain near the
  *       building goes up 1 block at most for each block away from it: for example a slope at the height of the eave
  *       of a low house.</li>
+ *   <li>{@link #HOUSE_HOLE_FILL}: the fill of the holes and the cut of the high terrain next to a building start from
+ *       the ground of the building after the ramp profile of the streets moves it up or down. Thus no bank of 2
+ *       blocks stays between the door of a house that goes down and its street.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -94,8 +97,10 @@ public final class PlanVersion {
     public static final int OPEN_LAVA = 17;
     /** The version of the cut of the high terrain next to the buildings. */
     public static final int HIGH_GROUND = 18;
+    /** The version of the fill and the cut next to a building from its ground after the move to its street. */
+    public static final int HOUSE_HOLE_FILL = 19;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = HIGH_GROUND;
+    public static final int LATEST = HOUSE_HOLE_FILL;
 
     private PlanVersion() {
     }

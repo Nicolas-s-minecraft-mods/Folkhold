@@ -71,6 +71,7 @@ import io.github.nicolasgoyon.folkhold.world.village.GarrisonEquipment;
 import io.github.nicolasgoyon.folkhold.world.village.RaidHelpers;
 import io.github.nicolasgoyon.folkhold.world.village.RepairEquivalents;
 import io.github.nicolasgoyon.folkhold.world.village.VanillaGolems;
+import io.github.nicolasgoyon.folkhold.world.village.VehicleRides;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
 import io.github.nicolasgoyon.folkhold.world.village.VillageDetachments;
@@ -122,6 +123,7 @@ public final class FolkholdWorld {
         modEventBus.addListener(ModNetwork::register);
         modEventBus.addListener(TestWorldPack::onAddPackFinders);
         NeoForge.EVENT_BUS.addListener(MonsterTargeting::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(VehicleRides::onMount);
         NeoForge.EVENT_BUS.addListener(VillageRaids::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(VillageRaids::onServerStopped);
         NeoForge.EVENT_BUS.addListener(RaidHelpers::onDamage);
