@@ -37,6 +37,10 @@ public final class WallTopPathGameTests {
     private static final BlockPos START = new BlockPos(5, 1, 4);
     /** The target on the other side of the wall. */
     private static final BlockPos TARGET = new BlockPos(5, 1, 12);
+    /** The lowest X and the lowest Z of the stone walls of the closed yard. */
+    private static final int YARD_MIN = 1;
+    /** The highest X of the stone walls of the closed yard. */
+    private static final int YARD_MAX = 10;
     /** The height of the top of a cobblestone wall above the bottom of its block, in blocks. */
     private static final double WALL_TOP = 1.5;
     /** The time of the walk to the target, in ticks. */
@@ -107,6 +111,52 @@ public final class WallTopPathGameTests {
                     TestSupport.assertTicks(helper, villager, added);
                     helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
                             "The villager must walk down from the wall to the target: " + villager.position());
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A villager of a faction village is in a closed yard: stone walls on 3 sides, and a cobblestone wall with no gap on
+     * the fourth side. A water cauldron stands next to the cobblestone wall, in the yard. The only way out is over the
+     * cauldron and the top of the wall. The target is on the other side of the wall. The search with no step on a top
+     * gives no complete path. Thus the path steps over the top of the wall, and does not end on it. The villager walks
+     * to the target.
+     */
+    @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "wall_top_path")
+    public static void villagerInAClosedYardStepsOverTheTopOfALowWall(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        for (int y = 1; y <= 3; y++) {
+            for (int z = YARD_MIN; z <= WALL_Z; z++) {
+                helper.setBlock(new BlockPos(YARD_MIN, y, z), Blocks.STONE_BRICKS);
+                helper.setBlock(new BlockPos(YARD_MAX, y, z), Blocks.STONE_BRICKS);
+            }
+            for (int x = YARD_MIN; x <= YARD_MAX; x++) {
+                helper.setBlock(new BlockPos(x, y, YARD_MIN), Blocks.STONE_BRICKS);
+            }
+        }
+        for (int x = YARD_MIN + 1; x < YARD_MAX; x++) {
+            helper.setBlock(new BlockPos(x, 1, WALL_Z), Blocks.COBBLESTONE_WALL);
+        }
+        helper.setBlock(CAULDRON, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
+        Villager villager = villager(helper, START);
+        long added = helper.getLevel().getGameTime();
+        BlockPos target = helper.absolutePos(TARGET);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must stand on the floor"))
+                .thenExecute(() -> {
+                    Path path = villager.getNavigation().createPath(target, 0);
+                    helper.assertTrue(path != null && path.canReach(), "The villager in the closed yard must find a "
+                            + "path to the target over the wall: " + describe(path));
+                    List<BlockPos> onWall = onWallTop(helper, path);
+                    helper.assertFalse(onWall.contains(path.getEndNode().asBlockPos()), "The path must not end on "
+                            + "the top of the wall: " + describe(path));
+                    villager.getNavigation().moveTo(path, SPEED);
+                })
+                .thenWaitUntil(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
+                            "The villager must walk out of the yard over the wall to the target: "
+                                    + villager.position());
                 })
                 .thenSucceed();
     }
