@@ -168,6 +168,41 @@ public final class BuildingCatalogueGameTests {
     }
 
     /**
+     * In each template of each catalogue building of the mod (the building files in the folder {@code catalogue/}), in
+     * each biome variant, a villager that gets into the building can always walk out of it: no place that a walk, a
+     * fall or a climb reaches is a trap, and no climb ends with no way off (see {@link TemplateExits#traps}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
+    public static void eachCatalogueBuildingHasAWalkOutOfEachPlace(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        List<BuildingMeta> buildings = BuildingCatalogue.all().values().stream()
+                .filter(meta -> meta.id().getNamespace().equals(FolkholdWorld.MOD_ID)
+                        && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
+                .sorted((a, b) -> a.id().compareTo(b.id())).toList();
+        for (BuildingMeta meta : buildings) {
+            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            templates.addAll(meta.variants().values().stream().sorted().toList());
+            for (ResourceLocation id : templates) {
+                Optional<StructureTemplate> template = level.getStructureManager().get(id);
+                if (template.isEmpty()) {
+                    problems.add("no template " + id);
+                    continue;
+                }
+                checked++;
+                List<String> traps = TemplateExits.traps(level, template.get());
+                if (!traps.isEmpty()) {
+                    problems.add(id + ": " + traps);
+                }
+            }
+        }
+        helper.assertTrue(checked > 0, "No catalogue building to check");
+        helper.assertTrue(problems.isEmpty(), "Places with no walk out of the building: " + problems);
+        helper.succeed();
+    }
+
+    /**
      * Each catalogue building of the mod that the village plan places (the building files in the folder
      * {@code catalogue/} with a pool of a weight above 0) places with its markers.
      *

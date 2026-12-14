@@ -24,9 +24,11 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JigsawBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.JigsawBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
@@ -57,7 +59,7 @@ final class TemplateReach {
      * template that the connector faces, with the feet and the head free. The street gives the floor of the front row.
      *
      * <p>A position is a position to stand when the block at the feet and the block at the head let a villager walk
-     * through them, and a villager walks on the block below (see {@link BlockKinds#describe}). A villager cannot stand in
+     * through them, and a villager walks on the block below (see {@link #walk(BlockState)}). A villager cannot stand in
      * the space of a work block or a bed. It can stand on top of a work block, but not on a bed: a villager can
      * sleep in the bed. From a position, the walk goes to a position to stand 1 block to the north, south, east or
      * west, at the same level or 1 block higher or lower. A step 1 block higher also needs a free block 2 blocks above
@@ -160,7 +162,7 @@ final class TemplateReach {
     }
 
     /** The jigsaw connectors {@code house_front} of a template. */
-    private static List<StructureTemplate.StructureBlockInfo> fronts(StructureTemplate template) {
+    static List<StructureTemplate.StructureBlockInfo> fronts(StructureTemplate template) {
         return template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW).stream()
                 .filter(info -> info.nbt() != null
                         && HOUSE_FRONT.equals(info.nbt().getString(JigsawBlockEntity.NAME)))
@@ -208,8 +210,23 @@ final class TemplateReach {
     }
 
     private static Walk walk(Map<BlockPos, BlockState> states, BlockPos pos) {
-        return BlockKinds.describe(pos, states.getOrDefault(pos, Blocks.AIR.defaultBlockState()), Optional.empty())
-                .walk();
+        return walk(states.getOrDefault(pos, Blocks.AIR.defaultBlockState()));
+    }
+
+    /**
+     * How a villager of a village walks through a block or on it: as a builder (see {@link BlockKinds#describe}),
+     * except a closed trapdoor on the top half of a block. The path finder of a villager of a village does not walk
+     * under such a trapdoor and does not jump onto it (see {@code FolkNavigation}): it is a wall.
+     *
+     * @param state the block
+     * @return the walk
+     */
+    static Walk walk(BlockState state) {
+        if (state.getBlock() instanceof TrapDoorBlock && !state.getValue(TrapDoorBlock.OPEN)
+                && state.getValue(TrapDoorBlock.HALF) == Half.TOP) {
+            return Walk.BLOCKED;
+        }
+        return BlockKinds.describe(BlockPos.ZERO, state, Optional.empty()).walk();
     }
 
     /** True for a work block of the reach check: see {@link #WORK_BLOCKS}. */
