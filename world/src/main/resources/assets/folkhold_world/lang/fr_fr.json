@@ -776,6 +776,8 @@
   "commands.folkhold_world.debug.signs.success": "Panneaux de test : %s panneaux avec le cadre %s placés de %s %s %s à %s %s %s",
   "commands.folkhold_world.debug.signs.unknown_frame": "Cadre de panneau inconnu : %s. Les cadres : ashmark, valeholm, sunreach",
   "commands.folkhold_world.debug.signs.unknown_size": "Taille de panneau inconnue : %s. Les tailles : small, standard, large",
+  "commands.folkhold_world.debug.traps.no_heart": "Aucun cœur de village à cette position ou près d'elle",
+  "commands.folkhold_world.debug.traps.success": "Pièges du sol : %s cases piège en %s groupes dans le mur extérieur du village en %s %s %s. Le journal donne les groupes",
   "commands.folkhold_world.debug.buildings.unknown_style": "Style inconnu : %s. Les styles : %s",
   "commands.folkhold_world.debug.buildings.unknown_variant": "Variante de biome %s inconnue pour le style %s",
   "commands.folkhold_world.buildings.list.count": "%s fichiers de bâtiment de %s types :",
