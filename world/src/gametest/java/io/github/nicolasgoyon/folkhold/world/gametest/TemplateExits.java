@@ -72,7 +72,7 @@ final class TemplateExits {
 
     /** The blocks of a template, with the rules of the walk, the falls and the climbs. */
     private record Grid(Map<BlockPos, BlockState> states, Vec3i size, int ground) {
-        private static final Comparator<BlockPos> ORDER = Comparator.comparingInt(BlockPos::getX)
+        private static final Comparator<BlockPos> ORDER = Comparator.<BlockPos>comparingInt(BlockPos::getX)
                 .thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ);
 
         List<String> traps() {
