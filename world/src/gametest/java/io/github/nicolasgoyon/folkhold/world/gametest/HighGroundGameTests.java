@@ -2,18 +2,35 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
+import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
+import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -21,7 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for a low building next to a slope at the height of its roof, as the low cottage of the village of the
- * sleep survey (issue #1496). The building stands on the floor of the arena. Its eave is a row of stairs
+ * sleep survey (issues #1496 and #1498). The building stands on the floor of the arena. Its eave is a row of stairs
  * {@value #EAVE_Y} blocks above the floor, on the east side of its box. The slope east of the building has its top at
  * the height of the eave, with a gap of 1 block between them. At the south-east corner, the slope is 1 block higher
  * and touches the corner of the eave on a diagonal.
@@ -46,6 +63,17 @@ public final class HighGroundGameTests {
     private static final int SLOPE_MIN_X = 8;
     private static final int SLOPE_MAX_X = 13;
     private static final int SLOPE_MAX_Z = 14;
+    /** The head of the bed of the villager, on the floor south-west of the building. */
+    private static final BlockPos BED_HEAD = new BlockPos(2, 1, 13);
+    /** The position of the villager on the eave. */
+    private static final BlockPos ON_EAVE = new BlockPos(EAVE_X, EAVE_FEET, 6);
+    /** The checks of the heart call the rule of the beds with no way at this interval, in ticks. */
+    private static final int HEART_CHECK_TICKS = 40;
+    private static final long NIGHT = 14000L;
+    /** The test of the villager on the eave waits this number of ticks at most. */
+    private static final int EAVE_TICKS = 1600;
+    /** The level of the slowness that keeps the villager still. */
+    private static final int STILL_SLOWNESS = 9;
 
     private HighGroundGameTests() {
     }
@@ -89,6 +117,45 @@ public final class HighGroundGameTests {
         helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(SLOPE_MIN_X, 2, BUILDING_MAX_Z));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(SLOPE_MIN_X, 3, BUILDING_MAX_Z));
         helper.succeed();
+    }
+
+    /**
+     * At night, a still villager on the eave has no way to its bed. The eave is a place with no walk out: the path
+     * finder plans no step over the gap of 1 block, and the drop to the floor is too deep for a path. The rule of the
+     * beds with no way (see {@link VillageHomes#reroute}) moves the villager down to the floor next to the eave (see
+     * {@link FolkNavigation#stepDown}), and the villager keeps its bed. The drop does not hurt the villager. With no
+     * drop, the rule takes the bed of the villager, as in the village of the sleep survey: the test then fails.
+     */
+    @GameTest(template = "arena", timeoutTicks = EAVE_TICKS, batch = "high_ground_eave")
+    public static void villagerOnAnEaveDropsAndKeepsItsBed(GameTestHelper helper) {
+        scene(helper);
+        TestSupport.setDayTimeForTest(helper, NIGHT);
+        ServerLevel level = helper.getLevel();
+        placeBed(helper, BED_HEAD);
+        BlockPos bed = helper.absolutePos(BED_HEAD);
+        Villager villager = helper.spawn(EntityType.VILLAGER, ON_EAVE);
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
+        claimBed(level, villager, bed);
+        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EAVE_TICKS, STILL_SLOWNESS));
+        float health = villager.getHealth();
+        Map<BlockPos, Long> noWay = new HashMap<>();
+        Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
+        helper.onEachTick(() -> {
+            if (level.getGameTime() % HEART_CHECK_TICKS == 0) {
+                VillageHomes.reroute(level, List.of(villager), List.of(bed), noWay, watches);
+            }
+        });
+        int floorFeet = helper.absolutePos(new BlockPos(0, 1, 0)).getY();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(bedOf(level, villager).filter(bed::equals).isPresent(),
+                    "The villager must keep its bed: " + describe(helper, villager));
+            helper.assertTrue(noWay.isEmpty(), "The bed must keep its place: " + noWay);
+            helper.assertTrue(villager.onGround() && villager.blockPosition().getY() == floorFeet,
+                    "The villager must stand on the floor: " + describe(helper, villager));
+            helper.assertTrue(villager.getHealth() >= health, "The drop must not hurt the villager: "
+                    + villager.getHealth() + " of " + health);
+        });
     }
 
     /**
@@ -161,9 +228,31 @@ public final class HighGroundGameTests {
         return high;
     }
 
+    private static void placeBed(GameTestHelper helper, BlockPos head) {
+        helper.setBlock(head.west(), Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST)
+                .setValue(BedBlock.PART, BedPart.FOOT));
+        helper.setBlock(head, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST)
+                .setValue(BedBlock.PART, BedPart.HEAD));
+    }
 
+    private static void claimBed(ServerLevel level, Villager villager, BlockPos bed) {
+        BlockPos taken = level.getPoiManager()
+                .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
+                .orElseThrow(() -> new GameTestAssertException("The bed at " + bed.toShortString()
+                        + " must have a free ticket"));
+        villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
+    }
 
+    private static Optional<BlockPos> bedOf(ServerLevel level, Villager villager) {
+        return villager.getBrain().getMemory(MemoryModuleType.HOME)
+                .filter(home -> home.dimension().equals(level.dimension())).map(GlobalPos::pos);
+    }
 
+    private static String describe(GameTestHelper helper, Villager villager) {
+        return "villager at " + villager.blockPosition().subtract(helper.absolutePos(BlockPos.ZERO)).toShortString()
+                + " (y " + villager.getY() + "), on ground " + villager.onGround() + ", home "
+                + bedOf(helper.getLevel(), villager).map(BlockPos::toShortString).orElse("none");
+    }
 
     /** Places the blocks of a piece in the level, in all its box. */
     private static void place(GameTestHelper helper, StructurePiece piece) {

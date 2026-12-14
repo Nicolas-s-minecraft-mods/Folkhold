@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -43,8 +44,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *
  * <ol>
  *   <li>At each check of the villagers, a village with no rescue takes its first blocked villager or unit with a plan
- *       (see {@link RescuePlan}): a column of ladders or of scaffolding up to an exit. A blocked villager with no plan
- *       waits {@value #NO_PLAN_TICKS} ticks for the next plan.</li>
+ *       (see {@link RescuePlan}): a column of ladders or of scaffolding up to an exit. An exit is not on the top of a
+ *       palisade column of the village (see {@link WallZones#onColumn}): a villager there has no walk off the wall.
+ *       A blocked villager with no plan waits {@value #NO_PLAN_TICKS} ticks for the next plan.</li>
  *   <li>The nearest available builder of the village takes the rescue: a builder that is awake and calm. A builder on a
  *       construction site leaves the site: the rescue comes before the repairs and the sites.</li>
  *   <li>The builder walks to the exit, or to the nearest position of its walk. After {@value #MOVE_TIMEOUT} ticks,
@@ -201,11 +203,14 @@ public final class VillageRescues {
             again = null;
         }
         candidates.addAll(blocked);
+        WallZones zones = level.getBlockEntity(heart) instanceof VillageHeartBlockEntity found
+                ? found.wallZones(level) : WallZones.NONE;
         for (UUID id : candidates) {
             if (noPlanUntil.containsKey(id) || !(level.getEntity(id) instanceof PathfinderMob mob) || !mob.isAlive()) {
                 continue;
             }
-            Optional<RescuePlan> plan = RescuePlan.of(level, mob.blockPosition());
+            Optional<RescuePlan> plan = RescuePlan.of(level, mob.blockPosition(),
+                    exit -> zones.onColumn(exit.getX(), exit.getY(), exit.getZ()));
             if (plan.isEmpty()) {
                 noPlanUntil.put(id, now + NO_PLAN_TICKS);
                 continue;

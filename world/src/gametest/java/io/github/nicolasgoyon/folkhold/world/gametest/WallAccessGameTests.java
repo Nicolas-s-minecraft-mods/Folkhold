@@ -3,6 +3,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
+import io.github.nicolasgoyon.folkhold.world.construction.RescuePlan;
+import io.github.nicolasgoyon.folkhold.world.construction.VillageRescues;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
@@ -96,6 +98,11 @@ public final class WallAccessGameTests {
     private static final int JUMP_COLUMN_X = 20;
     /** A blocked villager on a column jumps down and lands in this time, in ticks. */
     private static final int JUMP_TICKS = 100;
+    /**
+     * The middle of the villager of the drop test is this far from the middle of the column, on the side of the heart,
+     * in blocks. Its box is 0.6 blocks wide: 0.33 blocks of the box stay over the column.
+     */
+    private static final double SIDE_DROP_OFFSET = 0.47;
     /** The time of the wander test, in ticks. */
     private static final int WANDER_TICKS = 2400;
     /** The wander test gives a new walk target to a zone at this interval, in ticks. */
@@ -262,6 +269,92 @@ public final class WallAccessGameTests {
                     TestSupport.assertTicks(helper, villager, added);
                     helper.assertTrue(FolkNavigation.hasWay(villager, heartPos, BlockedVillagers.HEART_DISTANCE),
                             "After the jump, the villager must have a way to the heart: " + state(helper, villager));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A blocked villager of the village on the top of a palisade column between 2 points drops to the ground on the
+     * side of the heart (see {@link FolkNavigation#stepDown}). The middle of the villager is over the next block on the
+     * side of the heart at the start, as the builder of the town of the sleep survey (issue #1497): its block is then
+     * not a column, and the jump off the wall (see {@link FolkNavigation#jumpOffWall}) does not move it. The villager
+     * takes no fall damage, and it has a way to the heart after the drop.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = JUMP_TICKS + 100, batch = "wall_access_drop",
+            skyAccess = true)
+    public static void blockedVillagerAtTheSideOfAColumnDropsToTheHeartSide(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = scene(helper);
+        ServerLevel level = helper.getLevel();
+        WallZones zones = heart.wallZones(level);
+        BlockPos column = new BlockPos(JUMP_COLUMN_X, 0, TOWER_ORIGIN.getZ());
+        BlockPos trap = column.above(LOGS + 1);
+        helper.setBlock(trap, Blocks.AIR);
+        helper.setBlock(trap.west(), Blocks.SPRUCE_FENCE);
+        helper.setBlock(trap.east(), Blocks.SPRUCE_FENCE);
+        Villager villager = villager(helper, trap, heart);
+        Vec3 heartSide = Vec3.atLowerCornerOf(helper.absolutePos(trap.south()).subtract(helper.absolutePos(trap)));
+        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(trap)).add(heartSide.scale(SIDE_DROP_OFFSET)));
+        long added = level.getGameTime();
+        BlockPos heartPos = helper.absolutePos(HEART);
+        float health = villager.getHealth();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must land: "
+                        + state(helper, villager)))
+                .thenExecute(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertFalse(FolkNavigation.hasWay(villager, heartPos, BlockedVillagers.HEART_DISTANCE),
+                            "The villager on the top of the column must have no way to the heart");
+                    helper.assertTrue(FolkNavigation.stepDown(level, heartPos, List.of(villager)) == 1,
+                            "The blocked villager on the column must drop: " + state(helper, villager));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround() && !zones.contains(villager.blockPosition()),
+                        "The villager must land out of the zones: " + state(helper, villager)))
+                .thenExecute(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(villager.blockPosition().equals(helper.absolutePos(column.south().above())),
+                            "The villager must land on the ground on the side of the heart: "
+                                    + state(helper, villager));
+                    helper.assertTrue(villager.getHealth() >= health, "The drop must not hurt the villager: "
+                            + villager.getHealth() + " of " + health);
+                    helper.assertTrue(FolkNavigation.hasWay(villager, heartPos, BlockedVillagers.HEART_DISTANCE),
+                            "After the drop, the villager must have a way to the heart: " + state(helper, villager));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The rescue of a villager at the foot of the palisade gives no exit on the top of a palisade column (see
+     * {@link VillageRescues}). With no exclusion, the exit of the plan is the top of the column with no point: a
+     * villager there has no walk off the wall, as the builder of the town of the sleep survey (issue #1497).
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 100, batch = "wall_access_rescue", skyAccess = true)
+    public static void rescueHasNoExitOnTheTopOfAColumn(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = scene(helper);
+        ServerLevel level = helper.getLevel();
+        WallZones zones = heart.wallZones(level);
+        BlockPos column = new BlockPos(JUMP_COLUMN_X, 0, TOWER_ORIGIN.getZ());
+        BlockPos trap = column.above(LOGS + 1);
+        helper.setBlock(trap, Blocks.AIR);
+        helper.setBlock(trap.west(), Blocks.SPRUCE_FENCE);
+        helper.setBlock(trap.east(), Blocks.SPRUCE_FENCE);
+        BlockPos foot = column.south().above();
+        Villager villager = villager(helper, foot, heart);
+        Villager builder = villager(helper, GROUND, heart);
+        builder.setVillagerData(builder.getVillagerData().setProfession(ModProfessions.BUILDER.get()));
+        BlockPos heartPos = helper.absolutePos(HEART);
+        BlockPos top = helper.absolutePos(trap);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must land"))
+                .thenExecute(() -> {
+                    helper.assertTrue(zones.onColumn(top.getX(), top.getY(), top.getZ()),
+                            "The top of the column must be a zone of a column");
+                    helper.assertTrue(RescuePlan.of(level, villager.blockPosition()).map(RescuePlan::exit)
+                            .filter(top::equals).isPresent(), "With no exclusion, the exit must be the top of the "
+                                    + "column: " + RescuePlan.of(level, villager.blockPosition()));
+                    heart.rescues().update(level, heartPos, List.of(villager.getUUID()), level.getGameTime());
+                    Optional<BlockPos> exit = heart.rescues().plan().map(RescuePlan::exit);
+                    helper.assertFalse(exit.filter(pos -> zones.onColumn(pos.getX(), pos.getY(), pos.getZ()))
+                            .isPresent(), "The exit of a rescue must not be on the top of a column: " + exit);
                 })
                 .thenSucceed();
     }
