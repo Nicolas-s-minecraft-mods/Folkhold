@@ -818,7 +818,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * once, and a call does one step at most: the large reads of blocks do not occur in the same tick. A heart with no
      * village structure has nothing to clear. The heart waits while a chunk of a step is not ready. The fill of the
      * ground traps applies only in a world of the plan version {@link PlanVersion#GROUND_TRAPS} or later: the villages
-     * of an older world keep their ground.
+     * of an older world keep their ground. A village with no template piece, for example a palisade of a test, gets no
+     * fill.
      *
      * @param serverLevel the level of the heart
      */
@@ -852,7 +853,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
             return;
         }
         if (!groundFilled) {
-            if (VillagePlanVersion.atLeast(PlanVersion.GROUND_TRAPS)) {
+            if (VillagePlanVersion.atLeast(PlanVersion.GROUND_TRAPS) && !reference.get().pieces().isEmpty()) {
                 GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get());
                 FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers and {} steps in {} rounds, {} "
                         + "trap cells after the fill", worldPosition, report.before(), report.covers(), report.steps(),
