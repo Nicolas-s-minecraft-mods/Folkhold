@@ -93,12 +93,15 @@ public final class GroundTrapVillageGameTests {
         Map<RingDistricts.District, List<StructurePiece>> districts = VillageWall.districts(layout.rings(), start);
         districts.values().forEach(ringPieces::addAll);
         place(level, structure, start, layout.pieces());
-        place(level, structure, start, ringPieces);
+        if (!ringPieces.isEmpty()) {
+            place(level, structure, start, ringPieces);
+        }
         VillageReference reference = VillageReference.of(level, layout.allPieces()).orElseThrow();
         BoundingBox plaza = layout.village().get(0).getBoundingBox();
         BlockPos heart = new BlockPos((plaza.minX() + plaza.maxX()) / 2, plaza.minY() + 1,
                 (plaza.minZ() + plaza.maxZ()) / 2);
         GroundTrapFill.Report report = GroundTrapFill.fill(level, heart, reference);
+        FolkholdWorld.LOGGER.info("Ground traps of the test village of the level {}: {}", startLevel, report);
         GroundTraps.Result result = GroundTrapFill.check(level, heart, reference);
         helper.assertTrue(result.plaza() > 0, "The plaza must have cells");
         helper.assertTrue(result.trapCells() == 0, "The village of the level " + startLevel + " must have no trap "
