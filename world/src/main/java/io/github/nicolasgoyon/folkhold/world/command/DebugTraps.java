@@ -13,7 +13,8 @@ import org.slf4j.Logger;
 
 /**
  * The check of the ground traps of a village for the command {@code /folkhold debug traps} (see {@link GroundTraps}).
- * The check covers the area inside the outer wall. It writes one log line for each group of trap cells.
+ * The check covers the area inside the outer wall. It writes one log line for each group of trap cells, and one log
+ * line with the currents and the leaks of water.
  */
 final class DebugTraps {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -42,6 +43,10 @@ final class DebugTraps {
         LOGGER.info("Ground traps of the village at {}: {} trap cells in {} groups, {} cells reached, {} plaza cells, "
                 + "{} gates, {} ms", heart.toShortString(), result.trapCells(), result.traps().size(), result.reached(),
                 result.plaza(), gates.size(), millis);
+        LOGGER.info("Water of the village at {}: {} currents, {} leaks, first currents {}, first leaks {}",
+                heart.toShortString(), result.currents().size(), result.leaks().size(),
+                result.currents().stream().limit(8).map(BlockPos::toShortString).toList(),
+                result.leaks().stream().limit(8).map(BlockPos::toShortString).toList());
         for (GroundTraps.Trap trap : result.traps()) {
             BoundingBox trapBox = trap.box();
             LOGGER.info("Ground trap at {}: {} cells, {} in water, box {} {} {} to {} {} {}",

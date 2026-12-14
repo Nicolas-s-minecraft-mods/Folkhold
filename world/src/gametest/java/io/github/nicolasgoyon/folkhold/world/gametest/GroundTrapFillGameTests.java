@@ -164,7 +164,7 @@ public final class GroundTrapFillGameTests {
         GroundTraps.Result before = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
         helper.assertTrue(before.trapCells() > 0, "The scene must have trap cells");
         GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), heart, area, WallZones.NONE,
-                pos -> false, keep);
+                pos -> false, keep, true);
         GroundTraps.Result after = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
         helper.assertTrue(after.trapCells() == 0, "The fill must leave no trap cell: " + report + ", "
                 + after.traps());

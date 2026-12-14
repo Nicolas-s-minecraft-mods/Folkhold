@@ -818,8 +818,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * once, and a call does one step at most: the large reads of blocks do not occur in the same tick. A heart with no
      * village structure has nothing to clear. The heart waits while a chunk of a step is not ready. The fill of the
      * ground traps applies only in a world of the plan version {@link PlanVersion#GROUND_TRAPS} or later: the villages
-     * of an older world keep their ground. A village with no template piece, for example a palisade of a test, gets no
-     * fill.
+     * of an older world keep their ground. The water rule of the fill (the removal of the currents and the leaks)
+     * applies only in a world of the plan version {@link PlanVersion#WATER_CURRENTS} or later. A village with no
+     * template piece, for example a palisade of a test, gets no fill.
      *
      * @param serverLevel the level of the heart
      */
@@ -854,10 +855,12 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         if (!groundFilled) {
             if (VillagePlanVersion.atLeast(PlanVersion.GROUND_TRAPS) && !reference.get().pieces().isEmpty()) {
-                GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get());
-                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers and {} steps in {} rounds, {} "
-                        + "trap cells after the fill", worldPosition, report.before(), report.covers(), report.steps(),
-                        report.rounds(), report.after());
+                GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get(),
+                        VillagePlanVersion.atLeast(PlanVersion.WATER_CURRENTS));
+                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps and {} water changes "
+                        + "in {} rounds, {} trap cells and {} currents and leaks after the fill", worldPosition,
+                        report.before(), report.covers(), report.steps(), report.water(), report.rounds(),
+                        report.after(), report.wet());
             }
             groundFilled = true;
             setChanged();

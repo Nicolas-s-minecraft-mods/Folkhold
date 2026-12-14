@@ -49,6 +49,11 @@ import net.minecraft.world.level.material.FluidState;
  *       the plaza.</li>
  *   <li>All the cells are in the area of the check (see {@link Area}), for example the area inside the outer wall
  *       (see {@link #insideOuterWall}).</li>
+ *   <li>A current is a water cell of the reach with flowing water (not a source). The current of shallow flowing
+ *       water is stronger than the swim of a villager: it can pin the villager against a bank, also when the water
+ *       has a walk out. A leak is a free block of a ground cell of the reach, at the feet or at the head, with water
+ *       next to it on the horizontal plane or above it: the water flows into it. The check gives the currents and
+ *       the leaks, and the fill removes them (see {@link GroundTrapFill}).</li>
  * </ul>
  */
 public final class GroundTraps {
@@ -140,13 +145,16 @@ public final class GroundTraps {
     /**
      * The result of a check.
      *
-     * @param reached the number of cells in the reach of the plaza
-     * @param plaza   the number of cells of the plaza
-     * @param traps   the groups of trap cells, the largest group first
-     * @param cells   the group of each trap cell (see {@link BlockPos#asLong}), an index in {@code traps}
-     * @param entries the ways into the traps
+     * @param reached  the number of cells in the reach of the plaza
+     * @param plaza    the number of cells of the plaza
+     * @param traps    the groups of trap cells, the largest group first
+     * @param cells    the group of each trap cell (see {@link BlockPos#asLong}), an index in {@code traps}
+     * @param entries  the ways into the traps
+     * @param currents the water cells of the reach with flowing water
+     * @param leaks    the free blocks of the ground cells of the reach with water next to them or above them
      */
-    public record Result(int reached, int plaza, List<Trap> traps, Long2IntMap cells, List<Entry> entries) {
+    public record Result(int reached, int plaza, List<Trap> traps, Long2IntMap cells, List<Entry> entries,
+            List<BlockPos> currents, List<BlockPos> leaks) {
         /** The number of trap cells. */
         public int trapCells() {
             return cells.size();
@@ -235,7 +243,8 @@ public final class GroundTraps {
         boolean[] walksOut = search.walksOut(seeds);
         Long2IntMap cells = new Long2IntOpenHashMap();
         List<Trap> traps = search.groups(walksOut, cells);
-        return new Result(search.cells.size(), seeds.size(), traps, cells, search.entries(walksOut));
+        return new Result(search.cells.size(), seeds.size(), traps, cells, search.entries(walksOut), search.currents(),
+                search.leaks());
     }
 
     /** The search of the reach of the plaza, and of the walks back to it. */
@@ -376,6 +385,45 @@ public final class GroundTraps {
                 }
             }
             return entries;
+        }
+
+        /** The water cells of the reach with flowing water. */
+        List<BlockPos> currents() {
+            List<BlockPos> currents = new ArrayList<>();
+            for (int i = 0; i < cells.size(); i++) {
+                long cell = cells.getLong(i);
+                int x = BlockPos.getX(cell);
+                int y = BlockPos.getY(cell);
+                int z = BlockPos.getZ(cell);
+                if (kind(x, y, z) == WATER && !state(x, y, z).getFluidState().isSource()) {
+                    currents.add(BlockPos.of(cell));
+                }
+            }
+            return currents;
+        }
+
+        /** The free blocks of the ground cells of the reach (feet and head) with water next to them or above them. */
+        List<BlockPos> leaks() {
+            List<BlockPos> leaks = new ArrayList<>();
+            for (int i = 0; i < cells.size(); i++) {
+                long cell = cells.getLong(i);
+                int x = BlockPos.getX(cell);
+                int y = BlockPos.getY(cell);
+                int z = BlockPos.getZ(cell);
+                if (kind(x, y, z) != GROUND) {
+                    continue;
+                }
+                for (int dy = 0; dy <= 1; dy++) {
+                    boolean wet = dy == 1 && isWater(x, y + 2, z);
+                    for (Direction direction : Direction.Plane.HORIZONTAL) {
+                        wet = wet || isWater(x + direction.getStepX(), y + dy, z + direction.getStepZ());
+                    }
+                    if (wet) {
+                        leaks.add(new BlockPos(x, y + dy, z));
+                    }
+                }
+            }
+            return leaks;
         }
 
         /**

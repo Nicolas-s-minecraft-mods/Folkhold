@@ -105,8 +105,10 @@ public final class PlanVersion {
     public static final int PATH_COLUMNS = 20;
     /** The version of the fill of the ground traps of a new village at its first start. */
     public static final int GROUND_TRAPS = 21;
+    /** The version of the fill that also removes the flowing water that a villager gets to, and the leaks of water. */
+    public static final int WATER_CURRENTS = 22;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = GROUND_TRAPS;
+    public static final int LATEST = WATER_CURRENTS;
 
     private PlanVersion() {
     }
