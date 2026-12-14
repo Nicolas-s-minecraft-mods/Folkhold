@@ -1,4 +1,4 @@
-"""Small writer for Minecraft structure files (.nbt). Python standard library only.
+"""Small writer and reader for Minecraft structure files (.nbt). Python standard library only.
 
 A Template holds blocks by position. Positions without a block are structure void: the game keeps the
 blocks of the world there.
@@ -81,6 +81,66 @@ def read_nbt_bytes(path):
             return f.read()
     except (OSError, EOFError, zlib.error):
         return None
+
+
+def decode_nbt(raw):
+    """Returns the root compound of uncompressed NBT bytes as Python values: a compound is a dict, a list or an array
+    is a list, a number is an int or a float, a string is a str."""
+    pos = 0
+
+    def take(fmt):
+        nonlocal pos
+        value = struct.unpack_from(fmt, raw, pos)
+        pos += struct.calcsize(fmt)
+        return value[0]
+
+    def text():
+        nonlocal pos
+        length = take(">H")
+        value = raw[pos:pos + length].decode("utf-8")
+        pos += length
+        return value
+
+    def payload(tag):
+        if tag in NUMBERS:
+            return take(NUMBERS[tag])
+        if tag == TAG_STRING:
+            return text()
+        if tag == TAG_LIST:
+            element = take(">b")
+            return [payload(element) for _ in range(take(">i"))]
+        if tag == TAG_COMPOUND:
+            out = {}
+            while True:
+                inner = take(">b")
+                if inner == TAG_END:
+                    return out
+                key = text()
+                out[key] = payload(inner)
+        if tag in ARRAYS:
+            return [take(ARRAYS[tag]) for _ in range(take(">i"))]
+        raise ValueError(f"Unknown NBT tag {tag}")
+
+    if take(">b") != TAG_COMPOUND:
+        raise ValueError("The root of an NBT file must be a compound")
+    text()
+    return payload(TAG_COMPOUND)
+
+
+# The number tags and the array tags of NBT, with their struct formats.
+NUMBERS = {1: ">b", 2: ">h", 3: ">i", 4: ">q", 5: ">f", 6: ">d"}
+ARRAYS = {7: ">b", 11: ">i", 12: ">q"}
+
+
+def read_template(path):
+    """Returns the Template of a structure file. The block entity data of each block stays with the block."""
+    root = decode_nbt(read_nbt_bytes(path))
+    t = Template(*root["size"])
+    palette = root["palette"]
+    for block in root["blocks"]:
+        entry = palette[block["state"]]
+        t.set(*block["pos"], entry["Name"], entry.get("Properties"), block.get("nbt"))
+    return t
 
 
 def write_nbt(path, root):
