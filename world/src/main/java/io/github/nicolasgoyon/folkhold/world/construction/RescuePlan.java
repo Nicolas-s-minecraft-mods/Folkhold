@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.construction;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelReader;
@@ -23,6 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
  *       the 2 blocks above it are free.</li>
  *   <li>Each block of the column is a ladder on a wall with a sturdy face. Where no wall holds a ladder, all the column
  *       is scaffolding.</li>
+ *   <li>The village can exclude exits: an exit is not on the top of a palisade column (see
+ *       {@link VillageRescues}).</li>
  *   <li>The lowest exit comes first, then a column of ladders, then a column at the position of the villager. A deep
  *       hole needs more than one rescue: each rescue goes up to the next exit.</li>
  * </ul>
@@ -83,6 +86,20 @@ public record RescuePlan(BlockPos base, List<Placement> blocks, BlockPos exit) {
      * @return the plan, or empty with no exit in reach
      */
     public static Optional<RescuePlan> of(LevelReader level, BlockPos feet) {
+        return of(level, feet, exit -> false);
+    }
+
+    /**
+     * The plan of the rescue of a villager, with no exit at the excluded positions. An exit on the top of a palisade
+     * column is such a position: the points of the columns next to it stop a walk along the wall, and the drops on
+     * its 2 sides are too deep for a path.
+     *
+     * @param level    the level
+     * @param feet     the position of the feet of the villager
+     * @param excluded true for a position that is not an exit
+     * @return the plan, or empty with no exit in reach
+     */
+    public static Optional<RescuePlan> of(LevelReader level, BlockPos feet, Predicate<BlockPos> excluded) {
         List<BlockPos> bases = new ArrayList<>();
         if (isFree(level, feet)) {
             bases.add(feet.immutable());
@@ -96,7 +113,7 @@ public record RescuePlan(BlockPos base, List<Placement> blocks, BlockPos exit) {
         RescuePlan best = null;
         for (int climb = MIN_CLIMB; climb <= MAX_CLIMB && best == null; climb++) {
             for (BlockPos base : bases) {
-                Optional<RescuePlan> plan = column(level, base, climb);
+                Optional<RescuePlan> plan = column(level, base, climb, excluded);
                 if (plan.isPresent() && (best == null || (!best.hasLadders() && plan.get().hasLadders()))) {
                     best = plan.get();
                 }
@@ -106,7 +123,8 @@ public record RescuePlan(BlockPos base, List<Placement> blocks, BlockPos exit) {
     }
 
     /** The plan of a column at a position with an exit at a height, or empty. */
-    private static Optional<RescuePlan> column(LevelReader level, BlockPos base, int climb) {
+    private static Optional<RescuePlan> column(LevelReader level, BlockPos base, int climb,
+            Predicate<BlockPos> excluded) {
         for (int y = 1; y <= climb + 1; y++) {
             if (!isFree(level, base.above(y))) {
                 return Optional.empty();
@@ -114,7 +132,8 @@ public record RescuePlan(BlockPos base, List<Placement> blocks, BlockPos exit) {
         }
         for (Direction side : Direction.Plane.HORIZONTAL) {
             BlockPos exit = base.above(climb).relative(side);
-            if (!isFree(level, exit) || !isFree(level, exit.above()) || !isFloor(level, exit.below())) {
+            if (!isFree(level, exit) || !isFree(level, exit.above()) || !isFloor(level, exit.below())
+                    || excluded.test(exit)) {
                 continue;
             }
             List<Placement> ladders = new ArrayList<>();
