@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,11 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  * fills the open holes up to 1 block under its ground, as the sides of a path (see {@link VillagePathPiece}). The
  * sides are a part of the box of the piece, but not a part of its area: the terrain adaptation and the cleared space
  * use the area only.
+ *
+ * <p>From the plan version {@link PlanVersion#HOLE_FILL}, each piece fills the open holes of its area under its ground
+ * (see {@link GroundFillPiece#fillHole}): for example a cave under the flat terrain of the wall. The terrain adaptation
+ * of a low building next to the wall can open such a cave to the sky. The fill also closes the air under the base of a
+ * column of the palisade.
  */
 public final class TerrainPiece extends StructurePiece implements PieceBeardifierModifier {
     /** The first layer above the ground is 1 block above the lowest layer of the box. */
@@ -56,6 +62,8 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
     private final boolean clear;
     /** The number of blocks around the area that fill the open holes. */
     private final int sides;
+    /** True if the piece fills the open holes of its area under its ground. */
+    private final boolean holes;
 
     /**
      * Makes a piece that does not clear its space.
@@ -101,6 +109,7 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
                 ground + HEIGHT, maxZ + sides));
         this.clear = clear;
         this.sides = clear ? sides : 0;
+        this.holes = VillagePlanVersion.atLeast(PlanVersion.HOLE_FILL);
     }
 
     /** Loads a piece. */
@@ -108,6 +117,7 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
         super(ModStructures.TERRAIN.get(), tag);
         this.clear = tag.getBoolean("Clear");
         this.sides = tag.getInt("Sides");
+        this.holes = tag.getBoolean("Holes");
     }
 
     @Override
@@ -115,6 +125,9 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
         tag.putBoolean("Clear", clear);
         if (sides > 0) {
             tag.putInt("Sides", sides);
+        }
+        if (holes) {
+            tag.putBoolean("Holes", true);
         }
     }
 
@@ -126,12 +139,19 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
-        if (!clear) {
-            return;
-        }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int ground = ground();
         BoundingBox area = area();
+        if (holes) {
+            for (int x = Math.max(box.minX(), area.minX()); x <= Math.min(box.maxX(), area.maxX()); x++) {
+                for (int z = Math.max(box.minZ(), area.minZ()); z <= Math.min(box.maxZ(), area.maxZ()); z++) {
+                    GroundFillPiece.fillHole(level, pos, x, z, ground);
+                }
+            }
+        }
+        if (!clear) {
+            return;
+        }
         for (int x = Math.max(box.minX(), area.minX()); x <= Math.min(box.maxX(), area.maxX()); x++) {
             for (int z = Math.max(box.minZ(), area.minZ()); z <= Math.min(box.maxZ(), area.maxZ()); z++) {
                 clearColumn(level, pos, x, z, ground);

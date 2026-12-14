@@ -21,6 +21,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePathPiece;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -108,6 +109,14 @@ public final class FortifiedVillageGameTests {
     private static final int AREA_FIRST_CHUNK = OLD_SAVE_FIRST_CHUNK + 40;
     /** The first candidate chunk on the Z axis of the village of the test of the trees. */
     private static final int TREES_FIRST_CHUNK = AREA_FIRST_CHUNK + 40;
+    /** The first candidate chunk on the Z axis of the village of the test of the ice spikes. */
+    private static final int SPIKES_FIRST_CHUNK = TREES_FIRST_CHUNK + 40;
+    /** A test ice spike goes this number of blocks above the ground. */
+    private static final int SPIKE_HEIGHT = 20;
+    /** A test ice spike goes this number of blocks around its middle column. */
+    private static final int SPIKE_RADIUS = 3;
+    /** The packed ice of a test ice spike goes this number of blocks under the ground. */
+    private static final int SPIKE_ROOT = 3;
     /** The number of logs of the trunk of a test tree. */
     private static final int TRUNK = 5;
     /** The leaves of a test tree go this number of blocks around its trunk. */
@@ -749,6 +758,191 @@ public final class FortifiedVillageGameTests {
                     "A walk from the heart must go to the approach of the gate " + gate + ": " + point);
         }
         helper.succeed();
+    }
+
+    /**
+     * The heart removes the ice spikes in the way. The test puts an ice spike across the line of the palisade and an
+     * ice spike in a house, as the game puts them after the structures: packed ice in the positions with air, up to
+     * {@link #SPIKE_HEIGHT} blocks above the ground, and in the dirt under the ground. After the clearing:
+     *
+     * <ul>
+     *   <li>no packed ice stays above the base of the palisade, on the line and {@link VillageClearing#WALL_SIDE}
+     *       blocks on each side of it.</li>
+     *   <li>no packed ice stays above the lowest layer of the house, in its box and
+     *       {@link VillageClearing#PIECE_MARGIN} blocks around it.</li>
+     *   <li>the packed ice under the ground stays: the clearing makes no hole.</li>
+     *   <li>the palisade has all its blocks in the spike: the wall has no gap.</li>
+     * </ul>
+     *
+     * <p>Then the test generates a segment of palisade in an ice spike that the game placed first. The column keeps its
+     * height: it does not go up to the top of the spike.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "fortified_village_spikes")
+    public static void heartClearsTheIceSpikesInTheWay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Village village = generate(helper, level, SPIKES_FIRST_CHUNK,
+                level.getChunkSource().getGenerator().getBiomeSource(), box -> {
+                });
+        VillageReference reference = VillageReference.of(level, village.start().getPieces()).orElseThrow();
+        BoundingBox clearing = VillageClearing.box(reference).orElseThrow();
+        for (int x = clearing.minX() >> 4; x <= clearing.maxX() >> 4; x++) {
+            for (int z = clearing.minZ() >> 4; z <= clearing.maxZ() >> 4; z++) {
+                level.getChunk(x, z);
+            }
+        }
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) level.getBlockEntity(village.heart());
+        heart.setRepairReference(reference);
+        List<BoundingBox> pieces = reference.pieces().stream().map(piece -> level.getStructureManager()
+                .getOrCreate(piece.template()).getBoundingBox(new StructurePlaceSettings()
+                        .setRotation(piece.rotation()), piece.origin())).toList();
+
+        // A column of the palisade far from the pieces and from the flat terrain of the gates.
+        Set<Long> nearPieces = new HashSet<>();
+        pieces.forEach(box -> addColumns(nearPieces, box, VillageClearing.PIECE_MARGIN + SPIKE_RADIUS + 1));
+        Set<Long> fronts = new HashSet<>();
+        reference.gateFronts().forEach(box -> addColumns(fronts, box, VillageClearing.GATE_MARGIN + SPIKE_RADIUS + 1));
+        Map<Long, Integer> bases = new HashMap<>();
+        for (VillageReference.Palisade segment : reference.palisades()) {
+            for (int i = 0; i < segment.bases().size(); i++) {
+                bases.merge(ChunkPos.asLong(segment.start().getX() + segment.stepX() * i,
+                        segment.start().getZ() + segment.stepZ() * i), segment.bases().get(i), Math::min);
+            }
+        }
+        BlockPos wall = null;
+        for (Map.Entry<Long, Integer> column : bases.entrySet()) {
+            if (wall == null && !nearPieces.contains(column.getKey()) && !fronts.contains(column.getKey())) {
+                wall = new BlockPos(ChunkPos.getX(column.getKey()), column.getValue(), ChunkPos.getZ(column.getKey()));
+            }
+        }
+        helper.assertTrue(wall != null, "The palisade must have a column far from the pieces and the gates");
+        BlockPos wallColumn = wall;
+        // A house: the middle of its box.
+        BoundingBox house = null;
+        for (int i = 0; i < reference.pieces().size() && house == null; i++) {
+            if (HOUSES.contains(name(reference.pieces().get(i).template()))) {
+                house = pieces.get(i);
+            }
+        }
+        helper.assertTrue(house != null, "The village must have a house");
+        BoundingBox houseBox = house;
+
+        Map<BlockPos, BlockState> palisade = new HashMap<>();
+        reference.palisadeBlocks().forEach((pos, state) -> {
+            if (Math.abs(pos.getX() - wallColumn.getX()) <= SPIKE_RADIUS + 1
+                    && Math.abs(pos.getZ() - wallColumn.getZ()) <= SPIKE_RADIUS + 1) {
+                palisade.put(pos, state);
+            }
+        });
+        List<BlockPos> wallRoots = iceSpike(level, wallColumn.getX(), wallColumn.getZ(),
+                ground(level, wallColumn.offset(SPIKE_RADIUS + 2, 0, SPIKE_RADIUS + 2)).getY() - 1);
+        List<BlockPos> houseRoots = iceSpike(level, houseBox.getCenter().getX(), houseBox.getCenter().getZ(),
+                houseBox.minY());
+        BoundingBox houseZone = houseBox.inflatedBy(VillageClearing.PIECE_MARGIN);
+        Predicate<BlockPos> inWallBand = pos -> {
+            for (int dx = -VillageClearing.WALL_SIDE; dx <= VillageClearing.WALL_SIDE; dx++) {
+                for (int dz = -VillageClearing.WALL_SIDE; dz <= VillageClearing.WALL_SIDE; dz++) {
+                    if (bases.containsKey(ChunkPos.asLong(pos.getX() + dx, pos.getZ() + dz))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        BoundingBox wallSpike = new BoundingBox(wallColumn.getX() - SPIKE_RADIUS, wallColumn.getY() + 1,
+                wallColumn.getZ() - SPIKE_RADIUS, wallColumn.getX() + SPIKE_RADIUS,
+                wallColumn.getY() + SPIKE_HEIGHT + PalisadeHeights.LOGS, wallColumn.getZ() + SPIKE_RADIUS);
+        BoundingBox houseSpike = new BoundingBox(houseZone.minX(), houseBox.minY() + 1, houseZone.minZ(),
+                houseZone.maxX(), houseBox.minY() + SPIKE_HEIGHT + houseBox.getYSpan(), houseZone.maxZ());
+        Predicate<BlockState> ice = state -> state.is(Blocks.PACKED_ICE);
+        List<BlockPos> wallIce = blocksIn(level, wallSpike, ice).stream().filter(inWallBand).toList();
+        List<BlockPos> houseIce = blocksIn(level, houseSpike, ice).stream().filter(houseZone::isInside).toList();
+        helper.assertTrue(wallIce.size() > SPIKE_HEIGHT && houseIce.size() > SPIKE_HEIGHT,
+                "The test must put the spikes in the zones: " + wallIce.size() + " and " + houseIce.size());
+
+        heart.clearTrees(level);
+
+        wallIce = blocksIn(level, wallSpike, ice).stream().filter(inWallBand).toList();
+        helper.assertTrue(wallIce.isEmpty(), "No packed ice must stay above the base of the palisade: " + summary(wallIce));
+        houseIce = blocksIn(level, houseSpike, ice).stream().filter(houseZone::isInside).toList();
+        helper.assertTrue(houseIce.isEmpty(), "No packed ice must stay in the house and its margin: " + summary(houseIce));
+        List<BlockPos> holes = new ArrayList<>(wallRoots);
+        holes.addAll(houseRoots);
+        holes.removeIf(pos -> level.getBlockState(pos).is(Blocks.PACKED_ICE));
+        helper.assertTrue(holes.isEmpty(), "The packed ice under the ground must stay: " + summary(holes));
+        helper.assertTrue(!palisade.isEmpty(), "The spike must be on the palisade");
+        palisade.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos).is(state.getBlock()),
+                "The palisade must have no gap in the spike: " + pos + " " + level.getBlockState(pos)));
+
+        // A segment of palisade in an ice spike that the game placed first.
+        PalisadePiece segment = village.start().getPieces().stream().filter(PalisadePiece.class::isInstance)
+                .map(PalisadePiece.class::cast).findFirst().orElseThrow();
+        BlockPos aloneColumn = new BlockPos(clearing.maxX() + 2 * SPIKE_HEIGHT, 0, village.heart().getZ());
+        for (int dz = -1; dz <= 1; dz++) {
+            level.getChunk(aloneColumn.offset(SPIKE_RADIUS, 0, dz * SPIKE_RADIUS));
+            level.getChunk(aloneColumn.offset(-SPIKE_RADIUS, 0, dz * SPIKE_RADIUS));
+        }
+        BlockPos alone = ground(level, aloneColumn);
+        int base = alone.getY() - 1;
+        iceSpike(level, alone.getX(), alone.getZ(), base);
+        PalisadePiece inSpike = new PalisadePiece(alone.getX(), alone.getZ() - 1, 0, 1, new int[] {base, base, base},
+                segment.blocks());
+        inSpike.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
+                inSpike.getBoundingBox(), new ChunkPos(alone), alone);
+        helper.assertTrue(level.getBlockState(alone.atY(base + PalisadeHeights.LOGS)).is(segment.blocks().log()
+                .getBlock()), "The column in the spike must have its logs");
+        helper.assertTrue(!level.getBlockState(alone.atY(base + PalisadeHeights.LOGS + 2)).is(BlockTags.LOGS),
+                "The column in the spike must keep its height: " + columnStates(level, alone, base));
+        helper.succeed();
+    }
+
+    /** The number of positions of a list and its first 8 positions, for the message of a test. */
+    private static String summary(List<BlockPos> positions) {
+        return positions.size() + " " + positions.subList(0, Math.min(8, positions.size()));
+    }
+
+    /** The blocks of a column of palisade, from its base to 4 blocks above its logs, for the message of a test. */
+    private static List<String> columnStates(ServerLevel level, BlockPos column, int base) {
+        List<String> states = new ArrayList<>();
+        for (int y = base - 1; y <= base + PalisadeHeights.LOGS + 4; y++) {
+            states.add(y + " " + level.getBlockState(column.atY(y)).getBlock());
+        }
+        return states;
+    }
+
+    /**
+     * Puts an ice spike on a column, as the game does: packed ice in the positions with air or a replaceable block, up
+     * to {@link #SPIKE_HEIGHT} blocks above the ground and {@link #SPIKE_RADIUS} blocks around the column, smaller to
+     * the top. Under the ground, the dirt of the middle column and of its 4 sides becomes packed ice, down to
+     * {@link #SPIKE_ROOT} blocks.
+     *
+     * @return the positions of the packed ice under the ground
+     */
+    private static List<BlockPos> iceSpike(ServerLevel level, int x, int z, int ground) {
+        BlockState ice = Blocks.PACKED_ICE.defaultBlockState();
+        for (int dy = 1; dy <= SPIKE_HEIGHT; dy++) {
+            int radius = SPIKE_RADIUS - (dy - 1) * SPIKE_RADIUS / SPIKE_HEIGHT;
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    BlockPos pos = new BlockPos(x + dx, ground + dy, z + dz);
+                    BlockState state = level.getBlockState(pos);
+                    if (state.isAir() || (state.canBeReplaced() && state.getFluidState().isEmpty())) {
+                        level.setBlock(pos, ice, Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+        }
+        List<BlockPos> roots = new ArrayList<>();
+        for (BlockPos column : List.of(new BlockPos(x, 0, z), new BlockPos(x + 1, 0, z), new BlockPos(x - 1, 0, z),
+                new BlockPos(x, 0, z + 1), new BlockPos(x, 0, z - 1))) {
+            for (int dy = 0; dy < SPIKE_ROOT; dy++) {
+                BlockPos pos = column.atY(ground - dy);
+                if (level.getBlockState(pos).is(BlockTags.DIRT)) {
+                    level.setBlock(pos, ice, Block.UPDATE_CLIENTS);
+                    roots.add(pos);
+                }
+            }
+        }
+        return roots;
     }
 
     /** Adds the columns of a box, larger by a margin, as {@link ChunkPos#asLong} of their X and Z. */

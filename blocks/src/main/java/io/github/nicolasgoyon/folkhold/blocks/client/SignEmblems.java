@@ -43,6 +43,13 @@ public final class SignEmblems {
     public static final ModelResourceLocation LANTERN = ModelResourceLocation.standalone(
             ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "block/sign_lantern"));
     private static final String FOLDER = "emblem";
+    /**
+     * The size of the end mark of a job sign on a wall (see {@link #endMark}), from the size of the emblem under the
+     * arm. The signs of the size {@link SignSize#LARGE} and the building signs have no end mark.
+     */
+    public static final float END_MARK_SCALE = 0.5F;
+    /** The space between the emblem under the arm and its end mark, in blocks. */
+    private static final float END_MARK_GAP = 0.5F / 16.0F;
 
     private SignEmblems() {
     }
@@ -145,6 +152,32 @@ public final class SignEmblems {
             matrix.rotateY((float) Math.toRadians(90.0));
         }
         matrix.scale(scale);
+        matrix.translate(-(box[0] + box[3]) / 2.0F, -box[4], -(box[2] + box[5]) / 2.0F);
+        return matrix;
+    }
+
+    /**
+     * The matrix that moves the end mark of a job sign on a wall (see {@link #END_MARK_SCALE}), in blocks. The end mark is a
+     * small copy of the emblem at the outer end of the emblem under the arm, at the middle of its height. Its front
+     * faces the facing of the sign. A view along the wall sees the emblem under the arm. A view from straight in front
+     * of the wall sees the end mark.
+     *
+     * @param box    the box of the emblem model (see {@link #bounds})
+     * @param facing the facing of the sign
+     * @param size   the size of the sign
+     * @return the matrix
+     */
+    public static Matrix4f endMark(float[] box, Direction facing, SignSize size) {
+        Anchor anchor = Anchor.WALL;
+        float width = box[3] - box[0];
+        float height = box[4] - box[1];
+        float depth = box[5] - box[2];
+        float scale = Math.min(1.0F, Math.min(anchor.maxWidth() / width, anchor.maxHeight() / height));
+        float mark = scale * END_MARK_SCALE;
+        Matrix4f matrix = SignGeometry.frame(SignForm.WALL, facing, size);
+        matrix.translate(anchor.x(), anchor.top() - height * (scale - mark) / 2.0F,
+                anchor.z() - width * scale / 2.0F - depth * mark / 2.0F - END_MARK_GAP);
+        matrix.scale(mark);
         matrix.translate(-(box[0] + box[3]) / 2.0F, -box[4], -(box[2] + box[5]) / 2.0F);
         return matrix;
     }

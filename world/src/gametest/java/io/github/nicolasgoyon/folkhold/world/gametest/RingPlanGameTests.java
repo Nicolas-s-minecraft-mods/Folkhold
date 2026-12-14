@@ -18,7 +18,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntBinaryOperator;
 import java.util.stream.Collectors;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -37,7 +36,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class RingPlanGameTests {
-    /** The start chunk of the tests is this number of chunks east of the test: the layouts place no block. */
+    /**
+     * The start chunk of the tests is this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}). The layouts place no block.
+     */
     private static final int DISTANCE = 200;
     private static final int HAMLET_LEVEL = 4;
     private static final int TOWN_LEVEL = 12;
@@ -139,8 +141,7 @@ public final class RingPlanGameTests {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        ChunkPos start = new ChunkPos((helper.absolutePos(BlockPos.ZERO).getX() >> 4) + DISTANCE,
-                helper.absolutePos(BlockPos.ZERO).getZ() >> 4);
+        ChunkPos start = TestSupport.villageStart(DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
                 level.getSeed(), start, level, biome -> true);

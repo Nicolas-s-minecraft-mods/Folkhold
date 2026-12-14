@@ -1,8 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.structure.GroundFillPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.TerrainPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,6 +50,17 @@ public final class GroundFillGameTests {
     private static final BlockPos WATER = new BlockPos(8, 0, 4);
     /** The column of sand over a gap with water under it. */
     private static final BlockPos SAND_ON_WATER = new BlockPos(8, 0, 2);
+
+    /** The Y of the natural ground in the hole test: the flat terrain of the wall and the tower. */
+    private static final int HIGH = FLOOR + 6;
+    /** The Y of the ground of the low building and of its street in the hole test. */
+    private static final int LOW = HIGH - 3;
+    /** The Z of the line of the palisade in the hole test. */
+    private static final int WALL_LINE_Z = 2;
+    /** The first Z of the low building in the hole test. */
+    private static final int BUILDING_Z = 9;
+    /** The first Z of the street in the hole test. */
+    private static final int STREET_Z = 14;
 
     private GroundFillGameTests() {
     }
@@ -213,6 +228,123 @@ public final class GroundFillGameTests {
             helper.assertBlockPresent(Blocks.DIRT, grassColumn.atY(y));
         }
         helper.succeed();
+    }
+
+    /**
+     * A cave under the flat terrain of the wall, under a tower and next to a low building, open to the sky: as the
+     * hollow next to the first wall of a generated town. The natural ground is at {@link #HIGH}. The building and its
+     * street are at {@link #LOW}, 3 blocks lower. The cave goes from the floor of stone up to the sky, between the wall
+     * and the building, and under the base of the palisade and the tower. Its floor is 2 blocks under the building.
+     *
+     * <ul>
+     *   <li>With the pieces of the plan version before {@link PlanVersion#HOLE_FILL}, the cave stays: a walk on the
+     *       ground from its floor does not get to the street. Thus the test fails with no fill.</li>
+     *   <li>With the pieces of the last plan version, the flat terrain of the wall, the ground fill of the tower and
+     *       the hole fill of the building fill the cave. Each walkable position of the low ground has a walk to the
+     *       street. No air stays under the base of the palisade.</li>
+     * </ul>
+     */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "village_ground_fill")
+    public static void holeNextToTheWallGetsAWalkToTheStreet(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (int x = 0; x <= 15; x++) {
+            for (int z = 0; z <= 15; z++) {
+                helper.setBlock(new BlockPos(x, FLOOR, z), Blocks.STONE);
+                for (int y = FLOOR + 1; y <= HIGH + 7; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), y < HIGH ? Blocks.DIRT.defaultBlockState()
+                            : y == HIGH ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        // The street and the floor of the building, at the low level.
+        for (int x = 0; x <= 15; x++) {
+            for (int z = BUILDING_Z; z <= 15; z++) {
+                for (int y = LOW + 1; y <= HIGH; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+                helper.setBlock(new BlockPos(x, LOW, z), z >= STREET_Z ? Blocks.DIRT_PATH : Blocks.STONE);
+            }
+        }
+        // The cave: from the floor of stone to the sky, between the wall and the building, and under the strip.
+        for (int x = 2; x <= 12; x++) {
+            for (int z = 2; z < BUILDING_Z; z++) {
+                for (int y = FLOOR + 1; y <= HIGH; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+        // The palisade on the line of the wall: its base at the high level, and logs above it.
+        for (int x = 1; x <= 14; x++) {
+            helper.setBlock(new BlockPos(x, HIGH, WALL_LINE_Z), Blocks.COBBLESTONE);
+            for (int y = HIGH + 1; y <= HIGH + 3; y++) {
+                helper.setBlock(new BlockPos(x, y, WALL_LINE_Z), Blocks.OAK_LOG);
+            }
+        }
+        BlockPos stripMin = helper.absolutePos(new BlockPos(1, HIGH, 1));
+        BlockPos stripMax = helper.absolutePos(new BlockPos(14, HIGH, 3));
+        BlockPos towerMin = helper.absolutePos(new BlockPos(1, HIGH + 1, 1));
+        BlockPos towerMax = helper.absolutePos(new BlockPos(4, HIGH + 6, 4));
+        BoundingBox tower = BoundingBox.fromCorners(towerMin, towerMax);
+        BoundingBox building = BoundingBox.fromCorners(helper.absolutePos(new BlockPos(6, LOW, BUILDING_Z)),
+                helper.absolutePos(new BlockPos(13, LOW + 5, STREET_Z - 1)));
+        BlockPos street = helper.absolutePos(new BlockPos(8, LOW + 1, 15));
+        BoundingBox walk = BoundingBox.fromCorners(helper.absolutePos(new BlockPos(0, FLOOR, 0)),
+                helper.absolutePos(new BlockPos(15, HIGH + 3, 15)));
+
+        int version = VillagePlanVersion.current();
+        try {
+            VillagePlanVersion.set(PlanVersion.HOLE_FILL - 1);
+            place(helper, strip(stripMin, stripMax));
+            place(helper, new GroundFillPiece(tower, List.of()));
+        } finally {
+            VillagePlanVersion.set(version);
+        }
+        List<BlockPos> lost = lostLowGround(helper, street, walk);
+        helper.assertFalse(lost.isEmpty(), "With the earlier plan version, the cave must stay with no walk out");
+
+        place(helper, strip(stripMin, stripMax));
+        place(helper, new GroundFillPiece(tower, List.of()));
+        place(helper, new HoleFillPiece(building, building.minY(), List.of(tower)));
+        lost = lostLowGround(helper, street, walk);
+        helper.assertTrue(lost.isEmpty(), "Each walkable position of the low ground must have a walk to the street: "
+                + lost.size() + " with no walk, for example " + lost.subList(0, Math.min(5, lost.size())));
+        for (int x = 2; x <= 12; x++) {
+            for (int y = FLOOR + 1; y < HIGH; y++) {
+                helper.assertFalse(level.getBlockState(helper.absolutePos(new BlockPos(x, y, WALL_LINE_Z))).isAir(),
+                        "No air must stay under the base of the palisade at " + x + " " + y);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** The flat terrain of the wall between 2 corners, at the high level. */
+    private static TerrainPiece strip(BlockPos min, BlockPos max) {
+        return new TerrainPiece(Math.min(min.getX(), max.getX()), Math.min(min.getZ(), max.getZ()),
+                Math.max(min.getX(), max.getX()), Math.max(min.getZ(), max.getZ()), min.getY());
+    }
+
+    /**
+     * The walkable positions of the low ground (the columns from the cave to the street, with the feet at the low level
+     * or lower) with no walk on the ground to the street. A walk from a position starts at the positions next to it
+     * (see {@link FortifiedVillageGameTests#reachedColumns}).
+     */
+    private static List<BlockPos> lostLowGround(GameTestHelper helper, BlockPos street, BoundingBox walk) {
+        ServerLevel level = helper.getLevel();
+        long goal = ChunkPos.asLong(street.getX(), street.getZ());
+        List<BlockPos> lost = new ArrayList<>();
+        for (int x = 1; x <= 14; x++) {
+            for (int z = 1; z < STREET_Z; z++) {
+                for (int y = FLOOR + 1; y <= LOW + 1; y++) {
+                    BlockPos feet = helper.absolutePos(new BlockPos(x, y, z));
+                    boolean stand = level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir()
+                            && !level.getBlockState(feet.below()).isAir();
+                    if (stand && !FortifiedVillageGameTests.reachedColumns(level, feet, walk).contains(goal)) {
+                        lost.add(feet);
+                    }
+                }
+            }
+        }
+        return lost;
     }
 
     /** Places the blocks of a piece in the level, in all its box. */

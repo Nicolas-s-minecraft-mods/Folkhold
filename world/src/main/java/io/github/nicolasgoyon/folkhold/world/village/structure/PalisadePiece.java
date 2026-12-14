@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.village.structure;
 import io.github.nicolasgoyon.folkhold.core.sim.village.CliffSide;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PalisadeHeights;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
+import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -145,7 +146,7 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
 
     /** Places one column, with its foundation. */
     private void placeColumn(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int base) {
-        int ground = groundTop(level, pos, x, z, base + MAX_RAISE, base - MAX_FOUNDATION);
+        int ground = columnGround(level, pos, x, z, base + MAX_RAISE, base - MAX_FOUNDATION);
         for (int y = base - 1; y > ground && y >= base - MAX_FOUNDATION; y--) {
             level.setBlock(pos.set(x, y, z), blocks.foundation(), Block.UPDATE_CLIENTS);
         }
@@ -186,6 +187,23 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
         for (int y = top; y >= bottom; y--) {
             pos.set(x, y, z);
             if (isGround(level, pos, level.getBlockState(pos))) {
+                return y;
+            }
+        }
+        return bottom - 1;
+    }
+
+    /**
+     * The Y of the highest ground block under a column of the palisade, from a top to a bottom (see {@link #isGround}).
+     * A block of a natural feature (an ice spike, see {@link VillageClearing#NATURAL_FEATURES}) is not a ground block
+     * here: the column keeps its height in an ice spike, and the foundation replaces the ice under its base. If no
+     * ground block is there, bottom - 1.
+     */
+    static int columnGround(BlockGetter level, BlockPos.MutableBlockPos pos, int x, int z, int top, int bottom) {
+        for (int y = top; y >= bottom; y--) {
+            pos.set(x, y, z);
+            BlockState state = level.getBlockState(pos);
+            if (isGround(level, pos, state) && !VillageClearing.isFeature(state)) {
                 return y;
             }
         }

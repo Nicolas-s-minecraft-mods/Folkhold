@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.construction.GhostPlacement;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
@@ -21,8 +22,11 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -31,6 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
@@ -80,8 +85,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * <ul>
  *   <li>the blocks of the structure pieces (see {@link VillageRepairs#expectedBlocks}). In a piece, the clearing removes
  *       a block of a tree only where the piece has air.</li>
- *   <li>the columns of the palisade, also their logs above the reference of the repairs. The leaves and the vines on
- *       a column go.</li>
+ *   <li>the columns of the palisade, also their logs above the reference of the repairs. The leaves, the vines and the
+ *       blocks of the natural features on a column go.</li>
  *   <li>the blocks under the template pieces: their foundations and their stilts over water.</li>
  *   <li>the logs in the boxes of the piers: their posts.</li>
  *   <li>the blocks of the players and of the construction sites (see {@link VillageRepairData#keeps}).</li>
@@ -90,7 +95,29 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * <p>These blocks are not blocks of a tree: a trunk does not continue through them. The leaves that a player places
  * (persistent leaves) are not blocks of a tree too. A waterlogged block leaves its
  * water. The layer of snow on a removed block goes away with it. The clearing reads only the sections of the chunks
- * that can have a block of a tree.
+ * that can have a block of a tree or of a natural feature.
+ *
+ * <p>The clearing also removes the natural features that stand on the ground: the blocks of the tag
+ * {@link #NATURAL_FEATURES} (the packed ice of the ice spikes and of the icebergs). The game places the ice spikes
+ * after the structures, also in the space of the houses and against the palisade. A block of a natural feature goes
+ * when it is higher than the ground of its column, in these zones, at all the heights:
+ *
+ * <ul>
+ *   <li>the box of a template piece, larger by {@link #PIECE_MARGIN} blocks on the horizontal plane. The ground is the
+ *       lowest layer of the box.</li>
+ *   <li>the palisade, the first wall and the rings, and {@link #WALL_SIDE} blocks on each side of it. The ground is the
+ *       top of the terrain, and it is not lower than the base of the palisade.</li>
+ *   <li>the flat terrain in front of and behind each gate, larger by {@link #GATE_MARGIN} blocks, and the paths of
+ *       the gates. The ground is the top of the terrain, and it is not lower than the lowest layer of the box.</li>
+ *   <li>a street, and {@link #STREET_SIDE} block on each side of it. The ground is the top of the terrain, and it is not
+ *       lower than the surface of the terrain that the generator of the level gives with no structure.</li>
+ * </ul>
+ *
+ * <p>The top of the terrain is the highest block of the column that is not air, a block of a natural feature, a block
+ * of a tree or a block that the game replaces (grass, a layer of snow). A fluid is a part of the terrain. Thus the
+ * packed ice under the ground stays: the ice spikes replace the dirt under them, and their removal makes no hole. The
+ * clearing keeps the same blocks as for the trees, but a block of a natural feature on a column of the palisade goes.
+ * The boxes of the piers have no zone for the natural features: the ice under the water stays.
  *
  * <p>The heart also replaces the powder snow of the terrain with snow blocks (see {@link #replacePowderSnow}): in the
  * grove and the snowy slopes, the surface of the terrain has powder snow, and the villagers, the units and the
@@ -99,6 +126,12 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * snow stay. The blocks of the players and of the construction sites stay.
  */
 public final class VillageClearing {
+    /**
+     * The blocks of the natural features that the clearing removes above the ground: the packed ice and the blue ice
+     * of the ice spikes and of the icebergs. A data pack can add blocks.
+     */
+    public static final TagKey<Block> NATURAL_FEATURES = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_clearing_features"));
     /** The zone of a template piece goes this number of blocks around its box. */
     public static final int PIECE_MARGIN = 2;
     /** The zone of a street goes this number of blocks on each side of it. */
@@ -182,23 +215,34 @@ public final class VillageClearing {
         Kept kept = Kept.of(level, heart, reference);
         Zones zones = new Zones(box);
         for (BoundingBox piece : kept.pieceBoxes()) {
-            zones.addBox(piece.inflatedBy(PIECE_MARGIN));
+            zones.addBox(piece.inflatedBy(PIECE_MARGIN), piece.minY());
         }
         for (BlockPos column : reference.streetColumns()) {
             zones.addStreet(column.getX(), column.getZ(), column.getX(), column.getZ());
+            zones.addStreetGround(column.getX() - STREET_SIDE, column.getZ() - STREET_SIDE,
+                    column.getX() + STREET_SIDE, column.getZ() + STREET_SIDE);
         }
         for (BoundingBox path : reference.paths()) {
             zones.addStreet(path.minX(), path.minZ(), path.maxX(), path.maxZ());
+            zones.addGround(path.minX() - STREET_SIDE, path.minZ() - STREET_SIDE, path.maxX() + STREET_SIDE,
+                    path.maxZ() + STREET_SIDE, path.minY());
         }
         for (BlockPos column : reference.palisadeBlocks().keySet()) {
             zones.addColumns(column.getX() - WALL_SIDE, column.getZ() - WALL_SIDE, column.getX() + WALL_SIDE,
                     column.getZ() + WALL_SIDE);
+            // The lowest block of a column of the palisade is its base.
+            zones.addGround(column.getX() - WALL_SIDE, column.getZ() - WALL_SIDE, column.getX() + WALL_SIDE,
+                    column.getZ() + WALL_SIDE, column.getY());
         }
-        List<BoundingBox> fronts = new ArrayList<>(reference.gateFronts());
-        fronts.addAll(reference.piers());
-        for (BoundingBox front : fronts) {
+        for (BoundingBox front : reference.gateFronts()) {
             zones.addColumns(front.minX() - GATE_MARGIN, front.minZ() - GATE_MARGIN, front.maxX() + GATE_MARGIN,
                     front.maxZ() + GATE_MARGIN);
+            zones.addGround(front.minX() - GATE_MARGIN, front.minZ() - GATE_MARGIN, front.maxX() + GATE_MARGIN,
+                    front.maxZ() + GATE_MARGIN, front.minY());
+        }
+        for (BoundingBox pier : reference.piers()) {
+            zones.addColumns(pier.minX() - GATE_MARGIN, pier.minZ() - GATE_MARGIN, pier.maxX() + GATE_MARGIN,
+                    pier.maxZ() + GATE_MARGIN);
         }
         return Optional.of(clear(level, box, kept, zones));
     }
@@ -206,17 +250,19 @@ public final class VillageClearing {
     /**
      * Removes the trees in the work zone of a construction site, before the builders put the fences: the trees of a
      * free plot stay until a site uses the plot. The zone is the box of the site, with its ring of fences, from
-     * {@code below} blocks below the box to {@code above} blocks above it. The method keeps the same blocks as
+     * {@code below} blocks below the box to {@code above} blocks above it. The blocks of the natural features in the
+     * columns of the zone, higher than the ground of the site, also go. The method keeps the same blocks as
      * {@link #clear}. It does nothing while a chunk of the box of the clearing is not ready.
      *
      * @param level     the level
      * @param heart     the position of the village heart
      * @param reference the reference of the village structure, or null
      * @param zone      the zone of the site, the ring of fences included
+     * @param ground    the Y of the ground of the site: the lowest layer of the box of its structure
      * @return the number of removed blocks, or empty if a chunk is not ready
      */
     public static Optional<Integer> clearSite(ServerLevel level, BlockPos heart, @Nullable VillageReference reference,
-            BoundingBox zone) {
+            BoundingBox zone, int ground) {
         BoundingBox box = new BoundingBox(zone.minX() - TREE_REACH, zone.minY(), zone.minZ() - TREE_REACH,
                 zone.maxX() + TREE_REACH, zone.maxY() + ABOVE, zone.maxZ() + TREE_REACH);
         if (!ReadyChunks.isAreaReady(level, box.minX(), box.minZ(), box.maxX(), box.maxZ())) {
@@ -224,7 +270,7 @@ public final class VillageClearing {
         }
         Kept kept = reference == null ? Kept.of(level, heart) : Kept.of(level, heart, reference);
         Zones zones = new Zones(box);
-        zones.addBox(zone);
+        zones.addBox(zone, ground);
         return Optional.of(clear(level, box, kept, zones));
     }
 
@@ -233,41 +279,47 @@ public final class VillageClearing {
      * The chunks of the box are ready.
      */
     private static int clear(ServerLevel level, BoundingBox box, Kept kept, Zones zones) {
-        Long2ByteOpenHashMap trees = trees(level, box, kept, zones);
+        LongList features = new LongArrayList();
+        Long2ByteOpenHashMap trees = trees(level, box, kept, zones, features);
         LongSet trunks = trunksInZones(trees);
         Long2ByteOpenHashMap labels = labels(trees, trunks);
-        VillageRepairData data = VillageRepairData.get(level);
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
-        int removed = 0;
+        LongList removed = new LongArrayList(features);
         for (Long2ByteMap.Entry entry : trees.long2ByteEntrySet()) {
             long key = entry.getLongKey();
             boolean other = (entry.getByteValue() & KIND) == OTHER;
-            boolean goes = trunks.contains(key)
-                    || (other && ((entry.getByteValue() & IN_ZONE) != 0 || labels.get(key) == GOES));
-            if (!goes) {
-                continue;
+            if (trunks.contains(key)
+                    || (other && ((entry.getByteValue() & IN_ZONE) != 0 || labels.get(key) == GOES))) {
+                removed.add(key);
             }
-            pos.set(key);
+        }
+        VillageRepairData data = VillageRepairData.get(level);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+        int count = 0;
+        for (int i = 0; i < removed.size(); i++) {
+            pos.set(removed.getLong(i));
             BlockState state = level.getBlockState(pos);
             level.setBlock(pos, state.getFluidState().createLegacyBlock(),
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            removed++;
+            count++;
             // The layer of snow on a removed block has no support: it goes away with the block.
             above.setWithOffset(pos, Direction.UP);
             if (level.getBlockState(above).is(Blocks.SNOW) && !data.keeps(kept.heart(), above)) {
                 level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                removed++;
+                count++;
             }
         }
-        return removed;
+        return count;
     }
 
     /**
      * The blocks of the trees in a box, with their kind and the flag {@link #IN_ZONE}: one read of the box. The method
-     * reads only the sections that can have a block of a tree. The kept blocks are not blocks of a tree.
+     * reads only the sections that can have a block of a tree or of a natural feature. The kept blocks are not blocks
+     * of a tree. The method also adds to {@code features} the blocks of the natural features that go: the blocks in a
+     * zone, higher than the ground of their column.
      */
-    private static Long2ByteOpenHashMap trees(ServerLevel level, BoundingBox box, Kept kept, Zones zones) {
+    private static Long2ByteOpenHashMap trees(ServerLevel level, BoundingBox box, Kept kept, Zones zones,
+            LongList features) {
         Long2ByteOpenHashMap trees = new Long2ByteOpenHashMap();
         int minY = Math.max(box.minY(), level.getMinBuildHeight());
         int maxY = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
@@ -284,7 +336,7 @@ public final class VillageClearing {
                 for (int sectionY = SectionPos.blockToSectionCoord(minY);
                         sectionY <= SectionPos.blockToSectionCoord(maxY); sectionY++) {
                     LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
-                    if (section.hasOnlyAir() || !section.maybeHas(VillageClearing::isCleared)) {
+                    if (section.hasOnlyAir() || !section.maybeHas(state -> isCleared(state) || isFeature(state))) {
                         continue;
                     }
                     int y0 = Math.max(minY, SectionPos.sectionToBlockCoord(sectionY));
@@ -293,6 +345,12 @@ public final class VillageClearing {
                         for (int z = z0; z <= z1; z++) {
                             for (int x = x0; x <= x1; x++) {
                                 BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
+                                if (isFeature(state)) {
+                                    if (!kept.keeps(pos.set(x, y, z), state) && y > zones.ground(level, x, z)) {
+                                        features.add(pos.asLong());
+                                    }
+                                    continue;
+                                }
                                 if (!isCleared(state) || isPlacedLeaves(state)
                                         || kept.keeps(pos.set(x, y, z), state)) {
                                     continue;
@@ -461,6 +519,22 @@ public final class VillageClearing {
                 || state.is(Blocks.MANGROVE_PROPAGULE) || state.is(Blocks.CACTUS);
     }
 
+    /** True for a block of a natural feature: a block of the tag {@link #NATURAL_FEATURES}. */
+    public static boolean isFeature(BlockState state) {
+        return state.is(NATURAL_FEATURES);
+    }
+
+    /**
+     * True for a block of the top of the terrain, for the natural features: a fluid, or a block that is not air, not a
+     * block of a natural feature, not a block of a tree and not a block that the game replaces.
+     */
+    private static boolean isFeatureGround(BlockState state) {
+        if (!state.getFluidState().isEmpty()) {
+            return true;
+        }
+        return !state.isAir() && !isFeature(state) && !isCleared(state) && !state.canBeReplaced();
+    }
+
     /** True for leaves that a player places: the game keeps them with no log near them. */
     private static boolean isPlacedLeaves(BlockState state) {
         return state.hasProperty(BlockStateProperties.PERSISTENT) && state.getValue(BlockStateProperties.PERSISTENT);
@@ -501,7 +575,7 @@ public final class VillageClearing {
         /** True if the clearing keeps the block of a tree at a position. */
         boolean keeps(BlockPos pos, BlockState state) {
             if (palisade.contains(ChunkPos.asLong(pos.getX(), pos.getZ())) && !state.is(BlockTags.LEAVES)
-                    && !state.is(Blocks.VINE)) {
+                    && !state.is(Blocks.VINE) && !isFeature(state)) {
                 return true;
             }
             BlockState wanted = expected.get(pos);
@@ -512,15 +586,26 @@ public final class VillageClearing {
 
     /**
      * The zones of the clearing in a box, by column: the columns at all the heights, the columns of the streets, and
-     * for each column the lowest and the highest Y of the boxes of the pieces.
+     * for each column the lowest and the highest Y of the boxes of the pieces. For the natural features, each column
+     * also has the ground of the boxes, the lowest limit of the ground of the other zones, and a flag for the
+     * streets.
      */
     private static final class Zones {
+        /** No zone of the natural features in the column. */
+        private static final int NO_GROUND = Integer.MAX_VALUE;
+        /** The ground of the column is not known yet. */
+        private static final int UNKNOWN = Integer.MIN_VALUE;
+
         private final BoundingBox box;
         private final int width;
         private final boolean[] columns;
         private final boolean[] streets;
         private final int[] boxMin;
         private final int[] boxMax;
+        private final int[] boxGrounds;
+        private final int[] groundLimits;
+        private final boolean[] streetGrounds;
+        private final int[] grounds;
 
         Zones(BoundingBox box) {
             this.box = box;
@@ -530,16 +615,78 @@ public final class VillageClearing {
             streets = new boolean[size];
             boxMin = new int[size];
             boxMax = new int[size];
+            boxGrounds = new int[size];
+            groundLimits = new int[size];
+            streetGrounds = new boolean[size];
+            grounds = new int[size];
             Arrays.fill(boxMin, Integer.MAX_VALUE);
             Arrays.fill(boxMax, Integer.MIN_VALUE);
+            Arrays.fill(boxGrounds, NO_GROUND);
+            Arrays.fill(groundLimits, NO_GROUND);
+            Arrays.fill(grounds, UNKNOWN);
         }
 
-        /** Adds a box: the Y range of the box in each of its columns. */
-        void addBox(BoundingBox zone) {
+        /**
+         * Adds a box: the Y range of the box in each of its columns. For the natural features, the ground of each
+         * column of the box is a fixed Y.
+         */
+        void addBox(BoundingBox zone, int ground) {
             forColumns(zone.minX(), zone.minZ(), zone.maxX(), zone.maxZ(), index -> {
                 boxMin[index] = Math.min(boxMin[index], zone.minY());
                 boxMax[index] = Math.max(boxMax[index], zone.maxY());
+                boxGrounds[index] = Math.min(boxGrounds[index], ground);
             });
+        }
+
+        /**
+         * Adds columns of the natural features: the ground of each column is the top of the terrain, and it is not
+         * lower than a limit.
+         */
+        void addGround(int minX, int minZ, int maxX, int maxZ, int limit) {
+            forColumns(minX, minZ, maxX, maxZ, index -> groundLimits[index] = Math.min(groundLimits[index], limit));
+        }
+
+        /**
+         * Adds columns of the natural features on a street: the ground of each column is the top of the terrain, and
+         * it is not lower than the surface of the terrain that the generator gives.
+         */
+        void addStreetGround(int minX, int minZ, int maxX, int maxZ) {
+            forColumns(minX, minZ, maxX, maxZ, index -> streetGrounds[index] = true);
+        }
+
+        /**
+         * The ground of a column of the box for the natural features: a block of a natural feature higher than this Y
+         * goes. {@link #NO_GROUND} for a column out of the zones of the natural features. The method reads the column
+         * once.
+         */
+        int ground(ServerLevel level, int x, int z) {
+            int index = index(x, z);
+            if (grounds[index] == UNKNOWN) {
+                grounds[index] = findGround(level, index, x, z);
+            }
+            return grounds[index];
+        }
+
+        private int findGround(ServerLevel level, int index, int x, int z) {
+            if (boxGrounds[index] != NO_GROUND) {
+                return boxGrounds[index];
+            }
+            int limit = groundLimits[index];
+            if (streetGrounds[index]) {
+                int surface = level.getChunkSource().getGenerator().getBaseHeight(x, z,
+                        Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState()) - 1;
+                limit = limit == NO_GROUND ? surface : Math.min(limit, surface);
+            }
+            if (limit == NO_GROUND) {
+                return NO_GROUND;
+            }
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            for (int y = Math.min(box.maxY(), level.getMaxBuildHeight() - 1); y > limit; y--) {
+                if (isFeatureGround(level.getBlockState(pos.set(x, y, z)))) {
+                    return y;
+                }
+            }
+            return limit;
         }
 
         /** Adds the columns of a street, larger by {@link #STREET_SIDE} blocks on each side. */

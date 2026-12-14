@@ -493,13 +493,27 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
      */
     public static VillagePlan plan(VillageSize size, int target, StreetStyle style, int plazaSize, List<Start> starts,
             Predicate<Box> terrain, Predicate<Box> foundation, Ground ground, long seed, boolean stagger) {
+        return plan(size, target, style, plazaSize, starts, terrain, foundation, ground, seed, stagger, WIDE_PIECES);
+    }
+
+    /**
+     * As {@link #plan(VillageSize, int, StreetStyle, int, List, Predicate, Predicate, Ground, long, boolean)}, with a
+     * limit of the pieces for the wide plots. When the plan has its plots and a wide plot is missing, the plan adds
+     * pieces, this number of pieces at most, to get the wide plots.
+     *
+     * @param widePieces the pieces that the plan adds at most to get the wide plots: {@link #WIDE_PIECES}, or
+     *                   {@link #LARGE_PLOT_PIECES} from the plan version {@link PlanVersion#LARGE_PLOT_ROOM}
+     */
+    public static VillagePlan plan(VillageSize size, int target, StreetStyle style, int plazaSize, List<Start> starts,
+            Predicate<Box> terrain, Predicate<Box> foundation, Ground ground, long seed, boolean stagger,
+            int widePieces) {
         int half = plazaSize / 2;
         Box plaza = new Box(-half, -half, plazaSize - 1 - half, plazaSize - 1 - half);
         long maxRadius = size.maxRadius();
         List<Rules> rules = ground == Ground.ANY ? List.of(Rules.NONE) : List.of(Rules.ALL, Rules.HIGH, Rules.NO_LEVEL);
         return firstComplete(rules, rule -> best(seed, random -> new Planner(target,
                 target - size.sparePlots(target), style, box -> box.reach() <= maxRadius, List.of(plaza), true,
-                stagger, terrain, foundation, ground, rule, random).plan(starts)));
+                stagger, terrain, foundation, ground, rule, random, widePieces).plan(starts)));
     }
 
     /**
@@ -689,7 +703,8 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
         List<Rules> rules = ground == Ground.ANY ? List.of(Rules.NONE) : List.of(Rules.ALL, Rules.REGION, Rules.NONE);
         // A band has no outline rule and no rise: ALL and REGION differ by the level of the plots only.
         return firstComplete(rules, rule -> best(seed, random -> new Planner(target, target - size.sparePlots(target),
-                plain, region, axes, false, true, terrain, foundation, ground, rule, random).plan(starts, optional)));
+                plain, region, axes, false, true, terrain, foundation, ground, rule, random, WIDE_PIECES)
+                .plan(starts, optional)));
     }
 
     /** A box of the plan as a box of a wall. */
@@ -734,7 +749,13 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
      */
     public static final int PLAZA_GAP = 12;
     /** The pieces that the plan adds after it has its plots, to get the plots of the wide homes. */
-    private static final int WIDE_PIECES = 4;
+    public static final int WIDE_PIECES = 4;
+    /**
+     * The pieces that the plan adds after it has its plots, to get the plots of the wide homes, from the plan version
+     * {@link PlanVersion#LARGE_PLOT_ROOM}. On flat ground, the core of a capital then holds the plot of 17 x 21 with
+     * the other large plots.
+     */
+    public static final int LARGE_PLOT_PIECES = 8;
     /**
      * The best plan: the fewest missing plots and homes, then the fewest homes on bad plots, then the fewest missing
      * wide plots, then the fewest missing plots of side streets, then the smallest.
@@ -797,11 +818,14 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
         private final List<Tail> tails = new ArrayList<>();
         /** The ends where no piece fits: they keep their street end. */
         private final List<Tail> closed = new ArrayList<>();
+        /** The pieces that the plan adds at most after it has its plots, to get the wide plots. */
+        private final int widePieces;
 
         Planner(int target, int needed, StreetStyle style, Predicate<Box> region, List<Box> blocked, boolean axis,
                 boolean stagger, Predicate<Box> terrain, Predicate<Box> foundation, Ground ground, Rules rules,
-                Random random) {
+                Random random, int widePieces) {
             this.target = target;
+            this.widePieces = widePieces;
             this.needed = needed;
             this.style = style;
             this.terrain = terrain;
@@ -863,11 +887,11 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
                 }
             }
             crossNorthSouth = random.nextBoolean();
-            int widePieces = 0;
+            int added = 0;
             while (!tails.isEmpty()) {
                 if (enough()) {
                     Choice choice = choose(false);
-                    if (choice.missingWide().isEmpty() || widePieces++ >= WIDE_PIECES) {
+                    if (choice.missingWide().isEmpty() || added++ >= widePieces) {
                         break;
                     }
                 }

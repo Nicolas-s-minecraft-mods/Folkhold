@@ -46,17 +46,25 @@ public final class PlotClassGameTests {
     private static final int CITY_LEVEL = 13;
     /** The first level of the capital tier. */
     private static final int CAPITAL_LEVEL = 17;
-    /** The start chunk of the village is this number of chunks east of the test. */
+    /**
+     * The start chunk of the village is this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}).
+     */
     private static final int DISTANCE = 60;
-    /** The start chunk of the placed city is this number of chunks east of the test. */
+    /** The start chunk of the placed city is this number of chunks east of the chunk (0, 0). */
     private static final int PLACED_DISTANCE = 600;
     /**
-     * The start chunk of the placed town is this number of chunks east of the test. The placed villages of the same
-     * batch do not touch.
+     * The start chunk of the placed town is this number of chunks east of the chunk (0, 0). The placed villages of
+     * the same batch do not touch.
      */
     private static final int PLACED_TOWN = 1040;
-    /** The start chunk of the placed capital is this number of chunks east of the test. */
+    /** The start chunk of the placed capital is this number of chunks east of the chunk (0, 0). */
     private static final int PLACED_CAPITAL = 1120;
+    /**
+     * A start chunk of a capital on flat ground with no plot of 17 x 21 for the manor with a tower in the plan version
+     * {@link PlanVersion#PLAZA_PLOT}.
+     */
+    private static final ChunkPos NO_XL_CAPITAL = new ChunkPos(73416, -781321);
     private static final String CHURCH_TOWER = "/church_tower";
     private static final String INN = "/inn_courtyard";
     private static final String STONE_HALL = "/market_hall_stone";
@@ -150,6 +158,54 @@ public final class PlotClassGameTests {
     }
 
     /**
+     * The layout of a capital is a function of its start chunk and its ground: 2 layouts of the same start chunk give
+     * the same pieces, also with the layout of another village between them.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_capital")
+    public static void capitalLayoutIsTheSameForTheSameSite(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<String> first = pieces(level, layout(helper, DISTANCE, CAPITAL_LEVEL));
+        pieces(level, layout(helper, NO_XL_CAPITAL, CITY_LEVEL));
+        List<String> second = pieces(level, layout(helper, DISTANCE, CAPITAL_LEVEL));
+        helper.assertTrue(first.equals(second), "2 layouts of the same capital give the same pieces: " + first
+                + " / " + second);
+        helper.succeed();
+    }
+
+    /**
+     * A capital with no plot of 17 x 21 in its core gets the manor hall of the earlier row in place of the manor with
+     * a tower: 2 manor halls. It keeps the church, the coaching inn, the stone market hall, the farmhouse and the large
+     * stables.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_capital")
+    public static void capitalWithNoXlPlotGetsTwoManorHalls(GameTestHelper helper) {
+        FortifiedVillageStructure.Layout layout = BuildingPlanGameTests.atVersion(PlanVersion.PLAZA_PLOT,
+                () -> layout(helper, NO_XL_CAPITAL, CAPITAL_LEVEL));
+        String tier = "capital with no plot of 17 x 21";
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, FARMHOUSE, STABLES), tier);
+        assertCount(helper, layout, List.of(MANOR), 2, tier);
+        assertCount(helper, layout, List.of(MANOR_TOWER), 0, tier);
+        assertStablesPost(helper, layout, tier);
+        helper.succeed();
+    }
+
+    /**
+     * From the plan version {@link PlanVersion#LARGE_PLOT_ROOM}, the plan adds more pieces to get a wide plot: the
+     * capital at the start chunk of {@link #capitalWithNoXlPlotGetsTwoManorHalls} gets the manor with a tower and all
+     * its other large buildings.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_capital")
+    public static void largePlotRoomGivesTheManorTower(GameTestHelper helper) {
+        FortifiedVillageStructure.Layout layout = layout(helper, NO_XL_CAPITAL, CAPITAL_LEVEL);
+        String tier = "capital of the plan version " + PlanVersion.LARGE_PLOT_ROOM;
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, MANOR_TOWER, FARMHOUSE,
+                STABLES), tier);
+        assertCount(helper, layout, List.of(MANOR), 1, tier);
+        assertCount(helper, layout, List.of(MANOR_TOWER), 1, tier);
+        helper.succeed();
+    }
+
+    /**
      * A village gets the farmhouse with a byre at the edge of its plan: as far from the plaza as the middle home or
      * farther. It gets no townhouse and no manor.
      */
@@ -182,12 +238,14 @@ public final class PlotClassGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_town")
     public static void plazaPlotKeepsTheVillagesWithNoChurch(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        List<String> hamlet = pieces(level, layout(helper, DISTANCE, HAMLET_LEVEL));
+        List<String> hamlet = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.PLAZA_PLOT,
+                () -> layout(helper, DISTANCE, HAMLET_LEVEL)));
         List<String> oldHamlet = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
                 () -> layout(helper, DISTANCE, HAMLET_LEVEL)));
         helper.assertTrue(hamlet.equals(oldHamlet), "A hamlet gets the same pieces in the plan versions "
                 + PlanVersion.POST_CLASSES + " and " + PlanVersion.PLAZA_PLOT + ": " + hamlet + " / " + oldHamlet);
-        List<String> valeholm = pieces(level, cultureLayout(helper, "valeholm", TOWN_LEVEL));
+        List<String> valeholm = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.PLAZA_PLOT,
+                () -> cultureLayout(helper, "valeholm", TOWN_LEVEL)));
         List<String> oldValeholm = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
                 () -> cultureLayout(helper, "valeholm", TOWN_LEVEL)));
         helper.assertTrue(valeholm.equals(oldValeholm), "A Valeholm town gets the same pieces in the plan versions "
@@ -264,8 +322,9 @@ public final class PlotClassGameTests {
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_DISTANCE, CITY_LEVEL);
         assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL), "city");
         assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "city");
-        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(helper,
-                PLACED_DISTANCE), layout, BuildingPlanGameTests.buildings(level, layout.village()).size());
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level),
+                TestSupport.villageStart(PLACED_DISTANCE), layout,
+                BuildingPlanGameTests.buildings(level, layout.village()).size());
         helper.succeed();
     }
 
@@ -278,8 +337,9 @@ public final class PlotClassGameTests {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_TOWN, TOWN_LEVEL);
         assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "town");
-        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(helper,
-                PLACED_TOWN), layout, BuildingPlanGameTests.buildings(level, layout.village()).size());
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level),
+                TestSupport.villageStart(PLACED_TOWN), layout,
+                BuildingPlanGameTests.buildings(level, layout.village()).size());
         helper.succeed();
     }
 
@@ -292,8 +352,9 @@ public final class PlotClassGameTests {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_CAPITAL, CAPITAL_LEVEL);
         assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "capital");
-        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(helper,
-                PLACED_CAPITAL), layout, BuildingPlanGameTests.buildings(level, layout.village()).size());
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level),
+                TestSupport.villageStart(PLACED_CAPITAL), layout,
+                BuildingPlanGameTests.buildings(level, layout.village()).size());
         helper.succeed();
     }
 
@@ -463,25 +524,30 @@ public final class PlotClassGameTests {
                 .getOrThrow(Settlements.VILLAGE_STRUCTURE);
     }
 
-    private static ChunkPos start(GameTestHelper helper, int distance) {
-        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        return new ChunkPos((origin.getX() >> 4) + distance, origin.getZ() >> 4);
+    /** The context of the generation of a village with its start chunk at a distance east of the chunk (0, 0). */
+    private static Structure.GenerationContext context(GameTestHelper helper, int distance) {
+        return context(helper, TestSupport.villageStart(distance));
     }
 
-    /** The context of the generation of a village with its start chunk at a distance east of the test. */
-    private static Structure.GenerationContext context(GameTestHelper helper, int distance) {
+    /** The context of the generation of a village at a start chunk. */
+    private static Structure.GenerationContext context(GameTestHelper helper, ChunkPos start) {
         ServerLevel level = helper.getLevel();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         return new Structure.GenerationContext(level.registryAccess(), generator, generator.getBiomeSource(),
-                level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(),
-                start(helper, distance), level, biome -> true);
+                level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), start, level,
+                biome -> true);
     }
 
     /** The layout of a village of the base variant on land, at a start level. */
     private static FortifiedVillageStructure.Layout layout(GameTestHelper helper, int distance, int startLevel) {
+        return layout(helper, TestSupport.villageStart(distance), startLevel);
+    }
+
+    /** The layout of a village of the base variant on land at a start chunk, at a start level. */
+    private static FortifiedVillageStructure.Layout layout(GameTestHelper helper, ChunkPos start, int startLevel) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = structure(level);
-        Structure.GenerationContext context = context(helper, distance);
+        Structure.GenerationContext context = context(helper, start);
         FortifiedVillageStructure.Variant land = new FortifiedVillageStructure.Variant(HolderSet.direct(),
                 structure.startPool(), structure.wall(), structure.homes(), Optional.empty());
         return structure.layout(context, land, false, startLevel).orElseThrow();

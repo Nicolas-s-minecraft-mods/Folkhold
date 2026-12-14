@@ -31,12 +31,13 @@
   "markers": {
     "sign": {
       "pos": [
-        2,
-        1,
-        0
+        3,
+        4,
+        1
       ],
       "facing": "north",
       "form": "job",
+      "mount": "wall",
       "size": "standard"
     },
     "beds": 2,

@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
@@ -115,6 +116,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *       level: the village keeps its drops as items of the economy (see {@link #removedItems}).</li>
  *   <li>A repair site (see {@link VillageRepairs}) builds only some positions of the structure pieces of its village:
  *       the damaged blocks. Its box is the box of these positions.</li>
+ *   <li>In a repair site, a removal of a block that a later placement of the plan replaces waits until the stock has
+ *       the materials of all such placements of the plan (see {@link #replacementInStock}). For example, the stone wall (see
+ *       {@link io.github.nicolasgoyon.folkhold.world.village.StoneWall}) puts stone in place of the logs of the
+ *       palisade. With no stone in the stock, the logs stay: the removals do not open a gap in the wall while the
+ *       site waits for its materials.</li>
  *   <li>At the end of a construction site, the repairs of the village keep the blocks of its box (see
  *       {@link VillageRepairData}).</li>
  *   <li>The builders never change a block that a player placed (see {@link VillageRepairData#isPlayerBlock}): its
@@ -612,7 +618,40 @@ public final class BuilderSite {
 
     /** True if the stock of the village has the materials of a step (see {@link SiteMaterials}). */
     boolean hasMaterials(ServerLevel level, int index) {
-        return materials.has(materialsOf(level, index, false), settlement, level.getGameTime());
+        return materials.has(materialsOf(level, index, false), settlement, level.getGameTime())
+                && replacementInStock(level, index);
+    }
+
+    /**
+     * True if a step can remove its block now: a step that is not a removal of a repair site, a removal with no later
+     * placement at its position, or a removal with the materials of all the placements that replace the removed blocks
+     * of the plan in the stock. The check records the missing materials: the site asks for them (see
+     * {@link SiteMaterials}).
+     *
+     * @param level the level
+     * @param index the index of the step
+     * @return false while the stock does not have the materials of the block that replaces the removed block
+     */
+    private boolean replacementInStock(ServerLevel level, int index) {
+        Step step = stepAt(index);
+        if (!isRepair() || phase != Phase.BUILD || step.type() != StepType.REMOVE) {
+            return true;
+        }
+        Integer placement = placements.get(BlockKinds.toBlockPos(step.pos()));
+        if (placement == null || placement < index) {
+            return true;
+        }
+        // All the replacements of the removals together: the stock must have them before the first removal.
+        Set<Integer> replacements = new TreeSet<>();
+        removals.forEach((pos, removal) -> {
+            Integer place = placements.get(pos);
+            if (place != null && place > removal && !schedule().isApplied(place)) {
+                replacements.add(place);
+            }
+        });
+        List<BuilderMaterials.Material> needed = new ArrayList<>();
+        replacements.forEach(place -> needed.addAll(materialsOf(level, place, true)));
+        return materials.has(needed, settlement, level.getGameTime());
     }
 
     /** The items that the builders wait for now, by item id. */
@@ -821,7 +860,7 @@ public final class BuilderSite {
     /**
      * Removes the trees of the work zone once, before the fences: the box, the band of the builders and the ring of
      * fences, from {@link WorkZone#BELOW} layers below the box to {@link WorkZone#ABOVE} layers above it (see
-     * {@link VillageClearing#clearSite}). The trees of a free plot stay until a site uses the plot. A repair site and a
+     * {@link VillageClearing#clearSite}). The natural features higher than the lowest layer of the box also go. The trees of a free plot stay until a site uses the plot. A repair site and a
      * site after its fences remove no tree.
      *
      * @return false while a chunk of the clearing is not ready
@@ -832,7 +871,7 @@ public final class BuilderSite {
             BoundingBox ring = new BoundingBox(current.ringMinX(), current.minY() - WorkZone.BELOW, current.ringMinZ(),
                     current.ringMaxX(), current.maxY() + WorkZone.ABOVE, current.ringMaxZ());
             Optional<Integer> removed = VillageClearing.clearSite(level, heart,
-                    village.repairReference(level).orElse(null), ring);
+                    village.repairReference(level).orElse(null), ring, current.minY());
             if (removed.isEmpty()) {
                 return false;
             }
@@ -1458,7 +1497,8 @@ public final class BuilderSite {
                     current.markApplied(index);
                     return Applied.APPLIED;
                 }
-                if (!materials.take(materialsOf(level, index, false), settlement, level.getServer(), level.getGameTime())) {
+                if (!replacementInStock(level, index) || !materials.take(materialsOf(level, index, false), settlement,
+                        level.getServer(), level.getGameTime())) {
                     return Applied.WAITING;
                 }
                 dirty = true;

@@ -60,7 +60,7 @@ import sys
 from collections.abc import Callable
 
 sys.path.insert(0, os.path.dirname(__file__))
-from nbt import Template  # noqa: E402
+from nbt import Template, read_template  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "world", "src")
 DATA = os.path.join(ROOT, "main", "resources", "data", "folkhold_world")
@@ -1946,9 +1946,13 @@ def job_sign(t, x, y, z, job, icon, facing="north", emblem=None):
 SIGN_FRAMES = {"valeholm": "valeholm", "sunreach": "sunreach"}
 
 
-def framed(t, culture):
-    """The template with the frame of the culture on each job sign and building sign, and with the size of each sign
-    (see sized)."""
+def framed(t, culture, blades=True, others=()):
+    """The template with the job sign and the home sign on an arm over the street (see street_blades, not for the
+    cave pieces: blades False), with the frame of the culture on each job sign and building sign, and with the size of
+    each sign (see sized). The others are the templates of the other steps of a home that grows in place (see
+    step_family)."""
+    if blades:
+        street_blades(t, street_layer(t), culture, others)
     sized(t, street_layer(t))
     frame = SIGN_FRAMES.get(culture)
     if frame is None:
@@ -2124,6 +2128,149 @@ def sized(t, ground=1):
                 break
         t.blocks[pos] = choice or ((name, tuple(sorted({**dict(props), "size": "small"}.items()))), nbt)
     return t
+
+
+# A street blade: a job sign or a home sign in the wall form on the front wall, as the sign of a shop. The street is
+# on the north side of a building piece (z < 0). The arm comes out of the wall toward the street, and the emblem hangs
+# across the street: a player who walks along the street sees the two faces of the emblem. The arm is at BLADE_HEIGHT
+# blocks over the street layer: the middle of a standard emblem is about 2.8 blocks over the street, and 2 blocks stay
+# free under the sign. A lantern stands on the arm.
+BLADE_HEIGHT = 3
+# The rows from the street edge (z = 0) where the script looks for the front wall.
+BLADE_DEPTH = 3
+# The columns on each side of a blade that stay free at the height of the emblem: a porch post or a wall there hides
+# the emblem from the street.
+BLADE_CLEAR = 2
+BLADE_LANTERN = ("minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+# The sign pole of a building with no front wall at the street: a fence of the wood of the frame of the culture, with
+# a log at the top. The blade hangs from the log.
+POLE_WOODS = {None: "dark_oak", "ashmark": "dark_oak", "valeholm": "spruce", "sunreach": "birch"}
+
+
+def blade_hidden(t, x, y, z):
+    """True when a block hides the emblem of a blade at (x, y, z) from a view along the street: a block with a
+    collision box, or a sign, in the BLADE_CLEAR columns on each side of the sign, in the rows from the street edge to
+    the sign, at the layers y - 1 and y (the emblem)."""
+    for row in range(0, z + 1):
+        for bx in range(x - BLADE_CLEAR, x + BLADE_CLEAR + 1):
+            for by in (y - 1, y):
+                if bx == x or not t.inside(bx, by, row):
+                    continue
+                state = state_at(t, bx, by, row)
+                if collision(*state) != () or state[0] == JOB_SIGN or state[0].startswith(BUILDING_SIGN):
+                    return True
+    return False
+
+
+def blade_fits(t, ground, origin, x, y, z, pole=None):
+    """True when the sign at origin of the template t can move to a blade at (x, y, z), with the pole blocks
+    (position: state) of a sign pole: the sign has the space of a standard sign (see sign_space_problems), no block
+    hides the emblem (see blade_hidden), and the pole changes no walk to a bed or a work block (see unreachable). The
+    template does not change."""
+    if origin not in t.blocks:
+        return False
+    saved = dict(t.blocks)
+    try:
+        (name, props), nbt = t.blocks[origin]
+        t.set(*origin, "minecraft:air")
+        if pole and any(state_at(t, *p)[0] != "minecraft:air" for p in pole):
+            return False
+        if state_at(t, x, y, z)[0] != "minecraft:air" or blade_hidden(t, x, y, z):
+            return False
+        walks = unreachable(t) if pole else None
+        put_blade(t, name, dict(props), nbt, x, y, z, pole)
+        if [p for p in sign_space_problems(t, ground) if p.startswith(f"sign {(x, y, z)} ")]:
+            return False
+        return not pole or unreachable(t) == walks
+    finally:
+        t.blocks = saved
+
+
+def put_blade(t, name, props, nbt, x, y, z, pole=None):
+    """Puts a blade at (x, y, z), with the lantern on its arm when the block above is free, and with the pole blocks
+    (position: state)."""
+    t.set(x, y, z, name, {**{k: v for k, v in props.items() if k not in ("form", "size", "facing")},
+                          "facing": "north", "form": "wall", "size": "standard"}, nbt)
+    if t.inside(x, y + 1, z) and state_at(t, x, y + 1, z)[0] == "minecraft:air":
+        t.set(x, y + 1, z, *BLADE_LANTERN)
+    for p, state in (pole or {}).items():
+        t.set(*p, *state)
+
+
+def street_blades(t, ground, culture=None, others=()):
+    """Moves the job sign of a house-workshop, or the home sign of a home, from its post to a street blade (see
+    BLADE_HEIGHT). The home sign of a house-workshop stays on its post: 2 blades on one front hide each other. A
+    piece with no door connector on the north side keeps its signs.
+
+    The script tries the column of the door first, then the column of the sign, then the other columns from the door.
+    In each column, the blade goes in the first free row in front of a full block (the front wall), in the BLADE_DEPTH
+    rows from the street edge. The place is valid when it fits (see blade_fits). With no valid place on a wall, the
+    blade hangs from a sign pole (see POLE_WOODS) in the row behind the street edge. With no valid place, the sign
+    stays on its post. The others are the templates of the other steps of a home that grows in place (see home_step):
+    a place is valid only when it fits in each step, so the sign does not move when the home grows.
+
+    The lantern stands on the arm when the block above the sign is free. A job sign that is already on a wall gets the
+    lantern on its arm when the block above is free."""
+    names = {name for ((name, _props), _nbt) in t.blocks.values()}
+    doors = [(x, y, z) for (x, y, z), ((_name, props), nbt) in t.blocks.items()
+             if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT
+             and z == 0 and dict(props)["orientation"].startswith("north")]
+    if not doors:
+        return t
+    door = doors[0][0]
+    y = ground + BLADE_HEIGHT
+    wood = POLE_WOODS.get(culture, "dark_oak")
+    templates = [t, *others]
+    for origin, ((name, props), nbt) in sorted(t.blocks.items()):
+        if name != JOB_SIGN and (name != BUILDING_SIGN + HOME_SIGN or JOB_SIGN in names):
+            continue
+        props = dict(props)
+        x0, y0, z0 = origin
+        form = props.get("form", "post")
+        if form == "wall" and name == JOB_SIGN:
+            if t.inside(x0, y0 + 1, z0) and state_at(t, x0, y0 + 1, z0)[0] == "minecraft:air":
+                t.set(x0, y0 + 1, z0, *BLADE_LANTERN)
+            continue
+        if form != "post":
+            continue
+        columns = list(dict.fromkeys([door, x0] + sorted(range(t.size[0]), key=lambda c: (abs(c - door), c))))
+        place = None
+        for x in columns:
+            for z in range(min(BLADE_DEPTH, t.size[2] - 1)):
+                if not t.inside(x, y, z) or state_at(t, x, y, z)[0] != "minecraft:air":
+                    break
+                if collision(*state_at(t, x, y, z + 1)) != FULL:
+                    continue
+                if all(blade_fits(o, ground, origin, x, y, z) for o in templates):
+                    place = (x, y, z, None)
+                break
+            if place:
+                break
+        if not place:
+            for x in columns:
+                pole = {(x, py, 1): (f"minecraft:{wood}_fence", {"east": "false", "north": "false", "south": "false",
+                                                                 "waterlogged": "false", "west": "false"})
+                        for py in range(ground, y)}
+                pole[(x, y, 1)] = (f"minecraft:stripped_{wood}_log", {"axis": "y"})
+                if t.inside(x, y + 1, 1) and collision(*state_at(t, x, ground - 1, 1)) != () \
+                        and all(blade_fits(o, ground, origin, x, y, 0, pole) for o in templates):
+                    place = (x, y, 0, pole)
+                    break
+        if place:
+            t.set(*origin, "minecraft:air")
+            put_blade(t, name, props, nbt, *place)
+    return t
+
+
+def step_family(v, name):
+    """The templates of the other steps of the home of a piece of the variant v that grows in place (job_<id> and
+    job_<id>_step<step>, see home_step), with the blocks of the variant. Empty for another piece."""
+    for job in HOME_STEP_JOBS.get(v.culture, ()):
+        family = [f"job_{job}"] + [f"job_{job}_step{step}" for step in HOME_STEPS]
+        if name in family:
+            return [v.apply(v.pieces[other]() if other in STEP_NAMES else wall_beds(v.pieces[other]()))
+                    for other in family if other != name and other in v.pieces]
+    return []
 
 
 def block(entry):
@@ -2893,10 +3040,23 @@ BASE_STOREY = StoreyStyle(4, 4, False, "minecraft:spruce_planks", "minecraft:spr
                           SLAB_ROW)
 
 
+# The blocks that a villager climbs when it moves against a block with its feet in them (the block tag
+# minecraft:climbable). The path finder walks through them: it does not climb.
+CLIMBABLE = ("minecraft:ladder", "minecraft:vine", "minecraft:scaffolding", "minecraft:weeping_vines",
+             "minecraft:weeping_vines_plant", "minecraft:twisting_vines", "minecraft:twisting_vines_plant",
+             "minecraft:cave_vines", "minecraft:cave_vines_plant")
+
+
 def walk(state):
-    """How a villager walks through a block or on it, as BlockKinds.walk: "through" a block with no collision, a
-    carpet or a wooden door, "on" a block with a top of 1 block or lower, else "blocked"."""
+    """How a villager walks through a block or on it, as the path finder of a villager of the village (BlockKinds.walk
+    and FolkNavigation): "through" a block with no collision, a carpet, a wooden door or a climbable block (see
+    CLIMBABLE), "on" a block with a top of 1 block or lower, else "blocked". A closed trapdoor on the top half of a
+    block is "blocked": a villager does not walk under it and does not jump onto it."""
     name, props = state
+    if name in CLIMBABLE:
+        return "through"
+    if name.endswith("_trapdoor") and props.get("half") == "top" and props.get("open") == "false":
+        return "blocked"
     boxes = collision(name, props)
     if not boxes or name.endswith("_carpet") or name.endswith("_door") and name != "minecraft:iron_door":
         return "through"
@@ -3061,6 +3221,140 @@ def reach(t):
     return reached
 
 
+def front_level(t):
+    """The layer of the street of a template: the layer of the door connector on the north side, else 1."""
+    for (_, y, z), ((name, _props), nbt) in t.blocks.items():
+        if name == "minecraft:jigsaw" and z == 0 and nbt.get("name") == HOUSE_FRONT:
+            return y
+    return 1
+
+
+def traps(t):
+    """The places of a template where a villager can get and from where no walk leads out of the template, and the
+    tops of the ladders with no way off them (see check_traps). As TemplateExits in the GameTests.
+
+    The street is in front of the template, at the layer of the door connector (see front_level). The ground around
+    the template is at the same layer. A villager gets into the template from each position of the edge at this
+    layer. From a position, a villager gets to:
+
+    - a position of the walk (see reach): a step 1 block to a side, at the same level or 1 block higher or lower,
+    - the end of a fall: a step to a side into a free space with no floor under it, and a fall down to a floor,
+    - a climbable block (see CLIMBABLE) at its feet: a villager that pushes against a block there goes up. It climbs
+      to the top of the climbable blocks and 1 block higher. At each level of the climb, it can step to a side onto
+      a floor at the level of its feet, or fall to a side.
+
+    A villager gets out of the template from a position next to the edge, at the layer of the street or 1 block
+    higher or lower. Only the steps of the walk lead out: the path finder of a villager does not climb, and it does
+    not plan a fall of 2 blocks or more into a pit (see FolkNavigation.FALL). A position where a villager can get and
+    from where no walk leads out is a trap. The top of a climb with no step and no fall to a side is a trap too: the
+    villager pushes against the blocks around it, climbs again and falls back, for ever."""
+    sx, sy, sz = t.size
+    ground = front_level(t)
+
+    def inside(p):
+        return 0 <= p[0] < sx and 0 <= p[1] < sy and 0 <= p[2] < sz
+
+    def body(p):
+        return inside(p) and reach_free(t, p) and reach_free(t, (p[0], p[1] + 1, p[2]))
+
+    def floor(p):
+        return walk(state_at(t, p[0], p[1] - 1, p[2]))
+
+    def standable(p):
+        return body(p) and floor(p) == "on" and not state_at(t, p[0], p[1] - 1, p[2])[0].endswith("_bed")
+
+    def steps(p):
+        x, y, z = p
+        for _, dx, dz in STEP_SIDES:
+            for dy in (-1, 0, 1):
+                nxt = (x + dx, y + dy, z + dz)
+                if (dy <= 0 or reach_free(t, (x, y + 2, z))) and standable(nxt):
+                    yield nxt
+
+    def fall(p):
+        """The end of a fall from the free space p with no floor under it, or None."""
+        if not body(p) or floor(p) != "through":
+            return None
+        x, y, z = p
+        for low in range(y - 1, 0, -1):
+            if not reach_free(t, (x, low, z)):
+                return None
+            below = floor((x, low, z))
+            if below != "through":
+                return (x, low, z) if below == "on" else None
+        return None
+
+    def sides(p, climbing):
+        x, y, z = p
+        for _, dx, dz in STEP_SIDES:
+            nxt = (x + dx, y, z + dz)
+            end = fall(nxt)
+            if end:
+                yield end
+            if climbing and standable(nxt):
+                yield nxt
+
+    starts = {(x, ground, z) for x in range(sx) for z in range(sz)
+              if (x in (0, sx - 1) or z in (0, sz - 1)) and body((x, ground, z))
+              and (z == 0 or standable((x, ground, z)))}
+    reached = set(starts)
+    todo = sorted(starts)
+    dead = set()
+    while todo:
+        pos = todo.pop()
+        nxt = list(steps(pos)) + list(sides(pos, False))
+        if state_at(t, *pos)[0] in CLIMBABLE:
+            top = pos
+            while state_at(t, *top)[0] in CLIMBABLE and body((top[0], top[1] + 1, top[2])):
+                top = (top[0], top[1] + 1, top[2])
+                nxt += list(sides(top, True))
+            if not any(sides(top, True)):
+                dead.add(top)
+        for p in nxt:
+            if p not in reached:
+                reached.add(p)
+                todo.append(p)
+
+    def leaves(p):
+        x, y, z = p
+        return any(not inside((x + dx, ground, z + dz))
+                   and (y - ground in (0, 1) or y == ground - 1 and reach_free(t, (x, y + 2, z)))
+                   for _, dx, dz in STEP_SIDES)
+
+    back = {}
+    for pos in reached:
+        for nxt in steps(pos):
+            back.setdefault(nxt, []).append(pos)
+    out = {p for p in reached if leaves(p)}
+    todo = sorted(out)
+    while todo:
+        for p in back.get(todo.pop(), ()):
+            if p not in out:
+                out.add(p)
+                todo.append(p)
+    return sorted(reached - out), sorted(dead)
+
+
+def check_traps():
+    """Each building file of the mod has no trap (see traps), in each template of the file: a villager that gets into
+    a building can always walk out of it. The check reads the structure files. Each problem stops the script."""
+    problems = []
+    for folder, _, files in sorted(os.walk(BUILDINGS)):
+        for file in sorted(files):
+            if not file.endswith(".json"):
+                continue
+            with open(os.path.join(folder, file), encoding="utf-8") as f:
+                meta = json.load(f)
+            for template in [meta["structure"], *sorted(meta.get("variants", {}).values())]:
+                path = os.path.join(DATA, "structure", *template.split(":")[1].split("/")) + ".nbt"
+                cells, ladders = traps(read_template(path))
+                if cells or ladders:
+                    problems.append(f"{template}: trap positions {cells[:8]}{' ...' if len(cells) > 8 else ''}, "
+                                    f"tops of ladders with no way off {ladders}")
+    if problems:
+        raise SystemExit("A villager can get to a place in these buildings and not walk out:\n" + "\n".join(problems))
+
+
 def bed_count(t):
     return sum(1 for (name, props), _ in t.blocks.values()
                if name.endswith("_bed") and dict(props).get("part") == "head")
@@ -3130,7 +3424,7 @@ def add_storey(t, step, style):
     with a wall block in the place of a door, an opening or a work block. A chimney goes up through the new storey to
     the new roof. A stair in the storey below goes up to the new floor, and HOME_BEDS beds stand on it. The stair and
     the beds go to the first positions where a walk from the porch reaches each work block and each bed (see
-    unreachable)."""
+    unreachable), with no trap (see traps)."""
     sx, sy, sz = t.size
     depth = shell_depth(t, style)
     base = style.storey * (step - 1)
@@ -3203,6 +3497,8 @@ def add_storey(t, step, style):
         if place_beds(trial, base, depth, taken | set(run) | {land, behind}) is None:
             continue
         light_storey(trial, base, depth)
+        if any(traps(trial)):
+            continue
         trial.fixed = set(out.fixed)
         return trial
     raise ValueError(f"no stair and no beds for the step {step}")
@@ -6664,6 +6960,7 @@ def building_files():
             raw = v.pieces[name]()
             source = raw if name in STEP_NAMES else wall_beds(raw)
             t = v.apply(source)
+            street_blades(t, street_layer(t), v.culture, step_family(v, name))
             sized(t, street_layer(t))
             entrance, sign, job, work = markers(t)
             step = 1
@@ -8454,8 +8751,8 @@ def hall_post(t, x, z, top, plinth="minecraft:stone_bricks"):
 
 def market_hall_jettied():
     """Market hall A, the hall on posts (15 x 9, the market plot): the market square under an upper storey of timber
-    frame and white daub on dark oak posts. The upper storey holds the room of the guild. A hip roof of red tiles
-    (bricks) tops it. The ground floor is open on the 4 sides."""
+    frame and white daub on dark oak posts. The upper storey holds the room of the guild. A stair on the south side of
+    the arcade goes up to it. A hip roof of red tiles (bricks) tops it. The ground floor is open on the 4 sides."""
     t = market_ground(17)
     floor, top = 5, 9
     posts = [(x, 0) for x in (0, 4, 10, 14)] + [(x, 8) for x in (0, 4, 7, 10, 14)] + [(0, 4), (14, 4)]
@@ -8485,7 +8782,7 @@ def market_hall_jettied():
         put(t, 14, 8, z, pane("minecraft:glass_pane"))
     # The roof: a hip roof of red tiles, the ridge along the street.
     hip_roof(t, 0, 14, 0, 8, top + 1, TILE_ROOF)
-    # The room of the guild: a long table, benches, a carpet, lanterns. The ladder in the corner goes up to it.
+    # The room of the guild: a long table, benches, a carpet, lanterns. A stair in the arcade goes up to it.
     for x in range(4, 11):
         put(t, x, floor + 1, 4, ("minecraft:spruce_slab", {"type": "top", "waterlogged": "false"}))
         for z in (3, 5):
@@ -8501,10 +8798,18 @@ def market_hall_jettied():
     for x in (2, 12):
         for z in (2, 6):
             hanging_lantern(t, x, top, z)
-    for y in range(1, floor + 1):
-        put(t, 1, y, 4, ("minecraft:ladder", {"facing": "east", "waterlogged": "false"}))
-    t.set(1, floor, 4, "minecraft:air")
-    put(t, 1, floor + 1, 4, ("minecraft:ladder", {"facing": "east", "waterlogged": "false"}))
+    # The stair to the room of the guild: along the south side of the arcade, on a base of planks. The top step is
+    # in the upper floor. The upper floor has a hole over the stair for the heads.
+    for step, x in enumerate(range(5, 10), start=1):
+        for y in range(1, step):
+            put(t, x, y, 7, "minecraft:spruce_planks")
+        put(t, x, step, 7, stair("minecraft:spruce_stairs", "east"))
+        if 1 < step < floor:
+            t.set(x, floor, 7, "minecraft:air")
+    # Bales of hay fill the bay of the arcade behind the high steps: no light gets into it.
+    for x in (8, 9):
+        for y in (1, 2):
+            put(t, x, y, 8, ("minecraft:hay_block", LOG_Y))
     # Lights of the arcade: lanterns under the floor beams at the corners.
     for x, z in ((1, 1), (13, 1), (1, 7), (13, 7), (7, 1)):
         hanging_lantern(t, x, floor - 1, z)
@@ -8557,8 +8862,8 @@ def market_halle():
 def market_hall_stone():
     """Market hall C, the stone hall (13 x 17, a large plot): an arcade of stone arches on the 4 sides of the ground
     floor, with 6 stalls, the market post and the market sign under it. The upper storey of bricks holds the room of
-    the guild, under a slate roof. The gable faces the street, with crow steps and a round window. A forecourt with the caravan rail is in
-    front of the hall."""
+    the guild, under a slate roof. A stone stair along the back wall goes up to it. The gable faces the street, with
+    crow steps and a round window. A forecourt with the caravan rail is in front of the hall."""
     rng = random.Random(2403)
     w, d = 13, 17
     t = open_ground(w, 22, d)
@@ -8648,7 +8953,7 @@ def market_hall_stone():
     for (x0, sz0, facing), color in zip(((1, 4, "east"), (1, 8, "east"), (1, 12, "east"), (9, 4, "west"),
                                          (9, 8, "west"), (9, 12, "west")), AWNINGS + AWNINGS):
         stall(t, x0, sz0, facing, color)
-    # The room of the guild: a long table with benches and lanterns. A ladder in a corner goes up to it.
+    # The room of the guild: a long table with benches and lanterns. A stair in the back of the hall goes up to it.
     for z in range(7, 14):
         put(t, 6, floor + 1, z, ("minecraft:spruce_slab", {"type": "top", "waterlogged": "false"}))
         for x in (5, 7):
@@ -8660,12 +8965,18 @@ def market_hall_stone():
         for x in range(1, w - 1):
             put(t, x, top + 1, z, (DARK_LOG, {"axis": "x"}))
     hanging_lantern(t, 6, ridge - 1, 9)
-    for y in range(1, floor + 2):
-        put(t, 11, y, 15, ("minecraft:ladder", {"facing": "west", "waterlogged": "false"}))
-    t.set(11, floor, 15, "minecraft:air")
-    put(t, 11, floor + 1, 15, ("minecraft:ladder", {"facing": "west", "waterlogged": "false"}))
+    # The stair to the room of the guild: along the back wall, from the middle aisle up to the east corner, on a base
+    # of stone. The top step is in the upper floor. The upper floor has a hole over the stair for the heads.
+    for step, x in enumerate(range(7, w - 1), start=1):
+        for y in range(1, step):
+            put(t, x, y, 15, stone_mix(rng, 0.1))
+        put(t, x, step, 15, stair("minecraft:stone_brick_stairs", "east"))
+        if 1 < step < floor:
+            t.set(x, floor, 15, "minecraft:air")
+    # The base of the stair closes the arch behind it: a lantern hangs in this arch.
+    hanging_lantern(t, 10, 3, z1)
     # Lights of the arcade.
-    for x, z in ((2, 4), (10, 4), (2, 15), (10, 15), (6, 6), (6, 13), (2, 9), (10, 9)):
+    for x, z in ((2, 4), (10, 4), (2, 15), (6, 6), (6, 13), (2, 9), (10, 9)):
         hanging_lantern(t, x, floor - 1, z)
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
@@ -9416,12 +9727,18 @@ def stable_yard(home=True):
                 continue
             t.set(x, 1, z, rubble(rng))
             t.set(x, 2, z, "minecraft:spruce_fence" if z == 1 else "minecraft:cobblestone_wall")
-    # The piers of the gateway and the beam with the sign under it.
+    # The piers of the gateway and the beam. Over the beam, a gable of planks with a cap of slabs carries the board
+    # of the sign.
     for x in (4, 8):
         for y in (1, 2, 3):
             t.set(x, y, 1, stone_mix(rng, 0.2))
         lantern(t, x, 5, 1)
     log_beam(t, 4, 1, 8, 1, 4)
+    if home:
+        for x in (5, 6, 7):
+            for y in (5, 6):
+                t.set(x, y, 1, "minecraft:spruce_planks")
+            t.set(x, 7, 1, *slab("minecraft:spruce_slab"))
     # ---- the range (x 0..12, z 9..15).
     for x in range(13):
         for z in range(r0, r1 + 1):
@@ -9595,9 +9912,9 @@ def stable_yard(home=True):
     lantern(t, 11, 2, 0)
     for x in (0, 4, 8, 9, 12):
         t.set(x, 0, 0, "minecraft:cobblestone")
-    # The sign: the job sign of the rancher with the stables emblem, on an arm out of the beam of the gateway.
+    # The sign: the job sign of the rancher with the stables emblem, a board on the front of the gable over the gateway.
     if home:
-        job_sign_on(t, 6, 4, 0, *RANCHER, form="wall", emblem=STABLES_EMBLEM)
+        job_sign_on(t, 6, 4, 0, *RANCHER, form="board", emblem=STABLES_EMBLEM)
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -9779,15 +10096,20 @@ def stable_court():
     for z in range(2, s0):
         t.set(12, 1, z, STABLE_SAND_WALL)
         t.set(12, 2, z, SUN_WALL if z % 2 == 0 else "minecraft:air")
-    # The arch of the gate: 2 corbels and a lintel with a chiseled key stone, the sign under it.
+    # The arch of the gate: 2 corbels and a lintel, and a panel of cut sandstone over the lintel with a cap of slabs.
+    # The sign is a board on the front of the lintel and of the panel.
     for x, facing in ((5, "east"), (7, "west")):
         t.set(x, 3, 1, "minecraft:sandstone_stairs", stairs(facing, "top"))
     for x in (4, 5, 6, 7, 8):
-        t.set(x, 4, 1, "minecraft:chiseled_sandstone" if x == 6 else "minecraft:cut_sandstone")
+        t.set(x, 4, 1, "minecraft:cut_sandstone")
+    for x in (5, 6, 7):
+        for y in (5, 6):
+            t.set(x, y, 1, "minecraft:cut_sandstone")
+        t.set(x, 7, 1, *slab("minecraft:smooth_sandstone_slab"))
     for x in (4, 8):
         t.set(x, 5, 1, SUN_WALL)
         lantern(t, x, 6, 1)
-    job_sign_on(t, 6, 4, 0, *RANCHER, form="wall", emblem=STABLES_EMBLEM)
+    job_sign_on(t, 6, 4, 0, *RANCHER, form="board", emblem=STABLES_EMBLEM)
     # ---- the wing of the grooms (x 0..3, z 1..10): flat roof, a door with an awning on the court.
     floor_fill(t, 0, 2, 3, s0 - 1, 0, "minecraft:smooth_sandstone")
     walls(t, 0, 1, 3, s0 - 1, 1, 4, lambda x, y, z, corner: "minecraft:cut_sandstone" if corner
@@ -10413,6 +10735,9 @@ def cottage_stone():
         t.set(1, 4, z, SPRUCE_LOG, {"axis": "z"})
         t.set(7, 4, z, SPRUCE_LOG, {"axis": "z"})
     loft_stair(t, 2, 3)
+    # Bookshelves fill the space under the top of the loft stair: a villager that falls in there cannot climb out.
+    for z in (5, 6):
+        t.set(2, 1, z, "minecraft:bookshelf")
     # Door and windows with sills and shutters.
     front_door(t, 4, 2)
     t.set(4, 3, 2, SPRUCE_LOG, {"axis": "x"})
@@ -10924,8 +11249,9 @@ def townhouse_loggia():
     t.set(6, 14, 8, *HANGING_LANTERN)
     # The roof terrace: a table, pots and a lantern.
     cloth_table(t, 4, 9, 4, "acacia", "minecraft:orange_carpet")
-    t.set(1, 9, 3, potted("cactus"))
-    t.set(7, 9, 3, "minecraft:decorated_pot", {"facing": "north", "cracked": "false", "waterlogged": "false"})
+    # The pots do not stand next to the parapet: from a pot there, a villager can step onto the parapet.
+    t.set(2, 9, 4, potted("cactus"))
+    t.set(6, 9, 4, "minecraft:decorated_pot", {"facing": "north", "cracked": "false", "waterlogged": "false"})
     t.set(2, 9, 5, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     house_sign(t, 7, 0)
     path_to_door(t, 4, 2, "minecraft:smooth_sandstone")
@@ -13539,7 +13865,8 @@ def main():
             path = os.path.join(folder, *(name + ".nbt").split("/"))
             os.makedirs(os.path.dirname(path), exist_ok=True)
             raw = build() if name in STEP_NAMES else wall_beds(build())
-            t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture)
+            t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture, blades=not v.cave,
+                       others=() if v.cave else step_family(v, name))
             check_bed_heads(t, v.path(name))
             check_sign_space(t, v.path(name))
             check_bed_walls(t, v.path(name))
@@ -13553,6 +13880,7 @@ def main():
     write_catalogue()
     for path, meta in {**building_files(), **catalogue_files()}.items():
         write_json(path, meta)
+    check_traps()
     write_json(os.path.join(PALETTES, "village.json"), palette_file())
     write_json(os.path.join(DATA, "tags", "worldgen", "biome", "has_village.json"),
                {"values": [biome for v in VARIANTS for biome in v.biomes]})
