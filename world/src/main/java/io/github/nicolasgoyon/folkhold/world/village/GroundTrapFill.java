@@ -110,6 +110,13 @@ public final class GroundTrapFill {
         int before = result.trapCells();
         while (rounds < MAX_ROUNDS && !result.entries().isEmpty()) {
             int changes = 0;
+            // The water cells of the entries before the changes of this round: a step can replace one.
+            Set<BlockPos> water = new HashSet<>();
+            for (GroundTraps.Entry entry : result.entries()) {
+                if (level.getFluidState(entry.trap()).is(FluidTags.WATER)) {
+                    water.add(entry.trap());
+                }
+            }
             Set<Integer> stepped = new HashSet<>();
             for (int group = 0; group < result.traps().size(); group++) {
                 GroundTraps.Trap trap = result.traps().get(group);
@@ -128,8 +135,7 @@ public final class GroundTrapFill {
                 }
             }
             for (GroundTraps.Entry entry : result.entries()) {
-                if (stepped.contains(result.groupOf(entry.trap())) && level.getFluidState(entry.trap())
-                        .is(FluidTags.WATER)) {
+                if (stepped.contains(result.groupOf(entry.trap())) && water.contains(entry.trap())) {
                     continue;
                 }
                 if (cover(level, entry, pieces)) {
