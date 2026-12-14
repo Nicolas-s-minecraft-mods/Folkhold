@@ -55,6 +55,8 @@ import java.util.OptionalInt;
  *   <li>{@link #HOUSE_HOLE_FILL}: the fill of the holes and the cut of the high terrain next to a building start from
  *       the ground of the building after the ramp profile of the streets moves it up or down. Thus no bank of 2
  *       blocks stays between the door of a house that goes down and its street.</li>
+ *   <li>{@link #PATH_COLUMNS}: the fill of the holes next to a building or a street does not change the columns of a
+ *       path. Thus the fill does not bury the ramp of a path that goes down from a street to a gate.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -99,8 +101,10 @@ public final class PlanVersion {
     public static final int HIGH_GROUND = 18;
     /** The version of the fill and the cut next to a building from its ground after the move to its street. */
     public static final int HOUSE_HOLE_FILL = 19;
+    /** The version of the fill next to a template that keeps the columns of the paths. */
+    public static final int PATH_COLUMNS = 20;
     /** The version of the fill of the ground traps of a new village at its first start. */
-    public static final int GROUND_TRAPS = 20;
+    public static final int GROUND_TRAPS = 21;
     /** The version of a new world: the version of the last rule. */
     public static final int LATEST = GROUND_TRAPS;
 

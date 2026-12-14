@@ -41,7 +41,8 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *       {@link GroundFillPiece#fillHole}): the air from the ground down to a floor of terrain that is 2 blocks or more
  *       under the ground.</li>
  *   <li>The columns in the box of a template (the template of the piece or another template) do not change: the air of
- *       a template is a part of its design.</li>
+ *       a template is a part of its design. From the plan version {@link PlanVersion#PATH_COLUMNS}, the columns of a
+ *       path (see {@link VillagePathPiece}) also do not change: the path fills the holes under its rows itself.</li>
  *   <li>From the plan version {@link PlanVersion#HIGH_GROUND}, the piece of a building also cuts the high terrain
  *       next to it (see {@link #cutColumn}). A slope next to a low building can be at the height of its roof. A
  *       villager then walks or falls onto the eave, and the path finder gives no path off it. In the band of
@@ -94,7 +95,8 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
      * Makes the piece of a template, with the boxes of the other pieces of the village for the cut of the high terrain.
      *
      * @param template  the template piece
-     * @param templates the template pieces of the village: the piece keeps the columns of their boxes
+     * @param templates the template pieces of the village, and the paths from the plan version
+     *                  {@link PlanVersion#PATH_COLUMNS}: the piece keeps the columns of their boxes
      * @param others    the boxes of the other pieces of the village (the palisade, the paths, the steps): the cut
      *                  keeps their columns
      */

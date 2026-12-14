@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.LongSets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,8 +31,8 @@ import net.minecraft.world.level.material.FluidState;
  *   <li>Each other entry gets a cover: a block of ground 1 block below the cell of the entry, in the column of the trap
  *       cell. The column gets the level of the cell of the entry, and the hole under it closes. Thus the mouth of a
  *       cave gets a cover at the level of the street, and a cut gets a floor at the level of its rim.</li>
- *   <li>The fill does not change a position in the box of a template piece, and it changes only air, water and
- *       plants.</li>
+ *   <li>The fill does not change a position in the box of a template piece or in a column of a path of a gate, and
+ *       it changes only air, water and plants.</li>
  *   <li>The fill checks the village again after each round of changes, {@value #MAX_ROUNDS} rounds at most. A cover
  *       can open a new entry, for example at the next column of a wide hole.</li>
  *   <li>The block of a cover is the floor block of the cell of the entry when it is natural ground. Else it is
@@ -82,8 +83,13 @@ public final class GroundTrapFill {
      */
     public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference) {
         WallZones zones = WallZones.of(level.getStructureManager(), reference);
-        return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level),
-                VillageClearing.pieceBoxes(level, reference));
+        List<BoundingBox> keep = new ArrayList<>(VillageClearing.pieceBoxes(level, reference));
+        // The columns of the paths of the gates keep their blocks at all the heights, as the hole fill of the plan.
+        for (BoundingBox path : reference.paths()) {
+            keep.add(new BoundingBox(path.minX(), level.getMinBuildHeight(), path.minZ(), path.maxX(),
+                    level.getMaxBuildHeight(), path.maxZ()));
+        }
+        return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level), keep);
     }
 
     private static GroundTraps.Area area(BlockPos heart, VillageReference reference, WallZones zones) {
