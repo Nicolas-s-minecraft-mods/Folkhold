@@ -49,6 +49,9 @@ import java.util.OptionalInt;
  *       holes under their ground: for example a cave that the terrain adaptation opens to the sky.</li>
  *   <li>{@link #OPEN_LAVA}: each wall also covers the open lava under an overhang of the terrain inside it: a lava
  *       block with air above it, near the surface.</li>
+ *   <li>{@link #HIGH_GROUND}: the terrain next to a building is not level with its roof. The terrain near the
+ *       building goes up 1 block at most for each block away from it: for example a slope at the height of the eave
+ *       of a low house.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -89,8 +92,10 @@ public final class PlanVersion {
     public static final int HOLE_FILL = 16;
     /** The version of the walls that also cover the open lava under an overhang inside them. */
     public static final int OPEN_LAVA = 17;
+    /** The version of the cut of the high terrain next to the buildings. */
+    public static final int HIGH_GROUND = 18;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = OPEN_LAVA;
+    public static final int LATEST = HIGH_GROUND;
 
     private PlanVersion() {
     }

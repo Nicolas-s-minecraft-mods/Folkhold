@@ -565,14 +565,31 @@ public final class VillageWall {
     /**
      * The pieces that fill the open holes near the templates of the core: one {@link HoleFillPiece} for each template
      * of the village (the plaza, the streets and the buildings). Each piece keeps the columns of the templates of the
-     * village and of the wall.
+     * village and of the wall. The piece of a building also cuts the high terrain next to it, and keeps the columns of
+     * the other pieces with blocks (see {@link #keepsItsColumns}).
      */
     static List<HoleFillPiece> holeFills(List<? extends StructurePiece> village, List<StructurePiece> wall) {
         List<StructurePiece> templates = new ArrayList<>();
         village.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
         wall.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
+        List<BoundingBox> others = new ArrayList<>();
+        for (List<? extends StructurePiece> pieces : List.of(village, wall)) {
+            pieces.stream().filter(VillageWall::keepsItsColumns).map(StructurePiece::getBoundingBox)
+                    .forEach(others::add);
+        }
         return village.stream().filter(PoolElementStructurePiece.class::isInstance)
-                .map(piece -> new HoleFillPiece((PoolElementStructurePiece) piece, templates)).toList();
+                .map(piece -> new HoleFillPiece((PoolElementStructurePiece) piece, templates, others)).toList();
+    }
+
+    /**
+     * True for a piece with blocks of its own that is not a template: the palisade, a path, steps. The cut of the high
+     * terrain next to a building (see {@link HoleFillPiece}) keeps its columns. The pieces that only change the
+     * terrain (the flat terrain, the fills, the lava cover) do not count.
+     */
+    private static boolean keepsItsColumns(StructurePiece piece) {
+        return !(piece instanceof PoolElementStructurePiece) && !(piece instanceof TerrainPiece)
+                && !(piece instanceof GroundFillPiece) && !(piece instanceof HoleFillPiece)
+                && !(piece instanceof LavaCoverPiece);
     }
 
     /** The boxes of the terrain pieces that clear their space. */
