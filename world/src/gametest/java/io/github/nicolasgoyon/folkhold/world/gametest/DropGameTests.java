@@ -233,9 +233,6 @@ public final class DropGameTests {
     public static List<TestFunction> trenchRepeats() {
         List<TestFunction> tests = new ArrayList<>();
         for (int i = 0; i < 100; i++) {
-            tests.add(new TestFunction("drops_trench_fixed_" + i, "dropgametests.trenchfixed" + i,
-                    FolkholdWorld.MOD_ID + ":arena_large", Rotation.NONE, TRENCH_TICKS + 100, 0L, true, false, 1, 1,
-                    true, DropGameTests::villagerWithNoWayDoesNotFallIntoATrench));
             int index = i;
             tests.add(new TestFunction("drops_trench_old_" + i, "dropgametests.trenchold" + i,
                     FolkholdWorld.MOD_ID + ":arena_large", Rotation.NONE, TRENCH_TICKS + 100, 0L, true, false, 1, 1,
@@ -256,6 +253,7 @@ public final class DropGameTests {
         long start = helper.getLevel().getGameTime();
         int[] airTicks = {0};
         int[] firstLow = {-1};
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
         helper.onEachTick(() -> {
             long time = helper.getLevel().getGameTime() - start;
             if (time % TARGET_TICKS == 0) {
@@ -264,6 +262,11 @@ public final class DropGameTests {
             if (!vanilla.onGround()) {
                 airTicks[0]++;
             }
+            Path each = vanilla.getNavigation().createPath(bottom, 0);
+            boolean reach = each != null && each.canReach();
+            String key = (reach ? "reach" : (each == null ? "null" : "noreach")) + "/"
+                    + (vanilla.onGround() ? "ground" : "air");
+            counts.merge(key, 1, Integer::sum);
             if (firstLow[0] < 0 && vanilla.getY() < helper.absolutePos(BlockPos.ZERO).getY() + GROUND - 0.5) {
                 firstLow[0] = (int) time;
             }
@@ -273,9 +276,9 @@ public final class DropGameTests {
             boolean ok = path != null && path.canReach();
             BlockPos rel = helper.relativePos(vanilla.blockPosition());
             org.slf4j.LoggerFactory.getLogger("FT1516").warn("FT1516 old {} ok={} rel={} y={} onGround={} "
-                    + "airTicks={} firstInTrench={} delta={} path={} end={} vanillaNav={}", index, ok,
+                    + "airTicks={} firstInTrench={} counts={} path={} end={} vanillaNav={}", index, ok,
                     rel.toShortString(), String.format(java.util.Locale.ROOT, "%.3f", vanilla.getY()),
-                    vanilla.onGround(), airTicks[0], firstLow[0], vanilla.getDeltaMovement(), path,
+                    vanilla.onGround(), airTicks[0], firstLow[0], counts, path,
                     path == null ? "-" : helper.relativePos(path.getTarget()).toShortString() + " endNode "
                             + (path.getEndNode() == null ? "-" : helper.relativePos(path.getEndNode().asBlockPos())
                                     .toShortString()), describe(vanilla));

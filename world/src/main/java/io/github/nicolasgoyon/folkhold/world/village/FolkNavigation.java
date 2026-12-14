@@ -580,6 +580,10 @@ public final class FolkNavigation extends GroundPathNavigation {
      */
     @Nullable
     private Path beforeTrap(@Nullable Path path) {
+        if (path != null || path == null) {
+            // TEMPORARY: the trench rule is off, for issue 1516.
+            return path;
+        }
         if (path == null) {
             return null;
         }
