@@ -46,7 +46,10 @@ public final class PlotClassGameTests {
     private static final int CITY_LEVEL = 13;
     /** The first level of the capital tier. */
     private static final int CAPITAL_LEVEL = 17;
-    /** The start chunk of the village is this number of chunks east of the chunk (0, 0) (see {@link #start}). */
+    /**
+     * The start chunk of the village is this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}).
+     */
     private static final int DISTANCE = 60;
     /** The start chunk of the placed city is this number of chunks east of the chunk (0, 0). */
     private static final int PLACED_DISTANCE = 600;
@@ -317,7 +320,8 @@ public final class PlotClassGameTests {
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_DISTANCE, CITY_LEVEL);
         assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL), "city");
         assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "city");
-        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(PLACED_DISTANCE), layout,
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level),
+                TestSupport.villageStart(PLACED_DISTANCE), layout,
                 BuildingPlanGameTests.buildings(level, layout.village()).size());
         helper.succeed();
     }
@@ -331,7 +335,8 @@ public final class PlotClassGameTests {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_TOWN, TOWN_LEVEL);
         assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "town");
-        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(PLACED_TOWN), layout,
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level),
+                TestSupport.villageStart(PLACED_TOWN), layout,
                 BuildingPlanGameTests.buildings(level, layout.village()).size());
         helper.succeed();
     }
@@ -345,7 +350,8 @@ public final class PlotClassGameTests {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_CAPITAL, CAPITAL_LEVEL);
         assertAtPlaza(helper, layout, List.of(CHURCH_TOWER), "capital");
-        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(PLACED_CAPITAL), layout,
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level),
+                TestSupport.villageStart(PLACED_CAPITAL), layout,
                 BuildingPlanGameTests.buildings(level, layout.village()).size());
         helper.succeed();
     }
@@ -516,18 +522,9 @@ public final class PlotClassGameTests {
                 .getOrThrow(Settlements.VILLAGE_STRUCTURE);
     }
 
-    /**
-     * The start chunk of a village of the tests: a number of chunks east of the chunk (0, 0). The GameTest server puts
-     * the tests at a random place in each run. The seed of a village comes from the seed of the world and its start
-     * chunk. Thus a start chunk that does not depend on the place of the test gives the same village in each run.
-     */
-    private static ChunkPos start(int distance) {
-        return new ChunkPos(distance, 0);
-    }
-
     /** The context of the generation of a village with its start chunk at a distance east of the chunk (0, 0). */
     private static Structure.GenerationContext context(GameTestHelper helper, int distance) {
-        return context(helper, start(distance));
+        return context(helper, TestSupport.villageStart(distance));
     }
 
     /** The context of the generation of a village at a start chunk. */
@@ -541,7 +538,7 @@ public final class PlotClassGameTests {
 
     /** The layout of a village of the base variant on land, at a start level. */
     private static FortifiedVillageStructure.Layout layout(GameTestHelper helper, int distance, int startLevel) {
-        return layout(helper, start(distance), startLevel);
+        return layout(helper, TestSupport.villageStart(distance), startLevel);
     }
 
     /** The layout of a village of the base variant on land at a start chunk, at a start level. */

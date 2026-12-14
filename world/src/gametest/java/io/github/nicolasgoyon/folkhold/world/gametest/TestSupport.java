@@ -57,6 +57,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
@@ -117,6 +118,35 @@ final class TestSupport {
     private static final Object DAY_TIME = new Object();
 
     private TestSupport() {
+    }
+
+    /**
+     * The start chunk of a village of the tests: a number of chunks east of the chunk (0, 0). See
+     * {@link #villageStart(int, int)}.
+     *
+     * @param east the number of chunks east of the chunk (0, 0)
+     * @return the start chunk
+     */
+    static ChunkPos villageStart(int east) {
+        return villageStart(east, 0);
+    }
+
+    /**
+     * The start chunk of a village of the tests: a number of chunks east and south of the chunk (0, 0). The GameTest
+     * server puts the tests at a random place in each run. The seed of a village comes from the seed of the world and
+     * its start chunk. Thus a start chunk that does not depend on the place of the test gives the same village in each
+     * run, and a failure occurs again at the same start chunk.
+     *
+     * <p>Each test that places the blocks of a village uses its own start chunk, far from the villages of the other
+     * tests. A test that only calculates a layout reads the terrain of the chunk generator, not the blocks of the
+     * level: it can use the start chunk of another test.
+     *
+     * @param east  the number of chunks east of the chunk (0, 0)
+     * @param south the number of chunks south of the chunk (0, 0)
+     * @return the start chunk
+     */
+    static ChunkPos villageStart(int east, int south) {
+        return new ChunkPos(east, south);
     }
 
     /**
