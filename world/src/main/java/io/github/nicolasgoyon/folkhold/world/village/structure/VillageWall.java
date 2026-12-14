@@ -565,8 +565,10 @@ public final class VillageWall {
     /**
      * The pieces that fill the open holes near the templates of the core: one {@link HoleFillPiece} for each template
      * of the village (the plaza, the streets and the buildings). Each piece keeps the columns of the templates of the
-     * village and of the wall. The piece of a building also cuts the high terrain next to it, and keeps the columns of
-     * the other pieces with blocks (see {@link #keepsItsColumns}).
+     * village and of the wall. From the plan version {@link PlanVersion#PATH_COLUMNS}, it also keeps the columns of the
+     * paths (see {@link VillagePathPiece}): a path fills the holes under its rows and on its sides. Else the fill next
+     * to a street can bury the ramp of the path from the street down to a gate. The piece of a building also cuts the
+     * high terrain next to it, and keeps the columns of the other pieces with blocks (see {@link #keepsItsColumns}).
      *
      * @param village the pieces of the village
      * @param wall    the pieces of the wall
@@ -577,6 +579,10 @@ public final class VillageWall {
         List<StructurePiece> templates = new ArrayList<>();
         village.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
         wall.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
+        if (VillagePlanVersion.atLeast(PlanVersion.PATH_COLUMNS)) {
+            village.stream().filter(VillagePathPiece.class::isInstance).forEach(templates::add);
+            wall.stream().filter(VillagePathPiece.class::isInstance).forEach(templates::add);
+        }
         List<BoundingBox> others = new ArrayList<>();
         for (List<? extends StructurePiece> pieces : List.of(village, wall)) {
             pieces.stream().filter(VillageWall::keepsItsColumns).map(StructurePiece::getBoundingBox)

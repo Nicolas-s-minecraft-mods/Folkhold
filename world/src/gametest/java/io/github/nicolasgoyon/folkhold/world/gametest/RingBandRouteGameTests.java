@@ -146,6 +146,91 @@ public final class RingBandRouteGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * At night, a villager of the core walks to its bed in the band through the far gate, when the near gate has no
+     * way to it (issue #1521). In a capital, the fill next to a street buried the ramp from the street down to an inner
+     * gate. The villagers walked to the nearest point to this gate, next to a tower, and stayed there all night.
+     *
+     * <p>The first wall has 2 gates. The near gate is on the east side, next to the start of the villager and to the
+     * bed: blocks of stone bricks close it on its 2 sides. The far gate is on the west side. The walk through the far
+     * gate and along the band to the bed is about 130 blocks: more than {@link FolkNavigation#PATH_RANGE}. The route
+     * selects the near gate first. The villager must try the far gate and sleep in its bed.
+     */
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate", skyAccess = true)
+    public static void villagerTriesTheNextGateWhenTheNearGateHasNoWay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestSupport.buildFloor(helper, SIZE);
+        TestSupport.setDayTimeForTest(helper, NIGHT);
+        BoundingBox area = area(helper);
+        TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosedStream(area).forEach(pos -> {
+            if (pos.getY() > area.minY()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }));
+        for (int y = 1; y <= OUTER_HEIGHT; y++) {
+            for (int i = 0; i < SIZE; i++) {
+                for (BlockPos wall : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, SIZE - 1),
+                        new BlockPos(0, y, i), new BlockPos(SIZE - 1, y, i))) {
+                    helper.setBlock(wall, Blocks.STONE_BRICKS);
+                }
+            }
+        }
+        int far = SIZE - 1 - WALL;
+        int length = far - WALL + 1;
+        List<VillageReference.Palisade> palisades = new ArrayList<>();
+        palisades.add(palisade(helper, new BlockPos(WALL, 0, WALL), 1, 0, length));
+        palisades.add(palisade(helper, new BlockPos(WALL, 0, far), 1, 0, length));
+        palisades.add(palisade(helper, new BlockPos(WALL, 0, WALL + 1), 0, 1, MIDDLE - WALL - 1));
+        palisades.add(palisade(helper, new BlockPos(WALL, 0, MIDDLE + 1), 0, 1, far - MIDDLE - 1));
+        palisades.add(palisade(helper, new BlockPos(far, 0, WALL + 1), 0, 1, MIDDLE - WALL - 1));
+        palisades.add(palisade(helper, new BlockPos(far, 0, MIDDLE + 1), 0, 1, far - MIDDLE - 1));
+        BlockPos nearGate = new BlockPos(far, 1, MIDDLE);
+        BlockPos farGate = new BlockPos(WALL, 1, MIDDLE);
+        for (BlockPos gate : List.of(nearGate, farGate)) {
+            helper.setBlock(gate.below(), Blocks.COBBLESTONE);
+            helper.setBlock(gate, Blocks.SPRUCE_FENCE_GATE.defaultBlockState().setValue(FenceGateBlock.FACING,
+                    helper.testInfo.getRotation().rotate(Direction.EAST)));
+        }
+        // The stone bricks on the 2 sides of the near gate: no way through it.
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int y = 1; y <= OUTER_HEIGHT; y++) {
+                helper.setBlock(new BlockPos(far - 1, y, MIDDLE + dz), Blocks.STONE_BRICKS);
+                helper.setBlock(new BlockPos(far + 1, y, MIDDLE + dz), Blocks.STONE_BRICKS);
+            }
+        }
+        BlockPos head = new BlockPos(far + 3, 1, MIDDLE - 14);
+        helper.setBlock(head.south(), bed(helper, BedPart.FOOT));
+        helper.setBlock(head, bed(helper, BedPart.HEAD));
+        helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
+        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        heart.setRepairReference(new VillageReference(List.of(), palisades, Optional.empty()));
+        helper.assertTrue(heart.getLayout().scan(level, area), "The heart must scan the test area");
+        List<BlockPos> gates = heart.getLayout().gates();
+        helper.assertTrue(gates.size() == 2 && gates.contains(helper.absolutePos(nearGate))
+                && gates.contains(helper.absolutePos(farGate)), "The first wall must have the 2 gates: " + gates);
+        BlockPos bed = helper.absolutePos(head);
+        Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(far - 5, 1, MIDDLE + 2));
+        long added = level.getGameTime();
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
+        FolkNavigation.equip(villager);
+        BlockPos taken = level.getPoiManager()
+                .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
+                .orElseThrow(() -> new GameTestAssertException("The bed must have a free ticket"));
+        villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(villager.isSleeping() && villager.getSleepingPos().filter(bed::equals)
+                            .isPresent(), "The villager must walk through the far gate and along the band to its bed"
+                                    + " at " + bed.toShortString() + ": " + VillagerSleepGameTests.describe(level,
+                                            villager));
+                })
+                .thenExecute(() -> FolkholdWorld.LOGGER.info("Ring band route, closed gate: the villager sleeps after"
+                        + " {} ticks", level.getGameTime() - added))
+                .thenSucceed();
+    }
+
     /** The box of the test: the floor and the blocks above it up to the top of the palisade. */
     private static BoundingBox area(GameTestHelper helper) {
         BlockPos first = helper.absolutePos(BlockPos.ZERO);
