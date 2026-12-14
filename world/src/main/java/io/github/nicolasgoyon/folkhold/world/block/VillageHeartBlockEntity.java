@@ -62,6 +62,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
+import io.github.nicolasgoyon.folkhold.world.village.VillageTickets;
 import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
@@ -124,7 +125,8 @@ import net.neoforged.neoforge.event.EventHooks;
  *
  * <p>The work of the heart reads and changes the blocks of the village. The heart does this work only when all the
  * chunks of the scan area are ready ({@link #scanArea}): the server thread never waits for the generation of a
- * chunk.
+ * chunk. While a player is in the activation radius, the heart keeps the chunks of its village loaded with chunk
+ * tickets ({@link #holdArea}): the work starts at all the view distances.
  */
 public class VillageHeartBlockEntity extends BlockEntity {
     private static final String ID_TAG = "VillageId";
@@ -143,6 +145,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private static final int ROTATION_INTERVAL = 400;
     /** The heart checks the end of the alert once each second. */
     private static final int CHECK_INTERVAL = 20;
+    /** The heart refreshes the chunk tickets of its village every 5 seconds (see {@link #holdArea}). */
+    private static final int TICKET_INTERVAL = 100;
     /** At night, the heart does not close a gate with a monster or a raider at this distance or nearer, in blocks. */
     private static final double GATE_ENEMY_DISTANCE = 16.0;
     /** The heart checks the pens of its job buildings at this interval, in ticks (see {@link VillagePens}). */
@@ -840,6 +844,15 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
+     * True after the heart removed the trees of the village and replaced its powder snow (see {@link #clearTrees}).
+     *
+     * @return true when the first garrison does not wait for the clearing
+     */
+    public boolean isCleared() {
+        return cleared && snowCleared;
+    }
+
+    /**
      * Asks for a new scan of the village (see {@link VillageLayout}): the next check of the garrison scans the
      * blocks again. Examples: the end of a construction site, a bed that a player places or breaks.
      */
@@ -1117,6 +1130,22 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (level != null && garrison.onUnitDied(unitId, level.getGameTime())) {
             setChanged();
         }
+    }
+
+    /**
+     * Keeps the chunks of the village loaded for {@link VillageTickets#LIFESPAN} ticks (see {@link VillageTickets}).
+     * The chunks are the chunks of the box of the clearing (see {@link VillageClearing#box}), or of the scan area for a
+     * heart with no village structure. The box of the clearing contains the scan area, the band of the powder snow and
+     * the approaches of the gates. Thus the clearing, the scan, the garrison and the villagers do not wait for the
+     * view distance of a player.
+     *
+     * @param serverLevel the level of the heart
+     * @return the number of chunks with a ticket
+     */
+    public int holdArea(ServerLevel serverLevel) {
+        BoundingBox box = repairReference(serverLevel).flatMap(VillageClearing::box)
+                .orElseGet(() -> scanArea(serverLevel));
+        return VillageTickets.hold(serverLevel, worldPosition, box);
     }
 
     /**
@@ -2014,6 +2043,13 @@ public class VillageHeartBlockEntity extends BlockEntity {
         // The registration in onLoad can happen before the level is ready, and the heart finds its structure after
         // the load. Register again with the structure area: it costs nothing.
         VillageHearts.register(level, pos, heart.repairReference(areaLevel).flatMap(VillageReference::area));
+        double activation = WorldConfig.GARRISON_ACTIVATION_RADIUS.get();
+        boolean playerNear = level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                activation);
+        // The game loads the chunks to the view distance of the players only: the box of a capital goes farther.
+        if (playerNear && time % TICKET_INTERVAL == 0) {
+            heart.holdArea(areaLevel);
+        }
         if (!VillageLayout.isAreaReady(level, heart.scanArea(areaLevel))) {
             return;
         }
@@ -2021,11 +2057,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
             heart.clearTrees(areaLevel);
         }
         // The first garrison waits for the clearing: the units do not appear on powder snow.
-        if (time % GARRISON_INTERVAL == 0 && heart.cleared && heart.snowCleared) {
-            double activation = WorldConfig.GARRISON_ACTIVATION_RADIUS.get();
-            if (level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, activation)) {
-                heart.ensureGarrison(level.getGameTime());
-            }
+        if (time % GARRISON_INTERVAL == 0 && heart.cleared && heart.snowCleared && playerNear) {
+            heart.ensureGarrison(level.getGameTime());
         }
         int rotationSeconds = WorldConfig.ARCHER_ROTATION_SECONDS.get();
         if (rotationSeconds > 0 && heart.alertState == AlertState.CALM && heart.layout.isScanned()
