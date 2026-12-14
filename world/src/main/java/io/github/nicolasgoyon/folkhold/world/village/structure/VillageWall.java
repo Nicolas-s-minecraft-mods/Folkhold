@@ -596,7 +596,7 @@ public final class VillageWall {
      * @param pieces  the pieces with the hole fill pieces (see {@link #holeFills}): the list changes
      */
     public static void followHouses(List<? extends StructurePiece> village, List<StructurePiece> pieces) {
-        if (VillagePlanVersion.atLeast(PlanVersion.FIRST)) {
+        if (!VillagePlanVersion.atLeast(PlanVersion.HOUSE_HOLE_FILL)) {
             return;
         }
         for (int i = 0; i < pieces.size(); i++) {

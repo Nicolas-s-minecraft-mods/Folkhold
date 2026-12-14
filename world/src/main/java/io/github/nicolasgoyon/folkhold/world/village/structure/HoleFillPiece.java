@@ -143,7 +143,7 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
         this.kept = List.copyOf(near);
         this.cut = building && VillagePlanVersion.atLeast(PlanVersion.HIGH_GROUND)
                 && (template.maxY() - ground >= ROOF_HEIGHT
-                        || VillagePlanVersion.atLeast(PlanVersion.HOUSE_HOLE_FILL + 1));
+                        || VillagePlanVersion.atLeast(PlanVersion.HOUSE_HOLE_FILL));
         List<BoundingBox> nearOthers = new ArrayList<>();
         for (BoundingBox box : others) {
             if (box.maxX() >= template.minX() - CUT_MARGIN && box.minX() <= template.maxX() + CUT_MARGIN

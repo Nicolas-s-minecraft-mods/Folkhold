@@ -16,8 +16,6 @@ import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
-import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -40,6 +38,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
@@ -250,8 +250,8 @@ public final class BuildingCatalogueGameTests {
             }
         }
         helper.assertTrue(checked > 0, "No catalogue building to check");
-        helper.assertTrue(problems.isEmpty(), "Hole fill pieces that do not start from the ground of their building: "
-                + problems);
+        helper.assertTrue(problems.isEmpty(), problems.size() + " hole fill pieces do not start from the ground of "
+                + "their building, the first ones: " + problems.subList(0, Math.min(problems.size(), 8)));
         helper.succeed();
     }
 
