@@ -33,8 +33,8 @@ import net.minecraft.world.level.material.FluidState;
  *   <li>A cell is the position of the feet of a villager. A ground cell has 2 free blocks on a floor. A water cell is
  *       the top block of water in a column, with a free block above it: the villager floats there.</li>
  *   <li>A block is free when it has no collision shape, or when it is a wooden door, a climbable block or a fence
- *       gate of a gate of the village (see {@link FolkNavigation}). The floor of a ground cell has a collision shape. The
- *       top of a wall, a fence or a fence gate is not a floor. Lava at the feet or at the head gives no cell. A cell in
+ *       gate of a gate of the village (see {@link FolkNavigation}). The floor of a ground cell has a collision shape.
+ *       The top of a wall, a fence or a fence gate is not a floor. Lava at the feet or at the head gives no cell. A cell in
  *       a zone of the wall (see {@link WallZones}) is not a cell: the villagers do not walk there.</li>
  *   <li>A walk goes from a cell to a cell next to it on the horizontal plane: 1 block up at most, or
  *       {@value #WALK_DOWN} blocks down at most, as the path finder of the villagers (see {@link Pits}). A step up
@@ -45,8 +45,8 @@ import net.minecraft.world.level.material.FluidState;
  *       block. It steps up onto a block of {@value #STEP_UP} blocks or lower, for example a bottom slab.</li>
  *   <li>The reach of the plaza is the set of the cells that a villager gets to from the plaza: a walk, or a fall of any
  *       height. The cells of the plaza are the cells {@value #PLAZA_RADIUS} blocks from the heart or nearer, and
- *       {@value #PLAZA_HEIGHT} blocks above or below the heart at most. A trap is a cell of the reach with no walk to the
- *       plaza.</li>
+ *       {@value #PLAZA_HEIGHT} blocks above or below the heart at most. A trap is a cell of the reach with no walk to
+ *       the plaza.</li>
  *   <li>All the cells are in the area of the check (see {@link Area}), for example the area inside the outer wall
  *       (see {@link #insideOuterWall}).</li>
  * </ul>
@@ -475,7 +475,8 @@ public final class GroundTraps {
 
         /** The kind of the cell at a position: none, ground or water. */
         byte kind(int x, int y, int z) {
-            if ((!zones.isEmpty() && zones.contains(x, y, z)) || !isFree(x, y + 1, z) || isWater(x, y + 1, z) || isLava(x, y + 1, z)) {
+            if ((!zones.isEmpty() && zones.contains(x, y, z)) || !isFree(x, y + 1, z) || isWater(x, y + 1, z)
+                    || isLava(x, y + 1, z)) {
                 return NONE;
             }
             BlockState feet = state(x, y, z);

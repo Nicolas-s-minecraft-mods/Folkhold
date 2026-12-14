@@ -106,7 +106,7 @@ public final class GroundTrapGameTests {
                 "The cell " + pos.toShortString() + " in " + what + " must not be a trap");
     }
 
-    /** Builds the ground with the cut, the hollow, the cave and the ponds. The blocks go away at the end of the test. */
+    /** Builds the ground with the cut, the hollow, the cave and the ponds. The blocks go away at the test end. */
     private static void scene(GameTestHelper helper) {
         TestSupport.buildFloor(helper, ARENA);
         for (int x = 0; x < ARENA; x++) {
