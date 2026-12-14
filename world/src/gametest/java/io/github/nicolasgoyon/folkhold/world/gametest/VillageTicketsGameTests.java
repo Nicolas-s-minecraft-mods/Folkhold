@@ -243,6 +243,9 @@ public final class VillageTicketsGameTests {
                     inhabitant.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
                 })
                 .thenWaitUntil(() -> {
+                    if (villager[0] == null) {
+                        throw new GameTestAssertException("The test must add the villager in the far chunk");
+                    }
                     long elapsed = level.getGameTime() - added[0];
                     if (elapsed % REFRESH_TICKS == 0) {
                         heart.holdArea(level);
@@ -253,6 +256,7 @@ public final class VillageTicketsGameTests {
                 })
                 .thenExecute(() -> {
                     Villager inhabitant = villager[0];
+                    helper.assertTrue(inhabitant != null, "The test must add the villager in the far chunk");
                     helper.assertTrue(level.isPositionEntityTicking(bedFoot),
                             "The entities of the far chunk must tick with the tickets of the heart: " + bedFoot);
                     TestSupport.assertTicks(helper, inhabitant, added[0]);
