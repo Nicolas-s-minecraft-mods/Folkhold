@@ -175,7 +175,7 @@ public final class DropGameTests {
      *
      * <p>The path of the vanilla villager comes from its first tick on the ground, at its start position. The vanilla
      * brain then lets it walk at random, and it can fall into the trench. In the trench, it is in the air during a
-     * fall or a jump, and the navigation gives no path to an entity in the air.
+     * fall or a jump. The navigation gives no path to an entity in the air.
      */
     @GameTest(template = "arena_large", timeoutTicks = TRENCH_TICKS + 100, batch = "drops_trench",
             skyAccess = true)
