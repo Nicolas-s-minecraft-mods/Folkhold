@@ -6,6 +6,8 @@ import com.mojang.brigadier.context.CommandContext;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignFrame;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignSize;
 import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
+import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
+import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import java.util.Arrays;
 import java.util.List;
@@ -14,6 +16,7 @@ import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -37,6 +40,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *   <li>{@code /folkhold debug signs [frame] [size]}: a row of all the signs in the 3 forms near the source, with the
  *       frame of a culture (default {@code ashmark}) and a size (default {@code standard}), see
  *       {@link DebugSigns}.</li>
+ *   <li>{@code /folkhold debug traps [heart]}: the ground traps of the village of a heart, or of the nearest heart in
+ *       {@value #TRAP_SEARCH} blocks (see {@link DebugTraps}). The log has one line for each group of trap cells. The
+ *       check changes no block.</li>
  * </ul>
  *
  * <p>The grid changes the blocks of its box with no undo: use it in a test world. One grid runs at a time.
@@ -44,6 +50,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 public final class DebugCommands {
     private static final String KEY = "commands.folkhold_world.debug.buildings.";
     private static final String SIGNS = "commands.folkhold_world.debug.signs.";
+    private static final String TRAPS = "commands.folkhold_world.debug.traps.";
+    /** The command with no heart checks the nearest heart in this number of blocks. */
+    static final int TRAP_SEARCH = 256;
 
     private DebugCommands() {
     }
@@ -52,6 +61,13 @@ public final class DebugCommands {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("debug")
                         .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .then(Commands.literal("traps")
+                                .executes(context -> traps(context.getSource(), VillageHearts.findNearest(
+                                        context.getSource().getLevel(),
+                                        BlockPos.containing(context.getSource().getPosition()), TRAP_SEARCH)))
+                                .then(Commands.argument("heart", BlockPosArgument.blockPos())
+                                        .executes(context -> traps(context.getSource(),
+                                                Optional.of(BlockPosArgument.getBlockPos(context, "heart"))))))
                         .then(Commands.literal("signs")
                                 .executes(context -> signs(context, "ashmark", "standard"))
                                 .then(Commands.argument("frame", StringArgumentType.word())
@@ -88,6 +104,20 @@ public final class DebugCommands {
                                                         DebugBuildings.VARIANTS, builder))
                                                 .executes(context -> style(context,
                                                         StringArgumentType.getString(context, "variant"))))))));
+    }
+
+    private static int traps(CommandSourceStack source, Optional<BlockPos> heart) {
+        Optional<GroundTraps.Result> result = heart.flatMap(pos -> DebugTraps.check(source.getLevel(), pos));
+        if (result.isEmpty()) {
+            source.sendFailure(Component.translatable(TRAPS + "no_heart"));
+            return 0;
+        }
+        BlockPos pos = heart.get();
+        int cells = result.get().trapCells();
+        int groups = result.get().traps().size();
+        source.sendSuccess(() -> Component.translatable(TRAPS + "success", cells, groups, pos.getX(), pos.getY(),
+                pos.getZ()), true);
+        return cells;
     }
 
     private static int signs(CommandContext<CommandSourceStack> context, String frameName, String sizeName) {
