@@ -87,7 +87,20 @@ public final class VillageFolk {
 
     /** The loaded villagers of a village with a profession. */
     public static List<Villager> of(ServerLevel level, BlockPos heartPos, VillagerProfession profession) {
-        return level.getEntitiesOfClass(Villager.class, VillageHearts.area(level, heartPos),
+        return of(level, heartPos, profession, VillageHearts.area(level, heartPos));
+    }
+
+    /**
+     * The loaded villagers of a village with a profession in an area.
+     *
+     * @param level      the level
+     * @param heartPos   the position of the heart
+     * @param profession the profession
+     * @param area       the area of the search
+     * @return the villagers
+     */
+    public static List<Villager> of(ServerLevel level, BlockPos heartPos, VillagerProfession profession, AABB area) {
+        return level.getEntitiesOfClass(Villager.class, area,
                 villager -> villager.getVillagerData().getProfession() == profession
                         && villager.getPersistentData().getLong(Merchants.VILLAGE_TAG) == heartPos.asLong()
                         && isVillageFolk(villager));
