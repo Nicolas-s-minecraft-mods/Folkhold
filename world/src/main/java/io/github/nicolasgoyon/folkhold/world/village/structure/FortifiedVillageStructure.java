@@ -757,6 +757,8 @@ public final class FortifiedVillageStructure extends Structure {
             StreetRamps.junctions(core.pieces(), ramps);
             if (VillagePlanVersion.atLeast(PlanVersion.HOUSE_LEVEL)) {
                 StreetRamps.moveHouses(context.structureTemplateManager(), core.pieces(), ramps);
+                // The hole fill pieces of the wall came before the move: they get the ground of their houses.
+                VillageWall.followHouses(village, wallPieces);
             }
             streets.addAll(ramps.paths());
         } else {
