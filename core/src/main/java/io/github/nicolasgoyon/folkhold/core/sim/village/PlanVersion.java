@@ -94,8 +94,10 @@ public final class PlanVersion {
     public static final int OPEN_LAVA = 17;
     /** The version of the cut of the high terrain next to the buildings. */
     public static final int HIGH_GROUND = 18;
+    /** The version of the fill of the ground traps of a new village at its first start. */
+    public static final int GROUND_TRAPS = 19;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = HIGH_GROUND;
+    public static final int LATEST = GROUND_TRAPS;
 
     private PlanVersion() {
     }
