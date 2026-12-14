@@ -223,7 +223,7 @@ final class TemplateExits {
                     continue;
                 }
                 int dy = pos.getY() - ground;
-                if (dy == 0 || dy == 1 || dy == -1 && free(pos.above(2))) {
+                if (dy == 0 || dy == 1 || (dy == -1 && free(pos.above(2)))) {
                     return true;
                 }
             }
