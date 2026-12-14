@@ -1059,6 +1059,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
         mobs.addAll(getUnits());
         blockedVillagers.update(worldPosition, mobs, now);
         List<UUID> blockedIds = blockedVillagers.blocked();
+        FolkNavigation.stepDown(serverLevel, worldPosition, mobs.stream()
+                .filter(mob -> blockedIds.contains(mob.getUUID())).toList());
         FolkNavigation.jumpOffWall(worldPosition, wallZones(serverLevel), inhabitants.stream()
                 .filter(villager -> blockedIds.contains(villager.getUUID())).toList());
         rescues.update(serverLevel, worldPosition, blockedVillagers.blocked(), now);

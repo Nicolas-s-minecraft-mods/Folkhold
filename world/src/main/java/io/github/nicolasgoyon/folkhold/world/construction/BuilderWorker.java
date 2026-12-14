@@ -4,6 +4,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.construction.SiteSchedule;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
+import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -42,6 +43,8 @@ import net.minecraft.world.phys.Vec3;
  *       for it and its owner is not (see {@link SiteSchedule#takeNext}).</li>
  *   <li>When the step of the builder can apply and the builder cannot go to its position in some time, it goes there
  *       directly. With no free position, it works from where it is.</li>
+ *   <li>When the builder leaves the site on a high place with no walk out, for example the top of a palisade column,
+ *       it drops to the walkable ground next to it (see {@link #release}).</li>
  * </ul>
  */
 final class BuilderWorker {
@@ -589,10 +592,20 @@ final class BuilderWorker {
         return true;
     }
 
-    /** Gives the villager back to its vanilla behaviors. */
-    void release(Villager villager) {
+    /**
+     * Gives the villager back to its vanilla behaviors. A builder on a high place with no walk out, for example the
+     * top of a palisade column after a repair, drops to the walkable ground next to it (see
+     * {@link FolkNavigation#stepDown}): the path finder of the villagers gives no path off such a place.
+     *
+     * @param villager the villager of this builder
+     * @param toward   the heart of the village: the landings on its side come first
+     */
+    void release(Villager villager, BlockPos toward) {
         villager.setShiftKeyDown(false);
         BuilderNavigation.restore(villager);
+        if (villager.level() instanceof ServerLevel level) {
+            FolkNavigation.stepDown(level, villager, toward);
+        }
         Brain<Villager> brain = villager.getBrain();
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
