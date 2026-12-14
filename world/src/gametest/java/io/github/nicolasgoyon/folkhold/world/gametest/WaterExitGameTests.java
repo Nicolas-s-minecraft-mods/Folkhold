@@ -82,11 +82,12 @@ public final class WaterExitGameTests {
 
     /**
      * A channel of shallow flowing water, 1 block deep, with its sources at the west end. The current takes a villager
-     * in the water to the east end. The ground is 1 block above the water at the north side and at the east end.
-     * Bottom slabs line the south side. A villager of the village stands in the water, with a target on the ground
-     * north of the channel. The villager cannot get over the bank of 1 block from shallow water: in the water of the
-     * levels 1 to 4, it stands on the bottom, and it cannot jump or float high enough. Its path goes out over a slab,
-     * then around the east end of the channel to the target.
+     * in the water to the east end. The ground is 1 block above the water at the north side, at the south side and at
+     * the east end, with one bottom slab in the middle of the east end. A villager of the village stands in the water,
+     * with a target on the ground north of the channel. In the water of the levels 1 to 4, the villager stands on the
+     * bottom: it cannot jump or float over the bank of 1 block. Its path goes out over the slab, then around the
+     * channel to the target. The slab is where the current takes the villager: the current is stronger than the swim
+     * of a villager, so a way out against the current or across it to a corner does not work.
      */
     @GameTest(template = "arena_large", timeoutTicks = TICKS + 100, batch = "water_exit_shallow", skyAccess = true)
     public static void villagerLeavesShallowWaterOverASlab(GameTestHelper helper) {
@@ -97,9 +98,9 @@ public final class WaterExitGameTests {
                 helper.setBlock(new BlockPos(x, DEPTH, z), Blocks.WATER.defaultBlockState()
                         .setValue(LiquidBlock.LEVEL, x - CHANNEL_MIN_X));
             }
-            helper.setBlock(new BlockPos(x, DEPTH, CHANNEL_MAX_Z + 1), Blocks.STONE_SLAB.defaultBlockState()
-                    .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
         }
+        helper.setBlock(new BlockPos(CHANNEL_MAX_X + 1, DEPTH, CHANNEL_MIN_Z + 1), Blocks.STONE_SLAB
+                .defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
         Villager villager = villager(helper, heart, new BlockPos(CHANNEL_MIN_X + 2, DEPTH, CHANNEL_MIN_Z + 1));
         walkTo(helper, villager, NORTH_TARGET);
     }
