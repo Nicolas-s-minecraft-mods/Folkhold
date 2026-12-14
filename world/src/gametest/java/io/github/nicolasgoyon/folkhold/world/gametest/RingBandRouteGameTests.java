@@ -364,6 +364,46 @@ public final class RingBandRouteGameTests {
         return heart;
     }
 
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate_r01", skyAccess = true)
+    public static void brClosedRepeat01(GameTestHelper helper) {
+        villagerTriesTheNextGateWhenTheNearGateHasNoWay(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate_r02", skyAccess = true)
+    public static void brClosedRepeat02(GameTestHelper helper) {
+        villagerTriesTheNextGateWhenTheNearGateHasNoWay(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate_r03", skyAccess = true)
+    public static void brClosedRepeat03(GameTestHelper helper) {
+        villagerTriesTheNextGateWhenTheNearGateHasNoWay(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate_r04", skyAccess = true)
+    public static void brClosedRepeat04(GameTestHelper helper) {
+        villagerTriesTheNextGateWhenTheNearGateHasNoWay(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate_r05", skyAccess = true)
+    public static void brClosedRepeat05(GameTestHelper helper) {
+        villagerTriesTheNextGateWhenTheNearGateHasNoWay(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate_r06", skyAccess = true)
+    public static void brClosedRepeat06(GameTestHelper helper) {
+        villagerTriesTheNextGateWhenTheNearGateHasNoWay(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate_r07", skyAccess = true)
+    public static void brClosedRepeat07(GameTestHelper helper) {
+        villagerTriesTheNextGateWhenTheNearGateHasNoWay(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_closed_gate_r08", skyAccess = true)
+    public static void brClosedRepeat08(GameTestHelper helper) {
+        villagerTriesTheNextGateWhenTheNearGateHasNoWay(helper);
+    }
+
     /** The box of the test: the floor and the blocks above it up to the top of the palisade. */
     private static BoundingBox area(GameTestHelper helper) {
         BlockPos first = helper.absolutePos(BlockPos.ZERO);
