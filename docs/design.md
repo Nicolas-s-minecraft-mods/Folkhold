@@ -164,7 +164,7 @@ The game loads the chunks around a player to the view distance and 2 chunks more
 - Every 5 seconds, the heart adds a chunk ticket to each of these chunks, or refreshes it. A ticket keeps its chunk at the full status. The level has the complete chunk, its block entities and its entities, but the chunk does not tick. The game does not send these chunks to the players. The worker threads of the world generation generate a chunk that is not complete.
 - A ticket expires 30 seconds after its last refresh. When no player is near the heart, the chunks unload. The game does not save the tickets.
 - Thus the clearing, the scan, the garrison and the villagers of a village of each tier work at all the view and simulation distances. A heart that waits for a chunk in a save starts when a player comes near, with no command.
-- Cost: with a view distance of 6, a capital adds about 250 loaded chunks while a player is in it. At its first visit, the game generates the chunks of the village that are not generated. With a view distance of 12 or more, the chunks of a capital are already loaded.
+- Cost: the box of a capital has about 440 chunks, and the box of a city about 300. With a player at the heart and a view distance of 6, a capital adds about 150 loaded chunks, and a city about 30. With a view distance of 8, a capital adds about 20. At its first visit, the game generates the chunks of the village that are not generated. With a view distance of 12 or more, the chunks of a capital are already loaded.
 
 | Tier (survey of seed `vlqa`) | Scan area, chunks from the chunk of the heart | Box of the clearing, chunks from the chunk of the heart |
 | --- | --- | --- |
