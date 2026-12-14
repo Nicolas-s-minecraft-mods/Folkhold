@@ -567,8 +567,13 @@ public final class VillageWall {
      * of the village (the plaza, the streets and the buildings). Each piece keeps the columns of the templates of the
      * village and of the wall. The piece of a building also cuts the high terrain next to it, and keeps the columns of
      * the other pieces with blocks (see {@link #keepsItsColumns}).
+     *
+     * @param village the pieces of the village
+     * @param wall    the pieces of the wall
+     * @return one piece for each template of the village, in the order of the village
      */
-    static List<HoleFillPiece> holeFills(List<? extends StructurePiece> village, List<StructurePiece> wall) {
+    public static List<HoleFillPiece> holeFills(List<? extends StructurePiece> village,
+            List<StructurePiece> wall) {
         List<StructurePiece> templates = new ArrayList<>();
         village.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
         wall.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
@@ -579,6 +584,31 @@ public final class VillageWall {
         }
         return village.stream().filter(PoolElementStructurePiece.class::isInstance)
                 .map(piece -> new HoleFillPiece((PoolElementStructurePiece) piece, templates, others)).toList();
+    }
+
+    /**
+     * Gives each hole fill piece of a list the ground of its template where the template stands (see
+     * {@link HoleFillPiece#follow}), from the plan version {@link PlanVersion#HOUSE_HOLE_FILL}. The ramp profile of the
+     * streets moves the houses up or down after the hole fill pieces exist (see {@link StreetRamps#moveHouses}). The
+     * pieces keep their place in the list.
+     *
+     * @param village the template pieces of the village, at their last positions
+     * @param pieces  the pieces with the hole fill pieces (see {@link #holeFills}): the list changes
+     */
+    public static void followHouses(List<? extends StructurePiece> village, List<StructurePiece> pieces) {
+        if (VillagePlanVersion.atLeast(PlanVersion.FIRST)) {
+            return;
+        }
+        for (int i = 0; i < pieces.size(); i++) {
+            if (pieces.get(i) instanceof HoleFillPiece fill) {
+                for (StructurePiece piece : village) {
+                    if (piece instanceof PoolElementStructurePiece template && fill.isFor(template)) {
+                        pieces.set(i, fill.follow(template));
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     /**

@@ -46,8 +46,15 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *       next to it (see {@link #cutColumn}). A slope next to a low building can be at the height of its roof. A
  *       villager then walks or falls onto the eave, and the path finder gives no path off it. In the band of
  *       {@link #CUT_MARGIN} blocks around the box, the top of the terrain goes up 1 block at most for each block
- *       away from the box. The piece of a street does not cut: its box has no roof. The columns of the boxes of the
- *       other pieces (the palisade, the paths, the steps) do not change.</li>
+ *       away from the box. Before the plan version {@link PlanVersion#HOUSE_HOLE_FILL}, only a building with a roof
+ *       cuts (see {@link #ROOF_HEIGHT}). From this version, each building cuts: a bank in front of a low building,
+ *       for example a field, also stops the villagers. The piece of a street does not cut: its box has no roof. The
+ *       columns of the boxes of the other pieces (the palisade, the paths, the steps) do not change.</li>
+ *   <li>The village makes the piece before the ramp profile of the streets moves the houses up or down (see
+ *       {@link StreetRamps#moveHouses}). From the plan version {@link PlanVersion#HOUSE_HOLE_FILL}, the piece then
+ *       gets the ground of its template where it stands (see {@link #follow}). Else the fill and the cut start from
+ *       the ground before the move: a house that goes 1 block down can then have a bank of 2 blocks in front of
+ *       its door.</li>
  *   <li>The piece has no terrain adaptation: it does not change the shape of the terrain.</li>
  * </ul>
  */
@@ -56,7 +63,10 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
     public static final int MARGIN = 5;
     /** The band around the box of a building where the high terrain goes (see {@link #cutColumn}), in blocks. */
     public static final int CUT_MARGIN = 2;
-    /** A template with a box this number of blocks higher than its ground, or more, has a roof: it cuts. */
+    /**
+     * A template with a box this number of blocks higher than its ground, or more, has a roof: it cuts before the plan
+     * version {@link PlanVersion#HOUSE_HOLE_FILL}.
+     */
     public static final int ROOF_HEIGHT = 3;
     /** The cut checks this number of blocks above the highest allowed top of the terrain. */
     public static final int MAX_CUT = 24;
@@ -131,8 +141,9 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
         }
         near.add(template);
         this.kept = List.copyOf(near);
-        this.cut = building && template.maxY() - ground >= ROOF_HEIGHT
-                && VillagePlanVersion.atLeast(PlanVersion.HIGH_GROUND);
+        this.cut = building && VillagePlanVersion.atLeast(PlanVersion.HIGH_GROUND)
+                && (template.maxY() - ground >= ROOF_HEIGHT
+                        || VillagePlanVersion.atLeast(PlanVersion.HOUSE_HOLE_FILL + 1));
         List<BoundingBox> nearOthers = new ArrayList<>();
         for (BoundingBox box : others) {
             if (box.maxX() >= template.minX() - CUT_MARGIN && box.minX() <= template.maxX() + CUT_MARGIN
@@ -141,6 +152,17 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
             }
         }
         this.solid = cut ? List.copyOf(nearOthers) : List.of();
+    }
+
+    /** Makes a copy of a piece with another ground. */
+    private HoleFillPiece(HoleFillPiece piece, int ground) {
+        super(ModStructures.HOLE_FILL.get(), 0, new BoundingBox(piece.boundingBox.minX(),
+                ground - GroundFillPiece.MAX_HOLE, piece.boundingBox.minZ(), piece.boundingBox.maxX(), ground,
+                piece.boundingBox.maxZ()));
+        this.ground = ground;
+        this.kept = piece.kept;
+        this.cut = piece.cut;
+        this.solid = piece.solid;
     }
 
     /** Loads a piece. */
@@ -197,6 +219,31 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
     /** The Y of the top block of the ground. */
     public int ground() {
         return ground;
+    }
+
+    /**
+     * True if the piece is the piece of a template: the box of the piece is the box of the template with the band of
+     * {@link #MARGIN} blocks around it, on the horizontal plane.
+     *
+     * @param template the template piece
+     * @return true for the piece of the template
+     */
+    public boolean isFor(StructurePiece template) {
+        BoundingBox box = template.getBoundingBox();
+        return box.minX() - MARGIN == boundingBox.minX() && box.maxX() + MARGIN == boundingBox.maxX()
+                && box.minZ() - MARGIN == boundingBox.minZ() && box.maxZ() + MARGIN == boundingBox.maxZ();
+    }
+
+    /**
+     * The piece at the ground of its template after a move of the template up or down (see {@link #isFor}). The fill
+     * and the cut then start from the ground of the template where it stands.
+     *
+     * @param template the template piece, at its last position
+     * @return this piece if its ground is the ground of the template, else a copy with the ground of the template
+     */
+    public HoleFillPiece follow(PoolElementStructurePiece template) {
+        int at = template.getBoundingBox().minY() + template.getGroundLevelDelta() - 1;
+        return at == ground ? this : new HoleFillPiece(this, at);
     }
 
     @Override
