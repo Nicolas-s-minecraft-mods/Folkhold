@@ -171,8 +171,8 @@ public final class VillageTicketsGameTests {
     /**
      * A village with an area of 141 × 141 blocks, and a bed and a villager in a far chunk. With the forced chunk of the
      * heart only, the entities of the far chunk do not tick, as in the outer band of a capital out of the simulation
-     * distance of the player. The tickets of the heart load the far chunk and tick its entities: at midnight, the
-     * villager walks to its bed and sleeps in it.
+     * distance of the player. The tickets of the heart load the far chunk and tick its entities: the villager ticks on
+     * each tick, and at midnight it walks to its bed and sleeps in it.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_tickets_life")
     public static void heartTicksTheEntitiesOfItsFarChunks(GameTestHelper helper) {
@@ -212,11 +212,14 @@ public final class VillageTicketsGameTests {
         TestSupport.thenWaitForWorker(helper, helper.startSequence(), () -> {
             // The heart refreshes its tickets while a player is near.
             heart.holdArea(level);
-            return ReadyChunks.isReady(level, bedFoot) && ReadyChunks.isReady(level, bedHead);
-        }, "The tickets of the heart must load the far chunk of the bed")
+            return ReadyChunks.isReady(level, bedFoot) && level.isPositionEntityTicking(start)
+                    && level.isPositionEntityTicking(bedFoot);
+        }, "The tickets of the heart must load the far chunk of the bed and tick its entities")
                 .thenExecute(() -> {
-                    helper.assertTrue(ReadyChunks.isReady(level, bedFoot),
-                            "The tickets of the heart must load the far chunk of the bed");
+                    // A failed wait does not stop the sequence: this check gives the cause of the failure.
+                    helper.assertTrue(ReadyChunks.isReady(level, bedFoot) && level.isPositionEntityTicking(bedFoot),
+                            "The tickets of the heart must load the far chunk of the bed and tick its entities: "
+                                    + bedFoot.toShortString());
                     // The bed and the floor in the far chunk.
                     for (int dx = -4; dx <= 2; dx++) {
                         for (int dz = -2; dz <= 2; dz++) {
