@@ -148,6 +148,10 @@ public final class BuilderSiteGameTests {
     private static final int COTTAGE_WALL_TOP = 4;
     /** In the test of a direct move to a column, the glass ring is at this distance from the block of the site. */
     private static final int RING = 2;
+    /** In the test of a direct move into a closed place, the glass ring is at this distance from the block. */
+    private static final int PIT_RING = 6;
+    /** The height of the glass ring of the test of a direct move into a closed place. */
+    private static final int PIT_RING_HEIGHT = 3;
     /** The lowest corner of the two rooms of {@link #twoRoomsPlan}. */
     private static final BlockPos ROOMS = new BlockPos(12, 1, 12);
     /**
@@ -627,6 +631,65 @@ public final class BuilderSiteGameTests {
                             + hurts);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A builder that goes directly into a closed place for a step goes back out when it leaves the site (issue
+     * #1501). In a capital, the position of a step was at the bottom of a deep hollow with a pond. The builder went
+     * there directly, stayed in the hollow after the work, and lost its bed at night.
+     *
+     * <p>The block of the site is on the floor, in the middle of a closed ring of glass {@value #PIT_RING} blocks from
+     * it. The ring is 3 blocks high: no builder walks or jumps over it, and no position out of the ring has the block in
+     * its reach. Thus the builder goes directly to a position in the ring. After the end of the site, the builder must
+     * be out of the ring again, alive and on the floor.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 1200, batch = "builder_site_pit", skyAccess = true)
+    public static void builderThatGoesDirectlyIntoAClosedPlaceGoesBackOut(GameTestHelper helper) {
+        List<Villager> builders = village(helper, ARENA, 1);
+        Villager builder = builders.get(0);
+        ServerLevel level = helper.getLevel();
+        BlockPos block = new BlockPos(16, 1, 16);
+        ResourceLocation id = template(helper, "builder_pit", block, block, Blocks.OAK_PLANKS);
+        List<BlockPos> ring = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(block.getX() - PIT_RING, 1, block.getZ() - PIT_RING,
+                block.getX() + PIT_RING, PIT_RING_HEIGHT, block.getZ() + PIT_RING)) {
+            if (Math.max(Math.abs(pos.getX() - block.getX()), Math.abs(pos.getZ() - block.getZ())) == PIT_RING) {
+                helper.setBlock(pos, Blocks.GLASS);
+                ring.add(pos.immutable());
+            }
+        }
+        BlockPos origin = helper.absolutePos(block);
+        BuilderSite site = BuilderSites.start(level, id, origin, Rotation.NONE, Mirror.NONE, helper.absolutePos(HEART),
+                null);
+        boolean[] inRing = {false};
+        helper.onEachTick(() -> {
+            if (isInRing(helper, builder, block)) {
+                inRing[0] = true;
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ended(helper, origin), "The site must end: " + site.phase()
+                        + " " + site.status() + " " + site.appliedSteps() + "/" + site.totalSteps()))
+                .thenExecute(() -> {
+                    boolean out = !isInRing(helper, builder, block);
+                    String where = builder.blockPosition().subtract(helper.absolutePos(BlockPos.ZERO)).toShortString();
+                    boolean alive = builder.isAlive();
+                    List<BlockPos> missing = missing(helper, block, block, Blocks.OAK_PLANKS);
+                    cleanUp(helper, builders, block, block);
+                    ring.forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+                    helper.assertTrue(missing.isEmpty(), "The block of the site must be in place: " + missing);
+                    helper.assertTrue(inRing[0], "The builder must go directly into the ring: the test needs this");
+                    helper.assertTrue(alive, "The builder must stay alive");
+                    helper.assertTrue(out, "The builder must go back out of the ring when it leaves the site: it is"
+                            + " at " + where);
+                })
+                .thenSucceed();
+    }
+
+    /** True if a builder is in the ring of glass of the test of a closed place. */
+    private static boolean isInRing(GameTestHelper helper, Villager builder, BlockPos block) {
+        BlockPos pos = builder.blockPosition().subtract(helper.absolutePos(BlockPos.ZERO));
+        return Math.max(Math.abs(pos.getX() - block.getX()), Math.abs(pos.getZ() - block.getZ())) < PIT_RING;
     }
 
     /**
