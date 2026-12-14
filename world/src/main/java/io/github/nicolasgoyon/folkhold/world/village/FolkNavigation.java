@@ -31,6 +31,7 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
@@ -85,6 +87,11 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       for a path. The villager then stops against it, for example at a counter of trapdoors next to a door. For
  *       this path finder, such a trapdoor is a fence (see {@link Evaluator#getPathType}). A trapdoor under the
  *       feet keeps the vanilla rule.</li>
+ *   <li>A villager of a faction village fits at each walkable node of its path: the free height above its feet is
+ *       its height or more (see {@code Evaluator.fits}). The feet stand on a carpet at the node. The vanilla path
+ *       finder checks the free height only at the start of a jump, and does not count a carpet. Thus it gives a node
+ *       on a bench (a top slab with a carpet) under a ceiling 2 blocks above the floor, and the villager stays in
+ *       front of the bench.</li>
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
@@ -174,6 +181,11 @@ public final class FolkNavigation extends GroundPathNavigation {
      * the box of the villager smaller by this margin.
      */
     private static final double BOX_MARGIN = 1.0E-7;
+    /**
+     * The box of the free height check of a node (see {@code Evaluator.fits}) is this number of blocks smaller at the
+     * feet and at the head, as in the vanilla check of a jump: a box that only touches a block has no collision.
+     */
+    private static final double COLLISION_MARGIN = 0.001;
 
     /**
      * After a long search with no complete path, the searches to the same targets give the failed path again for this
@@ -1351,6 +1363,9 @@ public final class FolkNavigation extends GroundPathNavigation {
         protected Node findAcceptedNode(int x, int y, int z, int verticalDeltaLimit, double nodeFloorLevel,
                 Direction direction, PathType pathType) {
             Node node = super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, pathType);
+            if (node != null && folk && node.type == PathType.WALKABLE && !fits(node)) {
+                return null;
+            }
             if (node != null && folk) {
                 node = isOnWallTop(node) ? wallTopStep(node) : withDrops(node);
             }
@@ -1367,6 +1382,26 @@ public final class FolkNavigation extends GroundPathNavigation {
             }
             boolean fromColumn = zones.onColumn(from.x, from.y, from.z);
             return fromColumn || (!column && zones.inTower(from.x, from.y, from.z)) ? node : null;
+        }
+
+        /**
+         * True if the villager fits at a walkable node: its box, on its feet in the middle of the node, touches no
+         * block. The feet stand on the top of the block below, or on the top of a thin block at the node (a carpet).
+         * The vanilla rules check the free height only at the start of a jump, and the floor level does not count a
+         * carpet. Thus the vanilla path finder gives a node on a carpet under a ceiling 2 blocks above the floor, and
+         * the villager stays in front of it: a villager is 1.95 blocks high, and the free height is 1.94 blocks.
+         */
+        private boolean fits(Node node) {
+            CollisionGetter level = currentContext.level();
+            BlockPos pos = new BlockPos(node.x, node.y, node.z);
+            double feet = getFloorLevel(pos);
+            VoxelShape own = level.getBlockState(pos).getCollisionShape(level, pos);
+            if (!own.isEmpty() && own.max(Direction.Axis.Y) <= 1.0) {
+                feet = Math.max(feet, pos.getY() + own.max(Direction.Axis.Y));
+            }
+            double half = mob.getBbWidth() / 2.0;
+            return level.noCollision(new AABB(node.x + 0.5 - half, feet + COLLISION_MARGIN, node.z + 0.5 - half,
+                    node.x + 0.5 + half, feet + mob.getBbHeight() - COLLISION_MARGIN, node.z + 0.5 + half));
         }
 
         /**

@@ -3063,6 +3063,48 @@ def walk(state):
     return "blocked" if max(b[4] for b in boxes) > 16 else "on"
 
 
+# The height of a villager, in blocks (the box of the vanilla villager). A villager stands only where the free height
+# above its feet is this height or more (see free_height).
+VILLAGER_HEIGHT = 1.95
+# The part of a block under a villager that stands in its middle, in 1/16 of a block: the box of the villager is 0.6
+# blocks wide.
+VILLAGER_SPAN = (3.2, 12.8)
+
+
+def body_shape(name, props):
+    """The collision shape of a block for the free height of a villager (see free_height): the shape of the game, with
+    the shape of a trapdoor (a plate of 3/16 of a block: at the bottom, at the top, or on a side when open)."""
+    if name.endswith("_trapdoor"):
+        if props.get("open") == "true":
+            return ({"north": box(0, 0, 13, 16, 16, 16), "south": box(0, 0, 0, 16, 16, 3),
+                     "west": box(13, 0, 0, 16, 16, 16), "east": box(0, 0, 0, 3, 16, 16)}[props["facing"]],)
+        return (box(0, 13, 0, 16, 16, 16),) if props.get("half") == "top" else (box(0, 0, 0, 16, 3, 16),)
+    return collision(name, props)
+
+
+def under_villager(b):
+    """True if a box of a shape is under the box of a villager that stands in the middle of the block."""
+    low, high = VILLAGER_SPAN
+    return b[0] < high and b[3] > low and b[2] < high and b[5] > low
+
+
+def free_height(t, pos):
+    """The free height above the feet of a villager at a position, in blocks. The feet stand on the top of the block
+    below, or on the top of a thin block at the position (a carpet). The free height goes up to the lowest box above
+    the feet in the 3 blocks from the position up (a slab, a trapdoor, a lantern, a full block). A villager is
+    VILLAGER_HEIGHT blocks high: with less free height, it does not fit there."""
+    x, y, z = pos
+    tops = [b[4] / 16 - 1 for b in body_shape(*state_at(t, x, y - 1, z)) if under_villager(b)]
+    tops += [b[4] / 16 for b in body_shape(*state_at(t, x, y, z)) if under_villager(b) and b[4] <= 16]
+    feet = max(tops, default=-1.0)
+    ceiling = 3.0
+    for dy in (0, 1, 2):
+        for b in body_shape(*state_at(t, x, y + dy, z)):
+            if under_villager(b) and dy + b[4] / 16 > feet:
+                ceiling = min(ceiling, max(dy + b[1] / 16, feet))
+    return ceiling - feet
+
+
 def reach_free(t, pos):
     """A villager walks through the block at the position: not a work block, not a bed (see TemplateReach.free)."""
     name, props = state_at(t, *pos)
@@ -3198,14 +3240,15 @@ def check_bed_walls(t, name):
 def reach(t):
     """The positions of a template that a walk from the front row reaches. A step goes 1 block to a side, at the same
     level or 1 block higher or lower. A step 1 block higher needs a free block 2 blocks above the start. The walk does
-    not go on a bed: a villager can sleep in it."""
+    not go on a bed: a villager can sleep in it. The walk does not go where a villager does not fit (see
+    free_height)."""
     sx, sy, sz = t.size
 
     def standable(p):
         x, y, z = p
         below = state_at(t, x, y - 1, z)
         return (0 <= x < sx and 0 <= z < sz and reach_free(t, p) and reach_free(t, (x, y + 1, z))
-                and walk(below) == "on" and not below[0].endswith("_bed"))
+                and walk(below) == "on" and not below[0].endswith("_bed") and free_height(t, p) >= VILLAGER_HEIGHT)
 
     reached = set()
     todo = [(x, 1, 0) for x in range(sx) if reach_free(t, (x, 1, 0)) and reach_free(t, (x, 2, 0))]
@@ -3238,6 +3281,7 @@ def traps(t):
     layer. From a position, a villager gets to:
 
     - a position of the walk (see reach): a step 1 block to a side, at the same level or 1 block higher or lower,
+      to a position where the villager fits (see free_height),
     - the end of a fall: a step to a side into a free space with no floor under it, and a fall down to a floor,
     - a climbable block (see CLIMBABLE) at its feet: a villager that pushes against a block there goes up. It climbs
       to the top of the climbable blocks and 1 block higher. At each level of the climb, it can step to a side onto
@@ -3261,7 +3305,8 @@ def traps(t):
         return walk(state_at(t, p[0], p[1] - 1, p[2]))
 
     def standable(p):
-        return body(p) and floor(p) == "on" and not state_at(t, p[0], p[1] - 1, p[2])[0].endswith("_bed")
+        return (body(p) and floor(p) == "on" and not state_at(t, p[0], p[1] - 1, p[2])[0].endswith("_bed")
+                and free_height(t, p) >= VILLAGER_HEIGHT)
 
     def steps(p):
         x, y, z = p
