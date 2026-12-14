@@ -1,0 +1,5 @@
+{
+  "category": "fixed",
+  "en_us": "Village folk and garrison units no longer get into a boat or a minecart that they touch, such as a moored boat at a pier. They get in only when a player rides it or holds their lead. Those that sit in one with no reason get out when the world loads.",
+  "fr_fr": "Les villageois et les unités de garnison ne montent plus dans un bateau ou un wagonnet qu'ils touchent, comme un bateau amarré à un ponton. Ils y montent si un joueur est dedans ou les tient en laisse. Ceux assis dedans sans raison en sortent au chargement du monde."
+}
