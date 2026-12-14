@@ -63,7 +63,7 @@ public final class VehicleRides {
      */
     public static boolean isVillageMob(Entity entity) {
         return entity instanceof FactionUnit
-                || entity instanceof Villager villager && VillageFolk.isVillageFolk(villager);
+                || (entity instanceof Villager villager && VillageFolk.isVillageFolk(villager));
     }
 
     /**
@@ -78,7 +78,7 @@ public final class VehicleRides {
     public static boolean isAsked(Entity rider, Entity vehicle) {
         if (vehicle.getPersistentData().contains(GroupBoats.BOAT_TAG)
                 || vehicle.getPassengers().stream().anyMatch(Player.class::isInstance)
-                || rider instanceof Mob mob && mob.getLeashHolder() instanceof Player) {
+                || (rider instanceof Mob mob && mob.getLeashHolder() instanceof Player)) {
             return true;
         }
         CompoundTag data = rider.getPersistentData();
