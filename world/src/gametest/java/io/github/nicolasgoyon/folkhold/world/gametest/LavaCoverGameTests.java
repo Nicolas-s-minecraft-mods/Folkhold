@@ -49,6 +49,10 @@ public final class LavaCoverGameTests {
      * places no block.
      */
     private static final int RING_DISTANCE = 680;
+    /** The start chunk of the village of the overhang test is this number of chunks east of the test. */
+    private static final int OVERHANG_DISTANCE = 650;
+    /** The lava under the overhang is this number of blocks under the top block of the terrain. */
+    private static final int OVERHANG = 3;
     /** The width of a lava pool, in blocks. */
     private static final int POOL = 4;
     /** The depth of a lava pool, in blocks. */
@@ -132,6 +136,76 @@ public final class LavaCoverGameTests {
             }
         }
         helper.assertTrue(problems.isEmpty(), "Problems of the lava cover: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * A village of the top level of the first tier with no ring, with a lava pool under an overhang of the terrain on a
+     * free space inside its first wall: in each column of the pool, the top block of the terrain stays, the 2 blocks
+     * under it are air, and the block under them is a lava source. The test places the pieces of the first wall of
+     * the plan version before {@link PlanVersion#OPEN_LAVA}, then the pieces of the last plan version.
+     *
+     * <ul>
+     *   <li>With the earlier version, the lava under the overhang stays: the wall of an old world does not change.</li>
+     *   <li>With the last version, no lava stays under the overhang. The top block of the terrain stays.</li>
+     * </ul>
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "village_lava_cover")
+    public static void wallCoversTheOpenLavaUnderAnOverhang(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FortifiedVillageStructure structure = structure(level);
+        Tier tier = LevelTables.get().tiers().stream()
+                .filter(candidate -> VillageSizes.forLevel(candidate.maxLevel()).rings() == 0)
+                .reduce((first, second) -> second).orElseThrow();
+        Structure.GenerationContext context = context(helper, OVERHANG_DISTANCE);
+        int version = VillagePlanVersion.current();
+        FortifiedVillageStructure.Layout earlier;
+        try {
+            VillagePlanVersion.set(PlanVersion.OPEN_LAVA - 1);
+            earlier = structure.layout(context, land(structure), false, tier.maxLevel()).orElseThrow();
+        } finally {
+            VillagePlanVersion.set(version);
+        }
+        FortifiedVillageStructure.Layout layout = structure.layout(context, land(structure), false, tier.maxLevel())
+                .orElseThrow();
+        List<StructurePiece> all = layout.pieces();
+        WallLayout outline = layout.firstWall().layout();
+        BlockPos inside = freeSquare(outline, all).orElseThrow(
+                () -> new IllegalStateException("No free space for a pool inside the wall " + outline.outline()));
+        int surface = surface(level, inside);
+        for (int dx = 0; dx < POOL; dx++) {
+            for (int dz = 0; dz < POOL; dz++) {
+                BlockPos column = inside.offset(dx, 0, dz);
+                level.setBlock(column.atY(surface - 1), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(column.atY(surface - 2), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(column.atY(surface - OVERHANG), Blocks.LAVA.defaultBlockState(), 2);
+            }
+        }
+
+        place(level, structure, context.chunkPos(), earlier.firstWall().pieces());
+        List<String> problems = new ArrayList<>();
+        for (int dx = 0; dx < POOL; dx++) {
+            for (int dz = 0; dz < POOL; dz++) {
+                BlockPos lava = inside.offset(dx, 0, dz).atY(surface - OVERHANG);
+                if (!level.getBlockState(lava).is(Blocks.LAVA)) {
+                    problems.add("no lava with the earlier version at " + lava + ": " + level.getBlockState(lava));
+                }
+            }
+        }
+        place(level, structure, context.chunkPos(), layout.firstWall().pieces());
+        for (int dx = 0; dx < POOL; dx++) {
+            for (int dz = 0; dz < POOL; dz++) {
+                BlockPos lava = inside.offset(dx, 0, dz).atY(surface - OVERHANG);
+                if (!level.getFluidState(lava).isEmpty()) {
+                    problems.add("lava under the overhang at " + lava);
+                }
+                BlockPos top = inside.offset(dx, 0, dz).atY(surface);
+                if (!level.getBlockState(top).is(Blocks.GRASS_BLOCK)) {
+                    problems.add("top block " + level.getBlockState(top) + " at " + top);
+                }
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the cover of the lava under the overhang: " + problems);
         helper.succeed();
     }
 
