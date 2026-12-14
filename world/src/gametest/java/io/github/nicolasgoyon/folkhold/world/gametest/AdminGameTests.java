@@ -548,7 +548,7 @@ public final class AdminGameTests {
      * does not generate the faction villages, so the test also runs the discovery with a structure state that has
      * them. This discovery checks all the regions up to {@code adminDiscoveryRadius} blocks in each direction around
      * the player: the test checks the regions at the four corners. A second discovery at the same position finds no
-     * new settlement.
+     * new settlement. These checks are true at each position, thus the player stays at the random place of the test.
      */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "admin_discover")
     public static void discoverChecksTheRegionsAroundThePlayer(GameTestHelper helper) {
@@ -577,9 +577,11 @@ public final class AdminGameTests {
 
         server.getPlayerList().remove(player);
         helper.assertTrue(first.isPresent() && first.get().success(), "The discovery must give a result");
-        helper.assertTrue(cornersChecked,
-                "The discovery must check the regions up to " + radius + " blocks in each direction");
-        helper.assertTrue(again.found() == 0, "A second discovery must find no new settlement: " + again.found());
+        // The player stands at the random place of the test: the messages give this place.
+        helper.assertTrue(cornersChecked, "The discovery must check the regions up to " + radius
+                + " blocks in each direction around " + pos.toShortString());
+        helper.assertTrue(again.found() == 0, "A second discovery around " + pos.toShortString()
+                + " must find no new settlement: " + again.found());
         helper.assertTrue(again.radius() == radius && again.inRadius() >= 0, "The discovery must give the distance");
         helper.succeed();
     }

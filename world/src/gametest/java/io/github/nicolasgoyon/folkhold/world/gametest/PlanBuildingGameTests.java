@@ -11,14 +11,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -38,9 +36,12 @@ public final class PlanBuildingGameTests {
     private static final int VILLAGE_LEVEL = 5;
     /** The first level of the town tier. */
     private static final int TOWN_LEVEL = 9;
-    /** The start chunk of the village is this number of chunks east of the test. */
+    /**
+     * The start chunk of the village is this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}).
+     */
     private static final int DISTANCE = 60;
-    /** The start chunk of the placed town is this number of chunks east of the test. */
+    /** The start chunk of the placed town is this number of chunks east of the chunk (0, 0). */
     private static final int PLACED_DISTANCE = 520;
     private static final String CHURCH = "church";
     private static final String TAVERN = "tavern";
@@ -124,7 +125,8 @@ public final class PlanBuildingGameTests {
                 && ids(level, layout, MARKET).stream().allMatch(id -> id.getPath().startsWith(CATALOGUE))
                 && types.getOrDefault(MARKET, 0) == 1, "The core of the town has one church, one tavern and one"
                         + " market hall: " + types);
-        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level), start(helper, PLACED_DISTANCE),
+        VillageStreetGameTests.assertEachBuildingIsReachable(helper, structure(level),
+                TestSupport.villageStart(PLACED_DISTANCE),
                 layout, core.size());
         helper.succeed();
     }
@@ -134,11 +136,6 @@ public final class PlanBuildingGameTests {
                 .getOrThrow(Settlements.VILLAGE_STRUCTURE);
     }
 
-    private static ChunkPos start(GameTestHelper helper, int distance) {
-        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        return new ChunkPos((origin.getX() >> 4) + distance, origin.getZ() >> 4);
-    }
-
     /** The layout of a village of the base variant on land, at a start level. */
     private static FortifiedVillageStructure.Layout layout(GameTestHelper helper, int distance, int startLevel) {
         ServerLevel level = helper.getLevel();
@@ -146,7 +143,7 @@ public final class PlanBuildingGameTests {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
-                level.getSeed(), start(helper, distance), level, biome -> true);
+                level.getSeed(), TestSupport.villageStart(distance), level, biome -> true);
         FortifiedVillageStructure.Variant land = new FortifiedVillageStructure.Variant(HolderSet.direct(),
                 structure.startPool(), structure.wall(), structure.homes(), Optional.empty());
         return structure.layout(context, land, false, startLevel).orElseThrow();

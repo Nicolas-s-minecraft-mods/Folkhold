@@ -18,7 +18,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -40,7 +39,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class BuildingPlanGameTests {
-    /** The start chunk of the village is this number of chunks east of the test. */
+    /**
+     * The start chunk of the village is this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}).
+     */
     private static final int DISTANCE = 40;
     private static final ResourceLocation TEST_BUILDING = ResourceLocation.fromNamespaceAndPath("folkhold_test",
             "village_test_home");
@@ -165,8 +167,7 @@ public final class BuildingPlanGameTests {
     private static Structure.GenerationContext context(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        ChunkPos start = new ChunkPos((origin.getX() >> 4) + DISTANCE, origin.getZ() >> 4);
+        ChunkPos start = TestSupport.villageStart(DISTANCE);
         return new Structure.GenerationContext(level.registryAccess(), generator, generator.getBiomeSource(),
                 level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), start, level,
                 biome -> true);

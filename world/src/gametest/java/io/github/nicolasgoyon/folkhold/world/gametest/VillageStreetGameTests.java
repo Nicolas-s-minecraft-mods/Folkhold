@@ -38,7 +38,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class VillageStreetGameTests {
     /** The top level of the village tier: the largest plan with all its plots inside the first wall. */
     private static final int VILLAGE_LEVEL = 8;
-    /** The start chunk of the village is this number of chunks east of the test. */
+    /**
+     * The start chunk of the village is this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}).
+     */
     private static final int DISTANCE = 330;
 
     private VillageStreetGameTests() {
@@ -55,8 +58,7 @@ public final class VillageStreetGameTests {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        ChunkPos start = new ChunkPos((helper.absolutePos(BlockPos.ZERO).getX() >> 4) + DISTANCE,
-                helper.absolutePos(BlockPos.ZERO).getZ() >> 4);
+        ChunkPos start = TestSupport.villageStart(DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
                 level.getSeed(), start, level, biome -> true);
