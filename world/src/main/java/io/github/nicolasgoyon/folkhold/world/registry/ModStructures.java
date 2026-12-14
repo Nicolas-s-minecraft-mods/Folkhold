@@ -7,6 +7,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.CaveSealPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FoundationProcessor;
 import io.github.nicolasgoyon.folkhold.world.village.structure.GroundFillPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.LavaCoverPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.OptionalReplaceProcessor;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
@@ -71,6 +72,10 @@ public final class ModStructures {
     /** A piece that fills the gaps under the surface near a tower or a gate ({@link GroundFillPiece}). */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> GROUND_FILL =
             PIECES.register("ground_fill", () -> (StructurePieceType.ContextlessType) GroundFillPiece::new);
+
+    /** A piece that fills the open holes near a building of a village ({@link HoleFillPiece}). */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> HOLE_FILL =
+            PIECES.register("hole_fill", () -> (StructurePieceType.ContextlessType) HoleFillPiece::new);
 
     /** A piece that covers the lava at the surface inside a wall of a village ({@link LavaCoverPiece}). */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> LAVA_COVER =

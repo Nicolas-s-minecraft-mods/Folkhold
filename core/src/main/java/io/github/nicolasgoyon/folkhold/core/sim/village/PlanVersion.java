@@ -45,6 +45,8 @@ import java.util.OptionalInt;
  *   <li>{@link #LARGE_PLOT_ROOM}: the plan adds {@link VillagePlan#LARGE_PLOT_PIECES} pieces at most to get a wide
  *       plot. A large building with no plot of its class gets the next smaller building of its row: for example the
  *       stable barn in place of the large stables.</li>
+ *   <li>{@link #HOLE_FILL}: the flat terrain near the wall, and the space under a tower or a gate, fill the open
+ *       holes under their ground: for example a cave that the terrain adaptation opens to the sky.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -81,8 +83,10 @@ public final class PlanVersion {
      * with no plot of its class gets a smaller building of its row.
      */
     public static final int LARGE_PLOT_ROOM = 15;
+    /** The version of the fill of the open holes in the flat terrain near the wall and under the towers and gates. */
+    public static final int HOLE_FILL = 16;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = LARGE_PLOT_ROOM;
+    public static final int LATEST = HOLE_FILL;
 
     private PlanVersion() {
     }

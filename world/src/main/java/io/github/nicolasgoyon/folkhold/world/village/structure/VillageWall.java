@@ -310,6 +310,9 @@ public final class VillageWall {
         }
         pieces.addAll(terrain(layout, smooth, gateLevels, water, waterGates));
         pieces.addAll(fills(pieces));
+        if (VillagePlanVersion.atLeast(PlanVersion.HOLE_FILL)) {
+            pieces.addAll(holeFills(village, pieces));
+        }
         if (VillagePlanVersion.atLeast(PlanVersion.LAVA_COVER)) {
             List<StructurePiece> covered = new ArrayList<>(village);
             covered.addAll(pieces);
@@ -557,6 +560,19 @@ public final class VillageWall {
      */
     static List<GroundFillPiece> fills(List<StructurePiece> pieces) {
         return fills(pieces, cleared(pieces));
+    }
+
+    /**
+     * The pieces that fill the open holes near the templates of the core: one {@link HoleFillPiece} for each template
+     * of the village (the plaza, the streets and the buildings). Each piece keeps the columns of the templates of the
+     * village and of the wall.
+     */
+    static List<HoleFillPiece> holeFills(List<? extends StructurePiece> village, List<StructurePiece> wall) {
+        List<StructurePiece> templates = new ArrayList<>();
+        village.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
+        wall.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
+        return village.stream().filter(PoolElementStructurePiece.class::isInstance)
+                .map(piece -> new HoleFillPiece((PoolElementStructurePiece) piece, templates)).toList();
     }
 
     /** The boxes of the terrain pieces that clear their space. */
