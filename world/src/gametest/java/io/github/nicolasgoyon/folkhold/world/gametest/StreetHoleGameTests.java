@@ -51,7 +51,10 @@ public final class StreetHoleGameTests {
     private static final int SIDE_X = PATH_X + 3;
     /** The start level of the town. */
     private static final int TOWN_LEVEL = 12;
-    /** The start chunk of the town is this number of chunks west of the test. */
+    /**
+     * The start chunk of the town is this number of chunks west of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}).
+     */
     private static final int DISTANCE = 150;
     /** The depth of the hole under the band street, in blocks under the top block of the ground. */
     private static final int PIT_DEPTH = 2;
@@ -150,8 +153,7 @@ public final class StreetHoleGameTests {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        ChunkPos start = new ChunkPos((helper.absolutePos(BlockPos.ZERO).getX() >> 4) - DISTANCE,
-                helper.absolutePos(BlockPos.ZERO).getZ() >> 4);
+        ChunkPos start = TestSupport.villageStart(-DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
                 level.getSeed(), start, level, biome -> true);

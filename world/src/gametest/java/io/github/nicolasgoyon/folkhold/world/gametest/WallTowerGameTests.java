@@ -42,9 +42,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class WallTowerGameTests {
-    /** The start chunks of the measure are this number of chunks east of the test. The test places no block. */
+    /**
+     * The start chunks of the measure are this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}). The test places no block.
+     */
     private static final int MEASURE_DISTANCE = 400;
-    /** The start chunk of the city of the archer test is this number of chunks east of the test. */
+    /** The start chunk of the city of the archer test is this number of chunks east of the chunk (0, 0). */
     private static final int CITY_DISTANCE = 260;
     /** The top level of the city tier: the largest garrison of archers. */
     private static final int CITY_LEVEL = 16;
@@ -198,8 +201,7 @@ public final class WallTowerGameTests {
     private static Structure.GenerationContext context(GameTestHelper helper, int distance) {
         ServerLevel level = helper.getLevel();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        ChunkPos start = new ChunkPos((helper.absolutePos(BlockPos.ZERO).getX() >> 4) + distance,
-                helper.absolutePos(BlockPos.ZERO).getZ() >> 4);
+        ChunkPos start = TestSupport.villageStart(distance);
         return new Structure.GenerationContext(level.registryAccess(), generator, generator.getBiomeSource(),
                 level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), start, level,
                 biome -> true);
