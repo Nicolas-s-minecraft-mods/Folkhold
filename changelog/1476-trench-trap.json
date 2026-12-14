@@ -1,5 +1,5 @@
 {
   "category": "fixed",
-  "en_us": "Villagers do not fall into a hollow that they cannot climb out of. For example, a hollow next to the wall can have its only way out over a garden wall. In a town, the workers with a home in the band do not stay all night in such a hollow: they go to their beds.",
-  "fr_fr": "Les villageois ne tombent plus dans un creux dont ils ne peuvent pas sortir. Par exemple, un creux près du mur peut avoir sa seule sortie sur un muret. Dans une ville, les ouvriers qui logent dans la bande ne restent plus toute la nuit dans un tel creux. Ils vont à leur lit."
+  "en_us": "Villagers do not fall into a hollow that they cannot climb out of. For example, a trench can have its only way out over a garden wall.",
+  "fr_fr": "Les villageois ne tombent plus dans un creux dont ils ne peuvent pas sortir. Par exemple, la seule sortie d'une tranchée peut passer sur un muret."
 }
