@@ -70,6 +70,12 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
  *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
  *       walk more. Thus the wander targets and the paths of the villagers do not go into a pit.</li>
+ *   <li>A path of a villager of a faction village stops before its first fall of {@value #FALL} blocks or more
+ *       into a trap (see {@link Pits#isTrap} and {@link #beforeTrap}). A trap can be too large for a pit, for
+ *       example a long trench along the wall of the village. The last node of a failed search can be at the bottom
+ *       of such a trench, at the point nearest to the target. A wander target can also be in the trench. With no
+ *       stop, the villager falls into the trench and stays there: the searches from the trench find no way
+ *       out.</li>
  *   <li>A closed trapdoor on the top half of a block is at the height of the head of a villager of a faction village,
  *       at the level of its feet and one level higher. The vanilla path finder walks under it: a trapdoor has no cost
  *       for a path. The villager then stops against it, for example at a counter of trapdoors next to a door. For
@@ -264,6 +270,9 @@ public final class FolkNavigation extends GroundPathNavigation {
             }
             path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
         }
+        if (folk) {
+            path = beforeTrap(path);
+        }
         if (path != null && !zones.isEmpty()) {
             skipStepsUp(path, zones, mob.blockPosition().getY());
         }
@@ -324,7 +333,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             return path;
         }
         if (region == 0) {
-            return coreStage(path, from, end);
+            return coreStage(beforeTrap(path), from, end);
         }
         return bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
                 followRange);
@@ -355,7 +364,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             if (toGoal && path != null && path.canReach()) {
                 return path;
             }
-            Path stage = stage(path, rings, region, heart, from, goal);
+            Path stage = stage(beforeTrap(path), rings, region, heart, from, goal);
             if (stage != null || toGoal) {
                 return stage;
             }
@@ -445,6 +454,37 @@ public final class FolkNavigation extends GroundPathNavigation {
         BlockPos last = path.getEndNode().asBlockPos();
         return Math.sqrt(last.distSqr(end)) > Math.sqrt(from.distSqr(end)) - STAGE_PROGRESS ? null
                 : reached(path, last);
+    }
+
+    /**
+     * The part of a path before its first fall into a trap: a step down of {@value #FALL} blocks or more to a node in
+     * a trap (see {@link Pits#isTrap}). The node before the step is the top of the drop. The part does
+     * not reach the target. The search of a trap occurs only at a fall, so most paths cost no more.
+     *
+     * @param path the path, or null
+     * @return the path, its part before the fall, or null for a null path
+     */
+    @Nullable
+    private Path beforeTrap(@Nullable Path path) {
+        if (path == null) {
+            return null;
+        }
+        for (int i = Math.max(1, path.getNextNodeIndex()); i < path.getNodeCount(); i++) {
+            Node above = path.getNode(i - 1);
+            Node below = path.getNode(i);
+            if (above.y - below.y >= FALL && Pits.isTrap(level, below.asBlockPos(), above.asBlockPos())) {
+                List<Node> nodes = new ArrayList<>(i);
+                for (int j = 0; j < i; j++) {
+                    nodes.add(path.getNode(j));
+                }
+                Path cut = new Path(nodes, path.getTarget(), false);
+                for (int j = 0; j < path.getNextNodeIndex(); j++) {
+                    cut.advance();
+                }
+                return cut;
+            }
+        }
+        return path;
     }
 
     /** A copy of a path that reaches its last node, at the same next node. */
