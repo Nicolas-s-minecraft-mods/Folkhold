@@ -15,9 +15,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -27,7 +25,6 @@ import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LadderBlock;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -224,64 +221,6 @@ public final class DropGameTests {
             helper.assertTrue(vanillaStart[0] != null, "The vanilla villager must land");
             helper.assertTrue(vanillaPath[0] != null && vanillaPath[0].canReach(), "A vanilla villager must find a "
                     + "path into the trench from " + vanillaStart[0] + ": " + vanillaPath[0]);
-            helper.succeed();
-        });
-    }
-
-    /** TEMPORARY: repeats of the trench test and of its earlier control, for issue 1516. */
-    @GameTestGenerator
-    public static List<TestFunction> trenchRepeats() {
-        List<TestFunction> tests = new ArrayList<>();
-        for (int i = 0; i < 100; i++) {
-            int index = i;
-            tests.add(new TestFunction("drops_trench_old_" + i, "dropgametests.trenchold" + i,
-                    FolkholdWorld.MOD_ID + ":arena_large", Rotation.NONE, TRENCH_TICKS + 100, 0L, true, false, 1, 1,
-                    true, helper -> oldControl(helper, index)));
-        }
-        return tests;
-    }
-
-    /** TEMPORARY: the earlier control at tick 600, with a log line of the state of the vanilla villager. */
-    private static void oldControl(GameTestHelper helper, int index) {
-        VillageHeartBlockEntity heart = trenchScene(helper);
-        BlockPos bottom = helper.absolutePos(new BlockPos(TRENCH_TARGET.getX(), 1, TRENCH_Z + TRENCH_WIDTH - 1));
-        Villager folk = villager(helper, heart, new BlockPos(TRENCH_TARGET.getX(), GROUND, TRENCH_Z - 4),
-                ModProfessions.INHABITANT.get());
-        Villager vanilla = villager(helper, null, new BlockPos(TRENCH_TARGET.getX() + 6, GROUND, TRENCH_Z - 6),
-                VillagerProfession.NONE);
-        BlockPos target = helper.absolutePos(TRENCH_TARGET);
-        long start = helper.getLevel().getGameTime();
-        int[] airTicks = {0};
-        int[] firstLow = {-1};
-        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
-        helper.onEachTick(() -> {
-            long time = helper.getLevel().getGameTime() - start;
-            if (time % TARGET_TICKS == 0) {
-                folk.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 0.6F, 0));
-            }
-            if (!vanilla.onGround()) {
-                airTicks[0]++;
-            }
-            Path each = vanilla.getNavigation().createPath(bottom, 0);
-            boolean reach = each != null && each.canReach();
-            String key = (reach ? "reach" : (each == null ? "null" : "noreach")) + "/"
-                    + (vanilla.onGround() ? "ground" : "air");
-            counts.merge(key, 1, Integer::sum);
-            if (firstLow[0] < 0 && vanilla.getY() < helper.absolutePos(BlockPos.ZERO).getY() + GROUND - 0.5) {
-                firstLow[0] = (int) time;
-            }
-        });
-        helper.runAtTickTime(TRENCH_TICKS, () -> {
-            Path path = vanilla.getNavigation().createPath(bottom, 0);
-            boolean ok = path != null && path.canReach();
-            BlockPos rel = helper.relativePos(vanilla.blockPosition());
-            org.slf4j.LoggerFactory.getLogger("FT1516").warn("FT1516 old {} ok={} rel={} y={} onGround={} "
-                    + "airTicks={} firstInTrench={} counts={} path={} end={} vanillaNav={}", index, ok,
-                    rel.toShortString(), String.format(java.util.Locale.ROOT, "%.3f", vanilla.getY()),
-                    vanilla.onGround(), airTicks[0], firstLow[0], counts, path,
-                    path == null ? "-" : helper.relativePos(path.getTarget()).toShortString() + " endNode "
-                            + (path.getEndNode() == null ? "-" : helper.relativePos(path.getEndNode().asBlockPos())
-                                    .toShortString()), describe(vanilla));
             helper.succeed();
         });
     }

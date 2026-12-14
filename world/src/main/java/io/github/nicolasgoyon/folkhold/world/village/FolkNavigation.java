@@ -580,10 +580,6 @@ public final class FolkNavigation extends GroundPathNavigation {
      */
     @Nullable
     private Path beforeTrap(@Nullable Path path) {
-        if (!Boolean.getBoolean("folkhold.ft1516.trapRule")) {
-            // TEMPORARY: the trench rule is off, for issue 1516.
-            return path;
-        }
         if (path == null) {
             return null;
         }
