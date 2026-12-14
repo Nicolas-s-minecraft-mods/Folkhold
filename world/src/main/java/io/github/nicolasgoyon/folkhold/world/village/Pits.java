@@ -60,13 +60,15 @@ public final class Pits {
      * @return true in a pit, false out of a pit or with no floor at the position
      */
     public static boolean isPit(BlockGetter level, BlockPos feet) {
-        return isClosed(level, feet, RADIUS, feet.getY() + ESCAPE_HEIGHT, true);
+        return isClosed(level, feet, RADIUS, feet.getY() + ESCAPE_HEIGHT, true, Integer.MIN_VALUE);
     }
 
     /**
      * True if a position is in a trap: a walk from the position does not get back up to the level of the top of the
-     * drop in {@value #TRAP_RADIUS} blocks from the position. A drop from a position that is not a floor of the walk,
-     * for example the top of a wall, does not make a trap: the villager must get down from such a position.
+     * drop in {@value #TRAP_RADIUS} blocks from the position. The top must be on open ground: a walk from the top, with
+     * no step down of {@value #EDGE_DROP} blocks or more below it, gets {@value #TRAP_RADIUS} blocks away. A drop from
+     * another position does not make a trap: the villager must get down from such a position. Examples: the top of a
+     * wall, or the top of the walls of a small pit.
      *
      * @param level the level
      * @param feet  the position of the feet
@@ -74,7 +76,9 @@ public final class Pits {
      * @return true in a trap, false with a way up, with no floor at the position or at the top
      */
     public static boolean isTrap(BlockGetter level, BlockPos feet, BlockPos top) {
-        return isStand(level, top) && isClosed(level, feet, TRAP_RADIUS, top.getY(), false);
+        return isStand(level, top)
+                && !isClosed(level, top, TRAP_RADIUS, Integer.MAX_VALUE, true, top.getY() - EDGE_DROP + 1)
+                && isClosed(level, feet, TRAP_RADIUS, top.getY(), false, Integer.MIN_VALUE);
     }
 
     /**
@@ -85,10 +89,11 @@ public final class Pits {
      * @param radius       the walk stays less than this number of blocks from the position, on each axis
      * @param escape       a position of the walk at this level or higher is a way out
      * @param radiusEscape true if a position of the walk at the radius is a way out
+     * @param lowest       the walk does not go to a position lower than this level
      * @return true with no way out, false with a way out or with no floor at the position
      */
     private static boolean isClosed(BlockGetter level, BlockPos feet, int radius, int escape,
-            boolean radiusEscape) {
+            boolean radiusEscape, int lowest) {
         if (!isStand(level, feet)) {
             return false;
         }
@@ -112,6 +117,9 @@ public final class Pits {
                     }
                     if (!isStand(level, next)) {
                         continue;
+                    }
+                    if (next.getY() < lowest) {
+                        break;
                     }
                     if (next.getY() >= escape) {
                         return false;
