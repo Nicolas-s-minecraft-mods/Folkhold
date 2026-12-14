@@ -172,6 +172,10 @@ public final class DropGameTests {
      * no complete path, and the node nearest to the target is at the bottom of the trench. The villager stays on the
      * ground: a path of a villager of the village does not fall into a trap. A villager of the village also finds no
      * path to the bottom of the trench. A vanilla villager finds a path: it drops into the trench.
+     *
+     * <p>The path of the vanilla villager comes from its first tick on the ground, at its start position. The vanilla
+     * brain then lets it walk at random, and it can fall into the trench. In the trench, it is in the air during a
+     * fall or a jump, and the navigation gives no path to an entity in the air.
      */
     @GameTest(template = "arena_large", timeoutTicks = TRENCH_TICKS + 100, batch = "drops_trench",
             skyAccess = true)
@@ -190,8 +194,14 @@ public final class DropGameTests {
         long start = helper.getLevel().getGameTime();
         List<String> problems = new ArrayList<>();
         String[] last = {"-"};
+        String[] vanillaStart = {null};
+        Path[] vanillaPath = {null};
         helper.onEachTick(() -> {
             long time = helper.getLevel().getGameTime() - start;
+            if (vanillaStart[0] == null && vanilla.onGround()) {
+                vanillaStart[0] = vanilla.blockPosition().toShortString();
+                vanillaPath[0] = vanilla.getNavigation().createPath(bottom, 0);
+            }
             if (time % TARGET_TICKS == 0) {
                 folk.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 0.6F, 0));
             }
@@ -208,9 +218,9 @@ public final class DropGameTests {
             Path path = folk.getNavigation().createPath(bottom, 0);
             helper.assertTrue(path == null || !path.canReach(), "A villager of the village must find no path into "
                     + "the trench: " + path);
-            Path vanillaPath = vanilla.getNavigation().createPath(bottom, 0);
-            helper.assertTrue(vanillaPath != null && vanillaPath.canReach(), "A vanilla villager must find a path "
-                    + "into the trench");
+            helper.assertTrue(vanillaStart[0] != null, "The vanilla villager must land");
+            helper.assertTrue(vanillaPath[0] != null && vanillaPath[0].canReach(), "A vanilla villager must find a "
+                    + "path into the trench from " + vanillaStart[0] + ": " + vanillaPath[0]);
             helper.succeed();
         });
     }
