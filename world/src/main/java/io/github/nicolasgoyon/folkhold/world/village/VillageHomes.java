@@ -289,7 +289,9 @@ public final class VillageHomes {
             }
             searches--;
             watches.put(id, new Watch(watch.anchor(), now));
-            if (FolkNavigation.hasUntriedGate(villager, bed.get()) || FolkNavigation.pathReaches(villager, bed.get())
+            boolean brUntried = FolkNavigation.hasUntriedGate(villager, bed.get());
+            FolkholdWorld.LOGGER.info("BRDBG reroute check t{} at {} untried {}", now, pos.toShortString(), brUntried);
+            if (brUntried || FolkNavigation.pathReaches(villager, bed.get())
                     || FolkNavigation.hasLongWay(villager, bed.get(), 1)) {
                 continue;
             }
@@ -308,7 +310,7 @@ public final class VillageHomes {
                 villager.releasePoi(MemoryModuleType.HOME);
                 villager.getBrain().eraseMemory(MemoryModuleType.HOME);
             }
-            FolkholdWorld.LOGGER.debug("Villager {} at {} has no way to its bed {}: {}", id, pos.toShortString(),
+            FolkholdWorld.LOGGER.info("BRDBG Villager {} at {} has no way to its bed {}: {}", id, pos.toShortString(),
                     bed.get().toShortString(), moved ? "new bed " + free.get().toShortString() : "no bed");
             count++;
         }

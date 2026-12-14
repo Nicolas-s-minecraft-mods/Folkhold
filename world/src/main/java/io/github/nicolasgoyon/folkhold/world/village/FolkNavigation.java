@@ -457,6 +457,8 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (region > 0 && rings.region(target) == region && failed != null) {
             Path band = bandPath(targets, rings, heart.getBlockPos(), region, from, target, regionOffset,
                     offsetUpward, accuracy, followRange);
+            FolkholdWorld.LOGGER.info("BRDBG band t{} from {} target {} band {}", level.getGameTime(),
+                    from.toShortString(), target.toShortString(), brPath(band));
             if (band != null) {
                 return band;
             }
@@ -472,13 +474,22 @@ public final class FolkNavigation extends GroundPathNavigation {
         Path stage = region == 0 ? coreStage(beforeTrap(path), from, end)
                 : bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
                         followRange);
+        FolkholdWorld.LOGGER.info("BRDBG route t{} from {} region {} end {} path {} stage {} lastGate {}",
+                level.getGameTime(), from.toShortString(), region, end.toShortString(), brPath(path), brPath(stage),
+                lastGate);
         if (stage == null && lastGate != null) {
+            FolkholdWorld.LOGGER.info("BRDBG TRIED core/out rule gate {}", lastGate);
             // The way out goes to this gate, but no path and no stage gets the villager nearer to it: the gate is a
             // tried gate. The next route goes to the next gate.
             triedGates.add(lastGate);
             lastGate = null;
         }
         return stage;
+    }
+
+    private static String brPath(@Nullable Path path) {
+        return path == null ? "null" : path.getNodeCount() + "/" + path.canReach() + ">"
+                + path.getEndNode().asBlockPos().toShortString();
     }
 
     /**
@@ -707,6 +718,8 @@ public final class FolkNavigation extends GroundPathNavigation {
             out = true;
         } else if (targetRegion < region || (lastGate != null && region > 0 && rings.wallOf(lastGate) == region)) {
             if (targetRegion == region) {
+                FolkholdWorld.LOGGER.info("BRDBG TRIED back-in rule t{} from {} gate {}", level.getGameTime(),
+                        from.toShortString(), lastGate);
                 triedGates.add(lastGate);
             }
             wall = region;

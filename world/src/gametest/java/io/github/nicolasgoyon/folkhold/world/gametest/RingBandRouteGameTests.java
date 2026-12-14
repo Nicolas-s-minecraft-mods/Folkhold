@@ -134,6 +134,17 @@ public final class RingBandRouteGameTests {
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
                 .orElseThrow(() -> new GameTestAssertException("The bed must have a free ticket"));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
+        String brName = helper.testInfo.getTestName() + "@" + helper.absolutePos(BlockPos.ZERO).toShortString();
+        boolean[] brHome = {true};
+        helper.onEachTick(() -> {
+            long t = level.getGameTime() - added;
+            boolean home = villager.getBrain().getMemory(MemoryModuleType.HOME).isPresent();
+            if (home != brHome[0] || t % 100 == 0) {
+                FolkholdWorld.LOGGER.info("BRDBG test {} t{} home {} {}", brName, t, home,
+                        VillagerSleepGameTests.describe(level, villager));
+                brHome[0] = home;
+            }
+        });
         helper.startSequence()
                 .thenWaitUntil(() -> {
                     TestSupport.assertTicks(helper, villager, added);
@@ -229,6 +240,86 @@ public final class RingBandRouteGameTests {
                 .thenExecute(() -> FolkholdWorld.LOGGER.info("Ring band route, closed gate: the villager sleeps after"
                         + " {} ticks", level.getGameTime() - added))
                 .thenSucceed();
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r01", skyAccess = true)
+    public static void brRepeat01(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r02", skyAccess = true)
+    public static void brRepeat02(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r03", skyAccess = true)
+    public static void brRepeat03(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r04", skyAccess = true)
+    public static void brRepeat04(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r05", skyAccess = true)
+    public static void brRepeat05(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r06", skyAccess = true)
+    public static void brRepeat06(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r07", skyAccess = true)
+    public static void brRepeat07(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r08", skyAccess = true)
+    public static void brRepeat08(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r09", skyAccess = true)
+    public static void brRepeat09(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r10", skyAccess = true)
+    public static void brRepeat10(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r11", skyAccess = true)
+    public static void brRepeat11(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r12", skyAccess = true)
+    public static void brRepeat12(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r13", skyAccess = true)
+    public static void brRepeat13(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r14", skyAccess = true)
+    public static void brRepeat14(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r15", skyAccess = true)
+    public static void brRepeat15(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
+    }
+
+    @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route_r16", skyAccess = true)
+    public static void brRepeat16(GameTestHelper helper) {
+        villagerOfTheCoreWalksAlongTheBandToAFarBed(helper);
     }
 
     /** The box of the test: the floor and the blocks above it up to the top of the palisade. */
