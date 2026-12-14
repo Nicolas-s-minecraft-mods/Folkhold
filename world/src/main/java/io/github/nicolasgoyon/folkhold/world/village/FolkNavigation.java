@@ -84,7 +84,11 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
- *       {@link Evaluator#isOnWallTop}).</li>
+ *       {@link Evaluator#isOnWallTop}). A villager can be in a place with its only way out over such a top, for
+ *       example in a low place between a building and the wall of the village. Thus, after a long search with no
+ *       complete path and no route through a gate, the search and the route occur again with steps over the tops
+ *       (see {@link #overWallTops}). Such a step costs {@value #WALL_TOP_COST} blocks of walk more, and a path does
+ *       not end on a top (see {@link #offWallTop}).</li>
  *   <li>The zones come from the heart of the village of the villager (see
  *       {@link VillageHeartBlockEntity#wallZones}). With the chunk of the heart not loaded, the villager has no
  *       zone.</li>
@@ -144,6 +148,11 @@ public final class FolkNavigation extends GroundPathNavigation {
     public static final int FALL = 2;
     /** A position at the edge of a drop costs this number of blocks of walk more (see {@link Pits#isEdge}). */
     public static final float EDGE_COST = 4.0F;
+    /**
+     * A step on the top of a wall, a fence or a closed fence gate costs this number of blocks of walk more (see
+     * {@link Evaluator#wallTopSteps}).
+     */
+    public static final float WALL_TOP_COST = 8.0F;
     /** A path of a villager of a faction village walks this number of blocks at most. */
     public static final float PATH_RANGE = 96.0F;
     /** The search of a way (see {@link #hasWay}) goes this number of blocks farther than the target. */
@@ -252,14 +261,7 @@ public final class FolkNavigation extends GroundPathNavigation {
                 resetMaxVisitedNodesMultiplier();
             }
             if (path == null || !path.canReach()) {
-                failedTargets = allowed;
-                failedFrom = mob.blockPosition();
-                failedUntil = level.getGameTime() + FAILED_SEARCH_TICKS;
-                Path route = routeThroughGate(allowed, path, regionOffset, offsetUpward, accuracy, followRange);
-                if (route != null) {
-                    path = route;
-                }
-                failedPath = path == null ? null : path.copy();
+                path = failedSearch(allowed, path, regionOffset, offsetUpward, accuracy, followRange);
             } else {
                 failedTargets = null;
                 failedPath = null;
@@ -271,12 +273,106 @@ public final class FolkNavigation extends GroundPathNavigation {
             path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
         }
         if (folk) {
-            path = beforeTrap(path);
+            path = offWallTop(beforeTrap(path));
         }
         if (path != null && !zones.isEmpty()) {
             skipStepsUp(path, zones, mob.blockPosition().getY());
         }
         return path;
+    }
+
+    /**
+     * The result of a long search with no complete path: the route through a gate when there is one (see
+     * {@link #routeThroughGate}). With no route, the searches again with steps over the tops of the walls (see
+     * {@link #overWallTops}). Else the failed path. The searches to the same targets give this result again for
+     * {@value #FAILED_SEARCH_TICKS} ticks.
+     *
+     * @return the route, the path over a top, or the failed path, or null
+     */
+    @Nullable
+    private Path failedSearch(Set<BlockPos> targets, @Nullable Path path, int regionOffset, boolean offsetUpward,
+            int accuracy, float followRange) {
+        failedTargets = targets;
+        failedFrom = mob.blockPosition();
+        failedUntil = level.getGameTime() + FAILED_SEARCH_TICKS;
+        Path result = routeThroughGate(targets, path, regionOffset, offsetUpward, accuracy, followRange);
+        if (result == null) {
+            result = overWallTops(targets, regionOffset, offsetUpward, accuracy, followRange);
+        }
+        if (result == null) {
+            result = path;
+        }
+        failedPath = result == null ? null : result.copy();
+        return result;
+    }
+
+    /**
+     * The search to the targets and the route through a gate, with steps over the tops of the walls, the fences and
+     * the closed fence gates (see {@link Evaluator#wallTopSteps}). A villager can be in a place with its only way out
+     * over such a top, for example a low place between a building and the wall of the village.
+     *
+     * @return a complete path, a route, or null
+     */
+    @Nullable
+    private Path overWallTops(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy,
+            float followRange) {
+        Evaluator evaluator = (Evaluator) nodeEvaluator;
+        evaluator.wallTopSteps = true;
+        try {
+            searches++;
+            Path path = longPath(targets, regionOffset, offsetUpward, accuracy, followRange, false);
+            if (path != null && path.canReach()) {
+                return path;
+            }
+            return routeThroughGate(targets, path, regionOffset, offsetUpward, accuracy, followRange);
+        } finally {
+            evaluator.wallTopSteps = false;
+        }
+    }
+
+    /**
+     * A path with no last nodes on the top of a wall, a fence or a closed fence gate (see
+     * {@link Evaluator#isOnWallTop}). A path can step over such a top only in a search over the tops (see
+     * {@link #overWallTops}), and it does not end on it. The part does not reach the target.
+     *
+     * @param path the path, or null
+     * @return the path, its part before the top, or null for a null path or a path with only nodes on a top
+     */
+    @Nullable
+    private Path offWallTop(@Nullable Path path) {
+        if (path == null) {
+            return null;
+        }
+        int count = path.getNodeCount();
+        while (count > 0 && isWallTop(path.getNode(count - 1).asBlockPos())) {
+            count--;
+        }
+        if (count == path.getNodeCount()) {
+            return path;
+        }
+        if (count == 0) {
+            return null;
+        }
+        List<Node> nodes = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            nodes.add(path.getNode(i));
+        }
+        Path cut = new Path(nodes, path.getTarget(), false);
+        for (int i = 0; i < Math.min(path.getNextNodeIndex(), count - 1); i++) {
+            cut.advance();
+        }
+        return cut;
+    }
+
+    /** True if a position stands on the top of a wall, a fence or a closed fence gate. */
+    private boolean isWallTop(BlockPos feet) {
+        return isWallTop(level.getBlockState(feet.below()));
+    }
+
+    /** True for a wall, a fence or a closed fence gate: its top is 1.5 blocks high. */
+    static boolean isWallTop(BlockState below) {
+        return below.is(BlockTags.WALLS) || below.is(BlockTags.FENCES)
+                || (below.getBlock() instanceof FenceGateBlock && !below.getValue(FenceGateBlock.OPEN));
     }
 
     /**
@@ -1093,6 +1189,11 @@ public final class FolkNavigation extends GroundPathNavigation {
         private boolean folk;
         /** True in a search of the band (see {@link #bandPath}): the gates of the village are closed walls. */
         private boolean closedGates;
+        /**
+         * True in the searches over the tops (see {@link #overWallTops}): a path can step over the top of a wall, a
+         * fence or a closed fence gate.
+         */
+        private boolean wallTopSteps;
         /** The pits of this search (see {@link Pits#isPit}), by position. */
         private final Long2BooleanMap pits = new Long2BooleanOpenHashMap();
         /** The node of the search that gets its neighbors, or null. */
@@ -1193,7 +1294,7 @@ public final class FolkNavigation extends GroundPathNavigation {
                 Direction direction, PathType pathType) {
             Node node = super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, pathType);
             if (node != null && folk) {
-                node = isOnWallTop(node) ? null : withDrops(node);
+                node = isOnWallTop(node) ? wallTopStep(node) : withDrops(node);
             }
             if (node == null || zones.isEmpty()) {
                 return node;
@@ -1215,9 +1316,21 @@ public final class FolkNavigation extends GroundPathNavigation {
          * villager on such a top can stand still: the vanilla move control does not get it off the narrow top.
          */
         private boolean isOnWallTop(Node node) {
-            BlockState below = currentContext.getBlockState(new BlockPos(node.x, node.y - 1, node.z));
-            return below.is(BlockTags.WALLS) || below.is(BlockTags.FENCES)
-                    || (below.getBlock() instanceof FenceGateBlock && !below.getValue(FenceGateBlock.OPEN));
+            return isWallTop(currentContext.getBlockState(new BlockPos(node.x, node.y - 1, node.z)));
+        }
+
+        /**
+         * A node on the top of a wall, a fence or a closed fence gate: no node, or in a search over the tops (see
+         * {@link #wallTopSteps}) a node that costs {@value #WALL_TOP_COST} blocks of walk more. The path does
+         * not end on such a node (see {@link #offWallTop}).
+         */
+        @Nullable
+        private Node wallTopStep(Node node) {
+            if (!wallTopSteps) {
+                return null;
+            }
+            node.costMalus = Math.max(node.costMalus, WALL_TOP_COST);
+            return node;
         }
 
         /**
