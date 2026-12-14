@@ -139,8 +139,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       visits all its nodes near the wall before it finds the gate. Thus, after such a search, the villager walks
  *       to a gate first: a gate of the next wall on its way to the region of the target (see {@link WallRings}). On
  *       a mountain, the nearest gate can lead to a part of the band with no way to the target. Then the villager
- *       comes back and tries the next gate. The path ends {@value #ROUTE_STEP} blocks behind the gate. At the end of
- *       this path, the vanilla behaviors search the path to the target again.</li>
+ *       comes back and tries the next gate. A gate with no path and no stage that gets the villager nearer to it is
+ *       also a tried gate: for example a gate with its street under a fill of dirt. The path ends
+ *       {@value #ROUTE_STEP} blocks behind the gate. At the end of this path, the vanilla behaviors search the path to
+ *       the target again.</li>
  *   <li>Stages of a route (see {@link #bandPath}): the walk along a band to a target or to a gate can be longer than
  *       {@value #PATH_RANGE} blocks, for example from the east gate to a home on the west side of the band. Then the
  *       villager walks along the band in stages. The aim of a stage is a point of the band at
@@ -420,7 +422,9 @@ public final class FolkNavigation extends GroundPathNavigation {
      * path ends {@value #ROUTE_STEP} blocks behind the gate, on the side of the target. With the target in the band of
      * the villager, a stage along the band comes first (see {@link #bandPath}). In a band, a gate with no complete path
      * to the end of its route also gives a stage along the band. With the village not calm, or with no such gate, or
-     * with no complete path and no stage, there is no route.
+     * with no complete path and no stage, there is no route. On the way out, a gate with no complete path and no stage
+     * becomes a tried gate for the target: the next route goes to the next gate. With no gate to try, the villager at
+     * night gets a free bed that it can reach (see {@link VillageHomes#reroute}).
      *
      * @param targets      the targets of the failed search
      * @param failed       the path of the failed search, or null
@@ -465,11 +469,16 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (path != null && path.canReach()) {
             return path;
         }
-        if (region == 0) {
-            return coreStage(beforeTrap(path), from, end);
+        Path stage = region == 0 ? coreStage(beforeTrap(path), from, end)
+                : bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
+                        followRange);
+        if (stage == null && lastGate != null) {
+            // The way out goes to this gate, but no path and no stage gets the villager nearer to it: the gate is a
+            // tried gate. The next route goes to the next gate.
+            triedGates.add(lastGate);
+            lastGate = null;
         }
-        return bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
-                followRange);
+        return stage;
     }
 
     /**
