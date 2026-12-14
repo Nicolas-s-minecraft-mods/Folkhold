@@ -238,12 +238,14 @@ public final class PlotClassGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_town")
     public static void plazaPlotKeepsTheVillagesWithNoChurch(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        List<String> hamlet = pieces(level, layout(helper, DISTANCE, HAMLET_LEVEL));
+        List<String> hamlet = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.PLAZA_PLOT,
+                () -> layout(helper, DISTANCE, HAMLET_LEVEL)));
         List<String> oldHamlet = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
                 () -> layout(helper, DISTANCE, HAMLET_LEVEL)));
         helper.assertTrue(hamlet.equals(oldHamlet), "A hamlet gets the same pieces in the plan versions "
                 + PlanVersion.POST_CLASSES + " and " + PlanVersion.PLAZA_PLOT + ": " + hamlet + " / " + oldHamlet);
-        List<String> valeholm = pieces(level, cultureLayout(helper, "valeholm", TOWN_LEVEL));
+        List<String> valeholm = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.PLAZA_PLOT,
+                () -> cultureLayout(helper, "valeholm", TOWN_LEVEL)));
         List<String> oldValeholm = pieces(level, BuildingPlanGameTests.atVersion(PlanVersion.POST_CLASSES,
                 () -> cultureLayout(helper, "valeholm", TOWN_LEVEL)));
         helper.assertTrue(valeholm.equals(oldValeholm), "A Valeholm town gets the same pieces in the plan versions "
