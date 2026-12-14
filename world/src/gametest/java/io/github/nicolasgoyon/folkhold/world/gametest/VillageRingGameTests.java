@@ -74,9 +74,12 @@ public final class VillageRingGameTests {
     private static final int TOWN_LEVEL = 12;
     /** The start level of the city. */
     private static final int CITY_LEVEL = 16;
-    /** The start chunk of the town is this number of chunks east of the test. */
+    /**
+     * The start chunk of the town is this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}).
+     */
     private static final int DISTANCE = 120;
-    /** The start chunk of the city is this number of chunks east of the test. */
+    /** The start chunk of the city is this number of chunks east of the chunk (0, 0). */
     private static final int CITY_DISTANCE = 180;
     /** The walk goes this number of blocks out of the ring. */
     private static final int WALK_MARGIN = 8;
@@ -125,8 +128,7 @@ public final class VillageRingGameTests {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        ChunkPos start = new ChunkPos((helper.absolutePos(BlockPos.ZERO).getX() >> 4) + distance,
-                helper.absolutePos(BlockPos.ZERO).getZ() >> 4);
+        ChunkPos start = TestSupport.villageStart(distance);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
                 level.getSeed(), start, level, biome -> true);

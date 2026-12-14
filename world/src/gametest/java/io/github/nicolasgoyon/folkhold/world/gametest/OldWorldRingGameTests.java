@@ -50,7 +50,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class OldWorldRingGameTests {
-    /** The start chunk of the town is this number of chunks east of the test: far from the other tests. */
+    /**
+     * The start chunk of the town is this number of chunks east and south of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int, int)}): far from the villages of the other tests.
+     */
     private static final int DISTANCE = 300;
     private static final int TOWN_LEVEL = 9;
     /** The test loads the chunks of the area of the village and of this number of blocks around it. */
@@ -86,8 +89,7 @@ public final class OldWorldRingGameTests {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        ChunkPos start = new ChunkPos((helper.absolutePos(BlockPos.ZERO).getX() >> 4) + DISTANCE,
-                (helper.absolutePos(BlockPos.ZERO).getZ() >> 4) + DISTANCE);
+        ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
                 level.getSeed(), start, level, biome -> true);

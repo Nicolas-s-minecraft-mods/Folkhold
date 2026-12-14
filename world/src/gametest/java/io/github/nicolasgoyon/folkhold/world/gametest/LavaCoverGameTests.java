@@ -39,9 +39,15 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class LavaCoverGameTests {
-    /** The start chunk of the village of the pool test is this number of chunks east of the test. */
-    private static final int POOL_DISTANCE = 620;
-    /** The start chunk of the village of the ring test is this number of chunks east of the test. */
+    /**
+     * The start chunk of the village of the pool test is this number of chunks east of the chunk (0, 0) (see
+     * {@link TestSupport#villageStart(int)}). The test places blocks: no village of another test is near it.
+     */
+    private static final int POOL_DISTANCE = 760;
+    /**
+     * The start chunk of the village of the ring test is this number of chunks east of the chunk (0, 0). The test
+     * places no block.
+     */
     private static final int RING_DISTANCE = 680;
     /** The start chunk of the village of the overhang test is this number of chunks east of the test. */
     private static final int OVERHANG_DISTANCE = 650;
@@ -284,12 +290,11 @@ public final class LavaCoverGameTests {
                 structure.homes(), Optional.empty());
     }
 
-    /** The context of the generation of a start chunk, a number of chunks east of the test. */
+    /** The context of the generation of a start chunk, a number of chunks east of the chunk (0, 0). */
     private static Structure.GenerationContext context(GameTestHelper helper, int distance) {
         ServerLevel level = helper.getLevel();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        ChunkPos start = new ChunkPos((helper.absolutePos(BlockPos.ZERO).getX() >> 4) + distance,
-                helper.absolutePos(BlockPos.ZERO).getZ() >> 4);
+        ChunkPos start = TestSupport.villageStart(distance);
         return new Structure.GenerationContext(level.registryAccess(), generator, generator.getBiomeSource(),
                 level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), start, level,
                 biome -> true);
