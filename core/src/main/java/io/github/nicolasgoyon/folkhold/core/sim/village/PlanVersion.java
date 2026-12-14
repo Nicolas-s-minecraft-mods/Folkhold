@@ -42,6 +42,9 @@ import java.util.OptionalInt;
  *       {@link StreetStyle#PLOT_L_DEEP_EDGE} is at the edge of the plan: for example the large stables.</li>
  *   <li>{@link #PLAZA_PLOT}: the building of the plaza (a row {@code plan} with {@code plaza}, the church) takes a plot
  *       on the first piece of an axis street, next to the plaza (see {@link StreetStyle.Place#PLAZA}).</li>
+ *   <li>{@link #LARGE_PLOT_ROOM}: the plan adds {@link VillagePlan#LARGE_PLOT_PIECES} pieces at most to get a wide
+ *       plot. A large building with no plot of its class gets the next smaller building of its row: for example the
+ *       stable barn in place of the large stables.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -73,8 +76,13 @@ public final class PlanVersion {
     public static final int POST_CLASSES = 13;
     /** The version of the plaza plot of the church. */
     public static final int PLAZA_PLOT = 14;
+    /**
+     * The version of the room for the large plots: the plan adds more pieces to get a wide plot, and a large building
+     * with no plot of its class gets a smaller building of its row.
+     */
+    public static final int LARGE_PLOT_ROOM = 15;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = PLAZA_PLOT;
+    public static final int LATEST = LARGE_PLOT_ROOM;
 
     private PlanVersion() {
     }

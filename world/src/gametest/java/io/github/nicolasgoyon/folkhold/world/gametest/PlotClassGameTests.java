@@ -187,6 +187,22 @@ public final class PlotClassGameTests {
     }
 
     /**
+     * From the plan version {@link PlanVersion#LARGE_PLOT_ROOM}, the plan adds more pieces to get a wide plot: the
+     * capital at the start chunk of {@link #capitalWithNoXlPlotGetsTwoManorHalls} gets the manor with a tower and all
+     * its other large buildings.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_classes_capital")
+    public static void largePlotRoomGivesTheManorTower(GameTestHelper helper) {
+        FortifiedVillageStructure.Layout layout = layout(helper, NO_XL_CAPITAL, CAPITAL_LEVEL);
+        String tier = "capital of the plan version " + PlanVersion.LARGE_PLOT_ROOM;
+        assertLargeBuildings(helper, layout, List.of(CHURCH_TOWER, INN, STONE_HALL, MANOR, MANOR_TOWER, FARMHOUSE,
+                STABLES), tier);
+        assertCount(helper, layout, List.of(MANOR), 1, tier);
+        assertCount(helper, layout, List.of(MANOR_TOWER), 1, tier);
+        helper.succeed();
+    }
+
+    /**
      * A village gets the farmhouse with a byre at the edge of its plan: as far from the plaza as the middle home or
      * farther. It gets no townhouse and no manor.
      */
