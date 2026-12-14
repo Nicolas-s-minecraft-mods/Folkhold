@@ -18,6 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.AbstractCauldronBlock;
 import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.BedBlock;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
 
 /**
  * The reach check of the village pieces: a villager can walk from the front of a piece to each work block and to each
@@ -48,6 +50,11 @@ final class TemplateReach {
             Blocks.GRINDSTONE, Blocks.LOOM, Blocks.LECTERN, Blocks.FLETCHING_TABLE, Blocks.STONECUTTER,
             Blocks.COMPOSTER, Blocks.CARTOGRAPHY_TABLE, Blocks.BREWING_STAND);
 
+    /** The height of a villager, in blocks (see {@link #fits}). */
+    static final double VILLAGER_HEIGHT = 1.95;
+    /** The box of a villager in the middle of a block is this number of blocks from each side of the block. */
+    private static final double HALF_SPAN = 0.2;
+
     private TemplateReach() {
     }
 
@@ -59,11 +66,12 @@ final class TemplateReach {
      * template that the connector faces, with the feet and the head free. The street gives the floor of the front row.
      *
      * <p>A position is a position to stand when the block at the feet and the block at the head let a villager walk
-     * through them, and a villager walks on the block below (see {@link #walk(BlockState)}). A villager cannot stand in
-     * the space of a work block or a bed. It can stand on top of a work block, but not on a bed: a villager can
-     * sleep in the bed. From a position, the walk goes to a position to stand 1 block to the north, south, east or
-     * west, at the same level or 1 block higher or lower. A step 1 block higher also needs a free block 2 blocks above
-     * the start position: the head of the villager goes through it. A block is reached when a reached position is next
+     * through them, a villager walks on the block below (see {@link #walk(BlockState)}), and the villager fits
+     * there (see {@link #fits}). A villager cannot stand in the space of a work block or a bed. It can stand on top of
+     * a work block, but not on a bed: a villager can sleep in the bed. From a position, the walk goes to a position
+     * to stand 1 block to the north, south, east or west, at the same level or 1 block higher or lower. A step 1
+     * block higher also needs a free block 2 blocks above the start position: the head of the villager goes through
+     * it. A block is reached when a reached position is next
      * to it, to the north, south, east or west, with the feet or the head at the level of the block. A bed head is
      * reached when a reached position is next to it with the feet at the level of the bed, on a side that is not the
      * side of the foot (see {@link #isHeadReached}).
@@ -197,7 +205,50 @@ final class TemplateReach {
      */
     private static boolean standable(Map<BlockPos, BlockState> states, BlockPos pos) {
         return free(states, pos) && free(states, pos.above()) && walk(states, pos.below()) == Walk.ON
-                && !(states.getOrDefault(pos.below(), Blocks.AIR.defaultBlockState()).getBlock() instanceof BedBlock);
+                && !(states.getOrDefault(pos.below(), Blocks.AIR.defaultBlockState()).getBlock() instanceof BedBlock)
+                && fits(states, pos);
+    }
+
+    /**
+     * True if a villager fits at a position: the free height above its feet is {@link #VILLAGER_HEIGHT} blocks or
+     * more. The feet stand on the top of the block below, or on the top of a thin block at the position (a carpet).
+     * The free height goes up to the lowest box above the feet in the 3 blocks from the position up, under the box of
+     * a villager in the middle of the block: a slab, a trapdoor, a lantern or a full block. As the path finder of a
+     * villager of a village (see {@code FolkNavigation}).
+     *
+     * @param states the blocks of the template by position
+     * @param pos    the position of the feet
+     * @return true if the villager fits
+     */
+    static boolean fits(Map<BlockPos, BlockState> states, BlockPos pos) {
+        AABB body = new AABB(HALF_SPAN, 0.0, HALF_SPAN, 1.0 - HALF_SPAN, 3.0, 1.0 - HALF_SPAN);
+        double feet = -1.0;
+        for (AABB box : boxes(states, pos.below())) {
+            if (box.intersects(body.move(0.0, -1.0, 0.0))) {
+                feet = Math.max(feet, box.maxY - 1.0);
+            }
+        }
+        for (AABB box : boxes(states, pos)) {
+            if (box.intersects(body) && box.maxY <= 1.0) {
+                feet = Math.max(feet, box.maxY);
+            }
+        }
+        double ceiling = 3.0;
+        for (int dy = 0; dy <= 2; dy++) {
+            for (AABB box : boxes(states, pos.above(dy))) {
+                AABB lifted = box.move(0.0, dy, 0.0);
+                if (lifted.intersects(body) && lifted.maxY > feet) {
+                    ceiling = Math.min(ceiling, Math.max(lifted.minY, feet));
+                }
+            }
+        }
+        return ceiling - feet >= VILLAGER_HEIGHT;
+    }
+
+    /** The boxes of the collision shape of the block at a position, in the frame of the block. */
+    private static List<AABB> boxes(Map<BlockPos, BlockState> states, BlockPos pos) {
+        return states.getOrDefault(pos, Blocks.AIR.defaultBlockState())
+                .getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs();
     }
 
     /**
