@@ -782,11 +782,12 @@ public final class BuilderSite {
     }
 
     /**
-     * The area where the site finds its builders: the area of the village (see {@link VillageHearts#area}) and the
-     * work zone of the site. A part of the work zone can be out of the area of the village, for example on the outer
-     * side of the wall. A builder on a position there stays a builder of the site. Else the builder leaves the site at
-     * the next search, goes back directly to its place before its direct move (see {@link BuilderWorker#release}),
-     * joins the site again, and goes directly to the position again.
+     * The area where the site finds its builders: the area of the village (see {@link VillageHearts#area}), and the
+     * work zone of the site with the horizontal reach of a builder around it. A builder stands at this distance from
+     * a block of the zone at most, for example from a fence of the ring. A part of this area can be out of the area of
+     * the village, for example on the outer side of the wall. A builder there stays a builder of the site. Else the
+     * builder leaves the site at the next search and goes back directly to its place before its direct move (see
+     * {@link BuilderWorker#release}). Then it joins the site again and goes directly to the position again.
      */
     private AABB builderArea(ServerLevel level) {
         AABB area = VillageHearts.area(level, heart);
@@ -794,8 +795,10 @@ public final class BuilderSite {
         if (current == null) {
             return area;
         }
+        double margin = reach.horizontal();
         return area.minmax(new AABB(current.ringMinX(), current.minY() - WorkZone.BELOW, current.ringMinZ(),
-                current.ringMaxX() + 1.0, current.maxY() + WorkZone.ABOVE + 1.0, current.ringMaxZ() + 1.0));
+                current.ringMaxX() + 1.0, current.maxY() + WorkZone.ABOVE + 1.0, current.ringMaxZ() + 1.0)
+                .inflate(margin, 0.0, margin));
     }
 
     private void removeWorker(BuilderWorker worker) {
