@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.UnitNavigation;
@@ -68,6 +69,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       {@link #leaveWall}). A villager does not jump into a zone (see {@link #allowsJump}), and does not step up
  *       into a zone (see {@link #allowsStepUp}). A blocked villager on the top of a palisade column jumps down to
  *       the side of the heart (see {@link #jumpOffWall}).</li>
+ *   <li>A blocked villager on a high place with no walk out drops to the walkable ground next to it (see
+ *       {@link #stepDown} and {@link Pits#landing}): for example the eave of a low roof next to a slope, or the top
+ *       of a palisade column between 2 points.</li>
  *   <li>A villager of a faction village keeps away from the drops (see {@link Pits}). The navigation gives no path to
  *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
  *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
@@ -1196,6 +1200,58 @@ public final class FolkNavigation extends GroundPathNavigation {
             count++;
         }
         return count;
+    }
+
+    /**
+     * Moves each blocked villager or unit on a high place with no walk out down to its landing (see
+     * {@link Pits#landing}). Examples: the eave of a low roof next to a slope, or the top of a palisade column between
+     * 2 points. The path finder gives no path off such a place: the drops are too deep for a path. The rescue of the
+     * builders goes only up (see {@link io.github.nicolasgoyon.folkhold.world.construction.RescuePlan}).
+     *
+     * @param level   the level
+     * @param toward  the heart of the village: the landings on its side come first
+     * @param blocked the blocked villagers and units of the village (see {@link BlockedVillagers})
+     * @return the number of villagers and units that drop
+     */
+    public static int stepDown(ServerLevel level, BlockPos toward, List<? extends PathfinderMob> blocked) {
+        int count = 0;
+        for (PathfinderMob mob : blocked) {
+            if (stepDown(level, mob, toward)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Moves a villager or a unit on a high place with no walk out down to its landing (see {@link Pits#landing}). The
+     * landing is in a free column next to a position of the walk of the villager, a few blocks from it: the move goes
+     * through no block. The villager takes no fall damage, and it stops at the landing. A villager in a bed, in the
+     * air or on a mount does not move.
+     *
+     * @param level  the level
+     * @param mob    the villager or the unit
+     * @param toward the target that sorts the landings at the same distance: the bed or the heart
+     * @return true if the villager moves to a landing
+     */
+    public static boolean stepDown(ServerLevel level, PathfinderMob mob, BlockPos toward) {
+        if (mob.isSleeping() || !mob.onGround() || mob.isPassenger()) {
+            return false;
+        }
+        Optional<BlockPos> landing = Pits.feet(level, mob.getBoundingBox())
+                .flatMap(feet -> Pits.landing(level, feet, toward));
+        if (landing.isEmpty()) {
+            return false;
+        }
+        BlockPos to = landing.get();
+        FolkholdWorld.LOGGER.debug("{} {} at {} has no walk out of its place: it drops to {}",
+                mob.getType().getDescription().getString(), mob.getUUID(), mob.blockPosition().toShortString(),
+                to.toShortString());
+        mob.getNavigation().stop();
+        mob.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+        mob.resetFallDistance();
+        mob.setDeltaMovement(Vec3.ZERO);
+        return true;
     }
 
     /**
