@@ -1138,8 +1138,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * The chunks are the chunks of the box of the clearing (see {@link VillageClearing#box}), or of the scan area for a
      * heart with no village structure. The box of the clearing contains the scan area, the band of the powder snow and
      * the approaches of the gates. Thus the clearing, the scan, the garrison and the villagers do not wait for the
-     * view distance of a player. The entities of these chunks tick: a villager in the outer band of a capital does not
-     * stop out of the simulation distance of the player.
+     * view distance of a player. The entities of these chunks tick, up to the limit {@code villageTickingChunks}: a
+     * villager in the outer band of a capital does not stop out of the simulation distance of the player.
      *
      * @param serverLevel the level of the heart
      * @return the number of chunks with a ticket
@@ -1147,7 +1147,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     public int holdArea(ServerLevel serverLevel) {
         BoundingBox box = repairReference(serverLevel).flatMap(VillageClearing::box)
                 .orElseGet(() -> scanArea(serverLevel));
-        return VillageTickets.hold(serverLevel, worldPosition, box);
+        return VillageTickets.hold(serverLevel, worldPosition, box, WorldConfig.VILLAGE_TICKING_CHUNKS.get());
     }
 
     /**

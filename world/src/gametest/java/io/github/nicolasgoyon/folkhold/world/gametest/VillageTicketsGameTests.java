@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
+import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
@@ -53,6 +54,10 @@ public final class VillageTicketsGameTests {
     private static final int FAR_Z = 9_000;
     /** The Z of the heart of the test of the entity ticks: its village does not touch the village of the other test. */
     private static final int LIFE_Z = 12_000;
+    /** The Z of the heart of the test of the limit of the ticking chunks. */
+    private static final int LIMIT_Z = 15_000;
+    /** The test of the limit checks the far chunk during this number of ticks after its load. */
+    private static final int LIMIT_TICKS = 60;
     /** The day time of the test of the entity ticks: the villagers sleep. */
     private static final long MIDNIGHT = 18_000L;
     /** The heart refreshes its tickets at this interval in the test of the entity ticks, in ticks. */
@@ -263,6 +268,56 @@ public final class VillageTicketsGameTests {
                     helper.assertTrue(inhabitant.isSleeping() && inhabitant.getSleepingPos().filter(bedHead::equals)
                                     .isPresent(), "The villager in the far chunk must sleep in its bed at "
                                     + bedHead.toShortString() + ": " + VillagerSleepGameTests.describe(level, inhabitant));
+                    helper.succeed();
+                });
+    }
+
+    /**
+     * With the server option {@code villageTickingChunks} at 0, the tickets of the heart load the far chunks of the
+     * village, but the entities of these chunks do not tick: only the simulation distance of the players applies.
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_tickets_limit")
+    public static void heartWithNoTickingChunksOnlyLoadsTheFarChunks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestSupport.setConfigForTest(helper, WorldConfig.VILLAGE_TICKING_CHUNKS, 0);
+        ChunkPos heartChunk = new ChunkPos(FAR_X >> 4, LIMIT_Z >> 4);
+        BlockPos heartPos = new BlockPos(heartChunk.getMiddleBlockX(), FLOOR_Y + 1, heartChunk.getMiddleBlockZ());
+        BlockPos far = heartPos.offset(FAR, 0, 0);
+        BoundingBox area = new BoundingBox(heartPos.getX() - AREA_RADIUS, FLOOR_Y - 4, heartPos.getZ() - AREA_RADIUS,
+                heartPos.getX() + AREA_RADIUS, FLOOR_Y + 20, heartPos.getZ() + AREA_RADIUS);
+        VillageReference reference = new VillageReference(List.of(), List.of(), Optional.of(area), List.of(),
+                Optional.empty(), List.of(), List.of(), Map.of());
+        helper.assertTrue(!ReadyChunks.isReady(level, far), "The test needs a far chunk that is not loaded");
+        level.setChunkForced(heartChunk.x, heartChunk.z, true);
+        level.setBlock(heartPos.below(), Blocks.STONE.defaultBlockState(), PLACE);
+        level.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get().defaultBlockState(), Block.UPDATE_ALL);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) level.getBlockEntity(heartPos);
+        heart.setRepairReference(reference);
+        TestSupport.setLevel(helper, heart, 1);
+        TestSupport.atTestEnd(helper, () -> {
+            level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            level.setChunkForced(heartChunk.x, heartChunk.z, false);
+        });
+        long[] loaded = {0L};
+        boolean[] ticked = {false};
+
+        TestSupport.thenWaitForWorker(helper, helper.startSequence(), () -> {
+            heart.holdArea(level);
+            return ReadyChunks.isReady(level, far);
+        }, "The tickets of the heart must load the far chunk")
+                .thenExecute(() -> loaded[0] = level.getGameTime())
+                .thenWaitUntil(() -> {
+                    heart.holdArea(level);
+                    ticked[0] |= level.isPositionEntityTicking(far);
+                    if (level.getGameTime() - loaded[0] < LIMIT_TICKS) {
+                        throw new GameTestAssertException("Waiting: the far chunk must stay loaded with no ticks");
+                    }
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(ReadyChunks.isReady(level, far), "The tickets of the heart must load the far "
+                            + "chunk: " + far.toShortString());
+                    helper.assertFalse(ticked[0], "With villageTickingChunks 0, the entities of the far chunk must "
+                            + "not tick: " + far.toShortString());
                     helper.succeed();
                 });
     }

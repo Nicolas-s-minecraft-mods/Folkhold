@@ -1,5 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
@@ -20,8 +23,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * <p>An entity ticks only in a chunk in the simulation distance of a player, or in a chunk with a ticket at the
  * entity-ticking level. The box of a capital goes 11 chunks from the chunk of the heart. Thus with a small simulation
  * distance, a villager in the outer band of a capital stops, also with a player at the heart. The tickets of the heart
- * are at the entity-ticking level: the entities, the block entities and the scheduled ticks of the chunks of the box
- * tick, as in the simulation distance of a player. The random ticks and the natural spawns stay in 128 blocks around
+ * are at the entity-ticking level, up to a limit of chunks (the server option {@code villageTickingChunks}): the
+ * entities, the block entities and the scheduled ticks of these chunks tick, as in the simulation distance of a
+ * player. The other chunks of the box get a ticket at the full status: they stay loaded, but they do not tick. The random ticks and the natural spawns stay in 128 blocks around
  * a player (vanilla rule). A ticket at this level also loads the 2 rings of chunks around the box, at lower levels with
  * no ticking of the entities.
  *
@@ -37,31 +41,55 @@ public final class VillageTickets {
     public static final TicketType<BlockPos> TYPE = TicketType.create("folkhold_world_village", Vec3i::compareTo,
             LIFESPAN);
 
-    /** The distance of a ticket: 2 levels under the full status, thus the entity-ticking level. */
+    /** The distance of a ticket at the full status: the chunk does not tick. */
+    private static final int FULL_DISTANCE = 0;
+    /** The distance of a ticket at the entity-ticking level: 2 levels under the full status. */
     private static final int ENTITY_TICKING_DISTANCE = 2;
 
     private VillageTickets() {
     }
 
     /**
-     * Adds a ticket at the entity-ticking level to each chunk with a part of the box, or refreshes it.
+     * Adds a ticket to each chunk with a part of the box, or refreshes it. The chunks nearest to the chunk of the heart
+     * get a ticket at the entity-ticking level, up to a limit. The other chunks get a ticket at the full status: they
+     * stay loaded, but they do not tick.
      *
-     * @param level the level
-     * @param heart the position of the heart
-     * @param box   the box of the village
+     * @param level   the level
+     * @param heart   the position of the heart
+     * @param box     the box of the village
+     * @param ticking the largest number of chunks with a ticket at the entity-ticking level, 0 for none
      * @return the number of chunks with a ticket
      */
-    public static int hold(ServerLevel level, BlockPos heart, BoundingBox box) {
-        int count = 0;
+    public static int hold(ServerLevel level, BlockPos heart, BoundingBox box, int ticking) {
+        List<ChunkPos> chunks = chunks(heart, box);
+        for (int i = 0; i < chunks.size(); i++) {
+            int distance = i < ticking ? ENTITY_TICKING_DISTANCE : FULL_DISTANCE;
+            level.getChunkSource().addRegionTicket(TYPE, chunks.get(i), distance, heart.immutable());
+        }
+        return chunks.size();
+    }
+
+    /**
+     * The chunks with a part of the box, the nearest to the chunk of the heart first. The distance is the largest
+     * distance on one axis (the shape of the simulation distance), then the distance on the plane.
+     *
+     * @param heart the position of the heart
+     * @param box   the box of the village
+     * @return the chunks
+     */
+    public static List<ChunkPos> chunks(BlockPos heart, BoundingBox box) {
+        ChunkPos center = new ChunkPos(heart);
+        List<ChunkPos> chunks = new ArrayList<>();
         for (int chunkX = SectionPos.blockToSectionCoord(box.minX());
                 chunkX <= SectionPos.blockToSectionCoord(box.maxX()); chunkX++) {
             for (int chunkZ = SectionPos.blockToSectionCoord(box.minZ());
                     chunkZ <= SectionPos.blockToSectionCoord(box.maxZ()); chunkZ++) {
-                level.getChunkSource().addRegionTicket(TYPE, new ChunkPos(chunkX, chunkZ), ENTITY_TICKING_DISTANCE,
-                        heart.immutable());
-                count++;
+                chunks.add(new ChunkPos(chunkX, chunkZ));
             }
         }
-        return count;
+        chunks.sort(Comparator.<ChunkPos>comparingInt(chunk -> chunk.getChessboardDistance(center))
+                .thenComparingInt(chunk -> (chunk.x - center.x) * (chunk.x - center.x)
+                        + (chunk.z - center.z) * (chunk.z - center.z)));
+        return chunks;
     }
 }
