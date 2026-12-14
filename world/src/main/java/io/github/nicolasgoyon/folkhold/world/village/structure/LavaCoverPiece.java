@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Cell;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
@@ -37,7 +38,11 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *       too: {@link #MAX_DEPTH} blocks at most. The sources and the flowing lava get dirt. Thus no source stays to
  *       flow back. The top block of the fill is the surface block of the nearest dry terrain (see
  *       {@link #topBlock}).</li>
- *   <li>Water, a block of another piece and lava under a block do not change.</li>
+ *   <li>From the plan version {@link PlanVersion#OPEN_LAVA}: under a surface of terrain, the lava with air or a plant
+ *       above it gets dirt too, in the {@link #OPEN_DEPTH} blocks under the surface. This is a lake under an
+ *       overhang next to an open hole: a villager can walk from the hole into this lava. The top block of this fill
+ *       is dirt.</li>
+ *   <li>Water, a block of another piece, and lava under a block with no air between them do not change.</li>
  *   <li>The world generation places a lake from a chunk into this chunk and the next chunks to the east and to the
  *       south. Thus the piece also checks the {@link #REACH} blocks after the chunk on these 2 sides: it covers a lake
  *       of the chunk also when the next chunks have their pieces already.</li>
@@ -47,6 +52,11 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 public final class LavaCoverPiece extends StructurePiece implements PieceBeardifierModifier {
     /** A column gets dirt in this number of lava blocks at most, from its surface down. */
     public static final int MAX_DEPTH = 8;
+    /**
+     * Under a surface of terrain, the piece covers the open lava in this number of blocks under the surface: a lava
+     * block with air above it, under an overhang.
+     */
+    public static final int OPEN_DEPTH = 8;
     /** The search of the top block of the fill goes this number of blocks from the column, at most. */
     public static final int SEARCH = 16;
     /** The number of blocks after the chunk, to the east and to the south, that the piece also checks. */
@@ -60,6 +70,11 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
     private final List<Cell> corners;
     /** The outline of the wall, for the test of the columns. */
     private final WallLayout outline;
+    /**
+     * True if the piece also covers the open lava under a surface of terrain: from the plan version
+     * {@link PlanVersion#OPEN_LAVA}.
+     */
+    private final boolean open;
 
     /**
      * Makes the piece of a wall.
@@ -72,6 +87,7 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
         super(ModStructures.LAVA_COVER.get(), 0, box);
         this.corners = List.copyOf(wall.corners());
         this.outline = WallLayout.outline(corners);
+        this.open = VillagePlanVersion.atLeast(PlanVersion.OPEN_LAVA);
     }
 
     /** Loads a piece. */
@@ -84,6 +100,7 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
         }
         this.corners = List.copyOf(cells);
         this.outline = WallLayout.outline(corners);
+        this.open = tag.getBoolean("Open");
     }
 
     @Override
@@ -94,6 +111,9 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
             values[2 * i + 1] = corners.get(i).z();
         }
         tag.putIntArray("Corners", values);
+        if (open) {
+            tag.putBoolean("Open", true);
+        }
     }
 
     /** True if the column (x, z) is on the line of the palisade or inside it. */
@@ -116,7 +136,10 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
         }
     }
 
-    /** Covers the lava at the surface of a column, if its surface is lava. */
+    /**
+     * Covers the lava of a column: the lava at its surface, or the open lava under a surface of terrain (see the rules
+     * of the class).
+     */
     private void coverColumn(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z) {
         for (int y = boundingBox.maxY(); y >= boundingBox.minY(); y--) {
             BlockState state = level.getBlockState(pos.set(x, y, z));
@@ -124,19 +147,44 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
                 continue;
             }
             if (state.getFluidState().is(FluidTags.LAVA)) {
-                BlockState top = topBlock(level, pos, x, y, z);
-                int bottom = y;
-                while (bottom > y - MAX_DEPTH && bottom > boundingBox.minY()
-                        && level.getFluidState(pos.set(x, bottom - 1, z)).is(FluidTags.LAVA)) {
-                    bottom--;
-                }
-                for (int fill = bottom; fill < y; fill++) {
-                    level.setBlock(pos.set(x, fill, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
-                }
-                level.setBlock(pos.set(x, y, z), top, Block.UPDATE_CLIENTS);
+                fill(level, pos, x, y, z, topBlock(level, pos, x, y, z));
+            } else if (open && TerrainPiece.isTerrain(state)) {
+                coverUnder(level, pos, x, y, z);
             }
             return;
         }
+    }
+
+    /**
+     * Covers the open lava under the surface of terrain of a column at (x, surface, z): a lava block with air or a
+     * plant above it, in the {@link #OPEN_DEPTH} blocks under the surface. The top block of the fill is dirt.
+     */
+    private void coverUnder(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int surface, int z) {
+        boolean open = false;
+        for (int y = surface - 1; y >= surface - OPEN_DEPTH && y >= boundingBox.minY(); y--) {
+            BlockState state = level.getBlockState(pos.set(x, y, z));
+            if (open && state.getFluidState().is(FluidTags.LAVA)) {
+                fill(level, pos, x, y, z, Blocks.DIRT.defaultBlockState());
+                return;
+            }
+            open = state.isAir() || TerrainPiece.isPlant(state);
+        }
+    }
+
+    /**
+     * Puts dirt in the lava of a column from (x, y, z) down: {@link #MAX_DEPTH} blocks at most. The block at (x, y, z)
+     * gets the top block.
+     */
+    private void fill(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int y, int z, BlockState top) {
+        int bottom = y;
+        while (bottom > y - MAX_DEPTH && bottom > boundingBox.minY()
+                && level.getFluidState(pos.set(x, bottom - 1, z)).is(FluidTags.LAVA)) {
+            bottom--;
+        }
+        for (int fill = bottom; fill < y; fill++) {
+            level.setBlock(pos.set(x, fill, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        level.setBlock(pos.set(x, y, z), top, Block.UPDATE_CLIENTS);
     }
 
     /**
