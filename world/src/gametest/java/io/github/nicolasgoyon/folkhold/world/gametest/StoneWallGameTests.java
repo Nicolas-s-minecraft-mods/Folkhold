@@ -55,6 +55,8 @@ public final class StoneWallGameTests {
     private static final int COLUMNS = 5;
     private static final int LOGS = 4;
     private static final int BUILDERS = 2;
+    /** The test with no stone checks the wall for this number of ticks of wait for the stone. */
+    private static final int WAIT_TICKS = 600;
 
     private StoneWallGameTests() {
     }
@@ -184,6 +186,96 @@ public final class StoneWallGameTests {
                             "A level that goes down keeps the stone wall");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A first wall with only a segment of the palisade, at the level 5 (village), with no stone in the stock of the
+     * village: the builders start the wall site of the segment, and the site waits for its stone. During the work
+     * time, each column keeps its logs: no removal opens a gap in the wall line, for example next to a gate. The site
+     * asks for the stone.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 2400, batch = "stone_wall_no_stone")
+    public static void wallSiteWithNoStoneKeepsTheLogs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestSupport.buildFloor(helper, SIZE);
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_BUILDER_TICKS, 1);
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, false);
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_REPAIRS, false);
+        FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
+                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+        WallSettings wall = structure.wall();
+        WallSettings.StoneWall stone = wall.stone().orElseThrow();
+        VillageReference.Palisade segment = palisade(helper, wall);
+        BoundingBox area = BoundingBox.fromCorners(helper.absolutePos(BlockPos.ZERO),
+                helper.absolutePos(new BlockPos(SIZE - 1, 16, SIZE - 1)));
+
+        helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
+        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        BlockPos heartPos = heart.getBlockPos();
+        heart.ensureSettlement();
+        VillageHearts.register(level, heartPos);
+        heart.setRepairReference(new VillageReference(List.of(), List.of(segment), Optional.of(area)));
+        heart.stoneWall().clear();
+        heart.stoneWall().setFirstWall(new StoneWall.FirstWall(List.of(), List.of(), List.of(segment),
+                wall.palisade(), stone));
+        Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();
+        Settlements.startEconomy(level.getServer(), settlement);
+        // No item in the stock: the site must wait for its stone.
+        Map.copyOf(settlement.economy().stock().asMap()).keySet()
+                .forEach(item -> settlement.economy().stock().set(item, 0));
+        settlement.setProgress(5, 0);
+        List<Villager> builders = new ArrayList<>();
+        for (int i = 0; i < BUILDERS; i++) {
+            Villager builder = VillageFolk.spawn(level, heartPos, ModProfessions.BUILDER.get());
+            helper.assertTrue(builder != null, "The builder must spawn");
+            builders.add(builder);
+        }
+        long[] time = {TestSupport.NOON};
+        helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, time[0]));
+        TestSupport.atTestEnd(helper, () -> {
+            BuilderSites.stop(level);
+            builders.forEach(Entity::discard);
+            heart.stoneWall().clear();
+            VillageRepairData.get(level).forget(heartPos);
+            level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        });
+        long[] waitingSince = {-1L};
+        helper.startSequence()
+                .thenExecute(() -> {
+                    Optional<BuilderSite> site = StoneWall.check(level, heart);
+                    helper.assertTrue(site.isPresent() && site.get().isRepair(), "The builders must start the wall "
+                            + "site of the segment");
+                })
+                .thenWaitUntil(() -> {
+                    assertLogs(helper, level, segment, wall);
+                    List<BuilderSite> open = BuilderSites.of(level, heartPos);
+                    helper.assertTrue(open.size() == 1, "The wall site must stay open: " + open.size());
+                    BuilderSite site = open.get(0);
+                    if (site.missingMaterials().isEmpty()) {
+                        waitingSince[0] = -1L;
+                    } else if (waitingSince[0] < 0) {
+                        waitingSince[0] = level.getGameTime();
+                    }
+                    helper.assertTrue(waitingSince[0] >= 0 && level.getGameTime() - waitingSince[0] >= WAIT_TICKS,
+                            "The site must wait for its stone for " + WAIT_TICKS + " ticks: " + site.phase() + " "
+                            + site.status() + " " + site.appliedSteps() + "/" + site.totalSteps() + " missing "
+                            + site.missingMaterials());
+                })
+                .thenExecute(() -> assertLogs(helper, level, segment, wall))
+                .thenSucceed();
+    }
+
+    /** Asserts that each column of the segment has its logs: no removal opened a gap in the wall line. */
+    private static void assertLogs(GameTestHelper helper, ServerLevel level, VillageReference.Palisade segment,
+            WallSettings wall) {
+        for (int i = 0; i < COLUMNS; i++) {
+            BlockPos base = segment.start().east(i);
+            for (int log = 1; log <= LOGS; log++) {
+                BlockState state = level.getBlockState(base.above(log));
+                helper.assertTrue(state.is(wall.palisade().log().getBlock()), "The column " + i + " must keep its "
+                        + "log " + log + " while the site waits for its stone: " + state);
+            }
+        }
     }
 
     /** Places a template of the wall at a position of the test, and gives its piece. */
