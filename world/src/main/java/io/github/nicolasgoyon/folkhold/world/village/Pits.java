@@ -32,6 +32,8 @@ import net.minecraft.world.level.block.state.BlockState;
  *       up to the level of the top of the drop in {@value #TRAP_RADIUS} blocks from the position. A pit is a small
  *       trap. A trap can be much larger than a pit, for example a long trench along a wall. A path with no complete
  *       way to its target does not fall into a trap (see {@link FolkNavigation}).</li>
+ *   <li>An enclosed place is a space with no walk {@value #ENCLOSED_RADIUS} blocks away from a position in it, at any
+ *       height. A villager in an enclosed place can step over the top of a wall (see {@link FolkNavigation}).</li>
  *   <li>A position is at the edge of a drop when a position next to it has no floor in the {@value #EDGE_DROP} blocks
  *       below the floor of the position. It is at the edge of a pit when the floor below this position is in a
  *       pit.</li>
@@ -48,6 +50,8 @@ public final class Pits {
     public static final int TRAP_RADIUS = 16;
     /** A drop of this number of blocks or more makes an edge. */
     public static final int EDGE_DROP = 2;
+    /** The walk out of an enclosed place goes this number of blocks away from the start, on the horizontal plane. */
+    public static final int ENCLOSED_RADIUS = 32;
 
     private Pits() {
     }
@@ -79,6 +83,20 @@ public final class Pits {
         return isStand(level, top)
                 && !isClosed(level, top, TRAP_RADIUS, Integer.MAX_VALUE, true, top.getY() - EDGE_DROP + 1)
                 && isClosed(level, feet, TRAP_RADIUS, top.getY(), false, Integer.MIN_VALUE);
+    }
+
+    /**
+     * True if a position is in an enclosed place: a walk from the position, with the same steps as the walk out of a
+     * pit, does not get {@value #ENCLOSED_RADIUS} blocks away from the position. The height does not count. The walk
+     * does not stand on the top of a wall, a fence or a closed fence gate: the path finder of the villagers can then
+     * step over such a top (see {@link FolkNavigation}).
+     *
+     * @param level the level
+     * @param feet  the position of the feet
+     * @return true in an enclosed place, false with a way out or with no floor at the position
+     */
+    public static boolean isEnclosed(BlockGetter level, BlockPos feet) {
+        return isClosed(level, feet, ENCLOSED_RADIUS, Integer.MAX_VALUE, true, Integer.MIN_VALUE);
     }
 
     /**

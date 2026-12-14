@@ -84,11 +84,13 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
- *       {@link Evaluator#isOnWallTop}). A villager can be in a place with its only way out over such a top, for
- *       example in a low place between a building and the wall of the village. Thus, after a long search with no
- *       complete path and no route through a gate, the search and the route occur again with steps over the tops
- *       (see {@link #overWallTops}). Such a step costs {@value #WALL_TOP_COST} blocks of walk more, and a path does
- *       not end on a top (see {@link #offWallTop}).</li>
+ *       {@link Evaluator#isOnWallTop}). A villager can be in an enclosed place with its only way out over such a
+ *       top (see {@link Pits#isEnclosed}): a walk on the ground from it does not get {@value Pits#ENCLOSED_RADIUS}
+ *       blocks away. Thus, after a long search from such a place with no complete path and no route through a gate,
+ *       the search and the route occur again with steps over the tops (see {@link #overWallTops}). Such a step
+ *       costs {@value #WALL_TOP_COST} blocks of walk more, and a path does not end on a top (see
+ *       {@link #offWallTop}). A villager with a walk out of its place does not step over a top: a step from a
+ *       cauldron onto a wall top next to a fence can fail, and the villager then stands still with its path.</li>
  *   <li>The zones come from the heart of the village of the villager (see
  *       {@link VillageHeartBlockEntity#wallZones}). With the chunk of the heart not loaded, the villager has no
  *       zone.</li>
@@ -283,8 +285,8 @@ public final class FolkNavigation extends GroundPathNavigation {
 
     /**
      * The result of a long search with no complete path: the route through a gate when there is one (see
-     * {@link #routeThroughGate}). With no route, the searches again with steps over the tops of the walls (see
-     * {@link #overWallTops}). Else the failed path. The searches to the same targets give this result again for
+     * {@link #routeThroughGate}). With no route from an enclosed place (see {@link Pits#isEnclosed}), the searches
+     * again with steps over the tops of the walls (see {@link #overWallTops}). Else the failed path. The searches to the same targets give this result again for
      * {@value #FAILED_SEARCH_TICKS} ticks.
      *
      * @return the route, the path over a top, or the failed path, or null
@@ -296,7 +298,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         failedFrom = mob.blockPosition();
         failedUntil = level.getGameTime() + FAILED_SEARCH_TICKS;
         Path result = routeThroughGate(targets, path, regionOffset, offsetUpward, accuracy, followRange);
-        if (result == null) {
+        if (result == null && Pits.isEnclosed(level, mob.blockPosition())) {
             result = overWallTops(targets, regionOffset, offsetUpward, accuracy, followRange);
         }
         if (result == null) {
@@ -308,8 +310,8 @@ public final class FolkNavigation extends GroundPathNavigation {
 
     /**
      * The search to the targets and the route through a gate, with steps over the tops of the walls, the fences and
-     * the closed fence gates (see {@link Evaluator#wallTopSteps}). A villager can be in a place with its only way out
-     * over such a top, for example a low place between a building and the wall of the village.
+     * the closed fence gates (see {@link Evaluator#wallTopSteps}). A villager can be in an enclosed place with its only
+     * way out over such a top, for example a low yard between a building and the wall of the village.
      *
      * @return a complete path, a route, or null
      */
@@ -319,7 +321,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         Evaluator evaluator = (Evaluator) nodeEvaluator;
         evaluator.wallTopSteps = true;
         try {
-            searches++;
+            // These searches are a part of the failed search: they do not count as a new search.
             Path path = longPath(targets, regionOffset, offsetUpward, accuracy, followRange, false);
             if (path != null && path.canReach()) {
                 return path;
@@ -1190,8 +1192,8 @@ public final class FolkNavigation extends GroundPathNavigation {
         /** True in a search of the band (see {@link #bandPath}): the gates of the village are closed walls. */
         private boolean closedGates;
         /**
-         * True in the searches over the tops (see {@link #overWallTops}): a path can step over the top of a wall, a
-         * fence or a closed fence gate.
+         * True in the searches over the tops from an enclosed place (see {@link #overWallTops}): a path can step over
+         * the top of a wall, a fence or a closed fence gate.
          */
         private boolean wallTopSteps;
         /** The pits of this search (see {@link Pits#isPit}), by position. */
