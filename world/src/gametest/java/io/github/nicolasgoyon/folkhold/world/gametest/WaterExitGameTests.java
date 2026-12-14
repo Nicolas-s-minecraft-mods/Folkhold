@@ -18,8 +18,6 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -56,6 +54,8 @@ public final class WaterExitGameTests {
     private static final int CHANNEL_MAX_X = 9;
     private static final int CHANNEL_MIN_Z = 10;
     private static final int CHANNEL_MAX_Z = 12;
+    /** The shallow water test checks the way after this time, in ticks: the villager is in the water. */
+    private static final int SETTLE_TICKS = 10;
     /** The target north of the channel. */
     private static final BlockPos NORTH_TARGET = new BlockPos(9, GROUND, 4);
 
@@ -81,28 +81,34 @@ public final class WaterExitGameTests {
     }
 
     /**
-     * A channel of shallow flowing water, 1 block deep, with its sources at the west end. The current takes a villager
-     * in the water to the east end. The ground is 1 block above the water at the north side, at the south side and at
-     * the east end, with one bottom slab in the middle of the east end. A villager of the village stands in the water,
-     * with a target on the ground north of the channel. In the water of the levels 1 to 4, the villager stands on the
-     * bottom: it cannot jump or float over the bank of 1 block. Its path goes out over the slab, then around the
-     * channel to the target. The slab is where the current takes the villager: the current is stronger than the swim
-     * of a villager, so a way out against the current or across it to a corner does not work.
+     * A channel of shallow flowing water, 1 block deep, with a bank of 1 block on each side. Its sources are at the
+     * west end, under a roof. The water of the channel has the levels 1 to 3: a fluid height of 7/9 to
+     * 5/9 block. A villager of the village in such water cannot get over a bank of 1 block: the channel has no way out
+     * for it. The search of a way to a target on the ground (see {@link FolkNavigation#hasWay}) finds none. The vanilla
+     * rule gives a path over the bank, and the villager stays against the bank with this path.
      */
-    @GameTest(template = "arena_large", timeoutTicks = TICKS + 100, batch = "water_exit_shallow", skyAccess = true)
-    public static void villagerLeavesShallowWaterOverASlab(GameTestHelper helper) {
+    @GameTest(template = "arena_large", timeoutTicks = 100, batch = "water_exit_shallow", skyAccess = true)
+    public static void villagerInShallowWaterHasNoWayOverABankOfOneBlock(GameTestHelper helper) {
         VillageHeartBlockEntity heart = ground(helper);
-        // The water gets its final levels at once: a source at the west end, then 1 level more for each block.
+        // The water gets its final levels at once: the source at the west end, then 1 level more for each block.
         for (int x = CHANNEL_MIN_X; x <= CHANNEL_MAX_X; x++) {
             for (int z = CHANNEL_MIN_Z; z <= CHANNEL_MAX_Z; z++) {
                 helper.setBlock(new BlockPos(x, DEPTH, z), Blocks.WATER.defaultBlockState()
                         .setValue(LiquidBlock.LEVEL, x - CHANNEL_MIN_X));
             }
         }
-        helper.setBlock(new BlockPos(CHANNEL_MAX_X + 1, DEPTH, CHANNEL_MIN_Z + 1), Blocks.STONE_SLAB
-                .defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-        Villager villager = villager(helper, heart, new BlockPos(CHANNEL_MIN_X + 2, DEPTH, CHANNEL_MIN_Z + 1));
-        walkTo(helper, villager, NORTH_TARGET);
+        // A roof over the sources: the villager cannot float in them.
+        for (int z = CHANNEL_MIN_Z; z <= CHANNEL_MAX_Z; z++) {
+            helper.setBlock(new BlockPos(CHANNEL_MIN_X, GROUND, z), Blocks.STONE);
+        }
+        Villager villager = villager(helper, heart, new BlockPos(CHANNEL_MAX_X, DEPTH, CHANNEL_MIN_Z + 1));
+        BlockPos target = helper.absolutePos(NORTH_TARGET);
+        helper.runAtTickTime(SETTLE_TICKS, () -> {
+            helper.assertTrue(villager.isInWater(), "The villager must be in the water");
+            helper.assertFalse(FolkNavigation.hasWay(villager, target, 1), "A villager in shallow flowing water "
+                    + "must have no way over a bank of 1 block: " + describe(helper, villager));
+            helper.succeed();
+        });
     }
 
     /** Gives a walk target to a villager again and again, and succeeds when the villager is at the target. */
