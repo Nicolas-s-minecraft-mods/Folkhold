@@ -23,9 +23,10 @@ import net.minecraft.world.level.material.FluidState;
  * <ul>
  *   <li>An entry of a trap is a move from a cell with a walk to the plaza down into a trap cell (see
  *       {@link GroundTraps.Result#entries}).</li>
- *   <li>A trap with water cells gets a way out first, and the pond stays. Its shallow flowing water becomes still
- *       water (sources): a villager floats in it and gets over a bank of 1 block. A bank 2 blocks above deep water
- *       gets a block of ground in the water next to it: the villager floats up onto it.</li>
+ *   <li>A pond gets a way out first, and it stays. A pond is a trap with water in half of its cells or more. Its
+ *       shallow flowing water becomes still water (sources): a villager floats in it and gets over a bank of 1 block.
+ *       A bank 2 blocks above deep water gets a block of ground in the water next to it: the villager floats up onto
+ *       it. In this round, the entries into the water of the trap get no cover.</li>
  *   <li>Each other entry gets a cover: a block of ground 1 block below the cell of the entry, in the column of the trap
  *       cell. The column gets the level of the cell of the entry, and the hole under it closes. Thus the mouth of a
  *       cave gets a cover at the level of the street, and a cut gets a floor at the level of its rim.</li>
@@ -39,7 +40,7 @@ import net.minecraft.world.level.material.FluidState;
  */
 public final class GroundTrapFill {
     /** The fill checks the village again this number of times at most. */
-    public static final int MAX_ROUNDS = 8;
+    public static final int MAX_ROUNDS = 32;
 
     private GroundTrapFill() {
     }
@@ -111,7 +112,8 @@ public final class GroundTrapFill {
             int changes = 0;
             Set<Integer> stepped = new HashSet<>();
             for (int group = 0; group < result.traps().size(); group++) {
-                if (result.traps().get(group).water() > 0 && still(level, result, group, pieces) > 0) {
+                GroundTraps.Trap trap = result.traps().get(group);
+                if (2 * trap.water() >= trap.cells() && still(level, result, group, pieces) > 0) {
                     stepped.add(group);
                     steps++;
                     changes++;
@@ -126,7 +128,8 @@ public final class GroundTrapFill {
                 }
             }
             for (GroundTraps.Entry entry : result.entries()) {
-                if (stepped.contains(result.groupOf(entry.trap()))) {
+                if (stepped.contains(result.groupOf(entry.trap())) && level.getFluidState(entry.trap())
+                        .is(FluidTags.WATER)) {
                     continue;
                 }
                 if (cover(level, entry, pieces)) {

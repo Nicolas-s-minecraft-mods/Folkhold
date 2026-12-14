@@ -135,6 +135,8 @@ public final class VillageTicketsGameTests {
                 () -> !ReadyChunks.isReady(level, bedFoot) && !ReadyChunks.isReady(level, treeRoot),
                 "The chunks of the far bed and of the far tree must unload after the writes")
                 .thenExecute(() -> {
+                    // The 3 steps of the clearing: the trees, the powder snow and the ground traps.
+                    heart.clearTrees(level);
                     heart.clearTrees(level);
                     heart.clearTrees(level);
                     heart.ensureGarrison(level.getGameTime());
@@ -149,6 +151,8 @@ public final class VillageTicketsGameTests {
                 }, "The tickets of the heart must load all the chunks of the village")
                 .thenExecute(() -> {
                     boolean ready = VillageLayout.isAreaReady(level, box);
+                    // The 3 steps of the clearing: the trees, the powder snow and the ground traps.
+                    heart.clearTrees(level);
                     heart.clearTrees(level);
                     heart.clearTrees(level);
                     heart.ensureGarrison(level.getGameTime());
