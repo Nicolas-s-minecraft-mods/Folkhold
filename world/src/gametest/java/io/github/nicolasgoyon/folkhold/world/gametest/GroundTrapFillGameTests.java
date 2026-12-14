@@ -1,0 +1,209 @@
+package io.github.nicolasgoyon.folkhold.world.gametest;
+
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
+import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
+import io.github.nicolasgoyon.folkhold.world.village.WallZones;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * In-game tests of the fill of the ground traps of a new village (see {@link GroundTrapFill}). Each scene is a ground
+ * of stone, {@value #DEPTH} blocks above the floor of the arena, with one trap in it. The fill must leave no trap
+ * cell (see {@link GroundTraps}).
+ */
+@GameTestHolder(FolkholdWorld.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class GroundTrapFillGameTests {
+    private static final int ARENA = 32;
+    private static final int DEPTH = 4;
+    /** The feet of a villager on the ground: on the top of the stone. */
+    private static final int GROUND = DEPTH + 1;
+    /** The heart, on the plaza of the check. */
+    private static final BlockPos HEART = new BlockPos(3, GROUND, 3);
+
+    /** The deep pond: 4 x 4 water sources, 2 blocks deep, with its surface 2 blocks below the ground. */
+    private static final BlockPos DEEP_POND = new BlockPos(10, DEPTH - 2, 10);
+    private static final int DEEP_SIZE = 4;
+    /** The shallow pond: 3 x 3 blocks of flowing water, 1 block deep, with its surface 1 block below the ground. */
+    private static final BlockPos SHALLOW_POND = new BlockPos(20, DEPTH, 20);
+    private static final int SHALLOW_SIZE = 3;
+    /** The level of the shallow flowing water: a fluid height of 5 / 9 block. */
+    private static final int FLOW_LEVEL = 3;
+
+    /** The cut: 2 blocks wide, {@value #DEPTH} blocks deep, closed at the 2 ends. */
+    private static final int CUT_X = 10;
+    private static final int CUT_MIN_Z = 6;
+    private static final int CUT_MAX_Z = 20;
+
+    /** The house: a box of planks on the ground. The fill does not change it. */
+    private static final BoundingBox HOUSE = new BoundingBox(12, GROUND, 12, 18, GROUND + 3, 18);
+    /** The cave under the house: 2 blocks high, larger than the house. */
+    private static final BlockPos CAVE = new BlockPos(10, 1, 10);
+    private static final int CAVE_SIZE = 11;
+    /** The mouth of the cave: a hole in its roof, out of the house. */
+    private static final BlockPos MOUTH = new BlockPos(11, 3, 11);
+
+    private GroundTrapFillGameTests() {
+    }
+
+    /**
+     * A pond of water sources, 2 blocks below the ground, and a pond of shallow flowing water, 1 block below the
+     * ground. A villager in the water cannot get out of them. The fill gives each pond a way out: a block of ground in
+     * the deep pond, and still water (sources) in the shallow pond. The ponds stay: their other water cells stay.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_water", skyAccess = true)
+    public static void waterHollowsGetAStepOut(GameTestHelper helper) {
+        ground(helper);
+        for (int x = 0; x < DEEP_SIZE; x++) {
+            for (int z = 0; z < DEEP_SIZE; z++) {
+                for (int y = 0; y < 2; y++) {
+                    setQuietly(helper, DEEP_POND.offset(x, y, z), Blocks.WATER.defaultBlockState());
+                }
+                setQuietly(helper, DEEP_POND.offset(x, 2, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        BlockState flowing = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, FLOW_LEVEL);
+        for (int x = 0; x < SHALLOW_SIZE; x++) {
+            for (int z = 0; z < SHALLOW_SIZE; z++) {
+                setQuietly(helper, SHALLOW_POND.offset(x, 0, z), flowing);
+            }
+        }
+        GroundTrapFill.Report report = fillAndCheck(helper, List.of());
+        helper.assertTrue(report.steps() == 2, "The fill must give one way out to each pond: " + report);
+        int deepWater = water(helper, DEEP_POND.above(), DEEP_SIZE);
+        helper.assertTrue(deepWater == DEEP_SIZE * DEEP_SIZE - 1, "The deep pond must keep all its water cells but "
+                + "one: " + deepWater);
+        int shallowWater = water(helper, SHALLOW_POND, SHALLOW_SIZE);
+        helper.assertTrue(shallowWater == SHALLOW_SIZE * SHALLOW_SIZE, "The shallow pond must keep all its water "
+                + "cells: " + shallowWater);
+        for (int x = 0; x < SHALLOW_SIZE; x++) {
+            for (int z = 0; z < SHALLOW_SIZE; z++) {
+                helper.assertTrue(helper.getBlockState(SHALLOW_POND.offset(x, 0, z)).getFluidState().isSource(),
+                        "The water of the shallow pond must be still water (sources)");
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A cut of 2 blocks wide and {@value #DEPTH} blocks deep, closed at its 2 ends. A villager that falls into it
+     * cannot climb out. The fill closes it at the level of its rim.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_cut", skyAccess = true)
+    public static void deepCutGetsAFloorAtItsRim(GameTestHelper helper) {
+        ground(helper);
+        for (int z = CUT_MIN_Z; z <= CUT_MAX_Z; z++) {
+            for (int y = 1; y <= DEPTH; y++) {
+                setQuietly(helper, new BlockPos(CUT_X, y, z), Blocks.AIR.defaultBlockState());
+                setQuietly(helper, new BlockPos(CUT_X + 1, y, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        fillAndCheck(helper, List.of());
+        for (int z = CUT_MIN_Z; z <= CUT_MAX_Z; z++) {
+            for (int x = CUT_X; x <= CUT_X + 1; x++) {
+                helper.assertBlockPresent(Blocks.STONE, new BlockPos(x, DEPTH, z));
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A cave under a house, with a mouth in its roof out of the house. A villager that falls into the mouth cannot
+     * climb out. The fill closes the mouth at the level of the ground. It does not change the house.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_cave", skyAccess = true)
+    public static void caveMouthGetsACoverAtTheGround(GameTestHelper helper) {
+        ground(helper);
+        for (int x = 0; x < CAVE_SIZE; x++) {
+            for (int z = 0; z < CAVE_SIZE; z++) {
+                setQuietly(helper, CAVE.offset(x, 0, z), Blocks.AIR.defaultBlockState());
+                setQuietly(helper, CAVE.offset(x, 1, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        setQuietly(helper, MOUTH, Blocks.AIR.defaultBlockState());
+        setQuietly(helper, MOUTH.above(), Blocks.AIR.defaultBlockState());
+        // The house: walls of planks with a door hole, and a floor of planks at the level of the ground.
+        BlockPos.betweenClosedStream(HOUSE.minX(), HOUSE.minY() - 1, HOUSE.minZ(), HOUSE.maxX(), HOUSE.maxY(),
+                HOUSE.maxZ()).forEach(pos -> {
+                    boolean wall = pos.getX() == HOUSE.minX() || pos.getX() == HOUSE.maxX()
+                            || pos.getZ() == HOUSE.minZ() || pos.getZ() == HOUSE.maxZ();
+                    boolean floor = pos.getY() == HOUSE.minY() - 1;
+                    boolean door = pos.getX() == HOUSE.minX() && pos.getZ() == HOUSE.minZ() + 3
+                            && pos.getY() < HOUSE.minY() + 2;
+                    if ((wall || floor || pos.getY() == HOUSE.maxY()) && !door) {
+                        setQuietly(helper, pos.immutable(), Blocks.OAK_PLANKS.defaultBlockState());
+                    }
+                });
+        BoundingBox house = BoundingBox.fromCorners(helper.absolutePos(new BlockPos(HOUSE.minX(), HOUSE.minY() - 1,
+                HOUSE.minZ())), helper.absolutePos(new BlockPos(HOUSE.maxX(), HOUSE.maxY(), HOUSE.maxZ())));
+        fillAndCheck(helper, List.of(house));
+        helper.assertBlockPresent(Blocks.STONE, MOUTH.above());
+        helper.assertBlockPresent(Blocks.AIR, CAVE.offset(CAVE_SIZE / 2, 0, CAVE_SIZE / 2));
+        BlockPos.betweenClosedStream(HOUSE.minX() + 1, HOUSE.minY(), HOUSE.minZ() + 1, HOUSE.maxX() - 1,
+                HOUSE.maxY() - 1, HOUSE.maxZ() - 1).forEach(pos -> helper.assertBlockPresent(Blocks.AIR, pos));
+        helper.succeed();
+    }
+
+    /** Checks the scene, fills its traps, and checks that no trap stays. */
+    private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep) {
+        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        GroundTraps.Area area = (x, z) -> x >= corner.getX() && x < corner.getX() + ARENA && z >= corner.getZ()
+                && z < corner.getZ() + ARENA;
+        BlockPos heart = helper.absolutePos(HEART);
+        GroundTraps.Result before = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
+        helper.assertTrue(before.trapCells() > 0, "The scene must have trap cells");
+        GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), heart, area, WallZones.NONE,
+                pos -> false, keep);
+        GroundTraps.Result after = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
+        helper.assertTrue(after.trapCells() == 0, "The fill must leave no trap cell: " + report + ", "
+                + after.traps());
+        return report;
+    }
+
+    /** The number of water blocks in a square layer. */
+    private static int water(GameTestHelper helper, BlockPos corner, int size) {
+        int count = 0;
+        for (int x = 0; x < size; x++) {
+            for (int z = 0; z < size; z++) {
+                if (helper.getBlockState(corner.offset(x, 0, z)).getFluidState().is(FluidTags.WATER)) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /** Builds the ground of stone. The blocks go away at the end of the test. */
+    private static void ground(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, ARENA);
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                for (int y = 1; y <= DEPTH; y++) {
+                    setQuietly(helper, new BlockPos(x, y, z), Blocks.STONE.defaultBlockState());
+                }
+            }
+        }
+        TestSupport.atTestEnd(helper, () -> {
+            BlockPos first = helper.absolutePos(new BlockPos(0, 1, 0));
+            BlockPos last = helper.absolutePos(new BlockPos(ARENA - 1, GROUND + 4, ARENA - 1));
+            BlockPos.betweenClosedStream(first, last).forEach(pos -> helper.getLevel().setBlock(pos,
+                    Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        });
+    }
+
+    /** Sets a block with no update of the blocks next to it: the flowing water does not spread before the fill. */
+    private static void setQuietly(GameTestHelper helper, BlockPos pos, BlockState state) {
+        helper.getLevel().setBlock(helper.absolutePos(pos), state, Block.UPDATE_CLIENTS);
+    }
+}

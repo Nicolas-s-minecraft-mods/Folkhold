@@ -290,7 +290,7 @@ public final class Garrison {
     /**
      * A spawn position on the ground of the village, near the heart. The position is under the open sky (not in a
      * house, not on a roof), at most {@link #SPAWN_MAX_HEIGHT} blocks above or below the heart, on a solid block,
-     * with space for a unit.
+     * with space for a unit. It is not in water and not in a pit (see {@link Pits#isPit}).
      *
      * @param level    the level
      * @param heartPos the position of the heart
@@ -318,7 +318,8 @@ public final class Garrison {
                 && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
                 && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
                 && level.getFluidState(pos).isEmpty()
-                && level.canSeeSky(pos);
+                && level.canSeeSky(pos)
+                && !Pits.isPit(level, pos);
     }
 
     public ListTag save() {

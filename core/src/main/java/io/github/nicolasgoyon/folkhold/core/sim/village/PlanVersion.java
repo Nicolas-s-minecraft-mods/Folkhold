@@ -103,8 +103,10 @@ public final class PlanVersion {
     public static final int HOUSE_HOLE_FILL = 19;
     /** The version of the fill next to a template that keeps the columns of the paths. */
     public static final int PATH_COLUMNS = 20;
+    /** The version of the fill of the ground traps of a new village at its first start. */
+    public static final int GROUND_TRAPS = 21;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = PATH_COLUMNS;
+    public static final int LATEST = GROUND_TRAPS;
 
     private PlanVersion() {
     }
