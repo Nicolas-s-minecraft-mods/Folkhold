@@ -1,9 +1,11 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
@@ -41,6 +43,10 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *       does not change it.</li>
  *   <li>In the box of a terrain piece that clears its space (the flat terrain of a gate), the check of a column starts
  *       at the ground of this terrain piece: the cleared space above the ground stays open.</li>
+ *   <li>From the plan version {@link PlanVersion#HOLE_FILL}, the piece also fills the open holes under the box of
+ *       the tower or of the gate: in each column of this box, the air under its lowest layer, down to a floor of
+ *       terrain (see {@link #fillHole}). A cave under a tower can be open on a side, for example next to a low
+ *       building. Without the fill, the space under the stair of the tower is a low dead end.</li>
  *   <li>The piece does not change the blocks of the other pieces: it changes only air.</li>
  * </ul>
  */
@@ -54,9 +60,13 @@ public final class GroundFillPiece extends StructurePiece implements PieceBeardi
     public static final int DEPTH = 16;
     /** A gap has this number of air blocks at most. */
     public static final int MAX_GAP = 8;
+    /** An open hole (see {@link #fillHole}) is this number of blocks deep at most, from its ground. */
+    public static final int MAX_HOLE = 12;
 
     /** The boxes of the terrain pieces that clear their space, with the ground as their lowest Y. */
     private final List<BoundingBox> cleared;
+    /** True if the piece fills the open holes under the box of the tower or of the gate. */
+    private final boolean holes;
 
     /**
      * Makes the piece of a tower or of a gate.
@@ -68,6 +78,7 @@ public final class GroundFillPiece extends StructurePiece implements PieceBeardi
         super(ModStructures.GROUND_FILL.get(), 0, new BoundingBox(box.minX() - MARGIN, box.minY() - DEPTH,
                 box.minZ() - MARGIN, box.maxX() + MARGIN, box.maxY(), box.maxZ() + MARGIN));
         this.cleared = cleared.stream().filter(boundingBox::intersects).toList();
+        this.holes = VillagePlanVersion.atLeast(PlanVersion.HOLE_FILL);
     }
 
     /** The boxes of the terrain pieces that clear their space and intersect this piece. */
@@ -86,6 +97,7 @@ public final class GroundFillPiece extends StructurePiece implements PieceBeardi
             }
         }
         this.cleared = List.copyOf(boxes);
+        this.holes = tag.getBoolean("Holes");
     }
 
     @Override
@@ -96,6 +108,9 @@ public final class GroundFillPiece extends StructurePiece implements PieceBeardi
                 box.maxZ()}));
         }
         tag.put("Cleared", list);
+        if (holes) {
+            tag.putBoolean("Holes", true);
+        }
     }
 
     @Override
@@ -106,8 +121,65 @@ public final class GroundFillPiece extends StructurePiece implements PieceBeardi
             for (int z = Math.max(box.minZ(), boundingBox.minZ()); z <= Math.min(box.maxZ(), boundingBox.maxZ());
                     z++) {
                 fillColumn(level, pos, x, z, top(x, z));
+                if (holes && x >= boundingBox.minX() + MARGIN && x <= boundingBox.maxX() - MARGIN
+                        && z >= boundingBox.minZ() + MARGIN && z <= boundingBox.maxZ() - MARGIN) {
+                    fillHole(level, pos, x, z, boundingBox.minY() + DEPTH - 1);
+                }
             }
         }
+    }
+
+    /**
+     * Fills an open hole under a ground in a column: the air and the plants from the ground down to a floor of terrain
+     * (see {@link TerrainPiece#isTerrain}) that is 2 blocks or more under the ground, {@link #MAX_HOLE} blocks at most.
+     * The blocks of the other pieces in the column stay: for example the base of a column of the palisade. The fill
+     * is the ground block of the floor (see {@link #groundOf}). The top block of the fill at the ground is the soil or the
+     * sand of a column next to it, else the floor block. Water, lava, or no floor in the limit stops the fill.
+     *
+     * @param level  the level
+     * @param pos    a position to use for the reads
+     * @param x      the X of the column
+     * @param z      the Z of the column
+     * @param ground the Y of the top block of the ground
+     */
+    static void fillHole(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int ground) {
+        int floor = ground;
+        int open = 0;
+        BlockState state = level.getBlockState(pos.set(x, floor, z));
+        while (floor > ground - MAX_HOLE && !TerrainPiece.isTerrain(state) && state.getFluidState().isEmpty()) {
+            if (state.isAir() || TerrainPiece.isPlant(state)) {
+                open++;
+            }
+            floor--;
+            state = level.getBlockState(pos.set(x, floor, z));
+        }
+        if (open == 0 || ground - floor < 2 || !TerrainPiece.isTerrain(state)) {
+            return;
+        }
+        BlockState fill = groundOf(state);
+        BlockState top = topOf(level, pos, x, z, ground, state);
+        for (int y = floor + 1; y <= ground; y++) {
+            BlockState here = level.getBlockState(pos.set(x, y, z));
+            if (here.isAir() || TerrainPiece.isPlant(here)) {
+                level.setBlock(pos, y == ground ? top : fill, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    /**
+     * The top block of the fill of an open hole: the first block of soil or of sand at the ground in the 4 columns next
+     * to the column (see {@link TerrainPiece#isSoil}), else the floor block.
+     */
+    private static BlockState topOf(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, int ground,
+            BlockState floor) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockState side = level.getBlockState(pos.set(x + direction.getStepX(), ground,
+                    z + direction.getStepZ()));
+            if (TerrainPiece.isSoil(side) || side.is(BlockTags.SAND)) {
+                return side.getBlock().defaultBlockState();
+            }
+        }
+        return floor.getBlock().defaultBlockState();
     }
 
     /** The highest Y of the check of a column: the top of the box, or the lowest ground of a cleared box. */
