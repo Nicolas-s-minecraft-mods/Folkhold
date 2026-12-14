@@ -9,9 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.SlabType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -47,8 +45,8 @@ public final class GroundTrapGameTests {
     private static final BlockPos SHALLOW = new BlockPos(4, DEPTH, 22);
     /** The pond of water sources. */
     private static final BlockPos DEEP = new BlockPos(12, DEPTH, 24);
-    /** The pond of shallow flowing water with a bottom slab at its east side. */
-    private static final BlockPos SLAB_POND = new BlockPos(18, DEPTH, 26);
+    /** The pond of shallow flowing water with dry ground at the level of its bottom at its east side. */
+    private static final BlockPos LOW_EXIT_POND = new BlockPos(18, DEPTH, 26);
     /** The level of the shallow flowing water: a fluid height of 5 / 9 block. */
     private static final int FLOW_LEVEL = 3;
 
@@ -57,8 +55,8 @@ public final class GroundTrapGameTests {
 
     /**
      * The check finds the bottom of the cut, the floor of the cave under its mouth, and the pond of shallow flowing
-     * water with a bank of 1 block. The hollow with steps out of it, the pond of sources and the pond with a slab at
-     * its side are not traps: a walk goes out of them.
+     * water with a bank of 1 block. The hollow with steps out of it, the pond of sources and the pond with dry ground at
+     * the level of its bottom are not traps: a walk goes out of them.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_traps_check", skyAccess = true)
     public static void checkFindsTheCutTheCaveAndTheShallowPond(GameTestHelper helper) {
@@ -83,7 +81,7 @@ public final class GroundTrapGameTests {
             for (int z = 0; z < POND; z++) {
                 assertTrap(helper, result, SHALLOW.offset(x, 0, z), "the pond of shallow flowing water");
                 assertNoTrap(helper, result, DEEP.offset(x, 0, z), "the pond of water sources");
-                assertNoTrap(helper, result, SLAB_POND.offset(x, 0, z), "the pond with a slab");
+                assertNoTrap(helper, result, LOW_EXIT_POND.offset(x, 0, z), "the pond with a low exit");
             }
         }
         for (int z = HOLLOW_MIN_Z; z <= HOLLOW_MAX_Z; z++) {
@@ -144,11 +142,10 @@ public final class GroundTrapGameTests {
             for (int z = 0; z < POND; z++) {
                 setQuietly(helper, SHALLOW.offset(x, 0, z), flowing);
                 setQuietly(helper, DEEP.offset(x, 0, z), Blocks.WATER.defaultBlockState());
-                setQuietly(helper, SLAB_POND.offset(x, 0, z), flowing);
+                setQuietly(helper, LOW_EXIT_POND.offset(x, 0, z), flowing);
             }
         }
-        setQuietly(helper, SLAB_POND.offset(POND, 0, 1), Blocks.STONE_SLAB.defaultBlockState()
-                .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        setQuietly(helper, LOW_EXIT_POND.offset(POND, 0, 1), Blocks.AIR.defaultBlockState());
         TestSupport.atTestEnd(helper, () -> {
             BlockPos first = helper.absolutePos(new BlockPos(0, 1, 0));
             BlockPos last = helper.absolutePos(new BlockPos(ARENA - 1, GROUND + 1, ARENA - 1));

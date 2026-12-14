@@ -20,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -31,12 +32,14 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
@@ -45,6 +48,7 @@ import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
@@ -85,6 +89,18 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       for a path. The villager then stops against it, for example at a counter of trapdoors next to a door. For
  *       this path finder, such a trapdoor is a fence (see {@link Evaluator#getPathType}). A trapdoor under the
  *       feet keeps the vanilla rule.</li>
+ *   <li>A villager of a faction village in shallow flowing water does not step up out of it onto a bank of 1 block
+ *       (see {@link Evaluator#isClimbOutOfShallowWater}). With a fluid height between {@value #SHALLOW_MIN} and
+ *       {@value #SHALLOW_MAX} blocks, the villager stands on the bottom: the water is too deep for a jump, and too low
+ *       to float over the bank. The current of flowing water is also stronger than the swim of a villager: it takes
+ *       the villager along the bank. With the vanilla rule, the path goes over the bank, and the villager stays in the
+ *       water with its path. With this rule, the path goes out on dry ground at the level of the bottom, or through
+ *       the water to shallower water, where the villager jumps.</li>
+ *   <li>A villager of a faction village fits at each walkable node of its path: the free height above its feet is
+ *       its height or more (see {@code Evaluator.fits}). The feet stand on a carpet at the node. The vanilla path
+ *       finder checks the free height only at the start of a jump, and does not count a carpet. Thus it gives a node
+ *       on a bench (a top slab with a carpet) under a ceiling 2 blocks above the floor, and the villager stays in
+ *       front of the bench.</li>
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
@@ -159,6 +175,16 @@ public final class FolkNavigation extends GroundPathNavigation {
      * {@link Evaluator#wallTopSteps}).
      */
     public static final float WALL_TOP_COST = 8.0F;
+    /**
+     * Water with a fluid height above this value, in blocks, is too deep for a jump from the bottom: the villager
+     * swims (see {@link Evaluator#isClimbOutOfShallowWater}). It is the vanilla fluid jump threshold of a villager.
+     */
+    public static final float SHALLOW_MIN = 0.4F;
+    /**
+     * Water with a fluid height below this value, in blocks, is too low to float over a bank of 1 block. A source
+     * block and a falling column are higher.
+     */
+    public static final float SHALLOW_MAX = 0.8F;
     /** A path of a villager of a faction village walks this number of blocks at most. */
     public static final float PATH_RANGE = 96.0F;
     /** The search of a way (see {@link #hasWay}) goes this number of blocks farther than the target. */
@@ -174,6 +200,11 @@ public final class FolkNavigation extends GroundPathNavigation {
      * the box of the villager smaller by this margin.
      */
     private static final double BOX_MARGIN = 1.0E-7;
+    /**
+     * The box of the free height check of a node (see {@code Evaluator.fits}) is this number of blocks smaller at the
+     * feet and at the head, as in the vanilla check of a jump: a box that only touches a block has no collision.
+     */
+    private static final double COLLISION_MARGIN = 0.001;
 
     /**
      * After a long search with no complete path, the searches to the same targets give the failed path again for this
@@ -1351,8 +1382,14 @@ public final class FolkNavigation extends GroundPathNavigation {
         protected Node findAcceptedNode(int x, int y, int z, int verticalDeltaLimit, double nodeFloorLevel,
                 Direction direction, PathType pathType) {
             Node node = super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, pathType);
+            if (node != null && folk && node.type == PathType.WALKABLE && !fits(node)) {
+                return null;
+            }
             if (node != null && folk) {
                 node = isOnWallTop(node) ? wallTopStep(node) : withDrops(node);
+            }
+            if (node != null && folk && isClimbOutOfShallowWater(node)) {
+                return null;
             }
             if (node == null || zones.isEmpty()) {
                 return node;
@@ -1367,6 +1404,48 @@ public final class FolkNavigation extends GroundPathNavigation {
             }
             boolean fromColumn = zones.onColumn(from.x, from.y, from.z);
             return fromColumn || (!column && zones.inTower(from.x, from.y, from.z)) ? node : null;
+        }
+
+        /**
+         * True if a node is a step up out of shallow water that the villager cannot do (see {@link #SHALLOW_MIN} and
+         * {@link #SHALLOW_MAX}): from a node in such water to a node with a floor above the bottom of the water. A
+         * villager that floats in such water does not touch the bottom, so it does not step up. The climb out of water
+         * needs the box of the villager out of the water, and it does not float so high. A walk on the same level, to
+         * dry ground or to shallower water, stays possible.
+         */
+        private boolean isClimbOutOfShallowWater(Node node) {
+            Node from = expanded;
+            if (from == null || node.y <= from.y) {
+                return false;
+            }
+            BlockPos pos = new BlockPos(from.x, from.y, from.z);
+            FluidState fluid = currentContext.getBlockState(pos).getFluidState();
+            if (!fluid.is(FluidTags.WATER)) {
+                return false;
+            }
+            float height = fluid.getHeight(currentContext.level(), pos);
+            return height > SHALLOW_MIN && height < SHALLOW_MAX
+                    && getFloorLevel(new BlockPos(node.x, node.y, node.z)) > from.y;
+        }
+
+        /**
+         * True if the villager fits at a walkable node: its box, on its feet in the middle of the node, touches no
+         * block. The feet stand on the top of the block below, or on the top of a thin block at the node (a carpet).
+         * The vanilla rules check the free height only at the start of a jump, and the floor level does not count a
+         * carpet. Thus the vanilla path finder gives a node on a carpet under a ceiling 2 blocks above the floor, and
+         * the villager stays in front of it: a villager is 1.95 blocks high, and the free height is 1.94 blocks.
+         */
+        private boolean fits(Node node) {
+            CollisionGetter level = currentContext.level();
+            BlockPos pos = new BlockPos(node.x, node.y, node.z);
+            double feet = getFloorLevel(pos);
+            VoxelShape own = level.getBlockState(pos).getCollisionShape(level, pos);
+            if (!own.isEmpty() && own.max(Direction.Axis.Y) <= 1.0) {
+                feet = Math.max(feet, pos.getY() + own.max(Direction.Axis.Y));
+            }
+            double half = mob.getBbWidth() / 2.0;
+            return level.noCollision(new AABB(node.x + 0.5 - half, feet + COLLISION_MARGIN, node.z + 0.5 - half,
+                    node.x + 0.5 + half, feet + mob.getBbHeight() - COLLISION_MARGIN, node.z + 0.5 + half));
         }
 
         /**

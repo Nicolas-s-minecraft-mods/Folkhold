@@ -88,6 +88,7 @@ public final class WorldConfig {
     public static final ModConfigSpec.IntValue GARRISON_REFILL_DELAY_SECONDS;
     public static final ModConfigSpec.IntValue DETACHMENT_GUARDS;
     public static final ModConfigSpec.IntValue GARRISON_ACTIVATION_RADIUS;
+    public static final ModConfigSpec.IntValue VILLAGE_TICKING_CHUNKS;
     public static final ModConfigSpec.IntValue PEN_ANIMALS;
     public static final ModConfigSpec.IntValue PEN_REPLACE_SECONDS;
     public static final ModConfigSpec.IntValue INHABITANT_LIMIT;
@@ -367,6 +368,13 @@ public final class WorldConfig {
                 .comment("A heart creates its missing units only when a player is in this radius, in blocks.")
                 .translation(KEY_PREFIX + "garrisonActivationRadius")
                 .defineInRange("activationRadius", 64, 16, 256);
+        VILLAGE_TICKING_CHUNKS = builder
+                .comment("While a player is in the activation radius, the chunks of the village tick, also out of the",
+                        "simulation distance of the player. This is the largest number of these chunks for each",
+                        "village. The chunks nearest to the heart come first. The other chunks of the village stay",
+                        "loaded, but their entities do not tick. 0: only the simulation distance of the players.")
+                .translation(KEY_PREFIX + "villageTickingChunks")
+                .defineInRange("villageTickingChunks", 600, 0, 4096);
         PEN_ANIMALS = builder
                 .comment("Number of animals in the pen of a job building (cows for the rancher, sheep for the",
                         "shepherd). The heart of the village puts them into a complete pen one time. 0: no animals.")

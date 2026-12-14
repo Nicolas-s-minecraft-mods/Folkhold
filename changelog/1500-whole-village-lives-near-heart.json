@@ -1,0 +1,5 @@
+{
+  "category": "fixed",
+  "en_us": "While a player is near the heart, all the village lives at every simulation distance: the villagers of the outer band of a capital go to their beds at night. The server option villageTickingChunks limits these chunks for each village (0: off).",
+  "fr_fr": "Quand un joueur est près du cœur, tout le village vit à toutes les distances de simulation : les villageois de la bande extérieure d'une capitale vont à leur lit la nuit. L'option serveur villageTickingChunks limite ces chunks par village (0 : désactivé)."
+}

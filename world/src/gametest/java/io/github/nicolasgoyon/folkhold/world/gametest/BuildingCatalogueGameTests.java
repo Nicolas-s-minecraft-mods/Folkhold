@@ -14,6 +14,8 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
+import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +38,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
@@ -199,6 +203,55 @@ public final class BuildingCatalogueGameTests {
         }
         helper.assertTrue(checked > 0, "No catalogue building to check");
         helper.assertTrue(problems.isEmpty(), "Places with no walk out of the building: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * The hole fill piece of each template of each catalogue building of the mod (the building files in the folder
+     * {@code catalogue/}), in each biome variant, starts from the ground of the building where it stands, and cuts the
+     * high terrain next to it (see {@link HoleFillPiece}). The village makes the piece, then the ramp profile of the
+     * streets moves the building up or down. The test moves the building 1 block down and 2 blocks up: after each move,
+     * the pieces follow their buildings (see {@link VillageWall#followHouses}). With a piece at the ground before the
+     * move, a building that goes down gets a bank of 2 blocks in front of its door (see
+     * {@link HouseHoleFillGameTests}).
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
+    public static void eachCatalogueBuildingHoleFillFollowsTheBuilding(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        List<BuildingMeta> buildings = BuildingCatalogue.all().values().stream()
+                .filter(meta -> meta.id().getNamespace().equals(FolkholdWorld.MOD_ID)
+                        && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
+                .sorted((a, b) -> a.id().compareTo(b.id())).toList();
+        for (BuildingMeta meta : buildings) {
+            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            templates.addAll(meta.variants().values().stream().sorted().toList());
+            for (ResourceLocation id : templates) {
+                if (level.getStructureManager().get(id).isEmpty()) {
+                    problems.add("no template " + id);
+                    continue;
+                }
+                checked++;
+                PoolElementStructurePiece building = HouseHoleFillGameTests.piece(level.getStructureManager(),
+                        id.toString(), helper.absolutePos(BlockPos.ZERO));
+                List<StructurePiece> pieces = new ArrayList<>(VillageWall.holeFills(List.of(building),
+                        new ArrayList<>()));
+                for (int move : new int[] {-1, 2}) {
+                    building.move(0, move, 0);
+                    VillageWall.followHouses(List.of(building), pieces);
+                    HoleFillPiece fill = (HoleFillPiece) pieces.get(0);
+                    int ground = building.getBoundingBox().minY() + building.getGroundLevelDelta() - 1;
+                    if (fill.ground() != ground || !fill.cuts()) {
+                        problems.add(id + " after a move of " + move + ": ground " + fill.ground() + " of " + ground
+                                + ", cut " + fill.cuts());
+                    }
+                }
+            }
+        }
+        helper.assertTrue(checked > 0, "No catalogue building to check");
+        helper.assertTrue(problems.isEmpty(), problems.size() + " hole fill pieces do not start from the ground of "
+                + "their building, the first ones: " + problems.subList(0, Math.min(problems.size(), 8)));
         helper.succeed();
     }
 
