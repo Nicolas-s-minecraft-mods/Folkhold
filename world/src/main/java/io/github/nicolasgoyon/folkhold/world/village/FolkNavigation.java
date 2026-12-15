@@ -103,6 +103,12 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       finder checks the free height only at the start of a jump, and does not count a carpet. Thus it gives a node
  *       on a bench (a top slab with a carpet) under a ceiling 2 blocks above the floor, and the villager stays in
  *       front of the bench.</li>
+ *   <li>A villager of a faction village has room for each jump of its path (see {@code Evaluator.hasJumpRoom}). At
+ *       the top of the jump, its box is at the floor of the next node, over the box of the 2 nodes. The vanilla path
+ *       finder checks the free height of a jump over one cell only, for a diagonal jump a cell next to the start.
+ *       The move control does not follow a diagonal line: the villager slides along the block of the step. Thus a
+ *       diagonal jump onto a water cauldron next to a corner under an eave stops under the eave, and the villager
+ *       jumps there all night.</li>
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
@@ -1621,7 +1627,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         protected Node findAcceptedNode(int x, int y, int z, int verticalDeltaLimit, double nodeFloorLevel,
                 Direction direction, PathType pathType) {
             Node node = super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, pathType);
-            if (node != null && folk && node.type == PathType.WALKABLE && !fits(node)) {
+            if (node != null && folk && node.type == PathType.WALKABLE && (!fits(node) || !hasJumpRoom(node))) {
                 return null;
             }
             if (node != null && folk) {
@@ -1685,6 +1691,30 @@ public final class FolkNavigation extends GroundPathNavigation {
             double half = mob.getBbWidth() / 2.0;
             return level.noCollision(new AABB(node.x + 0.5 - half, feet + COLLISION_MARGIN, node.z + 0.5 - half,
                     node.x + 0.5 + half, feet + mob.getBbHeight() - COLLISION_MARGIN, node.z + 0.5 + half));
+        }
+
+        /**
+         * True if the villager has room for the jump to a node. A step up of more than the step height of the villager
+         * is a jump. At the top of the jump, the box of the villager is at the floor of the node. The vanilla move
+         * control does not follow a diagonal line: the villager can slide along the block of the step into a cell next
+         * to its start. Thus the check uses one box at the floor of the node over the start node and the node. For a
+         * diagonal jump, this box also covers the 2 cells next to them. The box must touch no block. The vanilla rules
+         * check the free height of a jump over one cell only: for a diagonal jump, one of the 2 cells next to the
+         * start.
+         */
+        private boolean hasJumpRoom(Node node) {
+            Node from = expanded;
+            if (from == null || node.y <= from.y) {
+                return true;
+            }
+            double floor = getFloorLevel(new BlockPos(node.x, node.y, node.z));
+            if (floor - getFloorLevel(new BlockPos(from.x, from.y, from.z)) <= mob.maxUpStep()) {
+                return true;
+            }
+            double half = mob.getBbWidth() / 2.0;
+            return currentContext.level().noCollision(new AABB(Math.min(from.x, node.x) + 0.5 - half,
+                    floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half, Math.max(from.x, node.x) + 0.5
+                            + half, floor + mob.getBbHeight() - COLLISION_MARGIN, Math.max(from.z, node.z) + 0.5 + half));
         }
 
         /**

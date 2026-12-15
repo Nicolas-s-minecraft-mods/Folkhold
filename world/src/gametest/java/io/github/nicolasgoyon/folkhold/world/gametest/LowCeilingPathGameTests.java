@@ -20,10 +20,14 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * In-game test of the walks of the villagers of a faction village near a bench under a low ceiling (see
- * {@link FolkNavigation}), as the bench of the Sunreach weaver house of issue #1506. The bench is a top slab with a
- * carpet on it. The ceiling is {@value #CEILING_Y} blocks above the floor: on the bench, the free height above the
- * feet is 1.94 blocks, and a villager is 1.95 blocks high.
+ * In-game tests of the walks of the villagers of a faction village under a low ceiling (see {@link FolkNavigation}).
+ *
+ * <ul>
+ *   <li>A bench, as the bench of the Sunreach weaver house of issue #1506. The bench is a top slab with a carpet on
+ *       it. The ceiling is {@value #CEILING_Y} blocks above the floor: on the bench, the free height above the feet is
+ *       1.94 blocks, and a villager is 1.95 blocks high.</li>
+ *   <li>A jump onto a water cauldron next to a corner under an eave, as in the town of issue #1311.</li>
+ * </ul>
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -51,7 +55,65 @@ public final class LowCeilingPathGameTests {
     /** The villager is at the target at this distance or nearer, in blocks. */
     private static final double AT_TARGET = 1.5;
 
+    /** The corner under the eave: the start of the villager in the test of the cauldron. */
+    private static final BlockPos CORNER = new BlockPos(5, 1, 5);
+    /** The water cauldron, east of the corner. */
+    private static final BlockPos CAULDRON = CORNER.east();
+    /** The position south of the corner: a diagonal jump from it onto the cauldron goes past the corner. */
+    private static final BlockPos SOUTH_OF_CORNER = CORNER.south();
+    /** The target of the test of the cauldron, north-east of the cauldron. */
+    private static final BlockPos CAULDRON_TARGET = new BlockPos(9, 1, 2);
+
     private LowCeilingPathGameTests() {
+    }
+
+    /**
+     * A corner of 1 block, as the corner of a garden of the town of issue #1311: a fence on the west, a wall on the
+     * north, a water cauldron on the east. An eave (a top slab) is above the corner, 2.5 blocks above the floor. The
+     * target of a villager of a faction village is north-east of the cauldron. The short path goes from the position
+     * south of the corner diagonally onto the cauldron. On this jump, the villager slides into the corner along the
+     * cauldron, and the eave stops the jump. The path must not have this jump, and the villager walks from the corner
+     * to the target.
+     */
+    @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "low_ceiling_path_cauldron")
+    public static void villagerDoesNotJumpOntoACauldronUnderAnEave(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        helper.setBlock(CORNER.west(), Blocks.OAK_FENCE);
+        helper.setBlock(CORNER.west().above(), Blocks.OAK_FENCE);
+        helper.setBlock(CORNER.north(), Blocks.STONE_BRICKS);
+        helper.setBlock(CORNER.north().above(), Blocks.STONE_BRICKS);
+        helper.setBlock(CAULDRON, Blocks.WATER_CAULDRON);
+        helper.setBlock(CORNER.above(2), Blocks.DARK_OAK_SLAB.defaultBlockState()
+                .setValue(SlabBlock.TYPE, SlabType.TOP));
+        Villager villager = helper.spawn(EntityType.VILLAGER, CORNER);
+        long added = helper.getLevel().getGameTime();
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
+        villager.getBrain().removeAllBehaviors();
+        FolkNavigation.equip(villager);
+        BlockPos target = helper.absolutePos(CAULDRON_TARGET);
+        BlockPos south = helper.absolutePos(SOUTH_OF_CORNER);
+        BlockPos onCauldron = helper.absolutePos(CAULDRON.above());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must stand on the floor"))
+                .thenExecute(() -> {
+                    Path path = villager.getNavigation().createPath(target, 0);
+                    helper.assertTrue(path != null && path.canReach(), "The villager must find a path to the "
+                            + "target: " + describe(path));
+                    for (int i = 1; i < path.getNodeCount(); i++) {
+                        boolean jump = path.getNode(i - 1).asBlockPos().equals(south)
+                                && path.getNode(i).asBlockPos().equals(onCauldron);
+                        helper.assertFalse(jump, "The path must not jump diagonally onto the cauldron past the "
+                                + "corner under the eave: " + describe(path));
+                    }
+                    villager.getNavigation().moveTo(path, SPEED);
+                })
+                .thenWaitUntil(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
+                            "The villager must walk from the corner to the target: " + villager.position());
+                })
+                .thenSucceed();
     }
 
     /**
