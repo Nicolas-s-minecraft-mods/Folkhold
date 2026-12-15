@@ -16,15 +16,23 @@ import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Cat of a faction village. It stays near its anchor (a gate or the center of the village). The creepers run away
- * from it, as from all cats. The player cannot tame it or breed it: fish does nothing. The cat does not despawn.
+ * Cat of a faction village. It stays near its anchor (a gate or the center of the village), and does not stay in a
+ * fence gate. The creepers run away from it, as from all cats. The player cannot tame it or breed it: fish does
+ * nothing. The cat does not despawn.
  */
 public class VillageCat extends Cat {
     /** The cat goes back to its anchor when it is farther than this distance, in blocks. */
     public static final double ANCHOR_RADIUS = 10.0;
+    /**
+     * The walk back to the anchor stops at this distance from the anchor or nearer, in blocks. The anchor of a gate
+     * cat is 2 blocks from the gate: a walk back from outside the gate does not stop in the gate.
+     */
+    public static final double ARRIVE_DISTANCE = 1.0;
     private static final String ANCHOR_TAG = "Anchor";
     private static final String VILLAGE_TAG = "Village";
 
@@ -115,7 +123,12 @@ public class VillageCat extends Cat {
         villagePos = NbtUtils.readBlockPos(tag, VILLAGE_TAG).orElse(null);
     }
 
-    /** Moves the cat back to its anchor when it is farther than {@link #ANCHOR_RADIUS}. */
+    /**
+     * Moves the cat back to its anchor when it is farther than {@link #ANCHOR_RADIUS}, or when it stands still in a
+     * fence gate. The walk stops at {@link #ARRIVE_DISTANCE} from the anchor or nearer. A cat in a fence gate of a
+     * village keeps the gate open at night (see
+     * {@link io.github.nicolasgoyon.folkhold.world.entity.ai.UsePassageGoal#isFree}).
+     */
     private static final class StayNearAnchorGoal extends Goal {
         private final VillageCat cat;
 
@@ -130,18 +143,34 @@ public class VillageCat extends Cat {
 
         @Override
         public boolean canUse() {
-            return cat.anchorPos != null && !cat.isOrderedToSit() && distanceToAnchor() > ANCHOR_RADIUS;
+            return cat.anchorPos != null && !cat.isOrderedToSit()
+                    && (distanceToAnchor() > ANCHOR_RADIUS || (cat.getNavigation().isDone() && isInFenceGate()));
+        }
+
+        /** True if the box of the cat is in a fence gate. */
+        private boolean isInFenceGate() {
+            AABB box = cat.getBoundingBox();
+            for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
+                    BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+                if (cat.level().getBlockState(pos).getBlock() instanceof FenceGateBlock) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return cat.anchorPos != null && distanceToAnchor() > 2.0 && !cat.getNavigation().isDone();
+            return cat.anchorPos != null && distanceToAnchor() > ARRIVE_DISTANCE && !cat.getNavigation().isDone();
         }
 
+        /**
+         * Starts the walk to the anchor. The path ends at the anchor: the vanilla walk to a position ends at 1 block
+         * from it, and this block can be the fence gate next to the anchor of a gate cat.
+         */
         @Override
         public void start() {
-            cat.getNavigation().moveTo(cat.anchorPos.getX() + 0.5, cat.anchorPos.getY(), cat.anchorPos.getZ() + 0.5,
-                    1.0);
+            cat.getNavigation().moveTo(cat.getNavigation().createPath(cat.anchorPos, 0), 1.0);
         }
 
         @Override
