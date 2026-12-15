@@ -819,7 +819,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * village structure has nothing to clear. The heart waits while a chunk of a step is not ready. The fill of the
      * ground traps applies only in a world of the plan version {@link PlanVersion#GROUND_TRAPS} or later: the villages
      * of an older world keep their ground. The water rule of the fill (the removal of the currents and the leaks)
-     * applies only in a world of the plan version {@link PlanVersion#WATER_CURRENTS} or later. A village with no
+     * applies only in a world of the plan version {@link PlanVersion#WATER_CURRENTS} or later. The plaza rule of the
+     * fill (a dry plaza with a bank against the water) applies only in a world of the plan version
+     * {@link PlanVersion#PLAZA_WATER} or later. A village with no
      * template piece, for example a palisade of a test, gets no fill.
      *
      * @param serverLevel the level of the heart
@@ -856,7 +858,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (!groundFilled) {
             if (VillagePlanVersion.atLeast(PlanVersion.GROUND_TRAPS) && !reference.get().pieces().isEmpty()) {
                 GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get(),
-                        VillagePlanVersion.atLeast(PlanVersion.WATER_CURRENTS));
+                        VillagePlanVersion.atLeast(PlanVersion.WATER_CURRENTS),
+                        VillagePlanVersion.atLeast(PlanVersion.PLAZA_WATER));
                 FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps and {} water changes "
                         + "in {} rounds, {} trap cells and {} currents and leaks after the fill", worldPosition,
                         report.before(), report.covers(), report.steps(), report.water(), report.rounds(),
@@ -1065,6 +1068,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<UUID> pinnedIds = blockedVillagers.pinned();
         FolkNavigation.leaveCurrent(serverLevel, worldPosition, mobs.stream()
                 .filter(mob -> pinnedIds.contains(mob.getUUID())).toList());
+        List<UUID> pinnedAgainIds = blockedVillagers.pinnedAgain();
+        FolkNavigation.leaveCurrentToPlace(serverLevel, blockedVillagers, mobs.stream()
+                .filter(mob -> pinnedAgainIds.contains(mob.getUUID())).toList());
         List<UUID> blockedIds = blockedVillagers.blocked();
         FolkNavigation.stepDown(serverLevel, worldPosition, mobs.stream()
                 .filter(mob -> blockedIds.contains(mob.getUUID())).toList());

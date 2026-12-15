@@ -6,6 +6,7 @@ import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.FluidState;
 
@@ -54,6 +56,12 @@ import net.minecraft.world.level.material.FluidState;
  *       Thus a lake that flows through a cut into a hollow of the village gets a bank at the cut, and the hollow
  *       becomes a pond of still water or dry ground. A leak in the box of a template piece stays: the free block can be
  *       a part of the template.</li>
+ *   <li>With the plaza rule, the fill first makes the plaza dry (see {@link #dryPlaza}). The plaza is the template
+ *       piece with the heart in its box. A site at the edge of a lake can put the plaza 1 block below the surface of
+ *       the lake: the lake then covers the plaza. The plaza template has no water. Thus the water of the plaza box
+ *       at the level of the heart and above becomes air, and the water below this level becomes ground. Each block of
+ *       water out of the box next to the free blocks of the plaza gets a bank: a column of ground down to the bed of
+ *       the water. The bank of a block in the box of another template piece goes on the edge of the plaza.</li>
  * </ul>
  */
 public final class GroundTrapFill {
@@ -61,6 +69,8 @@ public final class GroundTrapFill {
     public static final int MAX_ROUNDS = 32;
     /** A body of flowing water with more blocks than this number stays: the fill does not change it. */
     public static final int MAX_BODY = 65536;
+    /** A bank of the plaza goes this number of blocks down into the water at most. */
+    public static final int BANK_DEPTH = 6;
 
     private GroundTrapFill() {
     }
@@ -105,9 +115,115 @@ public final class GroundTrapFill {
      * @return the report
      */
     public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water) {
+        return fill(level, heart, reference, water, false);
+    }
+
+    /**
+     * Fills the ground traps of a new village (see {@link #fill(ServerLevel, BlockPos, VillageReference, boolean)}),
+     * with the plaza rule as an option.
+     *
+     * @param level     the level
+     * @param heart     the position of the heart
+     * @param reference the pieces of the village
+     * @param water     true to also remove the currents and the leaks (the water rule)
+     * @param plaza     true to make the plaza dry first (the plaza rule, see {@link #dryPlaza})
+     * @return the report
+     */
+    public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water,
+            boolean plaza) {
         WallZones zones = WallZones.of(level.getStructureManager(), reference);
-        return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level),
-                VillageClearing.pieceBoxes(level, reference), water);
+        List<BoundingBox> pieces = VillageClearing.pieceBoxes(level, reference);
+        return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level), pieces, water,
+                plaza ? plazaBox(pieces, heart) : Optional.empty());
+    }
+
+    /**
+     * The box of the plaza: the first box of a template piece with the heart in it.
+     *
+     * @param pieces the boxes of the template pieces
+     * @param heart  the position of the heart
+     * @return the box, or empty if no box has the heart
+     */
+    public static Optional<BoundingBox> plazaBox(List<BoundingBox> pieces, BlockPos heart) {
+        return pieces.stream().filter(box -> box.isInside(heart)).findFirst();
+    }
+
+    /**
+     * Makes the plaza of a village dry (the plaza rule, see the rules of the class). The water of the box at the level
+     * of the heart and above becomes air, and a waterlogged block loses its water. The water of the box below this
+     * level becomes ground. Each block of water out of the box, next to a free block of the box on the horizontal
+     * plane, gets a bank: the block and the water below it, {@value #BANK_DEPTH} blocks at most, become ground. When
+     * this block is out of the area or in the box of another template piece, the free block of the box becomes ground.
+     *
+     * @param level  the level
+     * @param heart  the position of the heart: its Y is the level of the feet on the plaza
+     * @param plaza  the box of the plaza
+     * @param area   the columns of the village
+     * @param pieces the boxes of the template pieces, the plaza included
+     * @return the number of changed blocks
+     */
+    public static int dryPlaza(Level level, BlockPos heart, BoundingBox plaza, GroundTraps.Area area,
+            List<BoundingBox> pieces) {
+        int changes = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(plaza.minX(), plaza.minY(), plaza.minZ(), plaza.maxX(),
+                plaza.maxY(), plaza.maxZ())) {
+            BlockState state = level.getBlockState(pos);
+            if (state.getFluidState().isEmpty()) {
+                continue;
+            }
+            if (pos.getY() < heart.getY()) {
+                if (state.getBlock() == Blocks.WATER) {
+                    level.setBlock(pos, ground(level, pos.below()), Block.UPDATE_CLIENTS);
+                    changes++;
+                }
+            } else if (state.getBlock() == Blocks.WATER) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                changes++;
+            } else if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
+                level.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, false), Block.UPDATE_CLIENTS);
+                changes++;
+            }
+        }
+        List<BoundingBox> others = pieces.stream().filter(box -> !box.equals(plaza)).toList();
+        for (BlockPos pos : BlockPos.betweenClosed(plaza.minX(), heart.getY(), plaza.minZ(), plaza.maxX(),
+                plaza.maxY(), plaza.maxZ())) {
+            if (!isOpen(level, pos)) {
+                continue;
+            }
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                BlockPos next = pos.relative(direction);
+                if (plaza.isInside(next) || !level.getFluidState(next).is(FluidTags.WATER)) {
+                    continue;
+                }
+                if (area.contains(next.getX(), next.getZ()) && !isInPiece(others, next)) {
+                    changes += bank(level, next.immutable());
+                } else if (isOpen(level, pos)) {
+                    level.setBlock(pos.immutable(), ground(level, pos.below()), Block.UPDATE_CLIENTS);
+                    changes++;
+                }
+            }
+        }
+        return changes;
+    }
+
+    /**
+     * A bank at a block of water: the block and the water below it, {@value #BANK_DEPTH} blocks at most, become
+     * ground. The block of the bank is the block of the bed of the water when it is natural ground, else dirt.
+     *
+     * @return the number of changed blocks
+     */
+    private static int bank(Level level, BlockPos top) {
+        BlockPos.MutableBlockPos bed = top.mutable();
+        int depth = 0;
+        while (depth < BANK_DEPTH && level.getFluidState(bed).is(FluidTags.WATER)) {
+            bed.move(Direction.DOWN);
+            depth++;
+        }
+        BlockState ground = ground(level, bed);
+        for (int i = 0; i < depth; i++) {
+            level.setBlock(top.below(i), ground, Block.UPDATE_CLIENTS);
+        }
+        return depth;
     }
 
     private static GroundTraps.Area area(BlockPos heart, VillageReference reference, WallZones zones) {
@@ -128,10 +244,29 @@ public final class GroundTrapFill {
      */
     public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
             GroundTraps.Gates gates, List<BoundingBox> pieces, boolean water) {
+        return fill(level, heart, area, zones, gates, pieces, water, Optional.empty());
+    }
+
+    /**
+     * Fills the ground traps of a village, and first makes its plaza dry with the plaza rule (see
+     * {@link #dryPlaza}).
+     *
+     * @param level  the level
+     * @param heart  the position of the heart, on the plaza
+     * @param area   the columns of the village
+     * @param zones  the zones of the wall of the village
+     * @param gates  the fence gates that the villagers open
+     * @param pieces the boxes of the template pieces of the village: the fill does not change them
+     * @param water  true to also remove the currents and the leaks (the water rule)
+     * @param plaza  the box of the plaza for the plaza rule, or empty with no plaza rule
+     * @return the report
+     */
+    public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
+            GroundTraps.Gates gates, List<BoundingBox> pieces, boolean water, Optional<BoundingBox> plaza) {
         int covers = 0;
         int steps = 0;
         int rounds = 0;
-        int waterChanges = 0;
+        int waterChanges = plaza.map(box -> dryPlaza(level, heart, box, area, pieces)).orElse(0);
         GroundTraps.Result result = GroundTraps.find(level, heart, area, zones, gates);
         int before = result.trapCells();
         while (rounds < MAX_ROUNDS && (!result.entries().isEmpty() || (water && isWet(result)))) {

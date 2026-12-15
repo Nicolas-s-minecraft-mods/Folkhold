@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -13,6 +14,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -52,6 +54,18 @@ public final class WaterCurrentFillGameTests {
     private static final int HOLLOW_MAX_Z = 17;
     /** The ticks for the water to move: 5 ticks for each block, with a margin. */
     private static final int FLOW_TICKS = 160;
+    /** The level of the feet on the plaza of the plaza scene: the top of the ground and of the lake. */
+    private static final int PLAZA_FEET = DEPTH;
+    /** The plaza box of the plaza scene: its floor is 1 block below the ground. */
+    private static final BlockPos PLAZA_MIN = new BlockPos(4, PLAZA_FEET - 1, 8);
+    private static final BlockPos PLAZA_MAX = new BlockPos(16, PLAZA_FEET + 3, 20);
+    /** The heart of the plaza scene, in the west half of the plaza. */
+    private static final BlockPos PLAZA_HEART = new BlockPos(8, PLAZA_FEET, 14);
+    /** The lake of the plaza scene: it covers the east half of the plaza box. */
+    private static final int PLAZA_LAKE_MIN_X = 11;
+    private static final int PLAZA_LAKE_MAX_X = 24;
+    private static final int PLAZA_LAKE_MIN_Z = 4;
+    private static final int PLAZA_LAKE_MAX_Z = 24;
 
     private WaterCurrentFillGameTests() {
     }
@@ -87,6 +101,105 @@ public final class WaterCurrentFillGameTests {
         helper.assertTrue(!before.leaks().isEmpty(), "The scene must have a leak of water at the cut");
         fillAndMove(helper);
         helper.startSequence().thenExecuteAfter(FLOW_TICKS, () -> assertNoFlowingWater(helper)).thenSucceed();
+    }
+
+    /**
+     * The plaza in a lake: the ground is 1 block higher than the floor of the plaza, and the east half of the plaza
+     * box is in a lake with its surface at the level of the feet on the plaza. The lake covers the east half of the
+     * plaza and flows over its west half. The water in the box of a template piece stays with the water rule alone. The
+     * plaza rule makes the plaza dry, and each block of the lake next to the plaza gets a bank. After the fill and after
+     * the water moves, the plaza has no water, and the area has no current and no leak.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 2 * FLOW_TICKS + 40, batch = "water_current_fill_plaza",
+            skyAccess = true)
+    public static void plazaInALakeBecomesDry(GameTestHelper helper) {
+        plazaScene(helper);
+        startPlazaLake(helper);
+        helper.startSequence().thenExecuteAfter(FLOW_TICKS, () -> {
+            helper.assertTrue(plazaWater(helper) > 0, "The lake must cover the plaza");
+            BoundingBox plaza = BoundingBox.fromCorners(helper.absolutePos(PLAZA_MIN), helper.absolutePos(PLAZA_MAX));
+            GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), helper.absolutePos(PLAZA_HEART),
+                    area(helper), WallZones.NONE, pos -> false, List.of(plaza), true, Optional.of(plaza));
+            FolkholdWorld.LOGGER.info("Plaza water fill of the test scene: {}", report);
+            helper.assertTrue(report.after() == 0 && report.wet() == 0, "The fill must leave no trap, no current and "
+                    + "no leak: " + report);
+            forEachBlock((pos, state) -> {
+                if (state.getFluidState().is(FluidTags.WATER)) {
+                    helper.getLevel().scheduleTick(helper.absolutePos(pos), state.getFluidState().getType(), 1);
+                }
+            }, helper);
+        }).thenExecuteAfter(FLOW_TICKS, () -> {
+            helper.assertTrue(plazaWater(helper) == 0, "The plaza must have no water after the fill: "
+                    + plazaWater(helper) + " blocks");
+            int lake = 0;
+            for (int x = PLAZA_LAKE_MIN_X; x <= PLAZA_LAKE_MAX_X; x++) {
+                for (int z = PLAZA_LAKE_MIN_Z; z <= PLAZA_LAKE_MAX_Z; z++) {
+                    if (helper.getBlockState(new BlockPos(x, PLAZA_FEET, z)).getFluidState().isSource()) {
+                        lake++;
+                    }
+                }
+            }
+            helper.assertTrue(lake > 0, "The lake out of the plaza must keep its water");
+            GroundTraps.Result after = GroundTraps.find(helper.getLevel(), helper.absolutePos(PLAZA_HEART),
+                    area(helper), WallZones.NONE, pos -> false);
+            helper.assertTrue(after.plaza() > 0, "The plaza must have cells");
+            helper.assertTrue(after.trapCells() == 0 && after.currents().isEmpty() && after.leaks().isEmpty(),
+                    "The area must have no trap, no current and no leak: " + after.traps() + ", " + after.currents()
+                            + ", " + after.leaks());
+        }).thenSucceed();
+    }
+
+    /** The number of blocks of water in the plaza box at the level of the feet on the plaza and above. */
+    private static int plazaWater(GameTestHelper helper) {
+        int count = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(PLAZA_MIN.atY(PLAZA_FEET), PLAZA_MAX)) {
+            if (!helper.getBlockState(pos).getFluidState().isEmpty()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Builds the scene of the plaza in a lake with no update of the blocks next to the changes. The ground is stone
+     * up to the level {@value #PLAZA_FEET}. The plaza box has a floor of stone 1 block lower. The lake has sources 3
+     * blocks deep, with their surface at the level of the feet on the plaza, also in the east half of the plaza box.
+     */
+    private static void plazaScene(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, ARENA);
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        BlockState water = Blocks.WATER.defaultBlockState();
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                boolean inPlaza = x >= PLAZA_MIN.getX() && x <= PLAZA_MAX.getX() && z >= PLAZA_MIN.getZ()
+                        && z <= PLAZA_MAX.getZ();
+                boolean inLake = x >= PLAZA_LAKE_MIN_X && x <= PLAZA_LAKE_MAX_X && z >= PLAZA_LAKE_MIN_Z
+                        && z <= PLAZA_LAKE_MAX_Z;
+                for (int y = 1; y <= PLAZA_FEET; y++) {
+                    BlockState state = stone;
+                    if (inLake && y >= PLAZA_FEET - 2 && !(inPlaza && y == PLAZA_FEET - 1)) {
+                        state = water;
+                    } else if (inPlaza && y == PLAZA_FEET) {
+                        state = Blocks.AIR.defaultBlockState();
+                    }
+                    setQuietly(helper, new BlockPos(x, y, z), state);
+                }
+            }
+        }
+        TestSupport.atTestEnd(helper, () -> {
+            BlockPos first = helper.absolutePos(new BlockPos(0, 1, 0));
+            BlockPos last = helper.absolutePos(new BlockPos(ARENA - 1, GROUND + 4, ARENA - 1));
+            BlockPos.betweenClosedStream(first, last).forEach(pos -> helper.getLevel().setBlock(pos,
+                    Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        });
+    }
+
+    /** Lets the water of the lake in the plaza box flow over the west half of the plaza. */
+    private static void startPlazaLake(GameTestHelper helper) {
+        for (int z = PLAZA_MIN.getZ(); z <= PLAZA_MAX.getZ(); z++) {
+            helper.getLevel().scheduleTick(helper.absolutePos(new BlockPos(PLAZA_LAKE_MIN_X, PLAZA_FEET, z)),
+                    Fluids.WATER, 1);
+        }
     }
 
     private static GroundTraps.Result check(GameTestHelper helper) {

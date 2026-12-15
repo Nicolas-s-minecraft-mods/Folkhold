@@ -376,6 +376,42 @@ public final class VillagerSleepGameTests {
     }
 
     /**
+     * A path search that cannot start is not a failed search (issue #1531). The path finder does not search for a
+     * villager that is not on the ground, for example a villager in a jump or in a fall (see
+     * {@link FolkNavigation#canSearch}). Then the search gives no path. The next search on the ground must search
+     * again: it must not give this null path again for {@link FolkNavigation#FAILED_SEARCH_TICKS} ticks. The target
+     * is on the open floor, so a search on the ground reaches it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "villager_sleep_search_cannot_start")
+    public static void searchThatCannotStartIsNotAFailedSearch(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        BlockPos goal = helper.absolutePos(new BlockPos(9, 1, 9));
+        Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(2, 1, 2));
+        // With no AI, the villager does not move and does not search a path itself. The test sets its state on the
+        // ground.
+        villager.setNoAi(true);
+        villager.setOnGround(false);
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(new BlockPos(0, 1, 0)).asLong());
+        FolkNavigation.equip(villager);
+        FolkNavigation navigation = (FolkNavigation) villager.getNavigation();
+        Set<BlockPos> target = Set.of(goal);
+        helper.assertFalse(FolkNavigation.canSearch(villager), "The navigation must not search for a villager in the "
+                + "air");
+        helper.assertTrue(navigation.usesLongSearch(target), "The first search must be a long search");
+        Path none = navigation.createPath(goal, 0);
+        helper.assertTrue(none == null, "The search for a villager in the air must give no path: " + none);
+        helper.assertTrue(navigation.usesLongSearch(target), "A search that cannot start must not be a failed search");
+        villager.setOnGround(true);
+        helper.assertTrue(FolkNavigation.canSearch(villager), "The navigation must search for a villager on the "
+                + "ground");
+        Path path = navigation.createPath(goal, 0);
+        helper.assertTrue(path != null && path.canReach(), "The next search on the ground must reach the target on "
+                + "the open floor at " + goal.toShortString() + ": " + path);
+        helper.succeed();
+    }
+
+    /**
      * A wooden door that opens or closes asks for no new search of the path of a villager of a faction village (see
      * {@link FolkNavigation#shouldRecomputePath}): the path finder goes through the door in both states. The
      * villager keeps its path, and the navigation does no search. An other block near the path keeps the vanilla rule.
