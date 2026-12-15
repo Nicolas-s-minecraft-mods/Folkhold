@@ -1,0 +1,45 @@
+name: TEMP UT repeat
+
+# TEMP: runs one batch of GameTests in many jobs, to measure an unstable test. Removed before the merge.
+
+on:
+  push:
+    branches: [tmp/ut-1311-gates]
+
+permissions:
+  contents: read
+
+jobs:
+  repeat:
+    name: Repeat ${{ matrix.run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21 and Gradle
+        uses: ./.github/actions/setup-gradle
+
+      - name: GameTest server
+        shell: bash
+        run: |
+          mkdir -p build
+          set +e
+          ./gradlew :dev:runGameTestServer -Pmod_version=0.0.0-ut -PgametestShard=1/4 \
+            --stacktrace 2>&1 | tee build/ci-gametest.log
+          status="${PIPESTATUS[0]}"
+          grep -h "failed at\|UTDBG gates t-1\|GAME TESTS COMPLETE" build/ci-gametest.log | cut -c1-3000 | grep -v "UTDBG t[0-9]* V" | head -400
+          exit "$status"
+
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ut-log-${{ matrix.run }}
+          path: build/ci-gametest.log
+          if-no-files-found: ignore

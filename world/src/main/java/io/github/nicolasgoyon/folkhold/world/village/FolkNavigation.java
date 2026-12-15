@@ -854,6 +854,16 @@ public final class FolkNavigation extends GroundPathNavigation {
         return heart == null || heart.getAlertState() != AlertState.CALM ? LongSets.EMPTY_SET : heart.gateSet();
     }
 
+    /** TEMP UT: the state of the failed search and of the route, for the debug logs. */
+    public String debugState() {
+        long now = level.getGameTime();
+        return "failed " + (failedTargets == null ? "-" : (failedUntil - now) + "t from " + failedFrom.toShortString()
+                + " path " + (failedPath == null ? "null" : failedPath.getNodeCount() + "/" + failedPath.canReach()))
+                + " route " + (routeTarget == null ? "-" : routeTarget.toShortString()) + " tried " + triedGates
+                + " last " + lastGate + " searches " + searches + " passage " + passageRunning + " canUpdate "
+                + canUpdatePath();
+    }
+
     /** The number of the path searches of this navigation: a repeat of a failed search is not a search. */
     public long searches() {
         return searches;

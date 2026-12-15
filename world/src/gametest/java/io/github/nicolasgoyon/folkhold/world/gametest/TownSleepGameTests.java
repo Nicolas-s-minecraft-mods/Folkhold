@@ -98,6 +98,12 @@ public final class TownSleepGameTests {
         helper.onEachTick(() -> {
             if (night[0]) {
                 diagnostics.track(VillageFolk.inhabitants(level, heart[0].getBlockPos()), level.getGameTime());
+                if (nightTicks[0] % 100 == 1) {
+                    utLog(level, heart[0], nightTicks[0]);
+                }
+                if (nightTicks[0] % 20 == 0) {
+                    utGates(level, heart[0], nightTicks[0]);
+                }
             }
             if (heart[0] != null && helper.getTick() - lastCheck[0] >= HEART_CHECK_TICKS) {
                 lastCheck[0] = helper.getTick();
@@ -177,6 +183,8 @@ public final class TownSleepGameTests {
                                     .toList());
                         }
                     }
+                    utLog(level, heart[0], -1);
+                    utGates(level, heart[0], -1);
                     helper.assertTrue(open.isEmpty(), "Each gate must be closed at night: open " + open);
                 })
                 .thenSucceed();
@@ -193,6 +201,146 @@ public final class TownSleepGameTests {
                     + unit.getTarget() + ")";
         }
         return text;
+    }
+
+    /** TEMP UT: the gates that are open, with the entities in them or with a path through them. */
+    private static void utGates(ServerLevel level, VillageHeartBlockEntity heart, int tick) {
+        List<String> open = new ArrayList<>();
+        for (BlockPos gate : heart.getLayout().gates()) {
+            BlockState state = level.getBlockState(gate);
+            if (!(state.getBlock() instanceof FenceGateBlock) || !state.getValue(FenceGateBlock.OPEN)) {
+                continue;
+            }
+            AABB passage = new AABB(gate).expandTowards(0.0, 1.0, 0.0);
+            List<String> users = new ArrayList<>();
+            for (net.minecraft.world.entity.LivingEntity entity : level.getEntitiesOfClass(
+                    net.minecraft.world.entity.LivingEntity.class, passage.inflate(8.0, 0.0, 8.0))) {
+                boolean in = entity.getBoundingBox().intersects(passage);
+                boolean through = entity instanceof net.minecraft.world.entity.Mob mob
+                        && io.github.nicolasgoyon.folkhold.world.entity.ai.UsePassageGoal.pathGoesThrough(
+                                mob.getNavigation().getPath(), gate);
+                if (in || through) {
+                    users.add(entity.getType().toShortString() + ":" + entity.getUUID().toString().substring(0, 8)
+                            + (in ? ":in" : ":th")
+                            + (entity instanceof Villager villager ? ":" + VillageHomes.home(level, villager)
+                                    .map(BlockPos::toShortString).orElse("nohome").replace(" ", "") : ""));
+                }
+            }
+            open.add(gate.toShortString().replace(" ", "") + users);
+        }
+        FolkholdWorld.LOGGER.info("UTDBG gates t{} night {} dayTime {} isNight {} {}", tick, heart.isNightMode(),
+                level.getDayTime(), level.isNight(), open);
+    }
+
+    /** TEMP UT: debug logs of the awake villagers and of the open gates. */
+    private static void utLog(ServerLevel level, VillageHeartBlockEntity heart, int tick) {
+        long now = level.getGameTime();
+        for (Villager villager : VillageFolk.inhabitants(level, heart.getBlockPos())) {
+            if (villager.isSleeping()) {
+                continue;
+            }
+            StringBuilder text = new StringBuilder("UTDBG t").append(tick).append(" V ")
+                    .append(villager.getUUID().toString(), 0, 8).append(" ")
+                    .append(net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION
+                            .getKey(villager.getVillagerData().getProfession()).getPath())
+                    .append(String.format(java.util.Locale.ROOT, " at %.2f %.2f %.2f", villager.getX(), villager.getY(),
+                            villager.getZ()))
+                    .append(" ground ").append(villager.onGround()).append(" hcol ")
+                    .append(villager.horizontalCollision).append(" act ")
+                    .append(villager.getBrain().getActiveNonCoreActivity().map(Object::toString).orElse("-"))
+                    .append(" walk ").append(villager.getBrain().getMemory(
+                            net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET)
+                            .map(target -> target.getTarget().currentBlockPosition().toShortString()).orElse("-"))
+                    .append(" home ").append(VillageHomes.home(level, villager).map(BlockPos::toShortString)
+                            .orElse("none"))
+                    .append(" blocked ").append(heart.blockedVillagers().isBlocked(villager.getUUID()))
+                    .append(" jump ").append(
+                            io.github.nicolasgoyon.folkhold.world.village.FolkNavigation.allowsJump(villager));
+            net.minecraft.world.level.pathfinder.Path path = villager.getNavigation().getPath();
+            if (path != null) {
+                text.append(" path ").append(path.getNextNodeIndex()).append("/").append(path.getNodeCount())
+                        .append(" reach ").append(path.canReach()).append(" to ")
+                        .append(path.getTarget().toShortString());
+                if (!path.isDone()) {
+                    net.minecraft.world.level.pathfinder.Node next = path.getNextNode();
+                    BlockPos nextPos = next.asBlockPos();
+                    text.append(" next ").append(nextPos.toShortString()).append(" ").append(next.type).append(" [")
+                            .append(level.getBlockState(nextPos).getBlock().getDescriptionId()).append(" / ")
+                            .append(level.getBlockState(nextPos.below()).getBlock().getDescriptionId()).append("]");
+                    List<String> nodes = new ArrayList<>();
+                    for (int i = Math.max(0, path.getNextNodeIndex() - 2); i < Math.min(path.getNodeCount(),
+                            path.getNextNodeIndex() + 4); i++) {
+                        nodes.add(path.getNode(i).asBlockPos().toShortString() + " " + path.getNode(i).type);
+                    }
+                    text.append(" nodes ").append(nodes);
+                }
+            } else {
+                text.append(" path none");
+            }
+            if (villager.getNavigation() instanceof io.github.nicolasgoyon.folkhold.world.village.FolkNavigation nav) {
+                text.append(" nav ").append(nav.debugState());
+            }
+            BlockPos feet = villager.blockPosition();
+            List<String> around = new ArrayList<>();
+            for (BlockPos cell : BlockPos.betweenClosed(feet.offset(-1, 0, -1), feet.offset(1, 1, 1))) {
+                BlockState state = level.getBlockState(cell);
+                if (!state.isAir()) {
+                    BlockPos rel = cell.subtract(feet);
+                    around.add(rel.getX() + "," + rel.getY() + "," + rel.getZ() + " "
+                            + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()
+                            + (state.getBlock() instanceof FenceGateBlock
+                                    ? (state.getValue(FenceGateBlock.OPEN) ? "+o" : "+c") : ""));
+                }
+            }
+            text.append(" around ").append(around).append(" now ").append(now);
+            FolkholdWorld.LOGGER.info(text.toString());
+        }
+        for (BlockPos gate : heart.getLayout().gates()) {
+            BlockState state = level.getBlockState(gate);
+            if (!(state.getBlock() instanceof FenceGateBlock) || !state.getValue(FenceGateBlock.OPEN)) {
+                continue;
+            }
+            List<String> near = new ArrayList<>();
+            AABB passage = new AABB(gate).expandTowards(0.0, 1.0, 0.0);
+            for (net.minecraft.world.entity.LivingEntity entity : level.getEntitiesOfClass(
+                    net.minecraft.world.entity.LivingEntity.class, passage.inflate(8.0, 0.0, 8.0))) {
+                boolean in = entity.getBoundingBox().intersects(passage);
+                net.minecraft.world.level.pathfinder.Path path = entity instanceof net.minecraft.world.entity.Mob mob
+                        ? mob.getNavigation().getPath() : null;
+                boolean through = false;
+                if (path != null) {
+                    for (int i = path.getNextNodeIndex(); i < path.getNodeCount(); i++) {
+                        if (path.getNode(i).asBlockPos().equals(gate)) {
+                            through = true;
+                        }
+                    }
+                }
+                if (!in && !through) {
+                    continue;
+                }
+                String desc = describe(entity) + " " + entity.getUUID().toString().substring(0, 8) + " in " + in
+                        + " through " + through + (path == null ? " nopath" : " path " + path.getNextNodeIndex() + "/"
+                                + path.getNodeCount() + " to " + path.getTarget().toShortString() + " done "
+                                + path.isDone());
+                if (entity instanceof net.minecraft.world.entity.Mob mob) {
+                    desc += " goals " + mob.goalSelector.getAvailableGoals().stream().filter(
+                            net.minecraft.world.entity.ai.goal.WrappedGoal::isRunning)
+                            .map(goal -> goal.getGoal().getClass().getSimpleName()).toList();
+                }
+                if (entity instanceof Villager villager) {
+                    desc += " sleeping " + villager.isSleeping() + " home "
+                            + VillageHomes.home(level, villager).map(BlockPos::toShortString).orElse("none")
+                            + " walk " + villager.getBrain().getMemory(
+                                    net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET)
+                                    .map(target -> target.getTarget().currentBlockPosition().toShortString())
+                                    .orElse("-");
+                }
+                near.add(desc);
+            }
+            FolkholdWorld.LOGGER.info("UTDBG t{} G {} open, night {} free {} by {}", tick, gate.toShortString(),
+                    heart.isNightMode(),
+                    io.github.nicolasgoyon.folkhold.world.entity.ai.UsePassageGoal.isFree(level, gate), near);
+        }
     }
 
     /** The villagers with a bed that do not sleep. */
