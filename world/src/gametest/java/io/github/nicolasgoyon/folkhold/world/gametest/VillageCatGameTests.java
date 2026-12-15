@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.phys.AABB;
@@ -40,12 +41,14 @@ public final class VillageCatGameTests {
 
     /**
      * A wall with an open fence gate crosses the arena. A village cat stands still in the gate, 2 blocks from its
-     * anchor. The cat must walk to its anchor: a cat in a fence gate of a village keeps the gate open at night.
+     * anchor. The cat has no random stroll: the test checks the walk out of the gate, not a stroll. The cat must walk
+     * to its anchor: a cat in a fence gate of a village keeps the gate open at night.
      */
     @GameTest(template = "arena", timeoutTicks = LEAVE_TICKS, batch = "village_cat_gate_still")
     public static void catInAGateWalksToItsAnchor(GameTestHelper helper) {
         buildGate(helper);
         VillageCat cat = cat(helper, GATE);
+        cat.goalSelector.getAvailableGoals().removeIf(goal -> goal.getGoal() instanceof RandomStrollGoal);
         Vec3 anchor = Vec3.atBottomCenterOf(helper.absolutePos(ANCHOR));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(cat.position().closerThan(anchor, AT_ANCHOR),
