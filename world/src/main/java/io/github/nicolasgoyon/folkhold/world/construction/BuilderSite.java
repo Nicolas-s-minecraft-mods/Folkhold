@@ -28,6 +28,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.AlertState;
 import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
@@ -746,7 +747,7 @@ public final class BuilderSite {
             Villager villager = villager(level, worker);
             if (villager == null || worker.leave(level, villager)) {
                 if (villager != null) {
-                    worker.release(villager);
+                    worker.release(villager, heart);
                 }
                 if (schedule != null) {
                     schedule.release(worker.id());
@@ -757,10 +758,13 @@ public final class BuilderSite {
         warned.clear();
     }
 
-    /** Adds the builders of the village that can work, and removes the builders that cannot work any more. */
+    /**
+     * Adds the builders of the village that can work, and removes the builders that cannot work any more. The search
+     * area is the area of the village and the work zone (see {@link #builderArea}).
+     */
     private void findBuilders(ServerLevel level) {
         Set<UUID> available = new HashSet<>();
-        for (Villager villager : VillageFolk.of(level, heart, ModProfessions.BUILDER.get())) {
+        for (Villager villager : VillageFolk.of(level, heart, ModProfessions.BUILDER.get(), builderArea(level))) {
             if (BuilderWorker.isAvailable(villager)) {
                 available.add(villager.getUUID());
                 workers.computeIfAbsent(villager.getUUID(), BuilderWorker::new);
@@ -770,11 +774,31 @@ public final class BuilderSite {
             if (!available.contains(worker.id()) && !worker.isOnTheWay()) {
                 Villager villager = villager(level, worker);
                 if (villager != null) {
-                    worker.release(villager);
+                    worker.release(villager, heart);
                 }
                 removeWorker(worker);
             }
         }
+    }
+
+    /**
+     * The area where the site finds its builders: the area of the village (see {@link VillageHearts#area}), and the
+     * work zone of the site with the horizontal reach of a builder around it. A builder stands at this distance from
+     * a block of the zone at most, for example from a fence of the ring. A part of this area can be out of the area of
+     * the village, for example on the outer side of the wall. A builder there stays a builder of the site. Else the
+     * builder leaves the site at the next search and goes back directly to its place before its direct move (see
+     * {@link BuilderWorker#release}). Then it joins the site again and goes directly to the position again.
+     */
+    private AABB builderArea(ServerLevel level) {
+        AABB area = VillageHearts.area(level, heart);
+        WorkZone current = zone;
+        if (current == null) {
+            return area;
+        }
+        double margin = reach.horizontal();
+        return area.minmax(new AABB(current.ringMinX(), current.minY() - WorkZone.BELOW, current.ringMinZ(),
+                current.ringMaxX() + 1.0, current.maxY() + WorkZone.ABOVE + 1.0, current.ringMaxZ() + 1.0)
+                .inflate(margin, 0.0, margin));
     }
 
     private void removeWorker(BuilderWorker worker) {
@@ -1645,7 +1669,7 @@ public final class BuilderSite {
         for (BuilderWorker worker : workers.values()) {
             Villager villager = villager(level, worker);
             if (villager != null) {
-                worker.release(villager);
+                worker.release(villager, heart);
             }
         }
         workers.clear();

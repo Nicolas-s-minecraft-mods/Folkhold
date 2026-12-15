@@ -565,14 +565,67 @@ public final class VillageWall {
     /**
      * The pieces that fill the open holes near the templates of the core: one {@link HoleFillPiece} for each template
      * of the village (the plaza, the streets and the buildings). Each piece keeps the columns of the templates of the
-     * village and of the wall.
+     * village and of the wall. From the plan version {@link PlanVersion#PATH_COLUMNS}, it also keeps the columns of the
+     * paths (see {@link VillagePathPiece}): a path fills the holes under its rows and on its sides. Else the fill next
+     * to a street can bury the ramp of the path from the street down to a gate. The piece of a building also cuts the
+     * high terrain next to it, and keeps the columns of the other pieces with blocks (see {@link #keepsItsColumns}).
+     *
+     * @param village the pieces of the village
+     * @param wall    the pieces of the wall
+     * @return one piece for each template of the village, in the order of the village
      */
-    static List<HoleFillPiece> holeFills(List<? extends StructurePiece> village, List<StructurePiece> wall) {
+    public static List<HoleFillPiece> holeFills(List<? extends StructurePiece> village,
+            List<StructurePiece> wall) {
         List<StructurePiece> templates = new ArrayList<>();
         village.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
         wall.stream().filter(PoolElementStructurePiece.class::isInstance).forEach(templates::add);
+        if (VillagePlanVersion.atLeast(PlanVersion.PATH_COLUMNS)) {
+            village.stream().filter(VillagePathPiece.class::isInstance).forEach(templates::add);
+            wall.stream().filter(VillagePathPiece.class::isInstance).forEach(templates::add);
+        }
+        List<BoundingBox> others = new ArrayList<>();
+        for (List<? extends StructurePiece> pieces : List.of(village, wall)) {
+            pieces.stream().filter(VillageWall::keepsItsColumns).map(StructurePiece::getBoundingBox)
+                    .forEach(others::add);
+        }
         return village.stream().filter(PoolElementStructurePiece.class::isInstance)
-                .map(piece -> new HoleFillPiece((PoolElementStructurePiece) piece, templates)).toList();
+                .map(piece -> new HoleFillPiece((PoolElementStructurePiece) piece, templates, others)).toList();
+    }
+
+    /**
+     * Gives each hole fill piece of a list the ground of its template where the template stands (see
+     * {@link HoleFillPiece#follow}), from the plan version {@link PlanVersion#HOUSE_HOLE_FILL}. The ramp profile of the
+     * streets moves the houses up or down after the hole fill pieces exist (see {@link StreetRamps#moveHouses}). The
+     * pieces keep their place in the list.
+     *
+     * @param village the template pieces of the village, at their last positions
+     * @param pieces  the pieces with the hole fill pieces (see {@link #holeFills}): the list changes
+     */
+    public static void followHouses(List<? extends StructurePiece> village, List<StructurePiece> pieces) {
+        if (!VillagePlanVersion.atLeast(PlanVersion.HOUSE_HOLE_FILL)) {
+            return;
+        }
+        for (int i = 0; i < pieces.size(); i++) {
+            if (pieces.get(i) instanceof HoleFillPiece fill) {
+                for (StructurePiece piece : village) {
+                    if (piece instanceof PoolElementStructurePiece template && fill.isFor(template)) {
+                        pieces.set(i, fill.follow(template));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * True for a piece with blocks of its own that is not a template: the palisade, a path, steps. The cut of the high
+     * terrain next to a building (see {@link HoleFillPiece}) keeps its columns. The pieces that only change the
+     * terrain (the flat terrain, the fills, the lava cover) do not count.
+     */
+    private static boolean keepsItsColumns(StructurePiece piece) {
+        return !(piece instanceof PoolElementStructurePiece) && !(piece instanceof TerrainPiece)
+                && !(piece instanceof GroundFillPiece) && !(piece instanceof HoleFillPiece)
+                && !(piece instanceof LavaCoverPiece);
     }
 
     /** The boxes of the terrain pieces that clear their space. */

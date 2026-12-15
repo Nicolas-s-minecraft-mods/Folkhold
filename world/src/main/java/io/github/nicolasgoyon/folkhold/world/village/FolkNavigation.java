@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.UnitNavigation;
@@ -19,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -30,12 +32,14 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
@@ -44,6 +48,7 @@ import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
@@ -66,6 +71,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       {@link #leaveWall}). A villager does not jump into a zone (see {@link #allowsJump}), and does not step up
  *       into a zone (see {@link #allowsStepUp}). A blocked villager on the top of a palisade column jumps down to
  *       the side of the heart (see {@link #jumpOffWall}).</li>
+ *   <li>A blocked villager on a high place with no walk out drops to the walkable ground next to it (see
+ *       {@link #stepDown} and {@link Pits#landing}): for example the eave of a low roof next to a slope, or the top
+ *       of a palisade column between 2 points.</li>
  *   <li>A villager of a faction village keeps away from the drops (see {@link Pits}). The navigation gives no path to
  *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
  *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
@@ -81,6 +89,18 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       for a path. The villager then stops against it, for example at a counter of trapdoors next to a door. For
  *       this path finder, such a trapdoor is a fence (see {@link Evaluator#getPathType}). A trapdoor under the
  *       feet keeps the vanilla rule.</li>
+ *   <li>A villager of a faction village in shallow flowing water does not step up out of it onto a bank of 1 block
+ *       (see {@link Evaluator#isClimbOutOfShallowWater}). With a fluid height between {@value #SHALLOW_MIN} and
+ *       {@value #SHALLOW_MAX} blocks, the villager stands on the bottom: the water is too deep for a jump, and too low
+ *       to float over the bank. The current of flowing water is also stronger than the swim of a villager: it takes
+ *       the villager along the bank. With the vanilla rule, the path goes over the bank, and the villager stays in the
+ *       water with its path. With this rule, the path goes out on dry ground at the level of the bottom, or through
+ *       the water to shallower water, where the villager jumps.</li>
+ *   <li>A villager of a faction village fits at each walkable node of its path: the free height above its feet is
+ *       its height or more (see {@code Evaluator.fits}). The feet stand on a carpet at the node. The vanilla path
+ *       finder checks the free height only at the start of a jump, and does not count a carpet. Thus it gives a node
+ *       on a bench (a top slab with a carpet) under a ceiling 2 blocks above the floor, and the villager stays in
+ *       front of the bench.</li>
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
@@ -119,8 +139,11 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       visits all its nodes near the wall before it finds the gate. Thus, after such a search, the villager walks
  *       to a gate first: a gate of the next wall on its way to the region of the target (see {@link WallRings}). On
  *       a mountain, the nearest gate can lead to a part of the band with no way to the target. Then the villager
- *       comes back and tries the next gate. The path ends {@value #ROUTE_STEP} blocks behind the gate. At the end of
- *       this path, the vanilla behaviors search the path to the target again.</li>
+ *       comes back and tries the next gate. A gate with no path and no stage that gets the villager nearer to it is
+ *       also a tried gate: for example a gate with its street under a fill of dirt. A search that does not start,
+ *       for example for a villager that is not on the ground, does not make a tried gate. The path ends
+ *       {@value #ROUTE_STEP} blocks behind the gate. At the end of this path, the vanilla behaviors search the path to
+ *       the target again.</li>
  *   <li>Stages of a route (see {@link #bandPath}): the walk along a band to a target or to a gate can be longer than
  *       {@value #PATH_RANGE} blocks, for example from the east gate to a home on the west side of the band. Then the
  *       villager walks along the band in stages. The aim of a stage is a point of the band at
@@ -155,12 +178,26 @@ public final class FolkNavigation extends GroundPathNavigation {
      * {@link Evaluator#wallTopSteps}).
      */
     public static final float WALL_TOP_COST = 8.0F;
+    /**
+     * Water with a fluid height above this value, in blocks, is too deep for a jump from the bottom: the villager
+     * swims (see {@link Evaluator#isClimbOutOfShallowWater}). It is the vanilla fluid jump threshold of a villager.
+     */
+    public static final float SHALLOW_MIN = 0.4F;
+    /**
+     * Water with a fluid height below this value, in blocks, is too low to float over a bank of 1 block. A source
+     * block and a falling column are higher.
+     */
+    public static final float SHALLOW_MAX = 0.8F;
     /** A path of a villager of a faction village walks this number of blocks at most. */
     public static final float PATH_RANGE = 96.0F;
     /** The search of a way (see {@link #hasWay}) goes this number of blocks farther than the target. */
     static final int WAY_MARGIN = 16;
     /** The search of a way goes this number of blocks from the villager at least. */
     static final int MIN_WAY_RANGE = 48;
+    /** A villager that the current pins moves to a dry position this number of blocks away at most. */
+    public static final int CURRENT_EXIT_RADIUS = 4;
+    /** The number of dry positions that the move out of a current tries at most. */
+    private static final int CURRENT_EXIT_TRIES = 3;
     /** The search of a way goes this number of blocks from the villager at most. */
     static final int MAX_WAY_RANGE = 160;
     /** The search of a way visits this number of nodes at most for each block of its range. */
@@ -170,6 +207,11 @@ public final class FolkNavigation extends GroundPathNavigation {
      * the box of the villager smaller by this margin.
      */
     private static final double BOX_MARGIN = 1.0E-7;
+    /**
+     * The box of the free height check of a node (see {@code Evaluator.fits}) is this number of blocks smaller at the
+     * feet and at the head, as in the vanilla check of a jump: a box that only touches a block has no collision.
+     */
+    private static final double COLLISION_MARGIN = 0.001;
 
     /**
      * After a long search with no complete path, the searches to the same targets give the failed path again for this
@@ -385,7 +427,10 @@ public final class FolkNavigation extends GroundPathNavigation {
      * path ends {@value #ROUTE_STEP} blocks behind the gate, on the side of the target. With the target in the band of
      * the villager, a stage along the band comes first (see {@link #bandPath}). In a band, a gate with no complete path
      * to the end of its route also gives a stage along the band. With the village not calm, or with no such gate, or
-     * with no complete path and no stage, there is no route.
+     * with no complete path and no stage, there is no route. On the way out, a gate with no complete path and no stage
+     * becomes a tried gate for the target: the next route goes to the next gate. A search that does not start gives no
+     * path (for example for a villager that is not on the ground): it does not make a tried gate. With no gate to try,
+     * the villager at night gets a free bed that it can reach (see {@link VillageHomes#reroute}).
      *
      * @param targets      the targets of the failed search
      * @param failed       the path of the failed search, or null
@@ -430,11 +475,17 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (path != null && path.canReach()) {
             return path;
         }
-        if (region == 0) {
-            return coreStage(beforeTrap(path), from, end);
+        Path stage = region == 0 ? coreStage(beforeTrap(path), from, end)
+                : bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
+                        followRange);
+        if (stage == null && lastGate != null && path != null) {
+            // The way out goes to this gate, but no path and no stage gets the villager nearer to it: the gate is a
+            // tried gate. The next route goes to the next gate. With no path, the search did not start (for example
+            // the villager is not on the ground): the gate stays a gate to try.
+            triedGates.add(lastGate);
+            lastGate = null;
         }
-        return bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
-                followRange);
+        return stage;
     }
 
     /**
@@ -1178,6 +1229,142 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
+     * Moves each blocked villager or unit on a high place with no walk out down to its landing (see
+     * {@link Pits#landing}). Examples: the eave of a low roof next to a slope, or the top of a palisade column between
+     * 2 points. The path finder gives no path off such a place: the drops are too deep for a path. The rescue of the
+     * builders goes only up (see {@link io.github.nicolasgoyon.folkhold.world.construction.RescuePlan}).
+     *
+     * @param level   the level
+     * @param toward  the heart of the village: the landings on its side come first
+     * @param blocked the blocked villagers and units of the village (see {@link BlockedVillagers})
+     * @return the number of villagers and units that drop
+     */
+    public static int stepDown(ServerLevel level, BlockPos toward, List<? extends PathfinderMob> blocked) {
+        int count = 0;
+        for (PathfinderMob mob : blocked) {
+            if (stepDown(level, mob, toward)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Moves each villager or unit that the current of flowing water pins (see {@link BlockedVillagers#pinned}) to a
+     * dry position near it. The current of shallow flowing water is stronger than the swim of a villager: it can pin
+     * the villager against a bank, also when its path goes out of the water.
+     *
+     * @param level  the level
+     * @param toward the heart of the village
+     * @param pinned the villagers and units that the current pins
+     * @return the number of villagers and units that move
+     */
+    public static int leaveCurrent(ServerLevel level, BlockPos toward, List<? extends PathfinderMob> pinned) {
+        int count = 0;
+        for (PathfinderMob mob : pinned) {
+            if (leaveCurrent(level, mob, toward)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Moves a villager or a unit in flowing water to the nearest dry position, {@value #CURRENT_EXIT_RADIUS} blocks
+     * away at most, 2 blocks below or 1 block above its feet at most. A dry position has 2 free blocks with no fluid
+     * on a floor with no fluid, and it is not in a pit (see {@link Pits#isPit}). With the same distance, the position
+     * nearest to the target comes first. The villager must have a way from the position to the target (see
+     * {@link #hasWay}): the move tries {@value #CURRENT_EXIT_TRIES} positions at most. With no such position, the
+     * villager stays. A villager in a bed or on a mount does not move.
+     *
+     * @param level  the level
+     * @param mob    the villager or the unit
+     * @param toward the target: the heart
+     * @return true if the villager moves to a dry position
+     */
+    public static boolean leaveCurrent(ServerLevel level, PathfinderMob mob, BlockPos toward) {
+        if (mob.isSleeping() || mob.isPassenger()) {
+            return false;
+        }
+        BlockPos feet = mob.blockPosition();
+        List<BlockPos> dry = new ArrayList<>();
+        for (int dx = -CURRENT_EXIT_RADIUS; dx <= CURRENT_EXIT_RADIUS; dx++) {
+            for (int dz = -CURRENT_EXIT_RADIUS; dz <= CURRENT_EXIT_RADIUS; dz++) {
+                for (int dy = -2; dy <= 1; dy++) {
+                    BlockPos pos = feet.offset(dx, dy, dz);
+                    if (isDry(level, pos)) {
+                        dry.add(pos);
+                    }
+                }
+            }
+        }
+        dry.sort(java.util.Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(feet))
+                .thenComparingDouble(pos -> pos.distSqr(toward)));
+        Vec3 start = mob.position();
+        for (BlockPos pos : dry.subList(0, Math.min(CURRENT_EXIT_TRIES, dry.size()))) {
+            if (Pits.isPit(level, pos)) {
+                continue;
+            }
+            mob.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            if (hasWay(mob, toward, BlockedVillagers.HEART_DISTANCE)) {
+                FolkholdWorld.LOGGER.debug("{} {} at {} stays in the current of flowing water: it moves to {}",
+                        mob.getType().getDescription().getString(), mob.getUUID(), feet.toShortString(),
+                        pos.toShortString());
+                mob.getNavigation().stop();
+                mob.resetFallDistance();
+                mob.setDeltaMovement(Vec3.ZERO);
+                return true;
+            }
+        }
+        mob.teleportTo(start.x, start.y, start.z);
+        return false;
+    }
+
+    /** True for 2 free blocks with no fluid on a floor with no fluid. */
+    private static boolean isDry(ServerLevel level, BlockPos feet) {
+        BlockPos floor = feet.below();
+        BlockState below = level.getBlockState(floor);
+        return below.getFluidState().isEmpty() && !below.getCollisionShape(level, floor).isEmpty()
+                && isFreeAndDry(level, feet) && isFreeAndDry(level, feet.above());
+    }
+
+    private static boolean isFreeAndDry(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
+    }
+
+    /**
+     * Moves a villager or a unit on a high place with no walk out down to its landing (see {@link Pits#landing}). The
+     * landing is in a free column next to a position of the walk of the villager, a few blocks from it: the move goes
+     * through no block. The villager takes no fall damage, and it stops at the landing. A villager in a bed, in the
+     * air or on a mount does not move.
+     *
+     * @param level  the level
+     * @param mob    the villager or the unit
+     * @param toward the target that sorts the landings at the same distance: the bed or the heart
+     * @return true if the villager moves to a landing
+     */
+    public static boolean stepDown(ServerLevel level, PathfinderMob mob, BlockPos toward) {
+        if (mob.isSleeping() || !mob.onGround() || mob.isPassenger()) {
+            return false;
+        }
+        Optional<BlockPos> landing = Pits.feet(level, mob.getBoundingBox())
+                .flatMap(feet -> Pits.landing(level, feet, toward));
+        if (landing.isEmpty()) {
+            return false;
+        }
+        BlockPos to = landing.get();
+        FolkholdWorld.LOGGER.debug("{} {} at {} has no walk out of its place: it drops to {}",
+                mob.getType().getDescription().getString(), mob.getUUID(), mob.blockPosition().toShortString(),
+                to.toShortString());
+        mob.getNavigation().stop();
+        mob.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+        mob.resetFallDistance();
+        mob.setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    /**
      * The path types of a vanilla villager. A closed fence gate of a gate of the village is a closed wooden door. In a
      * search of a stage along the band, a fence gate of a gate of the village is a wall. A position in a zone of the
      * wall is a neighbor only of a position in a zone on the same level or above it. A position on a palisade column
@@ -1295,8 +1482,14 @@ public final class FolkNavigation extends GroundPathNavigation {
         protected Node findAcceptedNode(int x, int y, int z, int verticalDeltaLimit, double nodeFloorLevel,
                 Direction direction, PathType pathType) {
             Node node = super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, pathType);
+            if (node != null && folk && node.type == PathType.WALKABLE && !fits(node)) {
+                return null;
+            }
             if (node != null && folk) {
                 node = isOnWallTop(node) ? wallTopStep(node) : withDrops(node);
+            }
+            if (node != null && folk && isClimbOutOfShallowWater(node)) {
+                return null;
             }
             if (node == null || zones.isEmpty()) {
                 return node;
@@ -1311,6 +1504,48 @@ public final class FolkNavigation extends GroundPathNavigation {
             }
             boolean fromColumn = zones.onColumn(from.x, from.y, from.z);
             return fromColumn || (!column && zones.inTower(from.x, from.y, from.z)) ? node : null;
+        }
+
+        /**
+         * True if a node is a step up out of shallow water that the villager cannot do (see {@link #SHALLOW_MIN} and
+         * {@link #SHALLOW_MAX}): from a node in such water to a node with a floor above the bottom of the water. A
+         * villager that floats in such water does not touch the bottom, so it does not step up. The climb out of water
+         * needs the box of the villager out of the water, and it does not float so high. A walk on the same level, to
+         * dry ground or to shallower water, stays possible.
+         */
+        private boolean isClimbOutOfShallowWater(Node node) {
+            Node from = expanded;
+            if (from == null || node.y <= from.y) {
+                return false;
+            }
+            BlockPos pos = new BlockPos(from.x, from.y, from.z);
+            FluidState fluid = currentContext.getBlockState(pos).getFluidState();
+            if (!fluid.is(FluidTags.WATER)) {
+                return false;
+            }
+            float height = fluid.getHeight(currentContext.level(), pos);
+            return height > SHALLOW_MIN && height < SHALLOW_MAX
+                    && getFloorLevel(new BlockPos(node.x, node.y, node.z)) > from.y;
+        }
+
+        /**
+         * True if the villager fits at a walkable node: its box, on its feet in the middle of the node, touches no
+         * block. The feet stand on the top of the block below, or on the top of a thin block at the node (a carpet).
+         * The vanilla rules check the free height only at the start of a jump, and the floor level does not count a
+         * carpet. Thus the vanilla path finder gives a node on a carpet under a ceiling 2 blocks above the floor, and
+         * the villager stays in front of it: a villager is 1.95 blocks high, and the free height is 1.94 blocks.
+         */
+        private boolean fits(Node node) {
+            CollisionGetter level = currentContext.level();
+            BlockPos pos = new BlockPos(node.x, node.y, node.z);
+            double feet = getFloorLevel(pos);
+            VoxelShape own = level.getBlockState(pos).getCollisionShape(level, pos);
+            if (!own.isEmpty() && own.max(Direction.Axis.Y) <= 1.0) {
+                feet = Math.max(feet, pos.getY() + own.max(Direction.Axis.Y));
+            }
+            double half = mob.getBbWidth() / 2.0;
+            return level.noCollision(new AABB(node.x + 0.5 - half, feet + COLLISION_MARGIN, node.z + 0.5 - half,
+                    node.x + 0.5 + half, feet + mob.getBbHeight() - COLLISION_MARGIN, node.z + 0.5 + half));
         }
 
         /**

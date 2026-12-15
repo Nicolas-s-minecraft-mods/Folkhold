@@ -9,6 +9,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.faction.VillageNames;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.GarrisonTraits;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.PostAssignment;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSize;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -41,6 +42,7 @@ import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.Garrison;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
+import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.Handymen;
 import io.github.nicolasgoyon.folkhold.world.village.RaidShelters;
 import io.github.nicolasgoyon.folkhold.world.village.RingWall;
@@ -68,6 +70,7 @@ import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.IdleVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageWorkers;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSets;
@@ -172,6 +175,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private static final String CATS_TAG = "CatsSpawned";
     private static final String CLEARED_TAG = "Cleared";
     private static final String SNOW_CLEARED_TAG = "SnowCleared";
+    private static final String GROUND_FILLED_TAG = "GroundFilled";
     private static final String CAT_SPAWN_TAG = "LastCatSpawn";
     private static final String VILLAGERS_TAG = "VillagersSpawned";
     private static final String VILLAGER_SPAWN_TAG = "LastVillagerSpawn";
@@ -282,6 +286,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private boolean cleared;
     /** True after the heart replaced the powder snow of the village (see {@link VillageClearing}). */
     private boolean snowCleared;
+    /** True after the heart filled the ground traps of the village (see {@link GroundTrapFill}). */
+    private boolean groundFilled;
     /** Game time of the last creation of cats. */
     private long lastCatSpawn;
     /** True after the first inhabitants of the village appeared. */
@@ -807,10 +813,14 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * Removes the trees of the village and replaces its powder snow with snow blocks, once, before its first garrison
-     * (see {@link VillageClearing}). Each of the 2 steps occurs once, and a call does one step at most: the 2 large
-     * reads of blocks do not occur in the same tick. A heart with no village structure has nothing to clear. The heart
-     * waits while a chunk of a step is not ready.
+     * Removes the trees of the village, replaces its powder snow with snow blocks, and fills its ground traps, once,
+     * before its first garrison (see {@link VillageClearing} and {@link GroundTrapFill}). Each of the 3 steps occurs
+     * once, and a call does one step at most: the large reads of blocks do not occur in the same tick. A heart with no
+     * village structure has nothing to clear. The heart waits while a chunk of a step is not ready. The fill of the
+     * ground traps applies only in a world of the plan version {@link PlanVersion#GROUND_TRAPS} or later: the villages
+     * of an older world keep their ground. The water rule of the fill (the removal of the currents and the leaks)
+     * applies only in a world of the plan version {@link PlanVersion#WATER_CURRENTS} or later. A village with no
+     * template piece, for example a palisade of a test, gets no fill.
      *
      * @param serverLevel the level of the heart
      */
@@ -819,6 +829,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (reference.isEmpty()) {
             cleared = true;
             snowCleared = true;
+            groundFilled = true;
             setChanged();
             return;
         }
@@ -840,16 +851,30 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 snowCleared = true;
                 setChanged();
             }
+            return;
+        }
+        if (!groundFilled) {
+            if (VillagePlanVersion.atLeast(PlanVersion.GROUND_TRAPS) && !reference.get().pieces().isEmpty()) {
+                GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get(),
+                        VillagePlanVersion.atLeast(PlanVersion.WATER_CURRENTS));
+                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps and {} water changes "
+                        + "in {} rounds, {} trap cells and {} currents and leaks after the fill", worldPosition,
+                        report.before(), report.covers(), report.steps(), report.water(), report.rounds(),
+                        report.after(), report.wet());
+            }
+            groundFilled = true;
+            setChanged();
         }
     }
 
     /**
-     * True after the heart removed the trees of the village and replaced its powder snow (see {@link #clearTrees}).
+     * True after the heart removed the trees of the village, replaced its powder snow and filled its ground traps (see
+     * {@link #clearTrees}).
      *
      * @return true when the first garrison does not wait for the clearing
      */
     public boolean isCleared() {
-        return cleared && snowCleared;
+        return cleared && snowCleared && groundFilled;
     }
 
     /**
@@ -1037,7 +1062,12 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<PathfinderMob> mobs = new ArrayList<>(inhabitants);
         mobs.addAll(getUnits());
         blockedVillagers.update(worldPosition, mobs, now);
+        List<UUID> pinnedIds = blockedVillagers.pinned();
+        FolkNavigation.leaveCurrent(serverLevel, worldPosition, mobs.stream()
+                .filter(mob -> pinnedIds.contains(mob.getUUID())).toList());
         List<UUID> blockedIds = blockedVillagers.blocked();
+        FolkNavigation.stepDown(serverLevel, worldPosition, mobs.stream()
+                .filter(mob -> blockedIds.contains(mob.getUUID())).toList());
         FolkNavigation.jumpOffWall(worldPosition, wallZones(serverLevel), inhabitants.stream()
                 .filter(villager -> blockedIds.contains(villager.getUUID())).toList());
         rescues.update(serverLevel, worldPosition, blockedVillagers.blocked(), now);
@@ -1133,11 +1163,13 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * Keeps the chunks of the village loaded for {@link VillageTickets#LIFESPAN} ticks (see {@link VillageTickets}).
+     * Keeps the chunks of the village loaded and alive for {@link VillageTickets#LIFESPAN} ticks (see
+     * {@link VillageTickets}).
      * The chunks are the chunks of the box of the clearing (see {@link VillageClearing#box}), or of the scan area for a
      * heart with no village structure. The box of the clearing contains the scan area, the band of the powder snow and
      * the approaches of the gates. Thus the clearing, the scan, the garrison and the villagers do not wait for the
-     * view distance of a player.
+     * view distance of a player. The entities of these chunks tick, up to the limit {@code villageTickingChunks}: a
+     * villager in the outer band of a capital does not stop out of the simulation distance of the player.
      *
      * @param serverLevel the level of the heart
      * @return the number of chunks with a ticket
@@ -1145,7 +1177,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     public int holdArea(ServerLevel serverLevel) {
         BoundingBox box = repairReference(serverLevel).flatMap(VillageClearing::box)
                 .orElseGet(() -> scanArea(serverLevel));
-        return VillageTickets.hold(serverLevel, worldPosition, box);
+        return VillageTickets.hold(serverLevel, worldPosition, box, WorldConfig.VILLAGE_TICKING_CHUNKS.get());
     }
 
     /**
@@ -2046,18 +2078,19 @@ public class VillageHeartBlockEntity extends BlockEntity {
         double activation = WorldConfig.GARRISON_ACTIVATION_RADIUS.get();
         boolean playerNear = level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                 activation);
-        // The game loads the chunks to the view distance of the players only: the box of a capital goes farther.
+        // The game loads the chunks to the view distance of the players only, and ticks the entities to their
+        // simulation distance only: the box of a capital goes farther.
         if (playerNear && time % TICKET_INTERVAL == 0) {
             heart.holdArea(areaLevel);
         }
         if (!VillageLayout.isAreaReady(level, heart.scanArea(areaLevel))) {
             return;
         }
-        if (!heart.cleared || !heart.snowCleared) {
+        if (!heart.isCleared()) {
             heart.clearTrees(areaLevel);
         }
         // The first garrison waits for the clearing: the units do not appear on powder snow.
-        if (time % GARRISON_INTERVAL == 0 && heart.cleared && heart.snowCleared && playerNear) {
+        if (time % GARRISON_INTERVAL == 0 && heart.isCleared() && playerNear) {
             heart.ensureGarrison(level.getGameTime());
         }
         int rotationSeconds = WorldConfig.ARCHER_ROTATION_SECONDS.get();
@@ -2152,6 +2185,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         tag.putBoolean(CATS_TAG, catsSpawned);
         tag.putBoolean(CLEARED_TAG, cleared);
         tag.putBoolean(SNOW_CLEARED_TAG, snowCleared);
+        tag.putBoolean(GROUND_FILLED_TAG, groundFilled);
         tag.putLong(CAT_SPAWN_TAG, lastCatSpawn);
         tag.putBoolean(VILLAGERS_TAG, villagersSpawned);
         tag.putLong(VILLAGER_SPAWN_TAG, lastVillagerSpawn);
@@ -2206,6 +2240,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         catsSpawned = tag.getBoolean(CATS_TAG);
         cleared = tag.getBoolean(CLEARED_TAG);
         snowCleared = tag.getBoolean(SNOW_CLEARED_TAG);
+        groundFilled = tag.getBoolean(GROUND_FILLED_TAG);
         lastCatSpawn = tag.getLong(CAT_SPAWN_TAG);
         villagersSpawned = tag.getBoolean(VILLAGERS_TAG);
         lastVillagerSpawn = tag.getLong(VILLAGER_SPAWN_TAG);

@@ -160,7 +160,8 @@ final class TemplateExits {
         }
 
         private boolean standable(BlockPos pos) {
-            return body(pos) && floor(pos) == Walk.ON && !(state(pos.below()).getBlock() instanceof BedBlock);
+            return body(pos) && floor(pos) == Walk.ON && !(state(pos.below()).getBlock() instanceof BedBlock)
+                    && TemplateReach.fits(states, pos);
         }
 
         private boolean climbable(BlockPos pos) {

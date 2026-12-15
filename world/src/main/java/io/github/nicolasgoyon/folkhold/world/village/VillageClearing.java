@@ -738,7 +738,7 @@ public final class VillageClearing {
     }
 
     /** The boxes of the template pieces of a village. */
-    private static List<BoundingBox> pieceBoxes(ServerLevel level, VillageReference reference) {
+    static List<BoundingBox> pieceBoxes(ServerLevel level, VillageReference reference) {
         List<BoundingBox> boxes = new ArrayList<>();
         for (VillageReference.Piece piece : reference.pieces()) {
             level.getStructureManager().get(piece.template()).ifPresent(template -> boxes.add(template.getBoundingBox(

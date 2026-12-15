@@ -4,6 +4,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.construction.SiteSchedule;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
+import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -42,6 +43,13 @@ import net.minecraft.world.phys.Vec3;
  *       for it and its owner is not (see {@link SiteSchedule#takeNext}).</li>
  *   <li>When the step of the builder can apply and the builder cannot go to its position in some time, it goes there
  *       directly. With no free position, it works from where it is.</li>
+ *   <li>When the builder leaves the site on a high place with no walk out, for example the top of a palisade column,
+ *       it drops to the walkable ground next to it (see {@link #release}).</li>
+ *   <li>A builder that went to a position directly keeps the place where it was before the first such move of the
+ *       site. When it leaves the site with no way to this place, it goes back there directly (see {@link #release}).
+ *       A position of a step can be at the bottom of a closed pit, for example the foundation of a house next to a
+ *       pond in a deep hollow. The vanilla rule of an unreachable home then takes the bed of the builder at
+ *       night.</li>
  * </ul>
  */
 final class BuilderWorker {
@@ -123,6 +131,9 @@ final class BuilderWorker {
     private BlockPos climbBase;
     /** True after the builder went to its position directly. */
     private boolean teleported;
+    /** The place of the builder before its first direct move to a position of the site, or null. */
+    @Nullable
+    private BlockPos before;
     /** True when the builder works from where it is: it cannot go to a position. */
     private boolean direct;
     /** The last walk target of the builder, or null. */
@@ -485,6 +496,9 @@ final class BuilderWorker {
                         + " builder goes there directly", id, stand, index, site.hasWay(level, stand));
             }
             teleported = true;
+            if (before == null) {
+                before = villager.blockPosition().immutable();
+            }
             BuilderSite.teleport(villager, stand);
             // The brain must not walk back to the old walk target, for example to the bottom of the column.
             stay(villager);
@@ -589,15 +603,39 @@ final class BuilderWorker {
         return true;
     }
 
-    /** Gives the villager back to its vanilla behaviors. */
-    void release(Villager villager) {
+    /**
+     * Gives the villager back to its vanilla behaviors. A builder on a high place with no walk out, for example the
+     * top of a palisade column after a repair, drops to the walkable ground next to it (see
+     * {@link FolkNavigation#stepDown}): the path finder of the villagers gives no path off such a place. A builder
+     * that went to a position directly, with no way back to its place before this move, goes back there directly.
+     *
+     * @param villager the villager of this builder
+     * @param toward   the heart of the village: the landings on its side come first
+     */
+    void release(Villager villager, BlockPos toward) {
         villager.setShiftKeyDown(false);
         BuilderNavigation.restore(villager);
+        if (villager.level() instanceof ServerLevel level && !FolkNavigation.stepDown(level, villager, toward)
+                && before != null && canGoBack(level, villager, before)) {
+            FolkholdWorld.LOGGER.debug("Builder {} at {} has no way back to {}: it goes back there directly", id,
+                    villager.blockPosition().toShortString(), before.toShortString());
+            BuilderSite.teleport(villager, before);
+        }
+        before = null;
         Brain<Villager> brain = villager.getBrain();
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         brain.eraseMemory(MemoryModuleType.LOOK_TARGET);
         step = -1;
         setState(State.IDLE);
+    }
+
+    /**
+     * True if a builder goes back directly to its place before its first direct move: the place is still free, and
+     * the builder has no way to it.
+     */
+    private static boolean canGoBack(ServerLevel level, Villager villager, BlockPos place) {
+        return level.noCollision(villager, villager.getType().getDimensions().makeBoundingBox(
+                Vec3.atBottomCenterOf(place))) && !FolkNavigation.hasWay(villager, place, 1);
     }
 
     /**
