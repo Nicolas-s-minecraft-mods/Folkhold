@@ -154,6 +154,7 @@ public final class TownSleepGameTests {
                             settlement.level(), settlement.beds(), villagers.size());
                     dayTime[0] = EVENING;
                     night[0] = true;
+                    utProbe(level, heart[0], villagers);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(awake(level, heart[0]).isEmpty()
                         || nightTicks[0] > NIGHT_TICKS, "Waiting for the sleep of the villagers"))
@@ -199,6 +200,40 @@ public final class TownSleepGameTests {
         return text;
     }
 
+    /** TEMP UT: the corner next to the cauldron of the failure of PR #1541. */
+    private static final BlockPos UT_CORNER = new BlockPos(-40294, -60, -39981);
+
+    /** TEMP UT: moves one villager with a bed into the corner, and logs the zones near it. */
+    private static void utProbe(ServerLevel level, VillageHeartBlockEntity heart, List<Villager> villagers) {
+        io.github.nicolasgoyon.folkhold.world.village.WallZones zones = heart.wallZones(level);
+        List<String> cells = new ArrayList<>();
+        for (BlockPos cell : BlockPos.betweenClosed(UT_CORNER.offset(-2, 0, -2), UT_CORNER.offset(2, 2, 2))) {
+            if (zones.contains(cell)) {
+                cells.add(cell.subtract(UT_CORNER).toShortString() + (zones.inTower(cell.getX(), cell.getY(),
+                        cell.getZ()) ? " T" : "") + (zones.onColumn(cell.getX(), cell.getY(), cell.getZ()) ? " C" : ""));
+            }
+        }
+        List<String> blocks = new ArrayList<>();
+        for (BlockPos cell : BlockPos.betweenClosed(UT_CORNER.offset(-2, -1, -2), UT_CORNER.offset(2, 1, 2))) {
+            BlockState state = level.getBlockState(cell);
+            if (!state.isAir()) {
+                blocks.add(cell.subtract(UT_CORNER).toShortString() + " "
+                        + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
+            }
+        }
+        FolkholdWorld.LOGGER.info("UTDBG probe heart {} towers {} zones near corner {} blocks {}",
+                heart.getBlockPos().toShortString(), zones.towers().stream().filter(box -> box.inflatedBy(3)
+                        .isInside(UT_CORNER)).toList(), cells, blocks);
+        villagers.stream().filter(villager -> VillageHomes.home(level, villager).isPresent()
+                && VillageHomes.home(level, villager).get().getZ() < -40040).findFirst().ifPresent(villager -> {
+                    villager.teleportTo(UT_CORNER.getX() + 0.7, UT_CORNER.getY(), UT_CORNER.getZ() + 0.49);
+                    villager.getNavigation().stop();
+                    FolkholdWorld.LOGGER.info("UTDBG probe villager {} home {} moved to the corner",
+                            villager.getUUID().toString().substring(0, 8),
+                            VillageHomes.home(level, villager).get().toShortString());
+                });
+    }
+
     /** TEMP UT: debug logs of the awake villagers and of the open gates. */
     private static void utLog(ServerLevel level, VillageHeartBlockEntity heart, int tick) {
         long now = level.getGameTime();
@@ -220,7 +255,9 @@ public final class TownSleepGameTests {
                             .map(target -> target.getTarget().currentBlockPosition().toShortString()).orElse("-"))
                     .append(" home ").append(VillageHomes.home(level, villager).map(BlockPos::toShortString)
                             .orElse("none"))
-                    .append(" blocked ").append(heart.blockedVillagers().isBlocked(villager.getUUID()));
+                    .append(" blocked ").append(heart.blockedVillagers().isBlocked(villager.getUUID()))
+                    .append(" jump ").append(
+                            io.github.nicolasgoyon.folkhold.world.village.FolkNavigation.allowsJump(villager));
             net.minecraft.world.level.pathfinder.Path path = villager.getNavigation().getPath();
             if (path != null) {
                 text.append(" path ").append(path.getNextNodeIndex()).append("/").append(path.getNodeCount())
