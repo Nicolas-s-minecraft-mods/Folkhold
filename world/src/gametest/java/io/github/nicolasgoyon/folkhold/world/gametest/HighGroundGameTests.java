@@ -26,6 +26,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -74,6 +75,8 @@ public final class HighGroundGameTests {
     private static final int EAVE_TICKS = 1600;
     /** The level of the slowness that keeps the villager still. */
     private static final int STILL_SLOWNESS = 9;
+    /** The height of the jump of the villager at the check of its way, in blocks. */
+    private static final double JUMP = 0.5;
 
     private HighGroundGameTests() {
     }
@@ -156,6 +159,64 @@ public final class HighGroundGameTests {
             helper.assertTrue(villager.getHealth() >= health, "The drop must not hurt the villager: "
                     + villager.getHealth() + " of " + health);
         });
+    }
+
+    /**
+     * At night, a still villager on the eave that is in the air at the check of its way keeps its bed (issue #1531).
+     * The path finder does not search for a villager that is not on the ground, for example in a jump (see
+     * {@link FolkNavigation#canSearch}). Also, a villager in the air does not drop (see
+     * {@link FolkNavigation#stepDown}). Thus the rule of the beds with no way (see {@link VillageHomes#reroute}) does
+     * not check this villager. Its watch stays, and the next check on the ground drops it to the floor next to the
+     * eave. With a check in the air, the rule takes the bed of the villager: the test then fails.
+     */
+    @GameTest(template = "arena", timeoutTicks = EAVE_TICKS, batch = "high_ground_eave_jump")
+    public static void villagerInAJumpOnAnEaveKeepsItsBed(GameTestHelper helper) {
+        scene(helper);
+        TestSupport.setDayTimeForTest(helper, NIGHT);
+        ServerLevel level = helper.getLevel();
+        placeBed(helper, BED_HEAD);
+        BlockPos bed = helper.absolutePos(BED_HEAD);
+        Villager villager = helper.spawn(EntityType.VILLAGER, ON_EAVE);
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
+        claimBed(level, villager, bed);
+        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EAVE_TICKS, STILL_SLOWNESS));
+        Map<BlockPos, Long> noWay = new HashMap<>();
+        Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
+        int floorFeet = helper.absolutePos(new BlockPos(0, 1, 0)).getY();
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(villager.onGround(), "The villager must stand on the eave: "
+                            + describe(helper, villager));
+                    helper.assertTrue(villager.getBrain().isActive(Activity.REST), "The villager must rest");
+                })
+                .thenExecute(() -> {
+                    // The villager is still on the eave for the time of a watch. Then it jumps.
+                    watches.put(villager.getUUID(), new VillageHomes.Watch(villager.blockPosition().immutable(),
+                            level.getGameTime() - VillageHomes.STILL_TICKS));
+                    villager.setPos(villager.getX(), villager.getY() + JUMP, villager.getZ());
+                    villager.setOnGround(false);
+                    helper.assertFalse(FolkNavigation.canSearch(villager), "The navigation must not search for a "
+                            + "villager in the air");
+                    VillageHomes.reroute(level, List.of(villager), List.of(bed), noWay, watches);
+                    helper.assertTrue(bedOf(level, villager).filter(bed::equals).isPresent(),
+                            "A villager in the air must keep its bed: " + describe(helper, villager));
+                    helper.assertTrue(noWay.isEmpty(), "The bed must keep its place: " + noWay);
+                    helper.assertTrue(watches.containsKey(villager.getUUID()), "The watch of the villager must stay");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must land on the eave: "
+                        + describe(helper, villager)))
+                .thenExecute(() -> {
+                    helper.assertTrue(FolkNavigation.canSearch(villager), "The navigation must search for a "
+                            + "villager on the ground");
+                    VillageHomes.reroute(level, List.of(villager), List.of(bed), noWay, watches);
+                    helper.assertTrue(bedOf(level, villager).filter(bed::equals).isPresent(),
+                            "The villager must keep its bed: " + describe(helper, villager));
+                    helper.assertTrue(noWay.isEmpty(), "The bed must keep its place: " + noWay);
+                    helper.assertTrue(villager.blockPosition().getY() == floorFeet, "On the ground, the next check "
+                            + "must drop the villager to the floor: " + describe(helper, villager));
+                })
+                .thenSucceed();
     }
 
     /**
