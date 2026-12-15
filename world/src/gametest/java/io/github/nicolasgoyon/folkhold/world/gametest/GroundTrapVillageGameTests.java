@@ -100,13 +100,17 @@ public final class GroundTrapVillageGameTests {
         BoundingBox plaza = layout.village().get(0).getBoundingBox();
         BlockPos heart = new BlockPos((plaza.minX() + plaza.maxX()) / 2, plaza.minY() + 1,
                 (plaza.minZ() + plaza.maxZ()) / 2);
-        GroundTrapFill.Report report = GroundTrapFill.fill(level, heart, reference);
+        GroundTrapFill.Report report = GroundTrapFill.fill(level, heart, reference, true);
         FolkholdWorld.LOGGER.info("Ground traps of the test village of the level {}: {}", startLevel, report);
         GroundTraps.Result result = GroundTrapFill.check(level, heart, reference);
         helper.assertTrue(result.plaza() > 0, "The plaza must have cells");
         helper.assertTrue(result.trapCells() == 0, "The village of the level " + startLevel + " must have no trap "
                 + "cell after the fill: " + report + ", " + result.traps().subList(0, Math.min(8,
                         result.traps().size())));
+        helper.assertTrue(result.currents().isEmpty() && result.leaks().isEmpty(), "The village of the level "
+                + startLevel + " must have no flowing water and no leak of water after the fill: " + report + ", "
+                + result.currents().subList(0, Math.min(8, result.currents().size())) + ", "
+                + result.leaks().subList(0, Math.min(8, result.leaks().size())));
         helper.succeed();
     }
 

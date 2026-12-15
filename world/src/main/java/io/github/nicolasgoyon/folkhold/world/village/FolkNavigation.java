@@ -194,6 +194,10 @@ public final class FolkNavigation extends GroundPathNavigation {
     static final int WAY_MARGIN = 16;
     /** The search of a way goes this number of blocks from the villager at least. */
     static final int MIN_WAY_RANGE = 48;
+    /** A villager that the current pins moves to a dry position this number of blocks away at most. */
+    public static final int CURRENT_EXIT_RADIUS = 4;
+    /** The number of dry positions that the move out of a current tries at most. */
+    private static final int CURRENT_EXIT_TRIES = 3;
     /** The search of a way goes this number of blocks from the villager at most. */
     static final int MAX_WAY_RANGE = 160;
     /** The search of a way visits this number of nodes at most for each block of its range. */
@@ -1243,6 +1247,90 @@ public final class FolkNavigation extends GroundPathNavigation {
             }
         }
         return count;
+    }
+
+    /**
+     * Moves each villager or unit that the current of flowing water pins (see {@link BlockedVillagers#pinned}) to a
+     * dry position near it. The current of shallow flowing water is stronger than the swim of a villager: it can pin
+     * the villager against a bank, also when its path goes out of the water.
+     *
+     * @param level  the level
+     * @param toward the heart of the village
+     * @param pinned the villagers and units that the current pins
+     * @return the number of villagers and units that move
+     */
+    public static int leaveCurrent(ServerLevel level, BlockPos toward, List<? extends PathfinderMob> pinned) {
+        int count = 0;
+        for (PathfinderMob mob : pinned) {
+            if (leaveCurrent(level, mob, toward)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Moves a villager or a unit in flowing water to the nearest dry position, {@value #CURRENT_EXIT_RADIUS} blocks
+     * away at most, 2 blocks below or 1 block above its feet at most. A dry position has 2 free blocks with no fluid
+     * on a floor with no fluid, and it is not in a pit (see {@link Pits#isPit}). With the same distance, the position
+     * nearest to the target comes first. The villager must have a way from the position to the target (see
+     * {@link #hasWay}): the move tries {@value #CURRENT_EXIT_TRIES} positions at most. With no such position, the
+     * villager stays. A villager in a bed or on a mount does not move.
+     *
+     * @param level  the level
+     * @param mob    the villager or the unit
+     * @param toward the target: the heart
+     * @return true if the villager moves to a dry position
+     */
+    public static boolean leaveCurrent(ServerLevel level, PathfinderMob mob, BlockPos toward) {
+        if (mob.isSleeping() || mob.isPassenger()) {
+            return false;
+        }
+        BlockPos feet = mob.blockPosition();
+        List<BlockPos> dry = new ArrayList<>();
+        for (int dx = -CURRENT_EXIT_RADIUS; dx <= CURRENT_EXIT_RADIUS; dx++) {
+            for (int dz = -CURRENT_EXIT_RADIUS; dz <= CURRENT_EXIT_RADIUS; dz++) {
+                for (int dy = -2; dy <= 1; dy++) {
+                    BlockPos pos = feet.offset(dx, dy, dz);
+                    if (isDry(level, pos)) {
+                        dry.add(pos);
+                    }
+                }
+            }
+        }
+        dry.sort(java.util.Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(feet))
+                .thenComparingDouble(pos -> pos.distSqr(toward)));
+        Vec3 start = mob.position();
+        for (BlockPos pos : dry.subList(0, Math.min(CURRENT_EXIT_TRIES, dry.size()))) {
+            if (Pits.isPit(level, pos)) {
+                continue;
+            }
+            mob.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            if (hasWay(mob, toward, BlockedVillagers.HEART_DISTANCE)) {
+                FolkholdWorld.LOGGER.debug("{} {} at {} stays in the current of flowing water: it moves to {}",
+                        mob.getType().getDescription().getString(), mob.getUUID(), feet.toShortString(),
+                        pos.toShortString());
+                mob.getNavigation().stop();
+                mob.resetFallDistance();
+                mob.setDeltaMovement(Vec3.ZERO);
+                return true;
+            }
+        }
+        mob.teleportTo(start.x, start.y, start.z);
+        return false;
+    }
+
+    /** True for 2 free blocks with no fluid on a floor with no fluid. */
+    private static boolean isDry(ServerLevel level, BlockPos feet) {
+        BlockPos floor = feet.below();
+        BlockState below = level.getBlockState(floor);
+        return below.getFluidState().isEmpty() && !below.getCollisionShape(level, floor).isEmpty()
+                && isFreeAndDry(level, feet) && isFreeAndDry(level, feet.above());
+    }
+
+    private static boolean isFreeAndDry(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
     }
 
     /**
