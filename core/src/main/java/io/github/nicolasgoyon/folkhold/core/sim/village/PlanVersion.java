@@ -107,8 +107,10 @@ public final class PlanVersion {
     public static final int GROUND_TRAPS = 21;
     /** The version of the fill that also removes the flowing water that a villager gets to, and the leaks of water. */
     public static final int WATER_CURRENTS = 22;
+    /** The version of the fill that first makes the plaza dry: the water on the plaza and next to it gets a bank. */
+    public static final int PLAZA_WATER = 23;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = WATER_CURRENTS;
+    public static final int LATEST = PLAZA_WATER;
 
     private PlanVersion() {
     }

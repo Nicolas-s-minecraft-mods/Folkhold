@@ -10,6 +10,7 @@ import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -62,6 +63,8 @@ public final class WaterExitGameTests {
     private static final int CHECK_TICKS = 20;
     /** The target north of the channel. */
     private static final BlockPos NORTH_TARGET = new BlockPos(9, GROUND, 4);
+    /** The bed of a villager far from the channel, on the ground. */
+    private static final BlockPos FAR_BED = new BlockPos(24, GROUND, 24);
 
     private WaterExitGameTests() {
     }
@@ -183,6 +186,9 @@ public final class WaterExitGameTests {
                 return;
             }
             blocked.update(heartPos, List.of(villager), now);
+            if (blocked.pinnedAgain().contains(villager.getUUID())) {
+                moves[0] += FolkNavigation.leaveCurrentToPlace(helper.getLevel(), blocked, List.of(villager));
+            }
             if (blocked.pinned().contains(villager.getUUID())) {
                 moves[0] += FolkNavigation.leaveCurrent(helper.getLevel(), heartPos, List.of(villager));
                 if (moves[0] == 1 && firstMove[0] < 0) {
@@ -201,6 +207,94 @@ public final class WaterExitGameTests {
         });
         helper.runAtTickTime(2 * TICKS - 10, () -> helper.assertTrue(false, "The villager must move once: moves "
                 + moves[0] + ", " + describe(helper, villager)));
+    }
+
+    /**
+     * The scene of {@link #villagerThatTheCurrentPinsMovesToDryGround}, with a bed far from the channel. The villager
+     * walks to its bed. After the first move, the villager goes back into the same water, as a villager whose walk
+     * to its bed goes again across a flooded plaza. The current pins it again near the same place. The villager moves
+     * to its bed (see {@link FolkNavigation#leaveCurrentToPlace}): it does not stay in the flowing water.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 2 * TICKS + 100, batch = "water_exit_current_place",
+            skyAccess = true)
+    public static void villagerPinnedAgainOnItsWayToItsBedMovesToItsBed(GameTestHelper helper) {
+        pinnedAgain(helper, FAR_BED, true);
+    }
+
+    /**
+     * The scene of {@link #villagerPinnedAgainOnItsWayToItsBedMovesToItsBed}, with the bed in the same water as the
+     * pins. A move to the bed puts the villager back near the same water: no move, and no loop of moves.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 2 * TICKS + 100, batch = "water_exit_current_place_near",
+            skyAccess = true)
+    public static void villagerPinnedAgainWithItsBedInTheSameWaterDoesNotMoveAgain(GameTestHelper helper) {
+        pinnedAgain(helper, new BlockPos(CHANNEL_MAX_X, GROUND, CHANNEL_MAX_Z + 2), false);
+    }
+
+    /**
+     * Pins a villager in the channel, moves it back into the same water after the first move, and checks the move
+     * to its bed after the second pin.
+     *
+     * @param bed       the relative position of the bed of the villager, its walk target
+     * @param movesAway true if the villager must move to its bed, false if it must stay in the water
+     */
+    private static void pinnedAgain(GameTestHelper helper, BlockPos bed, boolean movesAway) {
+        VillageHeartBlockEntity heart = ground(helper);
+        for (int x = CHANNEL_MIN_X; x <= CHANNEL_MAX_X; x++) {
+            for (int z = CHANNEL_MIN_Z; z <= CHANNEL_MAX_Z; z++) {
+                helper.setBlock(new BlockPos(x, DEPTH, z), Blocks.WATER.defaultBlockState()
+                        .setValue(LiquidBlock.LEVEL, x - CHANNEL_MIN_X));
+            }
+        }
+        BlockPos start = new BlockPos(CHANNEL_MAX_X, DEPTH, CHANNEL_MIN_Z + 1);
+        Villager villager = villager(helper, heart, start);
+        BlockPos bedPos = helper.absolutePos(bed);
+        villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(helper.getLevel().dimension(), bedPos));
+        BlockPos heartPos = heart.getBlockPos();
+        BlockedVillagers blocked = new BlockedVillagers();
+        int[] moves = {0, 0};
+        long[] firstMove = {-1};
+        long begin = helper.getLevel().getGameTime();
+        helper.onEachTick(() -> {
+            long now = helper.getLevel().getGameTime();
+            if ((now - begin) % TARGET_TICKS == 0) {
+                villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(bedPos, 0.6F, 0));
+            }
+            if ((now - begin) % CHECK_TICKS != 0) {
+                return;
+            }
+            blocked.update(heartPos, List.of(villager), now);
+            if (blocked.pinnedAgain().contains(villager.getUUID())) {
+                moves[1] += FolkNavigation.leaveCurrentToPlace(helper.getLevel(), blocked, List.of(villager));
+            }
+            if (blocked.pinned().contains(villager.getUUID())) {
+                moves[0] += FolkNavigation.leaveCurrent(helper.getLevel(), heartPos, List.of(villager));
+                if (moves[0] == 1 && firstMove[0] < 0) {
+                    firstMove[0] = now;
+                    // The villager goes back into the same water.
+                    villager.teleportTo(helper.absolutePos(start).getX() + 0.5, helper.absolutePos(start).getY(),
+                            helper.absolutePos(start).getZ() + 0.5);
+                }
+            }
+            helper.assertTrue(moves[0] <= 1 && moves[1] <= (movesAway ? 1 : 0), "The villager must move one time "
+                    + "out of the current, and " + (movesAway ? "one time" : "never") + " to its bed: moves "
+                    + moves[0] + " and " + moves[1] + ", " + describe(helper, villager));
+            if (movesAway && moves[1] == 1) {
+                helper.assertTrue(helper.getLevel().getFluidState(villager.blockPosition()).isEmpty()
+                        && villager.position().distanceTo(Vec3.atBottomCenterOf(
+                        bedPos)) <= FolkNavigation.CURRENT_EXIT_RADIUS + 1, "The villager must stand on dry ground "
+                        + "near its bed: " + describe(helper, villager));
+                helper.succeed();
+            }
+            if (!movesAway && firstMove[0] >= 0 && now - firstMove[0] >= BlockedVillagers.STILL_TICKS
+                    + 2 * CHECK_TICKS) {
+                helper.assertTrue(villager.isInWater(), "The villager must stay in the water of the test");
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(2 * TICKS, () -> helper.assertTrue(false, "The villager that the current pins again "
+                + "must " + (movesAway ? "move to its bed" : "stay") + ": moves " + moves[0] + " and " + moves[1]
+                + ", " + describe(helper, villager)));
     }
 
     /** Gives a walk target to a villager again and again, and succeeds when the villager is at the target. */
