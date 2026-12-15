@@ -109,8 +109,13 @@ public final class PlanVersion {
     public static final int WATER_CURRENTS = 22;
     /** The version of the fill that first makes the plaza dry: the water on the plaza and next to it gets a bank. */
     public static final int PLAZA_WATER = 23;
+    /**
+     * The version of the fill that fills the column of the cover of a water cell: no free block stays between the water
+     * and the cover.
+     */
+    public static final int COVER_COLUMNS = 24;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = PLAZA_WATER;
+    public static final int LATEST = COVER_COLUMNS;
 
     private PlanVersion() {
     }

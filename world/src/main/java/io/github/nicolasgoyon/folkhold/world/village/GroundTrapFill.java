@@ -37,6 +37,12 @@ import net.minecraft.world.level.material.FluidState;
  *   <li>Each other entry gets a cover: a block of ground 1 block below the cell of the entry, in the column of the trap
  *       cell. The column gets the level of the cell of the entry, and the hole under it closes. Thus the mouth of a
  *       cave gets a cover at the level of the street, and a cut gets a floor at the level of its rim.</li>
+ *   <li>With the column rule, the cover of a water cell fills its column: the water cell and each block above it, up
+ *       to the cover, become ground. A cover over water with free blocks under it makes a closed space of water. When
+ *       the fill cannot close all the entries of this space, for example under the box of a template piece, a villager
+ *       gets into the water under the cover and stays there. In the box of a template piece, the column stops below
+ *       the box. Thus a pond far below the street becomes ground, column after column, up to the level of the street.
+ *       Under a building, it becomes ground up to the bottom of the box of the building.</li>
  *   <li>The fill does not change a position in the box of a template piece. It changes only air, water and plants. A
  *       cover goes 1 block below a cell with a walk to the plaza, in the column of a trap cell. A ramp or a step of a
  *       path has a walk back up, so it is not a trap: a cover never buries it. The box of a path of a gate can go deep
@@ -131,10 +137,27 @@ public final class GroundTrapFill {
      */
     public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water,
             boolean plaza) {
+        return fill(level, heart, reference, water, plaza, false);
+    }
+
+    /**
+     * Fills the ground traps of a new village (see {@link #fill(ServerLevel, BlockPos, VillageReference, boolean)}),
+     * with the plaza rule and the column rule as options.
+     *
+     * @param level     the level
+     * @param heart     the position of the heart
+     * @param reference the pieces of the village
+     * @param water     true to also remove the currents and the leaks (the water rule)
+     * @param plaza     true to make the plaza dry first (the plaza rule, see {@link #dryPlaza})
+     * @param columns   true to fill the column of each cover of a water cell (the column rule)
+     * @return the report
+     */
+    public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water,
+            boolean plaza, boolean columns) {
         WallZones zones = WallZones.of(level.getStructureManager(), reference);
         List<BoundingBox> pieces = VillageClearing.pieceBoxes(level, reference);
         return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level), pieces, water,
-                plaza ? plazaBox(pieces, heart) : Optional.empty());
+                plaza ? plazaBox(pieces, heart) : Optional.empty(), columns);
     }
 
     /**
@@ -263,6 +286,26 @@ public final class GroundTrapFill {
      */
     public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
             GroundTraps.Gates gates, List<BoundingBox> pieces, boolean water, Optional<BoundingBox> plaza) {
+        return fill(level, heart, area, zones, gates, pieces, water, plaza, false);
+    }
+
+    /**
+     * Fills the ground traps of a village, with the plaza rule and the column rule as options.
+     *
+     * @param level   the level
+     * @param heart   the position of the heart, on the plaza
+     * @param area    the columns of the village
+     * @param zones   the zones of the wall of the village
+     * @param gates   the fence gates that the villagers open
+     * @param pieces  the boxes of the template pieces of the village: the fill does not change them
+     * @param water   true to also remove the currents and the leaks (the water rule)
+     * @param plaza   the box of the plaza for the plaza rule, or empty with no plaza rule
+     * @param columns true to fill the column of each cover of a water cell (the column rule)
+     * @return the report
+     */
+    public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
+            GroundTraps.Gates gates, List<BoundingBox> pieces, boolean water, Optional<BoundingBox> plaza,
+            boolean columns) {
         int covers = 0;
         int steps = 0;
         int rounds = 0;
@@ -299,7 +342,7 @@ public final class GroundTrapFill {
                 if (stepped.contains(result.groupOf(entry.trap())) && wetEntries.contains(entry.trap())) {
                     continue;
                 }
-                if (cover(level, entry, pieces)) {
+                if (cover(level, entry, pieces, columns)) {
                     covers++;
                     changes++;
                 }
@@ -518,17 +561,44 @@ public final class GroundTrapFill {
      *
      * @return true if the cover is in place
      */
-    private static boolean cover(Level level, GroundTraps.Entry entry, List<BoundingBox> pieces) {
+    private static boolean cover(Level level, GroundTraps.Entry entry, List<BoundingBox> pieces, boolean columns) {
         BlockPos from = entry.from();
         BlockPos trap = entry.trap();
         if (trap.getY() >= from.getY()) {
             return false;
         }
         BlockPos pos = new BlockPos(trap.getX(), from.getY() - 1, trap.getZ());
+        if (columns && level.getFluidState(trap).is(FluidTags.WATER)) {
+            return fillColumn(level, trap, pos, ground(level, from.below()), pieces);
+        }
         if (isInPiece(pieces, pos) || !isReplaceable(level.getBlockState(pos))) {
             return false;
         }
         return level.setBlock(pos, ground(level, from.below()), Block.UPDATE_ALL);
+    }
+
+    /**
+     * The cover of a water cell (the column rule): the water cell and each block above it, up to the position of the
+     * cover, become ground. The fill stops at the first position in the box of a template piece, or at a block that the
+     * fill does not replace. Thus no free block stays between the water and the cover.
+     *
+     * @param trap   the water cell of the entry
+     * @param top    the position of the cover
+     * @param ground the block of the cover
+     * @return true if the water cell is ground
+     */
+    private static boolean fillColumn(Level level, BlockPos trap, BlockPos top, BlockState ground,
+            List<BoundingBox> pieces) {
+        if (isInPiece(pieces, trap) || !isReplaceable(level.getBlockState(trap))) {
+            return false;
+        }
+        for (BlockPos pos = trap; pos.getY() <= top.getY(); pos = pos.above()) {
+            if (isInPiece(pieces, pos) || !isReplaceable(level.getBlockState(pos))) {
+                break;
+            }
+            level.setBlock(pos, ground, Block.UPDATE_ALL);
+        }
+        return true;
     }
 
     /** The block of a cover: the floor block of the entry when it is natural ground, else dirt. */

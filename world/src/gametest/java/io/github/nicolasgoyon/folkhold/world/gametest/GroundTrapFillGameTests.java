@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -54,7 +55,61 @@ public final class GroundTrapFillGameTests {
     /** The mouth of the cave: a hole in its roof, out of the house. */
     private static final BlockPos MOUTH = new BlockPos(11, 3, 11);
 
+    /** The low pond: 6 x 6 water sources at the bottom of a hole, with its surface 4 blocks below the ground. */
+    private static final BlockPos LOW_POND = new BlockPos(10, 1, 10);
+    private static final int LOW_SIZE = 6;
+    /**
+     * The hall over the east half of the low pond: the box of a template piece with no block, from the top layer of
+     * the ground. The fill does not change it.
+     */
+    private static final BoundingBox HALL = new BoundingBox(13, DEPTH, 10, 15, DEPTH + 3, 15);
+
     private GroundTrapFillGameTests() {
+    }
+
+    /**
+     * A pond of water sources at the bottom of a hole, 4 blocks below the ground, with the box of a hall over its east
+     * half. A villager that falls into the water cannot get out. A cover of a water cell fills its column: the pond
+     * becomes ground up to the level of the ground, and up to the bottom of the hall under the hall. No free block
+     * stays between the water and a cover, and the hall does not change.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_low_pond", skyAccess = true)
+    public static void lowPondUnderAHallBecomesGround(GameTestHelper helper) {
+        ground(helper);
+        for (int x = 0; x < LOW_SIZE; x++) {
+            for (int z = 0; z < LOW_SIZE; z++) {
+                setQuietly(helper, LOW_POND.offset(x, 0, z), Blocks.WATER.defaultBlockState());
+                for (int y = 1; y < DEPTH; y++) {
+                    setQuietly(helper, LOW_POND.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        BoundingBox hall = BoundingBox.fromCorners(helper.absolutePos(new BlockPos(HALL.minX(), HALL.minY(),
+                HALL.minZ())), helper.absolutePos(new BlockPos(HALL.maxX(), HALL.maxY(), HALL.maxZ())));
+        fillAndCheck(helper, List.of(hall), true);
+        for (int x = 0; x < LOW_SIZE; x++) {
+            for (int z = 0; z < LOW_SIZE; z++) {
+                BlockPos bottom = LOW_POND.offset(x, 0, z);
+                boolean free = false;
+                for (int y = 0; y <= DEPTH; y++) {
+                    BlockPos pos = bottom.above(y);
+                    BlockState state = helper.getBlockState(pos);
+                    if (HALL.isInside(pos)) {
+                        helper.assertTrue(state.isAir(), "The fill must not change the hall: " + pos + " " + state);
+                        continue;
+                    }
+                    if (state.getCollisionShape(helper.getLevel(), helper.absolutePos(pos)).isEmpty()) {
+                        free = true;
+                    } else {
+                        helper.assertTrue(!free, "No free block must stay under the ground in the column of the "
+                                + "pond: " + bottom + ", ground at " + pos);
+                    }
+                    helper.assertTrue(!state.getFluidState().is(FluidTags.WATER), "The low pond must become ground: "
+                            + pos);
+                }
+            }
+        }
+        helper.succeed();
     }
 
     /**
@@ -155,8 +210,14 @@ public final class GroundTrapFillGameTests {
         helper.succeed();
     }
 
-    /** Checks the scene, fills its traps, and checks that no trap stays. */
+    /** Checks the scene, fills its traps with no column rule, and checks that no trap stays. */
     private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep) {
+        return fillAndCheck(helper, keep, false);
+    }
+
+    /** Checks the scene, fills its traps, and checks that no trap stays. */
+    private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep,
+            boolean columns) {
         BlockPos corner = helper.absolutePos(BlockPos.ZERO);
         GroundTraps.Area area = (x, z) -> x >= corner.getX() && x < corner.getX() + ARENA && z >= corner.getZ()
                 && z < corner.getZ() + ARENA;
@@ -164,7 +225,7 @@ public final class GroundTrapFillGameTests {
         GroundTraps.Result before = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
         helper.assertTrue(before.trapCells() > 0, "The scene must have trap cells");
         GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), heart, area, WallZones.NONE,
-                pos -> false, keep, true);
+                pos -> false, keep, true, Optional.empty(), columns);
         GroundTraps.Result after = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
         helper.assertTrue(after.trapCells() == 0, "The fill must leave no trap cell: " + report + ", "
                 + after.traps());
