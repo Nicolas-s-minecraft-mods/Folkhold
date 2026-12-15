@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
+import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.pathfinder.Path;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -77,53 +79,7 @@ public final class RingBandRouteGameTests {
     @GameTest(template = "arena_huge", timeoutTicks = WALK_TICKS, batch = "ring_band_route", skyAccess = true)
     public static void villagerOfTheCoreWalksAlongTheBandToAFarBed(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        TestSupport.buildFloor(helper, SIZE);
-        TestSupport.setDayTimeForTest(helper, NIGHT);
-        BoundingBox area = area(helper);
-        TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosedStream(area).forEach(pos -> {
-            if (pos.getY() > area.minY()) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
-        }));
-        for (int y = 1; y <= OUTER_HEIGHT; y++) {
-            for (int i = 0; i < SIZE; i++) {
-                for (BlockPos wall : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, SIZE - 1),
-                        new BlockPos(0, y, i), new BlockPos(SIZE - 1, y, i))) {
-                    helper.setBlock(wall, Blocks.STONE_BRICKS);
-                }
-            }
-        }
-        for (int x = FIRST_BAFFLE; x < SIZE - WALL - 2; x += BAFFLE_STEP) {
-            int gap = (x / BAFFLE_STEP) % 2 == 0 ? 1 : WALL - 1;
-            for (int z = 1; z < WALL; z++) {
-                if (z != gap) {
-                    for (int y = 1; y <= OUTER_HEIGHT; y++) {
-                        helper.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS);
-                        helper.setBlock(new BlockPos(x, y, SIZE - 1 - z), Blocks.STONE_BRICKS);
-                    }
-                }
-            }
-        }
-        int far = SIZE - 1 - WALL;
-        int length = far - WALL + 1;
-        List<VillageReference.Palisade> palisades = new ArrayList<>();
-        palisades.add(palisade(helper, new BlockPos(WALL, 0, WALL), 1, 0, length));
-        palisades.add(palisade(helper, new BlockPos(WALL, 0, far), 1, 0, length));
-        palisades.add(palisade(helper, new BlockPos(WALL, 0, WALL + 1), 0, 1, length - 2));
-        palisades.add(palisade(helper, new BlockPos(far, 0, WALL + 1), 0, 1, MIDDLE - WALL - 1));
-        palisades.add(palisade(helper, new BlockPos(far, 0, MIDDLE + 1), 0, 1, far - MIDDLE - 1));
-        helper.setBlock(GATE.below(), Blocks.COBBLESTONE);
-        helper.setBlock(GATE, Blocks.SPRUCE_FENCE_GATE.defaultBlockState().setValue(FenceGateBlock.FACING,
-                helper.testInfo.getRotation().rotate(Direction.EAST)));
-        helper.setBlock(BED.south(), bed(helper, BedPart.FOOT));
-        helper.setBlock(BED, bed(helper, BedPart.HEAD));
-        helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
-        heart.setRepairReference(new VillageReference(List.of(), palisades, Optional.empty()));
-        helper.assertTrue(heart.getLayout().scan(level, area), "The heart must scan the test area");
-        BlockPos gate = helper.absolutePos(GATE);
-        helper.assertTrue(heart.getLayout().gates().equals(List.of(gate)),
-                "The first wall must have one gate at " + gate.toShortString() + ": " + heart.getLayout().gates());
+        VillageHeartBlockEntity heart = bandScene(helper);
         BlockPos bed = helper.absolutePos(BED);
         Villager villager = helper.spawn(EntityType.VILLAGER, START);
         long added = level.getGameTime();
@@ -144,6 +100,34 @@ public final class RingBandRouteGameTests {
                 .thenExecute(() -> FolkholdWorld.LOGGER.info("Ring band route: the villager sleeps after {} ticks",
                         level.getGameTime() - added))
                 .thenSucceed();
+    }
+
+    /**
+     * A route search that cannot start gives no tried gate (issue #1527). The path finder does not search for a
+     * villager that is not on the ground, for example a villager that falls or jumps. Then the search of the route
+     * through the gate gives no path. This is not a proof that the gate has no way: the gate stays a gate to try (see
+     * {@link FolkNavigation#hasUntriedGate}). Else the night reroute takes the bed of the villager (see
+     * {@link VillageHomes#reroute}).
+     *
+     * <p>The scene is the scene of {@link #villagerOfTheCoreWalksAlongTheBandToAFarBed}. The villager is in the air
+     * above its start in the core, and its navigation searches a path to its bed in the band.
+     */
+    @GameTest(template = "arena_huge", batch = "ring_band_no_search", skyAccess = true)
+    public static void routeSearchThatCannotStartGivesNoTriedGate(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = bandScene(helper);
+        BlockPos bed = helper.absolutePos(BED);
+        Villager villager = helper.spawn(EntityType.VILLAGER, START.above(2));
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
+        FolkNavigation.equip(villager);
+        helper.assertFalse(villager.onGround(), "The villager must be in the air");
+        helper.assertTrue(FolkNavigation.hasUntriedGate(villager, bed), "The gate must be a gate to try before the "
+                + "search");
+        Path path = villager.getNavigation().createPath(bed, 0);
+        helper.assertTrue(path == null, "The navigation must not search for a villager in the air: " + path);
+        helper.assertTrue(FolkNavigation.hasUntriedGate(villager, bed), "A search that cannot start must not make "
+                + "the gate a tried gate for the bed at " + bed.toShortString());
+        helper.succeed();
     }
 
     /**
@@ -229,6 +213,64 @@ public final class RingBandRouteGameTests {
                 .thenExecute(() -> FolkholdWorld.LOGGER.info("Ring band route, closed gate: the villager sleeps after"
                         + " {} ticks", level.getGameTime() - added))
                 .thenSucceed();
+    }
+
+    /**
+     * Builds the scene of the band: a core with one gate on the east side, a band with baffles on the north and the
+     * south sides, and a bed on the west side of the band (see {@link #villagerOfTheCoreWalksAlongTheBandToAFarBed}).
+     *
+     * @return the village heart, with its layout
+     */
+    private static VillageHeartBlockEntity bandScene(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestSupport.buildFloor(helper, SIZE);
+        TestSupport.setDayTimeForTest(helper, NIGHT);
+        BoundingBox area = area(helper);
+        TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosedStream(area).forEach(pos -> {
+            if (pos.getY() > area.minY()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }));
+        for (int y = 1; y <= OUTER_HEIGHT; y++) {
+            for (int i = 0; i < SIZE; i++) {
+                for (BlockPos wall : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, SIZE - 1),
+                        new BlockPos(0, y, i), new BlockPos(SIZE - 1, y, i))) {
+                    helper.setBlock(wall, Blocks.STONE_BRICKS);
+                }
+            }
+        }
+        for (int x = FIRST_BAFFLE; x < SIZE - WALL - 2; x += BAFFLE_STEP) {
+            int gap = (x / BAFFLE_STEP) % 2 == 0 ? 1 : WALL - 1;
+            for (int z = 1; z < WALL; z++) {
+                if (z != gap) {
+                    for (int y = 1; y <= OUTER_HEIGHT; y++) {
+                        helper.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS);
+                        helper.setBlock(new BlockPos(x, y, SIZE - 1 - z), Blocks.STONE_BRICKS);
+                    }
+                }
+            }
+        }
+        int far = SIZE - 1 - WALL;
+        int length = far - WALL + 1;
+        List<VillageReference.Palisade> palisades = new ArrayList<>();
+        palisades.add(palisade(helper, new BlockPos(WALL, 0, WALL), 1, 0, length));
+        palisades.add(palisade(helper, new BlockPos(WALL, 0, far), 1, 0, length));
+        palisades.add(palisade(helper, new BlockPos(WALL, 0, WALL + 1), 0, 1, length - 2));
+        palisades.add(palisade(helper, new BlockPos(far, 0, WALL + 1), 0, 1, MIDDLE - WALL - 1));
+        palisades.add(palisade(helper, new BlockPos(far, 0, MIDDLE + 1), 0, 1, far - MIDDLE - 1));
+        helper.setBlock(GATE.below(), Blocks.COBBLESTONE);
+        helper.setBlock(GATE, Blocks.SPRUCE_FENCE_GATE.defaultBlockState().setValue(FenceGateBlock.FACING,
+                helper.testInfo.getRotation().rotate(Direction.EAST)));
+        helper.setBlock(BED.south(), bed(helper, BedPart.FOOT));
+        helper.setBlock(BED, bed(helper, BedPart.HEAD));
+        helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
+        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        heart.setRepairReference(new VillageReference(List.of(), palisades, Optional.empty()));
+        helper.assertTrue(heart.getLayout().scan(level, area), "The heart must scan the test area");
+        BlockPos gate = helper.absolutePos(GATE);
+        helper.assertTrue(heart.getLayout().gates().equals(List.of(gate)),
+                "The first wall must have one gate at " + gate.toShortString() + ": " + heart.getLayout().gates());
+        return heart;
     }
 
     /** The box of the test: the floor and the blocks above it up to the top of the palisade. */
