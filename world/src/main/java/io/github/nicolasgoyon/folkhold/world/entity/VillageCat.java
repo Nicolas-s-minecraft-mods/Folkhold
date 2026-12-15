@@ -164,10 +164,13 @@ public class VillageCat extends Cat {
             return cat.anchorPos != null && distanceToAnchor() > ARRIVE_DISTANCE && !cat.getNavigation().isDone();
         }
 
+        /**
+         * Starts the walk to the anchor. The path ends at the anchor: the vanilla walk to a position ends at 1 block
+         * from it, and this block can be the fence gate next to the anchor of a gate cat.
+         */
         @Override
         public void start() {
-            cat.getNavigation().moveTo(cat.anchorPos.getX() + 0.5, cat.anchorPos.getY(), cat.anchorPos.getZ() + 0.5,
-                    1.0);
+            cat.getNavigation().moveTo(cat.getNavigation().createPath(cat.anchorPos, 0), 1.0);
         }
 
         @Override
