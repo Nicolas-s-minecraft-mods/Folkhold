@@ -9,6 +9,7 @@ import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
+import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
@@ -118,6 +119,19 @@ public final class WallAccessGameTests {
     private static final int TRACK_TICKS = 12;
     /** The failure message of the wander test gives the track of this number of villagers at most. */
     private static final int TRACKED_PROBLEMS = 2;
+    /**
+     * The low place next to the stair: 2 rows of 4 columns of the box of the tower with no block of the template, from
+     * the stair 2 to the stair 5. A bank of 1 block is around it: the stair row on one side, stone on the 3 other sides.
+     */
+    private static final BoundingBox DIP = new BoundingBox(EAST_START_X + 1, 1, TOWER_ORIGIN.getZ() + 3,
+            EAST_START_X + 4, 1, TOWER_ORIGIN.getZ() + 4);
+    /** The villager of the low place gets its walk target again at this interval, in ticks. */
+    private static final int DIP_TARGET_TICKS = 20;
+    /** A villager jumps out of the low place in this time, in ticks. */
+    private static final int DIP_TICKS = 200;
+    /** The door of the room of the tower, on the ground floor, to the east. */
+    private static final BlockPos DOOR = new BlockPos(TOWER_ORIGIN.getX() + TOWER_WIDTH - 1, 1,
+            TOWER_ORIGIN.getZ() + 3);
 
     private WallAccessGameTests() {
     }
@@ -481,6 +495,86 @@ public final class WallAccessGameTests {
                     + towerBox);
             helper.succeed();
         });
+    }
+
+    /**
+     * A villager of the village in a low place next to the stair of a tower jumps out of it. The low place is 1 block
+     * below the ground around it, in the columns of the box of the tower where the template has no block. These columns
+     * are not a part of the zone of the tower: the villager jumps up the bank, and the check of the ground traps finds
+     * no trap there.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = DIP_TICKS + 40, batch = "wall_access_dip", skyAccess = true)
+    public static void villagerJumpsOutOfALowPlaceNextToTheStair(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = scene(helper);
+        for (int x = DIP.minX() - 1; x <= DIP.maxX() + 1; x++) {
+            for (int z = DIP.minZ(); z <= DIP.maxZ() + 1; z++) {
+                if (!DIP.isInside(x, 1, z)) {
+                    helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+                }
+            }
+        }
+        WallZones zones = heart.wallZones(helper.getLevel());
+        BlockPos start = new BlockPos(DIP.minX() + 1, 1, DIP.maxZ());
+        Villager villager = villager(helper, start, heart);
+        long added = helper.getLevel().getGameTime();
+        helper.onEachTick(() -> {
+            if ((helper.getLevel().getGameTime() - added) % DIP_TARGET_TICKS == 0) {
+                villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
+                        new WalkTarget(helper.absolutePos(GROUND), 0.6F, 1));
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    BlockPos pos = relative(helper, villager.blockPosition());
+                    helper.assertTrue(villager.onGround() && !DIP.isInside(pos) && pos.getY() >= 1,
+                            "The villager must jump out of the low place: " + state(helper, villager));
+                })
+                .thenExecute(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(!zones.contains(helper.absolutePos(start.above())), "The block above the feet "
+                            + "in the low place must not be in a zone: " + zones.towers());
+                    GroundTraps.Result traps = GroundTraps.find(helper.getLevel(), helper.absolutePos(HEART),
+                            arena(helper), zones, pos -> false);
+                    helper.assertTrue(!traps.isTrap(helper.absolutePos(start)), "The low place must not be a ground "
+                            + "trap: " + traps.traps());
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The check of the ground traps finds the room of a tower with its floor 1 block below the ground at its door. The
+     * door is 3 blocks high, and a step up of 1 block is the only way out. The block above the feet at the door is in
+     * the zone of the tower: a villager does not jump there (see {@link FolkNavigation#allowsJump}).
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "wall_access_room", skyAccess = true)
+    public static void checkFindsALowRoomUnderTheZoneOfATower(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = scene(helper);
+        helper.setBlock(DOOR.above(2), Blocks.AIR);
+        helper.setBlock(DOOR.east(), Blocks.STONE);
+        WallZones zones = heart.wallZones(helper.getLevel());
+        helper.assertTrue(!zones.contains(helper.absolutePos(DOOR)) && zones.contains(helper.absolutePos(DOOR.above()))
+                && !zones.contains(helper.absolutePos(DOOR.east().above())), "The feet at the door must be under the "
+                + "zone of the tower, and the ground at the door must be out of it: feet "
+                + zones.contains(helper.absolutePos(DOOR)) + ", above the feet "
+                + zones.contains(helper.absolutePos(DOOR.above())) + ", ground "
+                + zones.contains(helper.absolutePos(DOOR.east().above())) + ", door " + helper.absolutePos(DOOR)
+                + ", towers " + zones.towers());
+        GroundTraps.Result traps = GroundTraps.find(helper.getLevel(), helper.absolutePos(HEART), arena(helper), zones,
+                pos -> false);
+        helper.assertTrue(traps.isTrap(helper.absolutePos(DOOR)), "The room of the tower must be a ground trap: "
+                + traps.traps());
+        helper.succeed();
+    }
+
+    /** The columns of the arena: the area of the check of the ground traps. */
+    private static GroundTraps.Area arena(GameTestHelper helper) {
+        BlockPos first = helper.absolutePos(BlockPos.ZERO);
+        BlockPos last = helper.absolutePos(new BlockPos(ARENA - 1, 0, ARENA - 1));
+        int minX = Math.min(first.getX(), last.getX());
+        int maxX = Math.max(first.getX(), last.getX());
+        int minZ = Math.min(first.getZ(), last.getZ());
+        int maxZ = Math.max(first.getZ(), last.getZ());
+        return (x, z) -> x >= minX && x <= maxX && z >= minZ && z <= maxZ;
     }
 
     /**
