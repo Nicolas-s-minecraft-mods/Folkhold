@@ -70,6 +70,14 @@ public final class GameTestShards {
         String shard = System.getProperty(SHARD_PROPERTY, "").trim();
         Collection<TestFunction> tests = GameTestRegistry.getAllTestFunctions();
         List<String> all = names(tests);
+        String only = System.getProperty("folkhold.gametest.only", "").trim();
+        if (!only.isEmpty()) {
+            // TEMP UT: keep only the batches with these prefixes.
+            List<String> prefixes = List.of(only.split(","));
+            tests.removeIf(test -> prefixes.stream().noneMatch(prefix -> test.batchName().startsWith(prefix)));
+            LOGGER.info("TEMP UT only {}: {} tests", only, tests.size());
+            return;
+        }
         if (shard.isEmpty()) {
             report(all, all);
             return;
