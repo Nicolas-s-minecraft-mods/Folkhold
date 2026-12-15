@@ -41,9 +41,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       stair or the front of a work block.</li>
  *   <li>Each other position of a box is kept. With the shapes of the templates off (the villages of an older plan
  *       version), each position of a box is kept.</li>
- *   <li>The water of a template is a water block or a waterlogged block of the template. Water at a block of air of
- *       a template, with no water of the template next to it, comes from the terrain (see
- *       {@link GroundTrapFill#dryBoxes}).</li>
  * </ul>
  */
 public final class PieceShapes {
@@ -53,10 +50,8 @@ public final class PieceShapes {
     static final byte WALL = 1;
     /** A block of air of the template. */
     static final byte AIR = 2;
-    /** Another block of the template: a door, a stair, a slab, a work block, a plant, and others. */
+    /** Another block of the template: a door, a stair, a slab, a work block, a plant, a fluid, and others. */
     static final byte OTHER = 3;
-    /** A block of the template with water: a water block or a waterlogged block. */
-    static final byte WET = 4;
 
     private final List<Shape> shapes;
 
@@ -85,10 +80,6 @@ public final class PieceShapes {
 
         BoundingBox box() {
             return box;
-        }
-
-        boolean knows() {
-            return codes != null;
         }
 
         int index(int x, int y, int z) {
@@ -214,9 +205,6 @@ public final class PieceShapes {
         if (state.isAir()) {
             return AIR;
         }
-        if (!state.getFluidState().isEmpty()) {
-            return WET;
-        }
         boolean full = state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
         Block kindOf = state.getBlock();
         if (full && !state.hasBlockEntity() && !(kindOf instanceof DoorBlock) && !(kindOf instanceof FenceGateBlock)
@@ -285,44 +273,5 @@ public final class PieceShapes {
             }
         }
         return VOID;
-    }
-
-    /**
-     * The boxes of the templates with known blocks.
-     *
-     * @return the boxes, with the blocks of their templates
-     */
-    List<DryBox> dryBoxes() {
-        return shapes.stream().filter(Shape::knows).map(DryBox::new).toList();
-    }
-
-    /** The box of a template with known blocks (see {@link #dryBoxes}). */
-    static final class DryBox {
-        private final Shape shape;
-
-        private DryBox(Shape shape) {
-            this.shape = shape;
-        }
-
-        /** The box. */
-        BoundingBox box() {
-            return shape.box();
-        }
-
-        /** The code of the block of the template at a position of the box (see {@link PieceShapes#AIR}). */
-        byte code(BlockPos pos) {
-            return shape.code(pos.getX(), pos.getY(), pos.getZ());
-        }
-
-        /** True if water of the template is next to a position of the box (see the rules of the class). */
-        boolean nearTemplateWater(BlockPos pos) {
-            for (Direction direction : Direction.values()) {
-                BlockPos next = pos.relative(direction);
-                if (shape.box().isInside(next) && code(next) == WET) {
-                    return true;
-                }
-            }
-            return false;
-        }
     }
 }

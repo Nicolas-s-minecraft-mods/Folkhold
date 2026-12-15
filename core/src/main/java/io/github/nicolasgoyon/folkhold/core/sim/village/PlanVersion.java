@@ -115,8 +115,8 @@ public final class PlanVersion {
      */
     public static final int COVER_COLUMNS = 24;
     /**
-     * The version of the fill that reads the blocks of the templates: it changes the positions of a template box with
-     * no block of the template, and it removes the water of the terrain from the boxes of the templates with no water.
+     * The version of the fill that reads the blocks of the templates: it changes the open positions of a template box,
+     * with no block of the template (see {@code PieceShapes} of the mod world).
      */
     public static final int TEMPLATE_SHAPES = 25;
     /** The version of a new world: the version of the last rule. */

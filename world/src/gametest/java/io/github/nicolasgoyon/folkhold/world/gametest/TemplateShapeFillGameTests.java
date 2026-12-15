@@ -35,29 +35,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the template rule of the fill of a new village (see {@link GroundTrapFill} and
- * {@link PieceShapes}): the fill reads the blocks of the templates. It changes the positions of a template box with no
- * block of the template, and it removes the water of the terrain from the box of a template with no water. It does not
- * change a block of a template.
+ * {@link PieceShapes}): the fill reads the blocks of the templates. It changes the open positions of a template box,
+ * with no block of the template. It does not change a block of a template.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class TemplateShapeFillGameTests {
     private static final int ARENA = 32;
     private static final int HUGE = 56;
-    /** The ticks for the water to move: 5 ticks for each block, with a margin. */
-    private static final int FLOW_TICKS = 160;
-
-    /** The market of the Sunreach towns: an open square with a floor, stalls and no walls. */
-    private static final ResourceLocation MARKET = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
-            "village/sunreach/market");
-    /** The floor of the market (the bottom layer of its template) and the bed of the lake. */
-    private static final int MARKET_FLOOR = 4;
-    /** The origin of the market. */
-    private static final BlockPos MARKET_ORIGIN = new BlockPos(10, MARKET_FLOOR, 10);
-    /** The land west of the market: stone 1 block above the floor of the market. */
-    private static final int LAND_MAX_X = 9;
-    /** The heart of the market scene, on the land. */
-    private static final BlockPos MARKET_HEART = new BlockPos(3, MARKET_FLOOR + 2, 3);
 
     /** The tower of the plains towns: its template has no block in the columns of its box next to its stair. */
     private static final ResourceLocation TOWER = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
@@ -81,54 +66,6 @@ public final class TemplateShapeFillGameTests {
     private static final String CATALOGUE_FOLDER = "catalogue/";
 
     private TemplateShapeFillGameTests() {
-    }
-
-    /**
-     * The market of a Sunreach town on the bank of a lake: its floor is 1 block below the surface of the lake, and the
-     * lake flows over the floor. The template has no water. The fill makes the market dry, and the lake gets a bank
-     * next to it. After the fill and after the water moves, the box of the market has no water, the area has no
-     * current in the box, and each block of the market is the block of the template.
-     */
-    @GameTest(template = "arena_large", timeoutTicks = 2 * FLOW_TICKS + 40, batch = "template_shape_fill_market",
-            skyAccess = true)
-    public static void marketOnALakeBecomesDry(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        TestSupport.buildFloor(helper, ARENA);
-        clearAtEnd(helper, ARENA, MARKET_FLOOR + 8);
-        for (int x = 0; x < ARENA; x++) {
-            for (int z = 0; z < ARENA; z++) {
-                for (int y = 1; y <= MARKET_FLOOR; y++) {
-                    setQuietly(helper, new BlockPos(x, y, z), Blocks.STONE.defaultBlockState());
-                }
-                setQuietly(helper, new BlockPos(x, MARKET_FLOOR + 1, z), x <= LAND_MAX_X
-                        ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState());
-            }
-        }
-        StructureTemplate template = level.getStructureManager().get(MARKET).orElseThrow();
-        StructurePlaceSettings settings = new StructurePlaceSettings();
-        BlockPos origin = helper.absolutePos(MARKET_ORIGIN);
-        template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
-        BoundingBox box = template.getBoundingBox(settings, origin);
-        PieceShapes shapes = PieceShapes.of(template, settings, origin);
-        startWater(helper, ARENA, MARKET_FLOOR + 1);
-        Map<BlockPos, BlockState> before = new HashMap<>();
-        helper.startSequence().thenExecuteAfter(FLOW_TICKS, () -> {
-            helper.assertTrue(water(level, box) > 0, "The lake must flow over the floor of the market");
-            BlockPos.betweenClosedStream(box).forEach(pos -> before.put(pos.immutable(), level.getBlockState(pos)));
-            GroundTrapFill.Report report = GroundTrapFill.fill(level, helper.absolutePos(MARKET_HEART),
-                    area(helper, ARENA), WallZones.NONE, pos -> false, shapes, true, Optional.empty(), true, true);
-            FolkholdWorld.LOGGER.info("Template rule fill of the market scene: {}", report);
-            startWater(helper, ARENA, MARKET_FLOOR + 1);
-        }).thenExecuteAfter(FLOW_TICKS, () -> {
-            helper.assertTrue(water(level, box) == 0, "The box of the market must have no water after the fill: "
-                    + water(level, box) + " blocks");
-            GroundTraps.Result after = GroundTraps.find(level, helper.absolutePos(MARKET_HEART), area(helper, ARENA),
-                    WallZones.NONE, pos -> false);
-            List<BlockPos> inBox = after.currents().stream().filter(box::isInside).toList();
-            helper.assertTrue(inBox.isEmpty(), "No current must stay in the box of the market: " + inBox);
-            List<String> changed = changedBlocks(level, before);
-            helper.assertTrue(changed.isEmpty(), "The fill must not change a block of the market: " + changed);
-        }).thenSucceed();
     }
 
     /**
@@ -170,7 +107,7 @@ public final class TemplateShapeFillGameTests {
         Map<BlockPos, BlockState> before = new HashMap<>();
         BlockPos.betweenClosedStream(box).forEach(pos -> before.put(pos.immutable(), level.getBlockState(pos)));
         GroundTrapFill.Report report = GroundTrapFill.fill(level, heart, area(helper, ARENA), WallZones.NONE,
-                pos -> false, shapes, true, Optional.empty(), true, true);
+                pos -> false, shapes, true, Optional.empty(), true);
         FolkholdWorld.LOGGER.info("Template rule fill of the tower scene: {}", report);
         GroundTraps.Result after = GroundTraps.find(level, heart, area(helper, ARENA), WallZones.NONE, pos -> false);
         List<BlockPos> left = coverable(after, box, shapes);
@@ -191,8 +128,7 @@ public final class TemplateShapeFillGameTests {
      * Each catalogue building of the mod (the base template of each building file in the folder {@code catalogue/})
      * stands in a lake with its surface 1 block above the bottom layer of the template. The lake flows into the
      * building at this layer. After the fill, each block of the template is the block of the template. A villager can
-     * still walk out of each place of the building and get to each work block and
-     * to each bed (see {@link TemplateExits#traps} and {@link TemplateReach#unreachable}). The check reads the building
+     * still walk out of each place of the building and get to each work block and to each bed (see {@link TemplateExits#traps} and {@link TemplateReach#unreachable}). The check reads the building
      * with 1 column of the lake around it: there the water is air, and a bank of the fill is a block.
      */
     @GameTest(template = "arena_huge", timeoutTicks = 40, batch = "template_shape_fill_catalogue", skyAccess = true)
@@ -313,8 +249,7 @@ public final class TemplateShapeFillGameTests {
         int maxZ = corner.getZ() + size.getZ() + 2 * LAKE_MARGIN + 2;
         GroundTraps.Area area = (x, z) -> x >= corner.getX() && x < maxX && z >= corner.getZ() && z < maxZ;
         GroundTrapFill.fill(level, helper.absolutePos(new BlockPos(1, LAKE_ORIGIN.getY() + 2, 1)), area,
-                WallZones.NONE, pos -> false, PieceShapes.of(template, settings, origin), true, Optional.empty(), true,
-                true);
+                WallZones.NONE, pos -> false, PieceShapes.of(template, settings, origin), true, Optional.empty(), true);
         List<String> changed = changedBlocks(level, before);
         if (!changed.isEmpty()) {
             problems.add(id + ": changed blocks " + changed.subList(0, Math.min(4, changed.size())));
@@ -381,24 +316,6 @@ public final class TemplateShapeFillGameTests {
         return changed;
     }
 
-    /** The number of blocks of water in a box. */
-    private static int water(ServerLevel level, BoundingBox box) {
-        return (int) BlockPos.betweenClosedStream(box).filter(pos -> level.getFluidState(pos).is(FluidTags.WATER))
-                .count();
-    }
-
-    /** Lets each block of water of a layer of the scene move. */
-    private static void startWater(GameTestHelper helper, int size, int y) {
-        for (int x = 0; x < size; x++) {
-            for (int z = 0; z < size; z++) {
-                BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
-                BlockState state = helper.getLevel().getBlockState(pos);
-                if (state.getFluidState().is(FluidTags.WATER)) {
-                    helper.getLevel().scheduleTick(pos, state.getFluidState().getType(), 1);
-                }
-            }
-        }
-    }
 
     private static GroundTraps.Area area(GameTestHelper helper, int size) {
         BlockPos corner = helper.absolutePos(BlockPos.ZERO);

@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.folkhold.world.village;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -47,8 +46,7 @@ import net.minecraft.world.level.material.FluidState;
  *   <li>The fill does not change a position in the box of a template piece. It changes only air, water and plants.
  *       With the template rule, the fill reads the blocks of the templates (see {@link PieceShapes}). It does not
  *       change a kept position of a box, and it changes an open position as a position out of the boxes: for example
- *       the columns of a tower box next to its stair, or the corners of a gate box. The rule also removes the water of
- *       the terrain from the boxes of the templates first (see {@link #dryBoxes}). A cover goes 1 block below a
+ *       the columns of a tower box next to its stair, or the corners of a gate box. A cover goes 1 block below a
  *       cell with a walk to the plaza, in the column of a trap cell. A ramp or a step of a
  *       path has a walk back up, so it is not a trap: a cover never buries it. The box of a path of a gate can go deep
  *       under a ravine next to the path: the fill covers the ravine there.</li>
@@ -82,11 +80,6 @@ public final class GroundTrapFill {
     public static final int MAX_BODY = 65536;
     /** A bank of the plaza goes this number of blocks down into the water at most. */
     public static final int BANK_DEPTH = 6;
-    /**
-     * The template rule does not change a box with water next to a changed block at this number of layers or more
-     * above its bottom layer (see {@link #dryBoxes}).
-     */
-    public static final int DRY_LAYERS = 2;
 
     private GroundTrapFill() {
     }
@@ -177,8 +170,7 @@ public final class GroundTrapFill {
      * @param water     true to also remove the currents and the leaks (the water rule)
      * @param plaza     true to make the plaza dry first (the plaza rule, see {@link #dryPlaza})
      * @param columns   true to fill the column of each cover of a water cell (the column rule)
-     * @param templates true to read the blocks of the templates (the template rule, see {@link PieceShapes} and
-     *                  {@link #dryBoxes})
+     * @param templates true to read the blocks of the templates (the template rule, see {@link PieceShapes})
      * @return the report
      */
     public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water,
@@ -186,7 +178,7 @@ public final class GroundTrapFill {
         WallZones zones = WallZones.of(level.getStructureManager(), reference);
         PieceShapes shapes = PieceShapes.of(level, reference, templates);
         return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level), shapes, water,
-                plaza ? plazaBox(shapes.boxes(), heart) : Optional.empty(), columns, templates);
+                plaza ? plazaBox(shapes.boxes(), heart) : Optional.empty(), columns);
     }
 
     /**
@@ -278,97 +270,6 @@ public final class GroundTrapFill {
         return depth;
     }
 
-    /**
-     * Removes the water of the terrain from the boxes of the templates (the template rule, see {@link PieceShapes}). A
-     * building on the bank of a lake can have its floor 1 block below the surface of the lake: the lake then flows into
-     * the box, for example over the floor of a market or of a court.
-     *
-     * <ul>
-     *   <li>In the box of a template, a water block at a block of air of the template becomes air, and a waterlogged
-     *       block at a block of the template with no water loses its water. Thus the box gets the blocks of its
-     *       template again. Water next to water of the template stays: the water of a trough or of a well can flow
-     *       there.</li>
-     *   <li>Each block of water next to such a block on the horizontal plane, out of the box or at a position of the
-     *       box with no block of the template, gets a bank: the block and the water below it, {@value #BANK_DEPTH}
-     *       blocks at most, become ground. The fill does not put a bank out of the area or at a kept position of a
-     *       box.</li>
-     *   <li>A box with water next to a changed block {@value #DRY_LAYERS} layers or more above its bottom layer does
-     *       not change. A bank there can close a door of the building.</li>
-     *   <li>A box with water next to a changed block of air with a block of the template 1 or 2 blocks above it does
-     *       not change. The bank is 1 block high, and a villager under a low roof cannot jump onto it.</li>
-     * </ul>
-     *
-     * @param level  the level
-     * @param area   the columns of the village
-     * @param shapes the template pieces of the village
-     * @return the number of changed blocks
-     */
-    public static int dryBoxes(Level level, GroundTraps.Area area, PieceShapes shapes) {
-        int changes = 0;
-        for (PieceShapes.DryBox dry : shapes.dryBoxes()) {
-            BoundingBox box = dry.box();
-            List<BlockPos> wet = new ArrayList<>();
-            Set<BlockPos> banks = new HashSet<>();
-            boolean deep = false;
-            for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(),
-                    box.maxZ())) {
-                BlockState state = level.getBlockState(pos);
-                if (state.getFluidState().isEmpty()) {
-                    continue;
-                }
-                byte code = dry.code(pos);
-                boolean water = state.getBlock() == Blocks.WATER && code == PieceShapes.AIR;
-                boolean logged = state.hasProperty(BlockStateProperties.WATERLOGGED)
-                        && state.getValue(BlockStateProperties.WATERLOGGED) && code != PieceShapes.VOID
-                        && code != PieceShapes.WET;
-                if ((!water && !logged) || dry.nearTemplateWater(pos)) {
-                    continue;
-                }
-                wet.add(pos.immutable());
-                for (Direction direction : Direction.Plane.HORIZONTAL) {
-                    BlockPos next = pos.relative(direction);
-                    if ((box.isInside(next) && dry.code(next) != PieceShapes.VOID)
-                            || !level.getFluidState(next).is(FluidTags.WATER)) {
-                        continue;
-                    }
-                    if (pos.getY() - box.minY() >= DRY_LAYERS || (water && !hasHeadRoom(dry, pos))) {
-                        deep = true;
-                    } else if (area.contains(next.getX(), next.getZ()) && !shapes.keeps(next)) {
-                        banks.add(next.immutable());
-                    }
-                }
-            }
-            if (deep) {
-                continue;
-            }
-            for (BlockPos pos : wet) {
-                BlockState state = level.getBlockState(pos);
-                level.setBlock(pos, state.getBlock() == Blocks.WATER ? Blocks.AIR.defaultBlockState()
-                        : state.setValue(BlockStateProperties.WATERLOGGED, false), Block.UPDATE_CLIENTS);
-                changes++;
-            }
-            for (BlockPos next : banks) {
-                changes += bank(level, next);
-            }
-        }
-        return changes;
-    }
-
-    /**
-     * True if a villager at a position of a box can jump onto a bank next to it: the template has air or no block 1
-     * and 2 blocks above the position.
-     */
-    private static boolean hasHeadRoom(PieceShapes.DryBox dry, BlockPos pos) {
-        for (int up = 1; up <= 2; up++) {
-            BlockPos above = pos.above(up);
-            if (dry.box().isInside(above) && dry.code(above) != PieceShapes.AIR
-                    && dry.code(above) != PieceShapes.VOID) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     private static GroundTraps.Area area(BlockPos heart, VillageReference reference, WallZones zones) {
         return GroundTraps.insideOuterWall(zones, LongSets.EMPTY_SET, heart, VillageLayout.area(heart, reference));
     }
@@ -426,7 +327,7 @@ public final class GroundTrapFill {
     public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
             GroundTraps.Gates gates, List<BoundingBox> pieces, boolean water, Optional<BoundingBox> plaza,
             boolean columns) {
-        return fill(level, heart, area, zones, gates, PieceShapes.boxes(pieces), water, plaza, columns, false);
+        return fill(level, heart, area, zones, gates, PieceShapes.boxes(pieces), water, plaza, columns);
     }
 
     /**
@@ -442,21 +343,16 @@ public final class GroundTrapFill {
      * @param water   true to also remove the currents and the leaks (the water rule)
      * @param plaza   the box of the plaza for the plaza rule, or empty with no plaza rule
      * @param columns true to fill the column of each cover of a water cell (the column rule)
-     * @param dry     true to remove the water of the terrain from the boxes of the templates first (see
-     *                {@link #dryBoxes})
      * @return the report
      */
     public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
             GroundTraps.Gates gates, PieceShapes shapes, boolean water, Optional<BoundingBox> plaza,
-            boolean columns, boolean dry) {
+            boolean columns) {
         List<BoundingBox> pieces = shapes.boxes();
         int covers = 0;
         int steps = 0;
         int rounds = 0;
         int waterChanges = plaza.map(box -> dryPlaza(level, heart, box, area, pieces)).orElse(0);
-        if (dry) {
-            waterChanges += dryBoxes(level, area, shapes);
-        }
         GroundTraps.Result result = GroundTraps.find(level, heart, area, zones, gates);
         int before = result.trapCells();
         while (rounds < MAX_ROUNDS && (!result.entries().isEmpty() || (water && isWet(result)))) {
