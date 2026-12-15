@@ -561,6 +561,46 @@ public final class VillagerSleepGameTests {
     }
 
     /**
+     * A builder of a faction village holds the bed of a place in the day: the vanilla rules let it take any free bed.
+     * The inhabitant of the place comes at night (see {@link VillageHomes#claim}). The claim in the day moves the builder
+     * to a free home bed with no place. At night the inhabitant gets the bed of its place, and the builder keeps its
+     * new bed.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, batch = "villager_sleep_staff")
+    public static void builderInTheBedOfAPlaceMovesToAFreeBed(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos placeHead = new BlockPos(5, 1, 5);
+        BlockPos freeHead = new BlockPos(5, 1, 10);
+        placeBed(helper, placeHead);
+        placeBed(helper, freeHead);
+        BlockPos placeBed = helper.absolutePos(placeHead);
+        BlockPos freeBed = helper.absolutePos(freeHead);
+        BlockPos heartPos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Villager builder = helper.spawn(EntityType.VILLAGER, placeHead.west(2));
+        builder.setVillagerData(builder.getVillagerData().setProfession(ModProfessions.BUILDER.get()));
+        builder.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());
+        TestSupport.atTestEnd(helper, builder::discard);
+        claimBed(level, builder, placeBed);
+        List<VillageFolk.Seat> seats = List.of(new VillageFolk.Seat(ModProfessions.INHABITANT.get(), 0));
+        List<BlockPos> homeBeds = List.of(placeBed, freeBed);
+        VillageHomes.claim(level, heartPos, List.of(builder), seats, List.of(placeBed), Set.of(), homeBeds);
+        helper.assertTrue(bed(level, builder).filter(freeBed::equals).isPresent(), "The builder must move to the free "
+                + "bed with no place: " + bed(level, builder));
+        Villager inhabitant = helper.spawn(EntityType.VILLAGER, new BlockPos(10, 1, 10));
+        inhabitant.setVillagerData(inhabitant.getVillagerData().setProfession(ModProfessions.INHABITANT.get()));
+        inhabitant.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());
+        TestSupport.atTestEnd(helper, inhabitant::discard);
+        VillageHomes.claim(level, heartPos, List.of(builder, inhabitant), seats, List.of(placeBed), Set.of(),
+                homeBeds);
+        helper.assertTrue(bed(level, inhabitant).filter(placeBed::equals).isPresent(), "The inhabitant that comes at "
+                + "night must get the bed of its place: " + bed(level, inhabitant));
+        helper.assertTrue(bed(level, builder).filter(freeBed::equals).isPresent(), "The builder must keep its new "
+                + "bed: " + bed(level, builder));
+        helper.succeed();
+    }
+
+    /**
      * 2 inhabitants with no job sleep in 2 beds side by side. The beds stand with their heads against the back wall of
      * a room, between 2 side walls, as in a small house. Each inhabitant has one of the beds as its home and stands 4
      * blocks from it. At night, the checks of the heart give them the inhabitant schedule (see

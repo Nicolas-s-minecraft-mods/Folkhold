@@ -1057,7 +1057,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<VillagerProfession> missingInhabitants = VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
                 seats.stream().map(VillageFolk.Seat::profession).toList());
         List<BlockPos> beds = homeBeds(settlement.get(), seats);
-        VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet());
+        VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet(), homeBedList());
         VillageHomes.lieDown(serverLevel, inhabitants);
         VillageHomes.reroute(serverLevel, inhabitants, layout.beds(), noWayBeds, restWatches);
         IdleVillagers.update(serverLevel, inhabitants);
@@ -1116,7 +1116,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return Settlements.of(serverLevel.getServer(), this).map(settlement -> {
             List<VillageFolk.Seat> seats = VillageFolk.seats(settlement, VillageFolk.inhabitantCount(settlement));
             return VillageHomes.claim(serverLevel, worldPosition, VillageFolk.inhabitants(serverLevel, worldPosition),
-                    seats, homeBeds(settlement, seats), noWayBeds.keySet());
+                    seats, homeBeds(settlement, seats), noWayBeds.keySet(), homeBedList());
         }).orElse(0);
     }
 
@@ -1140,6 +1140,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /** The places of the daily schedule of the workers. */
     public VillageWorkers workers() {
         return workers;
+    }
+
+    /** The beds of the homes of the village (see {@link VillageBeds.Homes#beds}), or none before the first scan. */
+    private List<BlockPos> homeBedList() {
+        return homes == null ? List.of() : homes.beds();
     }
 
     /** The bed of each place (see {@link VillageHomes#beds}). A village with no list of posts gives no bed. */
