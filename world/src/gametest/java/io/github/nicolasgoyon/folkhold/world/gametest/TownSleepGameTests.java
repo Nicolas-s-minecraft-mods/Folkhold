@@ -104,6 +104,9 @@ public final class TownSleepGameTests {
                 if (nightTicks[0] % 20 == 0) {
                     utGates(level, heart[0], nightTicks[0]);
                 }
+                if (nightTicks[0] >= 1500 && nightTicks[0] % 10 == 0) {
+                    utLate(level, heart[0], nightTicks[0]);
+                }
             }
             if (heart[0] != null && helper.getTick() - lastCheck[0] >= HEART_CHECK_TICKS) {
                 lastCheck[0] = helper.getTick();
@@ -201,6 +204,28 @@ public final class TownSleepGameTests {
                     + unit.getTarget() + ")";
         }
         return text;
+    }
+
+    /** TEMP UT: the awake villagers with a bed late in the night, with the entities next to them. */
+    private static void utLate(ServerLevel level, VillageHeartBlockEntity heart, int tick) {
+        for (Villager villager : awake(level, heart)) {
+            net.minecraft.world.level.pathfinder.Path path = villager.getNavigation().getPath();
+            net.minecraft.world.phys.Vec3 motion = villager.getDeltaMovement();
+            List<String> near = new ArrayList<>();
+            for (Entity entity : level.getEntities(villager, villager.getBoundingBox().inflate(1.5))) {
+                net.minecraft.world.phys.Vec3 other = entity.getDeltaMovement();
+                near.add(String.format(java.util.Locale.ROOT, "%s:%s %.2f %.2f %.2f m %.3f %.3f",
+                        entity.getType().toShortString(), entity.getUUID().toString().substring(0, 8), entity.getX(),
+                        entity.getY(), entity.getZ(), other.x, other.z));
+            }
+            FolkholdWorld.LOGGER.info(String.format(java.util.Locale.ROOT,
+                    "UTDBG late t%d %s %.3f %.3f %.3f m %.3f %.3f ground %b hcol %b zza %.3f speed %.3f next %s near %s",
+                    tick, villager.getUUID().toString().substring(0, 8), villager.getX(), villager.getY(),
+                    villager.getZ(), motion.x, motion.z, villager.onGround(), villager.horizontalCollision,
+                    villager.zza, villager.getSpeed(), path == null || path.isDone() ? "-"
+                            : path.getNextNodeIndex() + "/" + path.getNodeCount() + " "
+                                    + path.getNextNode().asBlockPos().toShortString(), near));
+        }
     }
 
     /** TEMP UT: the gates that are open, with the entities in them or with a path through them. */
