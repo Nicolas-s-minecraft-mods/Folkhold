@@ -1,1 +1,1 @@
-village_cat_gate_still
+village_cat_gate
