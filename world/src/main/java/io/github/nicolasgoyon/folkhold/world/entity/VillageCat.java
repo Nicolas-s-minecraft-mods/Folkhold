@@ -144,7 +144,7 @@ public class VillageCat extends Cat {
         @Override
         public boolean canUse() {
             return cat.anchorPos != null && !cat.isOrderedToSit()
-                    && (distanceToAnchor() > ANCHOR_RADIUS || (cat.getNavigation().isDone() && isInFenceGate()));
+                    && (distanceToAnchor() > ANCHOR_RADIUS || (false && cat.getNavigation().isDone() && isInFenceGate()));
         }
 
         /** True if the box of the cat is in a fence gate. */
