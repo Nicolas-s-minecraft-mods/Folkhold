@@ -35,25 +35,25 @@ import net.minecraft.world.level.material.FluidState;
  *   <li>Each other entry gets a cover: a block of ground 1 block below the cell of the entry, in the column of the trap
  *       cell. The column gets the level of the cell of the entry, and the hole under it closes. Thus the mouth of a
  *       cave gets a cover at the level of the street, and a cut gets a floor at the level of its rim.</li>
- *   <li>The fill does not change a position in the box of a template piece, except for flowing water (see the water
- *       rule below). It changes only air, water and plants. A cover goes 1 block below a cell with a walk to the plaza,
- *       in the column of a trap cell. A ramp or a step of a path has a walk back up, so it is not a trap: a cover never
- *       buries it. The box of a path of a gate can go deep under a ravine next to the path: the fill covers the ravine
- *       there.</li>
+ *   <li>The fill does not change a position in the box of a template piece. It changes only air, water and plants. A
+ *       cover goes 1 block below a cell with a walk to the plaza, in the column of a trap cell. A ramp or a step of a
+ *       path has a walk back up, so it is not a trap: a cover never buries it. The box of a path of a gate can go deep
+ *       under a ravine next to the path: the fill covers the ravine there.</li>
  *   <li>The fill checks the village again after each round of changes, {@value #MAX_ROUNDS} rounds at most. A cover
  *       can open a new entry, for example at the next column of a wide hole.</li>
  *   <li>The block of a cover is the floor block of the cell of the entry when it is natural ground. Else it is
  *       dirt.</li>
  *   <li>With the water rule, the fill also removes the currents and the leaks (see {@link GroundTraps.Result}), after
- *       the work on the traps in each round. The flowing water that touches a current, in the area, is one body. A
- *       template has no flowing water, so the body can go into the box of a template piece. A block of the body becomes
- *       still water (a source) when the block below it and the blocks next to it on the horizontal plane hold water.
- *       These blocks are ground, still water, or blocks of the body that also become still water. A block of the body
- *       with other water next to it or above it becomes ground: the water that comes from out of the body stops there.
- *       Each other block of the body becomes air. Then each leak becomes ground, and the free block below a leak at the
- *       head also becomes ground. Thus a lake that flows through a cut into a hollow of the village gets a bank at the
- *       cut, and the hollow becomes a pond of still water or dry ground. A leak in the box of a template piece stays:
- *       the free block can be a part of the template.</li>
+ *       the work on the traps in each round. The flowing water that touches a current, in the area and out of the boxes
+ *       of the template pieces, is one body. The flowing water in a template box can come from the sources of the
+ *       template, for example a fountain of a courtyard. A block of the body becomes still water (a source) when the
+ *       block below it and the blocks next to it on the horizontal plane hold water. These blocks are ground, still
+ *       water, or blocks of the body that also become still water. A block of the body with other water next to it or
+ *       above it becomes ground: the water that comes from out of the body stops there. Each other block of the body
+ *       becomes air. Then each leak becomes ground, and the free block below a leak at the head also becomes ground.
+ *       Thus a lake that flows through a cut into a hollow of the village gets a bank at the cut, and the hollow
+ *       becomes a pond of still water or dry ground. A leak in the box of a template piece stays: the free block can be
+ *       a part of the template.</li>
  * </ul>
  */
 public final class GroundTrapFill {
@@ -199,10 +199,10 @@ public final class GroundTrapFill {
         int changes = 0;
         Set<BlockPos> visited = new HashSet<>();
         for (BlockPos current : result.currents()) {
-            if (visited.contains(current) || !isBodyBlock(level, area, current)) {
+            if (visited.contains(current) || !isBodyBlock(level, area, pieces, current)) {
                 continue;
             }
-            Set<BlockPos> body = body(level, area, current);
+            Set<BlockPos> body = body(level, area, pieces, current);
             visited.addAll(body);
             if (body.size() <= MAX_BODY) {
                 changes += settle(level, body);
@@ -225,7 +225,8 @@ public final class GroundTrapFill {
 
     /** The body of flowing water that touches a block: the blocks of flowing water that touch, at most one more than
      * {@value #MAX_BODY}. */
-    private static Set<BlockPos> body(Level level, GroundTraps.Area area, BlockPos start) {
+    private static Set<BlockPos> body(Level level, GroundTraps.Area area, List<BoundingBox> pieces,
+            BlockPos start) {
         Set<BlockPos> body = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         body.add(start);
@@ -234,7 +235,7 @@ public final class GroundTrapFill {
             BlockPos pos = queue.poll();
             for (Direction direction : Direction.values()) {
                 BlockPos next = pos.relative(direction);
-                if (!body.contains(next) && isBodyBlock(level, area, next)) {
+                if (!body.contains(next) && isBodyBlock(level, area, pieces, next)) {
                     body.add(next);
                     queue.add(next);
                 }
@@ -244,13 +245,14 @@ public final class GroundTrapFill {
     }
 
     /**
-     * True for a block of flowing water in the area. A template has no flowing water: the flowing water in the box of
-     * a template piece comes from out of the template, and the fill changes it.
+     * True for a block of flowing water in the area, out of the boxes of the template pieces. The flowing water in the
+     * box of a template piece can come from the sources of the template, for example a fountain of a courtyard: the
+     * fill does not change it.
      */
-    private static boolean isBodyBlock(Level level, GroundTraps.Area area, BlockPos pos) {
+    private static boolean isBodyBlock(Level level, GroundTraps.Area area, List<BoundingBox> pieces, BlockPos pos) {
         FluidState fluid = level.getFluidState(pos);
         return fluid.is(FluidTags.WATER) && !fluid.isSource() && level.getBlockState(pos).getBlock() == Blocks.WATER
-                && area.contains(pos.getX(), pos.getZ());
+                && area.contains(pos.getX(), pos.getZ()) && !isInPiece(pieces, pos);
     }
 
     /**
