@@ -2,12 +2,21 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -20,10 +29,13 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *
  * <ul>
  *   <li>A tower is a template piece of the reference with the name {@value #TOWER} (see
- *       {@link VillageReference.Piece}). Its zone is the box of the template, from {@value #ABOVE_ORIGIN} blocks
- *       above the origin of the template: the stair, the platform and the roof. The ground floor of the tower is 1
- *       block above the origin. It is not a part of the zone: a villager walks along the foot of the stair and into the
- *       room of the tower.</li>
+ *       {@link VillageReference.Piece}). Its zone is the part of the box of the template from {@value #ABOVE_ORIGIN}
+ *       blocks above the origin of the template, in the columns where the template has a block at these levels: the
+ *       stair, the platform and the roof. A block of air counts, and a block with no collision shape, for example a
+ *       torch, does not count. The ground floor of the tower is 1 block above the origin. It is not a part
+ *       of the zone: a villager walks along the foot of the stair and into the room of the tower. The template has no
+ *       block in the columns of its box next to the stair: the terrain stays there. These columns are not a part of
+ *       the zone. A villager walks there, and it jumps up a step of 1 block out of a low place next to the stair.</li>
  *   <li>A palisade column is a column of a segment of the palisade (see {@link VillageReference.Palisade}). Its zone
  *       starts {@value #ABOVE_ORIGIN} blocks above its base: on the first log. A gap in the palisade, with no log
  *       above the base, is not a part of the zone.</li>
@@ -36,14 +48,17 @@ public final class WallZones {
     /** The zone of a tower or of a column starts this number of blocks above its origin or its base. */
     public static final int ABOVE_ORIGIN = 2;
     /** No zone: a village with no tower and no palisade. */
-    public static final WallZones NONE = new WallZones(List.of(), new Long2IntOpenHashMap());
+    public static final WallZones NONE = new WallZones(List.of(), List.of(), new Long2IntOpenHashMap());
 
     private final List<BoundingBox> towers;
+    /** The columns of each tower with a block of the template in the zone (see {@link ChunkPos#asLong}). */
+    private final List<LongSet> towerColumns;
     /** The lowest Y of the zone of each palisade column, for each column (see {@link ChunkPos#asLong}). */
     private final Long2IntMap columns;
 
-    private WallZones(List<BoundingBox> towers, Long2IntMap columns) {
+    private WallZones(List<BoundingBox> towers, List<LongSet> towerColumns, Long2IntMap columns) {
         this.towers = List.copyOf(towers);
+        this.towerColumns = List.copyOf(towerColumns);
         this.columns = columns;
     }
 
@@ -56,6 +71,7 @@ public final class WallZones {
      */
     public static WallZones of(StructureTemplateManager templates, VillageReference reference) {
         List<BoundingBox> towers = new ArrayList<>();
+        List<LongSet> towerColumns = new ArrayList<>();
         for (VillageReference.Piece piece : reference.pieces()) {
             if (!isTower(piece.template())) {
                 continue;
@@ -64,11 +80,12 @@ public final class WallZones {
             if (template.isEmpty()) {
                 continue;
             }
-            BoundingBox box = template.get().getBoundingBox(new StructurePlaceSettings()
-                    .setRotation(piece.rotation()), piece.origin());
+            StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(piece.rotation());
+            BoundingBox box = template.get().getBoundingBox(settings, piece.origin());
             int bottom = piece.origin().getY() + ABOVE_ORIGIN;
             if (bottom <= box.maxY()) {
                 towers.add(new BoundingBox(box.minX(), bottom, box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+                towerColumns.add(blockColumns(template.get(), settings, piece.origin()));
             }
         }
         Long2IntMap columns = new Long2IntOpenHashMap();
@@ -81,7 +98,42 @@ public final class WallZones {
                 columns.put(key, Math.min(columns.get(key), bases.get(i) + ABOVE_ORIGIN));
             }
         }
-        return new WallZones(towers, columns);
+        return new WallZones(towers, towerColumns, columns);
+    }
+
+    /**
+     * The columns of a placed template with a block from {@value #ABOVE_ORIGIN} blocks above its origin. A block of
+     * air of the template counts. A block with no collision shape, for example a torch on the wall of the tower, does
+     * not count. A position with no block (a structure void) does not count: the terrain stays there.
+     *
+     * @param template the template
+     * @param settings the settings of the placement
+     * @param origin   the origin of the placement
+     * @return the columns (see {@link ChunkPos#asLong})
+     */
+    private static LongSet blockColumns(StructureTemplate template, StructurePlaceSettings settings, BlockPos origin) {
+        LongSet found = new LongOpenHashSet();
+        CompoundTag saved = template.save(new CompoundTag());
+        ListTag palette = saved.contains("palette") ? saved.getList("palette", Tag.TAG_COMPOUND)
+                : saved.getList("palettes", Tag.TAG_LIST).getList(0);
+        List<Boolean> counts = new ArrayList<>();
+        for (int i = 0; i < palette.size(); i++) {
+            BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), palette.getCompound(i));
+            counts.add(state.isAir() || !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty());
+        }
+        ListTag blocks = saved.getList("blocks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < blocks.size(); i++) {
+            CompoundTag block = blocks.getCompound(i);
+            ListTag pos = block.getList("pos", Tag.TAG_INT);
+            int state = block.getInt("state");
+            if (pos.getInt(1) < ABOVE_ORIGIN || state >= counts.size() || !counts.get(state)) {
+                continue;
+            }
+            BlockPos placed = StructureTemplate.calculateRelativePosition(settings,
+                    new BlockPos(pos.getInt(0), pos.getInt(1), pos.getInt(2))).offset(origin);
+            found.add(ChunkPos.asLong(placed.getX(), placed.getZ()));
+        }
+        return found;
     }
 
     /**
@@ -120,7 +172,8 @@ public final class WallZones {
     }
 
     /**
-     * True if the feet of a villager at a position are in a tower, above its ground floor.
+     * True if the feet of a villager at a position are in a tower, above its ground floor, in a column with a block of
+     * the template.
      *
      * @param x the X of the position
      * @param y the Y of the position
@@ -128,8 +181,8 @@ public final class WallZones {
      * @return true in a tower
      */
     public boolean inTower(int x, int y, int z) {
-        for (BoundingBox tower : towers) {
-            if (tower.isInside(x, y, z)) {
+        for (int i = 0; i < towers.size(); i++) {
+            if (towers.get(i).isInside(x, y, z) && towerColumns.get(i).contains(ChunkPos.asLong(x, z))) {
                 return true;
             }
         }
@@ -146,7 +199,12 @@ public final class WallZones {
         return contains(pos.getX(), pos.getY(), pos.getZ());
     }
 
-    /** The zones of the towers: the boxes of the towers above their ground floor. */
+    /**
+     * The boxes of the zones of the towers: the boxes of the templates above their ground floor. In a box, only the
+     * columns with a block of the template are a part of the zone (see {@link #inTower}).
+     *
+     * @return the boxes
+     */
     public List<BoundingBox> towers() {
         return towers;
     }
