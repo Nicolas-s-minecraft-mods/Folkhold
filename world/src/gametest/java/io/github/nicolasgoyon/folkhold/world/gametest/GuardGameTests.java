@@ -230,45 +230,6 @@ public final class GuardGameTests {
         });
     }
 
-    /** TEMP UT: copies of the new test and of the old test (the old one logs and does not fail). */
-    @net.minecraft.gametest.framework.GameTestGenerator
-    public static List<net.minecraft.gametest.framework.TestFunction> utCopies() {
-        List<net.minecraft.gametest.framework.TestFunction> tests = new ArrayList<>();
-        for (int i = 0; i < 30; i++) {
-            tests.add(new net.minecraft.gametest.framework.TestFunction("ut_monster_new_" + i,
-                    "guardgametests.utmonsternew_" + i, FolkholdWorld.MOD_ID + ":arena",
-                    net.minecraft.world.level.block.Rotation.NONE, 100, 0L, true,
-                    GuardGameTests::monsterFarFromTheVillagesIgnoresGuards));
-            tests.add(new net.minecraft.gametest.framework.TestFunction("ut_monster_old_" + i,
-                    "guardgametests.utmonsterold_" + i, FolkholdWorld.MOD_ID + ":arena",
-                    net.minecraft.world.level.block.Rotation.NONE, 100, 0L, true, GuardGameTests::utOld));
-        }
-        return tests;
-    }
-
-    /** TEMP UT: the old test, with logs in place of the assertion. */
-    private static void utOld(GameTestHelper helper) {
-        TestSupport.buildFloor(helper);
-        ServerLevel level = helper.getLevel();
-        BlockPos center = helper.absolutePos(new BlockPos(8, 1, 8));
-        boolean heartNear = VillageHearts.findNearest(level, center, MonsterTargeting.gateRadius()).isPresent();
-        Optional<BlockPos> ruleStart = MonsterTargeting.heartNear(level, center);
-        GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
-        guard.setNoAi(true);
-        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(10, 1, 10));
-        helper.runAfterDelay(60, () -> {
-            boolean targeted = husk.getTarget() == guard;
-            Optional<BlockPos> ruleEnd = MonsterTargeting.heartNear(level, husk.blockPosition());
-            Optional<BlockPos> nearestEnd = VillageHearts.findNearest(level, center, MonsterTargeting.gateRadius());
-            FolkholdWorld.LOGGER.info("UTDBG monster old {}: targeted {} heartNearStart {} ruleStart {} ruleEnd {}"
-                    + " nearestEnd {} oldFail {}", center.toShortString(), targeted, heartNear, ruleStart, ruleEnd,
-                    nearestEnd, !heartNear && targeted);
-            guard.discard();
-            husk.discard();
-            helper.succeed();
-        });
-    }
-
     /**
      * A guard goes through a closed fence gate in a wall: it opens the gate, passes, and closes the gate again.
      * The wall is 2 blocks high, so the gate is the only way. The test removes the village of the guard: a heart
