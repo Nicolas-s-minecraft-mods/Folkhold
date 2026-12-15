@@ -14,6 +14,7 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonEquipment;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -53,6 +54,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class GuardGameTests {
+    /** The test of a monster far from the villages removes the hearts of earlier tests this far, in blocks. */
+    private static final double FAR_HEARTS_RADIUS = 512.0;
 
     private GuardGameTests() {
     }
@@ -189,22 +192,37 @@ public final class GuardGameTests {
                         + ", husk alive: " + husk.isAlive()), guard, husk);
     }
 
-    /** A hostile monster far from every village heart does not look for a guard. */
+    /**
+     * A hostile monster far from every village heart does not look for a guard. The hearts of earlier tests stay in
+     * the registry, and an earlier test can be near the arena: the test removes the hearts of earlier tests at
+     * {@value #FAR_HEARTS_RADIUS} blocks or nearer (see {@link TestSupport#removeEarlierHearts}). A heart can still
+     * come near during the test, for example a heart in a chunk that loads. Thus at each tick the test finds the heart
+     * that the husk is near with the rule of the monsters (see {@link MonsterTargeting#heartNear}). With such a heart,
+     * the husk can target the guard.
+     */
     @GameTest(template = "arena", timeoutTicks = 100, batch = "monster_far_from_villages")
     public static void monsterFarFromTheVillagesIgnoresGuards(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
+        ServerLevel level = helper.getLevel();
         BlockPos center = helper.absolutePos(new BlockPos(8, 1, 8));
-        boolean heartNear = VillageHearts.findNearest(helper.getLevel(), center,
-                MonsterTargeting.gateRadius()).isPresent();
+        List<BlockPos> removed = TestSupport.removeEarlierHearts(helper, center, FAR_HEARTS_RADIUS);
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
         guard.setNoAi(true);
         Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(10, 1, 10));
+        List<BlockPos> near = new ArrayList<>();
+        MonsterTargeting.heartNear(level, center).ifPresent(near::add);
+        helper.onEachTick(() -> {
+            if (near.isEmpty() && husk.isAlive()) {
+                MonsterTargeting.heartNear(level, husk.blockPosition()).ifPresent(near::add);
+            }
+        });
 
         helper.runAfterDelay(60, () -> {
             boolean targeted = husk.getTarget() == guard;
             guard.discard();
             husk.discard();
-            helper.assertTrue(heartNear || !targeted, "A monster far from the hearts must not target a guard");
+            helper.assertTrue(!near.isEmpty() || !targeted, "A monster far from the hearts must not target a guard."
+                    + " Removed hearts of earlier tests: " + removed);
             helper.succeed();
         });
     }
