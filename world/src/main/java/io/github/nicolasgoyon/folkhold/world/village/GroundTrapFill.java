@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -43,8 +44,12 @@ import net.minecraft.world.level.material.FluidState;
  *       gets into the water under the cover and stays there. In the box of a template piece, the column stops below
  *       the box. Thus a pond far below the street becomes ground, column after column, up to the level of the street.
  *       Under a building, it becomes ground up to the bottom of the box of the building.</li>
- *   <li>The fill does not change a position in the box of a template piece. It changes only air, water and plants. A
- *       cover goes 1 block below a cell with a walk to the plaza, in the column of a trap cell. A ramp or a step of a
+ *   <li>The fill does not change a position in the box of a template piece. It changes only air, water and plants.
+ *       With the template rule, the fill reads the blocks of the templates (see {@link PieceShapes}). It does not
+ *       change a kept position of a box, and it changes an open position as a position out of the boxes: for example
+ *       the columns of a tower box next to its stair, or the corners of a gate box. The rule also removes the water of
+ *       the terrain from the boxes of the templates first (see {@link #dryBoxes}). A cover goes 1 block below a
+ *       cell with a walk to the plaza, in the column of a trap cell. A ramp or a step of a
  *       path has a walk back up, so it is not a trap: a cover never buries it. The box of a path of a gate can go deep
  *       under a ravine next to the path: the fill covers the ravine there.</li>
  *   <li>The fill checks the village again after each round of changes, {@value #MAX_ROUNDS} rounds at most. A cover
@@ -77,6 +82,11 @@ public final class GroundTrapFill {
     public static final int MAX_BODY = 65536;
     /** A bank of the plaza goes this number of blocks down into the water at most. */
     public static final int BANK_DEPTH = 6;
+    /**
+     * The template rule does not change a box with water next to a changed block at this number of layers or more
+     * above its bottom layer (see {@link #dryBoxes}).
+     */
+    public static final int DRY_LAYERS = 2;
 
     private GroundTrapFill() {
     }
@@ -154,10 +164,29 @@ public final class GroundTrapFill {
      */
     public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water,
             boolean plaza, boolean columns) {
+        return fill(level, heart, reference, water, plaza, columns, false);
+    }
+
+    /**
+     * Fills the ground traps of a new village (see {@link #fill(ServerLevel, BlockPos, VillageReference, boolean)}),
+     * with the plaza rule, the column rule and the template rule as options.
+     *
+     * @param level     the level
+     * @param heart     the position of the heart
+     * @param reference the pieces of the village
+     * @param water     true to also remove the currents and the leaks (the water rule)
+     * @param plaza     true to make the plaza dry first (the plaza rule, see {@link #dryPlaza})
+     * @param columns   true to fill the column of each cover of a water cell (the column rule)
+     * @param templates true to read the blocks of the templates (the template rule, see {@link PieceShapes} and
+     *                  {@link #dryBoxes})
+     * @return the report
+     */
+    public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water,
+            boolean plaza, boolean columns, boolean templates) {
         WallZones zones = WallZones.of(level.getStructureManager(), reference);
-        List<BoundingBox> pieces = VillageClearing.pieceBoxes(level, reference);
-        return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level), pieces, water,
-                plaza ? plazaBox(pieces, heart) : Optional.empty(), columns);
+        PieceShapes shapes = PieceShapes.of(level, reference, templates);
+        return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level), shapes, water,
+                plaza ? plazaBox(shapes.boxes(), heart) : Optional.empty(), columns, templates);
     }
 
     /**
@@ -249,6 +278,97 @@ public final class GroundTrapFill {
         return depth;
     }
 
+    /**
+     * Removes the water of the terrain from the boxes of the templates (the template rule, see {@link PieceShapes}). A
+     * building on the bank of a lake can have its floor 1 block below the surface of the lake: the lake then flows into
+     * the box, for example over the floor of a market or of a court.
+     *
+     * <ul>
+     *   <li>In the box of a template, a water block at a block of air of the template becomes air, and a waterlogged
+     *       block at a block of the template with no water loses its water. Thus the box gets the blocks of its
+     *       template again. Water next to water of the template stays: the water of a trough or of a well can flow
+     *       there.</li>
+     *   <li>Each block of water next to such a block on the horizontal plane, out of the box or at a position of the
+     *       box with no block of the template, gets a bank: the block and the water below it, {@value #BANK_DEPTH}
+     *       blocks at most, become ground. The fill does not put a bank out of the area or at a kept position of a
+     *       box.</li>
+     *   <li>A box with water next to a changed block {@value #DRY_LAYERS} layers or more above its bottom layer does
+     *       not change. A bank there can close a door of the building.</li>
+     *   <li>A box with water next to a changed block of air with a block of the template 1 or 2 blocks above it does
+     *       not change. The bank is 1 block high, and a villager under a low roof cannot jump onto it.</li>
+     * </ul>
+     *
+     * @param level  the level
+     * @param area   the columns of the village
+     * @param shapes the template pieces of the village
+     * @return the number of changed blocks
+     */
+    public static int dryBoxes(Level level, GroundTraps.Area area, PieceShapes shapes) {
+        int changes = 0;
+        for (PieceShapes.DryBox dry : shapes.dryBoxes()) {
+            BoundingBox box = dry.box();
+            List<BlockPos> wet = new ArrayList<>();
+            Set<BlockPos> banks = new HashSet<>();
+            boolean deep = false;
+            for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(),
+                    box.maxZ())) {
+                BlockState state = level.getBlockState(pos);
+                if (state.getFluidState().isEmpty()) {
+                    continue;
+                }
+                byte code = dry.code(pos);
+                boolean water = state.getBlock() == Blocks.WATER && code == PieceShapes.AIR;
+                boolean logged = state.hasProperty(BlockStateProperties.WATERLOGGED)
+                        && state.getValue(BlockStateProperties.WATERLOGGED) && code != PieceShapes.VOID
+                        && code != PieceShapes.WET;
+                if ((!water && !logged) || dry.nearTemplateWater(pos)) {
+                    continue;
+                }
+                wet.add(pos.immutable());
+                for (Direction direction : Direction.Plane.HORIZONTAL) {
+                    BlockPos next = pos.relative(direction);
+                    if ((box.isInside(next) && dry.code(next) != PieceShapes.VOID)
+                            || !level.getFluidState(next).is(FluidTags.WATER)) {
+                        continue;
+                    }
+                    if (pos.getY() - box.minY() >= DRY_LAYERS || (water && !hasHeadRoom(dry, pos))) {
+                        deep = true;
+                    } else if (area.contains(next.getX(), next.getZ()) && !shapes.keeps(next)) {
+                        banks.add(next.immutable());
+                    }
+                }
+            }
+            if (deep) {
+                continue;
+            }
+            for (BlockPos pos : wet) {
+                BlockState state = level.getBlockState(pos);
+                level.setBlock(pos, state.getBlock() == Blocks.WATER ? Blocks.AIR.defaultBlockState()
+                        : state.setValue(BlockStateProperties.WATERLOGGED, false), Block.UPDATE_CLIENTS);
+                changes++;
+            }
+            for (BlockPos next : banks) {
+                changes += bank(level, next);
+            }
+        }
+        return changes;
+    }
+
+    /**
+     * True if a villager at a position of a box can jump onto a bank next to it: the template has air or no block 1
+     * and 2 blocks above the position.
+     */
+    private static boolean hasHeadRoom(PieceShapes.DryBox dry, BlockPos pos) {
+        for (int up = 1; up <= 2; up++) {
+            BlockPos above = pos.above(up);
+            if (dry.box().isInside(above) && dry.code(above) != PieceShapes.AIR
+                    && dry.code(above) != PieceShapes.VOID) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static GroundTraps.Area area(BlockPos heart, VillageReference reference, WallZones zones) {
         return GroundTraps.insideOuterWall(zones, LongSets.EMPTY_SET, heart, VillageLayout.area(heart, reference));
     }
@@ -306,10 +426,37 @@ public final class GroundTrapFill {
     public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
             GroundTraps.Gates gates, List<BoundingBox> pieces, boolean water, Optional<BoundingBox> plaza,
             boolean columns) {
+        return fill(level, heart, area, zones, gates, PieceShapes.boxes(pieces), water, plaza, columns, false);
+    }
+
+    /**
+     * Fills the ground traps of a village, with the shapes of the templates (see {@link PieceShapes}): the fill can
+     * change the open positions of a box.
+     *
+     * @param level   the level
+     * @param heart   the position of the heart, on the plaza
+     * @param area    the columns of the village
+     * @param zones   the zones of the wall of the village
+     * @param gates   the fence gates that the villagers open
+     * @param shapes  the template pieces of the village: the fill does not change their kept positions
+     * @param water   true to also remove the currents and the leaks (the water rule)
+     * @param plaza   the box of the plaza for the plaza rule, or empty with no plaza rule
+     * @param columns true to fill the column of each cover of a water cell (the column rule)
+     * @param dry     true to remove the water of the terrain from the boxes of the templates first (see
+     *                {@link #dryBoxes})
+     * @return the report
+     */
+    public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
+            GroundTraps.Gates gates, PieceShapes shapes, boolean water, Optional<BoundingBox> plaza,
+            boolean columns, boolean dry) {
+        List<BoundingBox> pieces = shapes.boxes();
         int covers = 0;
         int steps = 0;
         int rounds = 0;
         int waterChanges = plaza.map(box -> dryPlaza(level, heart, box, area, pieces)).orElse(0);
+        if (dry) {
+            waterChanges += dryBoxes(level, area, shapes);
+        }
         GroundTraps.Result result = GroundTraps.find(level, heart, area, zones, gates);
         int before = result.trapCells();
         while (rounds < MAX_ROUNDS && (!result.entries().isEmpty() || (water && isWet(result)))) {
@@ -324,7 +471,7 @@ public final class GroundTrapFill {
             Set<Integer> stepped = new HashSet<>();
             for (int group = 0; group < result.traps().size(); group++) {
                 GroundTraps.Trap trap = result.traps().get(group);
-                if (2 * trap.water() >= trap.cells() && still(level, result, group, pieces) > 0) {
+                if (2 * trap.water() >= trap.cells() && still(level, result, group, shapes) > 0) {
                     stepped.add(group);
                     steps++;
                     changes++;
@@ -332,7 +479,7 @@ public final class GroundTrapFill {
             }
             for (GroundTraps.Entry entry : result.entries()) {
                 int group = result.groupOf(entry.trap());
-                if (!stepped.contains(group) && result.traps().get(group).water() > 0 && step(level, entry, pieces)) {
+                if (!stepped.contains(group) && result.traps().get(group).water() > 0 && step(level, entry, shapes)) {
                     stepped.add(group);
                     steps++;
                     changes++;
@@ -342,13 +489,13 @@ public final class GroundTrapFill {
                 if (stepped.contains(result.groupOf(entry.trap())) && wetEntries.contains(entry.trap())) {
                     continue;
                 }
-                if (cover(level, entry, pieces, columns)) {
+                if (cover(level, entry, shapes, columns)) {
                     covers++;
                     changes++;
                 }
             }
             if (water) {
-                int drained = drain(level, area, pieces, result);
+                int drained = drain(level, area, shapes, result);
                 waterChanges += drained;
                 changes += drained;
             }
@@ -372,8 +519,7 @@ public final class GroundTrapFill {
      *
      * @return the number of changed blocks
      */
-    private static int drain(Level level, GroundTraps.Area area, List<BoundingBox> pieces,
-            GroundTraps.Result result) {
+    private static int drain(Level level, GroundTraps.Area area, PieceShapes pieces, GroundTraps.Result result) {
         int changes = 0;
         Set<BlockPos> visited = new HashSet<>();
         for (BlockPos current : result.currents()) {
@@ -387,13 +533,13 @@ public final class GroundTrapFill {
             }
         }
         for (BlockPos leak : result.leaks()) {
-            if (isInPiece(pieces, leak) || !isOpen(level, leak) || !touchesWater(level, leak, null)) {
+            if (pieces.keeps(leak) || !isOpen(level, leak) || !touchesWater(level, leak, null)) {
                 continue;
             }
             level.setBlock(leak, ground(level, leak.below()), Block.UPDATE_ALL);
             changes++;
             BlockPos below = leak.below();
-            if (!isInPiece(pieces, below) && isOpen(level, below)) {
+            if (!pieces.keeps(below) && isOpen(level, below)) {
                 level.setBlock(below, ground(level, below.below()), Block.UPDATE_ALL);
                 changes++;
             }
@@ -403,8 +549,7 @@ public final class GroundTrapFill {
 
     /** The body of flowing water that touches a block: the blocks of flowing water that touch, at most one more than
      * {@value #MAX_BODY}. */
-    private static Set<BlockPos> body(Level level, GroundTraps.Area area, List<BoundingBox> pieces,
-            BlockPos start) {
+    private static Set<BlockPos> body(Level level, GroundTraps.Area area, PieceShapes pieces, BlockPos start) {
         Set<BlockPos> body = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         body.add(start);
@@ -427,10 +572,10 @@ public final class GroundTrapFill {
      * box of a template piece can come from the sources of the template, for example a fountain of a courtyard: the
      * fill does not change it.
      */
-    private static boolean isBodyBlock(Level level, GroundTraps.Area area, List<BoundingBox> pieces, BlockPos pos) {
+    private static boolean isBodyBlock(Level level, GroundTraps.Area area, PieceShapes pieces, BlockPos pos) {
         FluidState fluid = level.getFluidState(pos);
         return fluid.is(FluidTags.WATER) && !fluid.isSource() && level.getBlockState(pos).getBlock() == Blocks.WATER
-                && area.contains(pos.getX(), pos.getZ()) && !isInPiece(pieces, pos);
+                && area.contains(pos.getX(), pos.getZ()) && !pieces.keeps(pos);
     }
 
     /**
@@ -520,7 +665,7 @@ public final class GroundTrapFill {
      *
      * @return the number of new sources
      */
-    private static int still(Level level, GroundTraps.Result result, int group, List<BoundingBox> pieces) {
+    private static int still(Level level, GroundTraps.Result result, int group, PieceShapes pieces) {
         int count = 0;
         for (Long2IntMap.Entry cell : result.cells().long2IntEntrySet()) {
             if (cell.getIntValue() != group) {
@@ -528,7 +673,7 @@ public final class GroundTrapFill {
             }
             BlockPos pos = BlockPos.of(cell.getLongKey());
             BlockState state = level.getBlockState(pos);
-            if (state.getBlock() == Blocks.WATER && !state.getFluidState().isSource() && !isInPiece(pieces, pos)
+            if (state.getBlock() == Blocks.WATER && !state.getFluidState().isSource() && !pieces.keeps(pos)
                     && state.getFluidState().getHeight(level, pos) < GroundTraps.CLIMB_WATER) {
                 level.setBlock(pos, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
                 count++;
@@ -542,11 +687,11 @@ public final class GroundTrapFill {
      *
      * @return true if the step is in place
      */
-    private static boolean step(Level level, GroundTraps.Entry entry, List<BoundingBox> pieces) {
+    private static boolean step(Level level, GroundTraps.Entry entry, PieceShapes pieces) {
         BlockPos trap = entry.trap();
         int drop = entry.from().getY() - trap.getY();
         FluidState fluid = level.getFluidState(trap);
-        if (!fluid.is(FluidTags.WATER) || isInPiece(pieces, trap)) {
+        if (!fluid.is(FluidTags.WATER) || pieces.keeps(trap)) {
             return false;
         }
         float height = fluid.getHeight(level, trap);
@@ -561,7 +706,7 @@ public final class GroundTrapFill {
      *
      * @return true if the cover is in place
      */
-    private static boolean cover(Level level, GroundTraps.Entry entry, List<BoundingBox> pieces, boolean columns) {
+    private static boolean cover(Level level, GroundTraps.Entry entry, PieceShapes pieces, boolean columns) {
         BlockPos from = entry.from();
         BlockPos trap = entry.trap();
         if (trap.getY() >= from.getY()) {
@@ -571,7 +716,7 @@ public final class GroundTrapFill {
         if (columns && level.getFluidState(trap).is(FluidTags.WATER)) {
             return fillColumn(level, trap, pos, ground(level, from.below()), pieces);
         }
-        if (isInPiece(pieces, pos) || !isReplaceable(level.getBlockState(pos))) {
+        if (pieces.keeps(pos) || !isReplaceable(level.getBlockState(pos))) {
             return false;
         }
         return level.setBlock(pos, ground(level, from.below()), Block.UPDATE_ALL);
@@ -588,12 +733,12 @@ public final class GroundTrapFill {
      * @return true if the water cell is ground
      */
     private static boolean fillColumn(Level level, BlockPos trap, BlockPos top, BlockState ground,
-            List<BoundingBox> pieces) {
-        if (isInPiece(pieces, trap) || !isReplaceable(level.getBlockState(trap))) {
+            PieceShapes pieces) {
+        if (pieces.keeps(trap) || !isReplaceable(level.getBlockState(trap))) {
             return false;
         }
         for (BlockPos pos = trap; pos.getY() <= top.getY(); pos = pos.above()) {
-            if (isInPiece(pieces, pos) || !isReplaceable(level.getBlockState(pos))) {
+            if (pieces.keeps(pos) || !isReplaceable(level.getBlockState(pos))) {
                 break;
             }
             level.setBlock(pos, ground, Block.UPDATE_ALL);

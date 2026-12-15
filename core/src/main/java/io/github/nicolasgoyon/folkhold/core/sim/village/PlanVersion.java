@@ -114,8 +114,13 @@ public final class PlanVersion {
      * and the cover.
      */
     public static final int COVER_COLUMNS = 24;
+    /**
+     * The version of the fill that reads the blocks of the templates: it changes the positions of a template box with
+     * no block of the template, and it removes the water of the terrain from the boxes of the templates with no water.
+     */
+    public static final int TEMPLATE_SHAPES = 25;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = COVER_COLUMNS;
+    public static final int LATEST = TEMPLATE_SHAPES;
 
     private PlanVersion() {
     }
