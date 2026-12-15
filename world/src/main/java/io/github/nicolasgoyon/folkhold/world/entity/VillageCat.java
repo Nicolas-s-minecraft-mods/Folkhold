@@ -25,6 +25,11 @@ import net.minecraft.world.phys.Vec3;
 public class VillageCat extends Cat {
     /** The cat goes back to its anchor when it is farther than this distance, in blocks. */
     public static final double ANCHOR_RADIUS = 10.0;
+    /**
+     * The walk back to the anchor stops at this distance from the anchor or nearer, in blocks. The anchor of a gate
+     * cat is 2 blocks from the gate: a walk back from outside the gate does not stop in the gate.
+     */
+    public static final double ARRIVE_DISTANCE = 1.0;
     private static final String ANCHOR_TAG = "Anchor";
     private static final String VILLAGE_TAG = "Village";
 
@@ -115,7 +120,10 @@ public class VillageCat extends Cat {
         villagePos = NbtUtils.readBlockPos(tag, VILLAGE_TAG).orElse(null);
     }
 
-    /** Moves the cat back to its anchor when it is farther than {@link #ANCHOR_RADIUS}. */
+    /**
+     * Moves the cat back to its anchor when it is farther than {@link #ANCHOR_RADIUS}. The walk stops at
+     * {@link #ARRIVE_DISTANCE} from the anchor or nearer.
+     */
     private static final class StayNearAnchorGoal extends Goal {
         private final VillageCat cat;
 
@@ -135,7 +143,7 @@ public class VillageCat extends Cat {
 
         @Override
         public boolean canContinueToUse() {
-            return cat.anchorPos != null && distanceToAnchor() > 2.0 && !cat.getNavigation().isDone();
+            return cat.anchorPos != null && distanceToAnchor() > ARRIVE_DISTANCE && !cat.getNavigation().isDone();
         }
 
         @Override
