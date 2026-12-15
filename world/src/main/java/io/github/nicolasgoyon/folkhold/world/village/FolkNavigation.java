@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.DoorBlock;
@@ -198,6 +200,8 @@ public final class FolkNavigation extends GroundPathNavigation {
     public static final int CURRENT_EXIT_RADIUS = 4;
     /** The number of dry positions that the move out of a current tries at most. */
     private static final int CURRENT_EXIT_TRIES = 3;
+    /** The place of the walk of a villager is this number of blocks from its walk target or nearer. */
+    public static final int PLACE_RADIUS = 3;
     /** The search of a way goes this number of blocks from the villager at most. */
     static final int MAX_WAY_RANGE = 160;
     /** The search of a way visits this number of nodes at most for each block of its range. */
@@ -1318,6 +1322,124 @@ public final class FolkNavigation extends GroundPathNavigation {
         }
         mob.teleportTo(start.x, start.y, start.z);
         return false;
+    }
+
+    /**
+     * Moves each villager that the current of flowing water pins again near its last pin (see
+     * {@link BlockedVillagers#pinnedAgain}) to the place of its walk (see
+     * {@link #leaveCurrentToPlace(ServerLevel, PathfinderMob, BlockPos)}).
+     *
+     * @param level   the level
+     * @param blocked the blocked villagers of the village, with the last pins
+     * @param mobs    the villagers and units that the current pins again
+     * @return the number of villagers that move
+     */
+    public static int leaveCurrentToPlace(ServerLevel level, BlockedVillagers blocked,
+            List<? extends PathfinderMob> mobs) {
+        int count = 0;
+        for (PathfinderMob mob : mobs) {
+            Optional<BlockPos> last = blocked.lastPin(mob.getUUID());
+            if (last.isPresent() && leaveCurrentToPlace(level, mob, last.get())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Moves a villager in flowing water near its last pin to the place of its walk. Its walk goes again through the
+     * same water, for example across a flooded plaza to its bed: a move near the water does not stop the loop. The
+     * place of the walk is the bed, the job site or the meeting point of the villager {@value #PLACE_RADIUS} blocks
+     * from its walk target or nearer. Else it is the place of its activity: the bed for the rest, the job site for
+     * the work, the meeting point for the meeting. The villager moves to the nearest dry position (see
+     * {@link #leaveCurrent(ServerLevel, PathfinderMob, BlockPos)}), {@value #CURRENT_EXIT_RADIUS} blocks from the
+     * place at most, with a way to the place. The move tries {@value #CURRENT_EXIT_TRIES} positions at most. A place
+     * {@value BlockedVillagers#PIN_DISTANCE} blocks from the last pin or nearer gives no move: the place is in the
+     * same water, and a move gives a loop. A villager with no place, in a bed or on a mount, and a unit, do not move.
+     *
+     * @param level   the level
+     * @param mob     the villager
+     * @param lastPin the position of the last pin of the villager
+     * @return true if the villager moves to its place
+     */
+    public static boolean leaveCurrentToPlace(ServerLevel level, PathfinderMob mob, BlockPos lastPin) {
+        if (mob.isSleeping() || mob.isPassenger() || !(mob instanceof Villager villager)) {
+            return false;
+        }
+        Optional<BlockPos> found = placeOfWalk(villager);
+        if (found.isEmpty() || !BlockedVillagers.isFar(found.get(), lastPin)) {
+            return false;
+        }
+        BlockPos place = found.get();
+        List<BlockPos> dry = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(place.offset(-CURRENT_EXIT_RADIUS, -2, -CURRENT_EXIT_RADIUS),
+                place.offset(CURRENT_EXIT_RADIUS, 1, CURRENT_EXIT_RADIUS))) {
+            if (isDry(level, pos)) {
+                dry.add(pos.immutable());
+            }
+        }
+        dry.sort(java.util.Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(place)));
+        Vec3 start = mob.position();
+        int tries = 0;
+        for (BlockPos pos : dry) {
+            if (tries >= CURRENT_EXIT_TRIES) {
+                break;
+            }
+            if (Pits.isPit(level, pos)) {
+                continue;
+            }
+            tries++;
+            mob.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            if (hasWay(mob, place, PLACE_RADIUS)) {
+                FolkholdWorld.LOGGER.debug("{} {} at {} stays again in the current of flowing water: it moves to {}"
+                        + " near its place {}", mob.getType().getDescription().getString(), mob.getUUID(),
+                        BlockPos.containing(start).toShortString(), pos.toShortString(), place.toShortString());
+                mob.getNavigation().stop();
+                mob.resetFallDistance();
+                mob.setDeltaMovement(Vec3.ZERO);
+                return true;
+            }
+        }
+        mob.teleportTo(start.x, start.y, start.z);
+        return false;
+    }
+
+    /**
+     * The place of the walk of a villager (see {@link #leaveCurrentToPlace(ServerLevel, PathfinderMob, BlockPos)}).
+     *
+     * @param villager the villager
+     * @return the position of the bed, of the job site or of the meeting point, or empty
+     */
+    static Optional<BlockPos> placeOfWalk(Villager villager) {
+        Brain<Villager> brain = villager.getBrain();
+        List<MemoryModuleType<GlobalPos>> places = List.of(MemoryModuleType.HOME, MemoryModuleType.JOB_SITE,
+                MemoryModuleType.MEETING_POINT);
+        Optional<BlockPos> target = brain.getMemory(MemoryModuleType.WALK_TARGET)
+                .map(walk -> walk.getTarget().currentBlockPosition());
+        if (target.isPresent()) {
+            for (MemoryModuleType<GlobalPos> type : places) {
+                Optional<BlockPos> place = placeOf(villager, type);
+                if (place.isPresent() && place.get().closerThan(target.get(), PLACE_RADIUS + 0.5)) {
+                    return place;
+                }
+            }
+        }
+        if (brain.isActive(Activity.REST)) {
+            return placeOf(villager, MemoryModuleType.HOME);
+        }
+        if (brain.isActive(Activity.WORK)) {
+            return placeOf(villager, MemoryModuleType.JOB_SITE);
+        }
+        if (brain.isActive(Activity.MEET)) {
+            return placeOf(villager, MemoryModuleType.MEETING_POINT);
+        }
+        return Optional.empty();
+    }
+
+    /** The position of a place memory of a villager in its level, or empty. */
+    private static Optional<BlockPos> placeOf(Villager villager, MemoryModuleType<GlobalPos> type) {
+        return villager.getBrain().getMemory(type).filter(pos -> pos.dimension() == villager.level().dimension())
+                .map(GlobalPos::pos);
     }
 
     /** True for 2 free blocks with no fluid on a floor with no fluid. */

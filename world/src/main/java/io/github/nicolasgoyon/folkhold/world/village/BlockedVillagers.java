@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -25,8 +26,14 @@ import net.minecraft.world.level.material.FluidState;
  *   <li>A still villager in flowing water (not a source) is pinned: the current of shallow flowing water is stronger
  *       than the swim of a villager, also when its path goes out of the water. The heart moves it to a dry position
  *       (see {@link FolkNavigation#leaveCurrent}). A villager is pinned again only more than {@value #PIN_DISTANCE}
- *       blocks from its last pin. Thus a villager that goes back into the same water gets no loop of moves. The
- *       search of a way to the heart also applies to a pinned villager.</li>
+ *       blocks from its last pin. Thus a villager that goes back into the same water gets no loop of moves near the
+ *       water. The search of a way to the heart also applies to a pinned villager.</li>
+ *   <li>A still villager in flowing water {@value #PIN_DISTANCE} blocks from its last pin or nearer is pinned again:
+ *       its walk goes again through the same water, for example across a flooded plaza on the way to its bed. The
+ *       heart moves it to the place of its walk (see {@link FolkNavigation#leaveCurrentToPlace}): its bed, its job
+ *       site or the meeting point. The move occurs only when this place is more than {@value #PIN_DISTANCE} blocks
+ *       from the last pin: a place in the same water gives no move. The heart tries this move one time each
+ *       {@value #STILL_TICKS} ticks at most.</li>
  *   <li>A still villager gets a search of a way to the heart (see {@link FolkNavigation#hasWay}). With no way, the
  *       villager is blocked. With a way, the villager waits {@value #STILL_TICKS} ticks for the next search.</li>
  *   <li>A blocked villager gets a new search each {@value #SEARCH_TICKS} ticks: with a way, it is not blocked.</li>
@@ -58,8 +65,11 @@ public final class BlockedVillagers {
     private final Map<UUID, Watch> watches = new HashMap<>();
     private final Set<UUID> blocked = new LinkedHashSet<>();
     private final Set<UUID> pinned = new LinkedHashSet<>();
+    private final Set<UUID> pinnedAgain = new LinkedHashSet<>();
     /** The position of the last pin of each villager. */
     private final Map<UUID, BlockPos> pinAnchors = new HashMap<>();
+    /** The game time of the last pin again of each villager. */
+    private final Map<UUID, Long> pinAgainTimes = new HashMap<>();
 
     /**
      * Updates the blocked villagers of a village.
@@ -72,6 +82,7 @@ public final class BlockedVillagers {
     public int update(BlockPos heart, List<? extends PathfinderMob> mobs, long now) {
         Set<UUID> present = new HashSet<>();
         pinned.clear();
+        pinnedAgain.clear();
         int searches = SEARCHES;
         for (PathfinderMob mob : mobs) {
             if (mob.getBbWidth() >= 1.0F) {
@@ -87,9 +98,14 @@ public final class BlockedVillagers {
                 blocked.remove(id);
                 continue;
             }
-            if (now - watch.since() >= STILL_TICKS && isFarFromLastPin(id, pos) && isInFlowingWater(mob)) {
-                pinned.add(id);
-                pinAnchors.put(id, pos.immutable());
+            if (now - watch.since() >= STILL_TICKS && isInFlowingWater(mob)) {
+                if (isFarFromLastPin(id, pos)) {
+                    pinned.add(id);
+                    pinAnchors.put(id, pos.immutable());
+                } else if (now - pinAgainTimes.getOrDefault(id, Long.MIN_VALUE / 2) >= STILL_TICKS) {
+                    pinnedAgain.add(id);
+                    pinAgainTimes.put(id, now);
+                }
             }
             if (searches <= 0 || now - watch.since() < STILL_TICKS || now < watch.nextSearch()) {
                 continue;
@@ -105,6 +121,7 @@ public final class BlockedVillagers {
         }
         watches.keySet().retainAll(present);
         pinAnchors.keySet().retainAll(present);
+        pinAgainTimes.keySet().retainAll(present);
         blocked.retainAll(present);
         return blocked.size();
     }
@@ -118,11 +135,42 @@ public final class BlockedVillagers {
         return List.copyOf(pinned);
     }
 
+    /**
+     * The villagers and units that the current pins again near their last pin, from the last update (see the rules of
+     * the class).
+     *
+     * @return the UUIDs, in the order of the villagers of the update
+     */
+    public List<UUID> pinnedAgain() {
+        return List.copyOf(pinnedAgain);
+    }
+
+    /**
+     * The position of the last pin of a villager or of a unit.
+     *
+     * @param id the UUID of the villager or of the unit
+     * @return the position, or empty with no pin
+     */
+    public Optional<BlockPos> lastPin(UUID id) {
+        return Optional.ofNullable(pinAnchors.get(id));
+    }
+
     /** True if a villager has no pin, or if a position is more than {@value #PIN_DISTANCE} blocks from its last pin. */
     private boolean isFarFromLastPin(UUID id, BlockPos pos) {
         BlockPos last = pinAnchors.get(id);
-        return last == null || Math.abs(pos.getX() - last.getX()) > PIN_DISTANCE
-                || Math.abs(pos.getY() - last.getY()) > PIN_DISTANCE || Math.abs(pos.getZ() - last.getZ()) > PIN_DISTANCE;
+        return last == null || isFar(pos, last);
+    }
+
+    /**
+     * True if 2 positions are more than {@value #PIN_DISTANCE} blocks apart on one axis or more.
+     *
+     * @param pos  a position
+     * @param last the other position, for example the last pin
+     * @return true for positions far apart
+     */
+    public static boolean isFar(BlockPos pos, BlockPos last) {
+        return Math.abs(pos.getX() - last.getX()) > PIN_DISTANCE || Math.abs(pos.getY() - last.getY()) > PIN_DISTANCE
+                || Math.abs(pos.getZ() - last.getZ()) > PIN_DISTANCE;
     }
 
     private static boolean isInFlowingWater(PathfinderMob mob) {
