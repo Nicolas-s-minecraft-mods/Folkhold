@@ -290,6 +290,11 @@ public final class VillageHomes {
             if (now - watch.since() < STILL_TICKS || searches <= 0) {
                 continue;
             }
+            if (!FolkNavigation.canSearch(villager)) {
+                // The villager is not on the ground, for example in a jump: its way is not known now, and it cannot
+                // drop. The watch stays, and the next call checks the villager again.
+                continue;
+            }
             searches--;
             watches.put(id, new Watch(watch.anchor(), now));
             if (FolkNavigation.hasUntriedGate(villager, bed.get()) || FolkNavigation.pathReaches(villager, bed.get())

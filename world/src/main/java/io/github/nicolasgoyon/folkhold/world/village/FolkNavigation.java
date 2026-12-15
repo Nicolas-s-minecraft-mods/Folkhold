@@ -289,7 +289,9 @@ public final class FolkNavigation extends GroundPathNavigation {
                 && !Pits.isPit(level, mob.blockPosition())) {
             allowed = allowed.stream().filter(target -> !isNearPit(target)).collect(Collectors.toUnmodifiableSet());
         }
-        if (allowed.isEmpty()) {
+        if (allowed.isEmpty() || !canUpdatePath()) {
+            // The path finder does not search for a villager that is not on the ground, for example in a jump or in a
+            // fall. This null path does not show that the villager has no way: it is not a failed search.
             return null;
         }
         Path path;
