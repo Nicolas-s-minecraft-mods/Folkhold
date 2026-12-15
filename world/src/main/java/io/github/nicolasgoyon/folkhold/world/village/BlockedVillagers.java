@@ -24,8 +24,9 @@ import net.minecraft.world.level.material.FluidState;
  *       around a position. A villager that goes out of this cube is not still and not blocked.</li>
  *   <li>A still villager in flowing water (not a source) is pinned: the current of shallow flowing water is stronger
  *       than the swim of a villager, also when its path goes out of the water. The heart moves it to a dry position
- *       (see {@link FolkNavigation#leaveCurrent}). A villager is pinned again after {@value #STILL_TICKS} ticks at
- *       the earliest. The search of a way to the heart also applies to a pinned villager.</li>
+ *       (see {@link FolkNavigation#leaveCurrent}). A villager is pinned again only more than {@value #PIN_DISTANCE}
+ *       blocks from its last pin. Thus a villager that goes back into the same water gets no loop of moves. The
+ *       search of a way to the heart also applies to a pinned villager.</li>
  *   <li>A still villager gets a search of a way to the heart (see {@link FolkNavigation#hasWay}). With no way, the
  *       villager is blocked. With a way, the villager waits {@value #STILL_TICKS} ticks for the next search.</li>
  *   <li>A blocked villager gets a new search each {@value #SEARCH_TICKS} ticks: with a way, it is not blocked.</li>
@@ -46,14 +47,19 @@ public final class BlockedVillagers {
     public static final int SEARCH_TICKS = 200;
     /** The number of searches of a way at most in each update. */
     public static final int SEARCHES = 2;
+    /**
+     * A villager is pinned again only more than this number of blocks from its last pin: the size of the cube of a
+     * watch and the distance of a move out of a current.
+     */
+    public static final int PIN_DISTANCE = STILL_RADIUS + FolkNavigation.CURRENT_EXIT_RADIUS;
     /** The path to the heart reaches the heart at this distance or nearer, in blocks. */
     public static final int HEART_DISTANCE = 3;
 
     private final Map<UUID, Watch> watches = new HashMap<>();
     private final Set<UUID> blocked = new LinkedHashSet<>();
     private final Set<UUID> pinned = new LinkedHashSet<>();
-    /** The game time of the last pin of each villager. */
-    private final Map<UUID, Long> lastPins = new HashMap<>();
+    /** The position of the last pin of each villager. */
+    private final Map<UUID, BlockPos> pinAnchors = new HashMap<>();
 
     /**
      * Updates the blocked villagers of a village.
@@ -81,11 +87,9 @@ public final class BlockedVillagers {
                 blocked.remove(id);
                 continue;
             }
-            Long lastPin = lastPins.get(id);
-            if (now - watch.since() >= STILL_TICKS && (lastPin == null || now - lastPin >= STILL_TICKS)
-                    && isInFlowingWater(mob)) {
+            if (now - watch.since() >= STILL_TICKS && isFarFromLastPin(id, pos) && isInFlowingWater(mob)) {
                 pinned.add(id);
-                lastPins.put(id, now);
+                pinAnchors.put(id, pos.immutable());
             }
             if (searches <= 0 || now - watch.since() < STILL_TICKS || now < watch.nextSearch()) {
                 continue;
@@ -100,7 +104,7 @@ public final class BlockedVillagers {
             }
         }
         watches.keySet().retainAll(present);
-        lastPins.keySet().retainAll(present);
+        pinAnchors.keySet().retainAll(present);
         blocked.retainAll(present);
         return blocked.size();
     }
@@ -112,6 +116,13 @@ public final class BlockedVillagers {
      */
     public List<UUID> pinned() {
         return List.copyOf(pinned);
+    }
+
+    /** True if a villager has no pin, or if a position is more than {@value #PIN_DISTANCE} blocks from its last pin. */
+    private boolean isFarFromLastPin(UUID id, BlockPos pos) {
+        BlockPos last = pinAnchors.get(id);
+        return last == null || Math.abs(pos.getX() - last.getX()) > PIN_DISTANCE
+                || Math.abs(pos.getY() - last.getY()) > PIN_DISTANCE || Math.abs(pos.getZ() - last.getZ()) > PIN_DISTANCE;
     }
 
     private static boolean isInFlowingWater(PathfinderMob mob) {

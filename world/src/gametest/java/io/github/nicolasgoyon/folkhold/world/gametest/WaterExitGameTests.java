@@ -155,6 +155,54 @@ public final class WaterExitGameTests {
                 "The villager must stand on dry ground after one move"));
     }
 
+    /**
+     * The scene of {@link #villagerThatTheCurrentPinsMovesToDryGround}. After the first move, the villager goes back
+     * into the same water, as a villager whose path goes again through the water. The current pins it again near the
+     * same place. The villager must not move again: no loop of moves.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 2 * TICKS, batch = "water_exit_current_again",
+            skyAccess = true)
+    public static void villagerPinnedAgainInTheSameWaterDoesNotMoveAgain(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = ground(helper);
+        for (int x = CHANNEL_MIN_X; x <= CHANNEL_MAX_X; x++) {
+            for (int z = CHANNEL_MIN_Z; z <= CHANNEL_MAX_Z; z++) {
+                helper.setBlock(new BlockPos(x, DEPTH, z), Blocks.WATER.defaultBlockState()
+                        .setValue(LiquidBlock.LEVEL, x - CHANNEL_MIN_X));
+            }
+        }
+        BlockPos start = new BlockPos(CHANNEL_MAX_X, DEPTH, CHANNEL_MIN_Z + 1);
+        Villager villager = villager(helper, heart, start);
+        BlockPos heartPos = heart.getBlockPos();
+        BlockedVillagers blocked = new BlockedVillagers();
+        int[] moves = {0};
+        long[] firstMove = {-1};
+        long begin = helper.getLevel().getGameTime();
+        helper.onEachTick(() -> {
+            long now = helper.getLevel().getGameTime();
+            if ((now - begin) % CHECK_TICKS != 0) {
+                return;
+            }
+            blocked.update(heartPos, List.of(villager), now);
+            if (blocked.pinned().contains(villager.getUUID())) {
+                moves[0] += FolkNavigation.leaveCurrent(helper.getLevel(), heartPos, List.of(villager));
+                if (moves[0] == 1 && firstMove[0] < 0) {
+                    firstMove[0] = now;
+                    // The villager goes back into the same water.
+                    villager.teleportTo(helper.absolutePos(start).getX() + 0.5, helper.absolutePos(start).getY(),
+                            helper.absolutePos(start).getZ() + 0.5);
+                }
+            }
+            helper.assertTrue(moves[0] <= 1, "The villager that goes back into the same water must not move again: "
+                    + "moves " + moves[0] + ", " + describe(helper, villager));
+            if (firstMove[0] >= 0 && now - firstMove[0] >= BlockedVillagers.STILL_TICKS + 2 * CHECK_TICKS) {
+                helper.assertTrue(villager.isInWater(), "The villager must stay in the water of the test");
+                helper.succeed();
+            }
+        });
+        helper.runAtTickTime(2 * TICKS - 10, () -> helper.assertTrue(false, "The villager must move once: moves "
+                + moves[0] + ", " + describe(helper, villager)));
+    }
+
     /** Gives a walk target to a villager again and again, and succeeds when the villager is at the target. */
     private static void walkTo(GameTestHelper helper, Villager villager, BlockPos relativeTarget) {
         BlockPos target = helper.absolutePos(relativeTarget);
