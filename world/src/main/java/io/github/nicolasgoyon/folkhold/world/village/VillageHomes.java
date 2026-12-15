@@ -41,6 +41,9 @@ import net.minecraft.world.phys.Vec3;
  *       the homes of the posts that are not valid, and the beds that are not in a building.</li>
  *   <li>A place with no free bed (more inhabitants than beds) gets no bed. The builders, the handymen and the
  *       inhabitants of a village with no list of posts get no bed: the vanilla rules apply to them.</li>
+ *   <li>A builder or a handyman (the staff of the hall) that holds the bed of a place moves to a free home bed with no
+ *       place, the nearest first. The vanilla rules let it take any free bed in the day, also the bed of a villager
+ *       that comes at night. Thus the villager of the place finds its bed free when it comes.</li>
  *   <li>The villagers keep the beds of their places when they can: a villager with a bed of a place of its profession
  *       keeps this bed. The other places go to the other villagers of their profession: first the beds with a free
  *       ticket, then the beds that a villager holds (for example a villager that is not loaded).</li>
@@ -134,6 +137,25 @@ public final class VillageHomes {
      */
     public static int claim(ServerLevel level, BlockPos heart, List<Villager> inhabitants,
             List<VillageFolk.Seat> seats, List<BlockPos> beds, Set<BlockPos> noWay) {
+        return claim(level, heart, inhabitants, seats, beds, noWay, List.of());
+    }
+
+    /**
+     * Gives the beds of the places to the inhabitants (see the rules of the class). A bed with no way (see
+     * {@link #reroute}) has no place: it stays with its holder. A builder or a handyman that holds the bed of a place
+     * moves to a free home bed with no place.
+     *
+     * @param level       the level
+     * @param heart       the position of the village heart
+     * @param inhabitants the loaded inhabitants of the village, with their professions
+     * @param seats       the places of the inhabitants
+     * @param beds        the bed of each place (see {@link #beds})
+     * @param noWay       the beds with no way
+     * @param homeBeds    the beds of the homes of the village (see {@link VillageBeds.Homes#beds})
+     * @return the number of villagers with a new bed
+     */
+    public static int claim(ServerLevel level, BlockPos heart, List<Villager> inhabitants,
+            List<VillageFolk.Seat> seats, List<BlockPos> beds, Set<BlockPos> noWay, List<BlockPos> homeBeds) {
         Map<BlockPos, VillagerProfession> bedProfessions = new LinkedHashMap<>();
         for (int i = 0; i < seats.size() && i < beds.size(); i++) {
             if (beds.get(i) != null && !noWay.contains(beds.get(i))) {
@@ -145,6 +167,7 @@ public final class VillageHomes {
         }
         List<Villager> sorted = new ArrayList<>(inhabitants);
         sorted.sort(Comparator.comparing(Villager::getUUID));
+        int moved = moveStaff(level, sorted, bedProfessions.keySet(), noWay, homeBeds);
         Map<BlockPos, Villager> owners = new LinkedHashMap<>();
         for (Villager villager : sorted) {
             home(level, villager).filter(bed -> bedProfessions.get(bed) == villager.getVillagerData().getProfession())
@@ -172,7 +195,7 @@ public final class VillageHomes {
                         villager.getBrain().eraseMemory(MemoryModuleType.HOME);
                     });
         }
-        int claimed = 0;
+        int claimed = moved;
         for (Map.Entry<BlockPos, Villager> entry : owners.entrySet()) {
             if (home(level, entry.getValue()).filter(entry.getKey()::equals).isEmpty()
                     && claim(level, entry.getValue(), entry.getKey())) {
@@ -180,6 +203,30 @@ public final class VillageHomes {
             }
         }
         return claimed;
+    }
+
+    /**
+     * Moves each builder and handyman that holds the bed of a place, and is not in a bed, to the nearest free home bed
+     * with no place (see the rules of the class).
+     *
+     * @return the number of moved villagers
+     */
+    private static int moveStaff(ServerLevel level, List<Villager> villagers, Set<BlockPos> placeBeds,
+            Set<BlockPos> noWay, List<BlockPos> homeBeds) {
+        int moved = 0;
+        for (Villager villager : villagers) {
+            Optional<BlockPos> held = home(level, villager);
+            if (!isStaff(villager) || villager.isSleeping() || held.isEmpty() || !placeBeds.contains(held.get())) {
+                continue;
+            }
+            Optional<BlockPos> free = homeBeds.stream()
+                    .filter(bed -> !placeBeds.contains(bed) && !noWay.contains(bed) && isFree(level, bed))
+                    .min(Comparator.comparingDouble(bed -> bed.distToCenterSqr(villager.position())));
+            if (free.isPresent() && claim(level, villager, free.get())) {
+                moved++;
+            }
+        }
+        return moved;
     }
 
     /**

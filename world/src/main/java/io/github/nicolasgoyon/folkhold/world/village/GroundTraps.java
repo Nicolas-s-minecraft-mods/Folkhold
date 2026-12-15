@@ -38,7 +38,8 @@ import net.minecraft.world.level.material.FluidState;
  *       a zone of the wall (see {@link WallZones}) is not a cell: the villagers do not walk there.</li>
  *   <li>A walk goes from a cell to a cell next to it on the horizontal plane: 1 block up at most, or
  *       {@value #WALK_DOWN} blocks down at most, as the path finder of the villagers (see {@link Pits}). A step up
- *       needs a free block above the head. From a water cell, a step up needs deep water: a fluid height of
+ *       needs a free block above the head. A villager does not jump when the block above its feet is in a zone of the
+ *       wall (see {@link FolkNavigation#allowsJump}): from such a cell, there is no step up. From a water cell, a step up needs deep water: a fluid height of
  *       {@value #CLIMB_WATER} blocks or more (a source or a falling column), or a fluid height of {@value #JUMP_WATER}
  *       blocks or less (the villager jumps from the bottom). In shallow flowing water between these heights, the
  *       villager swims near the bottom: it does not jump, and its box does not get out of the water for the climb.
@@ -288,7 +289,8 @@ public final class GroundTraps {
                 int x = BlockPos.getX(cell);
                 int y = BlockPos.getY(cell);
                 int z = BlockPos.getZ(cell);
-                boolean canClimb = kind(x, y, z) == GROUND || climbWater(x, y, z);
+                boolean canClimb = (kind(x, y, z) == GROUND || climbWater(x, y, z))
+                        && (zones.isEmpty() || !zones.contains(x, y + 1, z));
                 boolean headRoom = isFree(x, y + 2, z);
                 for (Direction direction : Direction.Plane.HORIZONTAL) {
                     int nx = x + direction.getStepX();

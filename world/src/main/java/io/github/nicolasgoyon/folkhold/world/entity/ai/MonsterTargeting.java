@@ -4,6 +4,8 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -12,6 +14,7 @@ import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
@@ -49,12 +52,24 @@ public final class MonsterTargeting {
         @Override
         public boolean canUse() {
             if (mob.tickCount >= nextGateCheck) {
-                nearHeart = VillageHearts.findNear(mob.level(), mob.blockPosition(), gateRadius(),
-                        WorldConfig.CHASE_RADIUS.get()).isPresent();
+                nearHeart = heartNear(mob.level(), mob.blockPosition()).isPresent();
                 nextGateCheck = mob.tickCount + GATE_INTERVAL;
             }
             return nearHeart && super.canUse();
         }
+    }
+
+    /**
+     * The heart that a monster at a position is near (see the rules of the class): the nearest loaded heart at
+     * {@link #gateRadius()} from the position or nearer, or with the position at the chase radius from its structure
+     * area or nearer. A monster looks for a unit only near a heart.
+     *
+     * @param level the level
+     * @param pos   the position of the monster
+     * @return the position of the heart, or empty far from the hearts
+     */
+    public static Optional<BlockPos> heartNear(Level level, BlockPos pos) {
+        return VillageHearts.findNear(level, pos, gateRadius(), WorldConfig.CHASE_RADIUS.get());
     }
 
     /** The distance from a heart where the units can be: the village radius and the chase radius. */
