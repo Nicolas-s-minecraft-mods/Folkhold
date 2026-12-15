@@ -221,8 +221,11 @@ public final class GuardGameTests {
             boolean targeted = husk.getTarget() == guard;
             guard.discard();
             husk.discard();
+            List<BlockPos> registered = VillageHearts.registered(level).stream()
+                    .filter(heart -> heart.closerThan(center, FAR_HEARTS_RADIUS)).toList();
             helper.assertTrue(!near.isEmpty() || !targeted, "A monster far from the hearts must not target a guard."
-                    + " Removed hearts of earlier tests: " + removed);
+                    + " Removed hearts of earlier tests: " + removed + ", registered hearts near the arena: "
+                    + registered);
             helper.succeed();
         });
     }
