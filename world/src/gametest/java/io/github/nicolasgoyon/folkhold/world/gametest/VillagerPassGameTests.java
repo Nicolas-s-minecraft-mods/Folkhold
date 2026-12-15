@@ -42,6 +42,9 @@ public final class VillagerPassGameTests {
     @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "villager_pass")
     public static void villagersThatMeetHeadOnPassEachOther(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
+        for (int z = 0; z < TestSupport.ARENA_SIZE; z++) {
+            helper.setBlock(new BlockPos(NORTH.getX() + 1, 1, z), net.minecraft.world.level.block.Blocks.OAK_FENCE);
+        }
         Villager first = villager(helper, NORTH);
         Villager second = villager(helper, SOUTH);
         long added = helper.getLevel().getGameTime();
@@ -53,6 +56,12 @@ public final class VillagerPassGameTests {
                 .thenExecute(() -> {
                     walk(helper, first, firstTarget);
                     walk(helper, second, secondTarget);
+                    helper.onEachTick(() -> FolkholdWorld.LOGGER.info(String.format(java.util.Locale.ROOT,
+                            "UTDBG pass t%d A %.3f %.3f yrot %.1f B %.3f %.3f yrot %.1f", helper.getTick(),
+                            first.getX() - helper.absolutePos(BlockPos.ZERO).getX(),
+                            first.getZ() - helper.absolutePos(BlockPos.ZERO).getZ(), first.getYRot(),
+                            second.getX() - helper.absolutePos(BlockPos.ZERO).getX(),
+                            second.getZ() - helper.absolutePos(BlockPos.ZERO).getZ(), second.getYRot())));
                 })
                 .thenWaitUntil(() -> {
                     TestSupport.assertTicks(helper, first, added);
