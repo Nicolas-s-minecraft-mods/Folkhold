@@ -16,8 +16,6 @@ import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.FenceGateBlock;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -143,20 +141,7 @@ public class VillageCat extends Cat {
 
         @Override
         public boolean canUse() {
-            return cat.anchorPos != null && !cat.isOrderedToSit()
-                    && (distanceToAnchor() > ANCHOR_RADIUS || (cat.getNavigation().isDone() && isInFenceGate()));
-        }
-
-        /** True if the box of the cat is in a fence gate. */
-        private boolean isInFenceGate() {
-            AABB box = cat.getBoundingBox();
-            for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
-                    BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
-                if (cat.level().getBlockState(pos).getBlock() instanceof FenceGateBlock) {
-                    return true;
-                }
-            }
-            return false;
+            return cat.anchorPos != null && !cat.isOrderedToSit() && distanceToAnchor() > ANCHOR_RADIUS;
         }
 
         @Override
