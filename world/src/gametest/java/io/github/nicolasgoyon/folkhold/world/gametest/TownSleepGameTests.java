@@ -98,6 +98,9 @@ public final class TownSleepGameTests {
         helper.onEachTick(() -> {
             if (night[0]) {
                 diagnostics.track(VillageFolk.inhabitants(level, heart[0].getBlockPos()), level.getGameTime());
+                if (nightTicks[0] >= 60 && nightTicks[0] <= 260) {
+                    utTrace(nightTicks[0]);
+                }
                 if (nightTicks[0] % 100 == 1) {
                     utLog(level, heart[0], nightTicks[0]);
                 }
@@ -203,6 +206,25 @@ public final class TownSleepGameTests {
     /** TEMP UT: the corner next to the cauldron of the failure of PR #1541. */
     private static final BlockPos UT_CORNER = new BlockPos(-40294, -60, -39981);
 
+    /** TEMP UT: the probe villager. */
+    private static Villager utProbe;
+
+    /** TEMP UT: one line for each tick of the probe villager. */
+    private static void utTrace(int tick) {
+        Villager villager = utProbe;
+        if (villager == null || villager.isSleeping()) {
+            return;
+        }
+        net.minecraft.world.level.pathfinder.Path path = villager.getNavigation().getPath();
+        net.minecraft.world.phys.Vec3 motion = villager.getDeltaMovement();
+        FolkholdWorld.LOGGER.info(String.format(java.util.Locale.ROOT,
+                "UTDBG trace t%d %.3f %.3f %.3f m %.3f %.3f %.3f ground %b hcol %b vcol %b yrot %.1f zza %.3f next %s",
+                tick, villager.getX(), villager.getY(), villager.getZ(), motion.x, motion.y, motion.z,
+                villager.onGround(), villager.horizontalCollision, villager.verticalCollision, villager.getYRot(),
+                villager.zza, path == null || path.isDone() ? "-" : path.getNextNodeIndex() + " "
+                        + path.getNextNode().asBlockPos().toShortString()));
+    }
+
     /** TEMP UT: moves one villager with a bed into the corner, and logs the zones near it. */
     private static void utProbe(ServerLevel level, VillageHeartBlockEntity heart, List<Villager> villagers) {
         io.github.nicolasgoyon.folkhold.world.village.WallZones zones = heart.wallZones(level);
@@ -214,7 +236,7 @@ public final class TownSleepGameTests {
             }
         }
         List<String> blocks = new ArrayList<>();
-        for (BlockPos cell : BlockPos.betweenClosed(UT_CORNER.offset(-2, -1, -2), UT_CORNER.offset(2, 1, 2))) {
+        for (BlockPos cell : BlockPos.betweenClosed(UT_CORNER.offset(-2, -1, -2), UT_CORNER.offset(2, 4, 2))) {
             BlockState state = level.getBlockState(cell);
             if (!state.isAir()) {
                 blocks.add(cell.subtract(UT_CORNER).toShortString() + " "
@@ -228,6 +250,7 @@ public final class TownSleepGameTests {
                 && VillageHomes.home(level, villager).get().getZ() < -40040).findFirst().ifPresent(villager -> {
                     villager.teleportTo(UT_CORNER.getX() + 0.7, UT_CORNER.getY(), UT_CORNER.getZ() + 0.49);
                     villager.getNavigation().stop();
+                    utProbe = villager;
                     FolkholdWorld.LOGGER.info("UTDBG probe villager {} home {} moved to the corner",
                             villager.getUUID().toString().substring(0, 8),
                             VillageHomes.home(level, villager).get().toShortString());

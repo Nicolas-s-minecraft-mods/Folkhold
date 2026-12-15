@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        run: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,7 +33,7 @@ jobs:
           ./gradlew :dev:runGameTestServer -Pmod_version=0.0.0-ut -PgametestOnly="$(cat .github/ut-only.txt)" \
             --stacktrace 2>&1 | tee build/ci-gametest.log
           status="${PIPESTATUS[0]}"
-          grep -h "failed at\|UTDBG\|GAME TESTS COMPLETE\|TEMP UT" build/ci-gametest.log | cut -c1-3000 | head -400
+          grep -h "failed at\|UTDBG\|GAME TESTS COMPLETE\|TEMP UT" build/ci-gametest.log | cut -c1-3000 | grep -v "UTDBG t[0-9]* V" | head -400
           exit "$status"
 
       - name: Upload the log
