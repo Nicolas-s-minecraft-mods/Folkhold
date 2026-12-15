@@ -238,6 +238,9 @@ public final class VillageHomes {
      *       gate of the next wall on the way is not a tried gate for this bed (see
      *       {@link FolkNavigation#hasUntriedGate}). The walk through a gate can be much longer than the range of a
      *       search, so a failed search is not a proof that the villager has no way. This check does no search.</li>
+     *   <li>A still villager that cannot search a path now (see {@link FolkNavigation#canSearch}) gets no check: for
+     *       example a villager in a jump. Its way is not known, and it cannot drop. Its watch stays, and the next call
+     *       checks it again.</li>
      *   <li>The still villager gets a check of a way to its bed. First its navigation searches its path to the bed
      *       (see {@link FolkNavigation#pathReaches}): a path that reaches the bed is a way. With no such path, a
      *       search of a way follows (see {@link FolkNavigation#hasLongWay}). Its walk can be longer than the walk

@@ -123,7 +123,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       at each tick for a walk target that the villager cannot reach. Thus, after a long search with no complete
  *       path, the searches of the villager to the same targets do no search for {@value #FAILED_SEARCH_TICKS}
  *       ticks: they give a copy of the path of the failed search again (or of its route through a gate). A move of
- *       more than {@value #FAILED_SEARCH_MOVE} blocks from the start of the failed search stops this rule.</li>
+ *       more than {@value #FAILED_SEARCH_MOVE} blocks from the start of the failed search stops this rule. The path
+ *       finder does not search for a villager that is not on the ground (see {@link #canSearch}). This null path is
+ *       not a failed search: the next search on the ground searches again.</li>
  *   <li>The gates of the village (see {@link VillageHeartBlockEntity#gateSet}): with the village calm, a closed fence
  *       gate of a gate is a closed wooden door for the path finder of a villager of the village. The villager opens
  *       the gate on its path. At night, the villager closes the gate after it (see {@link UsePassageGoal}). An other fence gate, for example
@@ -879,6 +881,18 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
+     * True if the navigation of a villager can search a path now. The vanilla path finder does not search for a
+     * villager that is not on the ground, in a liquid or on a mount, for example a villager in a jump or in a fall.
+     * Then a search gives no path, and this result does not show that the villager has no way.
+     *
+     * @param villager the villager
+     * @return true if a search can start, true for a villager with an other navigation
+     */
+    public static boolean canSearch(Villager villager) {
+        return !(villager.getNavigation() instanceof FolkNavigation navigation) || navigation.canUpdatePath();
+    }
+
+    /**
      * True if a search of the villager to the targets uses the range {@value #PATH_RANGE}: the villager is a villager
      * of a faction village, and no recent long search to the same targets failed near its position. The GameTests use
      * this method.
@@ -986,7 +1000,8 @@ public final class FolkNavigation extends GroundPathNavigation {
      * True if the path of the navigation of a villager of a faction village reaches a target. The search uses the
      * rules of the navigation, also the range {@value #PATH_RANGE} and the repeat of a failed search. A route through
      * a gate (see {@link #routeThroughGate}) does not count: it reaches only the end of its gate, and a gate can lead
-     * to a part of the village with no way to the target.
+     * to a part of the village with no way to the target. For a villager that cannot search now (see
+     * {@link #canSearch}), the result is false, but it does not show that the villager has no way.
      *
      * @param villager the villager
      * @param target   the target
