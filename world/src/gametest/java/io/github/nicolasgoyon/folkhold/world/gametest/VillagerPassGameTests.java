@@ -27,7 +27,7 @@ public final class VillagerPassGameTests {
     /** The time of the walks, in ticks. */
     private static final int WALK_TICKS = 300;
     /** The speed of the walks, as a multiple of the speed of the villagers. */
-    private static final double SPEED = 0.6;
+    private static final double SPEED = 0.5;
     /** A villager is at its target at this distance or nearer, in blocks. */
     private static final double AT_TARGET = 1.5;
 
