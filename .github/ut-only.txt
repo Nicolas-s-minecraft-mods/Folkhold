@@ -1,1 +1,1 @@
-villager_sleep_town
+villager_sleep_town,low_ceiling_path
