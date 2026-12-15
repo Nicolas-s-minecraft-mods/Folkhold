@@ -1062,6 +1062,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<PathfinderMob> mobs = new ArrayList<>(inhabitants);
         mobs.addAll(getUnits());
         blockedVillagers.update(worldPosition, mobs, now);
+        List<UUID> pinnedIds = blockedVillagers.pinned();
+        FolkNavigation.leaveCurrent(serverLevel, worldPosition, mobs.stream()
+                .filter(mob -> pinnedIds.contains(mob.getUUID())).toList());
         List<UUID> blockedIds = blockedVillagers.blocked();
         FolkNavigation.stepDown(serverLevel, worldPosition, mobs.stream()
                 .filter(mob -> blockedIds.contains(mob.getUUID())).toList());

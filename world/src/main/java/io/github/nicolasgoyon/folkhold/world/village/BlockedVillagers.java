@@ -9,7 +9,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.level.material.FluidState;
 
 /**
  * The blocked villagers of a village: the villagers and the units of the garrison that cannot walk back to the heart,
@@ -20,6 +22,10 @@ import net.minecraft.world.entity.PathfinderMob;
  *       block. A golem is not in the check. Below, a villager is a villager or a unit.</li>
  *   <li>A villager is still when it stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS} blocks
  *       around a position. A villager that goes out of this cube is not still and not blocked.</li>
+ *   <li>A still villager in flowing water (not a source) is pinned: the current of shallow flowing water is stronger
+ *       than the swim of a villager, also when its path goes out of the water. The heart moves it to a dry position
+ *       (see {@link FolkNavigation#leaveCurrent}). A villager is pinned again after {@value #STILL_TICKS} ticks at
+ *       the earliest. The search of a way to the heart also applies to a pinned villager.</li>
  *   <li>A still villager gets a search of a way to the heart (see {@link FolkNavigation#hasWay}). With no way, the
  *       villager is blocked. With a way, the villager waits {@value #STILL_TICKS} ticks for the next search.</li>
  *   <li>A blocked villager gets a new search each {@value #SEARCH_TICKS} ticks: with a way, it is not blocked.</li>
@@ -45,6 +51,9 @@ public final class BlockedVillagers {
 
     private final Map<UUID, Watch> watches = new HashMap<>();
     private final Set<UUID> blocked = new LinkedHashSet<>();
+    private final Set<UUID> pinned = new LinkedHashSet<>();
+    /** The game time of the last pin of each villager. */
+    private final Map<UUID, Long> lastPins = new HashMap<>();
 
     /**
      * Updates the blocked villagers of a village.
@@ -56,6 +65,7 @@ public final class BlockedVillagers {
      */
     public int update(BlockPos heart, List<? extends PathfinderMob> mobs, long now) {
         Set<UUID> present = new HashSet<>();
+        pinned.clear();
         int searches = SEARCHES;
         for (PathfinderMob mob : mobs) {
             if (mob.getBbWidth() >= 1.0F) {
@@ -71,6 +81,12 @@ public final class BlockedVillagers {
                 blocked.remove(id);
                 continue;
             }
+            Long lastPin = lastPins.get(id);
+            if (now - watch.since() >= STILL_TICKS && (lastPin == null || now - lastPin >= STILL_TICKS)
+                    && isInFlowingWater(mob)) {
+                pinned.add(id);
+                lastPins.put(id, now);
+            }
             if (searches <= 0 || now - watch.since() < STILL_TICKS || now < watch.nextSearch()) {
                 continue;
             }
@@ -84,8 +100,23 @@ public final class BlockedVillagers {
             }
         }
         watches.keySet().retainAll(present);
+        lastPins.keySet().retainAll(present);
         blocked.retainAll(present);
         return blocked.size();
+    }
+
+    /**
+     * The villagers and units that the current of flowing water pins, from the last update.
+     *
+     * @return the UUIDs, in the order of the villagers of the update
+     */
+    public List<UUID> pinned() {
+        return List.copyOf(pinned);
+    }
+
+    private static boolean isInFlowingWater(PathfinderMob mob) {
+        FluidState fluid = mob.level().getFluidState(mob.blockPosition());
+        return fluid.is(FluidTags.WATER) && !fluid.isSource();
     }
 
     /** The number of blocked villagers and units. */
