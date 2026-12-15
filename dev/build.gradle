@@ -52,6 +52,10 @@ neoForge {
             type = 'gameTestServer'
             // The names of all the tests and of the tests of the shard, for the check of the shards of the CI.
             systemProperty 'folkhold.gametest.shardReport', project.file('run-gametest/shard-report').absolutePath
+            def gametestOnly = providers.gradleProperty('gametestOnly').getOrNull()
+            if (gametestOnly != null) {
+                systemProperty 'folkhold.gametest.only', gametestOnly
+            }
             if (gametestShard != null) {
                 systemProperty 'folkhold.gametest.shard', gametestShard
             }
