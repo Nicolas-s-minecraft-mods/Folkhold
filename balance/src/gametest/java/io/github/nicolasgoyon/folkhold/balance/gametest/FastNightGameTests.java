@@ -99,8 +99,6 @@ public final class FastNightGameTests {
                     helper.assertTrue(ticksBlockEntities(level, normalPos) && ticksBlockEntities(level, fastPos),
                             "The chunk of the furnaces must tick its block entities (real-time limit: "
                                     + READY_SECONDS + " s)");
-                    // TEMP FN diagnostics.
-                    FolkholdBalance.LOGGER.info("FNWAIT test ticks before the normal part: {}", helper.getTick());
                     runParts(helper, level, server);
                 });
     }
