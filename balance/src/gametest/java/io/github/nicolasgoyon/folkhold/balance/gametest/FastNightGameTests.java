@@ -148,8 +148,23 @@ public final class FastNightGameTests {
             long dGame = game - state.fnLastGame;
             int dTicks = ticks - state.fnLastTicks;
             if (dGame != dTicks && state.fnLog.length() < 1500) {
+                BlockPos pos = watched.getBlockPos();
+                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkAt(pos);
                 state.fnLog.append(fast == null ? " N" : " F").append('@').append(game - state.normalStart)
-                        .append(":dg=").append(dGame).append(",dt=").append(dTicks);
+                        .append(":dg=").append(dGame).append(",dt=").append(dTicks)
+                        .append(",blockTicking=").append(level.shouldTickBlocksAt(pos))
+                        .append(",full=").append(chunk.getFullStatus())
+                        .append(",entitiesLoaded=").append(level.areEntitiesLoaded(new net.minecraft.world.level.ChunkPos(pos).toLong()))
+                        .append(",forced=").append(level.getForcedChunks().size())
+                        .append(",forcedHere=").append(level.getForcedChunks().contains(new net.minecraft.world.level.ChunkPos(pos).toLong()))
+                        .append(",normalRate=").append(level.tickRateManager().runsNormally())
+                        .append(",removed=").append(watched.isRemoved())
+                        .append(",same=").append(level.getBlockEntity(pos) == watched)
+                        .append(",state=").append(level.getBlockState(pos))
+                        .append(",in=").append(watched.getItem(INPUT_SLOT))
+                        .append(",out=").append(watched.getItem(RESULT_SLOT))
+                        .append(",fuel=").append(watched.getItem(FUEL_SLOT))
+                        .append(",tag=").append(watched.saveWithoutMetadata(level.registryAccess()));
             }
             if (dGame > 1 && fast == null && state.fnLog.length() < 1500) {
                 state.fnLog.append(" NJUMP@").append(game - state.normalStart).append('=').append(dGame);
