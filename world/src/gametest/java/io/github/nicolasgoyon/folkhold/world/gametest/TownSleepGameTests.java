@@ -9,7 +9,6 @@ import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
-import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import java.util.ArrayList;
@@ -143,10 +142,9 @@ public final class TownSleepGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = Settlements.of(server, heart[0]).orElseThrow();
                     List<Villager> villagers = VillageFolk.inhabitants(level, heart[0].getBlockPos());
-                    helper.assertTrue(settlement.beds() + VillageBeds.staff() >= villagers.size(),
-                            "The homes must have a bed for each inhabitant that is not a builder or a handyman: "
-                                    + settlement.beds() + " beds, " + VillageBeds.staff() + " staff, "
-                                    + villagers.size() + " inhabitants");
+                    helper.assertTrue(settlement.beds() >= villagers.size(),
+                            "The homes must have a bed for each inhabitant, also for the builders and the handymen: "
+                                    + settlement.beds() + " beds, " + villagers.size() + " inhabitants");
                     FolkholdWorld.LOGGER.info("Town sleep: level {}, {} beds, {} villagers at the start of the night",
                             settlement.level(), settlement.beds(), villagers.size());
                     dayTime[0] = EVENING;
@@ -155,6 +153,11 @@ public final class TownSleepGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(awake(level, heart[0]).isEmpty()
                         || nightTicks[0] > NIGHT_TICKS, "Waiting for the sleep of the villagers"))
                 .thenExecute(() -> {
+                    List<String> noBed = VillageFolk.inhabitants(level, heart[0].getBlockPos()).stream()
+                            .filter(villager -> VillageHomes.home(level, villager).isEmpty())
+                            .map(villager -> VillagerSleepGameTests.describe(level, villager)).toList();
+                    helper.assertTrue(noBed.isEmpty(), "Each villager must have its own bed at night: " + noBed.size()
+                            + " with no bed: " + noBed);
                     List<Villager> awake = awake(level, heart[0]);
                     long time = level.getGameTime();
                     helper.assertTrue(awake.isEmpty(), "Each villager with a bed must sleep in it after "

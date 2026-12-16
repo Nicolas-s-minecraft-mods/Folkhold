@@ -46,9 +46,11 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  *
  * <ul>
  *   <li>Each villager records the position of the heart of its village ({@link Merchants#VILLAGE_TAG}).</li>
- *   <li>The number of inhabitants is the population of the settlement. The places of the
- *       village are the maximum: the beds of its homes and the places of the hall (see {@link VillageBeds}). The
- *       setting {@link WorldConfig#INHABITANT_LIMIT} can set a lower maximum.</li>
+ *   <li>The number of inhabitants is the population of the settlement. The places of the village are the maximum:
+ *       the beds of its homes (see {@link VillageBeds}). A village has an inhabitant only if it has a bed for it, also
+ *       for a builder or a handyman. The setting {@link WorldConfig#INHABITANT_LIMIT} can set a lower maximum.</li>
+ *   <li>Each place has its own bed (see {@link VillageHomes#beds}). The heart creates a villager only for a place
+ *       with a bed, and gives the bed to the new villager at once (see {@link VillageHomes#claim}).</li>
  *   <li>The first inhabitants are the builders and the handymen of the village ({@link WorldConfig#BUILDERS},
  *       {@link WorldConfig#HANDYMEN}): they work for the village, also in a small village. The builders build the
  *       construction sites of the village (see {@link BuilderSites}).</li>
@@ -173,14 +175,17 @@ public final class VillageFolk {
      *
      * @param profession the profession of the inhabitant
      * @param post       the index of the post of its home in the posts of the settlement, {@link JobPosts#NO_POST}
-     *                   for an inhabitant of an other home, or {@link #NO_HOME} for an inhabitant with no home of the
-     *                   heart (the builders and the handymen, the inhabitants of a village with no list of posts)
+     *                   for an inhabitant of an other home, or {@link #ANY_BED} for an inhabitant with no home of its
+     *                   own (the builders and the handymen, the inhabitants of a village with no list of posts)
      */
     public record Seat(VillagerProfession profession, int post) {
     }
 
-    /** The {@link Seat#post} of an inhabitant with no home of the heart: the heart does not give it a bed. */
-    public static final int NO_HOME = -2;
+    /**
+     * The {@link Seat#post} of an inhabitant with no home of its own: it gets a home bed that the other places do not
+     * use (see {@link VillageHomes#beds}).
+     */
+    public static final int ANY_BED = -2;
 
     /**
      * The professions of the inhabitants of a settlement: one for each inhabitant (see {@link #seats}).
@@ -203,8 +208,8 @@ public final class VillageFolk {
      *       has a valid post that trades. The other inhabitants of the homes have no job. In a legacy village, its
      *       legacy job slots go to the inhabitants with no post, {@code workersPerJob} for each job slot (see
      *       {@link #pickJobs}).</li>
-     *   <li>A village with no list of posts: see {@link #slotProfessions}. The heart gives no bed to these
-     *       inhabitants.</li>
+     *   <li>A village with no list of posts: see {@link #slotProfessions}. These inhabitants get the beds of the
+     *       village in the order of the places.</li>
      * </ul>
      *
      * @param settlement the settlement
@@ -213,7 +218,7 @@ public final class VillageFolk {
      */
     public static List<Seat> seats(Settlement settlement, int count) {
         if (settlement.jobPosts().isEmpty()) {
-            return slotProfessions(settlement, count).stream().map(profession -> new Seat(profession, NO_HOME))
+            return slotProfessions(settlement, count).stream().map(profession -> new Seat(profession, ANY_BED))
                     .toList();
         }
         List<JobPosts.Post> posts = settlement.jobPosts().get();
@@ -248,13 +253,13 @@ public final class VillageFolk {
         return seats;
     }
 
-    /** Adds the builders and the handymen: they live in the hall. */
+    /** Adds the builders and the handymen: they sleep in the home beds that the households do not use. */
     private static void addStaff(List<Seat> seats, int count) {
         for (int i = 0; i < WorldConfig.BUILDERS.get() && seats.size() < count; i++) {
-            seats.add(new Seat(ModProfessions.BUILDER.get(), NO_HOME));
+            seats.add(new Seat(ModProfessions.BUILDER.get(), ANY_BED));
         }
         for (int i = 0; i < WorldConfig.HANDYMEN.get() && seats.size() < count; i++) {
-            seats.add(new Seat(ModProfessions.HANDYMAN.get(), NO_HOME));
+            seats.add(new Seat(ModProfessions.HANDYMAN.get(), ANY_BED));
         }
     }
 
@@ -356,7 +361,7 @@ public final class VillageFolk {
     }
 
     /**
-     * The target number of inhabitants: the population, with the places of the village as the
+     * The target number of inhabitants: the population, with the places of the village (its home beds) as the
      * maximum (see {@link VillagePlaces}). The setting {@link WorldConfig#INHABITANT_LIMIT} can set a lower maximum
      * (0: no maximum).
      *
@@ -364,8 +369,7 @@ public final class VillageFolk {
      * @return the number of inhabitants
      */
     public static int inhabitantCount(Settlement settlement) {
-        int count = VillagePlaces.inhabitants(
-                settlement.economy().population(), settlement.beds(), VillageBeds.staff());
+        int count = VillagePlaces.inhabitants(settlement.economy().population(), settlement.beds());
         int limit = WorldConfig.INHABITANT_LIMIT.get();
         return limit > 0 ? Math.min(limit, count) : count;
     }

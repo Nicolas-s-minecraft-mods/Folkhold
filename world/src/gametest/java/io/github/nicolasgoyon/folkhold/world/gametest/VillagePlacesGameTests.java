@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import java.util.List;
 import java.util.Optional;
@@ -24,8 +25,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * In-game tests for the places of the inhabitants of a village: the beds of the homes, and the places of the hall
- * (see {@link VillageBeds}). See {@link TestSupport} for the templates and the helpers.
+ * In-game tests for the places of the inhabitants of a village: the beds of the homes (see {@link VillageBeds}). A
+ * village has an inhabitant only if it has a bed for it, also for a builder or a handyman. See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -71,7 +72,7 @@ public final class VillagePlacesGameTests {
 
     /**
      * The heart counts the beds of the homes of its village. The beds in a garrison building of the village structure
-     * give no place. The places are the beds and the places of the hall: they limit the inhabitants.
+     * give no place. The places are the beds: they limit the inhabitants.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_places_count")
     public static void heartCountsTheBedsOfTheHomes(GameTestHelper helper) {
@@ -93,7 +94,7 @@ public final class VillagePlacesGameTests {
         int places = VillageBeds.places(settlement);
         int inhabitants = VillageFolk.inhabitantCount(settlement);
         clear(helper, heart);
-        int expectedPlaces = 3 + VillageBeds.staff();
+        int expectedPlaces = 3;
         helper.assertTrue(beds == 3, "Expected 3 beds of homes, found " + beds);
         helper.assertTrue(places == expectedPlaces, "Expected " + expectedPlaces + " places, found " + places);
         helper.assertTrue(inhabitants == expectedPlaces,
@@ -101,7 +102,10 @@ public final class VillagePlacesGameTests {
         helper.succeed();
     }
 
-    /** The heart creates no inhabitant for a village with no free place. */
+    /**
+     * The heart creates no inhabitant for a village with no free place. Each inhabitant gets its own bed at its
+     * creation, also a builder or a handyman.
+     */
     @GameTest(template = "arena", timeoutTicks = 40, batch = "village_places_fill")
     public static void heartCreatesAnInhabitantForEachPlace(GameTestHelper helper) {
         VillageHeartBlockEntity heart = heart(helper, List.of());
@@ -114,10 +118,15 @@ public final class VillagePlacesGameTests {
             heart.ensureGarrison(now + i);
         }
 
-        int inhabitants = VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos()).size();
+        List<Villager> created = VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos());
+        int inhabitants = created.size();
+        long withBed = created.stream().map(villager -> VillageHomes.home(helper.getLevel(), villager))
+                .flatMap(Optional::stream).distinct().count();
         clear(helper, heart);
-        int expected = 2 + VillageBeds.staff();
+        int expected = 2;
         helper.assertTrue(inhabitants == expected, "Expected " + expected + " inhabitants, found " + inhabitants);
+        helper.assertTrue(withBed == expected, "Each inhabitant must have its own bed: " + withBed + " beds for "
+                + inhabitants + " inhabitants");
         helper.succeed();
     }
 
@@ -139,7 +148,7 @@ public final class VillagePlacesGameTests {
             heart.ensureGarrison(now + i);
         }
         List<Villager> filled = VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos());
-        int expected = 2 + VillageBeds.staff();
+        int expected = 2;
         helper.assertTrue(filled.size() == expected, "Expected " + expected + " inhabitants, found " + filled.size());
         BlockPos out = helper.absolutePos(new BlockPos(TestSupport.ARENA_SIZE + OUT_DISTANCE, 1, HEART.getZ()));
         Villager walker = filled.get(0);

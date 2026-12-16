@@ -25,7 +25,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  * place is not a point of interest of the expected type. A worker of a faction village keeps a job sign as its job
  * site and a market sign as its meeting point. A villager of a faction village does not claim a vanilla workstation
  * and keeps its profession with no job site. A worker keeps its job site and its meeting point after a long walk with
- * no path to the place (see {@link WorkerBrains}). In a raid at a faction village, a villager of the village stays in
+ * no path to the place (see {@link WorkerBrains}). A villager of a faction village with no bed does not walk to the
+ * nearest bed at night. In a raid at a faction village, a villager of the village stays in
  * its shelter (see {@link RaidShelters}).
  */
 @Mixin(VillagerGoalPackages.class)
@@ -43,6 +44,8 @@ abstract class VillagerGoalPackagesMixin {
             + "Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
     private static final String RAID_STATUS = "Lnet/minecraft/world/entity/ai/behavior/SetRaidStatus;create()"
             + "Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
+    private static final String CLOSEST_HOME = "Lnet/minecraft/world/entity/ai/behavior/SetClosestHomeAsWalkTarget;"
+            + "create(F)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
     private static final String WALK = "Lnet/minecraft/world/entity/ai/behavior/SetWalkTargetFromBlockMemory;create("
             + "Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;FIII)"
             + "Lnet/minecraft/world/entity/ai/behavior/OneShot;";
@@ -95,5 +98,11 @@ abstract class VillagerGoalPackagesMixin {
             int closeEnough, int tooFar, int unreachableTicks, Operation<OneShot<Villager>> original) {
         return WorkerBrains.keepPlace(original.call(place, speed, closeEnough, tooFar, unreachableTicks), place,
                 unreachableTicks);
+    }
+
+    /** The walk to the nearest bed in the rest package: the only call of {@code SetClosestHomeAsWalkTarget}. */
+    @ModifyExpressionValue(method = "getRestPackage", at = @At(value = "INVOKE", target = CLOSEST_HOME))
+    private static BehaviorControl<PathfinderMob> folkhold_world$noWalkToABed(BehaviorControl<PathfinderMob> walk) {
+        return WorkerBrains.withoutWalkToABed(walk);
     }
 }

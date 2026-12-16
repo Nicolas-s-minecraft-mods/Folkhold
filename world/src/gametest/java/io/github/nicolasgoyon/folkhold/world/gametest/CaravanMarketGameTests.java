@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -71,6 +72,10 @@ public final class CaravanMarketGameTests {
     private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
     private static final String BAKER = "folkhold_world:baker";
+    /** The foot of the first bed of the village of the market test: the beds stand in a row to the east. */
+    private static final BlockPos BEDS_START = new BlockPos(20, 1, 2);
+    /** The beds of the village of the market test: one for each inhabitant of the population of {@code bakerStock}. */
+    private static final int BAKER_TEST_BEDS = 10;
     /** The treasury of the faction during the trade test. */
     private static final long TREASURY = 1000;
 
@@ -171,6 +176,11 @@ public final class CaravanMarketGameTests {
                 .addProcessor(JigsawReplacementProcessor.INSTANCE), level.getRandom(), Block.UPDATE_CLIENTS);
         heart.setRepairReference(new VillageReference(List.of(new VillageReference.Piece(MARKET, origin,
                 Rotation.NONE)), List.of(), Optional.empty(), List.of(), Optional.of(HOMES)));
+        // A bed for each inhabitant of the population of the village (see bakerStock): the inhabitants work at the
+        // post of the baker.
+        for (int x = 0; x < BAKER_TEST_BEDS; x++) {
+            TestSupport.placeBed(helper, BEDS_START.east(x), Direction.SOUTH);
+        }
         heart.requestScan();
         heart.ensureGarrison(level.getGameTime());
         helper.assertTrue(heart.getLayout().markets().size() == 1, "The heart must find the market");

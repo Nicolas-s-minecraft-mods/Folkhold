@@ -295,16 +295,17 @@ public final class Economies {
     }
 
     /**
-     * The inhabitants of the homes of a settlement: they fill the homes of the valid posts in the order of the posts. The builders and
-     * the handymen live in the hall. The first inhabitant is the trader of the village (see
+     * The households of the homes of a settlement: the inhabitants that are not builders or handymen. They fill the
+     * homes of the valid posts in the order of the posts. The builders and the handymen also sleep in the homes, in the
+     * beds that the households do not use (see {@link io.github.nicolasgoyon.folkhold.world.village.VillageHomes}). The
+     * first inhabitant is the trader of the village (see
      * {@link io.github.nicolasgoyon.folkhold.world.village.VillageFolk#professions}): it lives in the first home.
      *
      * @param settlement the settlement
-     * @return the number of inhabitants of the homes
+     * @return the number of inhabitants of the homes with no builder and no handyman
      */
     public static int homeInhabitants(Settlement settlement) {
-        int inhabitants = VillagePlaces.inhabitants(settlement.economy().population(), settlement.beds(),
-                VillageBeds.staff());
+        int inhabitants = VillagePlaces.inhabitants(settlement.economy().population(), settlement.beds());
         return inhabitants <= 0 ? 0 : Math.max(1, inhabitants - VillageBeds.staff());
     }
 

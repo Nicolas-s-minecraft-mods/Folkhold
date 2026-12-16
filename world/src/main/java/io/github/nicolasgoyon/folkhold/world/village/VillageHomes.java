@@ -19,6 +19,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.Villager;
@@ -36,19 +37,25 @@ import net.minecraft.world.phys.Vec3;
  * villager is the bed where it sleeps, and the bed is a point of interest with 1 ticket.
  *
  * <ul>
- *   <li>Each place of an inhabitant of the homes (see {@link VillageFolk#seats}) gets a home bed. A place of a post
- *       gets a bed of the home of the post. A place with no post gets a bed of the other homes: the homes with no post,
- *       the homes of the posts that are not valid, and the beds that are not in a building.</li>
- *   <li>A place with no free bed (more inhabitants than beds) gets no bed. The builders, the handymen and the
- *       inhabitants of a village with no list of posts get no bed: the vanilla rules apply to them.</li>
- *   <li>A builder or a handyman (the staff of the hall) that holds the bed of a place moves to a free home bed with no
- *       place, the nearest first. The vanilla rules let it take any free bed in the day, also the bed of a villager
- *       that comes at night. Thus the villager of the place finds its bed free when it comes.</li>
+ *   <li>Each villager of a village has its own bed: a village has an inhabitant only if it has a bed for it (see
+ *       {@link io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlaces}). Each place of an inhabitant (see
+ *       {@link VillageFolk#seats}) gets a home bed (see {@link #beds}). A place of a post gets a bed of the home of the
+ *       post. A place with no post gets a bed of the other homes: the homes with no post, the homes of the posts that
+ *       are not valid, and the beds that are not in a building. The builders, the handymen and the inhabitants of a
+ *       village with no list of posts get the beds that the other places do not use.</li>
+ *   <li>The heart creates a villager only for a place with a bed, and gives the bed to the villager at once. A bed
+ *       of a place belongs to its villager: it is not free for an other villager, also when its villager is away.</li>
+ *   <li>A village of an old world can have more villagers than beds. A villager with no place keeps its work. It
+ *       takes the nearest free bed with no place, if one exists. A villager with no place that holds the bed of a
+ *       place, and is not in a bed, moves to such a bed. At night, a villager with no bed rests at its job site, or
+ *       at the heart with no job site (see {@link #restWithNoBed}). It does not walk from bed to bed: the vanilla
+ *       walk to the nearest bed does not start for a villager of a faction village (see
+ *       {@link io.github.nicolasgoyon.folkhold.world.village.schedule.WorkerBrains#withoutWalkToABed}).</li>
  *   <li>The villagers keep the beds of their places when they can: a villager with a bed of a place of its profession
  *       keeps this bed. The other places go to the other villagers of their profession: first the beds with a free
  *       ticket, then the beds that a villager holds (for example a villager that is not loaded).</li>
- *   <li>A villager that holds the bed of an other villager (an inhabitant with no place, a vanilla villager that
- *       claims a free bed) loses this bed. A bed with no villager of its place stays with its holder.</li>
+ *   <li>A villager that holds the bed of an other villager (a villager with no place, a vanilla villager that
+ *       claims a free bed) loses this bed.</li>
  *   <li>The memory {@code HOME} stays in the save of the villager: it is the persistent home of the villager.</li>
  *   <li>At night, a villager near its free bed lies down in it (see {@link #lieDown}).</li>
  *   <li>A villager in its bed is not pushable (see {@link #staysInBed}).</li>
@@ -73,6 +80,12 @@ public final class VillageHomes {
     public static final long NO_WAY_BED_TICKS = 24000L;
     /** The search of a free bed tries this number of beds at most for each villager, the nearest first. */
     private static final int FREE_BED_TRIES = 3;
+    /** A villager with no bed rests at this distance from its place of rest or nearer (see {@link #restWithNoBed}). */
+    public static final int REST_RADIUS = 4;
+    /** The walk of a villager with no bed to its place of rest stops at this distance from the place, in blocks. */
+    private static final int REST_CLOSE_ENOUGH = 2;
+    /** The speed of the walk of a villager with no bed to its place of rest. */
+    private static final float REST_SPEED = 0.5F;
     /** The line from a villager to its bed (see {@link #clearLine}) is at this height above the bottom of the bed. */
     private static final double LINE_HEIGHT = 0.75;
 
@@ -80,7 +93,15 @@ public final class VillageHomes {
     }
 
     /**
-     * The bed of each place.
+     * The bed of each place. Each place gets its own bed while the village has a free bed (see the rules of the class).
+     *
+     * <ul>
+     *   <li>A place of a post gets a bed of the home of the post. A place with no post ({@link JobPosts#NO_POST}) gets
+     *       the first free bed of the other homes.</li>
+     *   <li>Then a place with no home of its own ({@link VillageFolk#ANY_BED}) gets the last free bed of the other homes,
+     *       else a free bed of the home of a post. Thus the bed of a builder or a handyman does not change when the
+     *       population grows: a new inhabitant takes a bed from the other end of the list.</li>
+     * </ul>
      *
      * @param seats the places of the inhabitants
      * @param posts the posts of the settlement
@@ -103,7 +124,17 @@ public final class VillageHomes {
         List<BlockPos> result = new ArrayList<>(seats.size());
         for (VillageFolk.Seat seat : seats) {
             Deque<BlockPos> free = seat.post() == JobPosts.NO_POST ? otherBeds : postBeds.get(seat.post());
-            result.add(free == null ? null : free.poll());
+            result.add(seat.post() == VillageFolk.ANY_BED || free == null ? null : free.poll());
+        }
+        // The spare beds: the free beds of the homes of the posts, then the free beds of the other homes. A place with
+        // no home of its own takes the last one.
+        Deque<BlockPos> spare = new ArrayDeque<>();
+        postBeds.values().forEach(spare::addAll);
+        spare.addAll(otherBeds);
+        for (int i = 0; i < seats.size(); i++) {
+            if (seats.get(i).post() == VillageFolk.ANY_BED) {
+                result.set(i, spare.pollLast());
+            }
         }
         return result;
     }
@@ -142,8 +173,8 @@ public final class VillageHomes {
 
     /**
      * Gives the beds of the places to the inhabitants (see the rules of the class). A bed with no way (see
-     * {@link #reroute}) has no place: it stays with its holder. A builder or a handyman that holds the bed of a place
-     * moves to a free home bed with no place.
+     * {@link #reroute}) has no place: it stays with its holder. A villager with no place gets a free home bed with no
+     * place, if one exists.
      *
      * @param level       the level
      * @param heart       the position of the village heart
@@ -167,7 +198,6 @@ public final class VillageHomes {
         }
         List<Villager> sorted = new ArrayList<>(inhabitants);
         sorted.sort(Comparator.comparing(Villager::getUUID));
-        int moved = moveStaff(level, sorted, bedProfessions.keySet(), noWay, homeBeds);
         Map<BlockPos, Villager> owners = new LinkedHashMap<>();
         for (Villager villager : sorted) {
             home(level, villager).filter(bed -> bedProfessions.get(bed) == villager.getVillagerData().getProfession())
@@ -183,6 +213,8 @@ public final class VillageHomes {
                         .ifPresent(villager -> owners.put(bed, villager));
             }
         }
+        List<Villager> noPlace = sorted.stream().filter(villager -> !owners.containsValue(villager)).toList();
+        int moved = moveFromPlaceBeds(level, noPlace, bedProfessions.keySet(), noWay, homeBeds);
         // The holder of the bed of an other villager loses its memory HOME. The claim of the owner releases the ticket
         // of the bed before it takes it. A holder in the bed wakes up first: the owner then finds a free bed, and the
         // holder does not sleep with no home.
@@ -202,31 +234,75 @@ public final class VillageHomes {
                 claimed++;
             }
         }
+        for (Villager villager : noPlace) {
+            if (home(level, villager).isEmpty() && freeBed(level, villager, bedProfessions.keySet(), noWay, homeBeds)
+                    .filter(bed -> claim(level, villager, bed)).isPresent()) {
+                claimed++;
+            }
+        }
         return claimed;
     }
 
     /**
-     * Moves each builder and handyman that holds the bed of a place, and is not in a bed, to the nearest free home bed
-     * with no place (see the rules of the class).
+     * Moves each villager with no place that holds the bed of a place, and is not in a bed, to the nearest free home
+     * bed with no place (see the rules of the class). The vanilla rules let a villager with no bed take any free bed,
+     * also the bed of a villager that is away. Thus the villager of the place finds its bed free when it comes.
      *
      * @return the number of moved villagers
      */
-    private static int moveStaff(ServerLevel level, List<Villager> villagers, Set<BlockPos> placeBeds,
+    private static int moveFromPlaceBeds(ServerLevel level, List<Villager> noPlace, Set<BlockPos> placeBeds,
             Set<BlockPos> noWay, List<BlockPos> homeBeds) {
         int moved = 0;
-        for (Villager villager : villagers) {
+        for (Villager villager : noPlace) {
             Optional<BlockPos> held = home(level, villager);
-            if (!isStaff(villager) || villager.isSleeping() || held.isEmpty() || !placeBeds.contains(held.get())) {
+            if (villager.isSleeping() || held.isEmpty() || !placeBeds.contains(held.get())) {
                 continue;
             }
-            Optional<BlockPos> free = homeBeds.stream()
-                    .filter(bed -> !placeBeds.contains(bed) && !noWay.contains(bed) && isFree(level, bed))
-                    .min(Comparator.comparingDouble(bed -> bed.distToCenterSqr(villager.position())));
+            Optional<BlockPos> free = freeBed(level, villager, placeBeds, noWay, homeBeds);
             if (free.isPresent() && claim(level, villager, free.get())) {
                 moved++;
             }
         }
         return moved;
+    }
+
+    /** The nearest free home bed with no place and with no rule of no way, if one exists. */
+    private static Optional<BlockPos> freeBed(ServerLevel level, Villager villager, Set<BlockPos> placeBeds,
+            Set<BlockPos> noWay, List<BlockPos> homeBeds) {
+        return homeBeds.stream().filter(bed -> !placeBeds.contains(bed) && !noWay.contains(bed) && isFree(level, bed))
+                .min(Comparator.comparingDouble(bed -> bed.distToCenterSqr(villager.position())));
+    }
+
+    /**
+     * At night, a villager of the village with no bed rests at its job site, or at the heart with no job site. A
+     * villager has no bed only in a village of an old world with more villagers than beds (see the rules of the
+     * class). The villager walks to the place when it is more than {@value #REST_RADIUS} blocks from it. It does not
+     * walk from bed to bed through the gates of the village.
+     *
+     * @param level       the level
+     * @param heart       the position of the village heart
+     * @param inhabitants the loaded inhabitants of the village
+     * @return the number of villagers that walk to their place of rest
+     */
+    public static int restWithNoBed(ServerLevel level, BlockPos heart, List<Villager> inhabitants) {
+        int count = 0;
+        for (Villager villager : inhabitants) {
+            if (villager.isSleeping() || villager.isPassenger() || villager.isBaby()
+                    || !villager.getBrain().isActive(Activity.REST) || home(level, villager).isPresent()) {
+                continue;
+            }
+            BlockPos place = villager.getBrain().getMemory(MemoryModuleType.JOB_SITE)
+                    .filter(site -> site.dimension() == level.dimension()).map(GlobalPos::pos).orElse(heart);
+            if (villager.blockPosition().closerThan(place, REST_RADIUS)
+                    || villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET)
+                            .filter(target -> target.getTarget().currentBlockPosition().equals(place)).isPresent()) {
+                continue;
+            }
+            villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(place, REST_SPEED,
+                    REST_CLOSE_ENOUGH));
+            count++;
+        }
+        return count;
     }
 
     /**
@@ -278,8 +354,7 @@ public final class VillageHomes {
      *
      * <ul>
      *   <li>The villager has the activity {@code REST}, is awake and is more than {@value #LIE_DOWN_DISTANCE} blocks
-     *       from its bed. A builder and a handyman do not count: they have no bed of the homes, and their work can
-     *       keep them still on a site. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS}
+     *       from its bed. A builder and a handyman do not count: their work can keep them still on a site. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS}
      *       blocks around a position. A villager that walks to its bed on a long way is not still.</li>
      *   <li>A bed in an other region of the rings of the village (see {@link WallRings}) keeps its villager while a
      *       gate of the next wall on the way is not a tried gate for this bed (see
@@ -300,8 +375,9 @@ public final class VillageHomes {
      *       The place of the villager is the cause, not the bed.</li>
      *   <li>Else, the villager tries the {@value #FREE_BED_TRIES} nearest free beds of the village, and takes
      *       the first bed with a way. A free bed has a free ticket (no villager holds it), and no villager in it.</li>
-     *   <li>With no free bed with a way, the villager loses its bed. With no bed, the vanilla behaviors of the rest
-     *       apply: the villager walks near the village, and it takes a free bed that it can reach.</li>
+     *   <li>With no free bed with a way, the villager loses its bed. With no bed, it rests at its job site or at the
+     *       heart (see {@link #restWithNoBed}), and the next claim gives it a free bed with no place (see
+     *       {@link #claim}).</li>
      *   <li>The bed with no way has no place for {@value #NO_WAY_BED_TICKS} ticks (see {@link #claim}). Thus the
      *       next claim does not give it back to the villager.</li>
      * </ul>
@@ -371,7 +447,7 @@ public final class VillageHomes {
         return count;
     }
 
-    /** True if a villager is a builder or a handyman: the staff of the hall (see {@link VillageBeds#staff}). */
+    /** True if a villager is a builder or a handyman: the staff of the village (see {@link VillageBeds#staff}). */
     private static boolean isStaff(Villager villager) {
         VillagerProfession profession = villager.getVillagerData().getProfession();
         return profession == ModProfessions.BUILDER.get() || profession == ModProfessions.HANDYMAN.get();

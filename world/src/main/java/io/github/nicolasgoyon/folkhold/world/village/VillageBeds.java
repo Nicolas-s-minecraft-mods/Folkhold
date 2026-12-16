@@ -31,7 +31,8 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  *       structure and the beds that a player places.</li>
  *   <li>The beds of a garrison building are for the units of the garrison: they give no place. A garrison building is
  *       a template piece of the village structure with a template name that ends with {@link #GARRISON_SUFFIX}.</li>
- *   <li>The builders and the handymen have places in the hall of the village (see {@link #staff()}).</li>
+ *   <li>Each inhabitant needs a place, also the builders and the handymen (see {@link #staff()}): they sleep in the
+ *       home beds that the households do not use (see {@link VillageHomes}).</li>
  *   <li>A home is a building with 1 home bed or more: a template piece of the village structure, or the box of a
  *       construction site of the builders. A job sign in a home makes a job post (see {@link #posts}).</li>
  *   <li>A bed or a job sign that a player places or breaks in a village starts a new scan of the village.</li>
@@ -102,8 +103,10 @@ public final class VillageBeds {
      *
      * @param posts    the posts, in the scan order
      * @param postBeds the home beds of the home of each post, by the position of its job sign
-     * @param beds     the head part of each home bed of the village, in the scan order: the beds of the homes with
-     *                 a post and with no post, and the beds that are not in a building
+     * @param beds     the head part of each home bed of the village: the beds of the homes with a post and with no
+     *                 post, and the beds that are not in a building. The beds of one piece of the village structure
+     *                 come one after the other, in the order of the pieces, then the other beds. Each group keeps the
+     *                 scan order
      * @param cottages the number of homes with no post: the buildings (pieces of the village structure or boxes of the
      *                 construction sites) with 1 home bed or more and no post. Each piece that is not a garrison
      *                 building and has a home bed and no post counts as one home with no post, also a piece that is not
@@ -145,8 +148,10 @@ public final class VillageBeds {
             }
         }
         List<BoundingBox> garrison = garrisonBuildings(level, reference);
+        // The beds of one building come one after the other: a household fills one home before the next home.
         List<BlockPos> homeBeds = beds.stream()
-                .filter(bed -> garrison.stream().noneMatch(other -> other.isInside(bed))).toList();
+                .filter(bed -> garrison.stream().noneMatch(other -> other.isInside(bed)))
+                .sorted(Comparator.comparingInt(bed -> buildingIndex(pieces, bed))).toList();
         VillageRepairData repairs = VillageRepairData.get(level);
         List<BoundingBox> homes = new ArrayList<>();
         List<JobPosts.Post> posts = new ArrayList<>();
@@ -179,6 +184,16 @@ public final class VillageBeds {
         return new Homes(List.copyOf(posts), Map.copyOf(postBeds), homeBeds, cottages);
     }
 
+    /** The index of the first piece that holds a bed, or the number of pieces for a bed in no piece. */
+    private static int buildingIndex(List<BoundingBox> pieces, BlockPos bed) {
+        for (int i = 0; i < pieces.size(); i++) {
+            if (pieces.get(i).isInside(bed)) {
+                return i;
+            }
+        }
+        return pieces.size();
+    }
+
     private static int signIndex(List<VillageLayout.JobSign> signs, JobPosts.Post post) {
         for (int i = 0; i < signs.size(); i++) {
             BlockPos pos = signs.get(i).pos();
@@ -189,7 +204,11 @@ public final class VillageBeds {
         return signs.size();
     }
 
-    /** The number of builders and handymen of a village: they have places in the hall. */
+    /**
+     * The number of builders and handymen of a village. Each one takes a home bed. The plan of a new village gives
+     * the home beds of the maximum population of its level minus this number (see
+     * {@link io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure}).
+     */
     public static int staff() {
         return WorldConfig.BUILDERS.get() + WorldConfig.HANDYMEN.get();
     }
@@ -201,7 +220,7 @@ public final class VillageBeds {
      * @return the number of places, or {@link VillagePlaces#UNKNOWN} before the first count of the beds
      */
     public static int places(Settlement settlement) {
-        return VillagePlaces.places(settlement.beds(), staff());
+        return VillagePlaces.places(settlement.beds());
     }
 
     /** A player places a bed or a job sign: the village of the block scans its blocks again. */

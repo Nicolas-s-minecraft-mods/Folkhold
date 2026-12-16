@@ -157,7 +157,9 @@ public final class JobPostGameTests {
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_start", skyAccess = true)
     public static void newVillageHasItsFirstPostAtItsStartPopulation(GameTestHelper helper) {
         startStaff(helper);
-        Village village = village(helper, "", List.of("job_mason", "job_farmer"), 1, startPopulation(), List.of(),
+        // The cottage gives the beds of the builders and the handyman.
+        Village village = village(helper, "", List.of("job_mason", "job_farmer", "house_cottage"), 1,
+                startPopulation(), List.of(),
                 false, "minecraft:plains");
         try {
             List<String> jobs = Economies.activeJobIds(village.settlement());
@@ -308,15 +310,16 @@ public final class JobPostGameTests {
     }
 
     /**
-     * A village with the house-workshop of the farmer (2 beds) and a cottage (3 beds), with 5 inhabitants of the homes:
-     * the 2 inhabitants of the workshop are farmers and their {@code HOME} is a bed of the workshop. The 3 inhabitants
-     * with no post sleep in the cottage. An inhabitant in excess gets no bed, and a vanilla villager that holds a bed of
-     * the workshop loses it.
+     * A village with the house-workshop of the farmer (2 beds) and 2 cottages (3 beds each), with 5 inhabitants of the
+     * homes and 3 staff villagers: the 2 inhabitants of the workshop are farmers and their {@code HOME} is a bed of the
+     * workshop. The 3 inhabitants with no post sleep in the first cottage, and the builders and the handyman in the
+     * second cottage. An inhabitant in excess gets no bed, and a vanilla villager that holds a bed of the workshop
+     * loses it.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_households", skyAccess = true)
     public static void workersOfAPostSleepInItsHome(GameTestHelper helper) {
         startStaff(helper);
-        Village village = village(helper, List.of("job_farmer", "house_cottage"), 3);
+        Village village = village(helper, List.of("job_farmer", "house_cottage", "house_cottage"), 3);
         List<Villager> villagers = new ArrayList<>();
         TestSupport.atTestEnd(helper, () -> villagers.forEach(Entity::discard));
         try {
@@ -339,7 +342,8 @@ public final class JobPostGameTests {
             level.addFreshEntity(stranger);
             villagers.add(stranger);
 
-            helper.assertTrue(village.heart().claimHomeBeds() == 5, "Expected 5 villagers with a new bed");
+            helper.assertTrue(village.heart().claimHomeBeds() == 8, "Expected 8 villagers with a new bed: the 5 "
+                    + "inhabitants of the homes and the 3 staff villagers");
             VillagerProfession farmer = VillageFolk.professionOf(FARMER);
             List<BlockPos> farmerBeds = homes(level, villagers, farmer);
             helper.assertTrue(farmerBeds.size() == 2 && farmerBeds.stream().distinct().count() == 2
@@ -354,6 +358,15 @@ public final class JobPostGameTests {
             helper.assertTrue(otherBeds.size() == 3 && otherBeds.stream().distinct().count() == 3
                     && otherBeds.stream().allMatch(village.boxes().get(1)::isInside),
                     "The 3 inhabitants with no post must sleep in the cottage: " + otherBeds);
+            List<BlockPos> staffBeds = new ArrayList<>(homes(level, villagers, ModProfessions.BUILDER.get()));
+            staffBeds.addAll(homes(level, villagers, ModProfessions.HANDYMAN.get()));
+            helper.assertTrue(staffBeds.size() == 3 && staffBeds.stream().distinct().count() == 3
+                    && staffBeds.stream().allMatch(village.boxes().get(2)::isInside),
+                    "The builders and the handyman must sleep in the second cottage: " + staffBeds);
+            long noBed = villagers.stream().filter(villager -> villager.getVillagerData().getProfession()
+                    == ModProfessions.INHABITANT.get()).filter(villager -> VillageHomes.home(level, villager).isEmpty())
+                    .count();
+            helper.assertTrue(noBed == 1, "One inhabitant with no post is in excess and must get no bed: " + noBed);
             helper.assertTrue(VillageHomes.home(level, stranger).isEmpty(),
                     "The vanilla villager must lose the bed of the workshop");
             helper.assertTrue(village.heart().claimHomeBeds() == 0, "The villagers must keep their beds");
@@ -621,12 +634,13 @@ public final class JobPostGameTests {
 
     /**
      * A legacy village: the household of its post does the job of the post, and its legacy job slots go to the
-     * inhabitants of the cottage. With no list of posts, the heart gives no bed: the vanilla rules apply.
+     * inhabitants of the cottages. The builders and the handyman sleep in the free beds of the cottages. With no list
+     * of posts, each villager gets its own bed of the village.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_legacy_households", skyAccess = true)
     public static void legacyVillageGivesItsJobSlotsToTheOtherHomes(GameTestHelper helper) {
         startStaff(helper);
-        Village village = village(helper, "", List.of("job_farmer", "house_cottage"), 3, POPULATION,
+        Village village = village(helper, "", List.of("job_farmer", "house_cottage", "house_cottage"), 3, POPULATION,
                 List.of("folkhold_world:baker", "folkhold_world:miner", "folkhold_world:fisher"), true,
                 "minecraft:plains");
         List<Villager> villagers = new ArrayList<>();
@@ -641,23 +655,32 @@ public final class JobPostGameTests {
             helper.assertTrue(farmerBeds.size() == 2 && farmerBeds.stream().allMatch(village.boxes().get(0)::isInside),
                     "The 2 farmers must sleep in the workshop: " + farmerBeds);
             long cottageWorkers = villagers.stream().filter(villager -> VillageHomes.home(level, villager)
-                    .filter(village.boxes().get(1)::isInside).isPresent())
-                    .filter(villager -> villager.getVillagerData().getProfession() != ModProfessions.INHABITANT.get())
+                    .filter(bed -> village.boxes().get(1).isInside(bed) || village.boxes().get(2).isInside(bed))
+                    .isPresent())
+                    .filter(villager -> !List.of(ModProfessions.INHABITANT.get(), ModProfessions.BUILDER.get(),
+                            ModProfessions.HANDYMAN.get()).contains(villager.getVillagerData().getProfession()))
                     .count();
-            helper.assertTrue(cottageWorkers == 2, "Expected 2 workers of a legacy job slot in the cottage, found "
+            helper.assertTrue(cottageWorkers == 2, "Expected 2 workers of a legacy job slot in the cottages, found "
                     + cottageWorkers);
+            long ownBedsWithPosts = villagers.stream().map(villager -> VillageHomes.home(level, villager))
+                    .flatMap(Optional::stream).distinct().count();
+            helper.assertTrue(ownBedsWithPosts == villagers.size(), "Each villager must get its own bed, also the "
+                    + "builders and the handyman: " + ownBedsWithPosts + " beds for " + villagers.size()
+                    + " villagers");
 
             villagers.forEach(Entity::discard);
             villagers.clear();
             village.settlement().setJobPosts(Optional.empty());
             List<VillageFolk.Seat> seats = VillageFolk.seats(village.settlement(),
                     VillageFolk.inhabitantCount(village.settlement()));
-            helper.assertTrue(seats.stream().allMatch(seat -> seat.post() == VillageFolk.NO_HOME),
-                    "A village with no list of posts gives no home: " + seats);
+            helper.assertTrue(seats.stream().allMatch(seat -> seat.post() == VillageFolk.ANY_BED),
+                    "A village with no list of posts gives no home of a post: " + seats);
             seats.forEach(seat -> villagers.add(VillageFolk.spawn(level, heartPos, seat.profession())));
-            helper.assertTrue(village.heart().claimHomeBeds() == 0
-                    && villagers.stream().allMatch(villager -> VillageHomes.home(level, villager).isEmpty()),
-                    "A village with no list of posts must give no bed");
+            village.heart().claimHomeBeds();
+            long ownBeds = villagers.stream().map(villager -> VillageHomes.home(level, villager))
+                    .flatMap(Optional::stream).distinct().count();
+            helper.assertTrue(ownBeds == villagers.size(), "In a village with no list of posts, each villager must "
+                    + "get its own bed: " + ownBeds + " beds for " + villagers.size() + " villagers");
         } finally {
             villagers.forEach(Entity::discard);
             end(helper, village);
