@@ -1,0 +1,5 @@
+{
+  "category": "changed",
+  "en_us": "In new worlds, a faction village does not start in a lake: a site with too much water or lava around its heart gets no village. The command /folkhold village generate tries the next site. Existing villages do not change.",
+  "fr_fr": "Dans les nouveaux mondes, un village de faction ne commence pas dans un lac : un site avec trop d'eau ou de lave autour de son cœur n'a pas de village. La commande /folkhold village generate essaie le site suivant. Les villages existants ne changent pas."
+}
