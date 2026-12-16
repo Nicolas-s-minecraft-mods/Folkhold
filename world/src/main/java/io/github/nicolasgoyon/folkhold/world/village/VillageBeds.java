@@ -31,7 +31,8 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  *       structure and the beds that a player places.</li>
  *   <li>The beds of a garrison building are for the units of the garrison: they give no place. A garrison building is
  *       a template piece of the village structure with a template name that ends with {@link #GARRISON_SUFFIX}.</li>
- *   <li>The builders and the handymen have places in the hall of the village (see {@link #staff()}).</li>
+ *   <li>Each inhabitant needs a place, also the builders and the handymen (see {@link #staff()}): they sleep in the
+ *       home beds that the households do not use (see {@link VillageHomes}).</li>
  *   <li>A home is a building with 1 home bed or more: a template piece of the village structure, or the box of a
  *       construction site of the builders. A job sign in a home makes a job post (see {@link #posts}).</li>
  *   <li>A bed or a job sign that a player places or breaks in a village starts a new scan of the village.</li>
@@ -189,7 +190,11 @@ public final class VillageBeds {
         return signs.size();
     }
 
-    /** The number of builders and handymen of a village: they have places in the hall. */
+    /**
+     * The number of builders and handymen of a village. Each one takes a home bed. The plan of a new village gives
+     * the home beds of the maximum population of its level minus this number (see
+     * {@link io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure}).
+     */
     public static int staff() {
         return WorldConfig.BUILDERS.get() + WorldConfig.HANDYMEN.get();
     }
@@ -201,7 +206,7 @@ public final class VillageBeds {
      * @return the number of places, or {@link VillagePlaces#UNKNOWN} before the first count of the beds
      */
     public static int places(Settlement settlement) {
-        return VillagePlaces.places(settlement.beds(), staff());
+        return VillagePlaces.places(settlement.beds());
     }
 
     /** A player places a bed or a job sign: the village of the block scans its blocks again. */

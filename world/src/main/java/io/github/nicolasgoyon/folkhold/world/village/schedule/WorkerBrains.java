@@ -261,6 +261,20 @@ public final class WorkerBrains {
     }
 
     /**
+     * The behavior of the rest package that walks a villager with no bed to the nearest bed, also to the bed of an
+     * other villager. This behavior does not start for a villager of a faction village: each villager of the village
+     * has its own bed, and a villager with no bed rests at its job site (see
+     * {@link io.github.nicolasgoyon.folkhold.world.village.VillageHomes#restWithNoBed}). Thus it does not walk from
+     * bed to bed through the gates at night. The other villagers keep the vanilla behavior.
+     *
+     * @param walk the vanilla behavior
+     * @return the behavior
+     */
+    public static BehaviorControl<PathfinderMob> withoutWalkToABed(BehaviorControl<PathfinderMob> walk) {
+        return new VanillaOnly<>(walk);
+    }
+
+    /**
      * The behavior of the core package that removes the profession of a villager with no job site, no experience and
      * the level 1. This behavior does not start for a villager of a faction village. The other villagers keep the
      * vanilla behavior.

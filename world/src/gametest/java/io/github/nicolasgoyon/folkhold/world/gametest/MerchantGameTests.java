@@ -13,7 +13,6 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
-import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -127,8 +126,8 @@ public final class MerchantGameTests {
         int jobSlots = 3;
         village.settlement().economy().setPopulation(population);
         village.settlement().economy().setJobs(Collections.nCopies(jobSlots, "folkhold_world:farmer"));
-        // The hall gives places to the builders and the handymen. The beds give the other places.
-        TestSupport.placeBeds(helper, population - VillageBeds.staff());
+        // Each inhabitant needs a bed, also the builders and the handymen.
+        TestSupport.placeBeds(helper, population);
         fill(helper, village);
 
         BlockPos heartPos = village.heart().getBlockPos();
