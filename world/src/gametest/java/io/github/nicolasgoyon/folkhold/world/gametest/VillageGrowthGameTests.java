@@ -289,6 +289,7 @@ public final class VillageGrowthGameTests {
     public static void noHouseWorkshopDoesNotStopTheGrowth(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Village village = village(helper, TEST_HOMES, false, List.of(plot(helper, false)), 3, 3, false);
+        staffBeds(helper, village.heart());
         try {
             Optional<BuilderSite> site = VillageGrowth.check(level, village.heart());
             helper.assertTrue(site.isPresent() && site.get().template().equals(STOREHOUSE),

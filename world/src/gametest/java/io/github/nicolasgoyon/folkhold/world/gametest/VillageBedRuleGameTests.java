@@ -147,6 +147,10 @@ public final class VillageBedRuleGameTests {
                     forced.add(heart[0].scanArea(level));
                     forced.forEach(box -> setForced(level, box, true));
                     heart[0].ensureSettlement();
+                    // The first abstract tick of the settlement sets its start population: the test does it now.
+                    if (!settlement.economy().isInitialized()) {
+                        Economies.initialize(server, settlement);
+                    }
                 })
                 .thenWaitUntil(() -> waitForFill(helper, level, heart[0], step[0]))
                 .thenExecute(() -> {
@@ -165,7 +169,13 @@ public final class VillageBedRuleGameTests {
                     step[0] += refillTicks();
                 })
                 .thenWaitUntil(() -> waitForFill(helper, level, heart[0], step[0]))
-                .thenExecute(() -> checkBeds(helper, level, heart[0], tier + " at the maximum population"))
+                .thenExecute(() -> {
+                    Settlement settlement = Settlements.of(server, heart[0]).orElseThrow();
+                    int max = LevelTables.get().traits(settlement.level()).maxPopulation();
+                    helper.assertTrue(settlement.economy().population() == max, "The population must stay at the "
+                            + "maximum " + max + ": " + settlement.economy().population());
+                    checkBeds(helper, level, heart[0], tier + " at the maximum population");
+                })
                 .thenSucceed();
     }
 
@@ -353,8 +363,8 @@ public final class VillageBedRuleGameTests {
         Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();
         List<Villager> villagers = VillageFolk.inhabitants(level, heart.getBlockPos());
         int expected = VillageFolk.inhabitantCount(settlement);
-        helper.assertTrue(villagers.size() == expected, "The village must have its " + expected + " villagers ("
-                + when + "): " + villagers.size());
+        helper.assertTrue(expected > 0 && villagers.size() == expected, "The village must have its " + expected
+                + " villagers (" + when + "): " + villagers.size());
         helper.assertTrue(villagers.size() <= settlement.beds(), "The village must have a bed for each villager ("
                 + when + "): " + villagers.size() + " villagers, " + settlement.beds() + " beds");
         List<String> noBed = new ArrayList<>();

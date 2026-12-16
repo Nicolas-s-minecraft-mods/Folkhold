@@ -363,7 +363,10 @@ public final class JobPostGameTests {
             helper.assertTrue(staffBeds.size() == 3 && staffBeds.stream().distinct().count() == 3
                     && staffBeds.stream().allMatch(village.boxes().get(2)::isInside),
                     "The builders and the handyman must sleep in the second cottage: " + staffBeds);
-            helper.assertTrue(VillageHomes.home(level, extra).isEmpty(), "The inhabitant in excess must get no bed");
+            long noBed = villagers.stream().filter(villager -> villager.getVillagerData().getProfession()
+                    == ModProfessions.INHABITANT.get()).filter(villager -> VillageHomes.home(level, villager).isEmpty())
+                    .count();
+            helper.assertTrue(noBed == 1, "One inhabitant with no post is in excess and must get no bed: " + noBed);
             helper.assertTrue(VillageHomes.home(level, stranger).isEmpty(),
                     "The vanilla villager must lose the bed of the workshop");
             helper.assertTrue(village.heart().claimHomeBeds() == 0, "The villagers must keep their beds");
