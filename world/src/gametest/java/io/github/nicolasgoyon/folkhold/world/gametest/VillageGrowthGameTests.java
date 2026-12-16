@@ -91,6 +91,8 @@ public final class VillageGrowthGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
     /** The connector of the plot, in the street: the plot is to the east of it. */
     private static final BlockPos CONNECTOR = new BlockPos(16, 1, 16);
+    /** The foot of the first bed of the staff (see {@link #staffBeds}): the beds stand in a row to the east. */
+    private static final BlockPos STAFF_BEDS = new BlockPos(1, 1, 1);
     private static final ResourceLocation HOUSE_FRONT =
             ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "house_front");
     private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
@@ -263,6 +265,7 @@ public final class VillageGrowthGameTests {
     public static void villageWithNoPostBuildsAHouseWorkshopThatTrades(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Village village = village(helper, HOMES, false, List.of(plot(helper, false)), 3, 3, false);
+        staffBeds(helper, village.heart());
         try {
             helper.assertFalse(village.settlement().economy().population() > VillageBeds.places(village.settlement()),
                     "The village must have its places");
@@ -312,6 +315,7 @@ public final class VillageGrowthGameTests {
     public static void legacyVillageGetsAHouseWorkshop(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Village village = village(helper, HOMES, false, List.of(plot(helper, false)), 3, 20, true);
+        staffBeds(helper, village.heart());
         Settlement settlement = village.settlement();
         int slots = LevelTables.get().traits(3).jobSlots();
         try {
@@ -349,6 +353,7 @@ public final class VillageGrowthGameTests {
         VillagePlots.Plot second = new VillagePlots.Plot(helper.absolutePos(CONNECTOR.north(12)), Direction.EAST,
                 HOUSE_FRONT, false);
         Village village = village(helper, HOMES, false, List.of(plot(helper, false), second), 3, 3, false);
+        staffBeds(helper, village.heart());
         try {
             BuilderSite first = VillageGrowth.check(level, village.heart()).orElseThrow();
             String job = jobOf(first.template());
@@ -869,6 +874,18 @@ public final class VillageGrowthGameTests {
         settlement.setJobPosts(Optional.empty());
         heart.ensureGarrison(serverLevel.getGameTime());
         return new Village(heart, settlement, boxes);
+    }
+
+    /**
+     * Places a bed for each builder and handyman, out of the plots: a village has an inhabitant only if it has a bed
+     * for it. The heart scans the village again and creates its builders.
+     */
+    private static void staffBeds(GameTestHelper helper, VillageHeartBlockEntity heart) {
+        for (int i = 0; i < VillageBeds.staff(); i++) {
+            TestSupport.placeBed(helper, STAFF_BEDS.east(i), Direction.SOUTH);
+        }
+        heart.requestScan();
+        heart.ensureGarrison(helper.getLevel().getGameTime());
     }
 
     /**

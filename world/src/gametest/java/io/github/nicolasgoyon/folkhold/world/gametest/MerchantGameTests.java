@@ -91,6 +91,8 @@ public final class MerchantGameTests {
     @GameTest(template = "arena", timeoutTicks = 40, batch = "merchant_spawn")
     public static void heartCreatesItsInhabitants(GameTestHelper helper) {
         Village village = village(helper);
+        // A bed for each inhabitant of the population of the village.
+        TestSupport.placeBeds(helper, village.settlement().economy().population());
         village.heart().ensureGarrison(helper.getLevel().getGameTime());
         int firstGroup = VillageFolk.inhabitants(helper.getLevel(), village.heart().getBlockPos()).size();
         fill(helper, village);
@@ -377,6 +379,8 @@ public final class MerchantGameTests {
     @GameTest(template = "arena", timeoutTicks = 40, batch = "village_folk_reassign")
     public static void heartGivesTheJobProfessions(GameTestHelper helper) {
         Village village = village(helper);
+        // A bed for each inhabitant of the population of the village.
+        TestSupport.placeBeds(helper, village.settlement().economy().population());
         village.settlement().economy().setJobs(Collections.nCopies(10, "folkhold_world:farmer"));
         Villager inhabitant = VillageFolk.spawn(helper.getLevel(), village.heart().getBlockPos(),
                 ModProfessions.INHABITANT.get());
@@ -536,6 +540,8 @@ public final class MerchantGameTests {
         Village village = village(helper);
         village.settlement().setProgress(1, 0);
         village.settlement().economy().setJobs(List.of(BAKER, FISHER));
+        // A bed for each inhabitant of the largest population of the test.
+        TestSupport.placeBeds(helper, 3);
         List<Integer> traders = new ArrayList<>();
         for (int population = 1; population <= 3; population++) {
             village.settlement().economy().setPopulation(population);

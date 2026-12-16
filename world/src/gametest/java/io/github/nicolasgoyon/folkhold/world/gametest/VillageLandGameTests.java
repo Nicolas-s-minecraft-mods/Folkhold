@@ -9,6 +9,7 @@ import io.github.nicolasgoyon.folkhold.world.construction.BuilderSite;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSites;
 import io.github.nicolasgoyon.folkhold.world.construction.GhostPlacement;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
+import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLand;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import java.util.ArrayDeque;
@@ -50,6 +51,8 @@ public final class VillageLandGameTests {
     private static final BlockPos HEART = new BlockPos(27, 1, 27);
     /** The middle fence gate of the gate of the palisade, on the north side. */
     private static final BlockPos GATE = new BlockPos(27, 1, 20);
+    /** The foot of the first bed of the staff, inside the palisade: the beds stand in a row to the east. */
+    private static final BlockPos STAFF_BEDS = new BlockPos(22, 1, 30);
     private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
 
@@ -77,6 +80,10 @@ public final class VillageLandGameTests {
                 Optional.of(HOMES)));
         Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();
         settlement.setBiome("minecraft:plains");
+        // A bed for each builder and handyman: a village has an inhabitant only if it has a bed for it.
+        for (int i = 0; i < VillageBeds.staff(); i++) {
+            TestSupport.placeBed(helper, STAFF_BEDS.east(i), Direction.SOUTH);
+        }
         try {
             settlement.setProgress(4, 0);
             heart.ensureGarrison(level.getGameTime());

@@ -157,7 +157,9 @@ public final class JobPostGameTests {
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_start", skyAccess = true)
     public static void newVillageHasItsFirstPostAtItsStartPopulation(GameTestHelper helper) {
         startStaff(helper);
-        Village village = village(helper, "", List.of("job_mason", "job_farmer"), 1, startPopulation(), List.of(),
+        // The cottage gives the beds of the builders and the handyman.
+        Village village = village(helper, "", List.of("job_mason", "job_farmer", "house_cottage"), 1,
+                startPopulation(), List.of(),
                 false, "minecraft:plains");
         try {
             List<String> jobs = Economies.activeJobIds(village.settlement());
@@ -308,15 +310,16 @@ public final class JobPostGameTests {
     }
 
     /**
-     * A village with the house-workshop of the farmer (2 beds) and a cottage (3 beds), with 5 inhabitants of the homes:
-     * the 2 inhabitants of the workshop are farmers and their {@code HOME} is a bed of the workshop. The 3 inhabitants
-     * with no post sleep in the cottage. An inhabitant in excess gets no bed, and a vanilla villager that holds a bed of
-     * the workshop loses it.
+     * A village with the house-workshop of the farmer (2 beds) and 2 cottages (3 beds each), with 5 inhabitants of the
+     * homes and 3 staff villagers: the 2 inhabitants of the workshop are farmers and their {@code HOME} is a bed of the
+     * workshop. The 3 inhabitants with no post sleep in the first cottage, and the builders and the handyman in the
+     * second cottage. An inhabitant in excess gets no bed, and a vanilla villager that holds a bed of the workshop
+     * loses it.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_households", skyAccess = true)
     public static void workersOfAPostSleepInItsHome(GameTestHelper helper) {
         startStaff(helper);
-        Village village = village(helper, List.of("job_farmer", "house_cottage"), 3);
+        Village village = village(helper, List.of("job_farmer", "house_cottage", "house_cottage"), 3);
         List<Villager> villagers = new ArrayList<>();
         TestSupport.atTestEnd(helper, () -> villagers.forEach(Entity::discard));
         try {
@@ -339,7 +342,8 @@ public final class JobPostGameTests {
             level.addFreshEntity(stranger);
             villagers.add(stranger);
 
-            helper.assertTrue(village.heart().claimHomeBeds() == 5, "Expected 5 villagers with a new bed");
+            helper.assertTrue(village.heart().claimHomeBeds() == 8, "Expected 8 villagers with a new bed: the 5 "
+                    + "inhabitants of the homes and the 3 staff villagers");
             VillagerProfession farmer = VillageFolk.professionOf(FARMER);
             List<BlockPos> farmerBeds = homes(level, villagers, farmer);
             helper.assertTrue(farmerBeds.size() == 2 && farmerBeds.stream().distinct().count() == 2
@@ -354,6 +358,12 @@ public final class JobPostGameTests {
             helper.assertTrue(otherBeds.size() == 3 && otherBeds.stream().distinct().count() == 3
                     && otherBeds.stream().allMatch(village.boxes().get(1)::isInside),
                     "The 3 inhabitants with no post must sleep in the cottage: " + otherBeds);
+            List<BlockPos> staffBeds = new ArrayList<>(homes(level, villagers, ModProfessions.BUILDER.get()));
+            staffBeds.addAll(homes(level, villagers, ModProfessions.HANDYMAN.get()));
+            helper.assertTrue(staffBeds.size() == 3 && staffBeds.stream().distinct().count() == 3
+                    && staffBeds.stream().allMatch(village.boxes().get(2)::isInside),
+                    "The builders and the handyman must sleep in the second cottage: " + staffBeds);
+            helper.assertTrue(VillageHomes.home(level, extra).isEmpty(), "The inhabitant in excess must get no bed");
             helper.assertTrue(VillageHomes.home(level, stranger).isEmpty(),
                     "The vanilla villager must lose the bed of the workshop");
             helper.assertTrue(village.heart().claimHomeBeds() == 0, "The villagers must keep their beds");

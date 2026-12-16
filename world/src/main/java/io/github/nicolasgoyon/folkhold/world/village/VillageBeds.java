@@ -103,8 +103,10 @@ public final class VillageBeds {
      *
      * @param posts    the posts, in the scan order
      * @param postBeds the home beds of the home of each post, by the position of its job sign
-     * @param beds     the head part of each home bed of the village, in the scan order: the beds of the homes with
-     *                 a post and with no post, and the beds that are not in a building
+     * @param beds     the head part of each home bed of the village: the beds of the homes with a post and with no
+     *                 post, and the beds that are not in a building. The beds of one piece of the village structure
+     *                 come one after the other, in the order of the pieces, then the other beds. Each group keeps the
+     *                 scan order
      * @param cottages the number of homes with no post: the buildings (pieces of the village structure or boxes of the
      *                 construction sites) with 1 home bed or more and no post. Each piece that is not a garrison
      *                 building and has a home bed and no post counts as one home with no post, also a piece that is not
@@ -146,8 +148,10 @@ public final class VillageBeds {
             }
         }
         List<BoundingBox> garrison = garrisonBuildings(level, reference);
+        // The beds of one building come one after the other: a household fills one home before the next home.
         List<BlockPos> homeBeds = beds.stream()
-                .filter(bed -> garrison.stream().noneMatch(other -> other.isInside(bed))).toList();
+                .filter(bed -> garrison.stream().noneMatch(other -> other.isInside(bed)))
+                .sorted(Comparator.comparingInt(bed -> buildingIndex(pieces, bed))).toList();
         VillageRepairData repairs = VillageRepairData.get(level);
         List<BoundingBox> homes = new ArrayList<>();
         List<JobPosts.Post> posts = new ArrayList<>();
@@ -178,6 +182,16 @@ public final class VillageBeds {
                 .distinct()
                 .count();
         return new Homes(List.copyOf(posts), Map.copyOf(postBeds), homeBeds, cottages);
+    }
+
+    /** The index of the first piece that holds a bed, or the number of pieces for a bed in no piece. */
+    private static int buildingIndex(List<BoundingBox> pieces, BlockPos bed) {
+        for (int i = 0; i < pieces.size(); i++) {
+            if (pieces.get(i).isInside(bed)) {
+                return i;
+            }
+        }
+        return pieces.size();
     }
 
     private static int signIndex(List<VillageLayout.JobSign> signs, JobPosts.Post post) {
