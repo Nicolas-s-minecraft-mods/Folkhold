@@ -112,11 +112,10 @@ public final class FastNightGameTests {
     private static void runParts(GameTestHelper helper, ServerLevel level, MinecraftServer server) {
         AbstractFurnaceBlockEntity normal = furnace(helper, NORMAL_FURNACE);
         FastNight state = new FastNight(level.getGameTime());
-        Runnable step = () -> step(helper, level, server, normal, state);
         long first = helper.getTick();
         for (long tick = first; tick < first + PARTS_TICKS; tick++) {
-            // The tasks of a test are the keys of a map: each tick needs its own object.
-            helper.runAtTickTime(tick, step::run);
+            // The tasks of a test are the keys of a map: each tick needs its own task object.
+            helper.runAtTickTime(tick, () -> step(helper, level, server, normal, state));
         }
         helper.runAtTickTime(first + PARTS_TICKS, () -> helper.assertTrue(state.done,
                 "The 2 parts must end in " + PARTS_TICKS + " test ticks"));
