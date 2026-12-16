@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite.Result;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntBinaryOperator;
 import org.junit.jupiter.api.Test;
 
 class VillageSiteTest {
@@ -130,5 +131,136 @@ class VillageSiteTest {
     void smallIslandGivesAMaritimeVillage() {
         assertEquals(Result.MARITIME, VillageSite.check(SEA + 1, SEA + 1, SEA, (dx, dz) -> SEA,
                 VillageSiteTest::deepFloor));
+    }
+
+    /** The largest part of the wet points of the tests, in percent. */
+    private static final int WET = VillageSite.MAX_WET_PERCENT;
+    private static final int WET_STEP = VillageSite.WET_STEP;
+    /** The largest part of the wet points of the wide grid of the tests, in percent. */
+    private static final int WIDE = VillageSite.MAX_WIDE_WET_PERCENT;
+
+    /**
+     * A dry plaza at the sea level in the middle of a lake: the 24 points of the fine grid around it are in water. The
+     * check with no water rule accepts the site. The water rule refuses it.
+     */
+    @Test
+    void heartInALakeIsRefused() {
+        IntBinaryOperator surface = (dx, dz) -> inSquare(dx, dz) ? SEA : LAND;
+        IntBinaryOperator floor = (dx, dz) -> inSquare(dx, dz) ? SEA - 3 : LAND;
+
+        assertEquals(Result.ACCEPTED, VillageSite.check(SEA, SEA, SEA, surface, floor));
+        assertEquals(Result.WET_HEART, VillageSite.check(SEA, SEA, SEA, surface, floor, WET, WIDE));
+        assertEquals(24, VillageSite.wetPoints(surface, floor, WET_STEP));
+    }
+
+    /** True in a square of 21 x 21 blocks around the middle: the lake of {@link #heartInALakeIsRefused}. */
+    private static boolean inSquare(int dx, int dz) {
+        return Math.abs(dx) <= 10 && Math.abs(dz) <= 10;
+    }
+
+    /** Dry ground around the heart is accepted with the water rule. */
+    @Test
+    void heartOnDryGroundIsAccepted() {
+        assertEquals(Result.ACCEPTED, VillageSite.check(LAND, LAND, SEA, (dx, dz) -> LAND, (dx, dz) -> LAND, WET, WIDE));
+    }
+
+    /**
+     * A shore: the water covers the east side of the fine grid. Water at more than {@link VillageSite#WET_STEP} blocks
+     * from the middle covers 5 points of 25 (20 percent): the site is accepted. Water at {@link VillageSite#WET_STEP}
+     * blocks covers 10 points (40 percent): the site is refused.
+     */
+    @Test
+    void shoreWithWaterOnOneSideIsAcceptedFarFromTheHeart() {
+        Result far = VillageSite.check(LAND, LAND, SEA, (dx, dz) -> dx > WET_STEP ? SEA : LAND,
+                (dx, dz) -> dx > WET_STEP ? SEA - 3 : LAND, WET, WIDE);
+        Result near = VillageSite.check(LAND, LAND, SEA, (dx, dz) -> dx >= WET_STEP ? SEA : LAND,
+                (dx, dz) -> dx >= WET_STEP ? SEA - 3 : LAND, WET, WIDE);
+
+        assertEquals(Result.ACCEPTED, far);
+        assertEquals(Result.WET_HEART, near);
+    }
+
+    /** The limit: 6 wet points of 25 (24 percent) are accepted, 7 wet points (28 percent) are refused. */
+    @Test
+    void limitOfTheWetPoints() {
+        assertEquals(Result.ACCEPTED, VillageSite.check(LAND, LAND, SEA, (dx, dz) -> LAND, wetFloor(6), WET, WIDE));
+        assertEquals(Result.WET_HEART, VillageSite.check(LAND, LAND, SEA, (dx, dz) -> LAND, wetFloor(7), WET, WIDE));
+    }
+
+    /** A floor under the surface {@code LAND} at the first points of the fine grid, in the order of the rows. */
+    private static IntBinaryOperator wetFloor(int points) {
+        return (dx, dz) -> {
+            if (Math.abs(dx) > 2 * WET_STEP || Math.abs(dz) > 2 * WET_STEP || dx % WET_STEP != 0
+                    || dz % WET_STEP != 0) {
+                return LAND;
+            }
+            int index = (dz / WET_STEP + 2) * VillageSite.WET_GRID + dx / WET_STEP + 2;
+            int middle = 2 * VillageSite.WET_GRID + 2;
+            int order = index > middle ? index - 1 : index;
+            return order < points ? LAND - 2 : LAND;
+        };
+    }
+
+    /** Lava is wet as water: a lava lake around the heart refuses the site. */
+    @Test
+    void lavaAroundTheHeartIsRefused() {
+        assertEquals(Result.WET_HEART, VillageSite.check(LAND, LAND, SEA, (dx, dz) -> LAND,
+                (dx, dz) -> dx == 0 && dz == 0 ? LAND : LAND - 1, WET, WIDE));
+    }
+
+    /**
+     * The water rule refuses a maritime site with a wet heart, and keeps a maritime site with a dry heart. The sea
+     * covers 16 points of the wide grid (64 percent): a maritime site has no limit on the wide grid.
+     */
+    @Test
+    void waterRuleAppliesToAMaritimeSite() {
+        IntBinaryOperator wetHeart = (dx, dz) -> Math.abs(dx) < STEP && Math.abs(dz) < STEP
+                && Math.abs(dx) + Math.abs(dz) <= 2 * WET_STEP && (dx != 0 || dz != 0) ? SEA - 2 : SEA - 20;
+        IntBinaryOperator dryHeart = (dx, dz) -> Math.abs(dx) < STEP && Math.abs(dz) < STEP ? SEA + 1
+                : SEA - 20;
+        IntBinaryOperator surface = (dx, dz) -> Math.abs(dx) < STEP && Math.abs(dz) < STEP ? SEA + 1 : SEA;
+
+        assertEquals(Result.WET_HEART, VillageSite.check(SEA + 1, SEA + 1, SEA, surface, wetHeart, WET, WIDE));
+        assertEquals(Result.MARITIME, VillageSite.check(SEA + 1, SEA + 1, SEA, surface, dryHeart, WET, WIDE));
+    }
+
+    /** A steep wet site stays too steep: the cave village has its own site. */
+    @Test
+    void steepWetSiteStaysTooSteep() {
+        assertEquals(Result.TOO_STEEP, VillageSite.check(LAND, LAND, SEA, (dx, dz) -> LAND + dx,
+                (dx, dz) -> dx == 0 && dz == 0 ? LAND : LAND + dx - 1, WET, WIDE));
+    }
+
+    /** The value {@link VillageSite#NO_WET_LIMIT} turns off the water rule. */
+    @Test
+    void noWetLimitTurnsOffTheRule() {
+        IntBinaryOperator surface = (dx, dz) -> inSquare(dx, dz) ? SEA : LAND;
+        IntBinaryOperator floor = (dx, dz) -> inSquare(dx, dz) ? SEA - 3 : LAND;
+
+        assertEquals(Result.ACCEPTED,
+                VillageSite.check(SEA, SEA, SEA, surface, floor, VillageSite.NO_WET_LIMIT,
+                        VillageSite.NO_WET_LIMIT));
+    }
+
+    /**
+     * A dry plaza in a lake: the land is a square of 41 x 41 blocks around the middle, and the lake covers the 16 outer
+     * points of the wide grid (64 percent). The fine grid has no wet point. The wide grid refuses the site.
+     */
+    @Test
+    void coreAcrossALakeIsRefused() {
+        IntBinaryOperator surface = (dx, dz) -> Math.max(Math.abs(dx), Math.abs(dz)) <= 20 ? LAND : SEA;
+        IntBinaryOperator floor = (dx, dz) -> Math.max(Math.abs(dx), Math.abs(dz)) <= 20 ? LAND : SEA - 3;
+
+        assertEquals(0, VillageSite.wetPoints(surface, floor, WET_STEP));
+        assertEquals(16, VillageSite.wetPoints(surface, floor, VillageSite.WIDE_STEP));
+        assertEquals(Result.ACCEPTED, VillageSite.check(LAND, LAND, SEA, surface, floor, WET, VillageSite.NO_WET_LIMIT));
+        assertEquals(Result.WET_HEART, VillageSite.check(LAND, LAND, SEA, surface, floor, WET, WIDE));
+    }
+
+    /** A shore at 9 blocks from the middle covers 10 points of the wide grid (40 percent): the site is accepted. */
+    @Test
+    void shoreOnTheWideGridIsAccepted() {
+        assertEquals(Result.ACCEPTED, VillageSite.check(LAND, LAND, SEA, (dx, dz) -> dx > 2 * WET_STEP ? SEA : LAND,
+                (dx, dz) -> dx > 2 * WET_STEP ? SEA - 3 : LAND, WET, WIDE));
     }
 }

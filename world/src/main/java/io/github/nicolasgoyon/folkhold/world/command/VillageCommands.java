@@ -48,7 +48,9 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
  *       the nearest first (see {@link #farFromVillages}). The chunk is far from the settlements, from the vanilla
  *       villages and from the natural faction villages. The check of the site accepts a village there, the biome at
  *       the middle of the plaza is a biome of the structure, and the variant of the site has the given style. The box
- *       of the village does not contain the source.</li>
+ *       of the village does not contain the source. The check of the site has the water rule of the heart of the world
+ *       (see {@link io.github.nicolasgoyon.folkhold.world.village.structure.SiteWater}): the command tries the next
+ *       chunk after a site with too much water. With no site, the message gives the number of these wet sites.</li>
  *   <li>The layout is the layout of the generation (see {@link FortifiedVillageStructure#layout(
  *       Structure.GenerationContext, int, java.util.function.Predicate)}). The world generation of the chunks of the
  *       box adds the references, the terrain adaptation and the pieces, as for a natural village.</li>
@@ -120,7 +122,7 @@ public final class VillageCommands {
         BlockPos origin = BlockPos.containing(source.getPosition());
         boolean started = VillageGeneration.start(level, structure, origin, tier.get().maxLevel(), style,
                 percent -> source.sendSuccess(() -> Component.translatable(KEY + "progress", percent), false),
-                (end, village) -> sendEnd(source, tierId, origin, end, village));
+                (end, village, wetSites) -> sendEnd(source, tierId, origin, end, village, wetSites));
         if (!started) {
             source.sendFailure(Component.translatable(KEY + "busy"));
             return 0;
@@ -131,7 +133,7 @@ public final class VillageCommands {
 
     /** Sends the result of a generation to the source of its command. */
     private static void sendEnd(CommandSourceStack source, String tierId, BlockPos origin, VillageGeneration.End end,
-            Optional<VillageGeneration.Generated> village) {
+            Optional<VillageGeneration.Generated> village, int wetSites) {
         switch (end) {
             case PLACED -> {
                 BlockPos center = village.orElseThrow().center();
@@ -140,8 +142,9 @@ public final class VillageCommands {
                         village.get().style(), village.get().level(), center.getX(), center.getY(), center.getZ(),
                         distance), true);
             }
-            case NO_SITE -> source.sendFailure(Component.translatable(KEY + "no_site", tierName(tierId),
-                    MAX_DISTANCE * 16));
+            case NO_SITE -> source.sendFailure(wetSites > 0
+                    ? Component.translatable(KEY + "no_site_water", tierName(tierId), MAX_DISTANCE * 16, wetSites)
+                    : Component.translatable(KEY + "no_site", tierName(tierId), MAX_DISTANCE * 16));
             case TIMEOUT -> source.sendFailure(Component.translatable(KEY + "timeout",
                     VillageGeneration.TIMEOUT_SECONDS));
             case FAILED -> source.sendFailure(Component.translatable(KEY + "failed"));
