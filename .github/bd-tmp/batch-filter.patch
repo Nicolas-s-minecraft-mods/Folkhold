@@ -1,0 +1,17 @@
+diff --git a/core/src/gametest/java/io/github/nicolasgoyon/folkhold/core/gametest/GameTestShards.java b/core/src/gametest/java/io/github/nicolasgoyon/folkhold/core/gametest/GameTestShards.java
+index f59ee7d21..91ad5b4c0 100644
+--- a/core/src/gametest/java/io/github/nicolasgoyon/folkhold/core/gametest/GameTestShards.java
++++ b/core/src/gametest/java/io/github/nicolasgoyon/folkhold/core/gametest/GameTestShards.java
+@@ -74,6 +74,12 @@ public final class GameTestShards {
+             report(all, all);
+             return;
+         }
++        if (shard.startsWith("batch:")) {
++            List<String> prefixes = List.of(shard.substring(6).split(","));
++            tests.removeIf(test -> prefixes.stream().noneMatch(test.batchName()::startsWith));
++            report(all, names(tests));
++            return;
++        }
+         int[] parsed = parse(shard);
+         Map<String, Double> times = times();
+         List<Set<String>> shards = assign(tests.stream().map(TestFunction::batchName).collect(Collectors.toSet()),
