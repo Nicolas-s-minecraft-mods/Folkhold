@@ -49,8 +49,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       {@link io.github.nicolasgoyon.folkhold.world.village.structure.SiteWater}).</li>
  *   <li>{@link Phase#STARTS}: the structure start of the village goes into the start chunk at the status
  *       {@code STRUCTURE_STARTS}, before the references of the other chunks. Each ring district with pieces is a
- *       structure start of the ring structure in its anchor chunk, as at the generation. Then each chunk of the boxes
- *       goes to this status at least, some chunks in each tick. A chunk that is already past
+ *       structure start of the ring structure in its anchor chunk, as at the generation. The settlement of the start
+ *       chunk gets the start level at this time, before a chunk of the boxes loads. Thus a heart that searches its
+ *       village during the generation finds the settlement, and its reference has the pieces of the ring districts
+ *       (see {@link io.github.nicolasgoyon.folkhold.world.village.VillageReference#find}). Then each chunk of the
+ *       boxes goes to this status at least, some chunks in each tick. A chunk that is already past
  *       {@code STRUCTURE_REFERENCES} gets its references from this class.</li>
  *   <li>{@link Phase#CHUNKS}: each chunk of the boxes gets a chunk ticket at the full status. The world generation
  *       then adds the references, the terrain adaptation and the pieces on its worker threads, as for a natural
@@ -59,8 +62,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>{@link Phase#PIECES}: a chunk that was already past {@code FEATURES} gets its pieces from this class, with no
  *       terrain adaptation, some chunks in each tick. With no structures in the world settings, the world generation
  *       places no pieces, and all the chunks of the box get their pieces in this way.</li>
- *   <li>The settlement of the start chunk gets the start level, the tickets go away, and the source gets the
- *       result.</li>
+ *   <li>The tickets go away, and the source gets the result. A generation that stops after the phase
+ *       {@link Phase#STARTS} keeps its settlement: its structure starts are in their chunks.</li>
  * </ol>
  *
  * <p>All the methods run on the server thread.
@@ -334,6 +337,11 @@ public final class VillageGeneration {
             }
         }
         chunks.addAll(all);
+        // The settlement comes before the chunks: a heart that loads during the generation finds its level.
+        SettlementData data = SettlementData.get(level.getServer());
+        data.registry().add(Settlements.create(level.getServer(), UUID.randomUUID(), startChunk, layout.center(),
+                startLevel));
+        data.setDirty();
         next = 0;
         phase = Phase.STARTS;
     }
@@ -408,9 +416,6 @@ public final class VillageGeneration {
             }
         }
         BlockPos center = layout.center();
-        SettlementData data = SettlementData.get(level.getServer());
-        data.registry().add(Settlements.create(level.getServer(), UUID.randomUUID(), startChunk, center, startLevel));
-        data.setDirty();
         BoundingBox box = starts.get(0).start().getBoundingBox();
         FolkholdWorld.LOGGER.info("Generated a village of the level {} at {} (start chunk {}), box {}, {} ring"
                 + " districts", startLevel, center, startChunk, box, starts.size() - 1);

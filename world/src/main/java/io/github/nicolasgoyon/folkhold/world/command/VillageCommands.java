@@ -55,7 +55,8 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
  *       Structure.GenerationContext, int, java.util.function.Predicate)}). The world generation of the chunks of the
  *       box adds the references, the terrain adaptation and the pieces, as for a natural village.</li>
  *   <li>A town, a city or a capital gets all the rings of its tier (see {@link VillageRings#planOfLevel}).</li>
- *   <li>The settlement of the start chunk gets the start level. The heart of the plaza binds to it.</li>
+ *   <li>The settlement of the start chunk gets the start level before the chunks of the box load. The heart of the
+ *       plaza binds to it.</li>
  * </ul>
  *
  * <p>The work goes over many server ticks (see {@link VillageGeneration}): the server keeps its tick rate. The source
