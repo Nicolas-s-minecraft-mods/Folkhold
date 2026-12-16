@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.config;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTradeRules;
 import io.github.nicolasgoyon.folkhold.core.sim.schedule.DaySchedule;
+import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -38,6 +39,8 @@ public final class WorldConfig {
     public static final ModConfigSpec.IntValue BUILDERS;
     public static final ModConfigSpec.IntValue HANDYMEN;
     public static final ModConfigSpec.IntValue HEART_SHIFT;
+    public static final ModConfigSpec.IntValue HEART_WATER_PERCENT;
+    public static final ModConfigSpec.IntValue HEART_WATER_WIDE_PERCENT;
     public static final ModConfigSpec.IntValue STREET_CUT_FILL;
 
 
@@ -348,6 +351,23 @@ public final class WorldConfig {
                         "generate.")
                 .translation(KEY_PREFIX + "heartShift")
                 .defineInRange("heartShift", 48, 0, 48);
+        HEART_WATER_PERCENT = builder
+                .comment("Largest part in percent of wet points (water or lava) around the heart of a new village.",
+                        "The site check reads 25 points, 4 blocks apart, in a square of 17 x 17 blocks around the",
+                        "middle of the plaza. A site with more wet points is refused, and no village starts there.",
+                        "100 turns off the rule. Only a world that a version with the rule creates has the rule. The",
+                        "value applies to the villages that the game did not generate.")
+                .translation(KEY_PREFIX + "heartWaterPercent")
+                .defineInRange("heartWaterPercent", VillageSite.MAX_WET_PERCENT, 0, VillageSite.NO_WET_LIMIT);
+        HEART_WATER_WIDE_PERCENT = builder
+                .comment("Largest part in percent of wet points (water or lava) in the wide square around the heart of",
+                        "a new village on land. The site check reads 25 points, 16 blocks apart, in a square of 65 x 65",
+                        "blocks around the middle of the plaza. A site with more wet points is refused. A maritime",
+                        "village has no such limit. 100 turns off the rule. The value applies to the villages that the",
+                        "game did not generate.")
+                .translation(KEY_PREFIX + "heartWaterWidePercent")
+                .defineInRange("heartWaterWidePercent", VillageSite.MAX_WIDE_WET_PERCENT, 0,
+                        VillageSite.NO_WET_LIMIT);
         STREET_CUT_FILL = builder
                 .comment("Blocks of cut and fill on each side of the streets of a new village. The terrain beside",
                         "the street goes to the level of the street over this width. 0 changes only the street. The",

@@ -87,6 +87,7 @@ import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
 import io.github.nicolasgoyon.folkhold.world.village.building.PaletteRules;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HeartSearch;
 import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
+import io.github.nicolasgoyon.folkhold.world.village.structure.SiteWater;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
 import net.neoforged.bus.api.EventPriority;
@@ -163,6 +164,8 @@ public final class FolkholdWorld {
         NeoForge.EVENT_BUS.addListener(VillageRings::onServerStopped);
         NeoForge.EVENT_BUS.addListener(HeartSearch::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(HeartSearch::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(SiteWater::onLevelLoad);
+        NeoForge.EVENT_BUS.addListener(SiteWater::onServerStopped);
         NeoForge.EVENT_BUS.addListener(VillagePlanVersion::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(VillagePlanVersion::onServerStopped);
         NeoForge.EVENT_BUS.addListener(RingDistrictHolds::onLevelLoad);

@@ -43,9 +43,11 @@ public final class HeartSearch {
 
     /**
      * The key of a village in the cache: the generator, its random state, the seed, the start chunk, the largest
-     * shift and the largest offset on one axis.
+     * shift, the largest offset on one axis and the largest parts of the wet points of the site check (see
+     * {@link SiteWater}).
      */
-    record Key(ChunkGenerator generator, RandomState random, long seed, long chunk, int shift, int limit) {
+    record Key(ChunkGenerator generator, RandomState random, long seed, long chunk, int shift, int limit,
+            int maxWetPercent, int maxWideWetPercent) {
     }
 
     private HeartSearch() {
