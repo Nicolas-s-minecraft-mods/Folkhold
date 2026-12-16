@@ -879,14 +879,17 @@ public final class VillageGrowthGameTests {
 
     /**
      * Places a bed for each builder and handyman, out of the plots: a village has an inhabitant only if it has a bed
-     * for it. The heart scans the village again and creates its builders.
+     * for it. The heart scans the village again and creates its builders. The check comes after the refill delay of
+     * the garrison: the first check can create a villager for a bed of an other test near the arena.
      */
     private static void staffBeds(GameTestHelper helper, VillageHeartBlockEntity heart) {
         for (int i = 0; i < VillageBeds.staff(); i++) {
             TestSupport.placeBed(helper, STAFF_BEDS.east(i), Direction.SOUTH);
         }
         heart.requestScan();
-        heart.ensureGarrison(helper.getLevel().getGameTime());
+        heart.ensureGarrison(helper.getLevel().getGameTime() + WorldConfig.GARRISON_REFILL_DELAY_SECONDS.get() * 20L);
+        helper.assertTrue(!VillageFolk.of(helper.getLevel(), heart.getBlockPos(), ModProfessions.BUILDER.get())
+                .isEmpty(), "The village must have its builders");
     }
 
     /**
