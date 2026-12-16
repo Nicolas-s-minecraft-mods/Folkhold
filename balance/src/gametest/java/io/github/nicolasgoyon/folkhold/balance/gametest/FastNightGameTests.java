@@ -67,6 +67,7 @@ public final class FastNightGameTests {
                 return;
             }
             state.lastServerTick = server.getTickCount();
+            fnDiag(level, normal, state.fast, state);
             if (state.fast == null) {
                 if (level.getGameTime() - state.normalStart < GAME_TICKS) {
                     return;
@@ -74,6 +75,8 @@ public final class FastNightGameTests {
                 helper.assertTrue(level.getGameTime() - state.normalStart == GAME_TICKS,
                         "The normal part must have " + GAME_TICKS + " game ticks");
                 state.normalCooked = normal.getItem(RESULT_SLOT).getCount();
+                state.fnNormalEnd = fnTicks(level, normal) + " in=" + normal.getItem(INPUT_SLOT).getCount()
+                        + " out=" + state.normalCooked + " fuel=" + normal.getItem(FUEL_SLOT).getCount();
                 state.fast = furnace(helper, FAST_FURNACE);
                 state.fastStart = level.getGameTime();
                 state.dayTimeStart = level.getDayTime();
@@ -103,6 +106,7 @@ public final class FastNightGameTests {
             state.done = true;
             long dayTicks = level.getDayTime() - state.dayTimeStart;
             int fastCooked = state.fast.getItem(RESULT_SLOT).getCount();
+            fnReport(helper, level, normal, state);
             helper.assertTrue(gameTicks == GAME_TICKS, "The fast night must have " + GAME_TICKS
                     + " game ticks, not " + gameTicks);
             helper.assertTrue(gameTicks == state.simulated, "The game time must advance by the " + state.simulated
@@ -126,6 +130,50 @@ public final class FastNightGameTests {
         furnace.setItem(INPUT_SLOT, new ItemStack(Items.RAW_IRON, 64));
         furnace.setItem(FUEL_SLOT, new ItemStack(Items.COAL, 8));
         return furnace;
+    }
+
+    // TEMP FN diagnostics.
+    private static int fnTicks(ServerLevel level, AbstractFurnaceBlockEntity furnace) {
+        net.minecraft.nbt.CompoundTag tag = furnace.saveWithoutMetadata(level.registryAccess());
+        return (64 - furnace.getItem(INPUT_SLOT).getCount()) * COOKING_TICKS + tag.getInt("CookTime");
+    }
+
+    // TEMP FN diagnostics.
+    private static void fnDiag(ServerLevel level, AbstractFurnaceBlockEntity normal, AbstractFurnaceBlockEntity fast,
+            FastNight state) {
+        long game = level.getGameTime();
+        AbstractFurnaceBlockEntity watched = fast == null ? normal : fast;
+        int ticks = fnTicks(level, watched);
+        if (state.fnLastGame != Long.MIN_VALUE && state.fnWatched == watched) {
+            long dGame = game - state.fnLastGame;
+            int dTicks = ticks - state.fnLastTicks;
+            if (dGame != dTicks && state.fnLog.length() < 1500) {
+                state.fnLog.append(fast == null ? " N" : " F").append('@').append(game - state.normalStart)
+                        .append(":dg=").append(dGame).append(",dt=").append(dTicks);
+            }
+            if (dGame > 1 && fast == null && state.fnLog.length() < 1500) {
+                state.fnLog.append(" NJUMP@").append(game - state.normalStart).append('=').append(dGame);
+            }
+        }
+        state.fnWatched = watched;
+        state.fnLastGame = game;
+        state.fnLastTicks = ticks;
+    }
+
+    // TEMP FN diagnostics.
+    private static void fnReport(GameTestHelper helper, ServerLevel level, AbstractFurnaceBlockEntity normal,
+            FastNight state) {
+        java.util.Map<String, Integer> near = new java.util.TreeMap<>();
+        for (net.minecraft.world.entity.Entity entity : level.getEntities((net.minecraft.world.entity.Entity) null,
+                new net.minecraft.world.phys.AABB(helper.absolutePos(NORMAL_FURNACE)).inflate(64), e -> true)) {
+            near.merge(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString(),
+                    1, Integer::sum);
+        }
+        FolkholdBalance.LOGGER.info("FNDIAG normalEnd=[{}] fastEnd=[{} in={} out={}] normalNow=[{}] serverTicks={} "
+                + "simulated={} forced={} near={} log={}", state.fnNormalEnd, fnTicks(level, state.fast),
+                state.fast.getItem(INPUT_SLOT).getCount(), state.fast.getItem(RESULT_SLOT).getCount(),
+                fnTicks(level, normal), state.serverTicks, state.simulated, level.getForcedChunks().size(), near,
+                state.fnLog);
     }
 
     /** Runs an action when the test ends: pass, failure or timeout. */
@@ -162,6 +210,11 @@ public final class FastNightGameTests {
         private int simulated;
         private int serverTicks;
         private boolean done;
+        private String fnNormalEnd = "";
+        private long fnLastGame = Long.MIN_VALUE;
+        private int fnLastTicks;
+        private AbstractFurnaceBlockEntity fnWatched;
+        private final StringBuilder fnLog = new StringBuilder();
 
         private FastNight(long normalStart) {
             this.normalStart = normalStart;

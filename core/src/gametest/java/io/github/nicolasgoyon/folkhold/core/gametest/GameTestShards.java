@@ -74,6 +74,12 @@ public final class GameTestShards {
             report(all, all);
             return;
         }
+        if (shard.startsWith("batch:")) {
+            List<String> prefixes = List.of(shard.substring(6).split(","));
+            tests.removeIf(test -> prefixes.stream().noneMatch(test.batchName()::startsWith));
+            report(all, names(tests));
+            return;
+        }
         int[] parsed = parse(shard);
         Map<String, Double> times = times();
         List<Set<String>> shards = assign(tests.stream().map(TestFunction::batchName).collect(Collectors.toSet()),
