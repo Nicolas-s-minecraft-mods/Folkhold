@@ -13,7 +13,6 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
-import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -92,6 +91,8 @@ public final class MerchantGameTests {
     @GameTest(template = "arena", timeoutTicks = 40, batch = "merchant_spawn")
     public static void heartCreatesItsInhabitants(GameTestHelper helper) {
         Village village = village(helper);
+        // A bed for each inhabitant of the population of the village.
+        TestSupport.placeBeds(helper, village.settlement().economy().population());
         village.heart().ensureGarrison(helper.getLevel().getGameTime());
         int firstGroup = VillageFolk.inhabitants(helper.getLevel(), village.heart().getBlockPos()).size();
         fill(helper, village);
@@ -127,8 +128,8 @@ public final class MerchantGameTests {
         int jobSlots = 3;
         village.settlement().economy().setPopulation(population);
         village.settlement().economy().setJobs(Collections.nCopies(jobSlots, "folkhold_world:farmer"));
-        // The hall gives places to the builders and the handymen. The beds give the other places.
-        TestSupport.placeBeds(helper, population - VillageBeds.staff());
+        // Each inhabitant needs a bed, also the builders and the handymen.
+        TestSupport.placeBeds(helper, population);
         fill(helper, village);
 
         BlockPos heartPos = village.heart().getBlockPos();
@@ -378,6 +379,8 @@ public final class MerchantGameTests {
     @GameTest(template = "arena", timeoutTicks = 40, batch = "village_folk_reassign")
     public static void heartGivesTheJobProfessions(GameTestHelper helper) {
         Village village = village(helper);
+        // A bed for each inhabitant of the population of the village.
+        TestSupport.placeBeds(helper, village.settlement().economy().population());
         village.settlement().economy().setJobs(Collections.nCopies(10, "folkhold_world:farmer"));
         Villager inhabitant = VillageFolk.spawn(helper.getLevel(), village.heart().getBlockPos(),
                 ModProfessions.INHABITANT.get());
@@ -537,6 +540,8 @@ public final class MerchantGameTests {
         Village village = village(helper);
         village.settlement().setProgress(1, 0);
         village.settlement().economy().setJobs(List.of(BAKER, FISHER));
+        // A bed for each inhabitant of the largest population of the test.
+        TestSupport.placeBeds(helper, 3);
         List<Integer> traders = new ArrayList<>();
         for (int population = 1; population <= 3; population++) {
             village.settlement().economy().setPopulation(population);

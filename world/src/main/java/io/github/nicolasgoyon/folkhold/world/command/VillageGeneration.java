@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.command;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
@@ -13,7 +14,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
@@ -45,7 +45,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>{@link Phase#LAYOUT}: a background thread calculates the layout of the village at this start chunk and the
  *       rings of its tier (see {@link VillageRings#planOfLevel}), as a worker thread of the world generation does.
  *       The layout reads the noise of the terrain and no chunk. With no layout, or with a box that contains the
- *       source, the search continues.</li>
+ *       source, the search continues. The generation counts the sites that the water rule of the heart refuses (see
+ *       {@link io.github.nicolasgoyon.folkhold.world.village.structure.SiteWater}).</li>
  *   <li>{@link Phase#STARTS}: the structure start of the village goes into the start chunk at the status
  *       {@code STRUCTURE_STARTS}, before the references of the other chunks. Each ring district with pieces is a
  *       structure start of the ring structure in its anchor chunk, as at the generation. Then each chunk of the boxes
@@ -115,6 +116,29 @@ public final class VillageGeneration {
     /** The end of a generation: a village, no site, the time limit of the chunks, or an error. */
     enum End { PLACED, NO_SITE, TIMEOUT, FAILED }
 
+    /** Gets the end of a generation. */
+    @FunctionalInterface
+    interface Ended {
+        /**
+         * Gets the end of a generation.
+         *
+         * @param end      the end
+         * @param village  the village, if the generation places one
+         * @param wetSites the number of the tried start chunks that the water rule of the heart refuses (see
+         *                 {@link io.github.nicolasgoyon.folkhold.world.village.structure.SiteWater})
+         */
+        void accept(End end, Optional<Generated> village, int wetSites);
+    }
+
+    /**
+     * The result of the layout task at a start chunk.
+     *
+     * @param plan the plan of the village, or empty if no village starts there
+     * @param wet  true if the water rule of the heart refuses the site
+     */
+    private record Tried(Optional<VillageRings.Planned> plan, boolean wet) {
+    }
+
     private final ServerLevel level;
     private final FortifiedVillageStructure structure;
     /** The structure of the ring districts, or null if the data packs have no such structure. */
@@ -124,12 +148,14 @@ public final class VillageGeneration {
     private final int startLevel;
     private final Optional<String> style;
     private final IntConsumer progress;
-    private final BiConsumer<End, Optional<Generated>> ended;
+    private final Ended ended;
     private final Iterator<ChunkPos> candidates;
     private final boolean structures;
     private Phase phase = Phase.SEARCH;
     private ChunkPos startChunk;
-    private CompletableFuture<Optional<VillageRings.Planned>> layoutTask;
+    private CompletableFuture<Tried> layoutTask;
+    /** The number of the tried start chunks that the water rule of the heart refuses. */
+    private int wetSites;
     private FortifiedVillageStructure.Layout layout;
     /** The structure starts to place: the village first, then its ring districts. */
     private final List<Placed> starts = new ArrayList<>();
@@ -145,7 +171,7 @@ public final class VillageGeneration {
     private long longestTickNanos;
 
     private VillageGeneration(ServerLevel level, FortifiedVillageStructure structure, BlockPos origin, int startLevel,
-            Optional<String> style, IntConsumer progress, BiConsumer<End, Optional<Generated>> ended) {
+            Optional<String> style, IntConsumer progress, Ended ended) {
         this.level = level;
         this.structure = structure;
         this.origin = origin;
@@ -178,11 +204,12 @@ public final class VillageGeneration {
      * @param startLevel the start level
      * @param style      the name of the style, or empty for the style of the site
      * @param progress   gets the share of the ready chunks of the box, in percent, during the wait for the chunks
-     * @param ended      gets the end of the generation, and the village if the generation places one
+     * @param ended      gets the end of the generation, the village if the generation places one, and the number of
+     *                   the sites that the water rule of the heart refuses
      * @return false if a generation runs already: this generation does not start
      */
     static boolean start(ServerLevel level, FortifiedVillageStructure structure, BlockPos origin, int startLevel,
-            Optional<String> style, IntConsumer progress, BiConsumer<End, Optional<Generated>> ended) {
+            Optional<String> style, IntConsumer progress, Ended ended) {
         if (running != null) {
             return false;
         }
@@ -242,9 +269,13 @@ public final class VillageGeneration {
                         level.getChunkSource().getGenerator(), level.getChunkSource().getGenerator().getBiomeSource(),
                         level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), chunk,
                         level, structure.biomes()::contains);
-                layoutTask = CompletableFuture.supplyAsync(() -> VillageRings.planOfLevel(structure, context,
-                        startLevel, variant -> !variant.cave() && style.map(name -> FortifiedVillageStructure
-                                .styleOf(variant).name().equals(name)).orElse(true)), Util.backgroundExecutor());
+                layoutTask = CompletableFuture.supplyAsync(() -> {
+                    Optional<VillageRings.Planned> plan = VillageRings.planOfLevel(structure, context, startLevel,
+                            variant -> !variant.cave() && style.map(name -> FortifiedVillageStructure
+                                    .styleOf(variant).name().equals(name)).orElse(true));
+                    return new Tried(plan, plan.isEmpty()
+                            && structure.site(context).equals(Optional.of(VillageSite.Result.WET_HEART)));
+                }, Util.backgroundExecutor());
                 phase = Phase.LAYOUT;
                 return;
             }
@@ -263,9 +294,11 @@ public final class VillageGeneration {
         if (!layoutTask.isDone()) {
             return;
         }
-        Optional<VillageRings.Planned> found = layoutTask.join();
+        Tried tried = layoutTask.join();
+        Optional<VillageRings.Planned> found = tried.plan();
         layoutTask = null;
         if (found.isEmpty()) {
+            wetSites += tried.wet() ? 1 : 0;
             phase = Phase.SEARCH;
             return;
         }
@@ -389,7 +422,7 @@ public final class VillageGeneration {
     private void end(End end, Optional<Generated> village) {
         release();
         running = null;
-        ended.accept(end, village);
+        ended.accept(end, village, wetSites);
     }
 
     private void release() {

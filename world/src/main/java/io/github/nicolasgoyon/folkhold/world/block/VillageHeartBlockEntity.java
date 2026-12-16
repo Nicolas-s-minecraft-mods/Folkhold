@@ -741,7 +741,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /**
      * Records the job posts of the village in the settlement (see {@link JobPosts}), from the last scan of the village.
      * The posts with a job that trades come first (see {@link JobPosts#order}). A heart with no village structure has
-     * no homes to find: its posts stay unknown, and the village keeps the job slots of its level.
+     * no homes to find: its posts stay unknown, and the village keeps the job slots of its level. All the beds of its
+     * scan are its home beds.
      */
     public void recordJobPosts() {
         if (!(level instanceof ServerLevel serverLevel) || !layout.isScanned()) {
@@ -749,6 +750,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         Optional<VillageReference> reference = repairReference(serverLevel);
         if (reference.isEmpty()) {
+            homes = new VillageBeds.Homes(List.of(), Map.of(), List.copyOf(layout.beds()), 0);
             return;
         }
         homes = VillageBeds.homes(serverLevel, worldPosition, layout.jobSigns(), layout.beds(), reference.get());
@@ -1054,12 +1056,20 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<VillageFolk.Seat> seats = VillageFolk.seats(settlement.get(),
                 VillageFolk.inhabitantCount(settlement.get()));
         List<Villager> inhabitants = VillageFolk.inhabitants(serverLevel, worldPosition);
-        List<VillagerProfession> missingInhabitants = VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
-                seats.stream().map(VillageFolk.Seat::profession).toList());
         List<BlockPos> beds = homeBeds(settlement.get(), seats);
+        // A village has an inhabitant only if it has a bed for it: only a place with a bed is a wanted villager.
+        List<VillagerProfession> wanted = new ArrayList<>();
+        for (int i = 0; i < seats.size() && i < beds.size(); i++) {
+            if (beds.get(i) != null) {
+                wanted.add(seats.get(i).profession());
+            }
+        }
+        List<VillagerProfession> missingInhabitants = VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
+                wanted);
         VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet(), homeBedList());
         VillageHomes.lieDown(serverLevel, inhabitants);
         VillageHomes.reroute(serverLevel, inhabitants, layout.beds(), noWayBeds, restWatches);
+        VillageHomes.restWithNoBed(serverLevel, worldPosition, inhabitants);
         IdleVillagers.update(serverLevel, inhabitants);
         workers.update(serverLevel, this, inhabitants, seats, beds, settlement.get().jobPosts().orElse(List.of()));
         WorkerSkills.applyAll(settlement.get(), inhabitants);
@@ -1097,6 +1107,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
             VillageFolk.spawn(serverLevel, worldPosition, profession);
             spawned++;
         }
+        // Each new villager gets the bed of its place at once: no vanilla rule gives it an other bed first.
+        VillageHomes.claim(serverLevel, worldPosition, VillageFolk.inhabitants(serverLevel, worldPosition), seats, beds,
+                noWayBeds.keySet(), homeBedList());
         villagersSpawned = true;
         villagersFilling = spawned < missing;
         lastVillagerSpawn = now;
@@ -1147,12 +1160,15 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return homes == null ? List.of() : homes.beds();
     }
 
-    /** The bed of each place (see {@link VillageHomes#beds}). A village with no list of posts gives no bed. */
+    /**
+     * The bed of each place (see {@link VillageHomes#beds}). In a village with no list of posts, each place gets a bed
+     * of the village. Before the first record of the homes, no place has a bed.
+     */
     private List<BlockPos> homeBeds(Settlement settlement, List<VillageFolk.Seat> seats) {
-        if (homes == null || settlement.jobPosts().isEmpty()) {
+        if (homes == null) {
             return List.of();
         }
-        return VillageHomes.beds(seats, settlement.jobPosts().get(), homes);
+        return VillageHomes.beds(seats, settlement.jobPosts().orElse(List.of()), homes);
     }
 
     /** Gives the banner of the faction to the banners of the village. */

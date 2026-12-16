@@ -276,7 +276,7 @@ public final class FortifiedVillageStructure extends Structure {
         int radius = Math.min(firstRadius(VillageSizes.forLevel(level)), maxDistanceFromCenter);
         int limit = maxDistanceFromCenter - radius;
         HeartSearch.Key key = new HeartSearch.Key(context.chunkGenerator(), context.randomState(), context.seed(),
-                context.chunkPos().toLong(), shift, limit);
+                context.chunkPos().toLong(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
         HeartSite.Offset offset = HeartSearch.offset(key, () -> search(context, start, shift, limit, radius));
         if (offset.equals(HeartSite.Offset.ZERO)) {
             return start;
@@ -1145,9 +1145,10 @@ public final class FortifiedVillageStructure extends Structure {
 
     /**
      * Checks the terrain around the middle of the start piece, before the generation of the chunks (see
-     * {@link VillageSite}). The structure check of the game and the discovery of the settlements call this method
-     * on the server thread: it reads few columns, one at a time ({@link TerrainCache#point}). The layout reads them
-     * again from the same cache.
+     * {@link VillageSite}), with the water rule of the heart of the current world (see {@link SiteWater}). The
+     * structure check of the game and the discovery of the settlements call this method on the server thread: it reads
+     * few columns, one at a time ({@link TerrainCache#point}). The layout reads them again from the same cache. The
+     * search of the heart uses the same check: the heart does not move into water.
      *
      * @param terrain  the terrain cache of the start
      * @param middle   the middle of the start piece, on the surface of the terrain
@@ -1157,7 +1158,24 @@ public final class FortifiedVillageStructure extends Structure {
     static VillageSite.Result checkSite(TerrainCache terrain, BlockPos middle, int seaLevel) {
         return VillageSite.check(middle.getY(), terrain.point(middle.getX(), middle.getZ()).floor(), seaLevel,
                 (dx, dz) -> terrain.point(middle.getX() + dx, middle.getZ() + dz).surface(),
-                (dx, dz) -> terrain.point(middle.getX() + dx, middle.getZ() + dz).floor());
+                (dx, dz) -> terrain.point(middle.getX() + dx, middle.getZ() + dz).floor(), SiteWater.maxWetPercent(),
+                SiteWater.maxWideWetPercent());
+    }
+
+    /**
+     * The number of wet points of a grid of the water rule around a position (see {@link VillageSite#wetPoints}). The
+     * tests and the measures read the share of water around a heart with it.
+     *
+     * @param terrain the terrain cache
+     * @param x       the X of the middle of the plaza
+     * @param z       the Z of the middle of the plaza
+     * @param step    the distance between 2 points: {@link VillageSite#WET_STEP} for the fine grid,
+     *                {@link VillageSite#WIDE_STEP} for the wide grid
+     * @return the number of wet points, from 0 to 24
+     */
+    public static int wetPoints(TerrainCache terrain, int x, int z, int step) {
+        return VillageSite.wetPoints((dx, dz) -> terrain.point(x + dx, z + dz).surface(),
+                (dx, dz) -> terrain.point(x + dx, z + dz).floor(), step);
     }
 
     /**

@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.RaidShelters;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
@@ -63,14 +64,15 @@ public final class RaidShelterGameTests {
     }
 
     /**
-     * The villagers of a faction village go to a bed in a raid at the village, and stay there. The village has a
-     * market and the house-workshop of a farmer, with 2 beds. The villagers start 40 blocks or more from the beds: the
-     * vanilla search of a bed in 24 blocks does not find them. The builders and the handyman have no bed of their
-     * own. Before the first wave of the raid, the vanilla villager gets the activity {@code PRE_RAID} and walks to the
-     * bell or near it: a villager of the village must not get it. The raiders of the first wave stay in a corner of
-     * the arena with no AI, so the raid stays at its first wave. Each villager must get the activity {@code RAID} and
-     * walk to a bed. Then it must keep the activity {@code RAID} and a bed as its hiding place for {@link #STAY_TICKS}
-     * ticks, and be at a bed again after this time. When the raid stops, the villagers leave the activity {@code RAID}.
+     * The villagers of a faction village go to a bed in a raid at the village, and stay there. The village has a market
+     * and the house-workshop of a farmer, with 2 beds. The villagers start 40 blocks or more from the beds: the vanilla
+     * search of a bed in 24 blocks does not find them. The village has one villager more than its beds, as a village of
+     * an old world: this villager has no bed of its own. Before the first wave of the raid, the vanilla villager gets
+     * the activity {@code PRE_RAID} and walks to the bell or near it: a villager of the village must not get it. The
+     * raiders of the first wave stay in a corner of the arena with no AI, so the raid stays at its first wave. Each
+     * villager must get the activity {@code RAID} and walk to a bed. Then it must keep the activity {@code RAID} and a
+     * bed as its hiding place for {@link #STAY_TICKS} ticks, and be at a bed again after this time. When the raid
+     * stops, the villagers leave the activity {@code RAID}.
      */
     @GameTest(template = "arena_huge", timeoutTicks = 3000, batch = "raid_shelter", skyAccess = true)
     public static void villagersGoToABedInARaid(GameTestHelper helper) {
@@ -100,6 +102,8 @@ public final class RaidShelterGameTests {
         Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();
         VillageFolk.seats(settlement, VillageFolk.inhabitantCount(settlement)).forEach(seat ->
                 villagers.add(VillageFolk.spawn(level, heart.getBlockPos(), seat.profession())));
+        // A villager of an old world with no place: the village has more villagers than beds.
+        villagers.add(VillageFolk.spawn(level, heart.getBlockPos(), ModProfessions.INHABITANT.get()));
         heart.claimHomeBeds();
         heart.updateWorkers();
         List<BlockPos> beds = heart.getLayout().beds();

@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -69,6 +70,8 @@ public final class WorkerScheduleGameTests {
     private static final BlockPos COTTAGE_ORIGIN = new BlockPos(11, 1, 1);
     /** A composter on the floor, south of the heart. */
     private static final BlockPos COMPOSTER = new BlockPos(13, 1, 20);
+    /** The foot of the first bed of the staff (see {@code staffBeds}): the beds stand in a row to the east. */
+    private static final BlockPos STAFF_BEDS = new BlockPos(22, 1, 26);
     /** A composter and a vanilla villager in the small arena. */
     private static final BlockPos ARENA_COMPOSTER = new BlockPos(11, 1, 8);
     private static final BlockPos ARENA_VILLAGER = new BlockPos(4, 1, 8);
@@ -123,6 +126,7 @@ public final class WorkerScheduleGameTests {
         List<BoundingBox> boxes = new ArrayList<>();
         VillageHeartBlockEntity heart = village(helper, boxes, List.of("market", "job_farmer"),
                 List.of(MARKET_ORIGIN, WORKSHOP_ORIGIN), List.of(), false);
+        staffBeds(helper, heart, boxes, 1);
         // The floor of the test sets the noon: set the morning after it.
         TestSupport.setDayTimeForTest(helper, MORNING);
         BoundingBox workshop = boxes.get(1);
@@ -256,6 +260,7 @@ public final class WorkerScheduleGameTests {
         int slots = LevelTables.get().traits(3).jobSlots();
         VillageHeartBlockEntity heart = village(helper, boxes, List.of("job_farmer", "house_cottage"),
                 List.of(LEGACY_WORKSHOP_ORIGIN, COTTAGE_ORIGIN), Collections.nCopies(slots, GARDENER), true);
+        staffBeds(helper, heart, boxes, 3);
         TestSupport.setDayTimeForTest(helper, MORNING);
         BlockPos composter = helper.absolutePos(COMPOSTER);
         GlobalPos composterSite = GlobalPos.of(level.dimension(), composter);
@@ -568,6 +573,24 @@ public final class WorkerScheduleGameTests {
         heart.recordBeds();
         heart.recordJobPosts();
         return heart;
+    }
+
+    /**
+     * Places a bed for each builder and handyman, out of the pieces: a village has an inhabitant only if it has a bed
+     * for it. The heart scans the village again. The box of the beds goes in the boxes: the end of the test removes
+     * them.
+     */
+    private static void staffBeds(GameTestHelper helper, VillageHeartBlockEntity heart, List<BoundingBox> boxes,
+            int count) {
+        for (int i = 0; i < count; i++) {
+            TestSupport.placeBed(helper, STAFF_BEDS.east(i), Direction.SOUTH);
+        }
+        boxes.add(BoundingBox.fromCorners(helper.absolutePos(STAFF_BEDS),
+                helper.absolutePos(STAFF_BEDS.east(count - 1).south())));
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(heart.getLayout().scan(level, heart.getBlockPos()), "The scan area must be ready");
+        heart.recordBeds();
+        heart.recordJobPosts();
     }
 
     /** Removes the heart and the pieces: a later test at this place must not find them. */
