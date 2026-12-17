@@ -62,7 +62,7 @@ import net.minecraft.world.level.material.FluidState;
  *       else dirt. The entries of a trap with a stair get no cover in the same round. A trap with no place for a stair
  *       gets the covers. After the rounds, the check with the dry rule (see {@link GroundTraps}) finds the low places of
  *       dry ground that a villager gets to on the ground, with no walk out on the ground: for example a low bank next to
- *       a wide pond with a step out at its far end. Each of them with a cover in the box of a template piece gets a
+ *       a wide pond with a step out at its far end. Each of them in the box of a template piece or next to it gets a
  *       stair out in the same way, and no cover. The report counts the trap cells with no dry rule.</li>
  *   <li>With the solid rule, a block of the fill does not fall. A block of ground with no support below it (a free
  *       block or water) is a block that does not fall: sandstone in place of sand, red sandstone in place of red sand,
@@ -507,8 +507,8 @@ public final class GroundTrapFill {
 
     /**
      * The stairs out of the dry traps (the exit rule): after the rounds, the check with the dry rule finds the low
-     * places of dry ground that a villager gets to on the ground, with no walk out on the ground. Each dry trap with a
-     * cover in the box of a template piece gets a stair out, {@value #STAIR_ROUNDS} rounds at most. A dry trap with no
+     * places of dry ground that a villager gets to on the ground, with no walk out on the ground. Each dry trap in the
+     * box of a template piece or next to it gets a stair out, {@value #STAIR_ROUNDS} rounds at most. A dry trap with no
      * place for a stair stays: the fill puts no cover there.
      *
      * @return the number of stairs
@@ -521,7 +521,7 @@ public final class GroundTrapFill {
             int placed = 0;
             for (int group = 0; group < dry.traps().size(); group++) {
                 GroundTraps.Trap trap = dry.traps().get(group);
-                if (2 * trap.water() < trap.cells() && hasCoverInPiece(dry, group, pieces)
+                if (2 * trap.water() < trap.cells() && touchesPiece(dry, group, pieces)
                         && stair(level, dry, group, area, pieces, solid)) {
                     placed++;
                 }
@@ -532,6 +532,19 @@ public final class GroundTrapFill {
             stairs += placed;
         }
         return stairs;
+    }
+
+    /** True if a cell of a group is in the box of a template piece or next to it on the horizontal plane. */
+    private static boolean touchesPiece(GroundTraps.Result result, int group, List<BoundingBox> pieces) {
+        for (Long2IntMap.Entry cell : result.cells().long2IntEntrySet()) {
+            if (cell.getIntValue() == group) {
+                BlockPos pos = BlockPos.of(cell.getLongKey());
+                if (room(pieces, pos.getX(), pos.getZ(), pos.getY() - 1, pos.getY() + 2) <= 1) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** True if a group has an entry with its cover in the box of a template piece. */
