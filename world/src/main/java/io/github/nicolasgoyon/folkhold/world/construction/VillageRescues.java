@@ -47,8 +47,11 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       (see {@link RescuePlan}): a column of ladders or of scaffolding up to an exit. An exit is not on the top of a
  *       palisade column of the village (see {@link WallZones#onColumn}): a villager there has no walk off the wall.
  *       A blocked villager with no plan waits {@value #NO_PLAN_TICKS} ticks for the next plan.</li>
- *   <li>The nearest available builder of the village takes the rescue: a builder that is awake and calm. A builder on a
- *       construction site leaves the site: the rescue comes before the repairs and the sites.</li>
+ *   <li>The nearest available builder of the village takes the rescue: a builder that is awake and calm, and that is
+ *       not the blocked villager. A builder on a construction site leaves the site: the rescue comes before the
+ *       repairs and the sites. At night, the builders sleep: the rescue waits for a builder. A blocked villager with
+ *       no rescue by a builder gets out by another rule (see
+ *       {@link io.github.nicolasgoyon.folkhold.world.village.StrandedVillagers}).</li>
  *   <li>The builder walks to the exit, or to the nearest position of its walk. After {@value #MOVE_TIMEOUT} ticks,
  *       it works from where it is when it is {@value #WORK_REACH} blocks from the exit or nearer. Else it goes to the
  *       exit directly.</li>
@@ -162,6 +165,62 @@ public final class VillageRescues {
     /** True while the village has a rescue. */
     public boolean isActive() {
         return active != null;
+    }
+
+    /**
+     * True if a builder has the rescue of a villager or of a unit: the builder walks to the exit, places the column or
+     * helps the villager out. A rescue that waits for a builder does not count.
+     *
+     * @param id the UUID of the blocked villager or unit
+     * @return true for a rescue with a builder
+     */
+    public boolean isReached(UUID id) {
+        return active != null && active.target.equals(id) && active.builder != null;
+    }
+
+    /**
+     * The cause of no rescue with a builder for a blocked villager or unit, for the log of the moves out of a place
+     * with no way (see {@link io.github.nicolasgoyon.folkhold.world.village.StrandedVillagers}).
+     *
+     * @param level the level
+     * @param heart the position of the village heart
+     * @param id    the UUID of the blocked villager or unit
+     * @return the cause, in English
+     */
+    public String noRescueCause(ServerLevel level, BlockPos heart, UUID id) {
+        if (active != null && !active.target.equals(id)) {
+            return "a rescue of another villager";
+        }
+        if (noPlanUntil.containsKey(id)) {
+            return "no plan of a column";
+        }
+        List<Villager> builders = VillageFolk.of(level, heart, ModProfessions.BUILDER.get());
+        if (builders.stream().noneMatch(builder -> !builder.getUUID().equals(id))) {
+            return "no other builder";
+        }
+        if (builders.stream().noneMatch(builder -> !builder.getUUID().equals(id) && BuilderWorker.canWork(builder))) {
+            return "no awake builder";
+        }
+        return "no builder yet";
+    }
+
+    /**
+     * Stops the rescue of a villager or of a unit when no builder has it yet: the villager is out of its place by
+     * another rule. A rescue with a builder continues.
+     *
+     * @param level the level
+     * @param id    the UUID of the villager or of the unit
+     */
+    public void forget(ServerLevel level, UUID id) {
+        noPlanUntil.remove(id);
+        if (id.equals(again)) {
+            again = null;
+        }
+        if (active != null && active.target.equals(id) && active.builder == null && active.placed.isEmpty()) {
+            active.release(level);
+            active = null;
+            waitsForLadders = false;
+        }
     }
 
     /** True while the rescue waits for ladders in the stock of the village. The heart screen shows it. */
@@ -368,7 +427,9 @@ public final class VillageRescues {
                 return null;
             }
             Vec3 exit = Vec3.atBottomCenterOf(plan.exit());
+            // A blocked builder is not the builder of its own rescue: it cannot walk to the exit.
             Optional<Villager> next = VillageFolk.of(level, heart, ModProfessions.BUILDER.get()).stream()
+                    .filter(villager -> !villager.getUUID().equals(target))
                     .filter(BuilderWorker::canWork)
                     .filter(villager -> !RESCUERS.contains(villager.getUUID()))
                     .min(Comparator.comparing((Villager villager) -> villager.navigation instanceof BuilderNavigation)
