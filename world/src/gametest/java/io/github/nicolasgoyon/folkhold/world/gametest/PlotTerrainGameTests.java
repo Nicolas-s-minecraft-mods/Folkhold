@@ -279,7 +279,7 @@ public final class PlotTerrainGameTests {
                             .collect(Collectors.joining(" + ")),
                     layout.free(), spare, signs.getOrDefault(VillagePlanGameTests.HOME, 0) - layout.posts().size(),
                     VillagePlanGameTests.homeBeds(level, layout),
-                    LevelTables.get().traits(tier.maxLevel()).maxPopulation() - VillageBeds.staff(),
+                    VillageBeds.planBeds(LevelTables.get().traits(tier.maxLevel()).maxPopulation()),
                     layout.built(), signs.getOrDefault("storehouse", 0), signs.getOrDefault("barracks", 0),
                     signs.getOrDefault(VillageBuildings.MARKET, 0), layout.posts().size(), layout.problems().size(),
                     plots.stream().filter(plot -> plot.spare() && !plot.good()).count(), time, rules(layout));

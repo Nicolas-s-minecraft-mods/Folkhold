@@ -319,7 +319,7 @@ public final class CaveVillage {
         long seed = VillagePlanPieces.seed(context.seed(), context.chunkPos());
         VillagePlan plan = plan(structure, size, style, start, rock ? heights(start.terrain()) : null, seed);
         VillagePlanPieces.Posts posts = FortifiedVillageStructure.posts(context, start.center(), level, seed);
-        int beds = Math.max(0, LevelTables.get().traits(level).maxPopulation() - VillageBeds.staff());
+        int beds = VillageBeds.planBeds(LevelTables.get().traits(level).maxPopulation());
         VillagePlanPieces.Result result = pieces.place(style, plan, PlotUses.assign(plan, buildings, posts.count()),
                 posts, beds, RandomSource.create(seed));
         List<StructurePiece> others = new ArrayList<>(entrance(context, start));
