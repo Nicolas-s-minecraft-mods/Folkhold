@@ -824,8 +824,10 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * applies only in a world of the plan version {@link PlanVersion#WATER_CURRENTS} or later. The plaza rule of the
      * fill (a dry plaza with a bank against the water) applies only in a world of the plan version
      * {@link PlanVersion#PLAZA_WATER} or later. The column rule of the fill (a cover of a water cell fills its column)
-     * applies only in a world of the plan version {@link PlanVersion#COVER_COLUMNS} or later. A village with no
-     * template piece, for example a palisade of a test, gets no fill.
+     * applies only in a world of the plan version {@link PlanVersion#COVER_COLUMNS} or later. The solid rule of the
+     * fill (a block with no support below it does not fall) applies only in a world of the plan version
+     * {@link PlanVersion#SOLID_COVERS} or later. A village with no template piece, for example a palisade of a test,
+     * gets no fill.
      *
      * @param serverLevel the level of the heart
      */
@@ -863,7 +865,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get(),
                         VillagePlanVersion.atLeast(PlanVersion.WATER_CURRENTS),
                         VillagePlanVersion.atLeast(PlanVersion.PLAZA_WATER),
-                        VillagePlanVersion.atLeast(PlanVersion.COVER_COLUMNS));
+                        VillagePlanVersion.atLeast(PlanVersion.COVER_COLUMNS),
+                        VillagePlanVersion.atLeast(PlanVersion.SOLID_COVERS));
                 FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps and {} water changes "
                         + "in {} rounds, {} trap cells and {} currents and leaks after the fill", worldPosition,
                         report.before(), report.covers(), report.steps(), report.water(), report.rounds(),
