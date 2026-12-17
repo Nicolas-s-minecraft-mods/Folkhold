@@ -6,7 +6,6 @@ import io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
-import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import java.util.ArrayList;
@@ -544,7 +543,7 @@ public final class VillageRescues {
             }
             if (mob.distanceToSqr(Vec3.atBottomCenterOf(plan.exit())) > LEAVE_DISTANCE * LEAVE_DISTANCE
                     || stateTicks >= LEAVE_TICKS) {
-                again = !FolkNavigation.hasWay(mob, heart, BlockedVillagers.HEART_DISTANCE);
+                again = !BlockedVillagers.hasWayToHeart(mob, heart);
                 setState(State.CLEAR);
             }
         }

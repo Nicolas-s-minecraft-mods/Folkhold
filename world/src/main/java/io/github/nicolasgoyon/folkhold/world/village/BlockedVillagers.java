@@ -34,8 +34,13 @@ import net.minecraft.world.level.material.FluidState;
  *       site or the meeting point. The move occurs only when this place is more than {@value #PIN_DISTANCE} blocks
  *       from the last pin: a place in the same water gives no move. The heart tries this move one time each
  *       {@value #STILL_TICKS} ticks at most.</li>
- *   <li>A still villager gets a search of a way to the heart (see {@link FolkNavigation#hasWay}). With no way, the
+ *   <li>A still villager gets a search of a way to the heart (see {@link #hasWayToHeart}). With no way, the
  *       villager is blocked. With a way, the villager waits {@value #STILL_TICKS} ticks for the next search.</li>
+ *   <li>The search of a way to the heart is a search of a long walk (see {@link FolkNavigation#hasLongWay}). The walk
+ *       to the heart goes along the houses, the fences and the walls of the village, and through the gates of the
+ *       walls. This walk can be much longer than the distance to the heart. The vanilla path finder also counts a
+ *       walk that is longer than the walk of the path at some nodes. With a range of the distance and a small
+ *       margin, the search stops before the heart, and a villager at its work block or near its bed is blocked.</li>
  *   <li>A blocked villager gets a new search each {@value #SEARCH_TICKS} ticks: with a way, it is not blocked.</li>
  *   <li>Each update does {@value #SEARCHES} searches at most: a large village does not slow the server.</li>
  *   <li>A villager in its bed, and a builder at work (with the navigation of a builder), are not still and not
@@ -111,7 +116,7 @@ public final class BlockedVillagers {
                 continue;
             }
             searches--;
-            if (FolkNavigation.hasWay(mob, heart, HEART_DISTANCE)) {
+            if (hasWayToHeart(mob, heart)) {
                 blocked.remove(id);
                 watches.put(id, new Watch(watch.anchor(), now, now));
             } else {
@@ -124,6 +129,19 @@ public final class BlockedVillagers {
         pinAgainTimes.keySet().retainAll(present);
         blocked.retainAll(present);
         return blocked.size();
+    }
+
+    /**
+     * True if a villager or a unit has a way to the heart: the search of a long walk (see
+     * {@link FolkNavigation#hasLongWay}) finds a path that gets {@value #HEART_DISTANCE} blocks from the heart or
+     * nearer.
+     *
+     * @param mob   the villager or the unit
+     * @param heart the position of the heart
+     * @return true with a way
+     */
+    public static boolean hasWayToHeart(PathfinderMob mob, BlockPos heart) {
+        return FolkNavigation.hasLongWay(mob, heart, HEART_DISTANCE);
     }
 
     /**
