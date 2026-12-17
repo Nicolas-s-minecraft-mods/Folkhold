@@ -68,6 +68,8 @@ import java.util.OptionalInt;
  *   <li>{@link #FULL_BEDS}: the plan gives the home beds of the maximum population of the level, the builders and the
  *       handymen included. A plan of an earlier version gives the maximum population minus the builders and the
  *       handymen.</li>
+ *   <li>{@link #SOLID_COVERS}: a block of the fill with no support below it is a block that does not fall: for
+ *       example sandstone in place of sand. Thus the covers of a village on sand stay in place.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -135,8 +137,10 @@ public final class PlanVersion {
      * builders and the handymen included.
      */
     public static final int FULL_BEDS = 26;
+    /** The version of the blocks of the fill that do not fall: a block with no support below it does not fall. */
+    public static final int SOLID_COVERS = 27;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = FULL_BEDS;
+    public static final int LATEST = SOLID_COVERS;
 
     private PlanVersion() {
     }

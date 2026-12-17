@@ -64,6 +64,12 @@ public final class GroundTrapFillGameTests {
      */
     private static final BoundingBox HALL = new BoundingBox(13, DEPTH, 10, 15, DEPTH + 3, 15);
 
+    /** The deep pond in the sand: 4 x 4 water sources, 2 blocks deep, with its surface 2 blocks below the ground. */
+    private static final BlockPos SAND_POND = new BlockPos(22, 1, 22);
+    private static final int SAND_POND_SIZE = 4;
+    /** The test checks the scene again after this time, in ticks: a block of sand with no support falls before. */
+    private static final int SETTLE_TICKS = 400;
+
     private GroundTrapFillGameTests() {
     }
 
@@ -210,26 +216,88 @@ public final class GroundTrapFillGameTests {
         helper.succeed();
     }
 
+    /**
+     * A ground of sand on stone, with the cave and its mouth of {@link #caveMouthGetsACoverAtTheGround}, and a pond of
+     * water sources, 2 blocks deep, 2 blocks below the ground. The cover of the mouth has a free block below it, and
+     * the column of the cover of the pond starts on water. A block of sand there falls. With the solid rule, these
+     * blocks are sandstone: after {@value #SETTLE_TICKS} ticks, the covers stay in place, and the scene has no trap and
+     * no way into a trap. The top of the column of the pond is sand.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = SETTLE_TICKS + 20, batch = "ground_trap_fill_sand",
+            skyAccess = true)
+    public static void sandCoversStayInPlace(GameTestHelper helper) {
+        ground(helper);
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                setQuietly(helper, new BlockPos(x, DEPTH, z), Blocks.SAND.defaultBlockState());
+            }
+        }
+        for (int x = 0; x < CAVE_SIZE; x++) {
+            for (int z = 0; z < CAVE_SIZE; z++) {
+                setQuietly(helper, CAVE.offset(x, 0, z), Blocks.AIR.defaultBlockState());
+                setQuietly(helper, CAVE.offset(x, 1, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        setQuietly(helper, MOUTH, Blocks.AIR.defaultBlockState());
+        setQuietly(helper, MOUTH.above(), Blocks.AIR.defaultBlockState());
+        for (int x = 0; x < SAND_POND_SIZE; x++) {
+            for (int z = 0; z < SAND_POND_SIZE; z++) {
+                setQuietly(helper, SAND_POND.offset(x, 0, z), Blocks.WATER.defaultBlockState());
+                setQuietly(helper, SAND_POND.offset(x, 1, z), Blocks.WATER.defaultBlockState());
+                setQuietly(helper, SAND_POND.offset(x, 2, z), Blocks.AIR.defaultBlockState());
+                setQuietly(helper, SAND_POND.offset(x, 3, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        fillAndCheck(helper, List.of(), true, true);
+        helper.assertBlockPresent(Blocks.SANDSTONE, MOUTH.above());
+        helper.assertBlockPresent(Blocks.SANDSTONE, SAND_POND.above());
+        helper.assertBlockPresent(Blocks.SAND, SAND_POND.above(3));
+        helper.runAtTickTime(SETTLE_TICKS, () -> {
+            GroundTraps.Result after = find(helper);
+            helper.assertTrue(after.trapCells() == 0 && after.entries().isEmpty(), "The covers of sand must stay in "
+                    + "place: " + after.trapCells() + " trap cells, " + after.entries().size() + " ways in, "
+                    + after.traps());
+            helper.assertBlockPresent(Blocks.SANDSTONE, MOUTH.above());
+            helper.assertBlockPresent(Blocks.SAND, SAND_POND.above(3));
+            helper.succeed();
+        });
+    }
+
     /** Checks the scene, fills its traps with no column rule, and checks that no trap stays. */
     private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep) {
         return fillAndCheck(helper, keep, false);
     }
 
-    /** Checks the scene, fills its traps, and checks that no trap stays. */
+    /** Checks the scene, fills its traps with no solid rule, and checks that no trap stays. */
     private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep,
             boolean columns) {
-        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
-        GroundTraps.Area area = (x, z) -> x >= corner.getX() && x < corner.getX() + ARENA && z >= corner.getZ()
-                && z < corner.getZ() + ARENA;
-        BlockPos heart = helper.absolutePos(HEART);
-        GroundTraps.Result before = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
+        return fillAndCheck(helper, keep, columns, false);
+    }
+
+    /** Checks the scene, fills its traps, and checks that no trap stays. */
+    private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep,
+            boolean columns, boolean solid) {
+        GroundTraps.Result before = find(helper);
         helper.assertTrue(before.trapCells() > 0, "The scene must have trap cells");
-        GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), heart, area, WallZones.NONE,
-                pos -> false, keep, true, Optional.empty(), columns);
-        GroundTraps.Result after = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
+        GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), helper.absolutePos(HEART), area(helper),
+                WallZones.NONE, pos -> false, keep, true, Optional.empty(), columns, solid);
+        GroundTraps.Result after = find(helper);
         helper.assertTrue(after.trapCells() == 0, "The fill must leave no trap cell: " + report + ", "
                 + after.traps());
         return report;
+    }
+
+    /** The check of the ground traps of the scene. */
+    private static GroundTraps.Result find(GameTestHelper helper) {
+        return GroundTraps.find(helper.getLevel(), helper.absolutePos(HEART), area(helper), WallZones.NONE,
+                pos -> false);
+    }
+
+    /** The columns of the arena. */
+    private static GroundTraps.Area area(GameTestHelper helper) {
+        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        return (x, z) -> x >= corner.getX() && x < corner.getX() + ARENA && z >= corner.getZ()
+                && z < corner.getZ() + ARENA;
     }
 
     /** The number of water blocks in a square layer. */

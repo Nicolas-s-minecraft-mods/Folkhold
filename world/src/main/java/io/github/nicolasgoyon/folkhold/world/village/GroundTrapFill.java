@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -51,6 +52,11 @@ import net.minecraft.world.level.material.FluidState;
  *       can open a new entry, for example at the next column of a wide hole.</li>
  *   <li>The block of a cover is the floor block of the cell of the entry when it is natural ground. Else it is
  *       dirt.</li>
+ *   <li>With the solid rule, a block of the fill does not fall. A block of ground with no support below it (a free
+ *       block or water) is a block that does not fall: sandstone in place of sand, red sandstone in place of red sand,
+ *       and stone in place of gravel. Thus a cover of sand over a hole, or a column of sand in deep water, stays in
+ *       place. A block of the fill with a block below it is the normal block, for example sand on the top of a column
+ *       of sandstone.</li>
  *   <li>With the water rule, the fill also removes the currents and the leaks (see {@link GroundTraps.Result}), after
  *       the work on the traps in each round. The flowing water that touches a current, in the area and out of the boxes
  *       of the template pieces, is one body. The flowing water in a template box can come from the sources of the
@@ -154,10 +160,28 @@ public final class GroundTrapFill {
      */
     public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water,
             boolean plaza, boolean columns) {
+        return fill(level, heart, reference, water, plaza, columns, false);
+    }
+
+    /**
+     * Fills the ground traps of a new village (see {@link #fill(ServerLevel, BlockPos, VillageReference, boolean)}),
+     * with the plaza rule, the column rule and the solid rule as options.
+     *
+     * @param level     the level
+     * @param heart     the position of the heart
+     * @param reference the pieces of the village
+     * @param water     true to also remove the currents and the leaks (the water rule)
+     * @param plaza     true to make the plaza dry first (the plaza rule, see {@link #dryPlaza})
+     * @param columns   true to fill the column of each cover of a water cell (the column rule)
+     * @param solid     true to put a block that does not fall where a block has no support (the solid rule)
+     * @return the report
+     */
+    public static Report fill(ServerLevel level, BlockPos heart, VillageReference reference, boolean water,
+            boolean plaza, boolean columns, boolean solid) {
         WallZones zones = WallZones.of(level.getStructureManager(), reference);
         List<BoundingBox> pieces = VillageClearing.pieceBoxes(level, reference);
         return fill(level, heart, area(heart, reference, zones), zones, GroundTraps.villageGates(level), pieces, water,
-                plaza ? plazaBox(pieces, heart) : Optional.empty(), columns);
+                plaza ? plazaBox(pieces, heart) : Optional.empty(), columns, solid);
     }
 
     /**
@@ -187,6 +211,23 @@ public final class GroundTrapFill {
      */
     public static int dryPlaza(Level level, BlockPos heart, BoundingBox plaza, GroundTraps.Area area,
             List<BoundingBox> pieces) {
+        return dryPlaza(level, heart, plaza, area, pieces, false);
+    }
+
+    /**
+     * Makes the plaza of a village dry (see {@link #dryPlaza(Level, BlockPos, BoundingBox, GroundTraps.Area, List)}),
+     * with the solid rule as an option.
+     *
+     * @param level  the level
+     * @param heart  the position of the heart: its Y is the level of the feet on the plaza
+     * @param plaza  the box of the plaza
+     * @param area   the columns of the village
+     * @param pieces the boxes of the template pieces, the plaza included
+     * @param solid  true to put a block that does not fall where a block has no support (the solid rule)
+     * @return the number of changed blocks
+     */
+    public static int dryPlaza(Level level, BlockPos heart, BoundingBox plaza, GroundTraps.Area area,
+            List<BoundingBox> pieces, boolean solid) {
         int changes = 0;
         for (BlockPos pos : BlockPos.betweenClosed(plaza.minX(), plaza.minY(), plaza.minZ(), plaza.maxX(),
                 plaza.maxY(), plaza.maxZ())) {
@@ -196,7 +237,7 @@ public final class GroundTrapFill {
             }
             if (pos.getY() < heart.getY()) {
                 if (state.getBlock() == Blocks.WATER) {
-                    level.setBlock(pos, ground(level, pos.below()), Block.UPDATE_CLIENTS);
+                    put(level, pos, ground(level, pos.below()), Block.UPDATE_CLIENTS, solid);
                     changes++;
                 }
             } else if (state.getBlock() == Blocks.WATER) {
@@ -219,9 +260,9 @@ public final class GroundTrapFill {
                     continue;
                 }
                 if (area.contains(next.getX(), next.getZ()) && !isInPiece(others, next)) {
-                    changes += bank(level, next.immutable());
+                    changes += bank(level, next.immutable(), solid);
                 } else if (isOpen(level, pos)) {
-                    level.setBlock(pos.immutable(), ground(level, pos.below()), Block.UPDATE_CLIENTS);
+                    put(level, pos.immutable(), ground(level, pos.below()), Block.UPDATE_CLIENTS, solid);
                     changes++;
                 }
             }
@@ -235,7 +276,7 @@ public final class GroundTrapFill {
      *
      * @return the number of changed blocks
      */
-    private static int bank(Level level, BlockPos top) {
+    private static int bank(Level level, BlockPos top, boolean solid) {
         BlockPos.MutableBlockPos bed = top.mutable();
         int depth = 0;
         while (depth < BANK_DEPTH && level.getFluidState(bed).is(FluidTags.WATER)) {
@@ -243,8 +284,8 @@ public final class GroundTrapFill {
             depth++;
         }
         BlockState ground = ground(level, bed);
-        for (int i = 0; i < depth; i++) {
-            level.setBlock(top.below(i), ground, Block.UPDATE_CLIENTS);
+        for (int i = depth - 1; i >= 0; i--) {
+            put(level, top.below(i), ground, Block.UPDATE_CLIENTS, solid);
         }
         return depth;
     }
@@ -306,10 +347,31 @@ public final class GroundTrapFill {
     public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
             GroundTraps.Gates gates, List<BoundingBox> pieces, boolean water, Optional<BoundingBox> plaza,
             boolean columns) {
+        return fill(level, heart, area, zones, gates, pieces, water, plaza, columns, false);
+    }
+
+    /**
+     * Fills the ground traps of a village, with the plaza rule, the column rule and the solid rule as options.
+     *
+     * @param level   the level
+     * @param heart   the position of the heart, on the plaza
+     * @param area    the columns of the village
+     * @param zones   the zones of the wall of the village
+     * @param gates   the fence gates that the villagers open
+     * @param pieces  the boxes of the template pieces of the village: the fill does not change them
+     * @param water   true to also remove the currents and the leaks (the water rule)
+     * @param plaza   the box of the plaza for the plaza rule, or empty with no plaza rule
+     * @param columns true to fill the column of each cover of a water cell (the column rule)
+     * @param solid   true to put a block that does not fall where a block has no support (the solid rule)
+     * @return the report
+     */
+    public static Report fill(Level level, BlockPos heart, GroundTraps.Area area, WallZones zones,
+            GroundTraps.Gates gates, List<BoundingBox> pieces, boolean water, Optional<BoundingBox> plaza,
+            boolean columns, boolean solid) {
         int covers = 0;
         int steps = 0;
         int rounds = 0;
-        int waterChanges = plaza.map(box -> dryPlaza(level, heart, box, area, pieces)).orElse(0);
+        int waterChanges = plaza.map(box -> dryPlaza(level, heart, box, area, pieces, solid)).orElse(0);
         GroundTraps.Result result = GroundTraps.find(level, heart, area, zones, gates);
         int before = result.trapCells();
         while (rounds < MAX_ROUNDS && (!result.entries().isEmpty() || (water && isWet(result)))) {
@@ -332,7 +394,8 @@ public final class GroundTrapFill {
             }
             for (GroundTraps.Entry entry : result.entries()) {
                 int group = result.groupOf(entry.trap());
-                if (!stepped.contains(group) && result.traps().get(group).water() > 0 && step(level, entry, pieces)) {
+                if (!stepped.contains(group) && result.traps().get(group).water() > 0
+                        && step(level, entry, pieces, solid)) {
                     stepped.add(group);
                     steps++;
                     changes++;
@@ -342,13 +405,13 @@ public final class GroundTrapFill {
                 if (stepped.contains(result.groupOf(entry.trap())) && wetEntries.contains(entry.trap())) {
                     continue;
                 }
-                if (cover(level, entry, pieces, columns)) {
+                if (cover(level, entry, pieces, columns, solid)) {
                     covers++;
                     changes++;
                 }
             }
             if (water) {
-                int drained = drain(level, area, pieces, result);
+                int drained = drain(level, area, pieces, result, solid);
                 waterChanges += drained;
                 changes += drained;
             }
@@ -373,7 +436,7 @@ public final class GroundTrapFill {
      * @return the number of changed blocks
      */
     private static int drain(Level level, GroundTraps.Area area, List<BoundingBox> pieces,
-            GroundTraps.Result result) {
+            GroundTraps.Result result, boolean solid) {
         int changes = 0;
         Set<BlockPos> visited = new HashSet<>();
         for (BlockPos current : result.currents()) {
@@ -383,20 +446,20 @@ public final class GroundTrapFill {
             Set<BlockPos> body = body(level, area, pieces, current);
             visited.addAll(body);
             if (body.size() <= MAX_BODY) {
-                changes += settle(level, body);
+                changes += settle(level, body, solid);
             }
         }
         for (BlockPos leak : result.leaks()) {
             if (isInPiece(pieces, leak) || !isOpen(level, leak) || !touchesWater(level, leak, null)) {
                 continue;
             }
-            level.setBlock(leak, ground(level, leak.below()), Block.UPDATE_ALL);
-            changes++;
             BlockPos below = leak.below();
             if (!isInPiece(pieces, below) && isOpen(level, below)) {
-                level.setBlock(below, ground(level, below.below()), Block.UPDATE_ALL);
+                put(level, below, ground(level, below.below()), Block.UPDATE_ALL, solid);
                 changes++;
             }
+            put(level, leak, ground(level, leak.below()), Block.UPDATE_ALL, solid);
+            changes++;
         }
         return changes;
     }
@@ -439,7 +502,7 @@ public final class GroundTrapFill {
      *
      * @return the number of changed blocks
      */
-    private static int settle(Level level, Set<BlockPos> body) {
+    private static int settle(Level level, Set<BlockPos> body, boolean solid) {
         Set<BlockPos> still = new HashSet<>(body);
         boolean removed = true;
         while (removed) {
@@ -462,7 +525,7 @@ public final class GroundTrapFill {
             if (still.contains(pos)) {
                 level.setBlock(pos, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
             } else if (touchesWater(level, pos, body)) {
-                level.setBlock(pos, ground(level, pos.below()), Block.UPDATE_ALL);
+                put(level, pos, ground(level, pos.below()), Block.UPDATE_ALL, solid);
             } else {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             }
@@ -542,7 +605,7 @@ public final class GroundTrapFill {
      *
      * @return true if the step is in place
      */
-    private static boolean step(Level level, GroundTraps.Entry entry, List<BoundingBox> pieces) {
+    private static boolean step(Level level, GroundTraps.Entry entry, List<BoundingBox> pieces, boolean solid) {
         BlockPos trap = entry.trap();
         int drop = entry.from().getY() - trap.getY();
         FluidState fluid = level.getFluidState(trap);
@@ -551,7 +614,7 @@ public final class GroundTrapFill {
         }
         float height = fluid.getHeight(level, trap);
         if (drop == 2 && height >= GroundTraps.CLIMB_WATER) {
-            return level.setBlock(trap, ground(level, entry.from().below()), Block.UPDATE_ALL);
+            return put(level, trap, ground(level, entry.from().below()), Block.UPDATE_ALL, solid);
         }
         return false;
     }
@@ -561,7 +624,8 @@ public final class GroundTrapFill {
      *
      * @return true if the cover is in place
      */
-    private static boolean cover(Level level, GroundTraps.Entry entry, List<BoundingBox> pieces, boolean columns) {
+    private static boolean cover(Level level, GroundTraps.Entry entry, List<BoundingBox> pieces, boolean columns,
+            boolean solid) {
         BlockPos from = entry.from();
         BlockPos trap = entry.trap();
         if (trap.getY() >= from.getY()) {
@@ -569,12 +633,12 @@ public final class GroundTrapFill {
         }
         BlockPos pos = new BlockPos(trap.getX(), from.getY() - 1, trap.getZ());
         if (columns && level.getFluidState(trap).is(FluidTags.WATER)) {
-            return fillColumn(level, trap, pos, ground(level, from.below()), pieces);
+            return fillColumn(level, trap, pos, ground(level, from.below()), pieces, solid);
         }
         if (isInPiece(pieces, pos) || !isReplaceable(level.getBlockState(pos))) {
             return false;
         }
-        return level.setBlock(pos, ground(level, from.below()), Block.UPDATE_ALL);
+        return put(level, pos, ground(level, from.below()), Block.UPDATE_ALL, solid);
     }
 
     /**
@@ -585,10 +649,11 @@ public final class GroundTrapFill {
      * @param trap   the water cell of the entry
      * @param top    the position of the cover
      * @param ground the block of the cover
+     * @param solid  true for the solid rule
      * @return true if the water cell is ground
      */
     private static boolean fillColumn(Level level, BlockPos trap, BlockPos top, BlockState ground,
-            List<BoundingBox> pieces) {
+            List<BoundingBox> pieces, boolean solid) {
         if (isInPiece(pieces, trap) || !isReplaceable(level.getBlockState(trap))) {
             return false;
         }
@@ -596,9 +661,38 @@ public final class GroundTrapFill {
             if (isInPiece(pieces, pos) || !isReplaceable(level.getBlockState(pos))) {
                 break;
             }
-            level.setBlock(pos, ground, Block.UPDATE_ALL);
+            put(level, pos, ground, Block.UPDATE_ALL, solid);
         }
         return true;
+    }
+
+    /**
+     * Puts a block of the fill. With the solid rule, a block that falls with no support below it becomes a block that
+     * does not fall (see {@link #solid}).
+     *
+     * @return true if the block changed
+     */
+    private static boolean put(Level level, BlockPos pos, BlockState state, int flags, boolean solid) {
+        BlockState block = solid && state.getBlock() instanceof FallingBlock
+                && FallingBlock.isFree(level.getBlockState(pos.below())) ? solid(state) : state;
+        return level.setBlock(pos, block, flags);
+    }
+
+    /**
+     * The block that does not fall for a block of ground that falls: sandstone for sand, red sandstone for red sand,
+     * stone for gravel and for the other blocks.
+     *
+     * @param state a block that falls
+     * @return the block that does not fall
+     */
+    public static BlockState solid(BlockState state) {
+        if (state.is(Blocks.RED_SAND)) {
+            return Blocks.RED_SANDSTONE.defaultBlockState();
+        }
+        if (state.is(BlockTags.SAND)) {
+            return Blocks.SANDSTONE.defaultBlockState();
+        }
+        return Blocks.STONE.defaultBlockState();
     }
 
     /** The block of a cover: the floor block of the entry when it is natural ground, else dirt. */
