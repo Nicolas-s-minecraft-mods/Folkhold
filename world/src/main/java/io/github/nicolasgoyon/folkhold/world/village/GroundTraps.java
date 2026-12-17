@@ -48,6 +48,10 @@ import net.minecraft.world.level.material.FluidState;
  *       height. The cells of the plaza are the cells {@value #PLAZA_RADIUS} blocks from the heart or nearer, and
  *       {@value #PLAZA_HEIGHT} blocks above or below the heart at most. A trap is a cell of the reach with no walk to
  *       the plaza.</li>
+ *   <li>With the dry rule, a walk out of a ground cell does not go into water: a ground cell needs a walk to the plaza
+ *       on ground cells only. A water cell can swim to a bank and walk out from there. The path finder of a villager on
+ *       the ground does not find a long way across a pond: a villager on a low bank next to a wide pond stays there,
+ *       also when the pond has a step out at its far end.</li>
  *   <li>All the cells are in the area of the check (see {@link Area}), for example the area inside the outer wall
  *       (see {@link #insideOuterWall}).</li>
  *   <li>A current is a water cell of the reach with flowing water (not a source). The current of shallow flowing
@@ -224,7 +228,23 @@ public final class GroundTraps {
      * @return the result
      */
     public static Result find(BlockGetter level, BlockPos heart, Area area, WallZones zones, Gates gates) {
-        Search search = new Search(level, area, zones, gates);
+        return find(level, heart, area, zones, gates, false);
+    }
+
+    /**
+     * Finds the trap cells of a village, with the dry rule as an option.
+     *
+     * @param level the level
+     * @param heart the position of the heart, on the plaza
+     * @param area  the columns of the check
+     * @param zones the zones of the wall of the village
+     * @param gates the fence gates that the villagers open
+     * @param dry   true for the dry rule: a walk out of a ground cell does not go into water
+     * @return the result
+     */
+    public static Result find(BlockGetter level, BlockPos heart, Area area, WallZones zones, Gates gates,
+            boolean dry) {
+        Search search = new Search(level, area, zones, gates, dry);
         IntArrayList seeds = new IntArrayList();
         for (int dx = -PLAZA_RADIUS; dx <= PLAZA_RADIUS; dx++) {
             for (int dz = -PLAZA_RADIUS; dz <= PLAZA_RADIUS; dz++) {
@@ -254,6 +274,7 @@ public final class GroundTraps {
         private final Area area;
         private final WallZones zones;
         private final Gates gates;
+        private final boolean dry;
         private final int minY;
         private final LongArrayList cells = new LongArrayList();
         private final Long2IntOpenHashMap index = new Long2IntOpenHashMap();
@@ -263,11 +284,12 @@ public final class GroundTraps {
         private final IntArrayList moveWalk = new IntArrayList();
         private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-        Search(BlockGetter level, Area area, WallZones zones, Gates gates) {
+        Search(BlockGetter level, Area area, WallZones zones, Gates gates, boolean dry) {
             this.level = level;
             this.area = area;
             this.zones = zones;
             this.gates = gates;
+            this.dry = dry;
             this.minY = level.getMinBuildHeight();
             index.defaultReturnValue(-1);
         }
@@ -340,9 +362,19 @@ public final class GroundTraps {
             moveWalk.add(walk ? 1 : 0);
         }
 
-        /** The cells with a walk to a seed: a search back from the seeds on the walks. */
+        /**
+         * The cells with a walk to a seed: a search back from the seeds on the walks. With the dry rule, a walk from a
+         * ground cell into a water cell does not count.
+         */
         boolean[] walksOut(IntArrayList seeds) {
             int count = cells.size();
+            boolean[] water = new boolean[count];
+            if (dry) {
+                for (int i = 0; i < count; i++) {
+                    long cell = cells.getLong(i);
+                    water[i] = kind(BlockPos.getX(cell), BlockPos.getY(cell), BlockPos.getZ(cell)) == WATER;
+                }
+            }
             int[] start = new int[count + 1];
             for (int m = 0; m < moveTo.size(); m++) {
                 if (moveWalk.getInt(m) == 1) {
@@ -368,7 +400,7 @@ public final class GroundTraps {
             while (!queue.isEmpty()) {
                 int cell = queue.dequeueInt();
                 for (int k = start[cell]; k < start[cell + 1]; k++) {
-                    if (!out[back[k]]) {
+                    if (!out[back[k]] && !(water[cell] && !water[back[k]])) {
                         out[back[k]] = true;
                         queue.enqueue(back[k]);
                     }

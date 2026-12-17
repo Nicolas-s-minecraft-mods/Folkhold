@@ -100,7 +100,8 @@ public final class GroundTrapVillageGameTests {
         BoundingBox plaza = layout.village().get(0).getBoundingBox();
         BlockPos heart = new BlockPos((plaza.minX() + plaza.maxX()) / 2, plaza.minY() + 1,
                 (plaza.minZ() + plaza.maxZ()) / 2);
-        GroundTrapFill.Report report = GroundTrapFill.fill(level, heart, reference, true, true, true);
+        GroundTrapFill.Report report = GroundTrapFill.fill(level, heart, reference, true, true, true, true,
+                true);
         FolkholdWorld.LOGGER.info("Ground traps of the test village of the level {}: {}", startLevel, report);
         GroundTraps.Result result = GroundTrapFill.check(level, heart, reference);
         helper.assertTrue(result.plaza() > 0, "The plaza must have cells");
