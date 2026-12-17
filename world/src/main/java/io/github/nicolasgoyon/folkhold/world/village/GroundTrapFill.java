@@ -53,8 +53,8 @@ import net.minecraft.world.level.material.FluidState;
  *       can open a new entry, for example at the next column of a wide hole.</li>
  *   <li>The block of a cover is the floor block of the cell of the entry when it is natural ground. Else it is
  *       dirt.</li>
- *   <li>With the exit rule, the check uses the dry rule (see {@link GroundTraps}): a ground cell needs a walk to the
- *       plaza on ground cells only. A low place of dry ground next to a pond is a trap when its only way out is a swim
+ *   <li>With the exit rule, the check uses the dry rule (see {@link GroundTraps}): a ground cell that a villager gets
+ *       to on the ground needs a walk to the plaza on ground cells only. A low place of dry ground next to a pond is a trap when its only way out is a swim
  *       across the pond. A dry trap with a cover in the box of a template piece first gets a stair out at its far end:
  *       the fill does not change a template, and a cover next to a building can close the side of its stair. The stair
  *       goes up from the floor of the trap to a cell with a walk to the plaza, 1 block for each column, {@value

@@ -48,10 +48,13 @@ import net.minecraft.world.level.material.FluidState;
  *       height. The cells of the plaza are the cells {@value #PLAZA_RADIUS} blocks from the heart or nearer, and
  *       {@value #PLAZA_HEIGHT} blocks above or below the heart at most. A trap is a cell of the reach with no walk to
  *       the plaza.</li>
- *   <li>With the dry rule, a walk out of a ground cell does not go into water: a ground cell needs a walk to the plaza
- *       on ground cells only. A water cell can swim to a bank and walk out from there. The path finder of a villager on
- *       the ground does not find a long way across a pond: a villager on a low bank next to a wide pond stays there,
- *       also when the pond has a step out at its far end.</li>
+ *   <li>With the dry rule, a ground cell that a villager gets to on the ground needs a walk to the plaza on ground
+ *       cells only: its walk out does not go into water. The path finder of a villager on the ground does not find a
+ *       long way across a pond: a villager on a low bank next to a wide pond stays there, also when the pond has a step
+ *       out at its far end. A villager gets to a ground cell on the ground when a chain of walks and falls from the
+ *       plaza goes to the cell on ground cells only. A water cell, and a ground cell that a villager gets to only
+ *       across water, keep the walks through water: the path finder that does not swim to a place does not swim back
+ *       from it either.</li>
  *   <li>All the cells are in the area of the check (see {@link Area}), for example the area inside the outer wall
  *       (see {@link #insideOuterWall}).</li>
  *   <li>A current is a water cell of the reach with flowing water (not a source). The current of shallow flowing
@@ -363,18 +366,72 @@ public final class GroundTraps {
         }
 
         /**
-         * The cells with a walk to a seed: a search back from the seeds on the walks. With the dry rule, a walk from a
-         * ground cell into a water cell does not count.
+         * The cells with a walk to a seed. With the dry rule, a ground cell that a villager gets to on the ground needs a
+         * walk on ground cells only (see the rules of the class).
          */
         boolean[] walksOut(IntArrayList seeds) {
-            int count = cells.size();
-            boolean[] water = new boolean[count];
-            if (dry) {
-                for (int i = 0; i < count; i++) {
-                    long cell = cells.getLong(i);
-                    water[i] = kind(BlockPos.getX(cell), BlockPos.getY(cell), BlockPos.getZ(cell)) == WATER;
+            boolean[] water = new boolean[cells.size()];
+            boolean[] all = walksBack(seeds, water);
+            if (!dry) {
+                return all;
+            }
+            for (int i = 0; i < water.length; i++) {
+                long cell = cells.getLong(i);
+                water[i] = kind(BlockPos.getX(cell), BlockPos.getY(cell), BlockPos.getZ(cell)) == WATER;
+            }
+            boolean[] dryOut = walksBack(seeds, water);
+            boolean[] onGround = reachOnGround(seeds, water);
+            for (int i = 0; i < water.length; i++) {
+                if (onGround[i]) {
+                    all[i] = dryOut[i];
                 }
             }
+            return all;
+        }
+
+        /** The ground cells that a chain of moves from a ground seed gets to on ground cells only. */
+        private boolean[] reachOnGround(IntArrayList seeds, boolean[] water) {
+            int count = cells.size();
+            int[] start = new int[count + 1];
+            for (int m = 0; m < moveFrom.size(); m++) {
+                start[moveFrom.getInt(m) + 1]++;
+            }
+            for (int i = 0; i < count; i++) {
+                start[i + 1] += start[i];
+            }
+            int[] fill = start.clone();
+            int[] next = new int[start[count]];
+            for (int m = 0; m < moveFrom.size(); m++) {
+                next[fill[moveFrom.getInt(m)]++] = moveTo.getInt(m);
+            }
+            boolean[] reached = new boolean[count];
+            IntArrayFIFOQueue queue = new IntArrayFIFOQueue();
+            for (int seed : seeds) {
+                if (!water[seed]) {
+                    reached[seed] = true;
+                    queue.enqueue(seed);
+                }
+            }
+            while (!queue.isEmpty()) {
+                int cell = queue.dequeueInt();
+                for (int k = start[cell]; k < start[cell + 1]; k++) {
+                    if (!reached[next[k]] && !water[next[k]]) {
+                        reached[next[k]] = true;
+                        queue.enqueue(next[k]);
+                    }
+                }
+            }
+            return reached;
+        }
+
+        /**
+         * The cells with a walk to a seed: a search back from the seeds on the walks. A walk from a ground cell into a
+         * water cell does not count.
+         *
+         * @param water the water cells, or no cell for all the walks
+         */
+        private boolean[] walksBack(IntArrayList seeds, boolean[] water) {
+            int count = cells.size();
             int[] start = new int[count + 1];
             for (int m = 0; m < moveTo.size(); m++) {
                 if (moveWalk.getInt(m) == 1) {
