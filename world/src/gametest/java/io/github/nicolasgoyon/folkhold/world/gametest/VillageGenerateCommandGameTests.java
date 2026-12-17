@@ -56,6 +56,10 @@ public final class VillageGenerateCommandGameTests {
     private static final BlockPos ORIGIN = new BlockPos(-24000, 0, 24000);
     /** The source of the test of the rings, far from {@link #ORIGIN}. */
     private static final BlockPos RINGS_ORIGIN = new BlockPos(24000, 0, -24000);
+    /** The source of the test of the heart that loads during the generation, far from the other sources. */
+    private static final BlockPos HEART_ORIGIN = new BlockPos(64000, 0, -64000);
+    /** The command places a village 48 chunks from its source at most: the heart is in this radius, in blocks. */
+    private static final double HEART_SEARCH_RADIUS = 1024.0;
     private static final String COMMAND = "folkhold village generate ";
     /**
      * The limit of the work of a generation on the server thread in one tick, in milliseconds. The budget of a tick is
@@ -176,6 +180,71 @@ public final class VillageGenerateCommandGameTests {
                     helper.assertTrue(gates == 2 * 4, "The 2 rings of the city must have 4 gates each, not " + gates
                             + " gates");
                     checkAreaOfTheRings(helper, city, ringGates);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The heart of a town of the command loads during the generation, and a search of the villages reads its area
+     * then, as the territory message of a player tick does (issue #1560). After the end, the reference of the heart has
+     * the palisades of the ring districts: the same palisades as a new search of the reference. Thus the scan, the home
+     * beds and the ground fill of the heart cover the band, also at a start chunk with the natural start level of a
+     * tier with no rings. The settlement of the town exists at the time of the search, with the level of the command.
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_generate_command_heart")
+    public static void heartOfATownKeepsItsRingsWhenItLoadsDuringTheGeneration(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        CommandSourceStack source = source(level).withPosition(Vec3.atBottomCenterOf(HEART_ORIGIN));
+        int top = LevelTables.get().tiers().stream().filter(tier -> tier.id().equals("town")).findFirst()
+                .map(Tier::maxLevel).orElseThrow();
+        Set<String> before = new HashSet<>();
+        VillageHeartBlockEntity[] heart = {null};
+        int[] settlementLevel = {-1};
+        GameTestSequence sequence = helper.startSequence().thenExecute(() -> start(helper, source, "town", before));
+        TestSupport.thenWaitForWorker(helper, sequence, () -> {
+            if (!VillageGeneration.isRunning()) {
+                return true;
+            }
+            if (heart[0] == null) {
+                VillageHearts.findNearest(level, HEART_ORIGIN, HEART_SEARCH_RADIUS)
+                        .filter(pos -> level.getBlockEntity(pos) instanceof VillageHeartBlockEntity)
+                        .ifPresent(pos -> {
+                            heart[0] = (VillageHeartBlockEntity) level.getBlockEntity(pos);
+                            // The search of a player tick: the registry asks the heart for its area.
+                            VillageHearts.findAt(level, pos);
+                            heart[0].repairReference(level);
+                            settlementLevel[0] = SettlementData.get(server).registry().all().stream()
+                                    .filter(s -> !before.contains(s.id())).mapToInt(Settlement::level).max()
+                                    .orElse(-1);
+                        });
+            }
+            return false;
+        }, "The generation of the town must end")
+                .thenExecute(() -> {
+                    helper.assertTrue(heart[0] != null, "The heart of the town must load during the generation");
+                    BlockPos pos = heart[0].getBlockPos();
+                    ChunkPos start = Settlements.structureStart(level, pos).orElseThrow();
+                    StructureStart village = level.structureManager().getStructureWithPieceAt(pos,
+                            level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                                    .get(Settlements.VILLAGE_STRUCTURE));
+                    long villagePalisades = village.getPieces().stream().filter(PalisadePiece.class::isInstance)
+                            .count();
+                    VillageReference searched = heart[0].repairReference(level).orElseThrow();
+                    VillageReference again = VillageReference.find(level, pos).orElseThrow();
+                    FolkholdWorld.LOGGER.info("Village generate test: heart {} in the start chunk {} (natural start"
+                            + " level {}): {} palisades in the reference of the heart, {} in a new search, {} in the"
+                            + " village start, settlement level {} at the search", pos.toShortString(), start,
+                            Settlements.startLevel(level.getSeed(), start), searched.palisades().size(),
+                            again.palisades().size(), villagePalisades, settlementLevel[0]);
+                    helper.assertTrue(searched.palisades().size() > villagePalisades, "The reference of the heart must"
+                            + " have the palisades of the rings: " + searched.palisades().size() + " palisades, "
+                            + villagePalisades + " in the village start");
+                    helper.assertTrue(searched.palisades().size() == again.palisades().size(), "The reference of the"
+                            + " heart must have the palisades of a new search: " + searched.palisades().size()
+                            + " of " + again.palisades().size());
+                    helper.assertTrue(settlementLevel[0] == top, "The settlement of the town must exist at the search"
+                            + " with the level " + top + ", not " + settlementLevel[0]);
                 })
                 .thenSucceed();
     }

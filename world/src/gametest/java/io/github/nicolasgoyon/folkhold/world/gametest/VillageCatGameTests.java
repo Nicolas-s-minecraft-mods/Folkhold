@@ -60,12 +60,15 @@ public final class VillageCatGameTests {
      * A wall with an open fence gate crosses the arena. The anchor of a village cat is 2 blocks from the gate, as the
      * anchor of a gate cat of a village. The cat starts on the other side of the gate, farther than
      * {@link VillageCat#ANCHOR_RADIUS} from its anchor, so it walks back through the gate. When it stops near its
-     * anchor, the cat must not be in the gate: a cat in a fence gate of a village keeps the gate open at night.
+     * anchor, the cat must not be in the gate: a cat in a fence gate of a village keeps the gate open at night. The cat
+     * has no random stroll: the test checks the stop at the end of the walk back. A stroll can start on the tick that
+     * the walk back stops, and then the cat does not stop near its anchor.
      */
     @GameTest(template = "arena", timeoutTicks = 300, batch = "village_cat_gate")
     public static void catThatComesBackToItsAnchorDoesNotStopInTheGate(GameTestHelper helper) {
         buildGate(helper);
         VillageCat cat = cat(helper, START);
+        cat.goalSelector.getAvailableGoals().removeIf(goal -> goal.getGoal() instanceof RandomStrollGoal);
         Vec3 anchor = Vec3.atBottomCenterOf(helper.absolutePos(ANCHOR));
         AABB gate = new AABB(helper.absolutePos(GATE)).expandTowards(0.0, 1.0, 0.0);
         helper.startSequence()

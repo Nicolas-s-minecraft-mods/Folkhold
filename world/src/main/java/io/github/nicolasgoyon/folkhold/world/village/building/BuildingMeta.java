@@ -31,7 +31,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param paletteKeep the positions that keep their blocks in all the biome variants
  * @param foundation the rule of the foundation under the building
  * @param sign       the anchor of the job sign or of the building sign, or empty
- * @param beds       the number of beds of the building
+ * @param beds       the number of home beds of the building: the beds that give places, 0 for a garrison building
+ *                   (see {@code VillageBeds#isGarrison})
  * @param workBlocks the number of work blocks of the building
  * @param pools      the plot lists of the village plan that take the building, with the weight in each list
  * @param author     the author of the building

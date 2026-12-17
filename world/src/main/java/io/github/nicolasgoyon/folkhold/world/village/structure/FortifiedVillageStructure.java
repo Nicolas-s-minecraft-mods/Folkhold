@@ -731,7 +731,7 @@ public final class FortifiedVillageStructure extends Structure {
             }
         } while (again);
         VillagePlanPieces.Posts posts = posts(context, start.center(), level, seed);
-        int beds = Math.max(0, LevelTables.get().traits(level).maxPopulation() - VillageBeds.staff());
+        int beds = VillageBeds.planBeds(LevelTables.get().traits(level).maxPopulation());
         PlotUses.Result uses = PlotUses.assign(plan, buildings, posts.count());
         RandomSource random = RandomSource.create(seed);
         pieces.start(posts, beds);
@@ -1027,13 +1027,16 @@ public final class FortifiedVillageStructure extends Structure {
 
     /**
      * The plot target of a size: the plots of the size, or the beds rule with the maximum population of the top level
-     * of the tier and the places of the hall (see {@link VillageSize#plots(int, int)}).
+     * of the tier and the builders and handymen with no home bed in the plan (see {@link VillageSize#plots(int, int)}
+     * and {@link VillageBeds#planStaff()}). From the plan version {@link PlanVersion#FULL_BEDS}, the plots of the size
+     * also get the home plots of the builders and the handymen in the core (see {@link VillageBeds#staffHomes()}).
      */
     static int plotTarget(VillageSize size) {
         LevelTable levels = LevelTables.get();
         int population = levels.tiers().stream().filter(tier -> tier.id().equals(size.tier())).findFirst()
                 .map(tier -> levels.traits(tier.maxLevel()).maxPopulation()).orElse(0);
-        return size.plots(population, VillageBeds.staff());
+        int plots = size.plots(population, VillageBeds.planStaff());
+        return size.plots() > 0 ? plots + VillageBeds.staffHomes() : plots;
     }
 
     /**

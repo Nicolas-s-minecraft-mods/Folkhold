@@ -57,6 +57,17 @@ import java.util.OptionalInt;
  *       blocks stays between the door of a house that goes down and its street.</li>
  *   <li>{@link #PATH_COLUMNS}: the fill of the holes next to a building or a street does not change the columns of a
  *       path. Thus the fill does not bury the ramp of a path that goes down from a street to a gate.</li>
+ *   <li>{@link #GROUND_TRAPS}: the heart of a new village fills the ground traps inside the outer wall.</li>
+ *   <li>{@link #WATER_CURRENTS}: the fill also removes the currents and the leaks of water.</li>
+ *   <li>{@link #PLAZA_WATER}: the fill first makes the plaza dry.</li>
+ *   <li>{@link #COVER_COLUMNS}: the cover of a water cell fills its column.</li>
+ *   <li>{@link #GARRISON_KIND}: the plan does not count the beds of a garrison building in the home beds. A garrison
+ *       building is a building with the type {@code barracks} in its building file, also a catalogue barracks with
+ *       another name. A plan of an earlier version takes a template with a name that ends with {@code barracks} as
+ *       the garrison building.</li>
+ *   <li>{@link #FULL_BEDS}: the plan gives the home beds of the maximum population of the level, the builders and the
+ *       handymen included. A plan of an earlier version gives the maximum population minus the builders and the
+ *       handymen.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -114,8 +125,18 @@ public final class PlanVersion {
      * and the cover.
      */
     public static final int COVER_COLUMNS = 24;
+    /**
+     * The version of the count of the home beds of the plan: the beds of a building with the garrison type in its
+     * building file are not home beds.
+     */
+    public static final int GARRISON_KIND = 25;
+    /**
+     * The version of the home beds of the full maximum population: the plan gives a home bed to each villager, the
+     * builders and the handymen included.
+     */
+    public static final int FULL_BEDS = 26;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = COVER_COLUMNS;
+    public static final int LATEST = FULL_BEDS;
 
     private PlanVersion() {
     }

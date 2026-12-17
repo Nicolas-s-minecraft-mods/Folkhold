@@ -14,6 +14,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Plot;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
+import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
@@ -395,8 +396,7 @@ final class VillagePlanPieces {
          * @param plan   the plan
          * @param uses   the uses of the plots of the plan
          * @param posts  the job posts
-         * @param bedTarget the home beds that the village needs: the maximum population of the level minus the places
-         *                  of the hall
+         * @param bedTarget the home beds that the village needs (see {@link VillageBeds#planBeds})
          * @param random    the random of the choice of the buildings
          * @return the pieces
          */
@@ -412,8 +412,7 @@ final class VillagePlanPieces {
          * Starts the pieces of a village: the plaza, the job posts and the home beds.
          *
          * @param posts     the job posts
-         * @param bedTarget the home beds that the village needs: the maximum population of the level minus the places
-         *                  of the hall
+         * @param bedTarget the home beds that the village needs (see {@link VillageBeds#planBeds})
          */
         void start(Posts posts, int bedTarget) {
             pieces.add(plaza);
@@ -884,11 +883,12 @@ final class VillagePlanPieces {
                     .toList();
         }
 
-        /** The signs of the template of an element, as the scan of the heart reads them. */
+        /**
+         * The signs of the template of an element, as the scan of the heart reads them. The home beds use the test of a
+         * garrison building of the plan version (see {@link VillageBeds#planGarrison()}).
+         */
         private TemplateSigns signs(StructurePoolElement element) {
-            return signs.computeIfAbsent(element, key -> VillageReference.templateOf(context.registryAccess(), key)
-                    .flatMap(id -> templates.get(id).map(template -> TemplateSigns.of(id, template)))
-                    .orElse(TemplateSigns.NONE));
+            return signs.computeIfAbsent(element, key -> TemplateSigns.ofPlan(context.registryAccess(), templates, key));
         }
 
         /** The elements of a pool of the variant, with no empty element, in a fixed order. */
