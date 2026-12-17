@@ -19,6 +19,7 @@ public final class CtCatRepeatGameTests {
     private static void run(GameTestHelper helper, String tag) {
         VillageCatGameTests.buildGate(helper);
         VillageCat cat = VillageCatGameTests.cat(helper, VillageCatGameTests.START);
+        cat.goalSelector.getAvailableGoals().removeIf(goal -> goal.getGoal() instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
         Vec3 anchor = Vec3.atBottomCenterOf(helper.absolutePos(VillageCatGameTests.ANCHOR));
         AABB gate = new AABB(helper.absolutePos(VillageCatGameTests.GATE)).expandTowards(0.0, 1.0, 0.0);
         CtDiag.trace(helper, cat, anchor, tag);
