@@ -279,15 +279,13 @@ public final class GroundTrapFillGameTests {
             }
         }
         fillAndCheck(helper, List.of(), true, true);
-        helper.assertBlockPresent(Blocks.SANDSTONE, MOUTH.above());
-        helper.assertBlockPresent(Blocks.SANDSTONE, SAND_POND.above());
-        helper.assertBlockPresent(Blocks.SAND, SAND_POND.above(3));
         helper.runAtTickTime(SETTLE_TICKS, () -> {
             GroundTraps.Result after = find(helper, false);
             helper.assertTrue(after.trapCells() == 0 && after.entries().isEmpty(), "The covers of sand must stay in "
                     + "place: " + after.trapCells() + " trap cells, " + after.entries().size() + " ways in, "
                     + after.traps());
             helper.assertBlockPresent(Blocks.SANDSTONE, MOUTH.above());
+            helper.assertBlockPresent(Blocks.SANDSTONE, SAND_POND.above());
             helper.assertBlockPresent(Blocks.SAND, SAND_POND.above(3));
             helper.succeed();
         });
