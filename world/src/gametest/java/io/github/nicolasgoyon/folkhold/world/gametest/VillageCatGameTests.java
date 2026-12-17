@@ -20,14 +20,14 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class VillageCatGameTests {
     /** The open fence gate in the wall across the arena. */
-    private static final BlockPos GATE = new BlockPos(8, 1, 6);
+    static final BlockPos GATE = new BlockPos(8, 1, 6);
     /** The anchor of the cat: 2 blocks from the gate, as the watch position of a gate of a village. */
-    private static final BlockPos ANCHOR = GATE.north(2);
+    static final BlockPos ANCHOR = GATE.north(2);
     /**
      * The start of the cat, on the other side of the gate, more than {@link VillageCat#ANCHOR_RADIUS} blocks from the
      * anchor.
      */
-    private static final BlockPos START = new BlockPos(8, 1, 15);
+    static final BlockPos START = new BlockPos(8, 1, 15);
     /** The cat is back at its anchor at this distance or nearer, in blocks. */
     private static final double BACK = 2.5;
 
@@ -68,6 +68,7 @@ public final class VillageCatGameTests {
         VillageCat cat = cat(helper, START);
         Vec3 anchor = Vec3.atBottomCenterOf(helper.absolutePos(ANCHOR));
         AABB gate = new AABB(helper.absolutePos(GATE)).expandTowards(0.0, 1.0, 0.0);
+        CtDiag.trace(helper, cat, anchor, "real");
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(cat.position().closerThan(anchor, BACK)
                         && cat.getNavigation().isDone(), "The cat must walk back to its anchor: " + cat.position()))
@@ -77,7 +78,7 @@ public final class VillageCatGameTests {
     }
 
     /** Builds the floor, and a wall across the arena with an open fence gate. */
-    private static void buildGate(GameTestHelper helper) {
+    static void buildGate(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         for (int x = 0; x < TestSupport.ARENA_SIZE; x++) {
             helper.setBlock(new BlockPos(x, 1, GATE.getZ()), Blocks.COBBLESTONE);
@@ -89,7 +90,7 @@ public final class VillageCatGameTests {
     }
 
     /** Adds a village cat at a position, with its anchor at {@link #ANCHOR}. */
-    private static VillageCat cat(GameTestHelper helper, BlockPos pos) {
+    static VillageCat cat(GameTestHelper helper, BlockPos pos) {
         VillageCat cat = ModEntities.VILLAGE_CAT.get().create(helper.getLevel());
         Vec3 start = Vec3.atBottomCenterOf(helper.absolutePos(pos));
         cat.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);

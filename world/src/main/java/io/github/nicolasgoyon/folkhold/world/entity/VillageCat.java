@@ -170,11 +170,17 @@ public class VillageCat extends Cat {
          */
         @Override
         public void start() {
-            cat.getNavigation().moveTo(cat.getNavigation().createPath(cat.anchorPos, 0), 1.0);
+            net.minecraft.world.level.pathfinder.Path ctPath = cat.getNavigation().createPath(cat.anchorPos, 0);
+            boolean ctOk = cat.getNavigation().moveTo(ctPath, 1.0);
+            io.github.nicolasgoyon.folkhold.world.FolkholdWorld.LOGGER.info("CTDBG goal start path={} ok={} ground={} d={}",
+                    ctPath == null ? "null" : ctPath.getNodeCount() + " reach=" + ctPath.canReach(), ctOk, cat.onGround(),
+                    distanceToAnchor());
         }
 
         @Override
         public void stop() {
+            io.github.nicolasgoyon.folkhold.world.FolkholdWorld.LOGGER.info("CTDBG goal stop d={} navDone={}",
+                    distanceToAnchor(), cat.getNavigation().isDone());
             cat.getNavigation().stop();
         }
     }
