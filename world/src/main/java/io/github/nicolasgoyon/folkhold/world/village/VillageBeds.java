@@ -3,19 +3,25 @@ package io.github.nicolasgoyon.folkhold.world.village;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlaces;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.construction.GhostPlacement;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -29,8 +35,10 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * <ul>
  *   <li>The scan of the heart finds the beds of the village (see {@link VillageLayout#beds()}): the beds of the
  *       structure and the beds that a player places.</li>
- *   <li>The beds of a garrison building are for the units of the garrison: they give no place. A garrison building is
- *       a template piece of the village structure with a template name that ends with {@link #GARRISON_SUFFIX}.</li>
+ *   <li>The beds of a garrison building are for the units of the garrison: they give no place, and no inhabitant
+ *       sleeps in them. A garrison building is a template piece of the village structure with the type
+ *       {@value #GARRISON_TYPE} in its building file (see {@link #isGarrison}), also a catalogue barracks with another
+ *       name, for example {@code barracks_yard}. The units have no bed.</li>
  *   <li>Each inhabitant needs a place, also the builders and the handymen (see {@link #staff()}): they sleep in the
  *       home beds that the households do not use (see {@link VillageHomes}).</li>
  *   <li>A home is a building with 1 home bed or more: a template piece of the village structure, or the box of a
@@ -39,10 +47,35 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * </ul>
  */
 public final class VillageBeds {
-    /** The name of the template of a garrison building ends with this text. */
-    public static final String GARRISON_SUFFIX = "barracks";
+    /** The building type of a garrison building in its building file (see {@link BuildingFiles#TYPES}). */
+    public static final String GARRISON_TYPE = "barracks";
+    /**
+     * The plan of a version before {@link PlanVersion#GARRISON_KIND} takes a template with a name that ends with this
+     * text as a garrison building (see {@link #planGarrison()}).
+     */
+    public static final String GARRISON_NAME_SUFFIX = "barracks";
 
     private VillageBeds() {
+    }
+
+    /**
+     * True if a template is a garrison building: the building file of the template has the type
+     * {@value #GARRISON_TYPE} (see {@link BuildingCatalogue#typeOfTemplate}). The name of the template has no effect.
+     *
+     * @param template the id of the template
+     */
+    public static boolean isGarrison(ResourceLocation template) {
+        return BuildingCatalogue.typeOfTemplate(template).filter(GARRISON_TYPE::equals).isPresent();
+    }
+
+    /**
+     * The test of a garrison building for the home beds of the plan of the current world: {@link #isGarrison} from
+     * the plan version {@link PlanVersion#GARRISON_KIND}, else a template with a name that ends with
+     * {@link #GARRISON_NAME_SUFFIX}. Thus the plan of an older world does not change.
+     */
+    public static Predicate<ResourceLocation> planGarrison() {
+        return VillagePlanVersion.atLeast(PlanVersion.GARRISON_KIND) ? VillageBeds::isGarrison
+                : template -> template.getPath().endsWith(GARRISON_NAME_SUFFIX);
     }
 
     /**
@@ -68,7 +101,7 @@ public final class VillageBeds {
     public static List<BoundingBox> garrisonBuildings(ServerLevel level, VillageReference reference) {
         List<BoundingBox> boxes = new ArrayList<>();
         for (VillageReference.Piece piece : reference.pieces()) {
-            if (piece.template().getPath().endsWith(GARRISON_SUFFIX)) {
+            if (isGarrison(piece.template())) {
                 level.getStructureManager().get(piece.template()).ifPresent(template -> boxes.add(
                         GhostPlacement.box(template.getSize(), piece.rotation(), Mirror.NONE, piece.origin())));
             }
@@ -142,7 +175,7 @@ public final class VillageBeds {
             List<BlockPos> beds, VillageReference reference) {
         List<BoundingBox> pieces = new ArrayList<>();
         for (VillageReference.Piece piece : reference.pieces()) {
-            if (!piece.template().getPath().endsWith(GARRISON_SUFFIX)) {
+            if (!isGarrison(piece.template())) {
                 level.getStructureManager().get(piece.template()).ifPresent(template -> pieces.add(
                         GhostPlacement.box(template.getSize(), piece.rotation(), Mirror.NONE, piece.origin())));
             }

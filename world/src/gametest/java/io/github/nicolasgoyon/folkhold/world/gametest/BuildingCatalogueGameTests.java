@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
+import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePens;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
@@ -23,12 +24,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
@@ -264,7 +268,8 @@ public final class BuildingCatalogueGameTests {
      *       flat floor has no warning.</li>
      *   <li>After the placement of the template of the base variant, the entrance is free (the door connector becomes
      *       air), the sign anchor has the job sign or the building sign of the metadata, and the box has the beds and
-     *       the work blocks of the metadata.</li>
+     *       the work blocks of the metadata. The metadata of a garrison building gives 0 home beds, and its box has
+     *       the beds of its template.</li>
      * </ul>
      */
     @GameTest(template = "arena_huge", timeoutTicks = 200, batch = "building_catalogue_place", skyAccess = true)
@@ -335,9 +340,13 @@ public final class BuildingCatalogueGameTests {
                     counts[1]++;
                 }
             });
-            if (counts[0] != meta.beds() || counts[1] != meta.workBlocks()) {
+            // The metadata gives the home beds: 0 for a garrison building. The box of a garrison building has the beds
+            // of its template (see CatalogueJobBuildingGameTests for the 4 beds of each barracks).
+            boolean garrison = VillageBeds.isGarrison(meta.structure());
+            int beds = garrison ? bedHeads(template) : meta.beds();
+            if (counts[0] != beds || counts[1] != meta.workBlocks() || (garrison && meta.beds() != 0)) {
                 problems.add(meta.id() + ": beds " + counts[0] + " and work blocks " + counts[1] + ", expected "
-                        + meta.beds() + " and " + meta.workBlocks());
+                        + beds + " and " + meta.workBlocks() + " (home beds of the metadata " + meta.beds() + ")");
             }
         } finally {
             BlockPos.betweenClosedStream(box).forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(),
@@ -389,5 +398,18 @@ public final class BuildingCatalogueGameTests {
         helper.assertTrue(stables.size() >= 3, "The catalogue must have the stables: " + stables.size());
         helper.assertTrue(problems.isEmpty(), "Problems of the pens of the stables: " + problems);
         helper.succeed();
+    }
+
+    /** The number of beds of a template: the head part of each bed. */
+    private static int bedHeads(StructureTemplate template) {
+        StructurePlaceSettings settings = new StructurePlaceSettings();
+        int beds = 0;
+        for (Holder<Block> bed : BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.BEDS)) {
+            if (bed.value() instanceof BedBlock block) {
+                beds += (int) template.filterBlocks(BlockPos.ZERO, settings, block).stream()
+                        .filter(info -> info.state().getValue(BedBlock.PART) == BedPart.HEAD).count();
+            }
+        }
+        return beds;
     }
 }
