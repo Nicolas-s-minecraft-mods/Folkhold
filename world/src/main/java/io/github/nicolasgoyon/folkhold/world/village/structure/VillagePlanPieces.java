@@ -396,8 +396,7 @@ final class VillagePlanPieces {
          * @param plan   the plan
          * @param uses   the uses of the plots of the plan
          * @param posts  the job posts
-         * @param bedTarget the home beds that the village needs: the maximum population of the level minus the places
-         *                  of the hall
+         * @param bedTarget the home beds that the village needs (see {@link VillageBeds#planBeds})
          * @param random    the random of the choice of the buildings
          * @return the pieces
          */
@@ -413,8 +412,7 @@ final class VillagePlanPieces {
          * Starts the pieces of a village: the plaza, the job posts and the home beds.
          *
          * @param posts     the job posts
-         * @param bedTarget the home beds that the village needs: the maximum population of the level minus the places
-         *                  of the hall
+         * @param bedTarget the home beds that the village needs (see {@link VillageBeds#planBeds})
          */
         void start(Posts posts, int bedTarget) {
             pieces.add(plaza);

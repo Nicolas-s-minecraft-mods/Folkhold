@@ -114,7 +114,8 @@ public final class VillageBedRuleGameTests {
      * The command places a village of a tier. The heart creates the villagers of its start population. Each villager
      * has its own bed at once: a bed of the village that no other villager has. Then the population grows by one step
      * of the economy, and then to the maximum population of the level. After each step, each villager has its own
-     * bed, and the village has no more villagers than beds.
+     * bed, and the village has no more villagers than beds. At the maximum population, the village has the maximum
+     * population of villagers: the plan gives a home bed to each of them (plan version {@code FULL_BEDS}).
      */
     private static void newVillageHasABedForEachVillager(GameTestHelper helper, String tier, int index) {
         ServerLevel level = helper.getLevel();
@@ -175,6 +176,11 @@ public final class VillageBedRuleGameTests {
                     helper.assertTrue(settlement.economy().population() == max, "The population must stay at the "
                             + "maximum " + max + ": " + settlement.economy().population());
                     checkBeds(helper, level, heart[0], tier + " at the maximum population");
+                    // The plan gives a home bed to each villager of the maximum population, the staff included.
+                    int villagers = VillageFolk.inhabitants(level, heart[0].getBlockPos()).size();
+                    helper.assertTrue(villagers == max, "The " + tier + " must have the maximum population of "
+                            + max + " villagers, each in its own bed: " + villagers + " villagers, "
+                            + settlement.beds() + " beds");
                 })
                 .thenSucceed();
     }

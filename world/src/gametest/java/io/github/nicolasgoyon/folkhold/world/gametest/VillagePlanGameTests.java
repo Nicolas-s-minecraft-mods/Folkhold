@@ -277,7 +277,8 @@ public final class VillagePlanGameTests {
      *   <li>each post has a job that the level and the biome allow, and a post trades: the growth has no first post
      *       step.</li>
      *   <li>the job signs are the posts of the layout.</li>
-     *   <li>the home beds and the places of the hall hold the maximum population of the level.</li>
+     *   <li>the home beds hold the maximum population of the level, the builders and the handymen included (see
+     *       {@link VillageBeds#planBeds}).</li>
      * </ul>
      */
     static void checkLevel(ServerLevel level, ChunkGenerator generator,
@@ -297,9 +298,10 @@ public final class VillagePlanGameTests {
         }
         int population = LevelTables.get().traits(layout.level()).maxPopulation();
         int beds = homeBeds(level, layout);
-        if (beds + VillageBeds.staff() < population) {
-            problems.add(name + ": " + beds + " home beds and " + VillageBeds.staff() + " places of the hall for a "
-                    + "maximum population of " + population);
+        // From the plan version FULL_BEDS, the home beds hold all the villagers, the builders and the handymen too.
+        if (beds + VillageBeds.planStaff() < population) {
+            problems.add(name + ": " + beds + " home beds (" + VillageBeds.planStaff() + " builders and handymen "
+                    + "with no home bed in the plan) for a maximum population of " + population);
         }
         List<String> eligible = eligible(level, generator, layout);
         int expected = Math.min(LevelTables.get().traits(layout.level()).jobSlots(), eligible.size());

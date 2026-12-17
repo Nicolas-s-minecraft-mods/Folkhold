@@ -65,6 +65,9 @@ import java.util.OptionalInt;
  *       building is a building with the type {@code barracks} in its building file, also a catalogue barracks with
  *       another name. A plan of an earlier version takes a template with a name that ends with {@code barracks} as
  *       the garrison building.</li>
+ *   <li>{@link #FULL_BEDS}: the plan gives the home beds of the maximum population of the level, the builders and the
+ *       handymen included. A plan of an earlier version gives the maximum population minus the builders and the
+ *       handymen.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -127,8 +130,13 @@ public final class PlanVersion {
      * building file are not home beds.
      */
     public static final int GARRISON_KIND = 25;
+    /**
+     * The version of the home beds of the full maximum population: the plan gives a home bed to each villager, the
+     * builders and the handymen included.
+     */
+    public static final int FULL_BEDS = 26;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = GARRISON_KIND;
+    public static final int LATEST = FULL_BEDS;
 
     private PlanVersion() {
     }

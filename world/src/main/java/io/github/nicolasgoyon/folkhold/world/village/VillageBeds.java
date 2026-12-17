@@ -54,6 +54,8 @@ public final class VillageBeds {
      * text as a garrison building (see {@link #planGarrison()}).
      */
     public static final String GARRISON_NAME_SUFFIX = "barracks";
+    /** The beds of a cottage: the home of each style. */
+    public static final int HOME_BEDS = 3;
 
     private VillageBeds() {
     }
@@ -237,13 +239,38 @@ public final class VillageBeds {
         return signs.size();
     }
 
-    /**
-     * The number of builders and handymen of a village. Each one takes a home bed. The plan of a new village gives
-     * the home beds of the maximum population of its level minus this number (see
-     * {@link io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure}).
-     */
+    /** The number of builders and handymen of a village. Each one takes a home bed. */
     public static int staff() {
         return WorldConfig.BUILDERS.get() + WorldConfig.HANDYMEN.get();
+    }
+
+    /**
+     * The home beds that the plan of a new village of the current world gives: the maximum population of its level,
+     * the builders and the handymen included (plan version {@link PlanVersion#FULL_BEDS}). The plan of an older world
+     * gives the maximum population minus the builders and the handymen.
+     *
+     * @param maxPopulation the maximum population of the level
+     * @return the home beds, 0 at least
+     */
+    public static int planBeds(int maxPopulation) {
+        return Math.max(0, maxPopulation - planStaff());
+    }
+
+    /**
+     * The builders and the handymen that the plan of the current world does not give a home bed: 0 from the plan
+     * version {@link PlanVersion#FULL_BEDS}, else {@link #staff()}.
+     */
+    public static int planStaff() {
+        return VillagePlanVersion.atLeast(PlanVersion.FULL_BEDS) ? 0 : staff();
+    }
+
+    /**
+     * The home plots that the plan of the current world adds for the builders and the handymen: one home of
+     * {@link #HOME_BEDS} beds for each {@link #HOME_BEDS} of them, rounded up, from the plan version
+     * {@link PlanVersion#FULL_BEDS}. Else 0. A village size with a plot target gets these plots in its core.
+     */
+    public static int staffHomes() {
+        return VillagePlanVersion.atLeast(PlanVersion.FULL_BEDS) ? Math.ceilDiv(staff(), HOME_BEDS) : 0;
     }
 
     /**
