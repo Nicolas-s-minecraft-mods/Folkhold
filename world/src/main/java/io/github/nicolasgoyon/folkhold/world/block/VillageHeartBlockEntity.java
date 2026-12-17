@@ -48,6 +48,7 @@ import io.github.nicolasgoyon.folkhold.world.village.RaidShelters;
 import io.github.nicolasgoyon.folkhold.world.village.RingWall;
 import io.github.nicolasgoyon.folkhold.world.village.RoundGuards;
 import io.github.nicolasgoyon.folkhold.world.village.StoneWall;
+import io.github.nicolasgoyon.folkhold.world.village.StrandedVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBraziers;
 import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
@@ -233,6 +234,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private final BlockedVillagers blockedVillagers = new BlockedVillagers();
     /** The rescues of the blocked villagers by the builders. The heart saves the blocks of the rescue. */
     private final VillageRescues rescues = new VillageRescues();
+    /** The moves of the blocked villagers with no rescue out of their places. Not saved. */
+    private final StrandedVillagers strandedVillagers = new StrandedVillagers();
     /** The zones of the wall where the villagers do not walk, or null before the first use. Not saved. */
     @Nullable
     private WallZones wallZones;
@@ -824,8 +827,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * applies only in a world of the plan version {@link PlanVersion#WATER_CURRENTS} or later. The plaza rule of the
      * fill (a dry plaza with a bank against the water) applies only in a world of the plan version
      * {@link PlanVersion#PLAZA_WATER} or later. The column rule of the fill (a cover of a water cell fills its column)
-     * applies only in a world of the plan version {@link PlanVersion#COVER_COLUMNS} or later. A village with no
-     * template piece, for example a palisade of a test, gets no fill.
+     * applies only in a world of the plan version {@link PlanVersion#COVER_COLUMNS} or later. The solid rule of the
+     * fill (a block with no support below it does not fall) applies only in a world of the plan version
+     * {@link PlanVersion#SOLID_COVERS} or later. The exit rule of the fill (the dry rule of the check and the stairs out
+     * of the low places) applies only in a world of the plan version {@link PlanVersion#GROUND_EXITS} or later. A
+     * village with no template piece, for example a palisade of a test, gets no fill.
      *
      * @param serverLevel the level of the heart
      */
@@ -863,11 +869,13 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get(),
                         VillagePlanVersion.atLeast(PlanVersion.WATER_CURRENTS),
                         VillagePlanVersion.atLeast(PlanVersion.PLAZA_WATER),
-                        VillagePlanVersion.atLeast(PlanVersion.COVER_COLUMNS));
-                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps and {} water changes "
-                        + "in {} rounds, {} trap cells and {} currents and leaks after the fill", worldPosition,
-                        report.before(), report.covers(), report.steps(), report.water(), report.rounds(),
-                        report.after(), report.wet());
+                        VillagePlanVersion.atLeast(PlanVersion.COVER_COLUMNS),
+                        VillagePlanVersion.atLeast(PlanVersion.SOLID_COVERS),
+                        VillagePlanVersion.atLeast(PlanVersion.GROUND_EXITS));
+                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps, {} stairs and {} water "
+                        + "changes in {} rounds, {} trap cells and {} currents and leaks after the fill", worldPosition,
+                        report.before(), report.covers(), report.steps(), report.stairs(), report.water(),
+                        report.rounds(), report.after(), report.wet());
             }
             groundFilled = true;
             setChanged();
@@ -1068,15 +1076,16 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 wanted);
         VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet(), homeBedList());
         VillageHomes.lieDown(serverLevel, inhabitants);
-        VillageHomes.reroute(serverLevel, inhabitants, layout.beds(), noWayBeds, restWatches);
+        List<PathfinderMob> mobs = new ArrayList<>(inhabitants);
+        mobs.addAll(getUnits());
+        blockedVillagers.update(worldPosition, mobs, now);
+        VillageHomes.reroute(serverLevel, inhabitants, layout.beds(), noWayBeds, restWatches,
+                blockedVillagers::isBlocked);
         VillageHomes.restWithNoBed(serverLevel, worldPosition, inhabitants);
         IdleVillagers.update(serverLevel, inhabitants);
         workers.update(serverLevel, this, inhabitants, seats, beds, settlement.get().jobPosts().orElse(List.of()));
         WorkerSkills.applyAll(settlement.get(), inhabitants);
         FolkNavigation.leaveWall(worldPosition, wallZones(serverLevel), inhabitants);
-        List<PathfinderMob> mobs = new ArrayList<>(inhabitants);
-        mobs.addAll(getUnits());
-        blockedVillagers.update(worldPosition, mobs, now);
         List<UUID> pinnedIds = blockedVillagers.pinned();
         FolkNavigation.leaveCurrent(serverLevel, worldPosition, mobs.stream()
                 .filter(mob -> pinnedIds.contains(mob.getUUID())).toList());
@@ -1089,6 +1098,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         FolkNavigation.jumpOffWall(worldPosition, wallZones(serverLevel), inhabitants.stream()
                 .filter(villager -> blockedIds.contains(villager.getUUID())).toList());
         rescues.update(serverLevel, worldPosition, blockedVillagers.blocked(), now);
+        strandedVillagers.update(serverLevel, worldPosition, inhabitants, blockedVillagers, rescues, now);
         int missing = missingInhabitants.size();
         if (missing == 0) {
             boolean changed = villagersFilling;

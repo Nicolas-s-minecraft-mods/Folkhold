@@ -1,20 +1,27 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
+import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -63,6 +70,35 @@ public final class GroundTrapFillGameTests {
      * the ground. The fill does not change it.
      */
     private static final BoundingBox HALL = new BoundingBox(13, DEPTH, 10, 15, DEPTH + 3, 15);
+
+    /** The deep pond in the sand: 4 x 4 water sources, 2 blocks deep, with its surface 2 blocks below the ground. */
+    private static final BlockPos SAND_POND = new BlockPos(22, 1, 22);
+    private static final int SAND_POND_SIZE = 4;
+    /** The test checks the scene again after this time, in ticks: a block of sand with no support falls before. */
+    private static final int SETTLE_TICKS = 400;
+
+    /** The low bank: dry ground 2 blocks below the ground, west of the wide pond. */
+    private static final int BANK_MIN_X = 6;
+    private static final int BANK_MAX_X = 9;
+    /** The wide pond: water sources 2 blocks below the ground, 12 blocks wide, east of the low bank. */
+    private static final int POND_MAX_X = 21;
+    private static final int STRIP_MIN_Z = 8;
+    private static final int STRIP_MAX_Z = 24;
+    /** The step out of the wide pond, at its east end, below the east bank 1 block below the ground. */
+    private static final BlockPos POND_STEP = new BlockPos(POND_MAX_X, DEPTH - 2, 16);
+    /** The box of the tower over the west half of the low bank. The fill does not change it. */
+    private static final BoundingBox TOWER = new BoundingBox(4, 1, STRIP_MIN_Z, 7, DEPTH + 4, STRIP_MAX_Z);
+    /** A villager on the low bank. */
+    private static final BlockPos ON_BANK = new BlockPos(8, DEPTH - 1, 16);
+    /** The test checks the way of the villager after this time, in ticks: the villager is on the ground. */
+    private static final int WAY_TICKS = 20;
+
+    /** The dry cut of {@link #coverInABoxGetsAStairAtTheFarEnd}: 2 blocks wide, 2 blocks deep. */
+    private static final int DRY_CUT_X = 10;
+    private static final int DRY_CUT_MIN_Z = 6;
+    private static final int DRY_CUT_MAX_Z = 20;
+    /** The box of a building over the north end of the dry cut. The fill does not change it. */
+    private static final BoundingBox BUILDING = new BoundingBox(8, 1, 6, 13, DEPTH + 4, 9);
 
     private GroundTrapFillGameTests() {
     }
@@ -210,26 +246,201 @@ public final class GroundTrapFillGameTests {
         helper.succeed();
     }
 
+    /**
+     * A ground of sand on stone, with the cave and its mouth of {@link #caveMouthGetsACoverAtTheGround}, and a pond of
+     * water sources, 2 blocks deep, 2 blocks below the ground. The cover of the mouth has a free block below it, and
+     * the column of the cover of the pond starts on water. A block of sand there falls. With the solid rule, these
+     * blocks are sandstone: after {@value #SETTLE_TICKS} ticks, the covers stay in place, and the scene has no trap and
+     * no way into a trap. The top of the column of the pond is sand.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = SETTLE_TICKS + 20, batch = "ground_trap_fill_sand",
+            skyAccess = true)
+    public static void sandCoversStayInPlace(GameTestHelper helper) {
+        ground(helper);
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                setQuietly(helper, new BlockPos(x, DEPTH, z), Blocks.SAND.defaultBlockState());
+            }
+        }
+        for (int x = 0; x < CAVE_SIZE; x++) {
+            for (int z = 0; z < CAVE_SIZE; z++) {
+                setQuietly(helper, CAVE.offset(x, 0, z), Blocks.AIR.defaultBlockState());
+                setQuietly(helper, CAVE.offset(x, 1, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        setQuietly(helper, MOUTH, Blocks.AIR.defaultBlockState());
+        setQuietly(helper, MOUTH.above(), Blocks.AIR.defaultBlockState());
+        for (int x = 0; x < SAND_POND_SIZE; x++) {
+            for (int z = 0; z < SAND_POND_SIZE; z++) {
+                setQuietly(helper, SAND_POND.offset(x, 0, z), Blocks.WATER.defaultBlockState());
+                setQuietly(helper, SAND_POND.offset(x, 1, z), Blocks.WATER.defaultBlockState());
+                setQuietly(helper, SAND_POND.offset(x, 2, z), Blocks.AIR.defaultBlockState());
+                setQuietly(helper, SAND_POND.offset(x, 3, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        fillAndCheck(helper, List.of(), true, true);
+        helper.runAtTickTime(SETTLE_TICKS, () -> {
+            GroundTraps.Result after = find(helper, false);
+            helper.assertTrue(after.trapCells() == 0 && after.entries().isEmpty(), "The covers of sand must stay in "
+                    + "place: " + after.trapCells() + " trap cells, " + after.entries().size() + " ways in, "
+                    + after.traps());
+            helper.assertBlockPresent(Blocks.SANDSTONE, MOUTH.above());
+            helper.assertBlockPresent(Blocks.SANDSTONE, SAND_POND.above());
+            helper.assertBlockPresent(Blocks.SAND, SAND_POND.above(3));
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A low bank of dry ground 2 blocks below the ground, next to a wide pond of sources at the same depth, with a
+     * step out of the pond at its far end. The box of a tower with a stair covers the west half of the bank, as the
+     * tower of the base town of seed {@code sqnew} (issue #1544). The check with no dry rule finds no trap: the bank
+     * has a walk out across the pond. A villager on the bank has no way to the heart. With the exit rule, the bank is a
+     * dry trap with covers in the box of the tower. It gets a stair of 1 block at its far end, 2 blocks from the box or
+     * more. After the fill, the scene has no trap, the box of the tower does not change, and the villager has a way to
+     * the heart.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = WAY_TICKS + 20, batch = "ground_trap_fill_low_bank",
+            skyAccess = true)
+    public static void lowBankNextToAWidePondGetsAStair(GameTestHelper helper) {
+        ground(helper);
+        for (int x = BANK_MIN_X; x <= POND_MAX_X + 1; x++) {
+            for (int z = STRIP_MIN_Z; z <= STRIP_MAX_Z; z++) {
+                BlockState low = x <= BANK_MAX_X ? Blocks.STONE.defaultBlockState()
+                        : x <= POND_MAX_X ? Blocks.WATER.defaultBlockState() : Blocks.STONE.defaultBlockState();
+                setQuietly(helper, new BlockPos(x, DEPTH - 2, z), low);
+                setQuietly(helper, new BlockPos(x, DEPTH - 1, z), x <= POND_MAX_X ? Blocks.AIR.defaultBlockState()
+                        : Blocks.STONE.defaultBlockState());
+                setQuietly(helper, new BlockPos(x, DEPTH, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        setQuietly(helper, POND_STEP, Blocks.STONE.defaultBlockState());
+        // The tower: a wall of stone bricks, and its stair up to a closed landing next to the low bank.
+        for (int z = STRIP_MIN_Z; z <= STRIP_MAX_Z; z++) {
+            for (int y = DEPTH - 1; y <= DEPTH + 4; y++) {
+                setQuietly(helper, new BlockPos(4, y, z), Blocks.STONE_BRICKS.defaultBlockState());
+                setQuietly(helper, new BlockPos(5, y, z), Blocks.STONE_BRICKS.defaultBlockState());
+            }
+        }
+        setQuietly(helper, new BlockPos(6, DEPTH - 1, 20), Blocks.COBBLESTONE_STAIRS.defaultBlockState());
+        setQuietly(helper, new BlockPos(6, DEPTH, 21), Blocks.COBBLESTONE_STAIRS.defaultBlockState());
+        for (int y = DEPTH - 1; y <= DEPTH + 4; y++) {
+            setQuietly(helper, new BlockPos(6, y, 22), Blocks.STONE_BRICKS.defaultBlockState());
+        }
+        Map<BlockPos, BlockState> tower = new HashMap<>();
+        BlockPos.betweenClosedStream(TOWER).forEach(pos -> tower.put(pos.immutable(), helper.getBlockState(pos)));
+        BlockPos heart = helper.absolutePos(HEART);
+        GroundTraps.Result wet = find(helper, false);
+        helper.assertTrue(wet.trapCells() == 0, "With no dry rule, the low bank must have a walk out across the "
+                + "pond: " + wet.traps());
+        GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), heart, area(helper), WallZones.NONE,
+                pos -> false, List.of(absolute(helper, TOWER)), true, Optional.empty(), true, true, true);
+        GroundTraps.Result after = find(helper, true);
+        helper.assertTrue(after.trapCells() == 0, "The fill must leave no trap cell: " + report + ", "
+                + after.traps());
+        helper.assertTrue(report.stairs() == 1, "The low bank must get one stair: " + report);
+        tower.forEach((pos, state) -> helper.assertTrue(helper.getBlockState(pos).equals(state),
+                "The fill must not change the tower and its stair: " + pos));
+        int stairs = 0;
+        for (int x = BANK_MIN_X; x <= BANK_MAX_X; x++) {
+            for (int z = STRIP_MIN_Z; z <= STRIP_MAX_Z; z++) {
+                if (helper.getBlockState(new BlockPos(x, DEPTH - 1, z)).is(Blocks.STONE)) {
+                    stairs++;
+                    helper.assertTrue(x >= TOWER.maxX() + GroundTrapFill.STAIR_ROOM, "The stair must be "
+                            + GroundTrapFill.STAIR_ROOM + " blocks from the tower or more: " + x + " " + z);
+                }
+            }
+        }
+        helper.assertTrue(stairs == 1, "The stair out of the low bank must be one block: " + stairs);
+        Villager villager = EntityType.VILLAGER.create(helper.getLevel());
+        TestSupport.atTestEnd(helper, villager::discard);
+        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(ON_BANK)));
+        helper.getLevel().addFreshEntity(villager);
+        helper.runAtTickTime(WAY_TICKS, () -> {
+            helper.assertTrue(FolkNavigation.hasWay(villager, heart, BlockedVillagers.HEART_DISTANCE),
+                    "A villager on the low bank must have a way to the heart after the fill");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A dry cut, 2 blocks wide and 2 blocks deep, closed at its 2 ends, with the box of a building over its north end.
+     * The covers of the north end are in the box. With the exit rule, the cut gets a stair of 1 block at its south end,
+     * far from the box, and no cover. After the fill, no cell is a trap and the box does not change.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_dry_cut", skyAccess = true)
+    public static void coverInABoxGetsAStairAtTheFarEnd(GameTestHelper helper) {
+        ground(helper);
+        for (int z = DRY_CUT_MIN_Z; z <= DRY_CUT_MAX_Z; z++) {
+            for (int y = DEPTH - 1; y <= DEPTH; y++) {
+                setQuietly(helper, new BlockPos(DRY_CUT_X, y, z), Blocks.AIR.defaultBlockState());
+                setQuietly(helper, new BlockPos(DRY_CUT_X + 1, y, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        GroundTrapFill.Report report = fillAndCheck(helper, List.of(absolute(helper, BUILDING)), true, true, true);
+        helper.assertTrue(report.stairs() == 1 && report.covers() == 0, "The cut must get one stair and no cover: "
+                + report);
+        BlockPos.betweenClosedStream(DRY_CUT_X, DEPTH - 1, BUILDING.minZ(), DRY_CUT_X + 1, DEPTH, BUILDING.maxZ())
+                .forEach(pos -> helper.assertBlockPresent(Blocks.AIR, pos));
+        int south = 0;
+        for (int z = BUILDING.maxZ() + GroundTrapFill.STAIR_ROOM; z <= DRY_CUT_MAX_Z; z++) {
+            for (int x = DRY_CUT_X; x <= DRY_CUT_X + 1; x++) {
+                if (helper.getBlockState(new BlockPos(x, DEPTH - 1, z)).is(Blocks.STONE)) {
+                    south++;
+                }
+            }
+        }
+        helper.assertTrue(south == 1, "The stair must be one block far from the building: " + south);
+        helper.succeed();
+    }
+
+    /** The box of a scene in the coordinates of the level. */
+    private static BoundingBox absolute(GameTestHelper helper, BoundingBox box) {
+        return BoundingBox.fromCorners(helper.absolutePos(new BlockPos(box.minX(), box.minY(), box.minZ())),
+                helper.absolutePos(new BlockPos(box.maxX(), box.maxY(), box.maxZ())));
+    }
+
     /** Checks the scene, fills its traps with no column rule, and checks that no trap stays. */
     private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep) {
         return fillAndCheck(helper, keep, false);
     }
 
-    /** Checks the scene, fills its traps, and checks that no trap stays. */
+    /** Checks the scene, fills its traps with no solid rule, and checks that no trap stays. */
     private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep,
             boolean columns) {
-        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
-        GroundTraps.Area area = (x, z) -> x >= corner.getX() && x < corner.getX() + ARENA && z >= corner.getZ()
-                && z < corner.getZ() + ARENA;
-        BlockPos heart = helper.absolutePos(HEART);
-        GroundTraps.Result before = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
+        return fillAndCheck(helper, keep, columns, false);
+    }
+
+    /** Checks the scene, fills its traps with no exit rule, and checks that no trap stays. */
+    private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep,
+            boolean columns, boolean solid) {
+        return fillAndCheck(helper, keep, columns, solid, false);
+    }
+
+    /** Checks the scene, fills its traps, and checks that no trap stays. */
+    private static GroundTrapFill.Report fillAndCheck(GameTestHelper helper, List<BoundingBox> keep,
+            boolean columns, boolean solid, boolean exits) {
+        GroundTraps.Result before = find(helper, exits);
         helper.assertTrue(before.trapCells() > 0, "The scene must have trap cells");
-        GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), heart, area, WallZones.NONE,
-                pos -> false, keep, true, Optional.empty(), columns);
-        GroundTraps.Result after = GroundTraps.find(helper.getLevel(), heart, area, WallZones.NONE, pos -> false);
+        GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(), helper.absolutePos(HEART), area(helper),
+                WallZones.NONE, pos -> false, keep, true, Optional.empty(), columns, solid, exits);
+        GroundTraps.Result after = find(helper, exits);
         helper.assertTrue(after.trapCells() == 0, "The fill must leave no trap cell: " + report + ", "
                 + after.traps());
         return report;
+    }
+
+    /** The check of the ground traps of the scene, with the dry rule as an option. */
+    private static GroundTraps.Result find(GameTestHelper helper, boolean dry) {
+        return GroundTraps.find(helper.getLevel(), helper.absolutePos(HEART), area(helper), WallZones.NONE,
+                pos -> false, dry);
+    }
+
+    /** The columns of the arena. */
+    private static GroundTraps.Area area(GameTestHelper helper) {
+        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        return (x, z) -> x >= corner.getX() && x < corner.getX() + ARENA && z >= corner.getZ()
+                && z < corner.getZ() + ARENA;
     }
 
     /** The number of water blocks in a square layer. */

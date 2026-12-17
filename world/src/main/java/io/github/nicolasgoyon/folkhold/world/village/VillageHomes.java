@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
@@ -391,6 +392,25 @@ public final class VillageHomes {
      */
     public static int reroute(ServerLevel level, List<Villager> inhabitants, List<BlockPos> beds,
             Map<BlockPos, Long> noWay, Map<UUID, Watch> watches) {
+        return reroute(level, inhabitants, beds, noWay, watches, id -> false);
+    }
+
+    /**
+     * At night, a villager with no way to its bed takes a free bed that it can reach (see
+     * {@link #reroute(ServerLevel, List, List, Map, Map)}). A blocked villager (see {@link BlockedVillagers}) has no
+     * way to the heart either: its place is the cause, not the bed. It keeps its bed, and the move out of its place
+     * (see {@link StrandedVillagers}) takes it near its bed.
+     *
+     * @param level       the level
+     * @param inhabitants the loaded inhabitants of the village
+     * @param beds        the beds of the village (the head part of each bed)
+     * @param noWay       the beds with no way, with the game time of the end of the rule; this method adds to it
+     * @param watches     the still villagers, by id; this method updates it
+     * @param blocked     true for a blocked villager, by UUID
+     * @return the number of villagers that lose their bed
+     */
+    public static int reroute(ServerLevel level, List<Villager> inhabitants, List<BlockPos> beds,
+            Map<BlockPos, Long> noWay, Map<UUID, Watch> watches, Predicate<UUID> blocked) {
         long now = level.getGameTime();
         noWay.values().removeIf(until -> until <= now);
         Set<UUID> present = new HashSet<>();
@@ -427,6 +447,10 @@ public final class VillageHomes {
             if (FolkNavigation.stepDown(level, villager, bed.get())) {
                 // The place of the villager has no walk out: the bed is not the cause, and the villager keeps it.
                 watches.remove(id);
+                continue;
+            }
+            if (blocked.test(id)) {
+                // The villager has no way to the heart either: the place is the cause, and the villager keeps its bed.
                 continue;
             }
             noWay.put(bed.get(), now + NO_WAY_BED_TICKS);

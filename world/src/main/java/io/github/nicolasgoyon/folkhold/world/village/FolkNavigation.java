@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -1394,6 +1395,30 @@ public final class FolkNavigation extends GroundPathNavigation {
             return false;
         }
         BlockPos place = found.get();
+        BlockPos start = mob.blockPosition();
+        Optional<BlockPos> moved = moveNear(level, mob, place, PLACE_RADIUS, pos -> false);
+        moved.ifPresent(pos -> FolkholdWorld.LOGGER.debug("{} {} at {} stays again in the current of flowing water: it"
+                + " moves to {} near its place {}", mob.getType().getDescription().getString(), mob.getUUID(),
+                start.toShortString(), pos.toShortString(), place.toShortString()));
+        return moved.isPresent();
+    }
+
+    /**
+     * Moves a villager or a unit to the nearest dry position near a place, with a way to the place. A dry position has
+     * 2 free blocks with no fluid on a floor with no fluid (see {@link #leaveCurrent(ServerLevel, PathfinderMob,
+     * BlockPos)}). It is {@value #CURRENT_EXIT_RADIUS} blocks from the place at most, 2 blocks below or 1 block above
+     * it at most, and not in a pit (see {@link Pits#isPit}). The move tries {@value #CURRENT_EXIT_TRIES} positions at
+     * most. With no such position, the mob stays where it is.
+     *
+     * @param level       the level
+     * @param mob         the villager or the unit
+     * @param place       the place, for example a bed
+     * @param closeEnough the way reaches the place at this distance or nearer, in blocks
+     * @param refused     the positions that the move must not use, for example a position near a player
+     * @return the new position of the feet, or empty with no move
+     */
+    public static Optional<BlockPos> moveNear(ServerLevel level, PathfinderMob mob, BlockPos place, int closeEnough,
+            Predicate<BlockPos> refused) {
         List<BlockPos> dry = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(place.offset(-CURRENT_EXIT_RADIUS, -2, -CURRENT_EXIT_RADIUS),
                 place.offset(CURRENT_EXIT_RADIUS, 1, CURRENT_EXIT_RADIUS))) {
@@ -1408,23 +1433,20 @@ public final class FolkNavigation extends GroundPathNavigation {
             if (tries >= CURRENT_EXIT_TRIES) {
                 break;
             }
-            if (Pits.isPit(level, pos)) {
+            if (refused.test(pos) || Pits.isPit(level, pos)) {
                 continue;
             }
             tries++;
             mob.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            if (hasWay(mob, place, PLACE_RADIUS)) {
-                FolkholdWorld.LOGGER.debug("{} {} at {} stays again in the current of flowing water: it moves to {}"
-                        + " near its place {}", mob.getType().getDescription().getString(), mob.getUUID(),
-                        BlockPos.containing(start).toShortString(), pos.toShortString(), place.toShortString());
+            if (hasWay(mob, place, closeEnough)) {
                 mob.getNavigation().stop();
                 mob.resetFallDistance();
                 mob.setDeltaMovement(Vec3.ZERO);
-                return true;
+                return Optional.of(pos);
             }
         }
         mob.teleportTo(start.x, start.y, start.z);
-        return false;
+        return Optional.empty();
     }
 
     /**
