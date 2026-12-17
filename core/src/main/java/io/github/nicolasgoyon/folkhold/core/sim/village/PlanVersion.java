@@ -70,6 +70,8 @@ import java.util.OptionalInt;
  *       handymen.</li>
  *   <li>{@link #SOLID_COVERS}: a block of the fill with no support below it is a block that does not fall: for
  *       example sandstone in place of sand. Thus the covers of a village on sand stay in place.</li>
+ *   <li>{@link #GROUND_EXITS}: the check of the fill finds a low place of dry ground with no walk out on dry ground,
+ *       for example a bank next to a wide pond. A dry trap next to a template piece gets a stair out at its far end.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -139,8 +141,10 @@ public final class PlanVersion {
     public static final int FULL_BEDS = 26;
     /** The version of the blocks of the fill that do not fall: a block with no support below it does not fall. */
     public static final int SOLID_COVERS = 27;
+    /** The version of the dry traps of the fill and of the stairs out of the low places next to a template piece. */
+    public static final int GROUND_EXITS = 28;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = SOLID_COVERS;
+    public static final int LATEST = GROUND_EXITS;
 
     private PlanVersion() {
     }
