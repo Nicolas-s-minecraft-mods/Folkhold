@@ -2075,6 +2075,8 @@ def sign_space_problems(t, ground):
 
 # The size of the sign of each building sign kind: the large facades get a large sign. The other kinds and the job
 # signs get a standard sign. The job sign of the large stables (emblem stables) is large.
+# The building type of a garrison building: its beds are not home beds (VillageBeds.GARRISON_TYPE).
+GARRISON_TYPE = "barracks"
 LARGE_SIGN_KINDS = {"tavern", "church", "market", "barracks", "stables", "town_hall"}
 SIZE_ORDER = ("large", "standard", "small")
 
@@ -7011,8 +7013,9 @@ def building_files():
             step = 1
             if "_step" in name:
                 step = int(name.rsplit("_step", 1)[1])
+            kind = building_type(name, t)
             meta = {
-                "type": building_type(name, t),
+                "type": kind,
             }
             if job:
                 meta["job"] = job
@@ -7035,8 +7038,9 @@ def building_files():
             if keep:
                 meta["palette_keep"] = [list(pos) for pos in keep]
             meta["foundation"] = "fill"
-            # The beds of a barracks are the beds of the garrison, not home beds (VillageBeds.GARRISON_SUFFIX).
-            beds = 0 if name.endswith("barracks") else bed_count(t)
+            # The beds of a garrison building (the type GARRISON_TYPE) are the beds of the garrison, not home beds
+            # (VillageBeds.isGarrison).
+            beds = 0 if kind == GARRISON_TYPE else bed_count(t)
             meta["markers"] = {**({"sign": sign} if sign else {}), "beds": beds, "work_blocks": work}
             replaced = style_of(v) == BASE_STYLE and name in CATALOGUE_REPLACES
             meta["pools"] = {pool_name: 0 for pool_name in pool_weights} if replaced else pool_weights
@@ -7333,7 +7337,9 @@ def catalogue_files():
             meta["entrance"] = entrance
             meta["ground_y"] = entrance["pos"][1]
         meta["foundation"] = "fill"
-        meta["markers"] = {**({"sign": sign} if sign else {}), "beds": bed_count(t), "work_blocks": work}
+        # The beds of a garrison building are the beds of the garrison, not home beds (VillageBeds.isGarrison).
+        beds = 0 if meta["type"] == GARRISON_TYPE else bed_count(t)
+        meta["markers"] = {**({"sign": sign} if sign else {}), "beds": beds, "work_blocks": work}
         meta["pools"] = dict(piece.pools)
         meta.update({"author": AUTHOR, "source": SOURCE, "license": LICENSE})
         files[os.path.join(BUILDINGS, *catalogue_path(piece, name).split("/")) + ".json"] = meta

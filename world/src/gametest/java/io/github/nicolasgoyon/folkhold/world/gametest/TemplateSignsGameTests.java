@@ -75,7 +75,7 @@ public final class TemplateSignsGameTests {
                 helper.assertTrue(layout.scan(level, box), "The box of " + id + " must be ready");
                 TemplateSigns signs = TemplateSigns.of(id, template);
                 List<String> jobs = layout.jobSigns().stream().map(VillageLayout.JobSign::jobId).toList();
-                int beds = id.getPath().endsWith(VillageBeds.GARRISON_SUFFIX) ? 0 : layout.beds().size();
+                int beds = VillageBeds.isGarrison(id) ? 0 : layout.beds().size();
                 if (!signs.kinds().equals(layout.buildings()) || !signs.jobs().equals(jobs) || signs.beds() != beds) {
                     problems.add(id + ": template " + signs + ", scan " + layout.buildings() + " " + jobs + " "
                             + layout.beds().size() + " beds");

@@ -5,9 +5,11 @@ import com.google.gson.JsonElement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -47,6 +49,8 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     private static volatile Map<ResourceLocation, List<Problem>> localProblems = Map.of();
     /** The prepared template of each template of a data pack (see {@link BuildingTemplates}). */
     private static volatile Map<ResourceLocation, ResourceLocation> preparedTemplates = Map.of();
+    /** The building type of each template of the buildings, also of each prepared template. */
+    private static volatile Map<ResourceLocation, String> templateTypes = Map.of();
 
     public BuildingCatalogue() {
         super(new Gson(), DIRECTORY);
@@ -136,6 +140,17 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
         return preparedTemplates.getOrDefault(template, template);
     }
 
+    /**
+     * The building type of a template: the type of the building file that has the template as its structure, as a
+     * biome variant or as a step, or as the source of a prepared template.
+     *
+     * @param template the id of the template, for example {@code folkhold_world:village/desert/house_barracks}
+     * @return the type (see {@link BuildingFiles#TYPES}), or empty for a template of no building file
+     */
+    public static Optional<String> typeOfTemplate(ResourceLocation template) {
+        return Optional.ofNullable(templateTypes.get(template));
+    }
+
     /** Makes the catalogue of all the sources: the packs, with the changes of the preparation, then the player folder. */
     private static void merge() {
         Map<ResourceLocation, BuildingMeta> all = new LinkedHashMap<>();
@@ -148,6 +163,15 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
             return both;
         }));
         fileProblems = Collections.unmodifiableMap(problems);
+        Map<ResourceLocation, String> types = new HashMap<>();
+        for (BuildingMeta meta : all.values()) {
+            types.put(meta.structure(), meta.type());
+            meta.variants().values().forEach(template -> types.put(template, meta.type()));
+            meta.steps().values().forEach(template -> types.putIfAbsent(template, meta.type()));
+        }
+        preparedTemplates.forEach((source, prepared) -> Optional.ofNullable(types.get(source))
+                .ifPresent(type -> types.put(prepared, type)));
+        templateTypes = Map.copyOf(types);
         buildings = Collections.unmodifiableMap(all);
     }
 

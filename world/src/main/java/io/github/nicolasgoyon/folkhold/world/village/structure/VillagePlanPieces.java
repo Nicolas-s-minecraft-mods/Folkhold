@@ -14,6 +14,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Plot;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
+import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
@@ -884,11 +885,12 @@ final class VillagePlanPieces {
                     .toList();
         }
 
-        /** The signs of the template of an element, as the scan of the heart reads them. */
+        /**
+         * The signs of the template of an element, as the scan of the heart reads them. The home beds use the test of a
+         * garrison building of the plan version (see {@link VillageBeds#planGarrison()}).
+         */
         private TemplateSigns signs(StructurePoolElement element) {
-            return signs.computeIfAbsent(element, key -> VillageReference.templateOf(context.registryAccess(), key)
-                    .flatMap(id -> templates.get(id).map(template -> TemplateSigns.of(id, template)))
-                    .orElse(TemplateSigns.NONE));
+            return signs.computeIfAbsent(element, key -> TemplateSigns.ofPlan(context.registryAccess(), templates, key));
         }
 
         /** The elements of a pool of the variant, with no empty element, in a fixed order. */

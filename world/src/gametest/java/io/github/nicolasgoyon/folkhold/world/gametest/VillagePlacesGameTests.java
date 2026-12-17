@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
@@ -34,6 +35,9 @@ public final class VillagePlacesGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
     private static final ResourceLocation BARRACKS =
             ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_barracks");
+    /** A catalogue barracks with a name that does not end with {@code barracks}: 9 x 14 x 9 blocks. */
+    private static final ResourceLocation CATALOGUE_BARRACKS = ResourceLocation.fromNamespaceAndPath(
+            FolkholdWorld.MOD_ID, "catalogue/ashmark/barracks/plains/barracks_yard");
     /** The tests call the checks of the heart this number of times to create all the villagers. */
     private static final int FILL_CHECKS = 30;
     /** The smallest village radius of the settings. */
@@ -99,6 +103,54 @@ public final class VillagePlacesGameTests {
         helper.assertTrue(places == expectedPlaces, "Expected " + expectedPlaces + " places, found " + places);
         helper.assertTrue(inhabitants == expectedPlaces,
                 "The places must limit the inhabitants to " + expectedPlaces + ", not " + inhabitants);
+        helper.succeed();
+    }
+
+    /**
+     * A catalogue barracks houses only the garrison: its beds give no place, and no villager of the village has its home
+     * bed in it, also a builder or a handyman. The barracks has a name that does not end with {@code barracks}: the
+     * type of its building file makes it a garrison building.
+     */
+    @GameTest(template = "arena", timeoutTicks = 40, batch = "village_places_catalogue_barracks")
+    public static void catalogueBarracksHousesOnlyTheGarrison(GameTestHelper helper) {
+        // From its origin in the north-west corner, the box of the barracks covers the blocks from 0 to 8 on the X
+        // axis and on the Z axis.
+        BlockPos origin = helper.absolutePos(new BlockPos(0, 1, 0));
+        VillageHeartBlockEntity heart = heart(helper, List.of(new VillageReference.Piece(CATALOGUE_BARRACKS, origin,
+                Rotation.NONE)));
+        BoundingBox barracks = BoundingBox.fromCorners(origin, origin.offset(8, 13, 8));
+        Settlement settlement = settlement(helper, heart);
+        settlement.economy().setPopulation(20);
+        TestSupport.placeBed(helper, new BlockPos(1, 1, 2), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(3, 1, 2), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(5, 1, 2), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(7, 1, 2), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(11, 1, 12), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(12, 1, 12), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(13, 1, 12), Direction.SOUTH);
+
+        long now = helper.getLevel().getGameTime();
+        for (int i = 0; i < FILL_CHECKS; i++) {
+            heart.ensureGarrison(now + i);
+        }
+
+        int beds = settlement.beds();
+        List<Villager> created = VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos());
+        List<BlockPos> homes = created.stream().map(villager -> VillageHomes.home(helper.getLevel(), villager))
+                .flatMap(Optional::stream).toList();
+        List<BlockPos> inBarracks = homes.stream().filter(barracks::isInside).toList();
+        long staff = created.stream().map(villager -> villager.getVillagerData().getProfession())
+                .filter(job -> job == ModProfessions.BUILDER.get() || job == ModProfessions.HANDYMAN.get()).count();
+        clear(helper, heart);
+        int expected = 3;
+        helper.assertTrue(beds == expected, "Expected " + expected + " beds of homes out of the barracks, found "
+                + beds);
+        helper.assertTrue(created.size() == expected, "Expected " + expected + " inhabitants, found "
+                + created.size());
+        helper.assertTrue(homes.size() == expected && homes.stream().distinct().count() == expected,
+                "Each inhabitant must have its own bed: " + homes);
+        helper.assertTrue(inBarracks.isEmpty(), "No villager may have its home bed in the barracks: " + inBarracks
+                + " (" + staff + " builders and handymen)");
         helper.succeed();
     }
 
