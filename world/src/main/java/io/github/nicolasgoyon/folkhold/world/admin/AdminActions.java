@@ -45,6 +45,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 
 /**
  * The server side of the admin screen. An operator (permission level 2) sees all settlements of the world, also
@@ -86,6 +88,9 @@ import net.minecraft.server.level.ServerPlayer;
 public final class AdminActions {
     /** The permission level of the admin screen, its actions and the operator commands. */
     public static final int PERMISSION_LEVEL = 2;
+    /** The permission of the admin screen, its actions and the operator commands. */
+    public static final Permission PERMISSION =
+            new Permission.HasCommandLevel(PermissionLevel.byId(PERMISSION_LEVEL));
 
     private static final String KEY = "screen.folkhold_world.admin.";
     /** The number of stock items that the details show. */
@@ -124,7 +129,7 @@ public final class AdminActions {
      * @return true for an operator
      */
     public static boolean isAllowed(ServerPlayer player) {
-        return player.hasPermissions(PERMISSION_LEVEL);
+        return player.permissions().hasPermission(PERMISSION);
     }
 
     /** Opens the admin screen of the player, or updates it: sends the list of the settlements. */

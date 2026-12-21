@@ -123,12 +123,12 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
             };
             if (!enchantments.isEmpty()) {
                 Registry<Enchantment> registry = unit.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-                enchantments.forEach((id, level) -> registry.getHolder(ResourceKey.create(Registries.ENCHANTMENT, id))
+                enchantments.forEach((id, level) -> registry.get(ResourceKey.create(Registries.ENCHANTMENT, id))
                         .ifPresentOrElse(holder -> stack.enchant(holder, level),
                                 () -> FolkholdWorld.LOGGER.warn("Unknown enchantment {} in {}", id, FILE)));
             }
             if (potion != null) {
-                BuiltInRegistries.POTION.getHolder(potion).ifPresentOrElse(
+                BuiltInRegistries.POTION.get(potion).ifPresentOrElse(
                         holder -> stack.set(DataComponents.POTION_CONTENTS, new PotionContents(holder)),
                         () -> FolkholdWorld.LOGGER.warn("Unknown potion {} in {}", potion, FILE));
             }
@@ -255,7 +255,8 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
     }
 
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new GarrisonEquipment());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "garrison_equipment"),
+                new GarrisonEquipment());
     }
 
     /**

@@ -85,7 +85,7 @@ public final class HeartSearch {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             boolean created = !level.getServer().getWorldData().overworldData().isInitialized();
-            enabled = TagSavedData.get(level.getServer(), TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Flag(created), Flag::load, Flag::save)).search;
+            enabled = TagSavedData.get(level, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Flag(created), Flag::load, Flag::save)).search;
         }
     }
 

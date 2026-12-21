@@ -112,7 +112,7 @@ public final class VillageCommands {
             source.sendFailure(Component.translatable(KEY + "wrong_dimension"));
             return 0;
         }
-        if (!(level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE)
+        if (!(level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(Settlements.VILLAGE_STRUCTURE)
                 instanceof FortifiedVillageStructure structure)) {
             FolkholdWorld.LOGGER.warn("The structure {} is not a faction village: no village to generate",
                     Settlements.VILLAGE_STRUCTURE.identifier());
@@ -263,7 +263,7 @@ public final class VillageCommands {
     private static boolean inRange(ServerLevel level, ChunkGeneratorStructureState state, ResourceKey<StructureSet> key,
             ChunkPos chunk, int range) {
         Optional<Holder.Reference<StructureSet>> set = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
-                .getHolder(key);
+                .get(key);
         return set.isPresent() && state.hasStructureChunkInRange(set.get(), chunk.x(), chunk.z(), range);
     }
 
@@ -277,8 +277,8 @@ public final class VillageCommands {
                 }
             }
         }
-        chunks.sort(Comparator.comparingLong(chunk -> (long) (chunk.x() - origin.x()) * (chunk.x - origin.x)
-                + (long) (chunk.z() - origin.z()) * (chunk.z - origin.z)));
+        chunks.sort(Comparator.comparingLong(chunk -> (long) (chunk.x() - origin.x()) * (chunk.x() - origin.x())
+                + (long) (chunk.z() - origin.z()) * (chunk.z() - origin.z())));
         return chunks;
     }
 }

@@ -100,7 +100,7 @@ public final class StreetStepsPiece extends StructurePiece implements PieceBeard
         for (int row = 0; row < length && row < flags.length; row++) {
             skip[row] = flags[row] != 0;
         }
-        this.stairs = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag.getCompoundOrEmpty("Stairs"));
+        this.stairs = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty("Stairs"));
     }
 
     /**

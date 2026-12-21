@@ -78,7 +78,7 @@ public final class ConstructionTargets {
         HolderLookup<Block> blockLookup = level.holderLookup(Registries.BLOCK);
         CompoundTag saved = template.save(new CompoundTag());
         ListTag paletteTag = saved.contains("palettes")
-                ? saved.getListOrEmpty("palettes").getList(0) : saved.getListOrEmpty("palette");
+                ? saved.getListOrEmpty("palettes").getListOrEmpty(0) : saved.getListOrEmpty("palette");
         List<BlockState> palette = new ArrayList<>();
         for (int i = 0; i < paletteTag.size(); i++) {
             palette.add(NbtUtils.readBlockState(blockLookup, paletteTag.getCompoundOrEmpty(i)));

@@ -51,7 +51,7 @@ public final class FactionData extends SavedData {
         ServerLevel overworld = server.overworld();
         FactionData data = TagSavedData.get(server, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, FactionData::new, FactionData::load, FactionData::save));
         if (data.factions.isEmpty()) {
-            data.generate(server.getWorldData().worldGenOptions().seed(), overworld.getRespawnData().pos());
+            data.generate(server.getWorldGenSettings().options().seed(), overworld.getRespawnData().pos());
         }
         if (data.cultures == null) {
             data.cultures = CultureMap.of(overworld);

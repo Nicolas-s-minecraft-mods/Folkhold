@@ -76,7 +76,7 @@ public final class FactionVisuals {
         Registry<BannerPattern> patterns = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
         BannerPatternLayers.Builder layers = new BannerPatternLayers.Builder();
         for (Culture.BannerLayer layer : culture.get().bannerLayers()) {
-            patterns.getHolder(layer.pattern()).ifPresent(holder -> layers.add(holder, layer.color()));
+            patterns.get(layer.pattern()).ifPresent(holder -> layers.add(holder, layer.color()));
         }
         banner.set(DataComponents.BANNER_PATTERNS, layers.build());
         return banner;

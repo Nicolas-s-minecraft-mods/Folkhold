@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDraw;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiKeyValueList;
@@ -27,7 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * Screen of the village heart: the player first, then the village (see {@link VillageHeartPayload}).

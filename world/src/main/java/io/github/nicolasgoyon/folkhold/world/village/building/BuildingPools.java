@@ -11,13 +11,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.util.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
@@ -128,7 +128,7 @@ public final class BuildingPools {
         Optional<Variant> variant = Variant.of(homes);
         Optional<Holder.Reference<StructureProcessorList>> processors = registries
                 .lookupOrThrow(Registries.PROCESSOR_LIST)
-                .getHolder(ResourceKey.create(Registries.PROCESSOR_LIST, VillagePlots.sibling(homes, FOUNDATION)));
+                .get(ResourceKey.create(Registries.PROCESSOR_LIST, VillagePlots.sibling(homes, FOUNDATION)));
         if (variant.isEmpty() || processors.isEmpty()) {
             return Optional.empty();
         }

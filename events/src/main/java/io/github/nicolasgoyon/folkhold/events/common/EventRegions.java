@@ -28,7 +28,8 @@ public final class EventRegions extends SavedData {
 
     /** The pauses of a level. The method makes them when the level has none. */
     public static EventRegions get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(TagSavedData.type(FolkholdEvents.MOD_ID, FILE, EventRegions::new, EventRegions::load, EventRegions::save));
+        return TagSavedData.get(level,
+                TagSavedData.type(FolkholdEvents.MOD_ID, FILE, EventRegions::new, EventRegions::load, EventRegions::save));
     }
 
     /**

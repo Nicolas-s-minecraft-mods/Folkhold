@@ -12,7 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import javax.annotation.Nullable;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +24,8 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -79,7 +80,7 @@ public class CaptainEntity extends GuardEntity {
         if (auraLevel > 0 && tickCount % WorldConfig.CAPTAIN_AURA_INTERVAL_TICKS.get() == 0) {
             int duration = WorldConfig.CAPTAIN_AURA_DURATION_TICKS.get();
             for (FactionUnit unit : villageUnitsNear(WorldConfig.CAPTAIN_AURA_RADIUS.get())) {
-                unit.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, auraLevel - 1, true, true));
+                unit.addEffect(new MobEffectInstance(MobEffects.STRENGTH, duration, auraLevel - 1, true, true));
             }
         }
     }
@@ -123,7 +124,7 @@ public class CaptainEntity extends GuardEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         if (ruinsOnDeath != null) {
             tag.putString(RUINS_TAG, ruinsOnDeath);
@@ -131,9 +132,9 @@ public class CaptainEntity extends GuardEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        ruinsOnDeath = tag.contains(RUINS_TAG) ? tag.getStringOr(RUINS_TAG, "") : null;
+        ruinsOnDeath = tag.getString(RUINS_TAG).orElse(null);
     }
 
     /** The settlement of the village loses experience (see {@link WorldConfig#LEVEL_CAPTAIN_DEATH_LOSS}). */

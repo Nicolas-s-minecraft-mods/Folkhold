@@ -86,7 +86,8 @@ public final class VillageSizes extends SimplePreparableReloadListener<VillageSi
      * {@link #apply} runs after the apply of the level table and checks the tiers of the new level table.
      */
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new VillageSizes());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_sizes"),
+                new VillageSizes());
     }
 
     /** Reads the file. The prepare step runs in parallel with the other listeners: it does not read the level table. */

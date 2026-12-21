@@ -247,12 +247,13 @@ public final class VillagePlots {
 
     private static List<StructureTemplate.StructureBlockInfo> connectors(StructureTemplateManager templates,
             StructurePoolElement element, BlockPos pos, Rotation rotation) {
-        return element.getShuffledJigsawBlocks(templates, pos, rotation, RandomSource.create(SEED));
+        return element.getShuffledJigsawBlocks(templates, pos, rotation, RandomSource.create(SEED)).stream()
+                .map(StructureTemplate.JigsawBlockInfo::info).toList();
     }
 
     /** A name of the data of a jigsaw connector, or null. */
     @Nullable
     private static Identifier name(StructureTemplate.StructureBlockInfo info, String key) {
-        return info.nbt() == null ? null : Identifier.tryParse(info.nbt().getString(key));
+        return info.nbt() == null ? null : Identifier.tryParse(info.nbt().getStringOr(key, ""));
     }
 }

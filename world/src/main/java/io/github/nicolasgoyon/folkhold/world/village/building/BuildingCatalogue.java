@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.village.building;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.ArrayList;
@@ -10,9 +9,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
@@ -33,7 +34,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
  *       the same problems in the chat.</li>
  * </ul>
  */
-public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
+public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<JsonElement> {
     /** The folder of the metadata files in a data pack. */
     public static final String DIRECTORY = "folkhold/buildings";
 
@@ -53,7 +54,7 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     private static volatile Map<Identifier, String> templateTypes = Map.of();
 
     public BuildingCatalogue() {
-        super(new Gson(), DIRECTORY);
+        super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY));
     }
 
     /**
@@ -71,7 +72,8 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     }
 
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new BuildingCatalogue());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "building_catalogue"),
+                new BuildingCatalogue());
     }
 
     /** Checks the buildings against their templates when the server starts, and logs the problems. */

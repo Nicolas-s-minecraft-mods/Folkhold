@@ -101,7 +101,7 @@ public final class StrandedVillagers {
                 continue;
             }
             FolkholdWorld.LOGGER.debug("Stranded villager {} {} at {} moves to {} near its {} {}: blocked for {} ticks,"
-                    + " {}", villager.getVillagerData().getProfession(), id, from.toShortString(),
+                    + " {}", villager.getVillagerData().profession().value(), id, from.toShortString(),
                     to.get().toShortString(), bed.isPresent() ? "bed" : "heart", place.toShortString(), now - start,
                     cause);
             movedFrom.put(id, from);

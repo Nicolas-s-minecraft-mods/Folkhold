@@ -104,8 +104,8 @@ public final class VillageFolk {
      */
     public static List<Villager> of(ServerLevel level, BlockPos heartPos, VillagerProfession profession, AABB area) {
         return level.getEntitiesOfClass(Villager.class, area,
-                villager -> villager.getVillagerData().getProfession() == profession
-                        && villager.getPersistentData().getLong(Merchants.VILLAGE_TAG) == heartPos.asLong()
+                villager -> villager.getVillagerData().profession().value() == profession
+                        && villager.getPersistentData().getLongOr(Merchants.VILLAGE_TAG, 0L) == heartPos.asLong()
                         && isVillageFolk(villager));
     }
 
@@ -130,7 +130,7 @@ public final class VillageFolk {
 
     private static List<Villager> inhabitants(ServerLevel level, BlockPos heartPos, AABB area) {
         return level.getEntitiesOfClass(Villager.class, area,
-                villager -> villager.getPersistentData().getLong(Merchants.VILLAGE_TAG) == heartPos.asLong()
+                villager -> villager.getPersistentData().getLongOr(Merchants.VILLAGE_TAG, 0L) == heartPos.asLong()
                         && isVillageFolk(villager));
     }
 
@@ -338,14 +338,14 @@ public final class VillageFolk {
         List<VillagerProfession> missing = new ArrayList<>(wanted);
         List<Villager> others = new ArrayList<>();
         for (Villager inhabitant : inhabitants) {
-            if (!missing.remove(inhabitant.getVillagerData().getProfession())) {
+            if (!missing.remove(inhabitant.getVillagerData().profession().value())) {
                 others.add(inhabitant);
             }
         }
         for (Villager inhabitant : others) {
             if (!missing.isEmpty()) {
                 setProfession(inhabitant, missing.remove(0));
-            } else if (inhabitant.getVillagerData().getProfession() == ModProfessions.MERCHANT.get()) {
+            } else if (inhabitant.getVillagerData().profession().value() == ModProfessions.MERCHANT.get()) {
                 setProfession(inhabitant, ModProfessions.INHABITANT.get());
             }
         }
@@ -353,7 +353,8 @@ public final class VillageFolk {
     }
 
     private static void setProfession(Villager villager, VillagerProfession profession) {
-        villager.setVillagerData(villager.getVillagerData().setProfession(profession).setLevel(1));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(profession)).withLevel(1));
         villager.setVillagerXp(1);
         villager.setOffers(new MerchantOffers());
         if (villager.level() instanceof ServerLevel level) {
@@ -406,7 +407,7 @@ public final class VillageFolk {
                 || !(villager.level() instanceof ServerLevel level)) {
             return;
         }
-        BlockPos heartPos = BlockPos.of(villager.getPersistentData().getLong(Merchants.VILLAGE_TAG));
+        BlockPos heartPos = BlockPos.of(villager.getPersistentData().getLongOr(Merchants.VILLAGE_TAG, 0L));
         if (ReadyChunks.isReady(level, heartPos)
                 && level.getBlockEntity(heartPos) instanceof VillageHeartBlockEntity heart) {
             Settlements.of(level.getServer(), heart).ifPresent(settlement -> {

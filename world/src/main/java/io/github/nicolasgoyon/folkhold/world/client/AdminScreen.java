@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDialog;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDraw;
@@ -40,7 +39,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The admin screen: all settlements of the world, for an operator (see

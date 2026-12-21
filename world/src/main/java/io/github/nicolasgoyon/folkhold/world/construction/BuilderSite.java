@@ -700,7 +700,7 @@ public final class BuilderSite {
 
     /** True during the work time of the builders: the day. */
     private static boolean isWorkTime(ServerLevel level) {
-        return level.isDay();
+        return level.isBrightOutside();
     }
 
     /** Finds the box and the work zone: from the size of the template, or from the positions of a repair. */
@@ -1832,7 +1832,7 @@ public final class BuilderSite {
             for (long pos : repair.getLongArray("Positions").orElse(new long[0])) {
                 positions.add(BlockPos.of(pos));
             }
-            reference = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), repair).orElse(null);
+            reference = VillageReference.load(BuiltInRegistries.BLOCK, repair).orElse(null);
             if (reference == null || positions.isEmpty()) {
                 return Optional.empty();
             }

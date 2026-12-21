@@ -177,7 +177,7 @@ final class BuilderWorker {
         Brain<Villager> brain = villager.getBrain();
         return villager.isAlive() && !villager.isBaby() && !villager.isSleeping() && !villager.isPassenger()
                 && !villager.isLeashed()
-                && villager.getVillagerData().getProfession() == ModProfessions.BUILDER.get()
+                && villager.getVillagerData().profession().value() == ModProfessions.BUILDER.get()
                 && !brain.isActive(Activity.PANIC) && !brain.isActive(Activity.HIDE)
                 && !brain.isActive(Activity.RAID) && !brain.isActive(Activity.PRE_RAID);
     }

@@ -456,6 +456,6 @@ public final class CaveVillage {
     /** The first element of a pool of the registries of a context. */
     private static Optional<StructurePoolElement> first(GenerationContext context, Identifier id) {
         return context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
-                .getHolder(ResourceKey.create(Registries.TEMPLATE_POOL, id)).flatMap(CaveVillage::first);
+                .get(ResourceKey.create(Registries.TEMPLATE_POOL, id)).flatMap(CaveVillage::first);
     }
 }

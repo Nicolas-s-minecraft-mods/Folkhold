@@ -78,6 +78,7 @@ public final class RaidHelpers {
     /** The help of the players during one raid, and the fall of its village. */
     private static final class Tracked {
         private final Raid raid;
+        private final ServerLevel level;
         private final Map<UUID, Help> help = new HashMap<>();
         private boolean fallen;
         private boolean heartBroken;
@@ -90,8 +91,9 @@ public final class RaidHelpers {
         @Nullable
         private BlockPos heartPos;
 
-        private Tracked(Raid raid) {
+        private Tracked(Raid raid, ServerLevel level) {
             this.raid = raid;
+            this.level = level;
             // A record of a raid that is over (a raider that loads after a restart) applies no effect again.
             this.settled = raid.isOver();
         }
@@ -201,18 +203,18 @@ public final class RaidHelpers {
         if (tracked == null || tracked.raid != raid) {
             if (tracked == null && RAIDS.size() >= MAX_RAIDS) {
                 RAIDS.values().removeIf(old -> old.raid.isStopped()
-                        || level.getServer().getLevel(old.raid.getLevel().dimension()) != old.raid.getLevel());
+                        || level.getServer().getLevel(old.level.dimension()) != old.level);
                 if (RAIDS.size() >= MAX_RAIDS) {
                     if (!warnedFull) {
                         warnedFull = true;
                         FolkholdWorld.LOGGER.warn("{} raids at faction villages are active: the raid {} gets no "
-                                + "record of its helpers", MAX_RAIDS, raid.getId());
+                                + "record of its helpers", MAX_RAIDS, key.id());
                     }
                     return null;
                 }
             }
             warnedFull = false;
-            tracked = new Tracked(raid);
+            tracked = new Tracked(raid, level);
             RAIDS.put(key, tracked);
             syncHeroes(level, tracked);
         }
@@ -241,7 +243,7 @@ public final class RaidHelpers {
         }
         Help help = tracked.help.computeIfAbsent(player.getUUID(), id -> new Help());
         boolean before = helps(help);
-        help.damage += event.getNewDamage();
+        help.damage += event.getInflictedDamage();
         if (raider.isDeadOrDying()) {
             help.kills++;
         }
@@ -260,7 +262,7 @@ public final class RaidHelpers {
             return;
         }
         for (Tracked tracked : RAIDS.values()) {
-            if (tracked.raid.getLevel() == level) {
+            if (tracked.level == level) {
                 checkFall(level, tracked);
                 syncHeroes(level, tracked);
             }
@@ -277,9 +279,7 @@ public final class RaidHelpers {
             return;
         }
         for (Tracked tracked : RAIDS.values()) {
-            if (!(tracked.raid.getLevel() instanceof ServerLevel level)) {
-                continue;
-            }
+            ServerLevel level = tracked.level;
             if (tracked.raid.isOver()) {
                 if (!tracked.settled) {
                     tracked.settled = true;
@@ -351,6 +351,6 @@ public final class RaidHelpers {
     }
 
     private static RaidKey key(ServerLevel level, Raid raid) {
-        return new RaidKey(level.dimension(), raid.getId());
+        return new RaidKey(level.dimension(), VillageRaids.raidId(level, raid));
     }
 }

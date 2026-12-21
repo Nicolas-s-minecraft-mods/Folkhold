@@ -1,5 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.entity;
 
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.constant.DefaultAnimations;
 import io.github.nicolasgoyon.folkhold.world.config.UnitStats;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.MountHorseGoal;
@@ -13,24 +16,20 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.event.EventHooks;
-import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.RawAnimation;
-import com.geckolib.constant.DefaultAnimations;
 
 /**
  * Rider: a mounted unit of the garrison. It rides a faction horse ({@link FactionHorseEntity}) and carries a sword.
@@ -116,7 +115,7 @@ public class RiderEntity extends FactionUnit {
      */
     @Override
     protected AnimationController<FactionUnit> movementController() {
-        return new AnimationController<>(this, "movement", 4, state -> {
+        return new AnimationController<>("movement", 4, state -> {
             if (isPassenger()) {
                 return state.setAndContinue(isAggressive() ? RIDE_CHARGE : RIDE);
             }
@@ -211,7 +210,7 @@ public class RiderEntity extends FactionUnit {
                 EntitySpawnReason.MOB_SUMMONED, null);
         horse.prepareFor(this);
         serverLevel.addFreshEntity(horse);
-        startRiding(horse, true);
+        startRiding(horse, true, true);
         horseId = horse.getUUID();
         horseLastPos = horse.blockPosition();
         horseLastSeen = now;
@@ -281,7 +280,7 @@ public class RiderEntity extends FactionUnit {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         if (horseId != null) {
             tag.store(HORSE_TAG, UUIDUtil.CODEC, horseId);
@@ -294,11 +293,11 @@ public class RiderEntity extends FactionUnit {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        horseId = tag.read(HORSE_TAG, UUIDUtil.CODEC).isPresent() ? tag.read(HORSE_TAG, UUIDUtil.CODEC).orElseThrow() : null;
+        horseId = tag.read(HORSE_TAG, UUIDUtil.CODEC).orElse(null);
         horseLastPos = tag.read(HORSE_POS_TAG, BlockPos.CODEC).orElse(null);
         horseLastSeen = tag.getLongOr(HORSE_SEEN_TAG, 0L);
-        horseLostSince = tag.contains(HORSE_LOST_TAG) ? tag.getLongOr(HORSE_LOST_TAG, 0L) : NEVER;
+        horseLostSince = tag.getLongOr(HORSE_LOST_TAG, NEVER);
     }
 }

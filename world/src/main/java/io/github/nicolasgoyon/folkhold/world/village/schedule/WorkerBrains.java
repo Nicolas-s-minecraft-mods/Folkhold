@@ -89,7 +89,7 @@ public final class WorkerBrains {
         if (villager.isBaby() || !VillageFolk.isVillageFolk(villager)) {
             return false;
         }
-        VillagerProfession profession = villager.getVillagerData().getProfession();
+        VillagerProfession profession = villager.getVillagerData().profession().value();
         return profession != VillagerProfession.NONE && profession != VillagerProfession.NITWIT
                 && profession != ModProfessions.INHABITANT.get() && profession != ModProfessions.MERCHANT.get()
                 && profession != ModProfessions.BUILDER.get() && profession != ModProfessions.HANDYMAN.get();

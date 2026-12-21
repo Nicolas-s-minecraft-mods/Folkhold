@@ -31,7 +31,8 @@ public final class EventSchedule extends SavedData {
      * @return the schedule
      */
     public static EventSchedule get(ServerLevel level, String fileId) {
-        return level.getDataStorage().computeIfAbsent(TagSavedData.type(FolkholdEvents.MOD_ID, fileId, EventSchedule::new, EventSchedule::load, EventSchedule::save));
+        return TagSavedData.get(level, TagSavedData.type(FolkholdEvents.MOD_ID, fileId, EventSchedule::new,
+                EventSchedule::load, EventSchedule::save));
     }
 
     /** The game time of the next natural event, or -1 when no event has a time. */

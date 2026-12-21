@@ -83,7 +83,7 @@ public final class IdleVillagers {
      * @return true for an inhabitant with no job
      */
     public static boolean isWithoutJob(Villager villager) {
-        VillagerProfession profession = villager.getVillagerData().getProfession();
+        VillagerProfession profession = villager.getVillagerData().profession().value();
         return profession == VillagerProfession.NONE || profession == VillagerProfession.NITWIT
                 || profession == ModProfessions.INHABITANT.get();
     }

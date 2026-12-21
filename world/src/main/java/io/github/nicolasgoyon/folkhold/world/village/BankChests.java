@@ -51,8 +51,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /**
  * The bank of a faction village. The bank chests show the stocks of the village and a part of the treasury of its
@@ -563,7 +563,7 @@ public final class BankChests {
     }
 
     /** A player breaks a bank chest: a pillage. */
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+    public static void onBlockBreak(BreakBlockEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !isExempt(player)
                 && event.getState().is(ModBlocks.BANK_CHEST.get()) && event.getLevel() instanceof ServerLevel level) {
             bank(level, event.getPos())

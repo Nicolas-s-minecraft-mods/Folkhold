@@ -17,14 +17,13 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -52,7 +51,7 @@ import net.minecraft.world.phys.AABB;
  *       animals.</li>
  *   <li>When the pen has fewer animals than its number for {@link WorldConfig#PEN_REPLACE_SECONDS} seconds, the
  *       missing animals come back. The animals that a player brings count.</li>
- *   <li>The animals of the village stay in the pen: their walk area is the pen (see {@code Mob.restrictTo}). They do
+ *   <li>The animals of the village stay in the pen: their walk area is the pen (see {@code Mob.setHomeTo}). They do
  *       not go out through a door that a worker opens.</li>
  * </ul>
  *
@@ -175,7 +174,7 @@ public final class VillagePens {
             Pen pen) {
         for (int i = 0; i < count; i++) {
             BlockPos cell = cells.get(level.getRandom().nextInt(cells.size()));
-            Animal animal = type.create(level);
+            Animal animal = type.create(level, EntitySpawnReason.STRUCTURE);
             if (animal == null) {
                 return;
             }
@@ -201,7 +200,7 @@ public final class VillagePens {
         return pen.animals.removeIf(id -> {
             Entity entity = level.getEntity(id);
             if (entity instanceof Animal animal && animal.isAlive()) {
-                animal.restrictTo(center, Math.max(1, radius));
+                animal.setHomeTo(center, Math.max(1, radius));
                 return false;
             }
             return true;
@@ -376,9 +375,7 @@ public final class VillagePens {
             CompoundTag tag = new CompoundTag();
             tag.store(SIGN_TAG, BlockPos.CODEC, sign);
             tag.store(HAY_TAG, BlockPos.CODEC, pen.hay);
-            ListTag animals = new ListTag();
-            pen.animals.forEach(id -> animals.add(NbtUtils.createUUID(id)));
-            tag.put(ANIMALS_TAG, animals);
+            tag.store(ANIMALS_TAG, UUIDUtil.CODEC.listOf(), List.copyOf(pen.animals));
             tag.putLong(MISSING_TAG, pen.missingSince);
             list.add(tag);
         });
@@ -396,10 +393,8 @@ public final class VillagePens {
                 continue;
             }
             Pen pen = new Pen(hay.get());
-            for (Tag id : tag.getListOrEmpty(ANIMALS_TAG)) {
-                pen.animals.add(NbtUtils.loadUUID(id));
-            }
-            pen.missingSince = tag.contains(MISSING_TAG) ? tag.getLongOr(MISSING_TAG, 0L) : FULL;
+            tag.read(ANIMALS_TAG, UUIDUtil.CODEC.listOf()).ifPresent(pen.animals::addAll);
+            pen.missingSince = tag.getLongOr(MISSING_TAG, FULL);
             pens.put(sign.get(), pen);
         }
     }

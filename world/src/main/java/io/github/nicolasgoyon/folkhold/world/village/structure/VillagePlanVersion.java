@@ -62,7 +62,7 @@ public final class VillagePlanVersion {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             boolean created = !level.getServer().getWorldData().overworldData().isInitialized();
-            Data data = TagSavedData.get(level.getServer(), TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Data(
+            Data data = TagSavedData.get(level, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Data(
                     PlanVersion.ofWorld(OptionalInt.empty(), created)), Data::load, Data::save));
             version = PlanVersion.ofWorld(OptionalInt.of(data.saved), created);
         }

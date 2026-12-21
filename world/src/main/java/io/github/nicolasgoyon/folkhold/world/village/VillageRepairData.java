@@ -52,7 +52,7 @@ public final class VillageRepairData extends SavedData {
 
     /** The data of a level. The method makes the data when the level has none. */
     public static VillageRepairData get(ServerLevel level) {
-        return TagSavedData.get(level.getServer(), TYPE);
+        return TagSavedData.get(level, TYPE);
     }
 
     /**

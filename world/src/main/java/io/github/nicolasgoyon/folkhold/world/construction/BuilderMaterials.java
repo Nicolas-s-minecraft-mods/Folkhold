@@ -7,7 +7,6 @@ import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import io.github.nicolasgoyon.folkhold.world.economy.ItemIds;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -18,13 +17,14 @@ import java.util.Set;
 import java.util.TreeMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
@@ -38,6 +38,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleCakeBlock;
@@ -285,7 +286,11 @@ public final class BuilderMaterials {
 
     /** The drops of a state with no tool and no block entity, if they are the same for all the seeds. */
     private static Optional<Map<Item, Integer>> stableDrops(ServerLevel level, BlockPos pos, BlockState state) {
-        LootTable table = level.getServer().reloadableRegistries().getLootTable(state.getBlock().getLootTable());
+        Optional<ResourceKey<LootTable>> key = state.getBlock().getLootTable();
+        if (key.isEmpty()) {
+            return Optional.of(Map.of());
+        }
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(key.get());
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
                 .withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
                 .withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
@@ -472,6 +477,7 @@ public final class BuilderMaterials {
      */
     private static MaterialCosts.Recipes index(MinecraftServer server, RecipeManager manager) {
         Map<String, List<MaterialCosts.Recipe>> byOutput = new HashMap<>();
+        ContextMap context = SlotDisplayContext.fromLevel(server.overworld());
         for (RecipeHolder<?> holder : manager.getRecipes()) {
             Recipe<?> recipe = holder.value();
             RecipeType<?> type = recipe.getType();
@@ -480,8 +486,9 @@ public final class BuilderMaterials {
             if (!used || recipe.isSpecial()) {
                 continue;
             }
-            ItemStack result = recipe.getResultItem(server.registryAccess());
-            Optional<List<MaterialCosts.Input>> inputs = inputs(recipe.getIngredients());
+            ItemStack result = recipe.display().isEmpty() ? ItemStack.EMPTY
+                    : recipe.display().getFirst().result().resolveForFirstStack(context);
+            Optional<List<MaterialCosts.Input>> inputs = inputs(recipe.placementInfo().ingredients());
             if (result.isEmpty() || inputs.isEmpty()) {
                 continue;
             }
@@ -506,14 +513,14 @@ public final class BuilderMaterials {
      * The inputs of a recipe: the ingredients with the same items make one input. An ingredient with no item makes
      * the recipe impossible.
      */
-    private static Optional<List<MaterialCosts.Input>> inputs(NonNullList<Ingredient> ingredients) {
+    private static Optional<List<MaterialCosts.Input>> inputs(List<Ingredient> ingredients) {
         Map<List<String>, Integer> counts = new LinkedHashMap<>();
         for (Ingredient ingredient : ingredients) {
             if (ingredient.isEmpty()) {
                 continue;
             }
-            List<String> options = Arrays.stream(ingredient.getItems()).filter(stack -> !stack.isEmpty())
-                    .map(stack -> ItemIds.id(stack.getItem())).distinct().sorted().toList();
+            List<String> options = ingredient.items().map(item -> ItemIds.id(item.value())).distinct().sorted()
+                    .toList();
             if (options.isEmpty()) {
                 return Optional.empty();
             }

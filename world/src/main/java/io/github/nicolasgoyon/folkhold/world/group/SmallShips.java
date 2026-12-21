@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.neoforged.fml.ModList;
@@ -83,7 +84,7 @@ public final class SmallShips {
         if (entityType.isEmpty()) {
             return Optional.empty();
         }
-        Entity entity = entityType.get().create(level);
+        Entity entity = entityType.get().create(level, EntitySpawnReason.EVENT);
         if (!(entity instanceof Boat ship)) {
             if (entity != null) {
                 entity.discard();

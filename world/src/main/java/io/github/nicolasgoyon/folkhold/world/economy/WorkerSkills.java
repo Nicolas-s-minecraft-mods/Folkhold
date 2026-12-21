@@ -82,7 +82,7 @@ public final class WorkerSkills {
      * @return the source, or empty for a villager with no active job of its profession
      */
     public static Optional<Source> sourceOf(JobPosts.ActiveSlots slots, Villager villager) {
-        VillagerProfession profession = villager.getVillagerData().getProfession();
+        VillagerProfession profession = villager.getVillagerData().profession().value();
         Optional<BlockPos> sign = villager.getBrain().getMemory(MemoryModuleType.JOB_SITE)
                 .filter(site -> site.dimension().equals(villager.level().dimension())).map(GlobalPos::pos);
         if (sign.isPresent()) {
@@ -116,10 +116,10 @@ public final class WorkerSkills {
         int experience = source.get().experience(settlement);
         int level = JobSkills.level(experience);
         int vanillaExperience = Math.max(1, experience);
-        if (villager.getVillagerData().getLevel() == level && villager.getVillagerXp() == vanillaExperience) {
+        if (villager.getVillagerData().level() == level && villager.getVillagerXp() == vanillaExperience) {
             return false;
         }
-        villager.setVillagerData(villager.getVillagerData().setLevel(level));
+        villager.setVillagerData(villager.getVillagerData().withLevel(level));
         villager.setVillagerXp(vanillaExperience);
         if (villager.getTradingPlayer() instanceof ServerPlayer player
                 && player.containerMenu instanceof MerchantMenu menu) {

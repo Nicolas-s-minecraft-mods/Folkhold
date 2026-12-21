@@ -60,7 +60,8 @@ public final class LevelTables extends SimplePreparableReloadListener<LevelTable
     }
 
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new LevelTables());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "level_tables"),
+                new LevelTables());
     }
 
     @Override

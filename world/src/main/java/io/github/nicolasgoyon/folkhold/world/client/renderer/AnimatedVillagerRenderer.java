@@ -1,5 +1,9 @@
 package io.github.nicolasgoyon.folkhold.world.client.renderer;
 
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.cache.model.GeoBone;
+import com.geckolib.renderer.GeoReplacedEntityRenderer;
+import com.geckolib.renderer.layer.GeoRenderLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers;
@@ -12,8 +16,8 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.metadata.animation.VillagerMetaDataSection;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -25,10 +29,6 @@ import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import com.geckolib.cache.model.BakedGeoModel;
-import com.geckolib.cache.model.GeoBone;
-import com.geckolib.renderer.GeoReplacedEntityRenderer;
-import com.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
  * Renders the animated villagers (see {@link AnimatedVillagers}) with the GeckoLib model of
@@ -113,7 +113,7 @@ public class AnimatedVillagerRenderer extends GeoReplacedEntityRenderer<Villager
             VillagerData data = villager.getVillagerData();
             Identifier type = texture("type", BuiltInRegistries.VILLAGER_TYPE.getKey(data.getType()));
             Identifier profession = texture("profession",
-                    BuiltInRegistries.VILLAGER_PROFESSION.getKey(data.getProfession()));
+                    BuiltInRegistries.VILLAGER_PROFESSION.getKey(data.profession().value()));
             VillagerMetaDataSection.Hat typeHat = hat(type);
             VillagerMetaDataSection.Hat professionHat = hat(profession);
             boolean typeHead = professionHat == VillagerMetaDataSection.Hat.NONE

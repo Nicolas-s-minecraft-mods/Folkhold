@@ -3,9 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.entity;
 import io.github.nicolasgoyon.folkhold.world.registry.ModSounds.UnitVoice;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
@@ -73,7 +73,7 @@ public final class TridentThrow {
             return false;
         }
         Holder<Enchantment> loyalty = unit.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(Enchantments.LOYALTY);
+                .getOrThrow(Enchantments.LOYALTY);
         return unit.getMainHandItem().getEnchantmentLevel(loyalty) > 0;
     }
 
@@ -151,16 +151,16 @@ public final class TridentThrow {
     }
 
     /** Writes the item of the thrown trident in the save data of the unit. */
-    void save(CompoundTag tag, HolderLookup.Provider registries) {
+    void save(ValueOutput output) {
         if (!stack.isEmpty()) {
-            tag.put(SAVE_TAG, stack.save(registries));
+            output.store(SAVE_TAG, ItemStack.CODEC, stack);
         }
     }
 
     /** Gives the item of the thrown trident of the save data back to the unit, when its main hand is empty. */
-    void load(CompoundTag tag, HolderLookup.Provider registries) {
-        if (tag.contains(SAVE_TAG) && unit.getMainHandItem().isEmpty()) {
-            ItemStack.parse(registries, tag.getCompoundOrEmpty(SAVE_TAG))
+    void load(ValueInput input) {
+        if (unit.getMainHandItem().isEmpty()) {
+            input.read(SAVE_TAG, ItemStack.CODEC)
                     .ifPresent(item -> unit.setItemSlot(EquipmentSlot.MAINHAND, item));
         }
     }

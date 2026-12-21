@@ -332,7 +332,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
                 instanceof FortifiedVillageStructure village ? Optional.of(village.variantOf(level, start.getPieces()))
                         : Optional.empty();
         Optional<Identifier> homes = variant.flatMap(found -> found.homes().unwrapKey())
-                .map(ResourceKey::location);
+                .map(ResourceKey::identifier);
         List<StructurePiece> pieces = start.getPieces();
         if (variant.map(FortifiedVillageStructure.Variant::cave).orElse(false)) {
             Optional<BoundingBox> box = caveArea(pieces);
@@ -482,7 +482,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
             palisadeTag.putLong("Start", palisade.start().asLong());
             palisadeTag.putInt("StepX", palisade.stepX());
             palisadeTag.putInt("StepZ", palisade.stepZ());
-            palisadeTag.putIntArray("Bases", palisade.bases());
+            palisadeTag.putIntArray("Bases", palisade.bases().stream().mapToInt(Integer::intValue).toArray());
             palisadeTag.put("Base", NbtUtils.writeBlockState(palisade.base()));
             palisadeTag.put("Log", NbtUtils.writeBlockState(palisade.log()));
             palisadeTag.putInt("Logs", palisade.logs());

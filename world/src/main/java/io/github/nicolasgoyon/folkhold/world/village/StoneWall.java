@@ -250,7 +250,7 @@ public final class StoneWall {
                 entry.putLong("Start", palisade.start().asLong());
                 entry.putInt("StepX", palisade.stepX());
                 entry.putInt("StepZ", palisade.stepZ());
-                entry.putIntArray("Bases", palisade.bases());
+                entry.putIntArray("Bases", palisade.bases().stream().mapToInt(Integer::intValue).toArray());
                 entry.put("Base", NbtUtils.writeBlockState(palisade.base()));
                 entry.put("Log", NbtUtils.writeBlockState(palisade.log()));
                 entry.putInt("Logs", palisade.logs());

@@ -177,13 +177,13 @@ public final class PaletteProcessor extends StructureProcessor {
         BlockState shaped = state;
         for (Direction side : SIDES) {
             BlockPos next = pos.relative(side);
-            shaped = shaped.updateShape(side, states.getOrDefault(next, Blocks.AIR.defaultBlockState()), piece, pos,
-                    next);
+            shaped = shaped.updateShape(piece, piece, pos, side, next,
+                    states.getOrDefault(next, Blocks.AIR.defaultBlockState()), piece.getRandom());
         }
         if (shaped.getBlock() instanceof WallBlock) {
             BlockPos above = pos.above();
-            shaped = shaped.updateShape(Direction.UP, states.getOrDefault(above, Blocks.AIR.defaultBlockState()),
-                    piece, pos, above);
+            shaped = shaped.updateShape(piece, piece, pos, Direction.UP, above,
+                    states.getOrDefault(above, Blocks.AIR.defaultBlockState()), piece.getRandom());
         }
         return shaped;
     }

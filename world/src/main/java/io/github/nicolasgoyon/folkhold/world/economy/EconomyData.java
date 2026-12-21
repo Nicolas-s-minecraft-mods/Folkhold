@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.economy;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -21,10 +20,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
@@ -68,7 +69,7 @@ import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
  *
  * <p>A file that is not valid is ignored, with an error in the log.
  */
-public final class EconomyData extends SimpleJsonResourceReloadListener {
+public final class EconomyData extends SimpleJsonResourceReloadListener<JsonElement> {
     public static final String JOBS_DIRECTORY = "folkhold/jobs";
     public static final Identifier ITEMS_FILE =
             Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/items.json");
@@ -79,11 +80,12 @@ public final class EconomyData extends SimpleJsonResourceReloadListener {
     private static volatile Map<String, Identifier> professions = Map.of();
 
     public EconomyData() {
-        super(new Gson(), JOBS_DIRECTORY);
+        super(ExtraCodecs.JSON, FileToIdConverter.json(JOBS_DIRECTORY));
     }
 
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new EconomyData());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "economy_data"),
+                new EconomyData());
     }
 
     /** The jobs, by id. */

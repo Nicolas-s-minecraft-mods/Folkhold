@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.village.building;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -8,9 +7,11 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
@@ -27,7 +28,7 @@ import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
  *   <li>The processor {@code folkhold_world:palette} applies a rule set (see {@link PaletteProcessor}).</li>
  * </ul>
  */
-public final class PaletteRules extends SimpleJsonResourceReloadListener {
+public final class PaletteRules extends SimpleJsonResourceReloadListener<JsonElement> {
     /** The folder of the rule sets in a data pack. */
     public static final String DIRECTORY = "folkhold/palettes";
 
@@ -44,11 +45,12 @@ public final class PaletteRules extends SimpleJsonResourceReloadListener {
     }
 
     public PaletteRules() {
-        super(new Gson(), DIRECTORY);
+        super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY));
     }
 
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new PaletteRules());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "palette_rules"),
+                new PaletteRules());
     }
 
     /**

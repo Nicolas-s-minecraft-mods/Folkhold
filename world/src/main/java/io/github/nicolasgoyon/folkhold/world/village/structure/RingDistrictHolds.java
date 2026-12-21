@@ -68,7 +68,7 @@ public final class RingDistrictHolds {
     /** Reads the list of the held villages when the overworld loads. */
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
-            data = TagSavedData.get(level.getServer(), TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, Holds::new, Holds::load, Holds::save));
+            data = TagSavedData.get(level, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, Holds::new, Holds::load, Holds::save));
             HELD.clear();
             HELD.addAll(data.starts);
             CHECKED.clear();

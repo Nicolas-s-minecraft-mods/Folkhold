@@ -14,6 +14,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.LevelResource;
@@ -23,10 +25,13 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  * The saved data of the Folkhold mods: a {@link SavedData} that reads and writes one compound tag.
  *
  * <ul>
- *   <li>The data goes in the data storage of the server ({@code MinecraftServer#getDataStorage()}), in the file
- *       {@code data/<mod id>/<file>.dat} of the world.</li>
- *   <li>{@link #get} first moves the file {@code data/<file>.dat} of the world to this place, when the new file does
- *       not exist.</li>
+ *   <li>The data of the server goes in the data storage of the server ({@code MinecraftServer#getDataStorage()}), in
+ *       the file {@code data/<mod id>/<file>.dat} of the world ({@link #get(MinecraftServer, SavedDataType)}).</li>
+ *   <li>The data of a level goes in the data storage of the level ({@code ServerLevel#getDataStorage()}), in the file
+ *       {@code dimensions/<namespace>/<path>/data/<mod id>/<file>.dat} of the world
+ *       ({@link #get(ServerLevel, SavedDataType)}).</li>
+ *   <li>The two methods first move the file of the data from the folder {@code data} of the world (the server and
+ *       the overworld) or of the dimension (the other levels) to this place, when the new file does not exist.</li>
  * </ul>
  */
 public final class TagSavedData {
@@ -88,6 +93,43 @@ public final class TagSavedData {
             moveOldFile(data.resolve(type.id().getPath() + ".dat"), target);
         }
         return server.getDataStorage().computeIfAbsent(type);
+    }
+
+    /**
+     * The saved data of a type in the data storage of a level. The first call for a level moves the old file of the
+     * data (see the class comment).
+     *
+     * @param level the level
+     * @param type  the type of the data (see {@link #type})
+     * @return the data
+     */
+    public static <T extends SavedData> T get(ServerLevel level, SavedDataType<T> type) {
+        moveOldFile(level, type);
+        return level.getDataStorage().computeIfAbsent(type);
+    }
+
+    /**
+     * The saved data of a type in the data storage of a level, if the level has it. The first call for a level moves
+     * the old file of the data (see the class comment).
+     *
+     * @param level the level
+     * @param type  the type of the data (see {@link #type})
+     * @return the data, or null when the level has no data of this type
+     */
+    @Nullable
+    public static <T extends SavedData> T find(ServerLevel level, SavedDataType<T> type) {
+        moveOldFile(level, type);
+        return level.getDataStorage().get(type);
+    }
+
+    private static void moveOldFile(ServerLevel level, SavedDataType<?> type) {
+        Path root = level.getServer().getWorldPath(LevelResource.ROOT);
+        Path data = DimensionType.getStorageFolder(level.dimension(), root).resolve("data");
+        Path target = type.id().withSuffix(".dat").resolveAgainst(data);
+        if (CHECKED.add(target)) {
+            Path oldData = level.dimension() == Level.OVERWORLD ? root.resolve("data") : data;
+            moveOldFile(oldData.resolve(type.id().getPath() + ".dat"), target);
+        }
     }
 
     private static void moveOldFile(Path old, Path target) {

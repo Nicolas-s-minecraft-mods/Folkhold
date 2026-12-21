@@ -61,7 +61,8 @@ public final class RepairEquivalents extends SimplePreparableReloadListener<Repa
 
     /** Adds the listener. */
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new RepairEquivalents());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "repair_equivalents"),
+                new RepairEquivalents());
     }
 
     /**

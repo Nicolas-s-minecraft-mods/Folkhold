@@ -114,10 +114,10 @@ public final class WallZones {
         LongSet found = new LongOpenHashSet();
         CompoundTag saved = template.save(new CompoundTag());
         ListTag palette = saved.contains("palette") ? saved.getListOrEmpty("palette")
-                : saved.getListOrEmpty("palettes").getList(0);
+                : saved.getListOrEmpty("palettes").getListOrEmpty(0);
         List<Boolean> counts = new ArrayList<>();
         for (int i = 0; i < palette.size(); i++) {
-            BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), palette.getCompoundOrEmpty(i));
+            BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, palette.getCompoundOrEmpty(i));
             counts.add(state.isAir() || !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty());
         }
         ListTag blocks = saved.getListOrEmpty("blocks");

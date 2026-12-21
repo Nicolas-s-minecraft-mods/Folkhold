@@ -9,8 +9,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -32,6 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * The horse of a rider ({@link RiderEntity}): a vanilla horse with a saddle and a leather horse armor in the color of
@@ -104,9 +104,9 @@ public class FactionHorseEntity extends Horse {
         setBase(Attributes.MAX_HEALTH, WorldConfig.RIDER_HORSE_HEALTH.get());
         setBase(Attributes.MOVEMENT_SPEED, WorldConfig.RIDER_HORSE_SPEED.get());
         setHealth(getMaxHealth());
-        equipSaddle(new ItemStack(Items.SADDLE), null);
+        setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
         ItemStack armor = new ItemStack(Items.LEATHER_HORSE_ARMOR);
-        armor.set(DataComponents.DYED_COLOR, new DyedItemColor(rider.factionColor(), false));
+        armor.set(DataComponents.DYED_COLOR, new DyedItemColor(rider.factionColor()));
         setItemSlot(EquipmentSlot.BODY, armor);
         setDropChance(EquipmentSlot.BODY, 0.0F);
     }
@@ -164,18 +164,18 @@ public class FactionHorseEntity extends Horse {
 
     /** The horse drops neither its saddle nor its armor. */
     @Override
-    protected void dropEquipment() {
+    protected void dropEquipment(ServerLevel level) {
     }
 
     @Override
-    protected int getBaseExperienceReward() {
+    protected int getBaseExperienceReward(ServerLevel level) {
         return 0;
     }
 
     /** An attack on the horse is an attack on its rider: the rider answers the attacker, and alerts its village. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        boolean hurt = super.hurtServer(level, source, amount);
         Entity attacker = source.getEntity();
         if (hurt && attacker instanceof LivingEntity living) {
             RiderEntity rider = getRider();
@@ -200,10 +200,10 @@ public class FactionHorseEntity extends Horse {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (tickCount % CHECK_INTERVAL == 0) {
-            checkRider(level().getGameTime());
+            checkRider(level.getGameTime());
         }
     }
 
@@ -230,7 +230,7 @@ public class FactionHorseEntity extends Horse {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         if (riderId != null) {
             tag.store(RIDER_TAG, UUIDUtil.CODEC, riderId);
@@ -242,10 +242,10 @@ public class FactionHorseEntity extends Horse {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        riderId = tag.read(RIDER_TAG, UUIDUtil.CODEC).isPresent() ? tag.read(RIDER_TAG, UUIDUtil.CODEC).orElseThrow() : null;
+        riderId = tag.read(RIDER_TAG, UUIDUtil.CODEC).orElse(null);
         villagePos = tag.read(VILLAGE_TAG, BlockPos.CODEC).orElse(null);
-        riderlessSince = tag.contains(RIDERLESS_TAG) ? tag.getLongOr(RIDERLESS_TAG, 0L) : -1;
+        riderlessSince = tag.getLongOr(RIDERLESS_TAG, -1L);
     }
 }

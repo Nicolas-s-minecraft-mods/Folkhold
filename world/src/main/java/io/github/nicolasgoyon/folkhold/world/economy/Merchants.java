@@ -187,7 +187,7 @@ public final class Merchants {
      */
     public static boolean isTrader(ServerLevel level, Villager villager) {
         return settlementOf(level, villager)
-                .filter(settlement -> !tradedJobs(settlement, villager.getVillagerData().getProfession()).isEmpty())
+                .filter(settlement -> !tradedJobs(settlement, villager.getVillagerData().profession().value()).isEmpty())
                 .isPresent();
     }
 
@@ -195,7 +195,7 @@ public final class Merchants {
     @Nullable
     public static VillageHeartBlockEntity heartOf(ServerLevel level, AbstractVillager villager) {
         if (villager.getPersistentData().contains(VILLAGE_TAG)) {
-            BlockPos pos = BlockPos.of(villager.getPersistentData().getLong(VILLAGE_TAG));
+            BlockPos pos = BlockPos.of(villager.getPersistentData().getLongOr(VILLAGE_TAG, 0L));
             if (ReadyChunks.isReady(level, pos) && level.getBlockEntity(pos) instanceof VillageHeartBlockEntity heart) {
                 return heart;
             }
@@ -470,7 +470,7 @@ public final class Merchants {
      */
     public static MerchantOffers workerOffers(ServerLevel level, Settlement settlement, ReputationTier tier,
             Villager villager, int extra) {
-        MerchantOffers offers = offers(level.getServer(), settlement, tier, villager.getVillagerData().getProfession(),
+        MerchantOffers offers = offers(level.getServer(), settlement, tier, villager.getVillagerData().profession().value(),
                 extra);
         if (!JobTradeOffers.enabled()) {
             return offers;
@@ -644,7 +644,7 @@ public final class Merchants {
             }
         }
         if (changed) {
-            int level = merchant instanceof Villager villager ? villager.getVillagerData().getLevel() : 1;
+            int level = merchant instanceof Villager villager ? villager.getVillagerData().level() : 1;
             player.sendMerchantOffers(menu.containerId, offers, level, merchant.getVillagerXp(),
                     merchant.showProgressBar(), merchant.canRestock());
             menu.slotsChanged(player.getInventory());

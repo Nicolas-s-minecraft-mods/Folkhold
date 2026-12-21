@@ -201,7 +201,7 @@ public final class VillageHomes {
         sorted.sort(Comparator.comparing(Villager::getUUID));
         Map<BlockPos, Villager> owners = new LinkedHashMap<>();
         for (Villager villager : sorted) {
-            home(level, villager).filter(bed -> bedProfessions.get(bed) == villager.getVillagerData().getProfession())
+            home(level, villager).filter(bed -> bedProfessions.get(bed) == villager.getVillagerData().profession().value())
                     .filter(bed -> !owners.containsKey(bed)).ifPresent(bed -> owners.put(bed, villager));
         }
         List<BlockPos> freeFirst = new ArrayList<>(bedProfessions.keySet());
@@ -209,7 +209,7 @@ public final class VillageHomes {
         for (BlockPos bed : freeFirst) {
             if (!owners.containsKey(bed)) {
                 VillagerProfession profession = bedProfessions.get(bed);
-                sorted.stream().filter(villager -> villager.getVillagerData().getProfession() == profession)
+                sorted.stream().filter(villager -> villager.getVillagerData().profession().value() == profession)
                         .filter(villager -> !owners.containsValue(villager)).findFirst()
                         .ifPresent(villager -> owners.put(bed, villager));
             }
@@ -473,7 +473,7 @@ public final class VillageHomes {
 
     /** True if a villager is a builder or a handyman: the staff of the village (see {@link VillageBeds#staff}). */
     private static boolean isStaff(Villager villager) {
-        VillagerProfession profession = villager.getVillagerData().getProfession();
+        VillagerProfession profession = villager.getVillagerData().profession().value();
         return profession == ModProfessions.BUILDER.get() || profession == ModProfessions.HANDYMAN.get();
     }
 

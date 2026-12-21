@@ -50,7 +50,8 @@ public final class EscortDifficulties extends SimplePreparableReloadListener<Esc
 
     /** Adds the listener. */
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new EscortDifficulties());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "escort_difficulties"),
+                new EscortDifficulties());
     }
 
     @Override

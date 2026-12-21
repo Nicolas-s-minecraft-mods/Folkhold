@@ -107,7 +107,7 @@ public record TemplateSigns(Map<String, Integer> kinds, List<String> jobs, int b
         List<String> jobs = new ArrayList<>();
         for (StructureTemplate.StructureBlockInfo info : template.filterBlocks(BlockPos.ZERO, settings,
                 ModBlocks.JOB_SIGN.get())) {
-            jobs.add(JobPosts.jobId(info.nbt() == null ? "" : info.nbt().getString(JobSignBlockEntity.JOB),
+            jobs.add(JobPosts.jobId(info.nbt() == null ? "" : info.nbt().getStringOr(JobSignBlockEntity.JOB, ""),
                     FolkholdWorld.MOD_ID));
         }
         int beds = 0;

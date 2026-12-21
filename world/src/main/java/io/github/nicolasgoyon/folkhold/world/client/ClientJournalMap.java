@@ -1,13 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.world.network.MapReliefPayload;
 import io.github.nicolasgoyon.folkhold.world.network.MapReliefRequestPayload;
 import io.github.nicolasgoyon.folkhold.world.network.RoutePayload;
 import io.github.nicolasgoyon.folkhold.world.network.TerritoryMapPayload;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The map of the journal on the client: the discovered territories (see {@link TerritoryMapPayload}) and the relief

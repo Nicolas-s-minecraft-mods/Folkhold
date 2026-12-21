@@ -87,7 +87,7 @@ public final class BuildingStubs {
 
     /** The number of bed heads of a structure. */
     static int beds(CompoundTag tag) {
-        ListTag palette = tag.contains("palettes") ? tag.getListOrEmpty("palettes").getList(0)
+        ListTag palette = tag.contains("palettes") ? tag.getListOrEmpty("palettes").getListOrEmpty(0)
                 : tag.getListOrEmpty("palette");
         ListTag blocks = tag.getListOrEmpty("blocks");
         int beds = 0;

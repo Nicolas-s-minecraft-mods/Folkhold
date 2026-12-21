@@ -346,7 +346,7 @@ public final class TemplateTags {
 
     private static ListTag palette(CompoundTag tag) {
         if (tag.contains("palettes")) {
-            return tag.getListOrEmpty("palettes").getList(0);
+            return tag.getListOrEmpty("palettes").getListOrEmpty(0);
         }
         if (!tag.contains("palette")) {
             tag.put("palette", new ListTag());

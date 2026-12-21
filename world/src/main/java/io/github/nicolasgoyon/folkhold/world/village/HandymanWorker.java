@@ -89,7 +89,7 @@ final class HandymanWorker {
         Brain<Villager> brain = villager.getBrain();
         return villager.isAlive() && !villager.isBaby() && !villager.isSleeping() && !villager.isPassenger()
                 && !villager.isLeashed()
-                && villager.getVillagerData().getProfession() == ModProfessions.HANDYMAN.get()
+                && villager.getVillagerData().profession().value() == ModProfessions.HANDYMAN.get()
                 && !brain.isActive(Activity.REST) && !brain.isActive(Activity.PANIC)
                 && !brain.isActive(Activity.HIDE) && !brain.isActive(Activity.RAID)
                 && !brain.isActive(Activity.PRE_RAID);

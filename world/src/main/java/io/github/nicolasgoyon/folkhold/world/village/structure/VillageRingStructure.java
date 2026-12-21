@@ -54,7 +54,7 @@ public final class VillageRingStructure extends Structure {
             return Optional.empty();
         }
         Optional<Holder.Reference<StructureSet>> set = context.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
-                .getHolder(villages);
+                .get(villages);
         if (set.isEmpty() || set.get().value().structures().isEmpty()
                 || !(set.get().value().structures().get(0).structure().value()
                         instanceof FortifiedVillageStructure village)) {

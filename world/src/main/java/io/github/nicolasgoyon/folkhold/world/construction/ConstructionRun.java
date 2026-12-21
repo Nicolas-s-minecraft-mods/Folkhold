@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * Applies the steps of a construction plan to the level, a number of steps for each tick. For the builders of a site,
@@ -39,12 +41,12 @@ public final class ConstructionRun {
      * A placement on the same block keeps the value of the level for them: the state and the contents agree.
      */
     private static final List<Property<?>> CONTENT_PROPERTIES = List.of(BlockStateProperties.HAS_BOOK,
-            BlockStateProperties.HAS_RECORD, BlockStateProperties.CHISELED_BOOKSHELF_SLOT_0_OCCUPIED,
-            BlockStateProperties.CHISELED_BOOKSHELF_SLOT_1_OCCUPIED,
-            BlockStateProperties.CHISELED_BOOKSHELF_SLOT_2_OCCUPIED,
-            BlockStateProperties.CHISELED_BOOKSHELF_SLOT_3_OCCUPIED,
-            BlockStateProperties.CHISELED_BOOKSHELF_SLOT_4_OCCUPIED,
-            BlockStateProperties.CHISELED_BOOKSHELF_SLOT_5_OCCUPIED, BlockStateProperties.HAS_BOTTLE_0,
+            BlockStateProperties.HAS_RECORD, BlockStateProperties.SLOT_0_OCCUPIED,
+            BlockStateProperties.SLOT_1_OCCUPIED,
+            BlockStateProperties.SLOT_2_OCCUPIED,
+            BlockStateProperties.SLOT_3_OCCUPIED,
+            BlockStateProperties.SLOT_4_OCCUPIED,
+            BlockStateProperties.SLOT_5_OCCUPIED, BlockStateProperties.HAS_BOTTLE_0,
             BlockStateProperties.HAS_BOTTLE_1, BlockStateProperties.HAS_BOTTLE_2, BlockStateProperties.CHEST_TYPE);
 
     private final ServerLevel level;
@@ -148,7 +150,7 @@ public final class ConstructionRun {
         level.setBlock(pos, AIR, Block.UPDATE_ALL);
         if (partner.isPresent() && partnerState.isPresent()) {
             // The neighbors of the other part get their updates now.
-            level.blockUpdated(partner.get(), partnerState.get().getBlock());
+            level.updateNeighborsAt(partner.get(), partnerState.get().getBlock());
             AIR.updateNeighbourShapes(level, partner.get(), Block.UPDATE_ALL);
         }
     }
@@ -201,7 +203,8 @@ public final class ConstructionRun {
             return;
         }
         try {
-            blockEntity.loadWithComponents(TagParser.parseTag(data), level.registryAccess());
+            blockEntity.loadWithComponents(
+                    TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), TagParser.parseCompoundFully(data)));
         } catch (CommandSyntaxException e) {
             FolkholdWorld.LOGGER.warn("Construction: data that is not valid at {}: {}", pos, data);
             return;

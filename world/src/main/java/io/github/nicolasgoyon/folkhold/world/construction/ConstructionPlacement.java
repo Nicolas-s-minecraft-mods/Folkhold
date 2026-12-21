@@ -295,7 +295,7 @@ public final class ConstructionPlacement {
 
     /** True if the player can use the construction tool. */
     public static boolean allowed(ServerPlayer player) {
-        return player.hasPermissions(AdminActions.PERMISSION_LEVEL);
+        return player.permissions().hasPermission(AdminActions.PERMISSION);
     }
 
     /**

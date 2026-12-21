@@ -1,5 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.quest;
 
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
@@ -13,11 +16,13 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -181,7 +186,7 @@ public final class QuestData extends SavedData {
             entry.putString("Settlement", reward.settlementId());
             entry.putLong("Emeralds", reward.emeralds());
             entry.putInt("Reputation", reward.reputation());
-            entry.putString("Name", Component.Serializer.toJson(reward.name(), registries));
+            entry.putString("Name", toJson(reward.name(), registries));
             if (reward.experience() > 0) {
                 entry.putInt("Experience", reward.experience());
             }
@@ -248,7 +253,7 @@ public final class QuestData extends SavedData {
             if (!entry.read("Player", UUIDUtil.CODEC).isPresent()) {
                 continue;
             }
-            Component name = Component.Serializer.fromJson(entry.getStringOr("Name", ""), registries);
+            Component name = fromJson(entry.getStringOr("Name", ""), registries);
             data.pendingRewards.add(new Reward(entry.read("Player", UUIDUtil.CODEC).orElseThrow(), entry.getStringOr("Faction", ""),
                     entry.getStringOr("Settlement", ""), entry.getLongOr("Emeralds", 0L), entry.getIntOr("Reputation", 0),
                     name == null ? Component.empty() : name, Math.max(0, entry.getIntOr("Experience", 0)),
@@ -284,5 +289,22 @@ public final class QuestData extends SavedData {
             }
         }
         return items;
+    }
+
+    /** The JSON text of a component. */
+    private static String toJson(Component component, HolderLookup.Provider registries) {
+        return ComponentSerialization.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE),
+                component).getOrThrow().toString();
+    }
+
+    /** The component of a JSON text, or null when the text is not a valid component. */
+    @Nullable
+    private static Component fromJson(String json, HolderLookup.Provider registries) {
+        try {
+            return ComponentSerialization.CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE),
+                    JsonParser.parseString(json)).result().orElse(null);
+        } catch (JsonParseException e) {
+            return null;
+        }
     }
 }

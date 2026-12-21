@@ -217,7 +217,7 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
         this.levels = tag.getIntArray("Levels").orElse(new int[0]);
         this.edges = tag.getBooleanOr("Edges", false);
         this.stairs = tag.contains("Stairs") ? Optional.of(NbtUtils.readBlockState(BuiltInRegistries.BLOCK
-                .asLookup(), tag.getCompoundOrEmpty("Stairs"))) : Optional.empty();
+                , tag.getCompoundOrEmpty("Stairs"))) : Optional.empty();
         this.margin = tag.getIntOr("Margin", 0);
         this.street = tag.getBooleanOr("Street", false);
         this.sides = tag.getIntOr("Sides", 0);

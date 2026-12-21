@@ -257,7 +257,7 @@ public final class GroupMaterializer {
         int removed = 0;
         Identifier location = Identifier.tryParse(item);
         if (location != null) {
-            Item type = BuiltInRegistries.ITEM.get(location);
+            Item type = BuiltInRegistries.ITEM.getValue(location);
             removed = CaravanCargo.remove(mules(level, group), type, count);
         }
         Map<String, Integer> overflow = OVERFLOW.get(group.id());
@@ -362,7 +362,7 @@ public final class GroupMaterializer {
                 } else if (mob instanceof FactionUnit unit) {
                     unit.setHomePos(stop.get().pos());
                 } else {
-                    mob.restrictTo(stop.get().pos(), LINGER_RADIUS);
+                    mob.setHomeTo(stop.get().pos(), LINGER_RADIUS);
                 }
             }
             LINGERING.put(id, now);
@@ -578,7 +578,7 @@ public final class GroupMaterializer {
 
     /** The id of the group of an entity, or null. */
     public static String groupId(Entity entity) {
-        return entity.getPersistentData().contains(GROUP_TAG) ? entity.getPersistentData().getString(GROUP_TAG)
+        return entity.getPersistentData().contains(GROUP_TAG) ? entity.getPersistentData().getStringOr(GROUP_TAG, "")
                 : null;
     }
 

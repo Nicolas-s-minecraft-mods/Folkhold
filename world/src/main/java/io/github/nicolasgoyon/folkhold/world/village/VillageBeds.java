@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /**
  * The beds of the homes of a village: they give the places of the inhabitants (see {@link VillagePlaces}).
@@ -291,7 +292,7 @@ public final class VillageBeds {
     }
 
     /** A player breaks a bed or a job sign: the village of the block scans its blocks again. */
-    public static void onBlockBroken(BlockEvent.BreakEvent event) {
+    public static void onBlockBroken(BreakBlockEvent event) {
         if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
             requestScan(level, event.getPos(), event.getState());
         }

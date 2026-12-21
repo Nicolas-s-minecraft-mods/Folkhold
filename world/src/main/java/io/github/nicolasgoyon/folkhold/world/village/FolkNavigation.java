@@ -1002,7 +1002,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (!(villager.level() instanceof ServerLevel level) || !VillageFolk.isVillageFolk(villager)) {
             return null;
         }
-        BlockPos heart = BlockPos.of(villager.getPersistentData().getLong(Merchants.VILLAGE_TAG));
+        BlockPos heart = BlockPos.of(villager.getPersistentData().getLongOr(Merchants.VILLAGE_TAG, 0L));
         if (!level.isLoaded(heart) || !(level.getBlockEntity(heart) instanceof VillageHeartBlockEntity entity)) {
             return null;
         }

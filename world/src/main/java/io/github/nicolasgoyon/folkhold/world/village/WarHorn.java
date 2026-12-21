@@ -75,7 +75,7 @@ public final class WarHorn {
         int duration = WorldConfig.WAR_HORN_SECONDS.get() * 20;
         int amplifier = WorldConfig.WAR_HORN_LEVEL.get() - 1;
         for (FactionUnit unit : heart.getUnits()) {
-            unit.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, duration, amplifier));
+            unit.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, duration, amplifier));
         }
     }
 }

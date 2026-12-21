@@ -126,7 +126,7 @@ public final class VillageRings {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             boolean created = !level.getServer().getWorldData().overworldData().isInitialized();
-            enabled = TagSavedData.get(level.getServer(), TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Flag(created), Flag::load, Flag::save)).rings;
+            enabled = TagSavedData.get(level, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Flag(created), Flag::load, Flag::save)).rings;
         }
     }
 
@@ -250,7 +250,7 @@ public final class VillageRings {
      * @return the pieces, empty for a village with no ring district in the world
      */
     public static List<StructurePiece> generatedPieces(ServerLevel level, ChunkPos start) {
-        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(STRUCTURE);
+        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(STRUCTURE);
         if (structure == null) {
             return List.of();
         }

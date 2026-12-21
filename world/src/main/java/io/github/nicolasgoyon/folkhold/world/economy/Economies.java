@@ -347,7 +347,7 @@ public final class Economies {
             return Optional.empty();
         }
         return server.registryAccess().lookupOrThrow(Registries.BIOME)
-                .getHolder(ResourceKey.create(Registries.BIOME, id));
+                .get(ResourceKey.create(Registries.BIOME, id));
     }
 
     /**

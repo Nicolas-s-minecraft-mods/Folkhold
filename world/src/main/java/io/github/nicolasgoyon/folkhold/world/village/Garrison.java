@@ -17,7 +17,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -265,7 +264,7 @@ public final class Garrison {
     @Nullable
     private static FactionUnit spawnUnit(ServerLevel level, BlockPos heartPos, @Nullable String factionId,
             GarrisonRole role, @Nullable BlockPos post) {
-        FactionUnit unit = role.entityType().create(level);
+        FactionUnit unit = role.entityType().create(level, EntitySpawnReason.STRUCTURE);
         if (unit == null) {
             return null;
         }

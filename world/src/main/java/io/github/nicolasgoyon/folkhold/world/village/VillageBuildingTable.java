@@ -175,7 +175,8 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
     }
 
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new VillageBuildingTable());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_building_table"),
+                new VillageBuildingTable());
     }
 
     @Override

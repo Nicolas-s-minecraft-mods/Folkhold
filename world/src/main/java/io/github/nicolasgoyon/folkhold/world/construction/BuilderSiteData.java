@@ -37,13 +37,13 @@ public final class BuilderSiteData extends SavedData {
 
     /** The sites of a level. The method makes the data when the level has no sites. */
     static BuilderSiteData get(ServerLevel level) {
-        return TagSavedData.get(level.getServer(), TYPE);
+        return TagSavedData.get(level, TYPE);
     }
 
     /** The sites of a level, or null when the level never had sites. */
     @Nullable
     static BuilderSiteData find(ServerLevel level) {
-        return level.getDataStorage().get(FACTORY, FILE_ID);
+        return TagSavedData.find(level, TYPE);
     }
 
     /** The sites, from the oldest to the newest. */

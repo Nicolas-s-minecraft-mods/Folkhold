@@ -81,7 +81,8 @@ public final class StartMaterials extends SimplePreparableReloadListener<StartMa
 
     /** Adds the listener. */
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        event.addListener(new StartMaterials());
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "start_materials"),
+                new StartMaterials());
     }
 
     @Override
@@ -219,7 +220,7 @@ public final class StartMaterials extends SimplePreparableReloadListener<StartMa
             return Optional.empty();
         }
         return server.registryAccess().lookupOrThrow(Registries.BIOME)
-                .getHolder(ResourceKey.create(Registries.BIOME, id));
+                .get(ResourceKey.create(Registries.BIOME, id));
     }
 
     /**

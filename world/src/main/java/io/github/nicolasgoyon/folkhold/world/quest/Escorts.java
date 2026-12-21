@@ -44,11 +44,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -484,7 +484,7 @@ public final class Escorts {
             BlockPos pos = Math.abs(near.getY() - spawn.get().getY()) <= 1
                     && AmbushSpawns.check(level, near, type == EntityType.RAVAGER) == AmbushSpawns.Check.GOOD
                     ? near : spawn.get();
-            Mob mob = type.create(level);
+            Mob mob = type.create(level, EntitySpawnReason.EVENT);
             if (mob == null) {
                 continue;
             }
@@ -612,7 +612,7 @@ public final class Escorts {
                 || level != level.getServer().overworld()) {
             return;
         }
-        String groupId = raider.getPersistentData().getString(ATTACK_TAG);
+        String groupId = raider.getPersistentData().getStringOr(ATTACK_TAG, "");
         if (groupId.isEmpty() || active(level.getServer()).stream().noneMatch(quest -> quest.target().equals(groupId))) {
             return;
         }

@@ -1,13 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import io.github.nicolasgoyon.folkhold.world.registry.ModTickets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -36,10 +35,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  */
 public final class VillageTickets {
     /** A ticket expires after this number of ticks with no refresh. */
-    public static final int LIFESPAN = 600;
-    /** The type of the tickets. The value is the position of the heart: the tickets of two hearts are different. */
-    public static final TicketType<BlockPos> TYPE = TicketType.create("folkhold_world_village", Vec3i::compareTo,
-            LIFESPAN);
+    public static final int LIFESPAN = (int) ModTickets.VILLAGE_LIFESPAN;
 
     /** The distance of a ticket at the full status: the chunk does not tick. */
     private static final int FULL_DISTANCE = 0;
@@ -64,7 +60,7 @@ public final class VillageTickets {
         List<ChunkPos> chunks = chunks(heart, box);
         for (int i = 0; i < chunks.size(); i++) {
             int distance = i < ticking ? ENTITY_TICKING_DISTANCE : FULL_DISTANCE;
-            level.getChunkSource().addRegionTicket(TYPE, chunks.get(i), distance, heart.immutable());
+            level.getChunkSource().addTicketWithRadius(ModTickets.VILLAGE.get(), chunks.get(i), distance);
         }
         return chunks.size();
     }
@@ -88,8 +84,8 @@ public final class VillageTickets {
             }
         }
         chunks.sort(Comparator.<ChunkPos>comparingInt(chunk -> chunk.getChessboardDistance(center))
-                .thenComparingInt(chunk -> (chunk.x() - center.x()) * (chunk.x - center.x)
-                        + (chunk.z() - center.z()) * (chunk.z - center.z)));
+                .thenComparingInt(chunk -> (chunk.x() - center.x()) * (chunk.x() - center.x())
+                        + (chunk.z() - center.z()) * (chunk.z() - center.z())));
         return chunks;
     }
 }

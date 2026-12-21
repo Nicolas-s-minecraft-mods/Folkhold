@@ -9,7 +9,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
-import net.neoforged.neoforge.gametest.GameTestHooks;
+import net.neoforged.neoforge.server.loading.ServerModLoader;
 
 /**
  * The optional built-in data pack "Folkhold test world", in the folder {@code datapacks/test_world} of the jar.
@@ -45,7 +45,7 @@ public final class TestWorldPack {
     }
 
     public static void onAddPackFinders(AddPackFindersEvent event) {
-        if (GameTestHooks.isGametestServer()) {
+        if (ServerModLoader.isGameTestServer()) {
             return;
         }
         event.addPackFinders(LOCATION, PackType.SERVER_DATA, Component.translatable("pack.folkhold_world.test_world"),

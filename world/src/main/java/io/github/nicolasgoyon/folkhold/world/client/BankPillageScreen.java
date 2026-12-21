@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDialog;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiHoldButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiReputation;
@@ -10,7 +9,7 @@ import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.network.BankPillageConfirmPayload;
 import io.github.nicolasgoyon.folkhold.world.network.BankPillageRequestPayload;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The confirmation dialog before the pillage of a bank chest: the village and its faction, the reputation of the

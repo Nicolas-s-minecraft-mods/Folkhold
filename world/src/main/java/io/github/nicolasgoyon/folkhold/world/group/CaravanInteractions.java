@@ -122,7 +122,7 @@ public final class CaravanInteractions {
     /** A player interacts with a merchant during its stay: the offers come from the stock of the destination. */
     private static void stayInteract(PlayerInteractEvent.EntityInteract event, ServerPlayer player,
             CaravanMerchant merchant) {
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = player.level().getServer();
         Optional<Settlement> settlement = staySettlement(server, merchant);
         if (settlement.isEmpty()) {
             merchant.setOffers(new MerchantOffers());

@@ -19,6 +19,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.vehicle.boat.Boat;
@@ -194,15 +196,18 @@ public final class GroupBoats {
                 if (rider instanceof Mob mob) {
                     mob.getNavigation().stop();
                 }
-                rider.startRiding(boat, true);
+                rider.startRiding(boat, true, true);
             }
             // The pack animals with no seat swim behind the boats.
             riders = new ArrayList<>(riders.stream().filter(rider -> !rider.isPassenger()).toList());
         }
         for (int i = 0; i < riders.size(); i++) {
             if (i % SEATS == 0) {
-                boat = new Boat(level, x + 0.5, y, z + 0.5);
-                boat.setVariant(Boat.Type.SPRUCE);
+                boat = EntityType.SPRUCE_BOAT.create(level, EntitySpawnReason.EVENT);
+                if (boat == null) {
+                    return;
+                }
+                boat.setPos(x + 0.5, y, z + 0.5);
                 boat.getPersistentData().putString(BOAT_TAG, group.id());
                 BOATS.add(boat.getUUID());
                 crossing.boats.add(boat.getUUID());
@@ -212,7 +217,7 @@ public final class GroupBoats {
             if (rider instanceof Mob mob) {
                 mob.getNavigation().stop();
             }
-            rider.startRiding(boat, true);
+            rider.startRiding(boat, true, true);
         }
     }
 

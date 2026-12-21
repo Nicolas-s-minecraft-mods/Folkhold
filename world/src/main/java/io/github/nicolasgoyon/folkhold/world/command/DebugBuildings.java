@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.command;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.registry.ModTickets;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
@@ -17,13 +18,12 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
-import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -115,8 +115,6 @@ public final class DebugBuildings {
     private static final int TICKET_DISTANCE = 0;
     private static final String KEY = "commands.folkhold_world.debug.buildings.";
     private static final String SIGN_KEY = "folkhold_world.debug.sign.";
-    private static final TicketType<Long> TICKET = TicketType.create("folkhold_world_debug_buildings",
-            Long::compare);
 
     /** The grid that runs, or null. */
     @Nullable
@@ -568,7 +566,7 @@ public final class DebugBuildings {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 ChunkPos pos = new ChunkPos(x, z);
                 chunks.add(pos);
-                level.getChunkSource().addRegionTicket(TICKET, pos, TICKET_DISTANCE, run);
+                level.getChunkSource().addTicketWithRadius(ModTickets.DEBUG_BUILDINGS.get(), pos, TICKET_DISTANCE);
             }
         }
         tickets = true;
@@ -698,7 +696,7 @@ public final class DebugBuildings {
     private void release() {
         if (tickets) {
             for (ChunkPos pos : chunks) {
-                level.getChunkSource().removeRegionTicket(TICKET, pos, TICKET_DISTANCE, run);
+                level.getChunkSource().removeTicketWithRadius(ModTickets.DEBUG_BUILDINGS.get(), pos, TICKET_DISTANCE);
             }
             tickets = false;
         }

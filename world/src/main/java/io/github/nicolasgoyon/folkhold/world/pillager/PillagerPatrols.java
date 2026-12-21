@@ -228,7 +228,7 @@ public final class PillagerPatrols {
     /** A player kills an illager in a pillager territory: the reputation with the pillagers goes down. */
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)
-                || !event.getEntity().getType().is(EntityTypeTags.ILLAGER)
+                || !event.getEntity().is(EntityTypeTags.ILLAGER)
                 || !(event.getEntity().level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) {
             return;
         }

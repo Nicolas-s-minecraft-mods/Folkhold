@@ -95,10 +95,10 @@ public final class VillageRaids {
      * @param level the level of the raid
      * @return the position of the heart, or empty if the raid is not at a faction village
      */
-    public static Optional<BlockPos> heartOf(Raid raid, Level level) {
+    public static Optional<BlockPos> heartOf(Raid raid, ServerLevel level) {
         Optional<BlockPos> nearest = VillageHearts.findNear(level, raid.getCenter(),
                 WorldConfig.RAID_HEART_RADIUS.get(), 0);
-        BlockPos start = STARTS.get(new RaidKey(level.dimension(), raid.getId()));
+        BlockPos start = STARTS.get(new RaidKey(level.dimension(), raidId(level, raid)));
         if (nearest.isEmpty() || start == null) {
             return nearest;
         }
@@ -109,11 +109,23 @@ public final class VillageRaids {
      * Records the start position of a raid: the position of the Raid Omen of the player (see {@link #heartOf}). An
      * extension of the raid keeps the first position.
      *
-     * @param raid the new or extended raid
-     * @param pos  the position of the start
+     * @param level the level of the raid
+     * @param raid  the new or extended raid
+     * @param pos   the position of the start
      */
-    public static void recordStart(Raid raid, BlockPos pos) {
-        STARTS.putIfAbsent(new RaidKey(raid.getLevel().dimension(), raid.getId()), pos.immutable());
+    public static void recordStart(ServerLevel level, Raid raid, BlockPos pos) {
+        STARTS.putIfAbsent(new RaidKey(level.dimension(), raidId(level, raid)), pos.immutable());
+    }
+
+    /**
+     * The id of a raid in the raids of its level.
+     *
+     * @param level the level of the raid
+     * @param raid  the raid
+     * @return the id, or -1 when the level does not keep the raid
+     */
+    public static int raidId(ServerLevel level, Raid raid) {
+        return level.getRaids().getId(raid).orElse(-1);
     }
 
     /**
@@ -207,7 +219,7 @@ public final class VillageRaids {
      * They spawn at the spawn position of the wave.
      */
     private static void reinforce(ServerLevel level, Raid raid, int wave, BlockPos vanillaPos) {
-        RaidKey key = new RaidKey(level.dimension(), raid.getId());
+        RaidKey key = new RaidKey(level.dimension(), raidId(level, raid));
         Integer done = REINFORCED_WAVES.get(key);
         if (done != null && done >= wave) {
             return;
@@ -221,13 +233,13 @@ public final class VillageRaids {
             if (ravager == null) {
                 return;
             }
-            raid.joinRaid(wave, ravager, vanillaPos, false);
+            raid.joinRaid(level, wave, ravager, vanillaPos, false);
         }
     }
 
     /** The spawn position of a wave of a raid. The first raider of the wave calculates it. */
     private static Optional<BlockPos> waveSpawn(ServerLevel level, Raid raid, int wave, BlockPos heart) {
-        RaidKey key = new RaidKey(level.dimension(), raid.getId());
+        RaidKey key = new RaidKey(level.dimension(), raidId(level, raid));
         WaveSpawn spawn = WAVE_SPAWNS.get(key);
         if (spawn == null || spawn.wave() != wave) {
             if (WAVE_SPAWNS.size() >= MAX_RAIDS) {

@@ -2,7 +2,11 @@ package io.github.nicolasgoyon.folkhold.world.registry;
 
 import com.google.common.collect.ImmutableSet;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.neoforged.bus.api.IEventBus;
@@ -27,41 +31,48 @@ public final class ModProfessions {
      * settlement (see {@link io.github.nicolasgoyon.folkhold.world.village.VillageFolk#assign}).
      */
     public static final DeferredHolder<VillagerProfession, VillagerProfession> MERCHANT = PROFESSIONS.register(
-            "merchant", () -> new VillagerProfession("merchant", holder -> false, holder -> false, ImmutableSet.of(),
-                    ImmutableSet.of(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER));
+            "merchant", () -> profession("merchant", SoundEvents.VILLAGER_WORK_CARTOGRAPHER));
 
     /** Inhabitant of a faction village: no trades, no job site block. */
     public static final DeferredHolder<VillagerProfession, VillagerProfession> INHABITANT = PROFESSIONS.register(
-            "inhabitant", () -> new VillagerProfession("inhabitant", holder -> false, holder -> false,
-                    ImmutableSet.of(), ImmutableSet.of(), null));
+            "inhabitant", () -> profession("inhabitant", null));
 
     /** Lumberjack, sawyer and carpenter: no trades, no job site block. */
     public static final DeferredHolder<VillagerProfession, VillagerProfession> LUMBERJACK = PROFESSIONS.register(
-            "lumberjack", () -> new VillagerProfession("lumberjack", holder -> false, holder -> false,
-                    ImmutableSet.of(), ImmutableSet.of(), null));
+            "lumberjack", () -> profession("lumberjack", null));
 
     /** Baker and pastry cook: no trades, no job site block. */
     public static final DeferredHolder<VillagerProfession, VillagerProfession> BAKER = PROFESSIONS.register(
-            "baker", () -> new VillagerProfession("baker", holder -> false, holder -> false,
-                    ImmutableSet.of(), ImmutableSet.of(), null));
+            "baker", () -> profession("baker", null));
 
     /**
      * Builder: does the constructions of the village. No trades, no job site block. The model of a builder is
      * animated (see {@link io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers}).
      */
     public static final DeferredHolder<VillagerProfession, VillagerProfession> BUILDER = PROFESSIONS.register(
-            "builder", () -> new VillagerProfession("builder", holder -> false, holder -> false,
-                    ImmutableSet.of(), ImmutableSet.of(), SoundEvents.VILLAGER_WORK_MASON));
+            "builder", () -> profession("builder", SoundEvents.VILLAGER_WORK_MASON));
 
     /**
      * Handyman: does the small work of the village. No trades, no job site block. The model of a handyman is
      * animated (see {@link io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers}).
      */
     public static final DeferredHolder<VillagerProfession, VillagerProfession> HANDYMAN = PROFESSIONS.register(
-            "handyman", () -> new VillagerProfession("handyman", holder -> false, holder -> false,
-                    ImmutableSet.of(), ImmutableSet.of(), SoundEvents.VILLAGER_WORK_TOOLSMITH));
+            "handyman", () -> profession("handyman", SoundEvents.VILLAGER_WORK_TOOLSMITH));
 
     private ModProfessions() {
+    }
+
+    /**
+     * A profession with no trades, no job site block and no requested items.
+     *
+     * @param name      the name of the profession, the last part of the translation key of its name
+     * @param workSound the sound of the work, or null for none
+     * @return the profession
+     */
+    private static VillagerProfession profession(String name, @Nullable SoundEvent workSound) {
+        return new VillagerProfession(Component.translatable("entity.minecraft.villager." + FolkholdWorld.MOD_ID
+                + "." + name), holder -> false, holder -> false, ImmutableSet.of(), ImmutableSet.of(), workSound,
+                Int2ObjectMaps.emptyMap());
     }
 
     public static void register(IEventBus modEventBus) {
