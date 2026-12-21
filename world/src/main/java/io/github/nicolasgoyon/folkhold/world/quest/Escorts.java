@@ -214,7 +214,7 @@ public final class Escorts {
         if (quest.kind() != QuestKind.ESCORT) {
             return;
         }
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         caravan(server, quest).ifPresent(group -> {
             if (group.state() == GroupState.WAITING) {
                 group.setState(GroupState.TRAVELING);

@@ -390,7 +390,7 @@ public final class VillageFolk {
             return null;
         }
         BlockPos pos = Garrison.groundSpawnPos(level, heartPos);
-        villager.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+        villager.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
         EventHooks.finalizeMobSpawn(villager, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
         // The tag comes before the profession: the refresh of the brain gives the worker schedule to a villager of a
         // village (see WorkerBrains).

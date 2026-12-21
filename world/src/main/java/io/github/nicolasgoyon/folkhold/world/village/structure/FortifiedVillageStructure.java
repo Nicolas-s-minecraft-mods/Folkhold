@@ -1047,7 +1047,7 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the style
      */
     public static StreetStyle styleOf(Variant variant) {
-        List<String> folders = variant.homes().unwrapKey().map(key -> List.of(key.location().getPath().split("/")))
+        List<String> folders = variant.homes().unwrapKey().map(key -> List.of(key.identifier().getPath().split("/")))
                 .orElse(List.of());
         return StreetStyle.ALL.stream().filter(style -> folders.contains(style.name())).findFirst()
                 .orElse(StreetStyle.BASE);

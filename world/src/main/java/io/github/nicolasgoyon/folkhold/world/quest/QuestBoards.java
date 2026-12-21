@@ -156,7 +156,7 @@ public final class QuestBoards {
      * @param settlementId the id of the village
      */
     public static void request(ServerPlayer player, String settlementId) {
-        SettlementData.get(player.server).registry().byId(settlementId)
+        SettlementData.get(player.level().getServer()).registry().byId(settlementId)
                 .filter(Settlement::isActive)
                 .filter(village -> canAct(player, village))
                 .ifPresent(village -> open(player, village));
@@ -172,7 +172,7 @@ public final class QuestBoards {
         if (!inVillage(player, village)) {
             return false;
         }
-        return !Reputations.effective(player.server, player, village.factionId(), village.id())
+        return !Reputations.effective(player.level().getServer(), player, village.factionId(), village.id())
                 .map(ReputationTier::of).map(ReputationTier::isHostile).orElse(false);
     }
 
@@ -195,7 +195,7 @@ public final class QuestBoards {
             return;
         }
         Optional<Settlement> village = captain.getVillageHeart()
-                .flatMap(heart -> Settlements.of(player.server, heart)).filter(Settlement::isActive);
+                .flatMap(heart -> Settlements.of(player.level().getServer(), heart)).filter(Settlement::isActive);
         if (village.isEmpty()) {
             return;
         }
@@ -212,7 +212,7 @@ public final class QuestBoards {
     /** A player who joins gets the rewards of the quests that completed while the player was away, and the HUD. */
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            for (QuestData.Reward reward : QuestData.get(player.server).takePendingRewards(player.getUUID())) {
+            for (QuestData.Reward reward : QuestData.get(player.level().getServer()).takePendingRewards(player.getUUID())) {
                 Notices.send(player, pay(player, reward), null, Notices.Tone.GOOD);
             }
             sendLog(player);
@@ -228,7 +228,7 @@ public final class QuestBoards {
      * @param payload the action
      */
     public static void handle(ServerPlayer player, QuestActionPayload payload) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         if (payload.settlementId().isEmpty()) {
             abandonFromJournal(player, payload);
             return;
@@ -270,7 +270,7 @@ public final class QuestBoards {
             return;
         }
         Outcome outcome = abandon(player, payload.questId());
-        QuestData.get(player.server).setDirty();
+        QuestData.get(player.level().getServer()).setDirty();
         player.sendSystemMessage(outcome.message());
         Journals.request(player);
         sendLog(player);
@@ -278,7 +278,7 @@ public final class QuestBoards {
 
     /** A player accepts an offer of the quest screen of a village. The offer must come from this village. */
     private static Outcome acceptAt(ServerPlayer player, String questId, Settlement village) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<Quest> quest = QuestData.get(server).quests().byId(questId)
                 .filter(found -> found.settlementId().equals(village.id()));
         if (quest.isEmpty()) {
@@ -296,7 +296,7 @@ public final class QuestBoards {
 
     /** A player abandons an active quest. */
     private static Outcome abandon(ServerPlayer player, String questId) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         QuestData data = QuestData.get(server);
         Optional<Quest> quest = data.quests().byId(questId);
         if (quest.isEmpty() || !data.quests().abandon(questId, player.getUUID())) {
@@ -315,7 +315,7 @@ public final class QuestBoards {
      * @return the result
      */
     public static Quests.AcceptResult accept(ServerPlayer player, String questId) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         QuestData data = QuestData.get(server);
         Optional<Quest> quest = data.quests().byId(questId);
         ReputationTier tier = quest.map(found -> tier(server, player, found)).orElse(ReputationTier.NEUTRAL);
@@ -342,7 +342,7 @@ public final class QuestBoards {
      * @return true if the player has the quest now
      */
     public static boolean give(ServerPlayer player, String questId) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         QuestData data = QuestData.get(server);
         Optional<Quest> quest = data.quests().byId(questId);
         Quests.AcceptResult result = data.quests().accept(questId, player.getUUID(), ReputationTier.ALLY,
@@ -415,7 +415,7 @@ public final class QuestBoards {
      * @return the message of the reward
      */
     private static Component pay(ServerPlayer player, QuestData.Reward reward) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         SettlementData settlements = SettlementData.get(server);
         long emeralds = Math.min(reward.emeralds(), settlements.treasury(reward.factionId()));
         settlements.addTreasury(reward.factionId(), -emeralds);
@@ -512,7 +512,7 @@ public final class QuestBoards {
      * @return the payload
      */
     public static QuestLogPayload log(ServerPlayer player) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         long now = server.overworld().getGameTime();
         List<QuestLogPayload.Entry> entries = new ArrayList<>();
         for (Quest quest : QuestData.get(server).quests().active(player.getUUID())) {
@@ -557,7 +557,7 @@ public final class QuestBoards {
      * </ul>
      */
     public static QuestBoardPayload board(ServerPlayer player, Settlement settlement) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Quests quests = QuestData.get(server).quests();
         long now = server.overworld().getGameTime();
         ReputationTier playerTier = Reputations.effective(server, player, settlement.factionId(), settlement.id())
@@ -588,7 +588,7 @@ public final class QuestBoards {
      * @return the quests
      */
     public static List<JournalPayload.Quest> journal(ServerPlayer player, List<String> visited) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Quests quests = QuestData.get(server).quests();
         SettlementData settlements = SettlementData.get(server);
         long now = server.overworld().getGameTime();

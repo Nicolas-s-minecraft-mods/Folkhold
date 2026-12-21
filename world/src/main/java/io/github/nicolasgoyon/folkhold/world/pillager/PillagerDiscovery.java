@@ -158,7 +158,7 @@ public final class PillagerDiscovery {
             List<Structure> camps = set.value().structures().stream().map(StructureSet.StructureSelectionEntry::structure)
                     .filter(structure -> structure.is(PillagerTerritories.SITES)).map(Holder::value).toList();
             if (!camps.isEmpty()) {
-                String id = set.unwrapKey().map(key -> key.location().toString()).orElse("set");
+                String id = set.unwrapKey().map(key -> key.identifier().toString()).orElse("set");
                 sites.add(new Site(id, placement, camps));
             }
         }

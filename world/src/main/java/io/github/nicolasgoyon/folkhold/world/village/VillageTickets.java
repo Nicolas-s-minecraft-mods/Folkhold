@@ -88,8 +88,8 @@ public final class VillageTickets {
             }
         }
         chunks.sort(Comparator.<ChunkPos>comparingInt(chunk -> chunk.getChessboardDistance(center))
-                .thenComparingInt(chunk -> (chunk.x() - center.x) * (chunk.x - center.x)
-                        + (chunk.z() - center.z) * (chunk.z - center.z)));
+                .thenComparingInt(chunk -> (chunk.x() - center.x()) * (chunk.x - center.x)
+                        + (chunk.z() - center.z()) * (chunk.z - center.z)));
         return chunks;
     }
 }

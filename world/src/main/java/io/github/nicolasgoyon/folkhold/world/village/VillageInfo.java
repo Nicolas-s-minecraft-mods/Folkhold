@@ -96,7 +96,7 @@ public final class VillageInfo {
      * @return the payload
      */
     public static VillageHeartPayload build(VillageHeartBlockEntity heart, ServerPlayer player) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<FactionSpec> faction = FactionVisuals.faction(server, heart.getFactionId());
         Optional<Settlement> settlement = Settlements.of(server, heart);
         String name = heart.getVillageName();

@@ -3,7 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.client.renderer;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import com.geckolib.model.DefaultedEntityGeoModel;
 
 /**
  * GeckoLib model of the faction units. One humanoid model and one animation file for all unit types:

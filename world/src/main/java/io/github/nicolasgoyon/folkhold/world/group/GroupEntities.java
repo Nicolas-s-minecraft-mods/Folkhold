@@ -80,7 +80,7 @@ public final class GroupEntities {
         if (mob == null) {
             return null;
         }
-        mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+        mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
         if (mob instanceof GuardEntity guard) {
             guard.setFactionId(group.factionId());
             guard.setHomePos(pos);

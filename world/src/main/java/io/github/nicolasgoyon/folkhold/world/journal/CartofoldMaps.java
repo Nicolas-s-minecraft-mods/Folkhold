@@ -156,8 +156,8 @@ public final class CartofoldMaps {
      * @param map    the discovered territories of the player
      */
     static void update(ServerPlayer player, TerritoryMapPayload map) {
-        List<Claimant> claimants = SettlementData.get(player.server).claimants();
-        PillagerData pillagers = PillagerData.get(player.server);
+        List<Claimant> claimants = SettlementData.get(player.level().getServer()).claimants();
+        PillagerData pillagers = PillagerData.get(player.level().getServer());
         List<PillagerCamp> discovered = pillagers.discovered(player.getUUID());
         List<PillagerCamp> camps = List.copyOf(pillagers.camps());
         send(player, TERRITORIES, List.of(map, claimants, discovered, camps),
@@ -348,10 +348,10 @@ public final class CartofoldMaps {
 
     /** The villages of the journal of a player. */
     private static List<Mark> marks(ServerPlayer player) {
-        SettlementData settlements = SettlementData.get(player.server);
-        FactionData factions = FactionData.get(player.server);
+        SettlementData settlements = SettlementData.get(player.level().getServer());
+        FactionData factions = FactionData.get(player.level().getServer());
         List<Mark> marks = new ArrayList<>();
-        for (Map.Entry<String, JournalData.Visit> entry : JournalData.get(player.server).visits(player.getUUID())
+        for (Map.Entry<String, JournalData.Visit> entry : JournalData.get(player.level().getServer()).visits(player.getUUID())
                 .entrySet()) {
             Optional<Settlement> found = settlements.registry().byId(entry.getKey());
             if (found.isEmpty()) {

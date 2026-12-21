@@ -115,7 +115,7 @@ public final class VillageCommands {
         if (!(level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE)
                 instanceof FortifiedVillageStructure structure)) {
             FolkholdWorld.LOGGER.warn("The structure {} is not a faction village: no village to generate",
-                    Settlements.VILLAGE_STRUCTURE.location());
+                    Settlements.VILLAGE_STRUCTURE.identifier());
             source.sendFailure(Component.translatable(KEY + "no_structure"));
             return 0;
         }
@@ -277,8 +277,8 @@ public final class VillageCommands {
                 }
             }
         }
-        chunks.sort(Comparator.comparingLong(chunk -> (long) (chunk.x() - origin.x) * (chunk.x - origin.x)
-                + (long) (chunk.z() - origin.z) * (chunk.z - origin.z)));
+        chunks.sort(Comparator.comparingLong(chunk -> (long) (chunk.x() - origin.x()) * (chunk.x - origin.x)
+                + (long) (chunk.z() - origin.z()) * (chunk.z - origin.z)));
         return chunks;
     }
 }

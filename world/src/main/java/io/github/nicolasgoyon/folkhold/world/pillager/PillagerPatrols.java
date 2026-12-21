@@ -217,7 +217,7 @@ public final class PillagerPatrols {
         if (index == 0) {
             member.setPatrolLeader(true);
         }
-        member.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+        member.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
         EventHooks.finalizeMobSpawn(member, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.PATROL, null);
         member.setPatrolTarget(target);
         member.addTag(MEMBER_TAG);

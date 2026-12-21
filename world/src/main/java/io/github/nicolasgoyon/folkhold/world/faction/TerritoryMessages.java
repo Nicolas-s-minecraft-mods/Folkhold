@@ -150,7 +150,7 @@ public final class TerritoryMessages {
         if (!overworld) {
             return TerritoryStatusPayload.NONE;
         }
-        return pillagers ? pillagerStatus(player, village) : status(player.server, player, territory, village);
+        return pillagers ? pillagerStatus(player, village) : status(player.level().getServer(), player, territory, village);
     }
 
     /** The heart of the village near a position, for the village message. */
@@ -194,7 +194,7 @@ public final class TerritoryMessages {
     }
 
     private static void showTerritoryTitle(ServerPlayer player, FactionSpec faction) {
-        Component tier = tierLabel(Reputations.tier(player.server, player, faction.id()));
+        Component tier = tierLabel(Reputations.tier(player.level().getServer(), player, faction.id()));
         // A second key for a name that starts with a vowel: some languages change the word before it ("d'").
         boolean vowel = !faction.name().isEmpty() && VOWELS.indexOf(faction.name().charAt(0)) >= 0;
         Component title = Component.translatable("message.folkhold_world.territory_title" + (vowel ? ".vowel" : ""),
@@ -205,7 +205,7 @@ public final class TerritoryMessages {
 
     /** Shows the title of a pillager territory: "Lands of the Pillagers" and the tier of the player. */
     private static void showPillagerTitle(ServerPlayer player) {
-        Component tier = tierLabel(PillagerFaction.tier(player.server, player.getUUID()));
+        Component tier = tierLabel(PillagerFaction.tier(player.level().getServer(), player.getUUID()));
         Component title = Component.translatable("message.folkhold_world.pillager_territory_title")
                 .withColor(PillagerFaction.COLOR);
         showTitle(player, title, Component.translatable("message.folkhold_world.territory_entry", tier),
@@ -216,9 +216,9 @@ public final class TerritoryMessages {
     private static TerritoryStatusPayload pillagerStatus(ServerPlayer player,
             Optional<VillageHeartBlockEntity> village) {
         return new TerritoryStatusPayload(Optional.of(PillagerFaction.name()), PillagerFaction.COLOR,
-                Optional.of(PillagerFaction.tier(player.server, player.getUUID()).serializedName()),
+                Optional.of(PillagerFaction.tier(player.level().getServer(), player.getUUID()).serializedName()),
                 village.map(VillageHeartBlockEntity::getVillageName).map(Component::literal),
-                village.map(VillageHeartBlockEntity::getBlockPos), marketDays(player.server, village));
+                village.map(VillageHeartBlockEntity::getBlockPos), marketDays(player.level().getServer(), village));
     }
 
     private static void showVillageMessage(MinecraftServer server, ServerPlayer player, VillageHeartBlockEntity heart) {

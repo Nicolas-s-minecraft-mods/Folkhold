@@ -221,7 +221,7 @@ final class VillagePlanPieces {
             this.plaza = plaza;
             this.center = center;
             this.rotation = plaza.getRotation();
-            this.homes = homes.unwrapKey().orElseThrow().location();
+            this.homes = homes.unwrapKey().orElseThrow().identifier();
             this.homePools = VillagePlots.homePools(context.registryAccess(), homes);
             this.pools = context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
             this.catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)

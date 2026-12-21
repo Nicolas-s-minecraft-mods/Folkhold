@@ -120,8 +120,8 @@ public final class AdminMap {
      */
     public static void open(ServerPlayer player) {
         SHOWN.remove(player.getUUID());
-        update(player, snapshot(player.server));
-        ModNetwork.send(player, box(SettlementData.get(player.server)));
+        update(player, snapshot(player.level().getServer()));
+        ModNetwork.send(player, box(SettlementData.get(player.level().getServer())));
     }
 
     /** The box of all the settlements and of the discs of their claims. */

@@ -200,7 +200,7 @@ public final class Economies {
      * @return the jobs
      */
     public static List<Job> eligibleJobs(Holder<Biome> biome, int level, @Nullable String culture) {
-        String biomeId = biome.unwrapKey().map(key -> key.location().toString()).orElse("");
+        String biomeId = biome.unwrapKey().map(key -> key.identifier().toString()).orElse("");
         List<Job> result = new ArrayList<>();
         for (Job job : EconomyData.jobs().values()) {
             if (job.minLevel() <= level && matchesBiome(job, biomeId, Optional.of(biome))) {
@@ -361,7 +361,7 @@ public final class Economies {
      */
     public static String biomeAt(ServerLevel level, int x, int y, int z) {
         return level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z))
-                .unwrapKey().map(key -> key.location().toString()).orElse("");
+                .unwrapKey().map(key -> key.identifier().toString()).orElse("");
     }
 
 }

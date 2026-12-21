@@ -427,7 +427,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         offense.count++;
         offense.lastTick = now;
-        Reputations.apply(player.server, player, factionId, villageId.toString(),
+        Reputations.apply(player.level().getServer(), player, factionId, villageId.toString(),
                 WorldConfig.REPUTATION_OFFENSE.get());
         if (offense.count == 1) {
             warn(player);
@@ -1027,7 +1027,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 continue;
             }
             cat.snapTo(anchor.getX() + 0.5, anchor.getY(), anchor.getZ() + 0.5,
-                    serverLevel.random.nextFloat() * 360.0F, 0.0F);
+                    serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
             cat.setAnchorPos(anchor);
             cat.setVillagePos(worldPosition);
             EventHooks.finalizeMobSpawn(cat, serverLevel, serverLevel.getCurrentDifficultyAt(anchor), EntitySpawnReason.STRUCTURE, null);
@@ -2141,7 +2141,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         int rotationSeconds = WorldConfig.ARCHER_ROTATION_SECONDS.get();
         if (rotationSeconds > 0 && heart.alertState == AlertState.CALM && heart.layout.isScanned()
                 && time % ROTATION_INTERVAL == 0) {
-            heart.rotateArchers(level.random, (double) ROTATION_INTERVAL / (rotationSeconds * 20.0));
+            heart.rotateArchers(level.getRandom(), (double) ROTATION_INTERVAL / (rotationSeconds * 20.0));
         }
         if (heart.layout.isScanned() && level.isDarkOutside() != heart.nightMode) {
             heart.applyDayNight(level.isDarkOutside());

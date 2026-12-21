@@ -450,7 +450,7 @@ public final class VillageGrowth {
         }
         String suffix = "/" + JOB_PREFIX + job.getPath();
         return pool(level, VillagePlots.sibling(homes, VillagePlots.JOBS))
-                .flatMap(pool -> pool.getShuffledTemplates(level.random).stream()
+                .flatMap(pool -> pool.getShuffledTemplates(level.getRandom()).stream()
                 .filter(element -> VillageReference.templateOf(level, element)
                         .filter(template -> template.getPath().endsWith(suffix)).isPresent())
                 .findFirst());
@@ -545,11 +545,11 @@ public final class VillageGrowth {
         return switch (step.type()) {
             case FIRST_POST, HOME -> Optional.empty();
             case MARKET -> pool(level, VillagePlots.sibling(homes, MARKET))
-                    .map(pool -> pool.getRandomTemplate(level.random));
+                    .map(pool -> pool.getRandomTemplate(level.getRandom()));
             case BUILDING -> {
                 String suffix = "/" + BUILDING_PREFIX + step.kind();
                 yield pool(level, VillagePlots.sibling(homes, HOUSES))
-                        .flatMap(pool -> pool.getShuffledTemplates(level.random).stream()
+                        .flatMap(pool -> pool.getShuffledTemplates(level.getRandom()).stream()
                         .filter(element -> VillageReference.templateOf(level, element)
                                 .filter(template -> template.getPath().endsWith(suffix)).isPresent())
                         .findFirst());

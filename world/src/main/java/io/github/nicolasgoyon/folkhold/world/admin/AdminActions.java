@@ -129,7 +129,7 @@ public final class AdminActions {
 
     /** Opens the admin screen of the player, or updates it: sends the list of the settlements. */
     public static void sendList(ServerPlayer player) {
-        ModNetwork.send(player, list(player.server, player.blockPosition()));
+        ModNetwork.send(player, list(player.level().getServer(), player.blockPosition()));
     }
 
     /**
@@ -149,12 +149,12 @@ public final class AdminActions {
             return;
         }
         if (payload.action().equals("groups")) {
-            ModNetwork.send(player, GroupOverview.build(player.server));
+            ModNetwork.send(player, GroupOverview.build(player.level().getServer()));
             return;
         }
         if (payload.action().equals("job_trades")) {
-            SettlementData.get(player.server).registry().byId(payload.settlementId()).ifPresentOrElse(
-                    settlement -> ModNetwork.send(player, JobTradeView.build(player.server, settlement)),
+            SettlementData.get(player.level().getServer()).registry().byId(payload.settlementId()).ifPresentOrElse(
+                    settlement -> ModNetwork.send(player, JobTradeView.build(player.level().getServer(), settlement)),
                     () -> sendResult(player, Result.refused("unknown")));
             return;
         }
@@ -166,12 +166,12 @@ public final class AdminActions {
             sendResult(player, teleportToGroup(player, payload.settlementId()));
             return;
         }
-        perform(player.server, player, payload).ifPresent(result -> sendResult(player, result));
+        perform(player.level().getServer(), player, payload).ifPresent(result -> sendResult(player, result));
         if (!DETAILS_ONLY_ACTIONS.contains(payload.action())) {
             sendList(player);
         }
         if (!payload.settlementId().isEmpty()) {
-            details(player.server, payload.settlementId()).ifPresent(details -> ModNetwork.send(player, details));
+            details(player.level().getServer(), payload.settlementId()).ifPresent(details -> ModNetwork.send(player, details));
         }
     }
 
@@ -456,13 +456,13 @@ public final class AdminActions {
 
     /** Teleports a player to the surface at the position of a caravan or a traveling merchant of the admin map. */
     public static Result teleportToGroup(ServerPlayer player, String id) {
-        Optional<MobileGroup> group = MobileGroupData.get(player.server).groups().byId(id);
+        Optional<MobileGroup> group = MobileGroupData.get(player.level().getServer()).groups().byId(id);
         if (group.isEmpty()) {
             return Result.refused("group_unknown");
         }
         int x = (int) Math.floor(group.get().position().x());
         int z = (int) Math.floor(group.get().position().z());
-        return AdminTeleports.request(player, player.server.overworld(), new AdminTeleports.Area(x, z, x, z),
+        return AdminTeleports.request(player, player.level().getServer().overworld(), new AdminTeleports.Area(x, z, x, z),
                 level -> Optional.of(AdminTeleports.surface(level, x, z)), Result.done("teleport_group", x, z).message());
     }
 

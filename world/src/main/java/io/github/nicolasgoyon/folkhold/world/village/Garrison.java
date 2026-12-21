@@ -271,7 +271,7 @@ public final class Garrison {
         }
         unit.setFactionId(factionId);
         if (post != null) {
-            unit.snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+            unit.snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
             unit.setHomePos(post);
             unit.setPostPos(post);
             unit.setVillagePos(heartPos);
@@ -280,7 +280,7 @@ public final class Garrison {
             return unit;
         }
         BlockPos pos = groundSpawnPos(level, heartPos);
-        unit.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+        unit.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
         unit.setHomePos(pos);
         unit.setVillagePos(heartPos);
         EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
@@ -299,8 +299,8 @@ public final class Garrison {
      */
     public static BlockPos groundSpawnPos(ServerLevel level, BlockPos heartPos) {
         for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
-            float angle = level.random.nextFloat() * (float) (Math.PI * 2.0);
-            int distance = Mth.nextInt(level.random, SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE);
+            float angle = level.getRandom().nextFloat() * (float) (Math.PI * 2.0);
+            int distance = Mth.nextInt(level.getRandom(), SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE);
             int dx = Math.round(Mth.cos(angle) * distance);
             int dz = Math.round(Mth.sin(angle) * distance);
             for (int dy = SPAWN_MAX_HEIGHT; dy >= -SPAWN_MAX_HEIGHT; dy--) {

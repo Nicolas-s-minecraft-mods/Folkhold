@@ -3,7 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.client.renderer;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers;
 import net.minecraft.resources.Identifier;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import com.geckolib.model.DefaultedEntityGeoModel;
 
 /**
  * GeckoLib model of the animated villagers (see {@link AnimatedVillagers}): {@code geo/entity/animated_villager.geo.json}

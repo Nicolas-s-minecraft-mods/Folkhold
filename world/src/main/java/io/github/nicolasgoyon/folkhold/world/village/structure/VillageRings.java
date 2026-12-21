@@ -362,7 +362,7 @@ public final class VillageRings {
                             RingDistricts.neighbor(around(other.center(), village.coreReach(otherLevel)),
                                     otherSize.rings(), FortifiedVillageStructure.bandOf(otherSize, other.variant()),
                                     RING_MARGIN,
-                                    RingDistricts.hasPriority(otherLevel, chunk.x(), chunk.z(), level, start.x,
+                                    RingDistricts.hasPriority(otherLevel, chunk.x(), chunk.z(), level, start.x(),
                                             start.z()))));
                 }
                 if (vanilla.isPresent() && vanilla.get().value().placement().isStructureChunk(state, chunk.x(), chunk.z())

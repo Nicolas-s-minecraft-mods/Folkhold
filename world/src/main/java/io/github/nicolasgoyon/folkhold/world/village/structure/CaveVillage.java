@@ -376,7 +376,7 @@ public final class CaveVillage {
     private static List<StructurePiece> entrance(GenerationContext context, Start start) {
         Frame frame = start.cave().orElseThrow();
         StructureTemplateManager templates = context.structureTemplateManager();
-        Identifier homes = start.variant().homes().unwrapKey().orElseThrow().location();
+        Identifier homes = start.variant().homes().unwrapKey().orElseThrow().identifier();
         Optional<StructurePoolElement> gate = first(context, VillagePlots.sibling(homes, GATES));
         Optional<StructurePoolElement> tunnel = first(context, VillagePlots.sibling(homes, TUNNELS_POOL));
         if (gate.isEmpty() || tunnel.isEmpty()) {

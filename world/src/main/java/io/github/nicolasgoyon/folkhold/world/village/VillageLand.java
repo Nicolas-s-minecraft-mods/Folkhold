@@ -157,7 +157,7 @@ public final class VillageLand {
             return Optional.empty();
         }
         Site rules = new Site(level, heart, settlement.get(), reference.get());
-        for (StructurePoolElement element : found.get().getShuffledTemplates(level.random)) {
+        for (StructurePoolElement element : found.get().getShuffledTemplates(level.getRandom())) {
             Optional<Identifier> template = VillageReference.templateOf(level, element);
             Optional<StructureTemplate> structure = template.flatMap(level.getStructureManager()::get);
             if (structure.isEmpty()) {

@@ -181,10 +181,10 @@ public final class Handymen {
         }
         if (lit.get()) {
             level.playSound(null, brazier, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F,
-                    level.random.nextFloat() * 0.4F + 0.8F);
+                    level.getRandom().nextFloat() * 0.4F + 0.8F);
         } else {
             level.playSound(null, brazier, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.BLOCKS, 0.5F,
-                    level.random.nextFloat() * 0.4F + 0.8F);
+                    level.getRandom().nextFloat() * 0.4F + 0.8F);
             level.sendParticles(ParticleTypes.SMOKE, brazier.getX() + 0.5, brazier.getY() + 1.4,
                     brazier.getZ() + 0.5, 8, 0.2, 0.1, 0.2, 0.01);
         }

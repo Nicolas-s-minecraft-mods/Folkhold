@@ -182,14 +182,14 @@ public final class VillagePlots {
             Holder<StructureTemplatePool> homes) {
         List<StructureTemplatePool> pools = new ArrayList<>();
         pools.add(homes.value());
-        Optional<Identifier> jobs = homes.unwrapKey().map(key -> sibling(key.location(), JOBS));
+        Optional<Identifier> jobs = homes.unwrapKey().map(key -> sibling(key.identifier(), JOBS));
         Optional<StructureTemplatePool> pool = jobs
                 .flatMap(id -> registries.lookupOrThrow(Registries.TEMPLATE_POOL).getOptional(id));
         if (pool.isPresent()) {
             pools.add(pool.get());
         } else {
             FolkholdWorld.LOGGER.warn("The pool of the homes {} has no pool {} in its folder: the space of a free plot"
-                    + " holds only the homes", homes.unwrapKey().map(key -> key.location().toString())
+                    + " holds only the homes", homes.unwrapKey().map(key -> key.identifier().toString())
                     .orElse("(no id)"), jobs.map(Identifier::toString).orElse(JOBS));
         }
         return pools;

@@ -58,7 +58,7 @@ public final class Journals {
      * @param village   the id of the settlement of the village near the player, or empty
      */
     public static void update(ServerPlayer player, Optional<Settlement> territory, Optional<String> village) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         JournalData data = JournalData.get(server);
         long day = day(server);
         boolean discovered = territory.map(settlement -> data.discover(player.getUUID(), settlement.id(), day))
@@ -92,7 +92,7 @@ public final class Journals {
      * @return the payload: the villages that the server knows, nearest first, and their factions
      */
     public static JournalPayload payload(ServerPlayer player, String focus) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         SettlementData settlements = SettlementData.get(server);
         FactionData factionData = FactionData.get(server);
         List<JournalPayload.Village> villages = new ArrayList<>();

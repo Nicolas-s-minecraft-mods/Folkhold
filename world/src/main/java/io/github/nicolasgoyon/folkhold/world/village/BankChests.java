@@ -145,7 +145,7 @@ public final class BankChests {
         if (bank.settlement() == null) {
             return false;
         }
-        Optional<ServerPlayer> viewer = viewerOf(player.server, bank.chest());
+        Optional<ServerPlayer> viewer = viewerOf(player.level().getServer(), bank.chest());
         if (viewer.isEmpty() || viewer.get() == player) {
             return false;
         }
@@ -187,7 +187,7 @@ public final class BankChests {
      */
     public static BankPillageRequestPayload request(ServerPlayer player, BlockPos pos, VillageHeartBlockEntity heart,
             Settlement settlement) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<FactionSpec> faction = FactionData.get(server).byId(settlement.factionId());
         int before = 0;
         int after = WorldConfig.BANK_PILLAGE_VALUE.get();
@@ -245,7 +245,7 @@ public final class BankChests {
      * @param settlement the settlement of the village
      */
     public static void pillage(ServerPlayer player, VillageHeartBlockEntity heart, Settlement settlement) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<FactionSpec> faction = FactionData.get(server).byId(settlement.factionId());
         if (faction.isPresent()) {
             ReputationData data = ReputationData.get(server);
@@ -274,8 +274,8 @@ public final class BankChests {
     private static void open(ServerPlayer player, Bank bank) {
         BankChestBlockEntity chest = bank.chest();
         if (bank.settlement() != null) {
-            settle(player.server, bank.settlement(), chest);
-            List<ItemStack> stacks = contentOf(player.server, bank.settlement());
+            settle(player.level().getServer(), bank.settlement(), chest);
+            List<ItemStack> stacks = contentOf(player.level().getServer(), bank.settlement());
             int index = bank.heart().getLayout().bankChests().indexOf(chest.getBlockPos());
             int first = Math.max(0, index) * BankChestBlockEntity.SIZE;
             for (int slot = 0; slot < BankChestBlockEntity.SIZE && first + slot < stacks.size(); slot++) {

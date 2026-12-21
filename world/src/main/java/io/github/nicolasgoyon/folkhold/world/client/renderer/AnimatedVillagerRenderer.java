@@ -25,10 +25,10 @@ import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.cache.model.GeoBone;
+import com.geckolib.renderer.GeoReplacedEntityRenderer;
+import com.geckolib.renderer.layer.GeoRenderLayer;
 
 /**
  * Renders the animated villagers (see {@link AnimatedVillagers}) with the GeckoLib model of
