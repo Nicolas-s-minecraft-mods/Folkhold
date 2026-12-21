@@ -845,7 +845,7 @@
   "hud.folkhold_world.ghost.removed": "Ghost removed",
   "hud.folkhold_world.ghost.finished": "Construction finished: ghost removed",
   "hud.folkhold_world.ghost.stopped": "Construction stopped: ghost removed",
-  "key.categories.folkhold_world": "Folkhold",
+  "key.category.folkhold_world.main": "Folkhold",
   "key.folkhold_world.construction.menu": "Construction menu",
   "key.folkhold_world.construction.rotate": "Ghost: turn",
   "key.folkhold_world.construction.mirror": "Ghost: mirror",

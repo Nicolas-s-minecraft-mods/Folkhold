@@ -1,8 +1,11 @@
 package io.github.nicolasgoyon.folkhold.world.client.renderer;
 
+import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.model.DefaultedEntityGeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
+import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -10,9 +13,11 @@ import net.minecraft.resources.Identifier;
  * {@code geo/entity/faction_unit.geo.json} and {@code animations/entity/faction_unit.animation.json}.
  *
  * <p>The texture is one of the 9 vanilla player skins, selected from the id of the unit. The model has the
- * same UV layout as the vanilla player model. The head bone follows the look direction.
+ * same UV layout as the vanilla player model.
  */
 public class FactionUnitModel<T extends FactionUnit> extends DefaultedEntityGeoModel<T> {
+    private static final DataTicket<Identifier> SKIN =
+            DataTicket.create(FolkholdWorld.MOD_ID + "_unit_skin", Identifier.class);
 
     private static final Identifier[] SKINS = {
             skin("steve"), skin("alex"), skin("ari"), skin("efe"), skin("kai"),
@@ -20,7 +25,7 @@ public class FactionUnitModel<T extends FactionUnit> extends DefaultedEntityGeoM
     };
 
     public FactionUnitModel() {
-        super(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "faction_unit"), true);
+        super(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "faction_unit"));
     }
 
     private static Identifier skin(String name) {
@@ -28,7 +33,12 @@ public class FactionUnitModel<T extends FactionUnit> extends DefaultedEntityGeoM
     }
 
     @Override
-    public Identifier getTextureResource(T unit) {
-        return SKINS[Math.floorMod(unit.getUUID().hashCode(), SKINS.length)];
+    public void addAdditionalStateData(T unit, @Nullable Object relatedObject, GeoRenderState renderState) {
+        renderState.addGeckolibData(SKIN, SKINS[Math.floorMod(unit.getUUID().hashCode(), SKINS.length)]);
+    }
+
+    @Override
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        return renderState.getOrDefaultGeckolibData(SKIN, SKINS[0]);
     }
 }

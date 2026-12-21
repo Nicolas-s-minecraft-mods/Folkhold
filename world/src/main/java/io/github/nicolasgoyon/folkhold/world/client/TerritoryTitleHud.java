@@ -64,7 +64,7 @@ public final class TerritoryTitleHud {
         return (alpha << 24) | (argb & 0xFFFFFF);
     }
 
-    public static void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         TerritoryTitlePayload payload = current;
         Minecraft minecraft = Minecraft.getInstance();
         if (payload == null || minecraft.options.hideGui) {

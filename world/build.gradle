@@ -49,6 +49,12 @@ tasks.named('compileJava') {
 }
 
 neoForge {
+    // GeckoLib adds the GeoRenderState interface to the vanilla render states. The compiler must see the same interface.
+    // The file is a copy of META-INF/interface_injections.json in the GeckoLib jar.
+    interfaceInjectionData {
+        from(file('interfaces/geckolib.json'))
+    }
+
     mods {
         folkhold_core {
             sourceSet(project(':core').sourceSets.main)

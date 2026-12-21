@@ -1,37 +1,32 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.client.ConstructionGhost.Ghost;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -40,22 +35,20 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import org.joml.Matrix4f;
+import org.joml.Vector3fc;
 
 /**
- * The vertex buffers of a construction ghost on the graphics card: one buffer for each section of
- * {@link GhostSections}.
+ * The faces of a construction ghost, ready to draw: one list of vertices for each section of {@link GhostSections}.
  *
  * <ul>
  *   <li>The vertices of a section are relative to the section. A move of the ghost changes only the offset of the
- *       draw, so the buffers stay.</li>
- *   <li>A section makes its buffer again when the blocks that the ghost shows in the section change (see
+ *       draw, so the vertices stay.</li>
+ *   <li>A section makes its vertices again when the blocks that the ghost shows in the section change (see
  *       {@link Ghost#sectionStamps}), at most {@link #MAX_BUILDS} sections in each frame. A turn or a mirror of the
  *       ghost needs a new mesh.</li>
- *   <li>A face between two blocks of the ghost is not in the buffer: the blocks of the ghost hide it.</li>
- *   <li>The faces are translucent: each section sorts its faces again when the camera moves by more than one block
- *       (at most {@link #MAX_SORTS} sections in each frame), and the far sections are drawn first.</li>
+ *   <li>A face between two blocks of the ghost is not in the list: the blocks of the ghost hide it.</li>
+ *   <li>The faces are translucent, with full light. Each frame puts the faces of the visible sections in the
+ *       translucent buffer of the level, and the buffer sorts them from the camera.</li>
  * </ul>
  */
 final class GhostMesh implements AutoCloseable {
@@ -64,36 +57,37 @@ final class GhostMesh implements AutoCloseable {
     private static final float TINT_RED = 0.75F;
     private static final float TINT_GREEN = 0.9F;
     private static final int MAX_BUILDS = 4;
-    private static final int MAX_SORTS = 4;
-    private static final double SORT_DISTANCE_SQR = 1.0;
     private static final int SECTION_SIZE = 16;
     private static final long MODEL_SEED = 42L;
+    /** The light of the faces: the same on all the sides. */
+    private static final CardinalLighting NO_SHADE = new CardinalLighting(1.0F, 1.0F, 1.0F, 1.0F, 1.0F, 1.0F);
+    /** The floats of a vertex: x, y, z, u, v, and the normal. */
+    private static final int FLOATS = 8;
 
     final Ghost ghost;
     final int shape;
     private final Long2ObjectMap<BlockState> grid = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectMap<Section> sections = new Long2ObjectOpenHashMap<>();
-    private final ByteBufferBuilder vertexBytes = new ByteBufferBuilder(1 << 18);
-    private final ByteBufferBuilder indexBytes = new ByteBufferBuilder(1 << 16);
     private final View view = new View();
-    private final RandomSource random = RandomSource.create();
 
-    /** A section of the ghost and its vertex buffer. */
+    /** A section of the ghost and its vertices. */
     private static final class Section {
         final BlockPos origin;
-        /** The stamp of the blocks in the buffer, or -1 before the first build. */
+        /** The stamp of the blocks in the vertices, or -1 before the first build. */
         int stamp = -1;
-        @Nullable
-        VertexBuffer buffer;
-        @Nullable
-        MeshData.SortState sortState;
-        /** The camera relative to the origin of the ghost at the last sort of the faces. */
-        Vec3 sortedFrom = Vec3.ZERO;
+        /** The position, the texture coordinates and the normal of each vertex. */
+        float[] floats = new float[0];
+        /** The color of each vertex. */
+        int[] colors = new int[0];
         /** The shown blocks with no block model (for example a chest), relative to the origin of the ghost. */
         List<BlockPos> outlines = List.of();
 
         Section(BlockPos origin) {
             this.origin = origin;
+        }
+
+        boolean isEmpty() {
+            return colors.length == 0;
         }
     }
 
@@ -111,69 +105,49 @@ final class GhostMesh implements AutoCloseable {
     }
 
     /**
-     * Makes the buffers of the changed sections again, then draws the visible sections.
+     * Makes the vertices of the changed sections again, then draws the visible sections.
      *
-     * @param modelView  the model view matrix of the level
-     * @param projection the projection matrix
-     * @param camera     the position of the camera
-     * @param frustum    the view frustum
+     * @param buffers the buffers of the level
+     * @param camera  the position of the camera
+     * @param frustum the view frustum
      */
-    void render(Matrix4f modelView, Matrix4f projection, Vec3 camera, Frustum frustum) {
-        BlockPos origin = ghost.origin;
-        Vec3 relativeCamera = camera.subtract(origin.getX(), origin.getY(), origin.getZ());
+    void render(MultiBufferSource.BufferSource buffers, Vec3 camera, Frustum frustum) {
         int builds = 0;
         for (Long2ObjectMap.Entry<int[]> entry : ghost.sections.long2ObjectEntrySet()) {
             long key = entry.getLongKey();
             Section section = sections.computeIfAbsent(key, unused -> new Section(GhostSections.origin(key)));
             int stamp = ghost.sectionStamps.get(key);
             if (section.stamp != stamp && builds < MAX_BUILDS) {
-                build(section, entry.getValue(), relativeCamera);
+                build(section, entry.getValue());
                 section.stamp = stamp;
                 builds++;
             }
         }
-        List<Section> visible = new ArrayList<>();
+        RenderType type = RenderTypes.translucentMovingBlock();
+        VertexConsumer consumer = null;
+        BlockPos origin = ghost.origin;
         for (Section section : sections.values()) {
-            if (section.buffer != null && frustum.isVisible(box(section))) {
-                visible.add(section);
+            if (section.isEmpty() || !frustum.isVisible(box(section))) {
+                continue;
+            }
+            if (consumer == null) {
+                consumer = buffers.getBuffer(type);
+            }
+            float offsetX = (float) (origin.getX() + section.origin.getX() - camera.x);
+            float offsetY = (float) (origin.getY() + section.origin.getY() - camera.y);
+            float offsetZ = (float) (origin.getZ() + section.origin.getZ() - camera.z);
+            float[] floats = section.floats;
+            int[] colors = section.colors;
+            for (int vertex = 0; vertex < colors.length; vertex++) {
+                int i = vertex * FLOATS;
+                consumer.addVertex(floats[i] + offsetX, floats[i + 1] + offsetY, floats[i + 2] + offsetZ,
+                        colors[vertex], floats[i + 3], floats[i + 4], OverlayTexture.NO_OVERLAY,
+                        LightCoordsUtil.FULL_BRIGHT, floats[i + 5], floats[i + 6], floats[i + 7]);
             }
         }
-        if (visible.isEmpty()) {
-            return;
+        if (consumer != null) {
+            buffers.endBatch(type);
         }
-        visible.sort(Comparator.comparingDouble((Section section) -> distanceSqr(section, relativeCamera))
-                .reversed());
-        RenderType type = RenderType.translucent();
-        type.setupRenderState();
-        ShaderInstance shader = RenderSystem.getShader();
-        if (shader != null) {
-            shader.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection,
-                    Minecraft.getInstance().getWindow());
-            shader.apply();
-            int sorts = 0;
-            for (Section section : visible) {
-                VertexBuffer buffer = section.buffer;
-                buffer.bind();
-                if (sorts < MAX_SORTS && section.sortState != null
-                        && section.sortedFrom.distanceToSqr(relativeCamera) > SORT_DISTANCE_SQR) {
-                    sort(section, buffer, relativeCamera);
-                    sorts++;
-                }
-                if (shader.CHUNK_OFFSET != null) {
-                    shader.CHUNK_OFFSET.set((float) (origin.getX() + section.origin.getX() - camera.x),
-                            (float) (origin.getY() + section.origin.getY() - camera.y),
-                            (float) (origin.getZ() + section.origin.getZ() - camera.z));
-                    shader.CHUNK_OFFSET.upload();
-                }
-                buffer.draw();
-            }
-            if (shader.CHUNK_OFFSET != null) {
-                shader.CHUNK_OFFSET.set(0.0F, 0.0F, 0.0F);
-            }
-            shader.clear();
-        }
-        VertexBuffer.unbind();
-        type.clearRenderState();
     }
 
     /** The shown blocks with no block model, relative to the origin of the ghost. */
@@ -185,14 +159,13 @@ final class GhostMesh implements AutoCloseable {
         return outlines;
     }
 
-    /** Puts the faces of the shown blocks of a section in its buffer. */
-    private void build(Section section, int[] indexes, Vec3 relativeCamera) {
+    /** Puts the vertices of the faces of the shown blocks of a section in the section. */
+    private void build(Section section, int[] indexes) {
         long start = System.nanoTime();
         Minecraft minecraft = Minecraft.getInstance();
-        BlockRenderDispatcher dispatcher = minecraft.getBlockRenderer();
-        BufferBuilder builder = new BufferBuilder(vertexBytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-        VertexConsumer consumer = new GhostVertexConsumer(builder);
-        PoseStack pose = new PoseStack();
+        ModelBlockRenderer renderer = new ModelBlockRenderer(false, true, minecraft.getBlockColors());
+        FloatArrayList floats = new FloatArrayList();
+        IntArrayList colors = new IntArrayList();
         List<BlockPos> outlines = new ArrayList<>();
         for (int index : indexes) {
             if (!ghost.shown[index]) {
@@ -206,48 +179,37 @@ final class GhostMesh implements AutoCloseable {
                 }
                 continue;
             }
-            BakedModel model = dispatcher.getBlockModel(state);
-            pose.pushPose();
-            pose.translate(relative.getX() - section.origin.getX(), relative.getY() - section.origin.getY(),
-                    relative.getZ() - section.origin.getZ());
-            random.setSeed(MODEL_SEED);
-            for (RenderType type : model.getRenderTypes(state, random, ModelData.EMPTY)) {
-                dispatcher.getModelRenderer().tesselateWithoutAO(view, model, state, relative, pose, consumer, true,
-                        random, MODEL_SEED, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, type);
-            }
-            pose.popPose();
+            BlockStateModel model = minecraft.getModelManager().getBlockStateModelSet().get(state);
+            renderer.tesselateBlock((x, y, z, quad, instance) -> addQuad(floats, colors, x, y, z, quad, instance),
+                    relative.getX() - section.origin.getX(), relative.getY() - section.origin.getY(),
+                    relative.getZ() - section.origin.getZ(), view, relative, state, model, MODEL_SEED);
         }
         section.outlines = List.copyOf(outlines);
-        MeshData mesh = builder.build();
-        if (mesh == null) {
-            closeBuffer(section);
-            return;
-        }
-        section.sortState = mesh.sortQuads(indexBytes, sorting(section, relativeCamera));
-        section.sortedFrom = relativeCamera;
-        if (section.buffer == null) {
-            section.buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        }
-        section.buffer.bind();
-        section.buffer.upload(mesh);
-        VertexBuffer.unbind();
+        section.floats = floats.toFloatArray();
+        section.colors = colors.toIntArray();
         FolkholdWorld.LOGGER.debug("Construction ghost: section {} built in {} µs", section.origin,
                 (System.nanoTime() - start) / 1000L);
     }
 
-    /** Sorts the faces of a section again for a new position of the camera. The buffer of the section is bound. */
-    private void sort(Section section, VertexBuffer buffer, Vec3 relativeCamera) {
-        ByteBufferBuilder.Result indexes = section.sortState.buildSortedIndexBuffer(indexBytes,
-                sorting(section, relativeCamera));
-        if (indexes != null) {
-            buffer.uploadIndexBuffer(indexes);
+    /** Adds the 4 vertices of a face, with the opacity and the blue tint of the ghost. */
+    private static void addQuad(FloatArrayList floats, IntArrayList colors, float x, float y, float z, BakedQuad quad,
+            QuadInstance instance) {
+        Vector3fc normal = quad.direction().getUnitVec3f();
+        for (int vertex = 0; vertex < 4; vertex++) {
+            Vector3fc position = quad.position(vertex);
+            long uv = quad.packedUV(vertex);
+            floats.add(position.x() + x);
+            floats.add(position.y() + y);
+            floats.add(position.z() + z);
+            floats.add(UVPair.unpackU(uv));
+            floats.add(UVPair.unpackV(uv));
+            floats.add(normal.x());
+            floats.add(normal.y());
+            floats.add(normal.z());
+            int color = ARGB.multiply(instance.getColor(vertex), quad.bakedColors().color(vertex));
+            colors.add(ARGB.color(ALPHA, (int) (ARGB.red(color) * TINT_RED), (int) (ARGB.green(color) * TINT_GREEN),
+                    ARGB.blue(color)));
         }
-        section.sortedFrom = relativeCamera;
-    }
-
-    private static VertexSorting sorting(Section section, Vec3 relativeCamera) {
-        return VertexSorting.byDistance((float) (relativeCamera.x - section.origin.getX()),
-                (float) (relativeCamera.y - section.origin.getY()), (float) (relativeCamera.z - section.origin.getZ()));
     }
 
     private AABB box(Section section) {
@@ -256,54 +218,25 @@ final class GhostMesh implements AutoCloseable {
                 min.getZ() + SECTION_SIZE);
     }
 
-    private static double distanceSqr(Section section, Vec3 relativeCamera) {
-        double half = SECTION_SIZE / 2.0;
-        return relativeCamera.distanceToSqr(section.origin.getX() + half, section.origin.getY() + half,
-                section.origin.getZ() + half);
-    }
-
-    private static void closeBuffer(Section section) {
-        if (section.buffer != null) {
-            section.buffer.close();
-            section.buffer = null;
-        }
-        section.sortState = null;
-    }
-
     @Override
     public void close() {
-        for (Section section : sections.values()) {
-            closeBuffer(section);
-        }
         sections.clear();
-        vertexBytes.close();
-        indexBytes.close();
     }
 
     /**
      * The blocks of the ghost for the block renderer, in the coordinates relative to the origin of the ghost. The
-     * other positions are air, so a face of the ghost hides only behind another block of the ghost. The light is
-     * full and the faces have no shade. The colors of the biomes come from the level.
+     * other positions are air, so a face of the ghost hides only behind another block of the ghost. The faces have
+     * no shade. The colors of the biomes come from the level.
      */
     private final class View implements BlockAndTintGetter {
         @Override
-        public float getShade(Direction direction, boolean shade) {
-            return 1.0F;
+        public CardinalLighting cardinalLighting() {
+            return NO_SHADE;
         }
 
         @Override
         public LevelLightEngine getLightEngine() {
             return ghost.level.getLightEngine();
-        }
-
-        @Override
-        public int getBrightness(LightLayer lightType, BlockPos blockPos) {
-            return getMaxLightLevel();
-        }
-
-        @Override
-        public int getRawBrightness(BlockPos blockPos, int amount) {
-            return getMaxLightLevel();
         }
 
         @Override
@@ -334,64 +267,8 @@ final class GhostMesh implements AutoCloseable {
         }
 
         @Override
-        public int getMinBuildHeight() {
+        public int getMinY() {
             return ghost.level.getMinY();
-        }
-    }
-
-    /**
-     * A vertex consumer that gives the opacity and the blue tint of the ghost to all the vertices of a block model.
-     * The block renderer writes opaque vertices.
-     */
-    private static final class GhostVertexConsumer implements VertexConsumer {
-        private final VertexConsumer delegate;
-
-        GhostVertexConsumer(VertexConsumer delegate) {
-            this.delegate = delegate;
-        }
-
-        @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            delegate.addVertex(x, y, z);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setColor(int red, int green, int blue, int unused) {
-            delegate.setColor((int) (red * TINT_RED), (int) (green * TINT_GREEN), blue, ALPHA);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv(float u, float v) {
-            delegate.setUv(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv1(int u, int v) {
-            delegate.setUv1(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv2(int u, int v) {
-            delegate.setUv2(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            delegate.setNormal(x, y, z);
-            return this;
-        }
-
-        @Override
-        public void addVertex(float x, float y, float z, int color, float u, float v, int packedOverlay,
-                int packedLight, float normalX, float normalY, float normalZ) {
-            int tinted = ARGB.color(ALPHA, (int) (ARGB.red(color) * TINT_RED),
-                    (int) (ARGB.green(color) * TINT_GREEN), ARGB.blue(color));
-            delegate.addVertex(x, y, z, tinted, u, v, packedOverlay, packedLight, normalX, normalY, normalZ);
         }
     }
 }

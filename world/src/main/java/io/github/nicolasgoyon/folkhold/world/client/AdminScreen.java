@@ -176,7 +176,7 @@ public class AdminScreen extends UiScreen {
         if (screen != null) {
             screen.showStatus(payload.message(), payload.success() ? UiTone.GOOD : UiTone.BAD);
         } else {
-            Minecraft.getInstance().gui.getChat().addMessage(payload.message());
+            Minecraft.getInstance().gui.getChat().addClientSystemMessage(payload.message());
         }
     }
 

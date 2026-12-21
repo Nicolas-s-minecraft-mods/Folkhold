@@ -2,7 +2,6 @@ package io.github.nicolasgoyon.folkhold.world.client;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.client.renderer.AnimatedVillagerRenderer;
-import io.github.nicolasgoyon.folkhold.world.client.renderer.FactionGolemModel;
 import io.github.nicolasgoyon.folkhold.world.client.renderer.FactionGolemRenderer;
 import io.github.nicolasgoyon.folkhold.world.client.renderer.FactionUnitRenderer;
 import io.github.nicolasgoyon.folkhold.world.client.renderer.GolemArmbandLayer;
@@ -40,11 +39,13 @@ public final class FolkholdWorldClient {
         modEventBus.addListener(FolkholdWorldClient::onRegisterGuiLayers);
         NeoForge.EVENT_BUS.addListener(FolkholdWorldClient::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(QuestTargetMarker::onRenderLiving);
+        modEventBus.addListener(QuestTargetMarker::onRegisterRenderStateModifiers);
         modEventBus.addListener(AnimatedVillagerRenderer::onAddLayers);
+        modEventBus.addListener(AnimatedVillagerRenderer::onRegisterRenderStateModifiers);
         // Lowest priority: the other listeners of the event see the villager before it changes renderer.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, AnimatedVillagerRenderer::onRenderLiving);
-        modEventBus.addListener(ConstructionKeys::register);
         modEventBus.addListener(JournalKeys::register);
+        modEventBus.addListener(ConstructionKeys::register);
         NeoForge.EVENT_BUS.addListener(JournalScreen::onClientTick);
         NeoForge.EVENT_BUS.addListener(ClientRouteView::onClientTick);
         NeoForge.EVENT_BUS.addListener(ClientRouteOverlay::onRenderLevel);
@@ -65,7 +66,6 @@ public final class FolkholdWorldClient {
         ClientRouteOverlay.clear();
         ConstructionScreen.clear();
         ConstructionGhost.clear();
-        FactionGolemModel.forgetLevel();
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {

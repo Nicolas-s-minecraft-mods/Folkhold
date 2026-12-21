@@ -1,9 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
-import io.github.nicolasgoyon.folkhold.world.entity.FactionGolemEntity;
+import net.minecraft.client.model.animal.golem.IronGolemModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -11,11 +10,11 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 
@@ -25,13 +24,14 @@ import net.minecraft.util.ARGB;
  * <p>The layer puts the band at the position and the angle of the left arm of the model, after the animations, so the
  * band moves with the arm. The texture is gray: the color of the faction tints it.
  */
-public class GolemArmbandLayer extends RenderLayer<FactionGolemEntity, FactionGolemModel> {
+public class GolemArmbandLayer extends RenderLayer<FactionGolemRenderState, IronGolemModel> {
     /** The model layer of the band. */
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "faction_golem"), "armband");
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "textures/entity/faction_golem/armband.png");
     private static final String BAND = "band";
+    private static final String LEFT_ARM = "left_arm";
 
     private final ModelPart band;
 
@@ -41,7 +41,7 @@ public class GolemArmbandLayer extends RenderLayer<FactionGolemEntity, FactionGo
      * @param renderer the golem renderer
      * @param root     the parts of {@link #LAYER}
      */
-    public GolemArmbandLayer(RenderLayerParent<FactionGolemEntity, FactionGolemModel> renderer, ModelPart root) {
+    public GolemArmbandLayer(RenderLayerParent<FactionGolemRenderState, IronGolemModel> renderer, ModelPart root) {
         super(renderer);
         this.band = root.getChild(BAND);
     }
@@ -59,18 +59,16 @@ public class GolemArmbandLayer extends RenderLayer<FactionGolemEntity, FactionGo
     }
 
     @Override
-    public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, FactionGolemEntity golem,
-            float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw,
-            float headPitch) {
-        if (golem.isInvisible()) {
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords,
+            FactionGolemRenderState state, float yRot, float xRot) {
+        if (state.isInvisible) {
             return;
         }
         poseStack.pushPose();
         getParentModel().root().translateAndRotate(poseStack);
-        getParentModel().leftArm().translateAndRotate(poseStack);
-        VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutout(TEXTURE));
-        band.render(poseStack, consumer, packedLight, LivingEntityRenderer.getOverlayCoords(golem, 0.0F),
-                ARGB.opaque(golem.getArmbandColor()));
+        getParentModel().root().getChild(LEFT_ARM).translateAndRotate(poseStack);
+        submitNodeCollector.order(1).submitModelPart(band, poseStack, RenderTypes.entityCutout(TEXTURE), lightCoords,
+                LivingEntityRenderer.getOverlayCoords(state, 0.0F), null, ARGB.opaque(state.armbandColor), null);
         poseStack.popPose();
     }
 }

@@ -761,7 +761,8 @@ public class JournalScreen extends UiScreen {
                         over ? 0xFFE06A55 : UiTheme.DANGER_EDGE, false);
                 UiText.drawCentered(graphics, font, Component.literal("✕"), button, UiTheme.DANGER_TEXT);
                 if (over) {
-                    setTooltipForNextRenderPass(Component.translatable(KEY + "quest.abandon_hint"));
+                    graphics.setTooltipForNextFrame(font, Component.translatable(KEY + "quest.abandon_hint"), mouseX,
+                            mouseY);
                 }
                 right = button.x() - UiTheme.GAP;
             }

@@ -1,11 +1,11 @@
 package io.github.nicolasgoyon.folkhold.world.village.schedule;
 
-import java.util.ArrayList;
 import io.github.nicolasgoyon.folkhold.core.sim.schedule.DayPhase;
 import io.github.nicolasgoyon.folkhold.core.sim.schedule.DaySchedule;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;

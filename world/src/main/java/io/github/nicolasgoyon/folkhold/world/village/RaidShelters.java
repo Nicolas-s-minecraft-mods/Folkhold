@@ -1,9 +1,9 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
-import java.util.Set;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;

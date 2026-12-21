@@ -44,7 +44,7 @@ public final class TerritoryHud {
     private TerritoryHud() {
     }
 
-    public static void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen() || player == null) {
