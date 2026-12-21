@@ -141,9 +141,62 @@ A playtest issue (for example #863) holds the list of the checks that the owner 
 
 ## Token use
 
-- Read only the part of a file or of a log that you need. For a failed job, read the annotations and the end of the
-  log first.
-- Use one `gh api` call with `--jq` to get only the fields that you need.
+Each request of a session sends the full context of the session to the model: the conversation, the tool results and
+the files that the session read. A long output that the session reads one time is in each later request. Keep the
+context small.
+
+### Commands
+
+| Need | Command |
+|---|---|
+| The errors of a failed check | The annotations of the check: `gh api repos/{owner}/{repo}/check-runs/{id}/annotations --jq '.[] \| {title, message}'`. The skill `folkhold-ci-triage` gives the full procedure. |
+| The end of a job log | `gh api repos/{owner}/{repo}/actions/jobs/{id}/logs \| tail -n 150`. Do not read the full log. |
+| Some fields of a pull request or an issue | `gh api repos/{owner}/{repo}/pulls/{number} --jq '{state, merged, mergeable_state}'` |
+| The state of the checks | `gh api repos/{owner}/{repo}/commits/{sha}/check-runs --jq '.check_runs[] \| {name, status, conclusion}'` |
+| A new pull request or a new issue | Add `--jq '{number, html_url}'` to the `POST` call. |
+| A Gradle build | `./gradlew <task>`. The hook of the repository keeps the last 120 lines and the exit status (see [Hook](#hook)). |
+| Clone, fetch and push | Add `-q`. Use `git clone --depth 1` when you do not need the history. |
+| The history and the changes | `git log --oneline -n 10`, `git diff --stat`, then `git diff -- <file>` for one file only. |
+
+### Large files
+
+- Do not read `docs/design.md` from start to end. Find its sections with `grep -n '^#' docs/design.md`. Then read
+  only the lines of the section that you need.
+- Read a source file by line ranges when you know the place of the change. Use `grep -n` to find the place.
+- Do not read a file again when it did not change since you read it.
+
+### Checks and waits
+
+- A timed check sends the full context again, also when nothing changed. Follow the events of a pull request in
+  place of timed checks.
+- When a timed check is necessary, make the time between two checks longer each time, for example 20 minutes, then
+  1 hour, then 3 hours. After 3 checks with no change, stop. Tell the owner what the work waits for.
+- Do not wait in a loop with `sleep` in a command.
+
+### Models and subagents
+
+- Give a verbose task (a long test run, a log search) to a subagent. Only its summary comes back into the context of
+  the session.
+- A routine task (watch a check, run a job again, sort a log, fix a simple test) does not need the largest model. Use
+  a smaller model and a lower effort for this task when the session can choose the model.
+- Keep a thread for one goal. A new goal starts in a new thread with a small context.
+
+### Tests
+
 - Do not run a long test suite again when no file changed since it passed. After a failure, run again only the
   tests that failed.
+
+### Reports
+
 - Keep the reports short. Do not repeat a report that has no new information.
+
+### Hook
+
+The file `.claude/settings.json` sets a `PreToolUse` hook for the Bash tool: `.claude/hooks/trim-gradle-output.sh`.
+
+- For a simple `./gradlew ...` command, the hook adds `--console=plain` and keeps the last 120 lines of the output.
+  The command keeps the exit status of Gradle.
+- The hook does not change a command with a pipe, a redirection, a list of commands or a substitution. To read more
+  lines, write your own pipe, for example `./gradlew build 2>&1 | grep -n "error:"`.
+- Set `FOLKHOLD_GRADLE_TAIL` to a number of lines, or to `0` for the full output.
+- The hook needs `jq`. With no `jq`, it changes nothing.

@@ -23,3 +23,12 @@ Read these files before you change the repository:
 - Tell what you did not check. A claim about the game needs a test, a measurement or a screenshot.
 - Merge a pull request when the checks **Title and version**, **Build** and **GameTests** pass. No other approval
   is necessary.
+
+## Token use
+
+Apply the section [Token use](docs/agent-workflow.md#token-use) of the guide. The most important rules:
+
+- For a failed check, read its annotations, not its full log. Use the skill `folkhold-ci-triage`.
+- Add `--jq` to each `gh api` call to get only the fields that you need.
+- Read `docs/design.md` and the other large files by sections, not from start to end.
+- Follow the events of a pull request in place of timed checks.
