@@ -1,11 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.entity.ArcherEntity;
 import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -13,15 +14,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the rides of the mobs of a village in the vehicles (see {@code VehicleRides}), as the moored boat
  * of a Valeholm pier of issue #1509: a villager and an archer sat in the boat for a day and a night.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VehicleRideGameTests {
     /** The position of the boat, on the floor. */
     private static final BlockPos VEHICLE = new BlockPos(4, 1, 4);

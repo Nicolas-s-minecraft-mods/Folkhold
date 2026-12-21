@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupState;
@@ -15,18 +17,14 @@ import io.github.nicolasgoyon.folkhold.world.group.MobileGroupSystem;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the mobile groups: saved data, arrival and loss. See {@link TestSupport} for the templates.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class MobileGroupGameTests {
     /** Block X of the test settlements, far from the test area, so they claim no territory near the tests. */
     private static final int FAR_X = 20_000_000;

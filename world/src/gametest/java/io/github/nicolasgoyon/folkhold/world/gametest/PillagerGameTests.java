@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.MobileGroup;
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerCamp;
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerReputation;
@@ -18,7 +20,6 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -27,8 +28,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.illager.Pillager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the pillager faction: its territory, its patrols and its reputation. See {@link TestSupport} for
@@ -38,7 +37,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * end. Each test has its own batch: a mock player of another test cannot enter the camp.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PillagerGameTests {
     private static final BlockPos MIDDLE = new BlockPos(8, 1, 8);
     private static final int DELAY_SECONDS = 3;

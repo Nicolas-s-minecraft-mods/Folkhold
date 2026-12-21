@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.Relations;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
@@ -17,11 +19,8 @@ import io.github.nicolasgoyon.folkhold.world.group.VillageTrade;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the trade between villages. The test settlements are far from the test area, so they claim no
@@ -29,7 +28,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@link TestSupport} for the templates.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageTradeGameTests {
     private static final int FAR_X = 22_000_000;
     private static final String WHEAT = "minecraft:wheat";

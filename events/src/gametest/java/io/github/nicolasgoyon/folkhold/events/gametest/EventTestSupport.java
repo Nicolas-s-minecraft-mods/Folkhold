@@ -17,6 +17,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -113,13 +114,12 @@ final class EventTestSupport {
      * that the rule had before the first change of the test, as {@link #setConfigForTest}. The game rule applies to the
      * full level: a test that uses this method goes in its own batch.
      */
-    static void setGameRuleForTest(GameTestHelper helper, GameRules.Key<GameRules.BooleanValue> key,
-            boolean newValue) {
+    static void setGameRuleForTest(GameTestHelper helper, GameRule<Boolean> key, boolean newValue) {
         MinecraftServer server = helper.getLevel().getServer();
-        GameRules.BooleanValue rule = helper.getLevel().getGameRules().getRule(key);
-        boolean old = rule.get();
-        restoreAtTestEnd(helper, key, () -> rule.set(old, server));
-        rule.set(newValue, server);
+        GameRules rules = helper.getLevel().getGameRules();
+        boolean old = rules.get(key);
+        restoreAtTestEnd(helper, key, () -> rules.set(key, old, server));
+        rules.set(key, newValue, server);
     }
 
     /**

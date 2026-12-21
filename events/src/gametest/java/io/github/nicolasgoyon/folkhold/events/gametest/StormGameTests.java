@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.events.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.events.FolkholdEvents;
 import io.github.nicolasgoyon.folkhold.events.common.BlockChanges;
 import io.github.nicolasgoyon.folkhold.events.config.EventsConfig;
@@ -18,16 +20,17 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -48,8 +51,6 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the storms.
@@ -62,7 +63,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * the sky.
  */
 @GameTestHolder(FolkholdEvents.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StormGameTests {
     private static final long SEED = 129L;
     private StormGameTests() {
@@ -220,7 +220,7 @@ public final class StormGameTests {
         BlockPos signPos = signSupport.east();
         helper.setBlock(signPos, Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING,
                 direction(helper, Direction.EAST)));
-        if (helper.getBlockEntity(signPos) instanceof SignBlockEntity sign) {
+        if (helper.getLevel().getBlockEntity(helper.absolutePos(signPos)) instanceof SignBlockEntity sign) {
             sign.setText(sign.getFrontText().setMessage(0, Component.literal("Folkhold")), true);
         }
         BlockPos torchSupport = new BlockPos(6, 2, 7);
@@ -235,7 +235,7 @@ public final class StormGameTests {
         level.addFreshEntity(frame);
         BlockPos chestPos = new BlockPos(7, 1, 12);
         helper.setBlock(chestPos, Blocks.CHEST);
-        if (helper.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
+        if (helper.getLevel().getBlockEntity(helper.absolutePos(chestPos)) instanceof ChestBlockEntity chest) {
             chest.setItem(0, new ItemStack(Items.EMERALD));
         }
         BlockPos chestSupport = chestPos.west();
@@ -256,7 +256,7 @@ public final class StormGameTests {
                         helper.assertTrue(helper.getBlockState(support).is(Blocks.OAK_PLANKS),
                                 "A support must stay: " + support.toShortString());
                     }
-                    helper.assertTrue(helper.getBlockEntity(signPos) instanceof SignBlockEntity sign
+                    helper.assertTrue(helper.getLevel().getBlockEntity(helper.absolutePos(signPos)) instanceof SignBlockEntity sign
                             && sign.getFrontText().getMessage(0, false).getString().equals("Folkhold"),
                             "The sign must keep its text");
                     helper.assertTrue(helper.getBlockState(torchPos).is(Blocks.WALL_TORCH), "The torch must stay");
@@ -264,7 +264,7 @@ public final class StormGameTests {
                             "The double slab must stay");
                     helper.assertTrue(frame.isAlive() && frame.getItem().is(Items.DIAMOND),
                             "The item frame must stay with its item");
-                    helper.assertTrue(helper.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+                    helper.assertTrue(helper.getLevel().getBlockEntity(helper.absolutePos(chestPos)) instanceof ChestBlockEntity chest
                             && chest.getItem(0).is(Items.EMERALD), "The chest and its content must stay");
                     frame.discard();
                 })
@@ -387,7 +387,7 @@ public final class StormGameTests {
                 .thenExecute(() -> {
                     Direction wind = direction(helper, Direction.EAST);
                     double outsideMove = outside.position().subtract(outsideStart)
-                            .dot(Vec3.atLowerCornerOf(wind.getNormal()));
+                            .dot(Vec3.atLowerCornerOf(wind.getUnitVec3i()));
                     double shelteredMove = sheltered.position().subtract(shelteredStart).horizontalDistance();
                     outside.discard();
                     sheltered.discard();
@@ -474,7 +474,7 @@ public final class StormGameTests {
         Storm storm = start(helper, new BlockPos(8, 1, 8),
                 new StormSettings(6, 1.0, windAngle(helper), 10, 20, 4, 0, 0, true));
         boolean[] rain = {false};
-        helper.onEachTick(() -> rain[0] |= level.isRaining() || level.getLevelData().isThundering());
+        helper.onEachTick(() -> rain[0] |= level.isRaining() || level.isThundering());
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(storm.isDone(), "The storm must end"))
@@ -498,7 +498,7 @@ public final class StormGameTests {
         int[] strikesAtClear = {-1};
 
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(level.getLevelData().isThundering(), "The thunder must start"))
+                .thenWaitUntil(() -> helper.assertTrue(level.isThundering(), "The thunder must start"))
                 .thenExecute(() -> {
                     EventTestSupport.setWeatherForTest(helper, 12_000, 0, false, false);
                     strikesAtClear[0] = storm.lightningStrikes();
@@ -524,11 +524,11 @@ public final class StormGameTests {
                 new StormSettings(6, 1.0, windAngle(helper), 0, 1000, 4, 0, 0, true));
 
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(level.getLevelData().isThundering(), "The thunder must start"))
+                .thenWaitUntil(() -> helper.assertTrue(level.isThundering(), "The thunder must start"))
                 .thenExecute(() -> {
                     Storms.onServerStopping(new ServerStoppingEvent(level.getServer()));
                     helper.assertTrue(storm.isDone() && Storms.active(level).isEmpty(), "The storm must stop");
-                    helper.assertTrue(!level.isRaining() && !level.getLevelData().isThundering(),
+                    helper.assertTrue(!level.isRaining() && !level.isThundering(),
                             "The weather must be clear after the stop");
                 })
                 .thenSucceed();
@@ -542,9 +542,9 @@ public final class StormGameTests {
         for (ResourceKey<Level> key : List.of(Level.END, Level.NETHER)) {
             ServerLevel level = server.getLevel(key);
             if (level != null) {
-                helper.assertTrue(!Storms.allowsStorms(level), "No storm must start in " + key.location());
+                helper.assertTrue(!Storms.allowsStorms(level), "No storm must start in " + key.identifier());
                 helper.assertTrue(Storms.start(level, BlockPos.ZERO, new StormSettings(8, 1.0, 0.0, 0, 20, 4, 0, 0,
-                        false)).isEmpty(), "A storm must not start in " + key.location());
+                        false)).isEmpty(), "A storm must not start in " + key.identifier());
             }
         }
         helper.succeed();
@@ -565,10 +565,10 @@ public final class StormGameTests {
         boolean[] thunderDuringWind = {false};
         helper.onEachTick(() -> {
             if (storm.phase() == Storm.Phase.ANNOUNCE && level.isRaining()
-                    && !level.getLevelData().isThundering()) {
+                    && !level.isThundering()) {
                 rainBeforeWind[0] = true;
             }
-            if (storm.phase() == Storm.Phase.WIND && level.getLevelData().isThundering()) {
+            if (storm.phase() == Storm.Phase.WIND && level.isThundering()) {
                 thunderDuringWind[0] = true;
             }
         });
@@ -576,7 +576,7 @@ public final class StormGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(storm.isDone(), "The storm must end"))
                 .thenExecute(() -> {
-                    boolean clear = !level.isRaining() && !level.getLevelData().isThundering();
+                    boolean clear = !level.isRaining() && !level.isThundering();
                     helper.assertTrue(rainBeforeWind[0], "The rain must start during the announce");
                     helper.assertTrue(thunderDuringWind[0], "The thunder must start with the wind");
                     helper.assertTrue(clear, "The weather must be clear after the storm");
@@ -595,7 +595,7 @@ public final class StormGameTests {
         Earthquakes.stop(level);
         MinecraftServer server = level.getServer();
         BlockPos pos = helper.absolutePos(new BlockPos(8, 1, 8));
-        CommandSourceStack source = server.createCommandSourceStack().withLevel(level).withPermission(2)
+        CommandSourceStack source = server.createCommandSourceStack().withLevel(level).withPermission(LevelBasedPermissionSet.GAMEMASTER)
                 .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, String.format(Locale.ROOT,
                 "folkhold storm start %d %d %d 8 0.5", pos.getX(), pos.getY(), pos.getZ()));
@@ -607,7 +607,7 @@ public final class StormGameTests {
         server.getCommands().performPrefixedCommand(source, "folkhold storm status");
         server.getCommands().performPrefixedCommand(source, "folkhold storm stop");
         List<Storm> afterStop = Storms.active(level);
-        CommandSourceStack player = server.createCommandSourceStack().withLevel(level).withPermission(0)
+        CommandSourceStack player = server.createCommandSourceStack().withLevel(level).withPermission(PermissionSet.NO_PERMISSIONS)
                 .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(player, String.format(Locale.ROOT,
                 "folkhold storm start %d %d %d", pos.getX(), pos.getY(), pos.getZ()));

@@ -1,11 +1,8 @@
 package io.github.nicolasgoyon.folkhold.core.gametest;
 
 import io.github.nicolasgoyon.folkhold.core.FolkholdCore;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the core mod.
@@ -14,7 +11,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * The template {@code folkhold_core:empty} is a structure of 1 air block.
  */
 @GameTestHolder(FolkholdCore.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CoreGameTests {
 
     private CoreGameTests() {

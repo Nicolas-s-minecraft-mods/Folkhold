@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.core.gametest;
 
-import io.github.nicolasgoyon.folkhold.core.FolkholdCore;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -18,12 +17,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import net.minecraft.gametest.framework.GameTestRegistry;
-import net.minecraft.gametest.framework.TestFunction;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,48 +35,42 @@ import org.slf4j.LoggerFactory;
  *       compares them: each test runs in one shard and only one.</li>
  * </ul>
  *
- * <p>The GameTest server copies the registered tests when it starts, after the load of the data packs. The first
- * load of the data packs (the first {@link AddServerReloadListenersEvent}) removes the tests of the other shards, before this
- * copy.
+ * <p>{@link GameTestRegistrar} registers only the tests of the shard of the run.
  */
-@EventBusSubscriber(modid = FolkholdCore.MOD_ID)
 public final class GameTestShards {
     public static final String SHARD_PROPERTY = "folkhold.gametest.shard";
     public static final String REPORT_PROPERTY = "folkhold.gametest.shardReport";
     static final String TIMES_FILE = "folkhold_gametest_times.properties";
     static final double DEFAULT_SECONDS = 1.0;
     private static final Logger LOGGER = LoggerFactory.getLogger("Folkhold GameTest shards");
-    private static boolean applied;
 
     private GameTestShards() {
     }
 
-    /** The first load of the data packs keeps only the tests of the shard of the run. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
-        synchronized (GameTestShards.class) {
-            if (applied) {
-                return;
-            }
-            applied = true;
-        }
+    /**
+     * Keeps the tests of the shard of the run.
+     *
+     * @param tests all the tests
+     * @return the tests of the shard, or all the tests when the run has no shard
+     */
+    static List<TestFunction> select(List<TestFunction> tests) {
         String shard = System.getProperty(SHARD_PROPERTY, "").trim();
-        Collection<TestFunction> tests = GameTestRegistry.getAllTestFunctions();
         List<String> all = names(tests);
         if (shard.isEmpty()) {
             report(all, all);
-            return;
+            return tests;
         }
         int[] parsed = parse(shard);
         Map<String, Double> times = times();
         List<Set<String>> shards = assign(tests.stream().map(TestFunction::batchName).collect(Collectors.toSet()),
                 times, parsed[1]);
         Set<String> batches = shards.get(parsed[0] - 1);
-        tests.removeIf(test -> !batches.contains(test.batchName()));
-        List<String> mine = names(tests);
+        List<TestFunction> selected = tests.stream().filter(test -> batches.contains(test.batchName())).toList();
+        List<String> mine = names(selected);
         LOGGER.info("GameTest shard {}: {} of {} tests, {} batches, measured time of the shards {}", shard,
                 mine.size(), all.size(), batches.size(), loads(shards, times));
         report(all, mine);
+        return selected;
     }
 
     /**

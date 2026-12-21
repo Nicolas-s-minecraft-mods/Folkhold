@@ -1,0 +1,179 @@
+package io.github.nicolasgoyon.folkhold.core.gametest;
+
+import io.github.nicolasgoyon.folkhold.core.FolkholdCore;
+import java.lang.annotation.ElementType;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.Rotation;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.gametest.GameTestHooks;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+/**
+ * Registers the GameTests of all the Folkhold mods, when GameTest is enabled (dev runs and CI).
+ *
+ * <ul>
+ *   <li>The registrar finds the classes with {@link GameTestHolder} in the scan data of the mods. Each method with
+ *       {@link GameTest} gives one test, and each method with {@link GameTestGenerator} gives its tests.</li>
+ *   <li>The id of a test is {@code modid:class.method}, in lowercase. Each test function goes to the registry of the
+ *       test functions with the same id.</li>
+ *   <li>Each batch is a test environment with no change to the level, {@code modid:batch}. The GameTest server runs
+ *       the tests of one environment at the same time.</li>
+ *   <li>Only the tests of the shard of the run are registered (see {@link GameTestShards}).</li>
+ * </ul>
+ */
+@EventBusSubscriber(modid = FolkholdCore.MOD_ID)
+public final class GameTestRegistrar {
+    @Nullable
+    private static List<Entry> tests;
+
+    private GameTestRegistrar() {
+    }
+
+    /** A test and the mod of its holder. */
+    private record Entry(String modId, TestFunction test) {
+        Identifier id() {
+            return Identifier.fromNamespaceAndPath(modId, test.testName().toLowerCase(Locale.ROOT));
+        }
+    }
+
+    /** Registers the test functions. */
+    @SubscribeEvent
+    public static void onRegister(RegisterEvent event) {
+        if (!GameTestHooks.isGametestEnabled()) {
+            return;
+        }
+        event.register(Registries.TEST_FUNCTION, registry -> {
+            for (Entry entry : tests()) {
+                registry.register(entry.id(), entry.test().function());
+            }
+        });
+    }
+
+    /** Registers one environment for each batch and the test instances. */
+    @SubscribeEvent
+    public static void onRegisterGameTests(RegisterGameTestsEvent event) {
+        Map<Identifier, Holder<TestEnvironmentDefinition<?>>> environments = new HashMap<>();
+        for (Entry entry : tests()) {
+            TestFunction test = entry.test();
+            Identifier batch = Identifier.fromNamespaceAndPath(entry.modId(),
+                    test.batchName().toLowerCase(Locale.ROOT));
+            Holder<TestEnvironmentDefinition<?>> environment = environments.computeIfAbsent(batch,
+                    id -> event.registerEnvironment(id, new TestEnvironmentDefinition.AllOf(List.of())));
+            TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment,
+                    Identifier.parse(test.structureName()), test.maxTicks(), (int) test.setupTicks(),
+                    test.required(), test.rotation(), test.manualOnly(), test.maxAttempts(),
+                    test.requiredSuccesses(), test.skyAccess(), 0);
+            event.registerTest(entry.id(), new FunctionGameTestInstance(
+                    ResourceKey.create(Registries.TEST_FUNCTION, entry.id()), data));
+        }
+    }
+
+    /** The tests of the shard of the run. The first call finds them. */
+    private static synchronized List<Entry> tests() {
+        List<Entry> found = tests;
+        if (found == null) {
+            found = find();
+            tests = found;
+        }
+        return found;
+    }
+
+    private static List<Entry> find() {
+        List<Entry> all = new ArrayList<>();
+        ModList.get().getAllScanData().forEach(scan -> scan.getAnnotatedBy(GameTestHolder.class, ElementType.TYPE)
+                .forEach(annotation -> {
+                    Class<?> holder = load(annotation.clazz().getClassName());
+                    String modId = holder.getAnnotation(GameTestHolder.class).value();
+                    for (TestFunction test : testsOf(holder)) {
+                        all.add(new Entry(modId, test));
+                    }
+                }));
+        Set<TestFunction> selected = Collections.newSetFromMap(new IdentityHashMap<>());
+        selected.addAll(GameTestShards.select(all.stream().map(Entry::test).toList()));
+        return all.stream().filter(entry -> selected.contains(entry.test())).toList();
+    }
+
+    private static Class<?> load(String name) {
+        try {
+            return Class.forName(name, true, GameTestRegistrar.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("No GameTest holder class " + name, e);
+        }
+    }
+
+    /** The tests of a holder class, in the order of its methods by name. */
+    private static List<TestFunction> testsOf(Class<?> holder) {
+        List<TestFunction> found = new ArrayList<>();
+        String prefix = holder.getSimpleName().toLowerCase(Locale.ROOT) + ".";
+        List<Method> methods = new ArrayList<>(List.of(holder.getDeclaredMethods()));
+        methods.sort((a, b) -> a.getName().compareTo(b.getName()));
+        for (Method method : methods) {
+            GameTest annotation = method.getAnnotation(GameTest.class);
+            if (annotation != null) {
+                checkStatic(method);
+                String modId = holder.getAnnotation(GameTestHolder.class).value();
+                found.add(new TestFunction(annotation.batch(), prefix + method.getName().toLowerCase(Locale.ROOT),
+                        modId + ":" + annotation.template(), Rotation.NONE, annotation.timeoutTicks(),
+                        annotation.setupTicks(), annotation.required(), false, annotation.attempts(),
+                        annotation.requiredSuccesses(), annotation.skyAccess(), function(method)));
+            }
+            if (method.isAnnotationPresent(GameTestGenerator.class)) {
+                checkStatic(method);
+                for (Object test : (Collection<?>) invoke(method)) {
+                    found.add((TestFunction) test);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static void checkStatic(Method method) {
+        if (!Modifier.isStatic(method.getModifiers())) {
+            throw new IllegalStateException("The GameTest method " + method + " is not static");
+        }
+    }
+
+    private static Object invoke(Method method, Object... arguments) {
+        try {
+            return method.invoke(null, arguments);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("The GameTest method " + method + " is not public", e);
+        } catch (InvocationTargetException e) {
+            if (e.getCause() instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            if (e.getCause() instanceof Error error) {
+                throw error;
+            }
+            throw new IllegalStateException(e.getCause());
+        }
+    }
+
+    private static Consumer<GameTestHelper> function(Method method) {
+        return helper -> invoke(method, helper);
+    }
+}
