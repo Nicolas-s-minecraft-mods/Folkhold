@@ -47,7 +47,7 @@ public final class Journals {
 
     /** The day of the world: 0 for the first day. */
     public static long day(MinecraftServer server) {
-        return server.overworld().getDayTime() / DAY_TICKS;
+        return server.overworld().getOverworldClockTime() / DAY_TICKS;
     }
 
     /**

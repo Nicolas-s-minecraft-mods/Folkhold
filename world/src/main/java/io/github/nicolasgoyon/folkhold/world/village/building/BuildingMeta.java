@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * The metadata of a building file: one JSON file next to the structure file of the building (see
@@ -39,10 +39,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param source     the source of the building: a URL or a path in the repository
  * @param license    the SPDX id of the license of the building
  */
-public record BuildingMeta(ResourceLocation id, String type, Optional<String> job, int tier,
-        Map<Integer, ResourceLocation> steps, List<String> styles, ResourceLocation structure,
-        Map<String, ResourceLocation> variants, int width, int depth, int height, Optional<Entrance> entrance,
-        int groundY, Optional<ResourceLocation> palette, List<BlockPos> paletteKeep, Foundation foundation,
+public record BuildingMeta(Identifier id, String type, Optional<String> job, int tier,
+        Map<Integer, Identifier> steps, List<String> styles, Identifier structure,
+        Map<String, Identifier> variants, int width, int depth, int height, Optional<Entrance> entrance,
+        int groundY, Optional<Identifier> palette, List<BlockPos> paletteKeep, Foundation foundation,
         Optional<Sign> sign, int beds, int workBlocks, Map<String, Integer> pools, String author, String source,
         String license) {
     public BuildingMeta {
@@ -114,7 +114,7 @@ public record BuildingMeta(ResourceLocation id, String type, Optional<String> jo
      *
      * @param variant the name of the biome variant, or empty for the base variant
      */
-    public ResourceLocation structure(Optional<String> variant) {
+    public Identifier structure(Optional<String> variant) {
         return variant.map(variants::get).orElse(structure);
     }
 }

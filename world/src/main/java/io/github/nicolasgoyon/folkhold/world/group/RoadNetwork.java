@@ -15,7 +15,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -52,7 +52,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class RoadNetwork extends SavedData {
     /** The blocks of a road floor. A data pack can change the tag. */
     public static final TagKey<Block> ROAD = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "road"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "road"));
     /** The free space above a road floor, in blocks. */
     static final int HEADROOM = 2;
     /** The routes near the changed chunks become old once in this time, in ticks: 30 seconds. */

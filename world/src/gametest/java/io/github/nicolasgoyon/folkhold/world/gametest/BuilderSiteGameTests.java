@@ -56,7 +56,7 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -72,7 +72,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -117,8 +117,8 @@ public final class BuilderSiteGameTests {
     private static final int HUGE = 56;
     private static final int BUILDERS = 2;
     private static final int COTTAGE_BUILDERS = 3;
-    private static final ResourceLocation COTTAGE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_cottage");
+    private static final Identifier COTTAGE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_cottage");
     private static final String PLANKS = "minecraft:oak_planks";
     private static final String CALCITE = "minecraft:calcite";
     /** The job of the job sign of the tests. */
@@ -209,13 +209,13 @@ public final class BuilderSiteGameTests {
      *
      * @return the id of the template
      */
-    private static ResourceLocation template(GameTestHelper helper, String name, BlockPos from, BlockPos to,
+    private static Identifier template(GameTestHelper helper, String name, BlockPos from, BlockPos to,
             Block block) {
         ServerLevel level = helper.getLevel();
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             helper.setBlock(pos, block);
         }
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/" + name);
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/" + name);
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos min = helper.absolutePos(from);
         Vec3i size = to.subtract(from).offset(1, 1, 1);
@@ -235,7 +235,7 @@ public final class BuilderSiteGameTests {
     }
 
     /** Checks the block, the job id and the icon of the job sign at a position of the test. */
-    private static void checkJobSign(GameTestHelper helper, BlockPos pos, ResourceLocation icon, String when) {
+    private static void checkJobSign(GameTestHelper helper, BlockPos pos, Identifier icon, String when) {
         helper.assertTrue(helper.getBlockState(pos).getValue(JobSignBlock.FACING) == Direction.EAST,
                 "The job sign must face east " + when);
         JobSignBlockEntity sign = jobSign(helper, pos);
@@ -314,7 +314,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "builder_wall", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_wall", from, to, Blocks.OAK_PLANKS);
         BlockPos origin = helper.absolutePos(from);
         BoundingBox box = BoundingBox.fromCorners(origin, helper.absolutePos(to));
 
@@ -359,7 +359,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "builder_player_block", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_player_block", from, to, Blocks.OAK_PLANKS);
         BlockPos origin = helper.absolutePos(from);
         BoundingBox box = BoundingBox.fromCorners(origin, helper.absolutePos(to));
         BlockPos playerBlock = new BlockPos(15, 1, 16);
@@ -396,11 +396,11 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos placed = new BlockPos(14, 1, 24);
-        ResourceLocation icon = ResourceLocation.withDefaultNamespace("anvil");
+        Identifier icon = Identifier.withDefaultNamespace("anvil");
         helper.setBlock(from, ModBlocks.JOB_SIGN.get().defaultBlockState().setValue(JobSignBlock.FACING,
                 Direction.EAST));
         jobSign(helper, from).setJob(JOB, icon);
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/job_sign");
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/job_sign");
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos origin = helper.absolutePos(from);
         template.fillFromWorld(level, origin, new Vec3i(1, 1, 1), false, null);
@@ -442,7 +442,7 @@ public final class BuilderSiteGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_CATCH_UP_STEPS, CATCH_UP_STEPS);
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "abstract_wall", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "abstract_wall", from, to, Blocks.OAK_PLANKS);
         BlockPos center = helper.absolutePos(new BlockPos(ARENA / 2, 1, ARENA / 2)).offset(FAR, 0, 0);
         List<ChunkPos> chunks = new ArrayList<>();
         ChunkPos middle = new ChunkPos(center);
@@ -522,7 +522,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(16, 1, 16);
         BlockPos to = new BlockPos(16, 6, 16);
-        ResourceLocation id = template(helper, "builder_pillar", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_pillar", from, to, Blocks.OAK_PLANKS);
         BlockPos origin = helper.absolutePos(from);
         village.stock().set(PLANKS, PILLAR_BLOCKS);
         BoundingBox box = BoundingBox.fromCorners(origin, helper.absolutePos(to));
@@ -573,7 +573,7 @@ public final class BuilderSiteGameTests {
         Villager builder = builders.get(0);
         ServerLevel level = helper.getLevel();
         BlockPos block = new BlockPos(16, 7, 16);
-        ResourceLocation id = template(helper, "builder_direct", block, block, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_direct", block, block, Blocks.OAK_PLANKS);
         for (BlockPos pos : BlockPos.betweenClosed(block.getX() - RING, 1, block.getZ() - RING, block.getX() + RING,
                 2, block.getZ() + RING)) {
             if (Math.max(Math.abs(pos.getX() - block.getX()), Math.abs(pos.getZ() - block.getZ())) == RING) {
@@ -655,7 +655,7 @@ public final class BuilderSiteGameTests {
         Villager builder = builders.get(0);
         ServerLevel level = helper.getLevel();
         BlockPos block = new BlockPos(16, 1, 16);
-        ResourceLocation id = template(helper, "builder_pit", block, block, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_pit", block, block, Blocks.OAK_PLANKS);
         List<BlockPos> ring = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(block.getX() - PIT_RING, 1, block.getZ() - PIT_RING,
                 block.getX() + PIT_RING, PIT_RING_HEIGHT, block.getZ() + PIT_RING)) {
@@ -708,7 +708,7 @@ public final class BuilderSiteGameTests {
         Villager builder = builders.get(0);
         ServerLevel level = helper.getLevel();
         BlockPos block = new BlockPos(16, 1, 16);
-        ResourceLocation id = template(helper, "builder_out_of_area", block, block, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_out_of_area", block, block, Blocks.OAK_PLANKS);
         List<BlockPos> ring = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(block.getX() - PIT_RING, 1, block.getZ() - PIT_RING,
                 block.getX() + PIT_RING, PIT_RING_HEIGHT, block.getZ() + PIT_RING)) {
@@ -791,7 +791,7 @@ public final class BuilderSiteGameTests {
         helper.setBlock(pillar.above(), Blocks.STONE);
         helper.setBlock(block, Blocks.OAK_PLANKS);
         BlockPos min = helper.absolutePos(pillar);
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_level_floor");
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_level_floor");
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         template.fillFromWorld(level, min, block.subtract(pillar).offset(1, 1, 1), false, null);
         helper.setBlock(block, Blocks.AIR);
@@ -834,7 +834,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "builder_saved_wall", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_saved_wall", from, to, Blocks.OAK_PLANKS);
         BlockPos origin = helper.absolutePos(from);
         BuilderSite site = BuilderSites.start(level, id, origin, Rotation.NONE, Mirror.NONE, helper.absolutePos(HEART),
                 null);
@@ -930,7 +930,7 @@ public final class BuilderSiteGameTests {
             helper.setBlock(gap.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
         }
         helper.setBlock(ROOMS.offset(4, 2, 2), Blocks.OAK_PLANKS);
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/" + name);
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/" + name);
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos origin = helper.absolutePos(ROOMS);
         template.fillFromWorld(level, origin, to.subtract(ROOMS).offset(1, 1, 1), false, null);
@@ -979,7 +979,7 @@ public final class BuilderSiteGameTests {
             helper.setBlock(pos, Blocks.STONE);
         }
         helper.setBlock(block, Blocks.OAK_PLANKS);
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_saved_plan");
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_saved_plan");
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos origin = helper.absolutePos(from);
         template.fillFromWorld(level, origin, to.subtract(from).offset(1, 1, 1), false, null);
@@ -1083,7 +1083,7 @@ public final class BuilderSiteGameTests {
         BlockPos to = from.offset(box.getXSpan() - 1, box.getYSpan() - 1, box.getZSpan() - 1);
 
         // The construction is longer than a day: the test stops the cycle of the day, else the builders stop at night.
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_DAYLIGHT, false);
+        TestSupport.setGameRuleForTest(helper, GameRules.ADVANCE_TIME, false);
 
         BuilderSite site = BuilderSites.start(level, COTTAGE, origin, Rotation.NONE, Mirror.NONE,
                 helper.absolutePos(HEART), null);
@@ -1303,7 +1303,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "builder_wall_stock", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_wall_stock", from, to, Blocks.OAK_PLANKS);
         BlockPos origin = helper.absolutePos(from);
         village.stock().set(PLANKS, WALL_BLOCKS);
 
@@ -1338,7 +1338,7 @@ public final class BuilderSiteGameTests {
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             helper.setBlock(pos, pos.getY() == from.getY() ? Blocks.OAK_PLANKS : Blocks.AIR);
         }
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_removed");
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_removed");
         level.getStructureManager().getOrCreate(id).fillFromWorld(level, helper.absolutePos(from),
                 to.subtract(from).offset(1, 1, 1), false, null);
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
@@ -1384,7 +1384,7 @@ public final class BuilderSiteGameTests {
      * A template of blocks in a row along x from a position, with air above the row up to {@code height}. The method
      * puts the states in the level, saves the template, and makes the level empty again.
      */
-    private static ResourceLocation stateTemplate(GameTestHelper helper, String name, BlockPos from, int height,
+    private static Identifier stateTemplate(GameTestHelper helper, String name, BlockPos from, int height,
             List<BlockState> states) {
         ServerLevel level = helper.getLevel();
         BlockPos to = from.offset(states.size() - 1, height, 0);
@@ -1394,7 +1394,7 @@ public final class BuilderSiteGameTests {
         for (int i = 0; i < states.size(); i++) {
             helper.setBlock(from.offset(i, 0, 0), states.get(i));
         }
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/" + name);
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/" + name);
         level.getStructureManager().getOrCreate(id).fillFromWorld(level, helper.absolutePos(from),
                 to.subtract(from).offset(1, 1, 1), false, null);
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
@@ -1495,7 +1495,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(15, 1, 16);
         BlockState potted = Blocks.POTTED_POPPY.defaultBlockState();
-        ResourceLocation id = stateTemplate(helper, "builder_potted_poppy", from, 1,
+        Identifier id = stateTemplate(helper, "builder_potted_poppy", from, 1,
                 List.of(potted, potted, Blocks.BELL.defaultBlockState()));
         helper.setBlock(from, Blocks.FLOWER_POT);
         helper.setBlock(from.east(2), Blocks.STONE);
@@ -1534,7 +1534,7 @@ public final class BuilderSiteGameTests {
         BlockPos from = new BlockPos(15, 1, 16);
         BlockState doubleSlab = Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE);
         BlockState candles = Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, 4);
-        ResourceLocation id = stateTemplate(helper, "builder_counts", from, 1, List.of(doubleSlab, candles,
+        Identifier id = stateTemplate(helper, "builder_counts", from, 1, List.of(doubleSlab, candles,
                 doubleSlab));
         helper.setBlock(from.east(), Blocks.CANDLE);
         helper.setBlock(from.east(2), Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE,
@@ -1572,7 +1572,7 @@ public final class BuilderSiteGameTests {
         EconomyVillage village = economyVillage(helper);
         ServerLevel level = helper.getLevel();
         BlockPos pot = new BlockPos(16, 1, 16);
-        ResourceLocation id = stateTemplate(helper, "builder_potted_wait", pot, 1,
+        Identifier id = stateTemplate(helper, "builder_potted_wait", pot, 1,
                 List.of(Blocks.POTTED_POPPY.defaultBlockState()));
         BlockPos origin = helper.absolutePos(pot);
         Map<String, Integer> potItems = new TreeMap<>();
@@ -1627,7 +1627,7 @@ public final class BuilderSiteGameTests {
         helper.setBlock(torch, Blocks.TORCH);
         helper.setBlock(sign, Blocks.OAK_SIGN);
         writeSign(helper, sign, "A");
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_same_target");
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_same_target");
         level.getStructureManager().getOrCreate(id).fillFromWorld(level, helper.absolutePos(from),
                 to.subtract(from).offset(1, 1, 1), false, null);
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
@@ -1683,7 +1683,7 @@ public final class BuilderSiteGameTests {
         BlockPos lootPos = chestPos.east();
         BlockPos campfirePos = chestPos.east(2);
         BlockState planks = Blocks.OAK_PLANKS.defaultBlockState();
-        ResourceLocation id = stateTemplate(helper, "builder_chest", from, 1, List.of(planks, planks, planks));
+        Identifier id = stateTemplate(helper, "builder_chest", from, 1, List.of(planks, planks, planks));
         helper.setBlock(chestPos, Blocks.CHEST);
         ChestBlockEntity chest = helper.getBlockEntity(chestPos);
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
@@ -1744,7 +1744,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "builder_wall_wait", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_wall_wait", from, to, Blocks.OAK_PLANKS);
         BlockPos origin = helper.absolutePos(from);
 
         BuilderSite site = BuilderSites.start(level, id, origin, Rotation.NONE, Mirror.NONE,
@@ -1780,7 +1780,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 1, 16);
-        ResourceLocation id = template(helper, "builder_calcite", from, to, Blocks.CALCITE);
+        Identifier id = template(helper, "builder_calcite", from, to, Blocks.CALCITE);
         BlockPos origin = helper.absolutePos(from);
         Quests quests = QuestData.get(level.getServer()).quests();
         List<Quest> asked = new ArrayList<>();
@@ -1824,7 +1824,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "builder_wall_player", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_wall_player", from, to, Blocks.OAK_PLANKS);
         // With a player near, the heart makes its garrison. The player is farther from the heart than this radius.
         int activation = WorldConfig.GARRISON_ACTIVATION_RADIUS.get();
         TestSupport.setConfigForTest(helper, WorldConfig.GARRISON_ACTIVATION_RADIUS, PLAYER_ACTIVATION_RADIUS);
@@ -1859,7 +1859,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "builder_wall_night", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_wall_night", from, to, Blocks.OAK_PLANKS);
         TestSupport.setDayTimeForTest(helper, MIDNIGHT);
 
         BuilderSite site = BuilderSites.start(level, id, helper.absolutePos(from), Rotation.NONE, Mirror.NONE,
@@ -1886,7 +1886,7 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos to = new BlockPos(17, 2, 16);
-        ResourceLocation id = template(helper, "builder_wall_stop", from, to, Blocks.OAK_PLANKS);
+        Identifier id = template(helper, "builder_wall_stop", from, to, Blocks.OAK_PLANKS);
         BlockPos origin = helper.absolutePos(from);
         BoundingBox box = BoundingBox.fromCorners(origin, helper.absolutePos(to));
 

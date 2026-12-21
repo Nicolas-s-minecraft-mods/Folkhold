@@ -17,7 +17,7 @@ import io.github.nicolasgoyon.folkhold.world.block.VillageHeartFeature;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.Test;
 
@@ -26,8 +26,8 @@ class ModBlockFeaturesTest {
     @Test
     void worldIdsResolveToTheLibrary() {
         for (String block : ModBlockFeatures.aliasedBlocks()) {
-            ResourceLocation world = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, block);
-            ResourceLocation library = ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, block);
+            Identifier world = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, block);
+            Identifier library = Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, block);
 
             assertTrue(BuiltInRegistries.BLOCK.containsKey(library), "No block " + library);
             assertSame(BuiltInRegistries.BLOCK.get(library), BuiltInRegistries.BLOCK.get(world), block);

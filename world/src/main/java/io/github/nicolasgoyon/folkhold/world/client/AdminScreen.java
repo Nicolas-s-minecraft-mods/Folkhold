@@ -35,7 +35,7 @@ import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
@@ -508,7 +508,7 @@ public class AdminScreen extends UiScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, Summary item, int index, UiRect rect, boolean hovered,
+        protected void renderRow(GuiGraphicsExtractor graphics, Summary item, int index, UiRect rect, boolean hovered,
                 boolean selected, int mouseX, int mouseY) {
             if (selected) {
                 UiDraw.fill(graphics, rect, UiTheme.WOOD_RAISED);
@@ -723,7 +723,7 @@ public class AdminScreen extends UiScreen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
         if (showsList()) {
             Component count = Component.translatable(KEY + "count", visible.size(), settlements.size());
             UiText.drawRight(graphics, font, count, searchRow.right(), UiText.textY(searchRow), searchRow.width() / 3,
@@ -747,7 +747,7 @@ public class AdminScreen extends UiScreen {
         renderStocks(graphics, details);
     }
 
-    private void renderDetailsHeader(GuiGraphics graphics, UiRect header, AdminDetailsPayload shown) {
+    private void renderDetailsHeader(GuiGraphicsExtractor graphics, UiRect header, AdminDetailsPayload shown) {
         List<Component> texts = new ArrayList<>();
         List<UiTone> tones = new ArrayList<>();
         texts.add(Component.translatable(KEY + "badge.level", shown.level(), shown.tier()));
@@ -785,7 +785,7 @@ public class AdminScreen extends UiScreen {
         UiText.draw(graphics, font, subtitle, header.x(), header.y() + 14, header.width(), UiTheme.TEXT_MUTED);
     }
 
-    private void renderStocks(GuiGraphics graphics, AdminDetailsPayload shown) {
+    private void renderStocks(GuiGraphicsExtractor graphics, AdminDetailsPayload shown) {
         if (stockStrip.width() <= 0) {
             return;
         }
@@ -796,16 +796,16 @@ public class AdminScreen extends UiScreen {
             }
             UiDraw.itemSlot(graphics, UiDraw.stack(stock.itemId()), x, stockStrip.y());
             Component count = stockCount(stock.count());
-            graphics.pose().pushPose();
-            graphics.pose().translate(0.0F, 0.0F, 200.0F);
-            graphics.drawString(font, count, x + SLOT - 1 - font.width(count), stockStrip.y() + SLOT - 8,
+            graphics.pose().pushMatrix();
+            graphics.nextStratum();
+            graphics.text(font, count, x + SLOT - 1 - font.width(count), stockStrip.y() + SLOT - 8,
                     0xFFFFFFFF, true);
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
             x += SLOT + UiTheme.GAP;
         }
         if (shown.moreStocks() > 0) {
             Component more = Component.translatable(KEY + "stock.more", shown.moreStocks());
-            graphics.drawString(font, more, x + 1, UiText.textY(stockStrip), UiTheme.TEXT_MUTED, false);
+            graphics.text(font, more, x + 1, UiText.textY(stockStrip), UiTheme.TEXT_MUTED, false);
         }
     }
 
@@ -818,7 +818,7 @@ public class AdminScreen extends UiScreen {
     }
 
     @Override
-    protected void renderOverlay(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (details == null || stockStrip.width() <= 0 || !stockStrip.contains(mouseX, mouseY)) {
             return;
         }
@@ -831,7 +831,7 @@ public class AdminScreen extends UiScreen {
         ItemStack item = UiDraw.stack(stock.itemId());
         Component name = item.isEmpty() ? Component.translatable(KEY + "stock.unknown", stock.itemId())
                 : item.getHoverName();
-        graphics.renderComponentTooltip(font, List.of(name,
+        graphics.setComponentTooltipForNextFrame(font, List.of(name,
                 Component.translatable(KEY + "stock.count", stock.count())), mouseX, mouseY);
     }
 

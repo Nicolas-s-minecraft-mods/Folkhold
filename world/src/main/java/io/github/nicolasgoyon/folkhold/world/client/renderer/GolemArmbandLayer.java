@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor;
 
 /**
@@ -28,9 +28,9 @@ import net.minecraft.util.FastColor;
 public class GolemArmbandLayer extends RenderLayer<FactionGolemEntity, FactionGolemModel> {
     /** The model layer of the band. */
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "faction_golem"), "armband");
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "textures/entity/faction_golem/armband.png");
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "faction_golem"), "armband");
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "textures/entity/faction_golem/armband.png");
     private static final String BAND = "band";
 
     private final ModelPart band;

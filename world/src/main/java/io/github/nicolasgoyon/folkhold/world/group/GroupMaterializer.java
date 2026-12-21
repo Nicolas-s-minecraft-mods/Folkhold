@@ -26,7 +26,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -255,7 +255,7 @@ public final class GroupMaterializer {
             return removed;
         }
         int removed = 0;
-        ResourceLocation location = ResourceLocation.tryParse(item);
+        Identifier location = Identifier.tryParse(item);
         if (location != null) {
             Item type = BuiltInRegistries.ITEM.get(location);
             removed = CaravanCargo.remove(mules(level, group), type, count);

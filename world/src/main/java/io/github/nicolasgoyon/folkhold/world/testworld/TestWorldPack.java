@@ -4,7 +4,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.FixedChunkPlacement;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
@@ -29,8 +29,8 @@ import net.neoforged.neoforge.gametest.GameTestHooks;
  */
 public final class TestWorldPack {
     /** The location of the data pack: the namespace is the mod, and the path is the folder in the jar. */
-    public static final ResourceLocation LOCATION =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "datapacks/test_world");
+    public static final Identifier LOCATION =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "datapacks/test_world");
     /** The id of the data pack, for example for {@code initial-enabled-packs} of a dedicated server. */
     public static final String PACK_ID = "mod/" + LOCATION;
 

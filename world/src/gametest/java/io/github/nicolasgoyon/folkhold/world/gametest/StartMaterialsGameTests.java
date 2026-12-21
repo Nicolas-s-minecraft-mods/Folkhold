@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -43,7 +43,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class StartMaterialsGameTests {
-    private static final ResourceLocation CENTER = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier CENTER = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/center");
     /** 2 spruce logs of the north palisade, in the coordinates of the template. The torch is on the log above. */
     private static final List<BlockPos> WALL = List.of(new BlockPos(8, 4, 1), new BlockPos(8, 5, 1));

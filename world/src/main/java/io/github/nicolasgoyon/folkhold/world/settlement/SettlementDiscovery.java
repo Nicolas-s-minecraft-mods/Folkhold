@@ -20,7 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -76,7 +76,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class SettlementDiscovery {
     /** The structure set of the faction villages. */
     public static final ResourceKey<StructureSet> VILLAGE_SET = ResourceKey.create(Registries.STRUCTURE_SET,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages"));
     /** The discovery adds the regions around the players to the queue every 5 seconds. */
     private static final int SCAN_INTERVAL = 100;
     /** The scan around the players, one time in each {@link #SCAN_INTERVAL} of game time. */

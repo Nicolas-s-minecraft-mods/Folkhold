@@ -9,7 +9,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the quests of a village for a player. The client opens the quest board screen with it, or
@@ -44,7 +44,7 @@ public record QuestBoardPayload(Component title, String settlementId, String tie
     public static final int ACTION_DELIVER = 3;
 
     public static final Type<QuestBoardPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_board"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_board"));
 
     /**
      * An offer of the village: one row on the board, and the detail panel of the row.

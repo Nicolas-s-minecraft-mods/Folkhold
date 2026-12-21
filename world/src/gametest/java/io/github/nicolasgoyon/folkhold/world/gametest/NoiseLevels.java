@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.progress.ChunkProgressListener;
@@ -37,7 +37,7 @@ import net.minecraft.world.level.storage.PrimaryLevelData;
 final class NoiseLevels {
     /** The dimension of the level. */
     static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION,
-            ResourceLocation.fromNamespaceAndPath("folkhold_measure", "noise"));
+            Identifier.fromNamespaceAndPath("folkhold_measure", "noise"));
 
     private NoiseLevels() {
     }

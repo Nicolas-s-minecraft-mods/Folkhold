@@ -28,7 +28,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.ChunkPos;
@@ -156,10 +156,10 @@ public final class OldWorldRingGameTests {
         ServerLevel level = helper.getLevel();
         StructureSet villages = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(
                 ResourceKey.create(Registries.STRUCTURE_SET,
-                        ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
+                        Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
         StructureSet rings = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(
                 ResourceKey.create(Registries.STRUCTURE_SET,
-                        ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_rings")));
+                        Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_rings")));
         Structure village = villages.structures().get(0).structure().value();
         Structure district = rings.structures().get(0).structure().value();
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(

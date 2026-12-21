@@ -1,7 +1,9 @@
 package io.github.nicolasgoyon.folkhold.core.client.ui;
 
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import java.util.function.Consumer;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
@@ -50,18 +52,18 @@ public class UiHoldButton extends UiButton {
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY) {
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
         start(true);
     }
 
     @Override
-    public void onRelease(double mouseX, double mouseY) {
+    public void onRelease(MouseButtonEvent event) {
         holdStart = -1L;
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (active && visible && isActivationKey(keyCode)) {
+    public boolean keyPressed(KeyEvent event) {
+        if (active && visible && isActivationKey(event.key())) {
             if (!isHolding()) {
                 start(false);
             }
@@ -71,8 +73,8 @@ public class UiHoldButton extends UiButton {
     }
 
     @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        if (isActivationKey(keyCode) && !byMouse) {
+    public boolean keyReleased(KeyEvent event) {
+        if (isActivationKey(event.key()) && !byMouse) {
             holdStart = -1L;
             return true;
         }
@@ -105,13 +107,13 @@ public class UiHoldButton extends UiButton {
         }
         if (progress() >= 1.0) {
             holdStart = -1L;
-            onPress();
+            press();
         }
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.renderWidget(graphics, mouseX, mouseY, partialTick);
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractContents(graphics, mouseX, mouseY, partialTick);
         if (isHolding()) {
             UiDraw.fill(graphics, new UiRect(getX() + 1, getY() + height - 2,
                     (int) Math.round((width - 2) * progress()), 1), UiTheme.GOLD);

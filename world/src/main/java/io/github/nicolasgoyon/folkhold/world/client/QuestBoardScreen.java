@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.minecraft.client.input.MouseButtonEvent;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDialog;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDraw;
@@ -30,7 +31,7 @@ import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.StringSplitter;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -580,12 +581,12 @@ public class QuestBoardScreen extends UiScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (super.mouseClicked(event, doubleClick) {
             return true;
         }
         for (Card card : cards) {
-            if (card.rect().contains(mouseX, mouseY)) {
+            if (card.rect().contains(event.x(), event.y())) {
                 if (!card.offer().questId().equals(selectedId)) {
                     selectedId = card.offer().questId();
                     rebuildWidgets();
@@ -716,7 +717,7 @@ public class QuestBoardScreen extends UiScreen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
         if (boardRect.width() > 0) {
             renderBoard(graphics, mouseX, mouseY);
         }
@@ -725,7 +726,7 @@ public class QuestBoardScreen extends UiScreen {
         }
     }
 
-    private void renderBoard(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderBoard(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         UiDraw.fill(graphics, boardRect, BOARD_COLOR);
         UiRect header = boardHeader();
         UiText.drawLeft(graphics, font, Component.translatable(KEY + "offers_count", board.offers().size()),
@@ -759,7 +760,7 @@ public class QuestBoardScreen extends UiScreen {
         }
     }
 
-    private void renderRow(GuiGraphics graphics, Card card, boolean selected, boolean hovered) {
+    private void renderRow(GuiGraphicsExtractor graphics, Card card, boolean selected, boolean hovered) {
         Offer offer = card.offer();
         UiRect rect = card.rect();
         boolean off = offer.blocked().isPresent();
@@ -783,7 +784,7 @@ public class QuestBoardScreen extends UiScreen {
                 textWidth - (rightWidth > 0 ? rightWidth + 4 : 0), UiTheme.INK_MUTED);
     }
 
-    private void renderPanel(GuiGraphics graphics, Offer offer, boolean preview) {
+    private void renderPanel(GuiGraphicsExtractor graphics, Offer offer, boolean preview) {
         UiRect rect = panelRect;
         UiDraw.fill(graphics, new UiRect(rect.x() + 2, rect.y() + 2, rect.width(), rect.height()), 0x50000000);
         UiDraw.fill(graphics, rect, UiTheme.PARCHMENT);
@@ -796,7 +797,7 @@ public class QuestBoardScreen extends UiScreen {
         List<FormattedCharSequence> title = UiText.wrap(font, offer.name(), panelTitleWidth(rect), TITLE_LINES);
         int y = rect.y() + PANEL_PADDING + 1;
         for (FormattedCharSequence line : title) {
-            graphics.drawString(font, line, titleX, y, UiTheme.INK, false);
+            graphics.text(font, line, titleX, y, UiTheme.INK, false);
             y += UiTheme.LINE + 1;
         }
         y = storyTop(rect, title.size());
@@ -806,7 +807,7 @@ public class QuestBoardScreen extends UiScreen {
             List<FormattedCharSequence> story = UiText.wrap(font, offer.story(), width, STORY_LINES);
             storyShown = fittingLines(y, button.y(), story.size());
             for (int i = 0; i < storyShown; i++) {
-                graphics.drawString(font, story.get(i), x, y + i * PANEL_STEP, UiTheme.INK_MUTED, false);
+                graphics.text(font, story.get(i), x, y + i * PANEL_STEP, UiTheme.INK_MUTED, false);
             }
         }
         y = rowsTop(y, storyShown, hasStory);
@@ -818,7 +819,7 @@ public class QuestBoardScreen extends UiScreen {
             UiText.draw(graphics, font, row.label(), x, y, row.labelWidth(), UiTheme.INK_MUTED);
             for (FormattedText value : row.value()) {
                 FormattedCharSequence line = Language.getInstance().getVisualOrder(value);
-                graphics.drawString(font, line, x + width - font.width(line), y, UiTheme.INK, false);
+                graphics.text(font, line, x + width - font.width(line), y, UiTheme.INK, false);
                 y += PANEL_STEP;
             }
         }
@@ -828,7 +829,7 @@ public class QuestBoardScreen extends UiScreen {
         }
     }
 
-    private void renderColumn(GuiGraphics graphics) {
+    private void renderColumn(GuiGraphicsExtractor graphics) {
         UiRect inner = columnRect.inset(UiTheme.PADDING, 0);
         UiText.drawLeft(graphics, font, Component.translatable(KEY + "mine", board.active().size(),
                 board.maxActive()), new UiRect(inner.x(), columnRect.y() + 4, inner.width() - 60, UiTheme.CONTROL - 2),
@@ -855,7 +856,7 @@ public class QuestBoardScreen extends UiScreen {
                     UiTheme.TEXT);
             int infoY = rect.y() + 4 + UiTheme.LINE + 1;
             for (FormattedText line : infoLines(font.getSplitter(), quest.info(), rect.width())) {
-                graphics.drawString(font, Language.getInstance().getVisualOrder(line), rect.x() + 4, infoY,
+                graphics.text(font, Language.getInstance().getVisualOrder(line), rect.x() + 4, infoY,
                         UiTheme.TEXT_MUTED, false);
                 infoY += UiTheme.LINE + 1;
             }

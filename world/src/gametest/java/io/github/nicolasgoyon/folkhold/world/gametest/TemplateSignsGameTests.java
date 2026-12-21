@@ -14,7 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -53,11 +53,11 @@ public final class TemplateSignsGameTests {
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "template_signs", skyAccess = true)
     public static void signsOfTheTemplatesAreTheSignsOfTheScan(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Set<ResourceLocation> ids = new LinkedHashSet<>();
+        Set<Identifier> ids = new LinkedHashSet<>();
         for (String pool : POOLS) {
             StructureTemplatePool templates = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
                     .getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
-                            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, pool)));
+                            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, pool)));
             for (StructurePoolElement element : templates.getShuffledTemplates(RandomSource.create(0L))) {
                 VillageReference.templateOf(level, element).ifPresent(ids::add);
             }
@@ -66,7 +66,7 @@ public final class TemplateSignsGameTests {
                 .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
         BlockPos origin = helper.absolutePos(ORIGIN);
         List<String> problems = new ArrayList<>();
-        for (ResourceLocation id : ids) {
+        for (Identifier id : ids) {
             StructureTemplate template = level.getStructureManager().get(id).orElseThrow();
             BoundingBox box = template.getBoundingBox(settings, origin);
             try {

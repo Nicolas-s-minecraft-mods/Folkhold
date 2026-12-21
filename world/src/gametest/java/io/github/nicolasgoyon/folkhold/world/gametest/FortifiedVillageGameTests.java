@@ -43,7 +43,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -253,9 +253,9 @@ public final class FortifiedVillageGameTests {
     public static void optionalReplaceNeedsTheOutputBlock(GameTestHelper helper) {
         OptionalReplaceProcessor processor = new OptionalReplaceProcessor(List.of(
                 new OptionalReplaceProcessor.Replacement(Blocks.OAK_STAIRS,
-                        ResourceLocation.withDefaultNamespace("spruce_stairs")),
+                        Identifier.withDefaultNamespace("spruce_stairs")),
                 new OptionalReplaceProcessor.Replacement(Blocks.STONE,
-                        ResourceLocation.fromNamespaceAndPath("folkhold_absent_mod", "mossy_stone"))));
+                        Identifier.fromNamespaceAndPath("folkhold_absent_mod", "mossy_stone"))));
         BlockState stairs = Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST);
         BlockState replaced = process(helper, processor, stairs);
         helper.assertTrue(replaced.is(Blocks.SPRUCE_STAIRS), "The output block must replace the input block");
@@ -277,7 +277,7 @@ public final class FortifiedVillageGameTests {
 
     private static Holder<StructureTemplatePool> pool(Registry<StructureTemplatePool> pools, String path) {
         return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
-                ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
+                Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
     }
 
     /**
@@ -322,7 +322,7 @@ public final class FortifiedVillageGameTests {
                 + reference.pieces().stream().map(VillageReference.Piece::template).distinct().toList());
         helper.assertTrue(reference.palisades().stream().allMatch(palisade -> palisade.log().is(Blocks.OAK_LOG)),
                 "The palisade of the plains must be of oak logs");
-        Optional<ResourceLocation> homes = structure.variantOf(level, village.start().getPieces()).homes().unwrapKey()
+        Optional<Identifier> homes = structure.variantOf(level, village.start().getPieces()).homes().unwrapKey()
                 .map(ResourceKey::location);
         helper.assertTrue(homes.map(pool -> pool.getPath().equals("village/plains/homes")).orElse(false),
                 "The homes of the village must be the homes of the plains: " + homes);
@@ -376,7 +376,7 @@ public final class FortifiedVillageGameTests {
             // The base variant of a culture and the maritime base variant keep the spruce of the base variant.
             boolean spruce = (variant.culture().isPresent() || variant.maritime()) && variant.biomes().size() == 0;
             for (String piece : spruce ? Set.<String>of() : pieces) {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, folder + piece);
+                Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, folder + piece);
                 ListTag palette = templates.getOrCreate(id).save(new CompoundTag()).getList("palette",
                         Tag.TAG_COMPOUND);
                 for (int i = 0; i < palette.size(); i++) {
@@ -1278,14 +1278,14 @@ public final class FortifiedVillageGameTests {
      * True if a template is a piece of a biome variant: a piece of the folder of the variant in the village, or a
      * catalogue building in the folder of the variant.
      */
-    private static boolean ofVariant(ResourceLocation template, String variant) {
+    private static boolean ofVariant(Identifier template, String variant) {
         String path = template.getPath();
         return path.startsWith("village/" + variant + "/")
                 || (path.startsWith(CATALOGUE) && path.contains("/" + variant + "/"));
     }
 
     /** The name of a template with no folder, for example {@code tower} for {@code village/plains/tower}. */
-    private static String name(ResourceLocation template) {
+    private static String name(Identifier template) {
         String path = template.getPath();
         return path.substring(path.lastIndexOf('/') + 1);
     }

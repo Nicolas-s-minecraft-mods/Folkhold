@@ -31,7 +31,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -330,7 +330,7 @@ public final class Economies {
         }
         for (String entry : job.biomes()) {
             if (entry.startsWith("#")) {
-                ResourceLocation tag = ResourceLocation.tryParse(entry.substring(1));
+                Identifier tag = Identifier.tryParse(entry.substring(1));
                 if (tag != null && biome.isPresent() && biome.get().is(TagKey.create(Registries.BIOME, tag))) {
                     return true;
                 }
@@ -342,7 +342,7 @@ public final class Economies {
     }
 
     private static Optional<Holder.Reference<Biome>> biomeHolder(MinecraftServer server, String biomeId) {
-        ResourceLocation id = ResourceLocation.tryParse(biomeId);
+        Identifier id = Identifier.tryParse(biomeId);
         if (id == null || biomeId.isEmpty()) {
             return Optional.empty();
         }

@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -392,7 +392,7 @@ public class VillageHeartScreen extends UiScreen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
         if (playerRect.width() > 0) {
             renderPlayer(graphics);
             UiDraw.vLine(graphics, playerRect.right(), body.y(), body.height(), UiTheme.GILT);
@@ -401,7 +401,7 @@ public class VillageHeartScreen extends UiScreen {
         }
     }
 
-    private void renderPlayer(GuiGraphics graphics) {
+    private void renderPlayer(GuiGraphicsExtractor graphics) {
         UiDraw.fill(graphics, playerRect, UiTheme.PARCHMENT);
         UiRect inner = playerRect.inset(7, 6);
         if (heart.services().isEmpty()) {
@@ -428,7 +428,7 @@ public class VillageHeartScreen extends UiScreen {
         int labelY = inner.y() + 34 + (hostile() ? 4 : 0) - UiTheme.LINE - 1
                 + (hereLabelBelow(inner) ? UiTheme.LINE + 1 : 0);
         if (!hostile()) {
-            graphics.drawString(font, Component.translatable(KEY + "here_you_can"), inner.x(), labelY,
+            graphics.text(font, Component.translatable(KEY + "here_you_can"), inner.x(), labelY,
                     UiTheme.INK_MUTED, false);
         }
         for (Card card : cards) {
@@ -438,7 +438,7 @@ public class VillageHeartScreen extends UiScreen {
     }
 
     /** The reputation chip of the player, with a bar below on parchment. */
-    private void renderChip(GuiGraphics graphics, ReputationTier tier, int x, int y, boolean withBar) {
+    private void renderChip(GuiGraphicsExtractor graphics, ReputationTier tier, int x, int y, boolean withBar) {
         Component text = Component.translatable(KEY + "chip", FactionVisuals.tierTitle(tier), heart.reputation());
         int width = Math.min(font.width(text) + 8, CHIP_AREA);
         int chipX = x + CHIP_AREA - width;
@@ -452,7 +452,7 @@ public class VillageHeartScreen extends UiScreen {
         }
     }
 
-    private void renderCard(GuiGraphics graphics, Card card) {
+    private void renderCard(GuiGraphicsExtractor graphics, Card card) {
         Service service = card.service();
         UiRect rect = card.rect();
         boolean later = service.status() == VillageHeartPayload.LATER;
@@ -466,7 +466,7 @@ public class VillageHeartScreen extends UiScreen {
             UiText.draw(graphics, font, service.name(), top.x(), top.y(), top.width(), nameColor);
             int stateY = rect.y() + STATE_BELOW_Y;
             for (FormattedCharSequence line : UiText.wrap(font, service.state(), top.width(), layout.stateLines())) {
-                graphics.drawString(font, line, top.x(), stateY, UiTheme.INK, false);
+                graphics.text(font, line, top.x(), stateY, UiTheme.INK, false);
                 stateY += UiTheme.LINE;
             }
         } else {
@@ -479,14 +479,14 @@ public class VillageHeartScreen extends UiScreen {
             List<FormattedCharSequence> wrapped = UiText.wrap(font, service.details(), top.width(),
                     layout.detailLines());
             for (FormattedCharSequence line : wrapped) {
-                graphics.drawString(font, line, top.x(), y, UiTheme.INK_MUTED, false);
+                graphics.text(font, line, top.x(), y, UiTheme.INK_MUTED, false);
                 y += UiTheme.LINE;
             }
         }
         y = rect.y() + layout.itemsY();
         if (!service.items().isEmpty()) {
             Component label = Component.translatable(KEY + "looks_for");
-            graphics.drawString(font, label, top.x(), y + 1, UiTheme.INK_MUTED, false);
+            graphics.text(font, label, top.x(), y + 1, UiTheme.INK_MUTED, false);
             int x = top.x() + font.width(label) + 3;
             for (String item : service.items()) {
                 if (x + ICON > top.right()) {
@@ -499,7 +499,7 @@ public class VillageHeartScreen extends UiScreen {
         }
     }
 
-    private void renderAdvice(GuiGraphics graphics, UiRect inner) {
+    private void renderAdvice(GuiGraphicsExtractor graphics, UiRect inner) {
         if (heart.advice().getString().isEmpty()) {
             return;
         }
@@ -514,7 +514,7 @@ public class VillageHeartScreen extends UiScreen {
         }
     }
 
-    private void renderOverview(GuiGraphics graphics) {
+    private void renderOverview(GuiGraphicsExtractor graphics) {
         UiRect inner = overviewRect.inset(UiTheme.PADDING, 0);
         if (heart.services().isEmpty()) {
             UiText.drawCentered(graphics, font, Component.translatable(KEY + "no_faction"),
@@ -533,7 +533,7 @@ public class VillageHeartScreen extends UiScreen {
             UiText.draw(graphics, font, second, text.x(), text.y() + 12, text.width(),
                     hostile ? 0xFFF2B8AC : UiTheme.INK_MUTED);
             renderChip(graphics, tier, band.inset(UiTheme.PADDING, 4).rightPart(CHIP_AREA).x(), band.y() + 9, false);
-            graphics.drawString(font, Component.translatable(KEY + "here_for_you"), inner.x(), band.bottom() + 3,
+            graphics.text(font, Component.translatable(KEY + "here_for_you"), inner.x(), band.bottom() + 3,
                     UiTheme.TEXT_MUTED, false);
             for (int i = 0; i < cards.size(); i++) {
                 Card card = cards.get(i);
@@ -567,13 +567,13 @@ public class VillageHeartScreen extends UiScreen {
             UiRect bottom = new UiRect(overviewRect.x() + 1, overviewRect.bottom() - 4 - UiTheme.CONTROL - 13,
                     overviewRect.width() - 2, 13 + UiTheme.CONTROL + 4);
             UiDraw.hLine(graphics, bottom.x(), bottom.y(), bottom.width(), UiTheme.WOOD_RAISED);
-            graphics.drawString(font, Component.translatable(KEY + "details_title"), inner.x(), bottom.y() + 3,
+            graphics.text(font, Component.translatable(KEY + "details_title"), inner.x(), bottom.y() + 3,
                     UiTheme.TEXT_MUTED, false);
         }
     }
 
     @Override
-    protected void renderOverlay(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (playerRect.width() <= 0) {
             return;
         }
@@ -588,7 +588,7 @@ public class VillageHeartScreen extends UiScreen {
                 if (icon.contains(mouseX, mouseY)) {
                     ItemStack stack = UiDraw.stack(item);
                     if (!stack.isEmpty()) {
-                        graphics.renderTooltip(font, stack, mouseX, mouseY);
+                        graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY);
                     }
                     return;
                 }

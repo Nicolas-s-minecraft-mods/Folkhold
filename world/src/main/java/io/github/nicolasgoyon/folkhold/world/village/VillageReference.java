@@ -34,7 +34,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -91,7 +91,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
  * @param gateFronts the boxes of the flat terrain of the gates
  */
 public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Optional<BoundingBox> area,
-        List<VillagePlots.Plot> plots, Optional<ResourceLocation> homes, List<BoundingBox> piers,
+        List<VillagePlots.Plot> plots, Optional<Identifier> homes, List<BoundingBox> piers,
         List<BlockPos> streetColumns, Map<BlockPos, BlockState> streets, List<BoundingBox> paths,
         List<BoundingBox> gateFronts) {
     /**
@@ -101,7 +101,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
      * @param origin   the position of the origin of the template in the level
      * @param rotation the turn of the template
      */
-    public record Piece(ResourceLocation template, BlockPos origin, Rotation rotation) {
+    public record Piece(Identifier template, BlockPos origin, Rotation rotation) {
         public Piece {
             origin = origin.immutable();
         }
@@ -170,20 +170,20 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
 
     /** A reference with no paths and no gate fronts. */
     public VillageReference(List<Piece> pieces, List<Palisade> palisades, Optional<BoundingBox> area,
-            List<VillagePlots.Plot> plots, Optional<ResourceLocation> homes, List<BoundingBox> piers,
+            List<VillagePlots.Plot> plots, Optional<Identifier> homes, List<BoundingBox> piers,
             List<BlockPos> streetColumns, Map<BlockPos, BlockState> streets) {
         this(pieces, palisades, area, plots, homes, piers, streetColumns, streets, List.of(), List.of());
     }
 
     /** A reference with no streets. */
     public VillageReference(List<Piece> pieces, List<Palisade> palisades, Optional<BoundingBox> area,
-            List<VillagePlots.Plot> plots, Optional<ResourceLocation> homes, List<BoundingBox> piers) {
+            List<VillagePlots.Plot> plots, Optional<Identifier> homes, List<BoundingBox> piers) {
         this(pieces, palisades, area, plots, homes, piers, List.of(), Map.of());
     }
 
     /** A reference with no piers. */
     public VillageReference(List<Piece> pieces, List<Palisade> palisades, Optional<BoundingBox> area,
-            List<VillagePlots.Plot> plots, Optional<ResourceLocation> homes) {
+            List<VillagePlots.Plot> plots, Optional<Identifier> homes) {
         this(pieces, palisades, area, plots, homes, List.of());
     }
 
@@ -198,7 +198,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
     }
 
     /** This reference with a pool of homes. */
-    public VillageReference withHomes(ResourceLocation pool) {
+    public VillageReference withHomes(Identifier pool) {
         return new VillageReference(pieces, palisades, area, plots, Optional.of(pool), piers, streetColumns, streets,
                 paths, gateFronts);
     }
@@ -331,7 +331,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         Optional<FortifiedVillageStructure.Variant> variant = start.getStructure()
                 instanceof FortifiedVillageStructure village ? Optional.of(village.variantOf(level, start.getPieces()))
                         : Optional.empty();
-        Optional<ResourceLocation> homes = variant.flatMap(found -> found.homes().unwrapKey())
+        Optional<Identifier> homes = variant.flatMap(found -> found.homes().unwrapKey())
                 .map(ResourceKey::location);
         List<StructurePiece> pieces = start.getPieces();
         if (variant.map(FortifiedVillageStructure.Variant::cave).orElse(false)) {
@@ -396,7 +396,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         for (StructurePiece piece : pieces) {
             if (piece instanceof PoolElementStructurePiece pool
                     && pool.getElement().getProjection() == StructureTemplatePool.Projection.RIGID) {
-                Optional<ResourceLocation> template = templateOf(ops, pool.getElement());
+                Optional<Identifier> template = templateOf(ops, pool.getElement());
                 if (template.isPresent()) {
                     templates.add(new Piece(template.get(), pool.getPosition(), pool.getRotation()));
                     templateBoxes.add(pool.getBoundingBox());
@@ -439,7 +439,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
      * @param element the pool element
      * @return the id, or empty for an element with no single template
      */
-    public static Optional<ResourceLocation> templateOf(ServerLevel level, StructurePoolElement element) {
+    public static Optional<Identifier> templateOf(ServerLevel level, StructurePoolElement element) {
         return templateOf(RegistryOps.create(NbtOps.INSTANCE, level.registryAccess()), element);
     }
 
@@ -450,18 +450,18 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
      * @param element    the pool element
      * @return the id, or empty for an element with no single template
      */
-    public static Optional<ResourceLocation> templateOf(RegistryAccess registries, StructurePoolElement element) {
+    public static Optional<Identifier> templateOf(RegistryAccess registries, StructurePoolElement element) {
         return templateOf(RegistryOps.create(NbtOps.INSTANCE, registries), element);
     }
 
     /** The id of the template of a pool element, from the saved form of the element. */
-    private static Optional<ResourceLocation> templateOf(RegistryOps<Tag> ops, StructurePoolElement element) {
+    private static Optional<Identifier> templateOf(RegistryOps<Tag> ops, StructurePoolElement element) {
         return StructurePoolElement.CODEC.encodeStart(ops, element)
                 .resultOrPartial(error -> FolkholdWorld.LOGGER.debug("Repair: pool element not saved: {}", error))
                 .filter(CompoundTag.class::isInstance)
                 .map(CompoundTag.class::cast)
                 .filter(tag -> tag.contains("location", Tag.TAG_STRING))
-                .map(tag -> ResourceLocation.tryParse(tag.getString("location")));
+                .map(tag -> Identifier.tryParse(tag.getString("location")));
     }
 
     /** The reference as NBT data. */
@@ -539,7 +539,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         ListTag pieceList = tag.getList("Pieces", Tag.TAG_COMPOUND);
         for (int i = 0; i < pieceList.size(); i++) {
             CompoundTag pieceTag = pieceList.getCompound(i);
-            ResourceLocation template = ResourceLocation.tryParse(pieceTag.getString("Template"));
+            Identifier template = Identifier.tryParse(pieceTag.getString("Template"));
             Optional<Rotation> rotation = rotation(pieceTag.getString("Rotation"));
             if (template != null && rotation.isPresent()) {
                 pieces.add(new Piece(template, BlockPos.of(pieceTag.getLong("Origin")), rotation.get()));
@@ -568,14 +568,14 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         for (int i = 0; i < plotList.size(); i++) {
             CompoundTag plotTag = plotList.getCompound(i);
             Direction facing = Direction.byName(plotTag.getString("Facing"));
-            ResourceLocation target = ResourceLocation.tryParse(plotTag.getString("Target"));
+            Identifier target = Identifier.tryParse(plotTag.getString("Target"));
             if (facing != null && target != null) {
                 plots.add(new VillagePlots.Plot(BlockPos.of(plotTag.getLong("Connector")), facing, target,
                         plotTag.getBoolean("Built")));
             }
         }
-        Optional<ResourceLocation> homes = tag.contains("Homes", Tag.TAG_STRING)
-                ? Optional.ofNullable(ResourceLocation.tryParse(tag.getString("Homes"))) : Optional.empty();
+        Optional<Identifier> homes = tag.contains("Homes", Tag.TAG_STRING)
+                ? Optional.ofNullable(Identifier.tryParse(tag.getString("Homes"))) : Optional.empty();
         List<BoundingBox> piers = new ArrayList<>();
         ListTag pierList = tag.getList("Piers", Tag.TAG_INT_ARRAY);
         for (int i = 0; i < pierList.size(); i++) {

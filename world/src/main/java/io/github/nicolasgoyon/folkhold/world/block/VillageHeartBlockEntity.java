@@ -97,7 +97,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -806,8 +806,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
             return false;
         }
         Job job = EconomyData.jobs().get(post.jobId());
-        ResourceLocation icon = job == null || job.recipe().outputs().isEmpty() ? null
-                : ResourceLocation.tryParse(job.recipe().outputs().get(0).item());
+        Identifier icon = job == null || job.recipe().outputs().isEmpty() ? null
+                : Identifier.tryParse(job.recipe().outputs().get(0).item());
         String prefix = FolkholdWorld.MOD_ID + ":";
         String signJob = post.jobId().startsWith(prefix) ? post.jobId().substring(prefix.length()) : post.jobId();
         FolkholdWorld.LOGGER.info("Village {}: the job post at {} gets the job {} (job of the sign: '{}')",
@@ -1662,7 +1662,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * to the handymen: in the evening they light the braziers, in the morning they put them out.
      */
     private void updateBraziers(ServerLevel serverLevel) {
-        VillageBraziers.Period period = VillageBraziers.period(serverLevel.getDayTime(), nightMode);
+        VillageBraziers.Period period = VillageBraziers.period(serverLevel.getOverworldClockTime(), nightMode);
         if (period != brazierPeriod) {
             brazierPeriod = period;
             if (period == VillageBraziers.Period.DAY) {

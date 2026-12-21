@@ -47,7 +47,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -785,7 +785,7 @@ public final class JobPostGameTests {
     public static void heartScreenShowsTheMarketAtFixedTimes(GameTestHelper helper) {
         Village village = village(helper, List.of("job_farmer", "job_mason", "house_cottage"), 5);
         ServerLevel level = helper.getLevel();
-        long oldTime = level.getDayTime();
+        long oldTime = level.getOverworldClockTime();
         try {
             DaySchedule schedule = VillageSchedule.schedule();
             helper.assertTrue(schedule.marketStart() == 5000 && schedule.marketEnd() == 8000
@@ -969,7 +969,7 @@ public final class JobPostGameTests {
         List<BoundingBox> boxes = new ArrayList<>();
         List<VillageReference.Piece> pieces = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+            Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                     "village/" + style + names.get(i));
             StructureTemplate template = serverLevel.getStructureManager().get(id).orElseThrow();
             BlockPos origin = helper.absolutePos(ORIGINS.get(i));

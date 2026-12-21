@@ -6,7 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.entity.FactionGolemEntity;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
@@ -14,8 +14,8 @@ import net.minecraft.util.Mth;
  * color of its faction. The game provides the vanilla texture: the mod refers to it by its id.
  */
 public class FactionGolemRenderer extends MobRenderer<FactionGolemEntity, FactionGolemModel> {
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.withDefaultNamespace("textures/entity/iron_golem/iron_golem.png");
+    private static final Identifier TEXTURE =
+            Identifier.withDefaultNamespace("textures/entity/iron_golem/iron_golem.png");
     /** The shadow radius of the vanilla iron golem. */
     private static final float SHADOW_RADIUS = 0.7F;
     /** The body rolls from side to side with the steps, by this angle at most, in degrees. */
@@ -34,7 +34,7 @@ public class FactionGolemRenderer extends MobRenderer<FactionGolemEntity, Factio
     }
 
     @Override
-    public ResourceLocation getTextureLocation(FactionGolemEntity golem) {
+    public Identifier getTextureLocation(FactionGolemEntity golem) {
         return TEXTURE;
     }
 

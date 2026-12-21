@@ -29,7 +29,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -68,7 +68,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class WallAccessGameTests {
     private static final int ARENA = 32;
-    private static final ResourceLocation TOWER = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier TOWER = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/tower");
     /** The origin of the tower template: its floor replaces the floor of the arena. */
     private static final BlockPos TOWER_ORIGIN = new BlockPos(4, 0, 8);

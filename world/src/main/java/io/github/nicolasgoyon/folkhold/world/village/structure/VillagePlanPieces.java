@@ -41,7 +41,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Rotation;
@@ -172,7 +172,7 @@ final class VillagePlanPieces {
         private final PoolElementStructurePiece plaza;
         private final BlockPos center;
         private final Rotation rotation;
-        private final ResourceLocation homes;
+        private final Identifier homes;
         private final List<StructureTemplatePool> homePools;
         private final Registry<StructureTemplatePool> pools;
         private final Set<String> levelKinds;
@@ -659,7 +659,7 @@ final class VillagePlanPieces {
                 if (job.isEmpty()) {
                     break;
                 }
-                ResourceLocation id = ResourceLocation.tryParse(job.get());
+                Identifier id = Identifier.tryParse(job.get());
                 // A home of the pool of the houses with the job sign of the job comes first: the fishing hut of the
                 // maritime villages is the house-workshop of the fisher.
                 List<StructurePoolElement> workshops = new ArrayList<>(shuffled(HOUSES, random).stream()

@@ -45,7 +45,7 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -1130,7 +1130,7 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the variant
      */
     public Variant variantOf(ServerLevel level, List<StructurePiece> pieces) {
-        Optional<ResourceLocation> start = pieces.stream().findFirst()
+        Optional<Identifier> start = pieces.stream().findFirst()
                 .filter(PoolElementStructurePiece.class::isInstance)
                 .map(PoolElementStructurePiece.class::cast)
                 .flatMap(piece -> VillageReference.templateOf(level, piece.getElement()));

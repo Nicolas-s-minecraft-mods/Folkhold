@@ -24,7 +24,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
@@ -88,7 +88,7 @@ public final class VillageLayout {
     static final int VERSION = 15;
     /** The blocks of a market post: the market sign of a market square stands in front of one. */
     public static final TagKey<Block> MARKET_POSTS = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "market_posts"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "market_posts"));
     /** Number of horizontal directions of the view score. */
     public static final int VIEW_DIRECTIONS = 16;
     /** A post with a lower view score is not valid: no archer goes there. */

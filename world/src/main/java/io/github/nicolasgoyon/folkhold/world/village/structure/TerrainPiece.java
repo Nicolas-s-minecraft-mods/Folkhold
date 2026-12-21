@@ -6,7 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -57,7 +57,7 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
      * never soil, also when it is in the tag {@code minecraft:dirt}. A data pack can add blocks.
      */
     public static final TagKey<Block> STONE_LIKE_GROUND = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "stone_like_ground"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "stone_like_ground"));
 
     private final boolean clear;
     /** The number of blocks around the area that fill the open holes. */

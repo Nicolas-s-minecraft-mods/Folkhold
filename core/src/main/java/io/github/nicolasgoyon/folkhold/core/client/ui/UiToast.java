@@ -4,9 +4,9 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.Toast;
-import net.minecraft.client.gui.components.toasts.ToastComponent;
+import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -33,6 +33,7 @@ public class UiToast implements Toast {
     private final Component details;
     private final UiTone tone;
     private final long millis;
+    private Visibility visibility = Visibility.SHOW;
 
     /**
      * Makes a toast.
@@ -51,7 +52,7 @@ public class UiToast implements Toast {
 
     /** Shows a toast for 5 seconds. */
     public static void show(Component title, @Nullable Component details, UiTone tone) {
-        Minecraft.getInstance().getToasts().addToast(new UiToast(title, details, tone, DEFAULT_MILLIS));
+        Minecraft.getInstance().getToastManager().addToast(new UiToast(title, details, tone, DEFAULT_MILLIS));
     }
 
     private List<FormattedCharSequence> titleLines(Font font) {
@@ -74,21 +75,29 @@ public class UiToast implements Toast {
     }
 
     @Override
-    public Visibility render(GuiGraphics graphics, ToastComponent toastComponent, long timeSinceLastVisible) {
-        Font font = toastComponent.getMinecraft().font;
+    public Visibility getWantedVisibility() {
+        return visibility;
+    }
+
+    @Override
+    public void update(ToastManager manager, long fullyVisibleForMs) {
+        visibility = fullyVisibleForMs >= millis * manager.getNotificationDisplayTimeMultiplier()
+                ? Visibility.HIDE : Visibility.SHOW;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, Font font, long fullyVisibleForMs) {
         UiRect rect = new UiRect(0, 0, width(), height());
         UiDraw.box(graphics, rect, UiTheme.PARCHMENT, UiTheme.GILT, false);
         UiDraw.mark(graphics, 5, 6, 7, tone.mark());
         int y = 5;
         for (FormattedCharSequence line : titleLines(font)) {
-            graphics.drawString(font, line, TEXT_LEFT, y, UiTheme.INK, false);
+            graphics.text(font, line, TEXT_LEFT, y, UiTheme.INK, false);
             y += UiTheme.LINE;
         }
         for (FormattedCharSequence line : detailLines(font)) {
-            graphics.drawString(font, line, TEXT_LEFT, y, UiTheme.INK_MUTED, false);
+            graphics.text(font, line, TEXT_LEFT, y, UiTheme.INK_MUTED, false);
             y += UiTheme.LINE;
         }
-        return timeSinceLastVisible >= millis * toastComponent.getNotificationDisplayTimeMultiplier()
-                ? Visibility.HIDE : Visibility.SHOW;
     }
 }

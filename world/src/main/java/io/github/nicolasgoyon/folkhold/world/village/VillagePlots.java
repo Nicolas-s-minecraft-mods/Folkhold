@@ -13,7 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.JigsawBlock;
@@ -44,7 +44,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  */
 public final class VillagePlots {
     /** The name of the connector of a plot, in the street templates. */
-    public static final ResourceLocation PLOT = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "plot");
+    public static final Identifier PLOT = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "plot");
     /** The name of the pool of the house-workshops of a variant, in the folder of the pool of its homes. */
     public static final String JOBS = "jobs";
     /** The order of the connectors of a template does not matter here: a fixed random source is enough. */
@@ -61,7 +61,7 @@ public final class VillagePlots {
      * @param target    the name of the connector of a house for this plot
      * @param built     true if the generation put a building on the plot
      */
-    public record Plot(BlockPos connector, Direction facing, ResourceLocation target, boolean built) {
+    public record Plot(BlockPos connector, Direction facing, Identifier target, boolean built) {
         public Plot {
             connector = connector.immutable();
         }
@@ -106,7 +106,7 @@ public final class VillagePlots {
                 }
                 Direction facing = JigsawBlock.getFrontFacing(info.state());
                 BlockPos front = info.pos().relative(facing);
-                ResourceLocation target = name(info, "target");
+                Identifier target = name(info, "target");
                 if (target != null) {
                     plots.add(new Plot(info.pos(), facing, target,
                             junctions.contains(ChunkPos.asLong(front.getX(), front.getZ()))));
@@ -182,7 +182,7 @@ public final class VillagePlots {
             Holder<StructureTemplatePool> homes) {
         List<StructureTemplatePool> pools = new ArrayList<>();
         pools.add(homes.value());
-        Optional<ResourceLocation> jobs = homes.unwrapKey().map(key -> sibling(key.location(), JOBS));
+        Optional<Identifier> jobs = homes.unwrapKey().map(key -> sibling(key.location(), JOBS));
         Optional<StructureTemplatePool> pool = jobs
                 .flatMap(id -> registries.registryOrThrow(Registries.TEMPLATE_POOL).getOptional(id));
         if (pool.isPresent()) {
@@ -190,7 +190,7 @@ public final class VillagePlots {
         } else {
             FolkholdWorld.LOGGER.warn("The pool of the homes {} has no pool {} in its folder: the space of a free plot"
                     + " holds only the homes", homes.unwrapKey().map(key -> key.location().toString())
-                    .orElse("(no id)"), jobs.map(ResourceLocation::toString).orElse(JOBS));
+                    .orElse("(no id)"), jobs.map(Identifier::toString).orElse(JOBS));
         }
         return pools;
     }
@@ -219,7 +219,7 @@ public final class VillagePlots {
      * @param name  the name of the pool
      * @return the id of the pool with this name in the same folder
      */
-    public static ResourceLocation sibling(ResourceLocation homes, String name) {
+    public static Identifier sibling(Identifier homes, String name) {
         String path = homes.getPath();
         return homes.withPath(path.substring(0, path.lastIndexOf('/') + 1) + name);
     }
@@ -235,7 +235,7 @@ public final class VillagePlots {
      * @return the Y of the connector, or empty if the piece has no such connector
      */
     public static OptionalInt connectorY(StructureTemplateManager templates, PoolElementStructurePiece piece,
-            ResourceLocation name, int x, int z) {
+            Identifier name, int x, int z) {
         for (StructureTemplate.StructureBlockInfo info : connectors(templates, piece.getElement(),
                 piece.getPosition(), piece.getRotation())) {
             if (info.pos().getX() == x && info.pos().getZ() == z && name.equals(name(info, "name"))) {
@@ -252,7 +252,7 @@ public final class VillagePlots {
 
     /** A name of the data of a jigsaw connector, or null. */
     @Nullable
-    private static ResourceLocation name(StructureTemplate.StructureBlockInfo info, String key) {
-        return info.nbt() == null ? null : ResourceLocation.tryParse(info.nbt().getString(key));
+    private static Identifier name(StructureTemplate.StructureBlockInfo info, String key) {
+        return info.nbt() == null ? null : Identifier.tryParse(info.nbt().getString(key));
     }
 }

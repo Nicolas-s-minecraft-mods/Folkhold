@@ -735,7 +735,7 @@ public final class RaidBalanceGameTests {
             // The raid starts at noon, also after a long setup.
             level.setDayTime(TestSupport.NOON);
             startTick = level.getGameTime();
-            startDayTime = level.getDayTime();
+            startDayTime = level.getOverworldClockTime();
             chunksAtStart = tickingChunks(level, heart.getBlockPos());
             inhabitants = VillageFolk.inhabitants(level, heart.getBlockPos()).size();
             startNanos = System.nanoTime();
@@ -787,7 +787,7 @@ public final class RaidBalanceGameTests {
             }
             endTick = tick;
             endNanos = now;
-            endDayTime = heart.getLevel().getDayTime();
+            endDayTime = heart.getLevel().getOverworldClockTime();
             return true;
         }
 

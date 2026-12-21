@@ -40,7 +40,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
@@ -536,7 +536,7 @@ public final class RingWall {
             if (isStreet(piece)) {
                 street(level, (PoolElementStructurePiece) piece, height, target);
             } else if (piece instanceof PoolElementStructurePiece pool) {
-                Optional<ResourceLocation> id = VillageReference.templateOf(level, pool.getElement());
+                Optional<Identifier> id = VillageReference.templateOf(level, pool.getElement());
                 Optional<StructureTemplate> template = id.flatMap(level.getStructureManager()::get);
                 if (id.isEmpty() || template.isEmpty()) {
                     continue;

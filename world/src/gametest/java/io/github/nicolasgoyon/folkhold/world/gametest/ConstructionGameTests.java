@@ -27,7 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -400,7 +400,7 @@ public final class ConstructionGameTests {
 
     private static StructureTemplate cottage(ServerLevel level) {
         return level.getStructureManager()
-                .get(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_cottage"))
+                .get(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_cottage"))
                 .orElseThrow();
     }
 

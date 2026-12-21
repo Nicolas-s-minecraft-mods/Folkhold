@@ -3,7 +3,7 @@ package io.github.nicolasgoyon.folkhold.events.block;
 import io.github.nicolasgoyon.folkhold.events.FolkholdEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -61,6 +61,6 @@ public final class EventBlockTags {
     }
 
     private static TagKey<Block> tag(String name) {
-        return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(FolkholdEvents.MOD_ID, name));
+        return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(FolkholdEvents.MOD_ID, name));
     }
 }

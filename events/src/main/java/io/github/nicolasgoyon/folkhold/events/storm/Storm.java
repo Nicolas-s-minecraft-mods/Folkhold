@@ -38,7 +38,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
@@ -342,7 +342,7 @@ public final class Storm implements WorldEvent {
      * weather of the storm that stays after an error stays for ever.
      */
     private boolean canSetWeather() {
-        return settings.weather() && level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)
+        return settings.weather() && level.getGameRules().get(GameRules.ADVANCE_WEATHER)
                 && level.dimensionType().hasSkyLight();
     }
 

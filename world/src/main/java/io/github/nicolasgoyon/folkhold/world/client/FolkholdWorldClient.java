@@ -11,7 +11,7 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import net.minecraft.client.renderer.entity.CatRenderer;
 import net.minecraft.client.renderer.entity.HorseRenderer;
 import net.minecraft.client.renderer.entity.WanderingTraderRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -69,13 +69,13 @@ public final class FolkholdWorldClient {
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory_title"),
+        event.registerAboveAll(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory_title"),
                 TerritoryTitleHud::render);
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory"),
+        event.registerAboveAll(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory"),
                 TerritoryHud::render);
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quests"),
+        event.registerAboveAll(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quests"),
                 QuestHud::render);
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_ghost"),
+        event.registerAboveAll(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_ghost"),
                 ConstructionGhost::renderHud);
     }
 

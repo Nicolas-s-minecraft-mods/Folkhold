@@ -29,7 +29,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
@@ -51,7 +51,7 @@ public final class CartofoldGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "cartofold")
     public static void cartofoldIsLoaded(GameTestHelper helper) {
         helper.assertTrue(ModList.get().isLoaded("cartofold"), "Cartofold is loaded");
-        ResourceLocation surveyMap = ResourceLocation.fromNamespaceAndPath("cartofold", "survey_map");
+        Identifier surveyMap = Identifier.fromNamespaceAndPath("cartofold", "survey_map");
         helper.assertTrue(BuiltInRegistries.ITEM.containsKey(surveyMap), "The survey map is registered");
         helper.succeed();
     }

@@ -12,7 +12,7 @@ import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.AmethystClusterBlock;
@@ -117,7 +117,7 @@ public final class BlockKinds {
     }
 
     private static TagKey<Block> tag(String path) {
-        return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path));
+        return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path));
     }
 
     /**

@@ -19,7 +19,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.ServerOpListEntry;
@@ -43,8 +43,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ConstructionPlacementGameTests {
-    private static final ResourceLocation COTTAGE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_cottage");
+    private static final Identifier COTTAGE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_cottage");
     private static final int STEPS_PER_TICK = 20;
     /** The test waits this number of ticks after the last step. */
     private static final int SETTLE_TICKS = 10;

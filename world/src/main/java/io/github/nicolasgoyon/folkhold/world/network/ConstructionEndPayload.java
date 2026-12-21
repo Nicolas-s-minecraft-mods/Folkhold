@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the end of a construction that an operator started with the ghost. The client removes the ghost
@@ -16,14 +16,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param origin   the origin of the template in the level
  * @param finished true when the construction applied all its steps, false when a command stopped it
  */
-public record ConstructionEndPayload(ResourceLocation template, BlockPos origin, boolean finished)
+public record ConstructionEndPayload(Identifier template, BlockPos origin, boolean finished)
         implements CustomPacketPayload {
 
     public static final Type<ConstructionEndPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_end"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_end"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ConstructionEndPayload> STREAM_CODEC =
-            StreamCodec.composite(ResourceLocation.STREAM_CODEC, ConstructionEndPayload::template,
+            StreamCodec.composite(Identifier.STREAM_CODEC, ConstructionEndPayload::template,
                     BlockPos.STREAM_CODEC, ConstructionEndPayload::origin,
                     ByteBufCodecs.BOOL, ConstructionEndPayload::finished, ConstructionEndPayload::new);
 

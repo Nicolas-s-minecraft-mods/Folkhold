@@ -23,7 +23,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -74,8 +74,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * trident comes back to the archer. The faction golem has no equipment: its role has an empty object.
  */
 public final class GarrisonEquipment extends SimplePreparableReloadListener<GarrisonEquipment.Sets> {
-    public static final ResourceLocation FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/garrison_equipment.json");
+    public static final Identifier FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/garrison_equipment.json");
     /** The set of the units with no village, and of the units with an unknown set. */
     public static final String DEFAULT_SET = "hamlet";
     /** The value of a slot for a leather chestplate in the color of the faction. */
@@ -93,7 +93,7 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
      * @param enchantments the level of each enchantment, by enchantment id
      * @param potion       the id of the potion in the item (for example a potion or a tipped arrow), or null
      */
-    public record Piece(String item, Map<ResourceLocation, Integer> enchantments, @Nullable ResourceLocation potion) {
+    public record Piece(String item, Map<Identifier, Integer> enchantments, @Nullable Identifier potion) {
         public Piece {
             enchantments = Map.copyOf(enchantments);
         }
@@ -104,7 +104,7 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
         }
 
         /** A piece with a potion and no enchantment. */
-        public static Piece withPotion(Item item, ResourceLocation potion) {
+        public static Piece withPotion(Item item, Identifier potion) {
             return new Piece(BuiltInRegistries.ITEM.getKey(item).toString(), Map.of(), potion);
         }
 
@@ -119,7 +119,7 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
             ItemStack stack = switch (item) {
                 case TABARD -> unit.factionTabard();
                 case BANNER -> unit.factionBanner();
-                default -> new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item)));
+                default -> new ItemStack(BuiltInRegistries.ITEM.get(Identifier.parse(item)));
             };
             if (!enchantments.isEmpty()) {
                 Registry<Enchantment> registry = unit.level().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
@@ -231,7 +231,7 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
 
     /** The potion of healing in the hand of a healer. */
     private static final Piece HEALING_POTION = Piece.withPotion(Items.POTION,
-            ResourceLocation.withDefaultNamespace("healing"));
+            Identifier.withDefaultNamespace("healing"));
 
     /** The equipment of the units of a hamlet. */
     public static final Sets DEFAULT = new Sets(Map.of(DEFAULT_SET, Map.of(
@@ -361,24 +361,24 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
             return checked(Piece.of(json.getAsString()));
         }
         JsonObject object = json.getAsJsonObject();
-        Map<ResourceLocation, Integer> enchantments = new HashMap<>();
+        Map<Identifier, Integer> enchantments = new HashMap<>();
         for (Map.Entry<String, JsonElement> entry : GsonHelper.getAsJsonObject(object, "enchantments", new JsonObject())
                 .entrySet()) {
             int level = GsonHelper.convertToInt(entry.getValue(), entry.getKey());
             if (level < 1) {
                 throw new IllegalArgumentException("Invalid enchantment level " + entry);
             }
-            enchantments.put(ResourceLocation.parse(entry.getKey()), level);
+            enchantments.put(Identifier.parse(entry.getKey()), level);
         }
-        ResourceLocation potion = object.has("potion")
-                ? ResourceLocation.parse(GsonHelper.getAsString(object, "potion")) : null;
+        Identifier potion = object.has("potion")
+                ? Identifier.parse(GsonHelper.getAsString(object, "potion")) : null;
         return checked(new Piece(GsonHelper.getAsString(object, "item"), enchantments, potion));
     }
 
     /** Checks that the item and the potion of a piece exist. */
     private static Piece checked(Piece piece) {
         if (!piece.item().equals(TABARD) && !piece.item().equals(BANNER)
-                && !BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(piece.item()))) {
+                && !BuiltInRegistries.ITEM.containsKey(Identifier.parse(piece.item()))) {
             throw new IllegalArgumentException("Unknown item " + piece.item() + " in " + FILE);
         }
         if (piece.potion() != null && !BuiltInRegistries.POTION.containsKey(piece.potion())) {

@@ -33,7 +33,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,9 +67,9 @@ public final class CaravanMarketGameTests {
     private static final BlockPos MARKET_ORIGIN = new BlockPos(14, 1, 18);
     /** The route of the caravans: to the north of the market. */
     private static final BlockPos START = new BlockPos(2, 1, 15);
-    private static final ResourceLocation MARKET = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier MARKET = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/market");
-    private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier HOMES = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
     private static final String BAKER = "folkhold_world:baker";
     /** The foot of the first bed of the village of the market test: the beds stand in a row to the east. */

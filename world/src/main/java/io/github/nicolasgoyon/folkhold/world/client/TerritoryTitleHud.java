@@ -10,7 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -64,7 +64,7 @@ public final class TerritoryTitleHud {
         return (alpha << 24) | (argb & 0xFFFFFF);
     }
 
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         TerritoryTitlePayload payload = current;
         Minecraft minecraft = Minecraft.getInstance();
         if (payload == null || minecraft.options.hideGui) {
@@ -102,14 +102,14 @@ public final class TerritoryTitleHud {
         if (banner) {
             x += BANNER_WIDTH + PAD;
         }
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y + (rowHeight - titleHeight) / 2.0F + 1.0F, 0.0F);
-        graphics.pose().scale(TITLE_SCALE, TITLE_SCALE, 1.0F);
-        graphics.drawString(font, payload.title(), 0, 0, withOpacity(0xFFFFFFFF, opacity), true);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y + (rowHeight - titleHeight) / 2.0F + 1.0F);
+        graphics.pose().scale(TITLE_SCALE, TITLE_SCALE);
+        graphics.text(font, payload.title(), 0, 0, withOpacity(0xFFFFFFFF, opacity), true);
+        graphics.pose().popMatrix();
         if (subtitle != null) {
             int subtitleY = y + rowHeight + 3;
-            graphics.drawString(font, subtitle, box.x() + (box.width() - font.width(subtitle)) / 2, subtitleY,
+            graphics.text(font, subtitle, box.x() + (box.width() - font.width(subtitle)) / 2, subtitleY,
                     withOpacity(UiTheme.TEXT, opacity), true);
         }
     }

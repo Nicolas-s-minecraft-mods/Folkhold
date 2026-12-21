@@ -21,13 +21,13 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class BuildingFilesTest {
-    private static final ResourceLocation BUILT_IN = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+    private static final Identifier BUILT_IN = Identifier.fromNamespaceAndPath("folkhold_world",
             "village/house_cottage");
-    private static final ResourceLocation PACK = ResourceLocation.fromNamespaceAndPath("my_pack", "chapel");
+    private static final Identifier PACK = Identifier.fromNamespaceAndPath("my_pack", "chapel");
 
     private static JsonObject json(String text) {
         return JsonParser.parseString(text).getAsJsonObject();
@@ -73,8 +73,8 @@ class BuildingFilesTest {
         assertEquals(4, meta.workBlocks());
         assertEquals(Map.of("houses", 3, "homes", 1), meta.pools());
         assertTrue(meta.hasStyle(BuildingFiles.MARITIME));
-        assertEquals(ResourceLocation.parse("folkhold_world:village/desert/x"), meta.structure(Optional.of("desert")));
-        assertEquals(ResourceLocation.parse("folkhold_world:village/x"), meta.structure(Optional.of("birch")));
+        assertEquals(Identifier.parse("folkhold_world:village/desert/x"), meta.structure(Optional.of("desert")));
+        assertEquals(Identifier.parse("folkhold_world:village/x"), meta.structure(Optional.of("birch")));
     }
 
     @Test
@@ -171,13 +171,13 @@ class BuildingFilesTest {
 
     @Test
     void catalogueKeepsTheGoodFilesAndReportsTheBadFiles() {
-        Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
+        Map<Identifier, JsonElement> files = new LinkedHashMap<>();
         files.put(PACK, json(minimal("")));
-        files.put(ResourceLocation.fromNamespaceAndPath("my_pack", "bad"), json("{\"type\": \"home\"}"));
-        files.put(ResourceLocation.fromNamespaceAndPath("my_pack", "list"), JsonParser.parseString("[]"));
-        Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
+        files.put(Identifier.fromNamespaceAndPath("my_pack", "bad"), json("{\"type\": \"home\"}"));
+        files.put(Identifier.fromNamespaceAndPath("my_pack", "list"), JsonParser.parseString("[]"));
+        Map<Identifier, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
 
-        Map<ResourceLocation, BuildingMeta> loaded = BuildingCatalogue.load(files, problems);
+        Map<Identifier, BuildingMeta> loaded = BuildingCatalogue.load(files, problems);
 
         assertEquals(List.of(PACK), List.copyOf(loaded.keySet()));
         assertEquals(2, problems.size());
@@ -196,7 +196,7 @@ class BuildingFilesTest {
         assertTrue(paths.size() > 300, "files: " + paths.size());
         for (Path path : paths) {
             String relative = files.relativize(path).toString().replace('\\', '/');
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+            Identifier id = Identifier.fromNamespaceAndPath("folkhold_world",
                     relative.substring(0, relative.length() - ".json".length()));
             List<String> warnings = new ArrayList<>();
             BuildingMeta meta = BuildingFiles.parse(id, json(Files.readString(path, StandardCharsets.UTF_8)),

@@ -21,7 +21,7 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -66,7 +66,7 @@ public final class VillageBeds {
      *
      * @param template the id of the template
      */
-    public static boolean isGarrison(ResourceLocation template) {
+    public static boolean isGarrison(Identifier template) {
         return BuildingCatalogue.typeOfTemplate(template).filter(GARRISON_TYPE::equals).isPresent();
     }
 
@@ -75,7 +75,7 @@ public final class VillageBeds {
      * the plan version {@link PlanVersion#GARRISON_KIND}, else a template with a name that ends with
      * {@link #GARRISON_NAME_SUFFIX}. Thus the plan of an older world does not change.
      */
-    public static Predicate<ResourceLocation> planGarrison() {
+    public static Predicate<Identifier> planGarrison() {
         return VillagePlanVersion.atLeast(PlanVersion.GARRISON_KIND) ? VillageBeds::isGarrison
                 : template -> template.getPath().endsWith(GARRISON_NAME_SUFFIX);
     }

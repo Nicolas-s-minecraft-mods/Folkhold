@@ -58,7 +58,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -135,7 +135,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class BuilderSite {
     /** The template id of the repair sites, in the messages and in the saved data. */
-    public static final ResourceLocation REPAIR = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "repair");
+    public static final Identifier REPAIR = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "repair");
     /** The block of the fences around the work zone. */
     public static final Block FENCE = Blocks.SPRUCE_FENCE;
     /** The message of the builders to a player in the work zone. */
@@ -231,7 +231,7 @@ public final class BuilderSite {
     }
 
     private final int id;
-    private final ResourceLocation template;
+    private final Identifier template;
     private final BlockPos origin;
     private final Rotation rotation;
     private final Mirror mirror;
@@ -289,12 +289,12 @@ public final class BuilderSite {
      */
     private Set<BlockPos> planBlocks = Set.of();
 
-    BuilderSite(int id, ResourceLocation template, BlockPos origin, Rotation rotation, Mirror mirror, BlockPos heart,
+    BuilderSite(int id, Identifier template, BlockPos origin, Rotation rotation, Mirror mirror, BlockPos heart,
             @Nullable UUID operator) {
         this(id, template, origin, rotation, mirror, heart, operator, null, Set.of());
     }
 
-    private BuilderSite(int id, ResourceLocation template, BlockPos origin, Rotation rotation, Mirror mirror,
+    private BuilderSite(int id, Identifier template, BlockPos origin, Rotation rotation, Mirror mirror,
             BlockPos heart, @Nullable UUID operator, @Nullable VillageReference repairReference,
             Set<BlockPos> repairPositions) {
         this.id = id;
@@ -339,7 +339,7 @@ public final class BuilderSite {
         return id;
     }
 
-    public ResourceLocation template() {
+    public Identifier template() {
         return template;
     }
 
@@ -1816,7 +1816,7 @@ public final class BuilderSite {
      * @return the site, or empty for data that is not valid
      */
     public static Optional<BuilderSite> load(CompoundTag tag) {
-        ResourceLocation template = ResourceLocation.tryParse(tag.getString("Template"));
+        Identifier template = Identifier.tryParse(tag.getString("Template"));
         Optional<Rotation> rotation = enumValue(Rotation.class, tag.getString("Rotation"));
         Optional<Mirror> mirror = enumValue(Mirror.class, tag.getString("Mirror"));
         Optional<Phase> phase = enumValue(Phase.class, tag.getString("Phase").toUpperCase(Locale.ROOT));

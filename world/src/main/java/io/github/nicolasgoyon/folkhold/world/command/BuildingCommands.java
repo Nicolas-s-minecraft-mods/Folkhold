@@ -22,7 +22,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
@@ -114,7 +114,7 @@ public final class BuildingCommands {
 
     private static int validateOne(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "id");
+        Identifier id = ResourceLocationArgument.getId(context, "id");
         if (!BuildingCatalogue.known(id)) {
             source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));
             return 0;
@@ -133,14 +133,14 @@ public final class BuildingCommands {
 
     private static int place(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "id");
+        Identifier id = ResourceLocationArgument.getId(context, "id");
         BuildingMeta meta = BuildingCatalogue.all().get(id);
         if (meta == null) {
             source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));
             return 0;
         }
         ServerLevel level = source.getLevel();
-        ResourceLocation template = BuildingCatalogue.template(meta.structure());
+        Identifier template = BuildingCatalogue.template(meta.structure());
         Optional<StructureTemplate> found = level.getStructureManager().get(template);
         if (found.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "no_template", template.toString()));

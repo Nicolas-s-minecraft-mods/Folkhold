@@ -13,7 +13,7 @@ import java.util.OptionalDouble;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -52,7 +52,7 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 public final class RaidSpawns {
     /** The blocks of natural ground where raiders can spawn. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "raid_spawn_ground"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "raid_spawn_ground"));
     /** A position this many blocks lower than the terrain around it is in a hole. */
     public static final int HOLLOW_DEPTH = 3;
     /** The number of random positions that the method tries. */

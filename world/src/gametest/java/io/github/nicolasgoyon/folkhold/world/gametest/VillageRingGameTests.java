@@ -33,7 +33,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -221,9 +221,9 @@ public final class VillageRingGameTests {
         helper.assertTrue(VillageRings.enabled(), "A new world must have the rings");
         Registry<StructureSet> sets = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
         StructureSet villages = sets.getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET,
-                ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
+                Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
         StructureSet rings = sets.getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET,
-                ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_rings")));
+                Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_rings")));
         Structure district = rings.structures().get(0).structure().value();
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(
                 level.getChunkSource().randomState(), level.getSeed(), level.getChunkSource().getGenerator()
@@ -290,7 +290,7 @@ public final class VillageRingGameTests {
                 "A new world must have the last plan version: " + VillagePlanVersion.current());
         StructureSet villages = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(
                 ResourceKey.create(Registries.STRUCTURE_SET,
-                        ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
+                        Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(
                 level.getChunkSource().randomState(), level.getSeed(), level.getChunkSource().getGenerator()
                         .getBiomeSource(), Stream.empty());
@@ -348,7 +348,7 @@ public final class VillageRingGameTests {
         FortifiedVillageStructure village = (FortifiedVillageStructure) structures.getOrThrow(
                 Settlements.VILLAGE_STRUCTURE);
         Structure district = structures.getOrThrow(ResourceKey.create(Registries.STRUCTURE,
-                ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring")));
+                Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring")));
         helper.assertTrue(district.terrainAdaptation() == TerrainAdjustment.BEARD_THIN,
                 "The ring districts must have the terrain adaptation beard_thin: " + district.terrainAdaptation());
         Holder<NoiseGeneratorSettings> settings = level.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS)

@@ -10,7 +10,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -37,7 +37,7 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 public final class PillagerTerritories {
     /** The structures that are pillager camps. */
     public static final TagKey<Structure> SITES = TagKey.create(Registries.STRUCTURE,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "pillager_sites"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "pillager_sites"));
 
     private PillagerTerritories() {
     }

@@ -182,7 +182,7 @@ public final class WorkerBrains {
         if (PRIORITY_ACTIVITIES.stream().anyMatch(brain::isActive)) {
             return;
         }
-        Activity activity = schedule.getActivityAt(DaySchedule.timeOfDay(villager.level().getDayTime()));
+        Activity activity = schedule.getActivityAt(DaySchedule.timeOfDay(villager.level().getOverworldClockTime()));
         if (!brain.isActive(activity)) {
             brain.setActiveActivityIfPossible(activity);
         }

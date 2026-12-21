@@ -25,7 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -138,7 +138,7 @@ public final class JobBuildingTemplateGameTests {
         for (String variant : VARIANTS) {
             checkTemplate(templates, piece("maritime/" + variant, "house_fishing_hut"), "fisher", problems);
             for (String style : STYLES) {
-                ResourceLocation forge = piece(style + variant, "house_forge");
+                Identifier forge = piece(style + variant, "house_forge");
                 if (templates.get(forge).map(template -> template.filterBlocks(BlockPos.ZERO,
                         new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get()).size()).orElse(-1) != 0) {
                     problems.add(forge + " must exist with no job sign");
@@ -163,7 +163,7 @@ public final class JobBuildingTemplateGameTests {
         for (String style : STYLES) {
             for (String variant : VARIANTS) {
                 for (String job : JOBS) {
-                    ResourceLocation id = piece(style + variant, "job_" + job);
+                    Identifier id = piece(style + variant, "job_" + job);
                     Optional<StructureTemplate> template = templates.get(id);
                     if (template.isPresent()) {
                         pieces++;
@@ -186,7 +186,7 @@ public final class JobBuildingTemplateGameTests {
      * The template is a home with 1 job sign with the job and an icon, 1 house sign, {@link #HOME_BEDS} beds or more,
      * and no entities.
      */
-    private static void checkTemplate(StructureTemplateManager templates, ResourceLocation id, String job,
+    private static void checkTemplate(StructureTemplateManager templates, Identifier id, String job,
             List<String> problems) {
         Optional<StructureTemplate> template = templates.get(id);
         if (template.isEmpty()) {
@@ -232,7 +232,7 @@ public final class JobBuildingTemplateGameTests {
         for (String job : JOBS) {
             Vec3i size = grouped.contains(job) ? jobs.size() : JOB_BUILDING;
             for (String variant : VARIANTS) {
-                ResourceLocation id = piece(style + variant, "job_" + job);
+                Identifier id = piece(style + variant, "job_" + job);
                 templates.get(id).filter(template -> !template.getSize().equals(size)).ifPresent(template ->
                         problems.add(id + " must have the size " + size + ": " + template.getSize()));
             }
@@ -368,7 +368,7 @@ public final class JobBuildingTemplateGameTests {
             BlockPos sign = ORIGINS.get(0).offset(1, 1, 0);
             helper.setBlock(sign, ModBlocks.JOB_SIGN.get());
             JobSignBlockEntity jobSign = helper.getBlockEntity(sign);
-            jobSign.setJob("blacksmith", ResourceLocation.withDefaultNamespace("anvil"));
+            jobSign.setJob("blacksmith", Identifier.withDefaultNamespace("anvil"));
             helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
             VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
             heart.ensureSettlement();
@@ -487,8 +487,8 @@ public final class JobBuildingTemplateGameTests {
         helper.assertTrue(wrong.isEmpty(), "Fences or walls with a wrong shape: " + wrong);
     }
 
-    private static ResourceLocation piece(String folder, String name) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
+    private static Identifier piece(String folder, String name) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
     }
 
     /** The placed template has one job sign, with the job id and an icon item that exists. */

@@ -39,7 +39,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -69,7 +69,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * </ul>
  */
 public final class AdminMap {
-    public static final ResourceLocation LAYER = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin");
+    public static final Identifier LAYER = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin");
     /** The server updates the admin maps every this number of ticks. */
     public static final int CHECK_TICKS = 20;
     private static final LayerInfo INFO = new LayerInfo(LAYER, Component.translatable("folkhold_world.layer.admin"),
@@ -321,7 +321,7 @@ public final class AdminMap {
 
     /** A marker with the shape of its kind. Its tooltip gives the kind and the position. */
     private static MapMarker marker(Kind kind, String id, Component name, BlockPos pos, int color) {
-        ResourceLocation shape = switch (kind) {
+        Identifier shape = switch (kind) {
             case VILLAGE -> MarkerShapes.SQUARE;
             case SIMULATED -> MarkerShapes.RING;
             case RUIN -> MarkerShapes.CROSS;

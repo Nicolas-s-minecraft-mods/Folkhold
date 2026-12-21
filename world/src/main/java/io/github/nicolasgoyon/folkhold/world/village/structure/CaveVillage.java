@@ -31,7 +31,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -376,7 +376,7 @@ public final class CaveVillage {
     private static List<StructurePiece> entrance(GenerationContext context, Start start) {
         Frame frame = start.cave().orElseThrow();
         StructureTemplateManager templates = context.structureTemplateManager();
-        ResourceLocation homes = start.variant().homes().unwrapKey().orElseThrow().location();
+        Identifier homes = start.variant().homes().unwrapKey().orElseThrow().location();
         Optional<StructurePoolElement> gate = first(context, VillagePlots.sibling(homes, GATES));
         Optional<StructurePoolElement> tunnel = first(context, VillagePlots.sibling(homes, TUNNELS_POOL));
         if (gate.isEmpty() || tunnel.isEmpty()) {
@@ -454,7 +454,7 @@ public final class CaveVillage {
     }
 
     /** The first element of a pool of the registries of a context. */
-    private static Optional<StructurePoolElement> first(GenerationContext context, ResourceLocation id) {
+    private static Optional<StructurePoolElement> first(GenerationContext context, Identifier id) {
         return context.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
                 .getHolder(ResourceKey.create(Registries.TEMPLATE_POOL, id)).flatMap(CaveVillage::first);
     }

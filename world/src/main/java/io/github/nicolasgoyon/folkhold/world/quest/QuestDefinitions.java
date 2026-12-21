@@ -23,7 +23,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.GsonHelper;
@@ -116,7 +116,7 @@ public final class QuestDefinitions extends SimpleJsonResourceReloadListener {
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+    protected void apply(Map<Identifier, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
         replaceAll(load(files));
         FolkholdWorld.LOGGER.info("Loaded {} quest definitions", definitions.size());
     }
@@ -127,7 +127,7 @@ public final class QuestDefinitions extends SimpleJsonResourceReloadListener {
      * @param files the content of each file, by id
      * @return the valid definitions, by id, in the order of the ids
      */
-    public static Map<String, QuestDefinition> load(Map<ResourceLocation, JsonElement> files) {
+    public static Map<String, QuestDefinition> load(Map<Identifier, JsonElement> files) {
         Map<String, QuestDefinition> loaded = new LinkedHashMap<>();
         files.keySet().stream().sorted().forEach(location -> {
             String id = location.toString();

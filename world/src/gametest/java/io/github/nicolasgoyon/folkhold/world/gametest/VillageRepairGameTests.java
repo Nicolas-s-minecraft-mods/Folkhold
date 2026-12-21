@@ -47,7 +47,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -94,7 +94,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FolkholdWorld.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class VillageRepairGameTests {
-    private static final ResourceLocation CENTER = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier CENTER = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/center");
     /** A part of the north palisade, in the coordinates of the template: 3 logs above the base of the wall. */
     private static final List<BlockPos> WALL = List.of(new BlockPos(8, 4, 1), new BlockPos(8, 5, 1),
@@ -247,8 +247,8 @@ public final class VillageRepairGameTests {
                  "ignored_properties": ["facing"]}
                 """).getAsJsonObject());
         helper.assertTrue(groups.groups().size() == 2, "The file must keep the 2 groups: " + groups);
-        helper.assertTrue(groups.skipped().equals(List.of(ResourceLocation.parse("no_such_mod:mossy_stone"),
-                ResourceLocation.parse("no_such_mod:block"))), "The file must skip the unknown blocks: "
+        helper.assertTrue(groups.skipped().equals(List.of(Identifier.parse("no_such_mod:mossy_stone"),
+                Identifier.parse("no_such_mod:block"))), "The file must skip the unknown blocks: "
                 + groups.skipped());
         helper.assertTrue(groups.areEquivalent(Blocks.ANDESITE.defaultBlockState(), Blocks.STONE.defaultBlockState()),
                 "Andesite and stone must stay in one group");
@@ -266,12 +266,12 @@ public final class VillageRepairGameTests {
         // skipped blocks shows that the file names them.
         for (String soil : List.of("permafrost", "grassy_permafrost", "sandy_dirt", "silt", "earthen_clay", "loam",
                 "loamy_farmland")) {
-            helper.assertTrue(RepairEquivalents.get().skipped().contains(ResourceLocation.fromNamespaceAndPath(
+            helper.assertTrue(RepairEquivalents.get().skipped().contains(Identifier.fromNamespaceAndPath(
                     "immersive_weathering", soil)), "The shipped file must name the soil " + soil
                     + " of Immersive Weathering");
         }
-        List<ResourceLocation> known = RepairEquivalents.get().skipped().stream()
-                .filter(id -> id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)
+        List<Identifier> known = RepairEquivalents.get().skipped().stream()
+                .filter(id -> id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE)
                         || id.getNamespace().startsWith("folkhold"))
                 .toList();
         helper.assertTrue(known.isEmpty(), "The shipped file must name only known blocks of Minecraft: " + known);

@@ -12,7 +12,7 @@ import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -38,8 +38,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * A missing file or a file that is not valid gives an error in the log and {@link EscortDifficulty#DEFAULT}.
  */
 public final class EscortDifficulties extends SimplePreparableReloadListener<EscortDifficulty> {
-    public static final ResourceLocation FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/escort_difficulties.json");
+    public static final Identifier FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/escort_difficulties.json");
 
     private static volatile EscortDifficulty current = EscortDifficulty.DEFAULT;
 

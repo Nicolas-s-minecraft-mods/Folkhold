@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
@@ -136,17 +135,17 @@ public final class SurveyMapMarkerGameTests {
         ServerPlayer player = TestSupport.mockPlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockHitResult hit = hit(pos);
-        ItemInteractionResult withMap = level.getBlockState(pos).useItemOn(surveyMap(level, pos), level, player,
+        InteractionResult withMap = level.getBlockState(pos).useItemOn(surveyMap(level, pos), level, player,
                 InteractionHand.MAIN_HAND, hit);
-        ItemInteractionResult withStack = level.getBlockState(pos).useItemOn(stack, level, player,
+        InteractionResult withStack = level.getBlockState(pos).useItemOn(stack, level, player,
                 InteractionHand.MAIN_HAND, hit);
         boolean linkedBefore = Settlements.of(level.getServer(), heart).isPresent();
 
         InteractionResult result = player.gameMode.useItemOn(player, level, stack, InteractionHand.MAIN_HAND, hit);
 
-        helper.assertTrue(withMap == ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION,
+        helper.assertTrue(withMap == InteractionResult.PASS,
                 "A survey map must skip the action of the heart: " + withMap);
-        helper.assertTrue(withStack == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION,
+        helper.assertTrue(withStack == InteractionResult.TRY_WITH_EMPTY_HAND,
                 "The item must go to the action of the heart: " + withStack);
         helper.assertTrue(!linkedBefore, "The heart must have no settlement before the click");
         helper.assertTrue(result.consumesAction(), "The click must succeed: " + result);

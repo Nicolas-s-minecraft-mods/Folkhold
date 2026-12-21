@@ -19,7 +19,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -51,26 +51,26 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  */
 public final class PaletteProcessor extends StructureProcessor {
     public static final MapCodec<PaletteProcessor> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("palette").forGetter(PaletteProcessor::palette),
+            Identifier.CODEC.fieldOf("palette").forGetter(PaletteProcessor::palette),
             Codec.STRING.fieldOf("variant").forGetter(PaletteProcessor::variant),
             BlockPos.CODEC.listOf().optionalFieldOf("keep", List.of()).forGetter(PaletteProcessor::keep))
             .apply(instance, PaletteProcessor::new));
     private static final List<Direction> SIDES = List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH,
             Direction.WEST);
 
-    private final ResourceLocation palette;
+    private final Identifier palette;
     private final String variant;
     private final List<BlockPos> keep;
     private final Set<BlockPos> kept;
 
-    public PaletteProcessor(ResourceLocation palette, String variant, List<BlockPos> keep) {
+    public PaletteProcessor(Identifier palette, String variant, List<BlockPos> keep) {
         this.palette = palette;
         this.variant = variant;
         this.keep = List.copyOf(keep);
         this.kept = new HashSet<>(keep);
     }
 
-    public ResourceLocation palette() {
+    public Identifier palette() {
         return palette;
     }
 
@@ -141,7 +141,7 @@ public final class PaletteProcessor extends StructureProcessor {
         if (swap == null) {
             return state;
         }
-        Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(swap.block()));
+        Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(Identifier.tryParse(swap.block()));
         if (block.isEmpty()) {
             return state;
         }

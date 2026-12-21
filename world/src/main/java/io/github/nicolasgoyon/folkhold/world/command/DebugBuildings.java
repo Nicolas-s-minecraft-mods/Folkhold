@@ -21,7 +21,7 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
@@ -148,7 +148,7 @@ public final class DebugBuildings {
      * @param nameSign the position of the sign with the template name
      * @param infoSign the position of the sign with the beds, the job posts and the size
      */
-    public record Cell(ResourceLocation id, BlockPos origin, Vec3i size, TemplateSigns signs, BlockPos nameSign,
+    public record Cell(Identifier id, BlockPos origin, Vec3i size, TemplateSigns signs, BlockPos nameSign,
             BlockPos infoSign) {
     }
 
@@ -164,8 +164,8 @@ public final class DebugBuildings {
 
     private final ServerLevel level;
     private final BlockPos origin;
-    private final List<Map<Integer, ResourceLocation>> rows;
-    private final Map<ResourceLocation, String> labels;
+    private final List<Map<Integer, Identifier>> rows;
+    private final Map<Identifier, String> labels;
     private final Consumer<Component> progress;
     private final BiConsumer<End, Result> ended;
     private final long run;
@@ -184,8 +184,8 @@ public final class DebugBuildings {
     private int ticks;
     private int maxTemplatesInTick;
 
-    private DebugBuildings(ServerLevel level, BlockPos origin, List<Map<Integer, ResourceLocation>> rows,
-            Map<ResourceLocation, String> labels, Consumer<Component> progress, BiConsumer<End, Result> ended) {
+    private DebugBuildings(ServerLevel level, BlockPos origin, List<Map<Integer, Identifier>> rows,
+            Map<Identifier, String> labels, Consumer<Component> progress, BiConsumer<End, Result> ended) {
         this.level = level;
         this.origin = origin;
         this.rows = rows;
@@ -206,7 +206,7 @@ public final class DebugBuildings {
      * @param ended    gets the end of the grid and its result
      * @return false if a grid runs already: this grid does not start
      */
-    public static boolean start(ServerLevel level, BlockPos origin, List<Map<Integer, ResourceLocation>> rows,
+    public static boolean start(ServerLevel level, BlockPos origin, List<Map<Integer, Identifier>> rows,
             Consumer<Component> progress, BiConsumer<End, Result> ended) {
         return start(level, origin, rows, Map.of(), progress, ended);
     }
@@ -222,8 +222,8 @@ public final class DebugBuildings {
      * @param ended    gets the end of the grid and its result
      * @return false if a grid runs already: this grid does not start
      */
-    public static boolean start(ServerLevel level, BlockPos origin, List<Map<Integer, ResourceLocation>> rows,
-            Map<ResourceLocation, String> labels, Consumer<Component> progress, BiConsumer<End, Result> ended) {
+    public static boolean start(ServerLevel level, BlockPos origin, List<Map<Integer, Identifier>> rows,
+            Map<Identifier, String> labels, Consumer<Component> progress, BiConsumer<End, Result> ended) {
         if (running != null) {
             return false;
         }
@@ -238,7 +238,7 @@ public final class DebugBuildings {
      * @param labels the label of each template: the id of its building, with no namespace for the buildings of the
      *               mod and with no folder {@code village/}
      */
-    public record CatalogueGrid(List<Map<Integer, ResourceLocation>> rows, Map<ResourceLocation, String> labels) {
+    public record CatalogueGrid(List<Map<Integer, Identifier>> rows, Map<Identifier, String> labels) {
     }
 
     /**
@@ -256,13 +256,13 @@ public final class DebugBuildings {
         Map<String, List<BuildingMeta>> types = new TreeMap<>();
         buildings.stream().filter(meta -> matches(meta, filter)).sorted(Comparator.comparing(BuildingMeta::id))
                 .forEach(meta -> types.computeIfAbsent(meta.type(), type -> new ArrayList<>()).add(meta));
-        List<Map<Integer, ResourceLocation>> rows = new ArrayList<>();
-        Map<ResourceLocation, String> labels = new HashMap<>();
+        List<Map<Integer, Identifier>> rows = new ArrayList<>();
+        Map<Identifier, String> labels = new HashMap<>();
         for (List<BuildingMeta> metas : types.values()) {
             for (int i = 0; i < metas.size(); i += CATALOGUE_COLUMNS) {
-                Map<Integer, ResourceLocation> row = new TreeMap<>();
+                Map<Integer, Identifier> row = new TreeMap<>();
                 for (BuildingMeta meta : metas.subList(i, Math.min(metas.size(), i + CATALOGUE_COLUMNS))) {
-                    ResourceLocation template = BuildingCatalogue.template(meta.structure(variant));
+                    Identifier template = BuildingCatalogue.template(meta.structure(variant));
                     row.put(row.size(), template);
                     labels.putIfAbsent(template, label(meta.id()));
                 }
@@ -279,7 +279,7 @@ public final class DebugBuildings {
     }
 
     /** The label of a building on its name sign. */
-    static String label(ResourceLocation id) {
+    static String label(Identifier id) {
         String path = id.getPath().startsWith(VILLAGE_FOLDER) ? id.getPath().substring(VILLAGE_FOLDER.length())
                 : id.getPath();
         return id.getNamespace().equals(FolkholdWorld.MOD_ID) ? path : id.getNamespace() + ":" + path;
@@ -374,8 +374,8 @@ public final class DebugBuildings {
      * @param folder    the folder (see {@link #folder})
      * @return the rows, in the order of {@link #ROW_ORDER}, then by name
      */
-    public static List<Map<Integer, ResourceLocation>> styleRows(Stream<ResourceLocation> templates, String folder) {
-        Map<String, Map<Integer, ResourceLocation>> buildings = new TreeMap<>();
+    public static List<Map<Integer, Identifier>> styleRows(Stream<Identifier> templates, String folder) {
+        Map<String, Map<Integer, Identifier>> buildings = new TreeMap<>();
         templates.filter(id -> id.getNamespace().equals(FolkholdWorld.MOD_ID)).distinct().forEach(id -> {
             nameIn(id, folder).filter(DebugBuildings::isBuilding).ifPresent(name -> buildings
                     .computeIfAbsent(buildingOf(name), building -> new TreeMap<>()).put(stepOf(name) - 1, id));
@@ -393,12 +393,12 @@ public final class DebugBuildings {
      * @param name      the name of the template, with no folder, for example {@code job_baker_step2}
      * @return the row, or no row if no folder has the template
      */
-    public static List<Map<Integer, ResourceLocation>> compareRow(Stream<ResourceLocation> templates, String name) {
-        List<ResourceLocation> ids = templates.filter(id -> id.getNamespace().equals(FolkholdWorld.MOD_ID)).distinct()
+    public static List<Map<Integer, Identifier>> compareRow(Stream<Identifier> templates, String name) {
+        List<Identifier> ids = templates.filter(id -> id.getNamespace().equals(FolkholdWorld.MOD_ID)).distinct()
                 .toList();
-        Map<Integer, ResourceLocation> row = new TreeMap<>();
+        Map<Integer, Identifier> row = new TreeMap<>();
         for (String folder : allFolders()) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, folder + name);
+            Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, folder + name);
             if (ids.contains(id)) {
                 row.put(row.size(), id);
             }
@@ -412,7 +412,7 @@ public final class DebugBuildings {
      * @param templates the ids of the templates
      * @return the names of the templates with no folder, sorted, with no duplicate
      */
-    public static List<String> buildingNames(Stream<ResourceLocation> templates) {
+    public static List<String> buildingNames(Stream<Identifier> templates) {
         List<String> folders = allFolders();
         return templates.filter(id -> id.getNamespace().equals(FolkholdWorld.MOD_ID))
                 .flatMap(id -> folders.stream().flatMap(folder -> nameIn(id, folder).stream()))
@@ -535,7 +535,7 @@ public final class DebugBuildings {
         StructureTemplateManager manager = level.getStructureManager();
         while (nextRow < rows.size()) {
             Map<Integer, StructureTemplate> row = new TreeMap<>();
-            for (Map.Entry<Integer, ResourceLocation> cell : rows.get(nextRow).entrySet()) {
+            for (Map.Entry<Integer, Identifier> cell : rows.get(nextRow).entrySet()) {
                 manager.get(cell.getValue()).ifPresentOrElse(template -> row.put(cell.getKey(), template),
                         () -> FolkholdWorld.LOGGER.warn("No template {} for the debug grid", cell.getValue()));
             }
@@ -555,7 +555,7 @@ public final class DebugBuildings {
         for (int r = 0; r < templates.size(); r++) {
             for (Map.Entry<Integer, StructureTemplate> cell : templates.get(r).entrySet()) {
                 BlockPos at = origin.offset(layout.cells().get(r).get(cell.getKey()));
-                ResourceLocation id = rows.get(r).get(cell.getKey());
+                Identifier id = rows.get(r).get(cell.getKey());
                 BlockPos nameSign = at.north(SIGN_DISTANCE);
                 cells.add(new Cell(id, at, cell.getValue().getSize(), TemplateSigns.of(id, cell.getValue()),
                         nameSign, nameSign.east()));
@@ -705,7 +705,7 @@ public final class DebugBuildings {
     }
 
     /** The name of a template in a folder, with no subfolder, or nothing. */
-    private static Optional<String> nameIn(ResourceLocation id, String folder) {
+    private static Optional<String> nameIn(Identifier id, String folder) {
         String path = id.getPath();
         if (!path.startsWith(folder)) {
             return Optional.empty();
@@ -714,7 +714,7 @@ public final class DebugBuildings {
         return name.isEmpty() || name.contains("/") ? Optional.empty() : Optional.of(name);
     }
 
-    private static String nameOf(ResourceLocation id) {
+    private static String nameOf(Identifier id) {
         String path = id.getPath();
         return path.substring(path.lastIndexOf('/') + 1);
     }

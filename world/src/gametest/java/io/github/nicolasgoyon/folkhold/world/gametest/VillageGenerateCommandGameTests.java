@@ -29,7 +29,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -148,7 +148,7 @@ public final class VillageGenerateCommandGameTests {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
         Structure ringStructure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                .get(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
+                .get(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
         List<StructureStart> starts = new ArrayList<>();
         Set<String> before = new HashSet<>();
         GameTestSequence sequence = helper.startSequence().thenExecute(() -> start(helper, source, "city", before));

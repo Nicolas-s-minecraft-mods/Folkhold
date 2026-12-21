@@ -40,7 +40,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 
 /**
@@ -230,7 +230,7 @@ public final class SettlementCommands {
             source.sendFailure(Component.translatable(KEY + "settlement.unknown"));
             return 0;
         }
-        ResourceLocation item = ResourceLocationArgument.getId(context, "item");
+        Identifier item = ResourceLocationArgument.getId(context, "item");
         if (!BuiltInRegistries.ITEM.containsKey(item)) {
             source.sendFailure(Component.translatable(KEY + "settlement.unknown_item", item.toString()));
             return 0;

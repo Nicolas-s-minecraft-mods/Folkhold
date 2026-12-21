@@ -9,7 +9,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the details of one settlement, for the admin screen.
@@ -42,7 +42,7 @@ public record AdminDetailsPayload(String id, Component title, boolean active, Co
     public static final int NO_Y = Integer.MIN_VALUE;
 
     public static final Type<AdminDetailsPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_details"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_details"));
 
     /**
      * One item of the stock.

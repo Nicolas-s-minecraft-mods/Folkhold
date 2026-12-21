@@ -3,7 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.group;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -79,7 +79,7 @@ public final class SmallShips {
         }
         ShipType type = typeFor(passengers);
         Optional<EntityType<?>> entityType = BuiltInRegistries.ENTITY_TYPE
-                .getOptional(ResourceLocation.fromNamespaceAndPath(MOD_ID, type.id()));
+                .getOptional(Identifier.fromNamespaceAndPath(MOD_ID, type.id()));
         if (entityType.isEmpty()) {
             return Optional.empty();
         }

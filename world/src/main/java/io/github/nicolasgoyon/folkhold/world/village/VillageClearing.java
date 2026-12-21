@@ -23,7 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -131,7 +131,7 @@ public final class VillageClearing {
      * of the ice spikes and of the icebergs. A data pack can add blocks.
      */
     public static final TagKey<Block> NATURAL_FEATURES = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_clearing_features"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_clearing_features"));
     /** The zone of a template piece goes this number of blocks around its box. */
     public static final int PIECE_MARGIN = 2;
     /** The zone of a street goes this number of blocks on each side of it. */

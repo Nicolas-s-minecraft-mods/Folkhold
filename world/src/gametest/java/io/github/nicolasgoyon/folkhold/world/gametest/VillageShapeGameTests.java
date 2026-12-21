@@ -14,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
@@ -52,7 +52,7 @@ public final class VillageShapeGameTests {
      */
     private static final int KNOWN_SHAPE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     /** The template of the pen test: the house-workshop of the rancher of all the cultures, in the desert. */
-    private static final ResourceLocation DESERT_RANCHER = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier DESERT_RANCHER = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/desert/job_rancher");
     /** The pen of the rancher in the template: from the west wall (x = 0) to the east wall and the back wall. */
     private static final int PEN_WEST = 0;
@@ -81,7 +81,7 @@ public final class VillageShapeGameTests {
         long start = System.nanoTime();
         ServerLevel level = helper.getLevel();
         List<String> problems = new ArrayList<>();
-        Map<ResourceLocation, VillagePieces.Piece> pieces = VillagePieces.all(level, problems);
+        Map<Identifier, VillagePieces.Piece> pieces = VillagePieces.all(level, problems);
         BlockPos origin = helper.absolutePos(ORIGIN);
         Map<String, Integer> wrongTemplates = new TreeMap<>();
         Map<String, Integer> wrongBlocks = new TreeMap<>();

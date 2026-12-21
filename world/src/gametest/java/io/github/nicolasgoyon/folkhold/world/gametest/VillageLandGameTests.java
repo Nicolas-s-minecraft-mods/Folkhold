@@ -22,7 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -53,7 +53,7 @@ public final class VillageLandGameTests {
     private static final BlockPos GATE = new BlockPos(27, 1, 20);
     /** The foot of the first bed of the staff, inside the palisade: the beds stand in a row to the east. */
     private static final BlockPos STAFF_BEDS = new BlockPos(22, 1, 30);
-    private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier HOMES = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
 
     private VillageLandGameTests() {

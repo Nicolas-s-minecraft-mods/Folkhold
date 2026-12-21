@@ -30,7 +30,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,7 +47,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 public final class Settlements {
     /** The structure of the faction villages. */
     public static final ResourceKey<Structure> VILLAGE_STRUCTURE = ResourceKey.create(Registries.STRUCTURE,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village"));
 
     private Settlements() {
     }

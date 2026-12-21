@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -88,20 +88,20 @@ public final class UiText {
      *
      * @return the width of the drawn text
      */
-    private static int drawFitted(GuiGraphics graphics, Font font, Component text, float left, int y, int maxWidth,
+    private static int drawFitted(GuiGraphicsExtractor graphics, Font font, Component text, float left, int y, int maxWidth,
             int color) {
         int width = font.width(text);
         if (width <= maxWidth) {
-            graphics.drawString(font, text, Math.round(left), y, color, false);
+            graphics.text(font, text, Math.round(left), y, color, false);
             return width;
         }
         float scale = Math.max(MIN_SCALE, (float) maxWidth / width);
         FormattedCharSequence line = ellipsize(font, text, (int) Math.floor(maxWidth / scale));
-        graphics.pose().pushPose();
-        graphics.pose().translate(left, y + GLYPH_HEIGHT * (1.0F - scale) / 2.0F, 0.0F);
-        graphics.pose().scale(scale, scale, 1.0F);
-        graphics.drawString(font, line, 0, 0, color, false);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(left, y + GLYPH_HEIGHT * (1.0F - scale) / 2.0F);
+        graphics.pose().scale(scale, scale);
+        graphics.text(font, line, 0, 0, color, false);
+        graphics.pose().popMatrix();
         return (int) Math.ceil(font.width(line) * scale);
     }
 
@@ -120,7 +120,7 @@ public final class UiText {
      *
      * @return the width of the drawn text
      */
-    public static int draw(GuiGraphics graphics, Font font, Component text, int x, int y, int maxWidth, int color) {
+    public static int draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int maxWidth, int color) {
         return drawFitted(graphics, font, text, x, y, maxWidth, color);
     }
 
@@ -129,19 +129,19 @@ public final class UiText {
      *
      * @return the width of the drawn text
      */
-    public static int drawRight(GuiGraphics graphics, Font font, Component text, int right, int y, int maxWidth,
+    public static int drawRight(GuiGraphicsExtractor graphics, Font font, Component text, int right, int y, int maxWidth,
             int color) {
         return drawFitted(graphics, font, text, right - fittedWidth(font, text, maxWidth), y, maxWidth, color);
     }
 
     /** Draws a text at the center of a rectangle, in the width of the rectangle (see {@link UiText}). */
-    public static void drawCentered(GuiGraphics graphics, Font font, Component text, UiRect rect, int color) {
+    public static void drawCentered(GuiGraphicsExtractor graphics, Font font, Component text, UiRect rect, int color) {
         float width = fittedWidth(font, text, rect.width());
         drawFitted(graphics, font, text, rect.x() + (rect.width() - width) / 2.0F, textY(rect), rect.width(), color);
     }
 
     /** Draws a text at the left of a rectangle, centered vertically, in the width of the rectangle. */
-    public static void drawLeft(GuiGraphics graphics, Font font, Component text, UiRect rect, int color) {
+    public static void drawLeft(GuiGraphicsExtractor graphics, Font font, Component text, UiRect rect, int color) {
         drawFitted(graphics, font, text, rect.x(), textY(rect), rect.width(), color);
     }
 
@@ -151,12 +151,12 @@ public final class UiText {
      *
      * @return the height of the drawn lines
      */
-    public static int drawWrapped(GuiGraphics graphics, Font font, Component text, UiRect rect, int color) {
+    public static int drawWrapped(GuiGraphicsExtractor graphics, Font font, Component text, UiRect rect, int color) {
         int maxLines = Math.max(1, rect.height() / UiTheme.LINE);
         List<FormattedCharSequence> lines = wrap(font, text, rect.width(), maxLines);
         int y = rect.y();
         for (FormattedCharSequence line : lines) {
-            graphics.drawString(font, line, rect.x(), y, color, false);
+            graphics.text(font, line, rect.x(), y, color, false);
             y += UiTheme.LINE;
         }
         return lines.size() * UiTheme.LINE;

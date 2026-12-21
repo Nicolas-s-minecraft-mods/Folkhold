@@ -30,7 +30,7 @@ import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -447,7 +447,7 @@ public final class RaidGameTests {
      */
     @GameTest(template = "arena_huge", timeoutTicks = 2400, batch = "raid_gate_break")
     public static void raiderBreaksAGateThatUnitsCloseAgain(GameTestHelper helper) {
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_MOBGRIEFING, true);
+        TestSupport.setGameRuleForTest(helper, GameRules.MOB_GRIEFING, true);
         TestSupport.buildFloor(helper, HUGE);
         BlockPos heartRelative = new BlockPos(HUGE / 2, 1, HUGE / 2);
         List<BlockPos> gates = buildPalisade(helper, heartRelative, 2);
@@ -510,7 +510,7 @@ public final class RaidGameTests {
      */
     @GameTest(template = "arena_huge", timeoutTicks = 2400, batch = "raid_gate_no_griefing")
     public static void raiderDoesNotBreakAGateWithNoMobGriefing(GameTestHelper helper) {
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_MOBGRIEFING, false);
+        TestSupport.setGameRuleForTest(helper, GameRules.MOB_GRIEFING, false);
         TestSupport.buildFloor(helper, HUGE);
         BlockPos heartRelative = new BlockPos(HUGE / 2, 1, HUGE / 2);
         List<BlockPos> gates = buildPalisade(helper, heartRelative, 1);
@@ -562,7 +562,7 @@ public final class RaidGameTests {
      */
     @GameTest(template = "arena_huge", timeoutTicks = 2400, batch = "raid_gate_break_ravager")
     public static void ravagersBreakTheGateUntilTheyFit(GameTestHelper helper) {
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_MOBGRIEFING, true);
+        TestSupport.setGameRuleForTest(helper, GameRules.MOB_GRIEFING, true);
         TestSupport.buildFloor(helper, HUGE);
         BlockPos heartRelative = new BlockPos(HUGE / 2, 1, HUGE / 2);
         List<BlockPos> gates = buildPalisade(helper, heartRelative, 1);
@@ -631,7 +631,7 @@ public final class RaidGameTests {
      */
     @GameTest(template = "arena_huge", timeoutTicks = 2400, batch = "raid_gate_lintel")
     public static void riddenRavagerPassesALowGateWithNoDamage(GameTestHelper helper) {
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_MOBGRIEFING, true);
+        TestSupport.setGameRuleForTest(helper, GameRules.MOB_GRIEFING, true);
         TestSupport.buildFloor(helper, HUGE);
         BlockPos heartRelative = new BlockPos(HUGE / 2, 1, HUGE / 2);
         buildPalisade(helper, heartRelative, 1);
@@ -704,7 +704,7 @@ public final class RaidGameTests {
      */
     @GameTest(template = "arena_huge", timeoutTicks = 2400, batch = "raid_gate_break_open_column")
     public static void breakSkipsAnOpenColumn(GameTestHelper helper) {
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_MOBGRIEFING, true);
+        TestSupport.setGameRuleForTest(helper, GameRules.MOB_GRIEFING, true);
         TestSupport.buildFloor(helper, HUGE);
         BlockPos heartRelative = new BlockPos(HUGE / 2, 1, HUGE / 2);
         List<BlockPos> gates = buildPalisade(helper, heartRelative, 1);
@@ -759,7 +759,7 @@ public final class RaidGameTests {
      */
     @GameTest(template = "arena_huge", timeoutTicks = 1600, batch = "raid_gate_break_seen_open")
     public static void raiderBreaksAGateThatWasOpenInFrontOfIt(GameTestHelper helper) {
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_MOBGRIEFING, true);
+        TestSupport.setGameRuleForTest(helper, GameRules.MOB_GRIEFING, true);
         TestSupport.buildFloor(helper, HUGE);
         BlockPos heartRelative = new BlockPos(HUGE / 2, 1, HUGE / 2);
         List<BlockPos> gates = buildPalisade(helper, heartRelative, 1);
@@ -815,7 +815,7 @@ public final class RaidGameTests {
      */
     @GameTest(template = "arena_huge", timeoutTicks = 2400, batch = "raid_gate_narrow")
     public static void ravagerBreaksThePalisadeAtNarrowGates(GameTestHelper helper) {
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_MOBGRIEFING, true);
+        TestSupport.setGameRuleForTest(helper, GameRules.MOB_GRIEFING, true);
         TestSupport.buildFloor(helper, HUGE);
         BlockPos heartRelative = new BlockPos(HUGE / 2, 1, HUGE / 2);
         List<BlockPos> walls = buildNarrowPalisade(helper, heartRelative);
@@ -870,7 +870,7 @@ public final class RaidGameTests {
      */
     @GameTest(template = "arena_huge", timeoutTicks = 2400, batch = "raid_gate_narrow_no_griefing")
     public static void ravagerBreaksNothingWithNoMobGriefing(GameTestHelper helper) {
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_MOBGRIEFING, false);
+        TestSupport.setGameRuleForTest(helper, GameRules.MOB_GRIEFING, false);
         TestSupport.buildFloor(helper, HUGE);
         BlockPos heartRelative = new BlockPos(HUGE / 2, 1, HUGE / 2);
         List<BlockPos> walls = buildNarrowPalisade(helper, heartRelative);

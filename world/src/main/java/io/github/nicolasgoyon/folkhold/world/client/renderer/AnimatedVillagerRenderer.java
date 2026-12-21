@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.resources.metadata.animation.VillagerMetaDataSection;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -85,7 +85,7 @@ public class AnimatedVillagerRenderer extends GeoReplacedEntityRenderer<Villager
     }
 
     /** The texture of the villager type or of the profession of a villager, as in the vanilla layer. */
-    private static ResourceLocation texture(String folder, ResourceLocation id) {
+    private static Identifier texture(String folder, Identifier id) {
         return id.withPath(path -> "textures/entity/villager/" + folder + "/" + path + ".png");
     }
 
@@ -95,7 +95,7 @@ public class AnimatedVillagerRenderer extends GeoReplacedEntityRenderer<Villager
      */
     private static final class ClothesLayer extends GeoRenderLayer<AnimatedVillagers> {
         private final AnimatedVillagerRenderer villagerRenderer;
-        private final Map<ResourceLocation, VillagerMetaDataSection.Hat> hats = new HashMap<>();
+        private final Map<Identifier, VillagerMetaDataSection.Hat> hats = new HashMap<>();
 
         ClothesLayer(AnimatedVillagerRenderer renderer) {
             super(renderer);
@@ -111,8 +111,8 @@ public class AnimatedVillagerRenderer extends GeoReplacedEntityRenderer<Villager
                 return;
             }
             VillagerData data = villager.getVillagerData();
-            ResourceLocation type = texture("type", BuiltInRegistries.VILLAGER_TYPE.getKey(data.getType()));
-            ResourceLocation profession = texture("profession",
+            Identifier type = texture("type", BuiltInRegistries.VILLAGER_TYPE.getKey(data.getType()));
+            Identifier profession = texture("profession",
                     BuiltInRegistries.VILLAGER_PROFESSION.getKey(data.getProfession()));
             VillagerMetaDataSection.Hat typeHat = hat(type);
             VillagerMetaDataSection.Hat professionHat = hat(profession);
@@ -132,7 +132,7 @@ public class AnimatedVillagerRenderer extends GeoReplacedEntityRenderer<Villager
         }
 
         private void draw(PoseStack poseStack, AnimatedVillagers animatable, BakedGeoModel bakedModel,
-                MultiBufferSource bufferSource, ResourceLocation texture, float partialTick, int packedLight,
+                MultiBufferSource bufferSource, Identifier texture, float partialTick, int packedLight,
                 int packedOverlay) {
             RenderType type = RenderType.entityCutoutNoCull(texture);
             getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, type,
@@ -146,7 +146,7 @@ public class AnimatedVillagerRenderer extends GeoReplacedEntityRenderer<Villager
         }
 
         /** The hat of a texture, from its metadata, as in the vanilla layer. */
-        private VillagerMetaDataSection.Hat hat(ResourceLocation texture) {
+        private VillagerMetaDataSection.Hat hat(Identifier texture) {
             return hats.computeIfAbsent(texture, id -> {
                 Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(id);
                 try {

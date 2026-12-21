@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.minecraft.client.input.KeyEvent;
 import io.github.nicolasgoyon.cartofold.api.client.CartofoldWorldMap;
 import io.github.nicolasgoyon.cartofold.api.client.MapFrame;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
@@ -40,12 +41,12 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -563,7 +564,7 @@ public class JournalScreen extends UiScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, Village item, int index, UiRect rect, boolean hovered,
+        protected void renderRow(GuiGraphicsExtractor graphics, Village item, int index, UiRect rect, boolean hovered,
                 boolean selected, int mouseX, int mouseY) {
             rowBackground(graphics, rect, index, hovered, selected);
             UiRect text = rect.inset(UiTheme.PADDING, 0);
@@ -747,7 +748,7 @@ public class JournalScreen extends UiScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, JournalPayload.Quest item, int index, UiRect rect,
+        protected void renderRow(GuiGraphicsExtractor graphics, JournalPayload.Quest item, int index, UiRect rect,
                 boolean hovered, boolean selected, int mouseX, int mouseY) {
             rowBackground(graphics, rect, index, hovered, selected);
             UiRect text = rect.inset(UiTheme.PADDING, 0);
@@ -841,7 +842,7 @@ public class JournalScreen extends UiScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, Faction item, int index, UiRect rect, boolean hovered,
+        protected void renderRow(GuiGraphicsExtractor graphics, Faction item, int index, UiRect rect, boolean hovered,
                 boolean selected, int mouseX, int mouseY) {
             rowBackground(graphics, rect, index, hovered, selected);
             UiRect text = rect.inset(UiTheme.PADDING, 0);
@@ -931,7 +932,7 @@ public class JournalScreen extends UiScreen {
      * @return the frame, or null when the area is too small
      */
     @Nullable
-    private MapFrame frame(@Nullable MapFrame kept, UiRect area, Predicate<ResourceLocation> layers,
+    private MapFrame frame(@Nullable MapFrame kept, UiRect area, Predicate<Identifier> layers,
             Supplier<RoutePayload.Relief> relief) {
         if (area.width() <= 2 || area.height() <= 2) {
             return null;
@@ -945,7 +946,7 @@ public class JournalScreen extends UiScreen {
     }
 
     /** A click on a village of the frame of the tab "Map" selects it. */
-    private void selectOnMap(ResourceLocation layer, String marker) {
+    private void selectOnMap(Identifier layer, String marker) {
         if (layer.equals(CartofoldMaps.VILLAGES) && !marker.equals(lastVillage)
                 && journal.villages().stream().anyMatch(village -> village.id().equals(marker))) {
             lastVillage = marker;
@@ -999,7 +1000,7 @@ public class JournalScreen extends UiScreen {
     }
 
     /** Draws the row above the map: the selected village, or a hint, and the state of the relief. */
-    private void renderMapHeader(GuiGraphics graphics, UiRect header) {
+    private void renderMapHeader(GuiGraphicsExtractor graphics, UiRect header) {
         int right = header.right();
         int badgeY = header.y() + (header.height() - UiTheme.BADGE) / 2;
         if (ClientJournalMap.pending() && !ClientJournalMap.territories().isEmpty()) {
@@ -1030,7 +1031,7 @@ public class JournalScreen extends UiScreen {
      * Draws the legend of the map: the color and the name of each faction with a discovered territory, and the pillager
      * faction when the player entered a pillager territory.
      */
-    private void renderMapLegend(GuiGraphics graphics, UiRect legend) {
+    private void renderMapLegend(GuiGraphicsExtractor graphics, UiRect legend) {
         int x = legend.x();
         for (TerritoryMapPayload.LegendEntry faction : ClientJournalMap.legend()) {
             if (x >= legend.right() - 10) {
@@ -1198,7 +1199,7 @@ public class JournalScreen extends UiScreen {
         return new UiRect(Math.min(x, row.right()), row.y(), width, row.height());
     }
 
-    private void renderRouteHeader(GuiGraphics graphics, UiRect header, Village from, Village to) {
+    private void renderRouteHeader(GuiGraphicsExtractor graphics, UiRect header, Village from, Village to) {
         RoutePayload payload = ClientRouteView.route();
         Component state;
         UiTone tone;
@@ -1236,7 +1237,7 @@ public class JournalScreen extends UiScreen {
     }
 
     /** Draws the state of the calculation of the route: the progress, or why the route is coarse. */
-    private void renderRouteStatus(GuiGraphics graphics, UiRect rect) {
+    private void renderRouteStatus(GuiGraphicsExtractor graphics, UiRect rect) {
         RoutePayload payload = ClientRouteView.route();
         if (payload == null || rect.width() <= 0) {
             return;
@@ -1282,7 +1283,7 @@ public class JournalScreen extends UiScreen {
     }
 
     /** Draws the legend: for each surface on the route, its color, its name and its part of the length. */
-    private void renderRouteLegend(GuiGraphics graphics, int x, int y, int right) {
+    private void renderRouteLegend(GuiGraphicsExtractor graphics, int x, int y, int right) {
         Optional<Route> route = shownRoute();
         if (route.isEmpty()) {
             return;
@@ -1316,7 +1317,7 @@ public class JournalScreen extends UiScreen {
 
     // ------------------------------------------------------------------ rendering
 
-    private static void rowBackground(GuiGraphics graphics, UiRect rect, int index, boolean hovered,
+    private static void rowBackground(GuiGraphicsExtractor graphics, UiRect rect, int index, boolean hovered,
             boolean selected) {
         if (selected) {
             UiDraw.fill(graphics, rect, UiTheme.WOOD_RAISED);
@@ -1339,7 +1340,7 @@ public class JournalScreen extends UiScreen {
     }
 
     @Override
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
         if (lastTab == TAB_MAP) {
             renderMapHeader(graphics, mapHeader);
             renderMapLegend(graphics, mapLegend);
@@ -1411,21 +1412,21 @@ public class JournalScreen extends UiScreen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         // The focused frame takes the arrow keys and the keys + and - before the tabs. The frames of Cartofold have
         // no keys.
         if (getFocused() instanceof MapFrame frame) {
-            Optional<MapFrame.View> view = JournalMapViews.onKey(frame.view(), keyCode);
+            Optional<MapFrame.View> view = JournalMapViews.onKey(frame.view(), event.key());
             if (view.isPresent()) {
                 setView(frame, view.get());
                 return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    protected void renderOverlay(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (mapFrame != null && journal.villages().isEmpty()) {
             UiText.drawWrapped(graphics, font, Component.translatable(KEY + "map.empty"),
                     mapArea.inset(UiTheme.PADDING * 4, mapArea.height() / 3), UiTheme.INK_MUTED);
@@ -1438,7 +1439,7 @@ public class JournalScreen extends UiScreen {
         }
     }
 
-    private void renderVillageHeader(GuiGraphics graphics, UiRect header, Village village) {
+    private void renderVillageHeader(GuiGraphicsExtractor graphics, UiRect header, Village village) {
         List<Component> texts = new ArrayList<>();
         List<UiTone> tones = new ArrayList<>();
         texts.add(Component.translatable(KEY + (village.visited() ? "visited" : "discovered")));

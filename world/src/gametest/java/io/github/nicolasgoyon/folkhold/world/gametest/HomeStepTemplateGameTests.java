@@ -17,7 +17,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.BedBlock;
@@ -68,8 +68,8 @@ public final class HomeStepTemplateGameTests {
         int expected = 0;
         for (String style : JobBuildingTemplateGameTests.STYLES) {
             for (String variant : JobBuildingTemplateGameTests.VARIANTS) {
-                ResourceLocation homes = id(style + variant + "homes");
-                Map<Integer, List<ResourceLocation>> steps = new HashMap<>();
+                Identifier homes = id(style + variant + "homes");
+                Map<Integer, List<Identifier>> steps = new HashMap<>();
                 for (int step : VillageGrowth.HOME_STEPS) {
                     expected += STEP_JOBS.get(style);
                     Optional<StructureTemplatePool> pool = pools.getOptional(VillageGrowth.stepPool(homes, step));
@@ -77,12 +77,12 @@ public final class HomeStepTemplateGameTests {
                         problems.add("no pool " + VillageGrowth.stepPool(homes, step));
                         continue;
                     }
-                    List<ResourceLocation> ids = new ArrayList<>();
+                    List<Identifier> ids = new ArrayList<>();
                     for (StructurePoolElement element : pool.get().getShuffledTemplates(RandomSource.create(0L))) {
                         VillageReference.templateOf(level, element).ifPresent(ids::add);
                     }
                     steps.put(step, ids.stream().sorted().toList());
-                    for (ResourceLocation id : ids) {
+                    for (Identifier id : ids) {
                         pieces++;
                         checkStep(level, templates, id, step, problems);
                     }
@@ -101,7 +101,7 @@ public final class HomeStepTemplateGameTests {
     }
 
     /** Checks the piece of a step against its step 1 piece: see {@link #eachHomeStepKeepsTheGroundFloor}. */
-    private static void checkStep(ServerLevel level, StructureTemplateManager templates, ResourceLocation id, int step,
+    private static void checkStep(ServerLevel level, StructureTemplateManager templates, Identifier id, int step,
             List<String> problems) {
         String path = id.getPath();
         String suffix = VillageGrowth.STEP_SUFFIX + step;
@@ -109,7 +109,7 @@ public final class HomeStepTemplateGameTests {
             problems.add(id + " must end with " + suffix);
             return;
         }
-        ResourceLocation firstId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
+        Identifier firstId = Identifier.fromNamespaceAndPath(id.getNamespace(),
                 path.substring(0, path.length() - suffix.length()));
         Optional<StructureTemplate> first = templates.get(firstId);
         Optional<StructureTemplate> grown = templates.get(id);
@@ -152,15 +152,15 @@ public final class HomeStepTemplateGameTests {
     }
 
     /** The jobs of the pieces of a step: {@code job_<id>_step<step>} gives {@code <id>}. */
-    private static List<String> jobs(List<ResourceLocation> ids, int step) {
+    private static List<String> jobs(List<Identifier> ids, int step) {
         String suffix = VillageGrowth.STEP_SUFFIX + step;
-        return ids.stream().map(ResourceLocation::getPath)
+        return ids.stream().map(Identifier::getPath)
                 .map(path -> path.substring(path.lastIndexOf("/job_") + "/job_".length(), path.length()
                         - suffix.length()))
                 .sorted().toList();
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + path);
     }
 }

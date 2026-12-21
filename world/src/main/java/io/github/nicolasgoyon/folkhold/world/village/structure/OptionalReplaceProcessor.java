@@ -9,7 +9,7 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,10 +37,10 @@ public final class OptionalReplaceProcessor extends StructureProcessor {
      * @param input  the block of the template
      * @param output the id of the block of the other mod
      */
-    public record Replacement(Block input, ResourceLocation output) {
+    public record Replacement(Block input, Identifier output) {
         public static final Codec<Replacement> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BuiltInRegistries.BLOCK.byNameCodec().fieldOf("input").forGetter(Replacement::input),
-                ResourceLocation.CODEC.fieldOf("output").forGetter(Replacement::output))
+                Identifier.CODEC.fieldOf("output").forGetter(Replacement::output))
                 .apply(instance, Replacement::new));
     }
 

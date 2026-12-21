@@ -29,7 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -72,9 +72,9 @@ public final class MarketTradeGameTests {
     private static final BlockPos AWAY = new BlockPos(28, 1, 2);
     /** A place far from the plaza, from the market and from {@link #AWAY}. */
     private static final BlockPos FAR = new BlockPos(2, 1, 28);
-    private static final ResourceLocation MARKET = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier MARKET = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/market");
-    private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier HOMES = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
     private static final String BAKER = "folkhold_world:baker";
     private static final String MINER = "folkhold_world:miner";
@@ -228,7 +228,7 @@ public final class MarketTradeGameTests {
         heart.updateWorkers();
         helper.assertTrue(heart.workers().validMeetingPoint(level).map(point -> point.pos().equals(place.point()))
                 .orElse(false), "The meeting point must be the market sign");
-        long oldTime = level.getDayTime();
+        long oldTime = level.getOverworldClockTime();
         try {
             long day = workDay(helper, settlement, 200);
             TestSupport.setDayTimeForTest(helper, day * DaySchedule.DAY_TICKS + WORK_TIME);
@@ -282,7 +282,7 @@ public final class MarketTradeGameTests {
         heart.updateWorkers();
         helper.assertTrue(heart.workers().validMeetingPoint(level).map(point -> point.pos().equals(bell))
                 .orElse(false), "The meeting point must be the bell of the plaza");
-        long oldTime = level.getDayTime();
+        long oldTime = level.getOverworldClockTime();
         try {
             TestSupport.setDayTimeForTest(helper, MARKET_TIME);
             helper.assertTrue(interact(player, atPlaza), "The baker must trade at the plaza");
@@ -322,7 +322,7 @@ public final class MarketTradeGameTests {
                 .orElse(false), "The meeting point must be the bell out of the plaza");
         helper.assertTrue(atBell.getBrain().getMemory(MemoryModuleType.MEETING_POINT)
                 .map(point -> point.pos().equals(bell)).orElse(false), "The worker must go to the bell");
-        long oldTime = level.getDayTime();
+        long oldTime = level.getOverworldClockTime();
         try {
             TestSupport.setDayTimeForTest(helper, MARKET_TIME);
             helper.assertTrue(interact(player, atBell), "The baker must trade at the meeting point");
@@ -352,7 +352,7 @@ public final class MarketTradeGameTests {
         heart.updateWorkers();
         helper.assertTrue(heart.getLayout().bells().isEmpty()
                 && heart.workers().validMeetingPoint(level).isEmpty(), "The village must have no meeting point");
-        long oldTime = level.getDayTime();
+        long oldTime = level.getOverworldClockTime();
         try {
             long day = workDay(helper, settlement, 200);
             TestSupport.setDayTimeForTest(helper, day * DaySchedule.DAY_TICKS + MARKET_TIME);
@@ -385,7 +385,7 @@ public final class MarketTradeGameTests {
         heart.updateWorkers();
         helper.assertTrue(heart.workers().validMeetingPoint(level).isEmpty(),
                 "The village must have no meeting point: only the market hours apply");
-        long oldTime = level.getDayTime();
+        long oldTime = level.getOverworldClockTime();
         try {
             long day = marketDay(helper, settlement, 400) * DaySchedule.DAY_TICKS;
             DaySchedule schedule = VillageSchedule.schedule();
@@ -435,7 +435,7 @@ public final class MarketTradeGameTests {
         Villager miner = worker(helper, heart, VillagerProfession.TOOLSMITH, heart.getBlockPos().offset(1, 0, 2));
         int extra = VillageSchedule.schedule().marketDayOffers();
         int share = Merchants.offerCount(settlement, VillagerProfession.TOOLSMITH, 0);
-        long oldTime = level.getDayTime();
+        long oldTime = level.getOverworldClockTime();
         int marketDayOffers;
         int nextDayOffers;
         int marketDayExtra;
@@ -499,7 +499,7 @@ public final class MarketTradeGameTests {
         minerStock(helper, settlement);
         ServerPlayer player = neutralPlayer(helper, settlement);
         Villager miner = worker(helper, heart, VillagerProfession.TOOLSMITH, heart.getBlockPos().offset(1, 0, 2));
-        long oldTime = level.getDayTime();
+        long oldTime = level.getOverworldClockTime();
         int extra;
         int count;
         int offers;

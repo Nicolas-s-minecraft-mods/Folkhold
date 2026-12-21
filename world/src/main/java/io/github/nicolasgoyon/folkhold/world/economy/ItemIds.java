@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.economy;
 
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -21,7 +21,7 @@ public final class ItemIds {
      * @return the item, or empty for an invalid id, an unknown id or air
      */
     public static Optional<Item> item(String id) {
-        ResourceLocation location = ResourceLocation.tryParse(id);
+        Identifier location = Identifier.tryParse(id);
         if (location == null) {
             return Optional.empty();
         }

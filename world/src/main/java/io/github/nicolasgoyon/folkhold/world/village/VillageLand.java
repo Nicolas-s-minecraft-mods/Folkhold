@@ -27,7 +27,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -86,7 +86,7 @@ public final class VillageLand {
     /** The distance between 2 candidate sites, in blocks. */
     private static final int STEP = 3;
     private static final TagKey<Block> ROAD = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "road"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "road"));
     private static final String TEMPLATE_TAG = "Template";
     private static final String ORIGIN_TAG = "Origin";
     private static final String ROTATION_TAG = "Rotation";
@@ -101,7 +101,7 @@ public final class VillageLand {
      * @param template the id of the template of the piece
      * @return the kind
      */
-    public static String kindOf(ResourceLocation template) {
+    public static String kindOf(Identifier template) {
         String path = template.getPath();
         String name = path.substring(path.lastIndexOf('/') + 1);
         return name.startsWith(FIELD_PREFIX) ? FIELD : name;
@@ -158,7 +158,7 @@ public final class VillageLand {
         }
         Site rules = new Site(level, heart, settlement.get(), reference.get());
         for (StructurePoolElement element : found.get().getShuffledTemplates(level.random)) {
-            Optional<ResourceLocation> template = VillageReference.templateOf(level, element);
+            Optional<Identifier> template = VillageReference.templateOf(level, element);
             Optional<StructureTemplate> structure = template.flatMap(level.getStructureManager()::get);
             if (structure.isEmpty()) {
                 continue;
@@ -269,7 +269,7 @@ public final class VillageLand {
         }
 
         /** The first site of a template, as a land piece, or empty when no candidate is free. */
-        Optional<VillageReference.Piece> find(ResourceLocation template, Vec3i size) {
+        Optional<VillageReference.Piece> find(Identifier template, Vec3i size) {
             for (Candidate candidate : candidates(area, size, heart)) {
                 OptionalBase base = base(candidate);
                 if (base.free()) {
@@ -391,7 +391,7 @@ public final class VillageLand {
         List<VillageReference.Piece> pieces = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag tag = list.getCompound(i);
-            ResourceLocation template = ResourceLocation.tryParse(tag.getString(TEMPLATE_TAG));
+            Identifier template = Identifier.tryParse(tag.getString(TEMPLATE_TAG));
             Optional<BlockPos> origin = NbtUtils.readBlockPos(tag, ORIGIN_TAG);
             Optional<Rotation> rotation = Arrays.stream(Rotation.values())
                     .filter(value -> value.name().equals(tag.getString(ROTATION_TAG))).findFirst();

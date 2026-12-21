@@ -421,7 +421,7 @@ public final class MerchantGameTests {
                 VillagerProfession.FARMER, ModProfessions.MERCHANT.get());
         // The workers trade only during the market hours. The test sets a time of the market and the old time again
         // in the same tick: the other tests of the batch do not see the change.
-        long oldTime = helper.getLevel().getDayTime();
+        long oldTime = helper.getLevel().getOverworldClockTime();
         TestSupport.setDayTimeForTest(helper, MARKET_TIME);
         List<Boolean> canceled;
         try {

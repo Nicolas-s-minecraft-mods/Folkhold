@@ -7,7 +7,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the answer to a request of the construction menu or of the ghost, for example an error. The client
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 public record ConstructionStatusPayload(Component text, boolean success) implements CustomPacketPayload {
 
     public static final Type<ConstructionStatusPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_status"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_status"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ConstructionStatusPayload> STREAM_CODEC =
             StreamCodec.composite(ComponentSerialization.TRUSTED_STREAM_CODEC, ConstructionStatusPayload::text,

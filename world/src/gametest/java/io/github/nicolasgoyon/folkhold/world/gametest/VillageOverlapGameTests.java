@@ -18,7 +18,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -198,7 +198,7 @@ public final class VillageOverlapGameTests {
      */
     private static int missingNextToPaths(ServerLevel level, Site site, PoolElementStructurePiece building,
             List<BoundingBox> paths, List<String> missing) {
-        Optional<ResourceLocation> id = VillageReference.templateOf(level, building.getElement());
+        Optional<Identifier> id = VillageReference.templateOf(level, building.getElement());
         if (id.isEmpty()) {
             return 0;
         }
@@ -217,7 +217,7 @@ public final class VillageOverlapGameTests {
                 continue;
             }
             count++;
-            BlockState expected = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(palette.getCompound(
+            BlockState expected = BuiltInRegistries.BLOCK.get(Identifier.parse(palette.getCompound(
                     info.getInt("state")).getString("Name"))).defaultBlockState();
             boolean post = expected.is(BlockTags.FENCES) || expected.is(BlockTags.FENCE_GATES)
                     || expected.is(BlockTags.WALLS) || expected.is(BlockTags.LOGS)

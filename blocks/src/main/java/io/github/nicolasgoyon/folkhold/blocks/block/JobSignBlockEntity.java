@@ -14,7 +14,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
@@ -43,15 +43,15 @@ public class JobSignBlockEntity extends BlockEntity {
     /** The key of the emblem id in the data. */
     public static final String EMBLEM_KEY = "emblem";
     /** The emblem id in the model data of the sign (see {@link #getModelData()}). */
-    public static final ModelProperty<ResourceLocation> EMBLEM = new ModelProperty<>();
+    public static final ModelProperty<Identifier> EMBLEM = new ModelProperty<>();
     /** The namespace of the emblem of a job with no emblem key. */
     private static final String EMBLEM_NAMESPACE = "folkhold_blocks";
 
     private String job = "";
     @Nullable
-    private ResourceLocation icon;
+    private Identifier icon;
     @Nullable
-    private ResourceLocation emblem;
+    private Identifier emblem;
     /** The icon item for the renderer. It changes with {@link #icon}. */
     private ItemStack iconStack = ItemStack.EMPTY;
 
@@ -65,7 +65,7 @@ public class JobSignBlockEntity extends BlockEntity {
     }
 
     /** The id of the icon item. */
-    public Optional<ResourceLocation> icon() {
+    public Optional<Identifier> icon() {
         return Optional.ofNullable(icon);
     }
 
@@ -73,19 +73,19 @@ public class JobSignBlockEntity extends BlockEntity {
      * The id of the emblem: the emblem of the data, else {@code folkhold_blocks:<job path>}. Empty for a sign with no
      * job and no emblem.
      */
-    public Optional<ResourceLocation> emblem() {
+    public Optional<Identifier> emblem() {
         if (emblem != null) {
             return Optional.of(emblem);
         }
         if (job.isEmpty()) {
             return Optional.empty();
         }
-        ResourceLocation id = ResourceLocation.tryParse(job);
-        return Optional.ofNullable(id).map(value -> ResourceLocation.tryBuild(EMBLEM_NAMESPACE, value.getPath()));
+        Identifier id = Identifier.tryParse(job);
+        return Optional.ofNullable(id).map(value -> Identifier.tryBuild(EMBLEM_NAMESPACE, value.getPath()));
     }
 
     /** Sets the emblem id of the data, or removes it (null): then the emblem comes from the job. */
-    public void setEmblem(@Nullable ResourceLocation emblem) {
+    public void setEmblem(@Nullable Identifier emblem) {
         this.emblem = emblem;
         changed();
     }
@@ -100,7 +100,7 @@ public class JobSignBlockEntity extends BlockEntity {
     }
 
     /** Sets the job id and the icon item id, and sends them to the clients. */
-    public void setJob(String job, @Nullable ResourceLocation icon) {
+    public void setJob(String job, @Nullable Identifier icon) {
         this.job = job;
         this.icon = icon;
         updateIconStack();
@@ -160,8 +160,8 @@ public class JobSignBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         job = tag.getString(JOB);
-        icon = tag.contains(ICON, Tag.TAG_STRING) ? ResourceLocation.tryParse(tag.getString(ICON)) : null;
-        emblem = tag.contains(EMBLEM_KEY, Tag.TAG_STRING) ? ResourceLocation.tryParse(tag.getString(EMBLEM_KEY))
+        icon = tag.contains(ICON, Tag.TAG_STRING) ? Identifier.tryParse(tag.getString(ICON)) : null;
+        emblem = tag.contains(EMBLEM_KEY, Tag.TAG_STRING) ? Identifier.tryParse(tag.getString(EMBLEM_KEY))
                 : null;
         updateIconStack();
     }

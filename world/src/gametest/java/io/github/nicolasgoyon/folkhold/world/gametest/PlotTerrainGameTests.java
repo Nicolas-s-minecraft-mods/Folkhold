@@ -52,7 +52,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.ChunkPos;
@@ -585,7 +585,7 @@ public final class PlotTerrainGameTests {
             // The pieces of the core: the ring districts place the pieces of the bands.
             long cliffHouses = layout.village().stream()
                     .map(piece -> VillageReference.templateOf(helper.getLevel(), piece.getElement())
-                            .map(ResourceLocation::getPath).orElse(""))
+                            .map(Identifier::getPath).orElse(""))
                     .filter(path -> path.substring(path.lastIndexOf('/') + 1).startsWith("cliff_house_")).count();
             if (cliffHouses != cliffHomes) {
                 problems.add(name + ": " + cliffHouses + " cliff houses for " + cliffHomes
@@ -662,7 +662,7 @@ public final class PlotTerrainGameTests {
                         List<String> names = layout.pieces().stream()
                                 .filter(piece -> piece instanceof PoolElementStructurePiece)
                                 .map(piece -> VillageReference.templateOf(level,
-                                        ((PoolElementStructurePiece) piece).getElement()).map(ResourceLocation::getPath)
+                                        ((PoolElementStructurePiece) piece).getElement()).map(Identifier::getPath)
                                         .orElse(""))
                                 .map(path -> path.substring(path.lastIndexOf('/') + 1)).toList();
                         List<String> missed = new ArrayList<>();

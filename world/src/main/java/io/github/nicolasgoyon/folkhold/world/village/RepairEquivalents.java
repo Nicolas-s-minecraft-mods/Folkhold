@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -49,8 +49,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * mod adds to the vanilla blocks and changes. If the file is missing or not valid, the mod logs the error and uses no group.
  */
 public final class RepairEquivalents extends SimplePreparableReloadListener<RepairEquivalents.Groups> {
-    public static final ResourceLocation FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/repair_equivalents.json");
+    public static final Identifier FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/repair_equivalents.json");
 
     private static Groups current = Groups.EMPTY;
 
@@ -116,7 +116,7 @@ public final class RepairEquivalents extends SimplePreparableReloadListener<Repa
      */
     public static Groups parse(JsonObject json) {
         List<Group> groups = new ArrayList<>();
-        List<ResourceLocation> skipped = new ArrayList<>();
+        List<Identifier> skipped = new ArrayList<>();
         for (JsonElement element : GsonHelper.getAsJsonArray(json, "groups")) {
             JsonObject group = GsonHelper.convertToJsonObject(element, "groups");
             String name = GsonHelper.getAsString(group, "name", "group " + (groups.size() + 1));
@@ -125,10 +125,10 @@ public final class RepairEquivalents extends SimplePreparableReloadListener<Repa
             for (JsonElement entry : GsonHelper.getAsJsonArray(group, "blocks")) {
                 String text = GsonHelper.convertToString(entry, "blocks");
                 if (text.startsWith("#")) {
-                    tags.add(TagKey.create(Registries.BLOCK, ResourceLocation.parse(text.substring(1))));
+                    tags.add(TagKey.create(Registries.BLOCK, Identifier.parse(text.substring(1))));
                     continue;
                 }
-                ResourceLocation id = ResourceLocation.parse(text);
+                Identifier id = Identifier.parse(text);
                 if (BuiltInRegistries.BLOCK.containsKey(id)) {
                     blocks.add(BuiltInRegistries.BLOCK.get(id));
                 } else {
@@ -166,7 +166,7 @@ public final class RepairEquivalents extends SimplePreparableReloadListener<Repa
         public static final Groups EMPTY = new Groups(List.of(), List.of(), Set.of());
 
         private final List<Group> groups;
-        private final List<ResourceLocation> skipped;
+        private final List<Identifier> skipped;
         private final Set<String> ignoredProperties;
         private final Map<Block, BitSet> blockGroups = new HashMap<>();
         private final List<TagGroups> tagGroups = new ArrayList<>();
@@ -178,7 +178,7 @@ public final class RepairEquivalents extends SimplePreparableReloadListener<Repa
          * @param skipped           the block ids of the file that are not in the block registry
          * @param ignoredProperties the names of the properties that the comparison of the repairs ignores
          */
-        public Groups(List<Group> groups, List<ResourceLocation> skipped, Set<String> ignoredProperties) {
+        public Groups(List<Group> groups, List<Identifier> skipped, Set<String> ignoredProperties) {
             this.groups = List.copyOf(groups);
             this.skipped = List.copyOf(skipped);
             this.ignoredProperties = Set.copyOf(ignoredProperties);
@@ -201,7 +201,7 @@ public final class RepairEquivalents extends SimplePreparableReloadListener<Repa
         }
 
         /** The block ids of the file that are not in the block registry. */
-        public List<ResourceLocation> skipped() {
+        public List<Identifier> skipped() {
             return skipped;
         }
 

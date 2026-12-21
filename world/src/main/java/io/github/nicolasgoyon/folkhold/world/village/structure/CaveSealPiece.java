@@ -8,7 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -36,7 +36,7 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 public final class CaveSealPiece extends StructurePiece implements PieceBeardifierModifier {
     /** The processor list of the shell of the cave pieces. */
     public static final ResourceKey<StructureProcessorList> SHELL = ResourceKey.create(Registries.PROCESSOR_LIST,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/rock"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/rock"));
     /** The width of the opening of a plot in the wall of a tunnel, in blocks. */
     public static final int WIDTH = 7;
     /** The height of the opening of a plot in the wall of a tunnel, in blocks. */

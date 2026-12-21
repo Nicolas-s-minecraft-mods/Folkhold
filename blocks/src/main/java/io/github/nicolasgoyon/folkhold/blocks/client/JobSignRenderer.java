@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,7 +62,7 @@ public class JobSignRenderer implements BlockEntityRenderer<JobSignBlockEntity> 
             return;
         }
         ModelManager models = Minecraft.getInstance().getModelManager();
-        ResourceLocation emblem = sign.emblem().orElse(SignEmblems.GENERIC);
+        Identifier emblem = sign.emblem().orElse(SignEmblems.GENERIC);
         if (!emblem.equals(SignEmblems.GENERIC)
                 && models.getModel(SignEmblems.location(emblem)) != models.getMissingModel()) {
             return;

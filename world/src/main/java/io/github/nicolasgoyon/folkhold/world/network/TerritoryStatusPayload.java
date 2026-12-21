@@ -9,7 +9,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the territory where the player is. The client shows it in the territory HUD.
@@ -27,7 +27,7 @@ public record TerritoryStatusPayload(Optional<Component> faction, int factionCol
         Optional<Component> village, Optional<BlockPos> villagePos, int marketDays) implements CustomPacketPayload {
 
     public static final Type<TerritoryStatusPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory_status"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory_status"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TerritoryStatusPayload> STREAM_CODEC =
             StreamCodec.composite(

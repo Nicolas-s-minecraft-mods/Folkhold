@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -46,7 +46,7 @@ class TravelingMerchantsTest {
     @Test
     void eachMerchantHasSixRareItems() {
         for (RareItem rare : TravelingMerchants.RARE_ITEMS) {
-            assertTrue(BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(rare.item())),
+            assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(rare.item())),
                     "The rare item must exist: " + rare.item());
             assertTrue(rare.price() > 0 && rare.max() > 0, "A rare item needs a price and a maximum");
         }

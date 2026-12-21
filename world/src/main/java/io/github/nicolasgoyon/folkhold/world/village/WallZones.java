@@ -13,7 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -142,7 +142,7 @@ public final class WallZones {
      * @param template the id of the template
      * @return true for a tower
      */
-    public static boolean isTower(ResourceLocation template) {
+    public static boolean isTower(Identifier template) {
         String path = template.getPath();
         return path.equals(TOWER) || path.endsWith("/" + TOWER);
     }

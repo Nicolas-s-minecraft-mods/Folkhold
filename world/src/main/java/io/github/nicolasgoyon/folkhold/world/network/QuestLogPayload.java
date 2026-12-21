@@ -10,7 +10,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the active quests of the player. The quest HUD shows them.
@@ -31,7 +31,7 @@ public record QuestLogPayload(int maxActive, List<Entry> quests) implements Cust
     public static final QuestLogPayload EMPTY = new QuestLogPayload(0, List.of());
 
     public static final Type<QuestLogPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_log"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_log"));
 
     /**
      * An active quest.

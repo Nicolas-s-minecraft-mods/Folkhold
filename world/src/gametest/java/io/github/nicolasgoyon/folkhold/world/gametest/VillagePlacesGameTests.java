@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Rotation;
@@ -33,10 +33,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class VillagePlacesGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
-    private static final ResourceLocation BARRACKS =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_barracks");
+    private static final Identifier BARRACKS =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_barracks");
     /** A catalogue barracks with a name that does not end with {@code barracks}: 9 x 14 x 9 blocks. */
-    private static final ResourceLocation CATALOGUE_BARRACKS = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier CATALOGUE_BARRACKS = Identifier.fromNamespaceAndPath(
             FolkholdWorld.MOD_ID, "catalogue/ashmark/barracks/plains/barracks_yard");
     /** The tests call the checks of the heart this number of times to create all the villagers. */
     private static final int FILL_CHECKS = 30;

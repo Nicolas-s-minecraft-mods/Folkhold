@@ -25,7 +25,7 @@ import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -78,8 +78,8 @@ public final class QuestDefinitionGameTests {
 
     /** The definitions of the mod plus the definitions of a test data pack: a file of the same id replaces. */
     private static Map<String, QuestDefinition> withPack(Map<String, String> files) {
-        Map<ResourceLocation, JsonElement> json = new LinkedHashMap<>();
-        files.forEach((id, text) -> json.put(ResourceLocation.parse(id), JsonParser.parseString(text)));
+        Map<Identifier, JsonElement> json = new LinkedHashMap<>();
+        files.forEach((id, text) -> json.put(Identifier.parse(id), JsonParser.parseString(text)));
         Map<String, QuestDefinition> result = new LinkedHashMap<>(QuestDefinitions.all());
         result.putAll(QuestDefinitions.load(json));
         return result;
@@ -184,11 +184,11 @@ public final class QuestDefinitionGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "quest_definitions_error")
     public static void fileThatIsNotValidDoesNotStopTheOthers(GameTestHelper helper) {
-        Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
-        files.put(ResourceLocation.parse("folkhold_test:broken"), JsonParser.parseString("{\"kind\": \"delivery\"}"));
-        files.put(ResourceLocation.parse("folkhold_test:good"),
+        Map<Identifier, JsonElement> files = new LinkedHashMap<>();
+        files.put(Identifier.parse("folkhold_test:broken"), JsonParser.parseString("{\"kind\": \"delivery\"}"));
+        files.put(Identifier.parse("folkhold_test:good"),
                 JsonParser.parseString("{\"kind\": \"escort\", \"need\": \"caravan\"}"));
-        files.put(ResourceLocation.parse("folkhold_test:array"), JsonParser.parseString("[]"));
+        files.put(Identifier.parse("folkhold_test:array"), JsonParser.parseString("[]"));
 
         Map<String, QuestDefinition> loaded = QuestDefinitions.load(files);
 

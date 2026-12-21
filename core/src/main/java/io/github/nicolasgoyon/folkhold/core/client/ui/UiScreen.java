@@ -1,8 +1,9 @@
 package io.github.nicolasgoyon.folkhold.core.client.ui;
 
+import net.minecraft.client.input.KeyEvent;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
@@ -168,11 +169,11 @@ public abstract class UiScreen extends Screen {
     protected abstract void initBody(UiRect body);
 
     /** Draws the content of the body, behind the widgets. */
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
     }
 
     /** Draws above the widgets, for example a tooltip of a drawn element. */
-    protected void renderOverlay(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
     }
 
     // ------------------------------------------------------------------ layout
@@ -260,19 +261,19 @@ public abstract class UiScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         if (sectionTabs != null && !(getFocused() instanceof UiTextField)
-                && (keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT)) {
-            sectionTabs.move(keyCode == GLFW.GLFW_KEY_LEFT ? -1 : 1);
+                && (event.key() == GLFW.GLFW_KEY_LEFT || event.key() == GLFW.GLFW_KEY_RIGHT)) {
+            sectionTabs.move(event.key() == GLFW.GLFW_KEY_LEFT ? -1 : 1);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (!drawnBehind) {
             graphics.fill(0, 0, width, height, UiTheme.SCREEN_DIM);
         }
@@ -291,7 +292,7 @@ public abstract class UiScreen extends Screen {
         return status != null && System.currentTimeMillis() < statusUntil;
     }
 
-    private void renderHeader(GuiGraphics graphics) {
+    private void renderHeader(GuiGraphicsExtractor graphics) {
         int left = header.x() + UiTheme.PADDING;
         if (previous != null) {
             left += (header.height() >= HEADER_TALL ? 16 : 14) + UiTheme.GAP + 1;
@@ -314,7 +315,7 @@ public abstract class UiScreen extends Screen {
             UiRect rect = new UiRect(right, header.y() + (header.height() - UiTheme.BADGE) / 2, badgeWidth,
                     UiTheme.BADGE);
             UiDraw.box(graphics, rect, badge.background(), badge.border(), false);
-            graphics.drawString(font, badge.text(), rect.x() + 4, UiText.textY(rect), badge.textColor(), false);
+            graphics.text(font, badge.text(), rect.x() + 4, UiText.textY(rect), badge.textColor(), false);
             right -= UiTheme.GAP;
         }
         Component sub = subtitle();
@@ -327,23 +328,23 @@ public abstract class UiScreen extends Screen {
         }
     }
 
-    private void renderStatus(GuiGraphics graphics) {
+    private void renderStatus(GuiGraphicsExtractor graphics) {
         if (!statusShown()) {
             return;
         }
         UiRect line = new Frame(panel, header, body, footer).statusLine();
         boolean good = statusTone == UiTone.GOOD;
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         // Above the widgets and their items.
-        graphics.pose().translate(0.0F, 0.0F, 300.0F);
+        graphics.nextStratum();
         UiDraw.box(graphics, line, good ? UiTheme.STATUS_GOOD : UiTheme.STATUS_BAD,
                 good ? UiTheme.STATUS_GOOD_EDGE : UiTheme.STATUS_BAD_EDGE, false);
         UiText.drawLeft(graphics, font, status, line.inset(UiTheme.PADDING, 0),
                 good ? UiTheme.STATUS_GOOD_TEXT : UiTheme.STATUS_BAD_TEXT);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
-    private void renderFooter(GuiGraphics graphics) {
+    private void renderFooter(GuiGraphicsExtractor graphics) {
         Component hint = footerHint();
         if (hint != null && footer.height() > 0) {
             UiRect inner = footer.inset(1, 0).top(footer.height() - 1);
@@ -353,8 +354,8 @@ public abstract class UiScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         renderStatus(graphics);
         renderOverlay(graphics, mouseX, mouseY, partialTick);
     }
@@ -363,10 +364,10 @@ public abstract class UiScreen extends Screen {
      * Draws a screen behind an overlay (a menu or a dialog). A Folkhold screen then does not dim the game: the
      * overlay dims the game and its parent once.
      */
-    static void renderBehind(Screen screen, GuiGraphics graphics, float partialTick) {
+    static void renderBehind(Screen screen, GuiGraphicsExtractor graphics, float partialTick) {
         drawnBehind = true;
         try {
-            screen.render(graphics, -1, -1, partialTick);
+            screen.extractRenderState(graphics, -1, -1, partialTick);
         } finally {
             drawnBehind = false;
         }

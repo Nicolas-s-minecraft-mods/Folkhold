@@ -18,7 +18,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.LightLayer;
@@ -49,7 +49,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CaveTemplateGameTests {
     /** The processor list of the cave pieces. */
     private static final ResourceKey<StructureProcessorList> ROCK = ResourceKey.create(Registries.PROCESSOR_LIST,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/rock"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/rock"));
     /** The origin of the street in the test area: the block of rock goes 2 blocks around it. */
     private static final BlockPos STREET = new BlockPos(4, 2, 4);
     /** The minimum number of beds of a house-workshop. */
@@ -207,8 +207,8 @@ public final class CaveTemplateGameTests {
         List<String> problems = new ArrayList<>();
         int rooms = 0;
         for (String id : EconomyData.jobs().keySet()) {
-            String job = ResourceLocation.parse(id).getPath();
-            ResourceLocation building = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+            String job = Identifier.parse(id).getPath();
+            Identifier building = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                     "village/job_" + job);
             if (level.getStructureManager().get(building).isEmpty()) {
                 // A job of the tests has no building of all the cultures.
@@ -246,8 +246,8 @@ public final class CaveTemplateGameTests {
     }
 
     /** The id of a cave piece. */
-    private static ResourceLocation cave(String name) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/" + name);
+    private static Identifier cave(String name) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/" + name);
     }
 
     private static StructureTemplate template(GameTestHelper helper, String name) {

@@ -22,7 +22,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -71,7 +71,7 @@ public final class GuardGameTests {
                 GarrisonEquipment.culture(guard), guard.getEquipmentSet(), GarrisonRole.GUARD, guard.getUUID());
         GarrisonEquipment.Piece weapon = pieces.get(EquipmentSlot.MAINHAND);
         helper.assertTrue(guard.getItemBySlot(EquipmentSlot.MAINHAND)
-                        .is(BuiltInRegistries.ITEM.get(ResourceLocation.parse(weapon.item()))),
+                        .is(BuiltInRegistries.ITEM.get(Identifier.parse(weapon.item()))),
                 "The guard must hold the weapon of its equipment set " + guard.getEquipmentSet());
         helper.assertTrue(guard.getItemBySlot(EquipmentSlot.OFFHAND).is(Items.SHIELD)
                         == pieces.containsKey(EquipmentSlot.OFFHAND),
@@ -373,7 +373,7 @@ public final class GuardGameTests {
         guard.setNightPos(watch);
         Vec3 inside = Vec3.atBottomCenterOf(watch.south(2));
         Vec3 outside = Vec3.atBottomCenterOf(watch.north(2));
-        long dayTime = helper.getLevel().getDayTime();
+        long dayTime = helper.getLevel().getOverworldClockTime();
         boolean[] night = new boolean[2];
         // The level updates the sky darkness on its next tick: the checks come one tick after the time change.
         helper.startSequence()

@@ -14,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.block.Blocks;
@@ -208,13 +208,13 @@ public final class GarrisonGameTests {
         FactionUnit guard = units(heart, GarrisonRole.GUARD).get(0);
         GarrisonEquipment.Piece hamletWeapon = weapon(guard, "hamlet");
         boolean hamletEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.get(
-                ResourceLocation.parse(hamletWeapon.item())));
+                Identifier.parse(hamletWeapon.item())));
 
         setLevel(helper, heart, 17);
         heart.ensureGarrison(now + 1);
         GarrisonEquipment.Piece capitalWeapon = weapon(guard, "capital");
         boolean capitalEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.get(
-                ResourceLocation.parse(capitalWeapon.item())));
+                Identifier.parse(capitalWeapon.item())));
         boolean enchanted = guard.getItemBySlot(EquipmentSlot.HEAD).isEnchanted();
         String set = guard.getEquipmentSet();
         removeVillage(helper, heart);

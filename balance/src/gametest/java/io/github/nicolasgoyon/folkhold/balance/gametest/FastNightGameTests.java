@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -72,9 +72,9 @@ public final class FastNightGameTests {
     public static void fastNightCooksAsANormalNightOfTheSameGameTime(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         MinecraftServer server = level.getServer();
-        GameRules.BooleanValue daylight = level.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
+        GameRules.BooleanValue daylight = level.getGameRules().getRule(GameRules.ADVANCE_TIME);
         boolean oldDaylight = daylight.get();
-        long oldDayTime = level.getDayTime();
+        long oldDayTime = level.getOverworldClockTime();
         atTestEnd(helper, () -> {
             daylight.set(oldDaylight, server);
             level.setDayTime(oldDayTime);
@@ -135,7 +135,7 @@ public final class FastNightGameTests {
             state.normalCooked = normal.getItem(RESULT_SLOT).getCount();
             state.fast = furnace(helper, FAST_FURNACE);
             state.fastStart = level.getGameTime();
-            state.dayTimeStart = level.getDayTime();
+            state.dayTimeStart = level.getOverworldClockTime();
             return;
         }
         // The normal tick of this server tick.
@@ -160,7 +160,7 @@ public final class FastNightGameTests {
             return;
         }
         state.done = true;
-        long dayTicks = level.getDayTime() - state.dayTimeStart;
+        long dayTicks = level.getOverworldClockTime() - state.dayTimeStart;
         int fastCooked = state.fast.getItem(RESULT_SLOT).getCount();
         helper.assertTrue(gameTicks == GAME_TICKS, "The fast night must have " + GAME_TICKS
                 + " game ticks, not " + gameTicks);

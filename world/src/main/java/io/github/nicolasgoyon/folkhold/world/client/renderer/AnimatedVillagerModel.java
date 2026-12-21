@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.client.renderer;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
 /**
@@ -16,14 +16,14 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  */
 public class AnimatedVillagerModel extends DefaultedEntityGeoModel<AnimatedVillagers> {
     /** The skin of the villagers, under the type and the profession. */
-    static final ResourceLocation SKIN = ResourceLocation.withDefaultNamespace("textures/entity/villager/villager.png");
+    static final Identifier SKIN = Identifier.withDefaultNamespace("textures/entity/villager/villager.png");
 
     public AnimatedVillagerModel() {
-        super(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "animated_villager"), true);
+        super(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "animated_villager"), true);
     }
 
     @Override
-    public ResourceLocation getTextureResource(AnimatedVillagers animatable) {
+    public Identifier getTextureResource(AnimatedVillagers animatable) {
         return SKIN;
     }
 }

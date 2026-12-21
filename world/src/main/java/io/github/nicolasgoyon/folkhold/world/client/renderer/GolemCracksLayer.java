@@ -6,7 +6,7 @@ import java.util.Map;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Crackiness;
 
 /**
@@ -14,7 +14,7 @@ import net.minecraft.world.entity.Crackiness;
  * provides the textures.
  */
 public class GolemCracksLayer extends RenderLayer<FactionGolemEntity, FactionGolemModel> {
-    private static final Map<Crackiness.Level, ResourceLocation> TEXTURES = Map.of(
+    private static final Map<Crackiness.Level, Identifier> TEXTURES = Map.of(
             Crackiness.Level.LOW, cracks("low"),
             Crackiness.Level.MEDIUM, cracks("medium"),
             Crackiness.Level.HIGH, cracks("high"));
@@ -23,8 +23,8 @@ public class GolemCracksLayer extends RenderLayer<FactionGolemEntity, FactionGol
         super(renderer);
     }
 
-    private static ResourceLocation cracks(String level) {
-        return ResourceLocation.withDefaultNamespace("textures/entity/iron_golem/iron_golem_crackiness_" + level
+    private static Identifier cracks(String level) {
+        return Identifier.withDefaultNamespace("textures/entity/iron_golem/iron_golem_crackiness_" + level
                 + ".png");
     }
 
@@ -35,7 +35,7 @@ public class GolemCracksLayer extends RenderLayer<FactionGolemEntity, FactionGol
         if (golem.isInvisible()) {
             return;
         }
-        ResourceLocation texture = TEXTURES.get(golem.getCrackiness());
+        Identifier texture = TEXTURES.get(golem.getCrackiness());
         if (texture != null) {
             renderColoredCutoutModel(getParentModel(), texture, poseStack, buffer, packedLight, golem, -1);
         }

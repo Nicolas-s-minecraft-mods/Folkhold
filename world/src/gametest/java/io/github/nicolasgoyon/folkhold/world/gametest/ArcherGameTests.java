@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -462,7 +462,7 @@ public final class ArcherGameTests {
         TestSupport.buildFloor(helper);
         ServerLevel level = helper.getLevel();
         StructureTemplate tower = level.getStructureManager()
-                .get(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/tower")).orElseThrow();
+                .get(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/tower")).orElseThrow();
         BlockPos origin = helper.absolutePos(TOWER_ORIGIN);
         tower.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
         BlockPos post = helper.absolutePos(TOWER_POST);

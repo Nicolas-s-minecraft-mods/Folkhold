@@ -16,7 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -52,7 +52,7 @@ public final class DebugBuildingsGameTests {
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "debug_buildings")
     public static void debugGridPlacesTheBuildingsAndTheirSteps(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        List<Map<Integer, ResourceLocation>> rows = DebugBuildings.styleRows(level.getStructureManager()
+        List<Map<Integer, Identifier>> rows = DebugBuildings.styleRows(level.getStructureManager()
                 .listTemplates(), DebugBuildings.folder("base", DebugBuildings.DEFAULT_VARIANT)).stream()
                 .filter(row -> BUILDINGS.contains(DebugBuildings.buildingOf(name(row.get(0))))).toList();
         helper.assertTrue(rows.size() == BUILDINGS.size(), "The style base must have the rows " + BUILDINGS + ": "
@@ -187,7 +187,7 @@ public final class DebugBuildingsGameTests {
         return values;
     }
 
-    private static String name(ResourceLocation id) {
+    private static String name(Identifier id) {
         String path = id.getPath();
         return path.substring(path.lastIndexOf('/') + 1);
     }

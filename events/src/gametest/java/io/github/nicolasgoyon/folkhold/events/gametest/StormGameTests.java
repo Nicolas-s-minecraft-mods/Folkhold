@@ -22,7 +22,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -34,7 +34,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -153,7 +153,7 @@ public final class StormGameTests {
         prepare(helper, 40, 32);
         EventTestSupport.setConfigForTest(helper, EventsConfig.STABILIZER_RADIUS, 16);
         Block stabilizer = BuiltInRegistries.BLOCK
-                .getOptional(ResourceLocation.fromNamespaceAndPath("folkhold_blocks", "stabilizer"))
+                .getOptional(Identifier.fromNamespaceAndPath("folkhold_blocks", "stabilizer"))
                 .orElseThrow(() -> new IllegalStateException("The test needs the stabilizer of the blocks mod"));
         // The house in the sphere is at 9 blocks of the stabilizer or nearer. The house outside is at 18 blocks or
         // more.
@@ -470,7 +470,7 @@ public final class StormGameTests {
         prepare(helper, 16, 16);
         ServerLevel level = helper.getLevel();
         EventTestSupport.setWeatherForTest(helper, 12_000, 0, false, false);
-        EventTestSupport.setGameRuleForTest(helper, GameRules.RULE_WEATHER_CYCLE, false);
+        EventTestSupport.setGameRuleForTest(helper, GameRules.ADVANCE_WEATHER, false);
         Storm storm = start(helper, new BlockPos(8, 1, 8),
                 new StormSettings(6, 1.0, windAngle(helper), 10, 20, 4, 0, 0, true));
         boolean[] rain = {false};
@@ -492,7 +492,7 @@ public final class StormGameTests {
     public static void clearWeatherEndsTheStorm(GameTestHelper helper) {
         prepare(helper, 16, 16);
         ServerLevel level = helper.getLevel();
-        EventTestSupport.setGameRuleForTest(helper, GameRules.RULE_WEATHER_CYCLE, true);
+        EventTestSupport.setGameRuleForTest(helper, GameRules.ADVANCE_WEATHER, true);
         Storm storm = start(helper, new BlockPos(8, 1, 8),
                 new StormSettings(6, 1.0, windAngle(helper), 0, 1000, 4, 0, 1000, true));
         int[] strikesAtClear = {-1};
@@ -519,7 +519,7 @@ public final class StormGameTests {
     public static void serverStopGivesBackTheWeather(GameTestHelper helper) {
         prepare(helper, 16, 16);
         ServerLevel level = helper.getLevel();
-        EventTestSupport.setGameRuleForTest(helper, GameRules.RULE_WEATHER_CYCLE, true);
+        EventTestSupport.setGameRuleForTest(helper, GameRules.ADVANCE_WEATHER, true);
         Storm storm = start(helper, new BlockPos(8, 1, 8),
                 new StormSettings(6, 1.0, windAngle(helper), 0, 1000, 4, 0, 0, true));
 
@@ -558,7 +558,7 @@ public final class StormGameTests {
     public static void stormSetsTheWeather(GameTestHelper helper) {
         prepare(helper, 16, 16);
         ServerLevel level = helper.getLevel();
-        EventTestSupport.setGameRuleForTest(helper, GameRules.RULE_WEATHER_CYCLE, true);
+        EventTestSupport.setGameRuleForTest(helper, GameRules.ADVANCE_WEATHER, true);
         Storm storm = start(helper, new BlockPos(8, 1, 8), new StormSettings(6, 1.0, windAngle(helper), 20, 20, 4, 0, 0,
                 true));
         boolean[] rainBeforeWind = {false};

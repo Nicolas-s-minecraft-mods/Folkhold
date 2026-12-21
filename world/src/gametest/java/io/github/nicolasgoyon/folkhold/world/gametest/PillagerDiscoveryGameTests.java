@@ -13,7 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -34,7 +34,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class PillagerDiscoveryGameTests {
     /** The vanilla structure set of the pillager outposts. */
     private static final ResourceKey<StructureSet> OUTPOSTS = ResourceKey.create(Registries.STRUCTURE_SET,
-            ResourceLocation.withDefaultNamespace("pillager_outposts"));
+            Identifier.withDefaultNamespace("pillager_outposts"));
     /** The first placement region of the test: far from the other tests. */
     private static final int REGION_X = 700;
     private static final int REGION_Z = 611;

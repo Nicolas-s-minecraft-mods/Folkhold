@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -187,7 +187,7 @@ public final class GroundFillGameTests {
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_ground_fill")
     public static void groundFillUsesStoneLikeGroundAsRock(GameTestHelper helper) {
         helper.assertFalse(BuiltInRegistries.BLOCK.containsKey(
-                ResourceLocation.fromNamespaceAndPath("immersive_weathering", "permafrost")),
+                Identifier.fromNamespaceAndPath("immersive_weathering", "permafrost")),
                 "The GameTests must run with no Immersive Weathering");
         for (BlockState stone : List.of(Blocks.STONE.defaultBlockState(), Blocks.DEEPSLATE.defaultBlockState(),
                 Blocks.GRANITE.defaultBlockState())) {

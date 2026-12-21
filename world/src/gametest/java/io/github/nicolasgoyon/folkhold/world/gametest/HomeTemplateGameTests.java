@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -45,8 +45,8 @@ public final class HomeTemplateGameTests {
     public static void eachHomeWorkBlockAndBedCanBeReached(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         List<String> problems = new ArrayList<>();
-        Set<ResourceLocation> pieces = homePieces(level, problems);
-        for (ResourceLocation id : pieces) {
+        Set<Identifier> pieces = homePieces(level, problems);
+        for (Identifier id : pieces) {
             Optional<StructureTemplate> template = level.getStructureManager().get(id);
             if (template.isEmpty()) {
                 problems.add("no template " + id);
@@ -68,8 +68,8 @@ public final class HomeTemplateGameTests {
      * The templates of the pieces of the pools {@link #HOME_POOLS} of each variant of the village structure (see
      * {@link VillagePieces}).
      */
-    private static Set<ResourceLocation> homePieces(ServerLevel level, List<String> problems) {
-        Set<ResourceLocation> pieces = new TreeSet<>();
+    private static Set<Identifier> homePieces(ServerLevel level, List<String> problems) {
+        Set<Identifier> pieces = new TreeSet<>();
         VillagePieces.all(level, problems).values().stream()
                 .filter(piece -> HOME_POOLS.stream().anyMatch(piece::inPool))
                 .forEach(piece -> pieces.add(piece.template()));

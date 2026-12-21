@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -32,7 +32,7 @@ public final class PaletteRules extends SimpleJsonResourceReloadListener {
     public static final String DIRECTORY = "folkhold/palettes";
 
     /** Volatile: the server thread replaces the rule sets at a reload, and the generation threads read them. */
-    private static volatile Map<ResourceLocation, Map<String, Map<String, Swap>>> palettes = Map.of();
+    private static volatile Map<Identifier, Map<String, Map<String, Swap>>> palettes = Map.of();
 
     /**
      * The swap of a block.
@@ -58,18 +58,18 @@ public final class PaletteRules extends SimpleJsonResourceReloadListener {
      * @param variant the name of the biome variant
      * @return the new block of each block, by block id, or empty for an unknown rule set or variant
      */
-    public static Optional<Map<String, Swap>> swaps(ResourceLocation palette, String variant) {
+    public static Optional<Map<String, Swap>> swaps(Identifier palette, String variant) {
         return Optional.ofNullable(palettes.getOrDefault(palette, Map.of()).get(variant));
     }
 
     /** All the rule sets, by id. */
-    public static Map<ResourceLocation, Map<String, Map<String, Swap>>> all() {
+    public static Map<Identifier, Map<String, Map<String, Swap>>> all() {
         return palettes;
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
-        Map<ResourceLocation, Map<String, Map<String, Swap>>> loaded = new LinkedHashMap<>();
+    protected void apply(Map<Identifier, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+        Map<Identifier, Map<String, Map<String, Swap>>> loaded = new LinkedHashMap<>();
         files.keySet().stream().sorted().forEach(id -> {
             try {
                 loaded.put(id, parse(files.get(id).getAsJsonObject()));
@@ -111,7 +111,7 @@ public final class PaletteRules extends SimpleJsonResourceReloadListener {
      *
      * @param loaded the rule sets, by id
      */
-    public static void replaceAll(Map<ResourceLocation, Map<String, Map<String, Swap>>> loaded) {
+    public static void replaceAll(Map<Identifier, Map<String, Map<String, Swap>>> loaded) {
         palettes = Collections.unmodifiableMap(new LinkedHashMap<>(loaded));
     }
 }

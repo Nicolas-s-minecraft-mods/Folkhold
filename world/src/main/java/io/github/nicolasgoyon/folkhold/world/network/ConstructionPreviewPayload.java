@@ -8,7 +8,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -21,14 +21,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * @param palette  the block states of the template
  * @param blocks   the blocks of the template that are not air, in the coordinates of the template
  */
-public record ConstructionPreviewPayload(ResourceLocation template, Vec3i size, List<BlockState> palette,
+public record ConstructionPreviewPayload(Identifier template, Vec3i size, List<BlockState> palette,
         List<Entry> blocks) implements CustomPacketPayload {
 
     /** The client reads this number of blocks at most. */
     public static final int MAX_BLOCKS = 65536;
 
     public static final Type<ConstructionPreviewPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_preview"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_preview"));
 
     /**
      * A block of the template.
@@ -43,7 +43,7 @@ public record ConstructionPreviewPayload(ResourceLocation template, Vec3i size, 
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ConstructionPreviewPayload> STREAM_CODEC = StreamCodec.of(
             (buf, payload) -> {
-                ResourceLocation.STREAM_CODEC.encode(buf, payload.template);
+                Identifier.STREAM_CODEC.encode(buf, payload.template);
                 buf.writeVarInt(payload.size.getX());
                 buf.writeVarInt(payload.size.getY());
                 buf.writeVarInt(payload.size.getZ());
@@ -58,7 +58,7 @@ public record ConstructionPreviewPayload(ResourceLocation template, Vec3i size, 
                 }
             },
             buf -> {
-                ResourceLocation template = ResourceLocation.STREAM_CODEC.decode(buf);
+                Identifier template = Identifier.STREAM_CODEC.decode(buf);
                 Vec3i size = new Vec3i(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
                 int paletteSize = buf.readVarInt();
                 if (paletteSize < 0 || paletteSize > MAX_BLOCKS) {

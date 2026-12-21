@@ -10,7 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -38,19 +38,19 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     public static final String DIRECTORY = "folkhold/buildings";
 
     /** Volatile: the server thread replaces the catalogue at a reload, and the generation threads read it. */
-    private static volatile Map<ResourceLocation, BuildingMeta> buildings = Map.of();
-    private static volatile Map<ResourceLocation, List<Problem>> fileProblems = Map.of();
+    private static volatile Map<Identifier, BuildingMeta> buildings = Map.of();
+    private static volatile Map<Identifier, List<Problem>> fileProblems = Map.of();
     /** The buildings of the data packs and of the mod. */
-    private static volatile Map<ResourceLocation, BuildingMeta> packBuildings = Map.of();
-    private static volatile Map<ResourceLocation, List<Problem>> packProblems = Map.of();
+    private static volatile Map<Identifier, BuildingMeta> packBuildings = Map.of();
+    private static volatile Map<Identifier, List<Problem>> packProblems = Map.of();
     /** The buildings of the player folder and the buildings of the packs with prepared templates. */
-    private static volatile Map<ResourceLocation, BuildingMeta> localBuildings = Map.of();
-    private static volatile Map<ResourceLocation, BuildingMeta> changedBuildings = Map.of();
-    private static volatile Map<ResourceLocation, List<Problem>> localProblems = Map.of();
+    private static volatile Map<Identifier, BuildingMeta> localBuildings = Map.of();
+    private static volatile Map<Identifier, BuildingMeta> changedBuildings = Map.of();
+    private static volatile Map<Identifier, List<Problem>> localProblems = Map.of();
     /** The prepared template of each template of a data pack (see {@link BuildingTemplates}). */
-    private static volatile Map<ResourceLocation, ResourceLocation> preparedTemplates = Map.of();
+    private static volatile Map<Identifier, Identifier> preparedTemplates = Map.of();
     /** The building type of each template of the buildings, also of each prepared template. */
-    private static volatile Map<ResourceLocation, String> templateTypes = Map.of();
+    private static volatile Map<Identifier, String> templateTypes = Map.of();
 
     public BuildingCatalogue() {
         super(new Gson(), DIRECTORY);
@@ -63,7 +63,7 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
      * @param error   true for an error (the building does not load or cannot be placed), false for a warning
      * @param message the problem
      */
-    public record Problem(ResourceLocation id, boolean error, String message) {
+    public record Problem(Identifier id, boolean error, String message) {
         /** The text of the problem in the log and in the chat. */
         public String line() {
             return "building " + id + ": " + (error ? "error: " : "warning: ") + message;
@@ -83,7 +83,7 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     }
 
     /** All the buildings, by id, in the order of the ids. */
-    public static Map<ResourceLocation, BuildingMeta> all() {
+    public static Map<Identifier, BuildingMeta> all() {
         return buildings;
     }
 
@@ -95,8 +95,8 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
      * @param loaded   the buildings, by id
      * @param problems the problems of the files, by id
      */
-    public static void replaceAll(Map<ResourceLocation, BuildingMeta> loaded,
-            Map<ResourceLocation, List<Problem>> problems) {
+    public static void replaceAll(Map<Identifier, BuildingMeta> loaded,
+            Map<Identifier, List<Problem>> problems) {
         packBuildings = Collections.unmodifiableMap(new LinkedHashMap<>(loaded));
         packProblems = Collections.unmodifiableMap(new LinkedHashMap<>(problems));
         merge();
@@ -110,9 +110,9 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
      * @param prepared the prepared template of each template of a pack
      * @param problems the problems of the player folder and of the preparation, by id
      */
-    public static void replaceLocal(Map<ResourceLocation, BuildingMeta> local,
-            Map<ResourceLocation, BuildingMeta> changed, Map<ResourceLocation, ResourceLocation> prepared,
-            Map<ResourceLocation, List<Problem>> problems) {
+    public static void replaceLocal(Map<Identifier, BuildingMeta> local,
+            Map<Identifier, BuildingMeta> changed, Map<Identifier, Identifier> prepared,
+            Map<Identifier, List<Problem>> problems) {
         localBuildings = Collections.unmodifiableMap(new LinkedHashMap<>(local));
         changedBuildings = Collections.unmodifiableMap(new LinkedHashMap<>(changed));
         preparedTemplates = Map.copyOf(prepared);
@@ -121,12 +121,12 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     }
 
     /** The buildings of the data packs and of the mod, by id, as the files give them. */
-    public static Map<ResourceLocation, BuildingMeta> packs() {
+    public static Map<Identifier, BuildingMeta> packs() {
         return packBuildings;
     }
 
     /** The buildings of the player folder, by id. */
-    public static Map<ResourceLocation, BuildingMeta> local() {
+    public static Map<Identifier, BuildingMeta> local() {
         return localBuildings;
     }
 
@@ -136,7 +136,7 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
      *
      * @param template the id of the template in the metadata
      */
-    public static ResourceLocation template(ResourceLocation template) {
+    public static Identifier template(Identifier template) {
         return preparedTemplates.getOrDefault(template, template);
     }
 
@@ -147,23 +147,23 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
      * @param template the id of the template, for example {@code folkhold_world:village/desert/house_barracks}
      * @return the type (see {@link BuildingFiles#TYPES}), or empty for a template of no building file
      */
-    public static Optional<String> typeOfTemplate(ResourceLocation template) {
+    public static Optional<String> typeOfTemplate(Identifier template) {
         return Optional.ofNullable(templateTypes.get(template));
     }
 
     /** Makes the catalogue of all the sources: the packs, with the changes of the preparation, then the player folder. */
     private static void merge() {
-        Map<ResourceLocation, BuildingMeta> all = new LinkedHashMap<>();
+        Map<Identifier, BuildingMeta> all = new LinkedHashMap<>();
         packBuildings.forEach((id, meta) -> all.put(id, changedBuildings.getOrDefault(id, meta)));
         all.putAll(localBuildings);
-        Map<ResourceLocation, List<Problem>> problems = new LinkedHashMap<>(packProblems);
+        Map<Identifier, List<Problem>> problems = new LinkedHashMap<>(packProblems);
         localProblems.forEach((id, list) -> problems.merge(id, list, (first, second) -> {
             List<Problem> both = new ArrayList<>(first);
             both.addAll(second);
             return both;
         }));
         fileProblems = Collections.unmodifiableMap(problems);
-        Map<ResourceLocation, String> types = new HashMap<>();
+        Map<Identifier, String> types = new HashMap<>();
         for (BuildingMeta meta : all.values()) {
             types.put(meta.structure(), meta.type());
             meta.variants().values().forEach(template -> types.put(template, meta.type()));
@@ -176,9 +176,9 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
-        Map<ResourceLocation, List<Problem>> problems = new LinkedHashMap<>();
-        Map<ResourceLocation, BuildingMeta> loaded = load(files, problems);
+    protected void apply(Map<Identifier, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+        Map<Identifier, List<Problem>> problems = new LinkedHashMap<>();
+        Map<Identifier, BuildingMeta> loaded = load(files, problems);
         replaceAll(loaded, problems);
         FolkholdWorld.LOGGER.info("Loaded {} building files", loaded.size());
     }
@@ -190,9 +190,9 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
      * @param problems receives the problems of each file, by id
      * @return the buildings that load, by id, in the order of the ids
      */
-    public static Map<ResourceLocation, BuildingMeta> load(Map<ResourceLocation, JsonElement> files,
-            Map<ResourceLocation, List<Problem>> problems) {
-        Map<ResourceLocation, BuildingMeta> loaded = new LinkedHashMap<>();
+    public static Map<Identifier, BuildingMeta> load(Map<Identifier, JsonElement> files,
+            Map<Identifier, List<Problem>> problems) {
+        Map<Identifier, BuildingMeta> loaded = new LinkedHashMap<>();
         files.keySet().stream().sorted().forEach(id -> {
             try {
                 if (!files.get(id).isJsonObject()) {
@@ -234,7 +234,7 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
      * @param templates the structure templates of the server
      * @return the problems
      */
-    public static List<Problem> validate(ResourceLocation id, StructureTemplateManager templates) {
+    public static List<Problem> validate(Identifier id, StructureTemplateManager templates) {
         List<Problem> problems = new ArrayList<>(fileProblems.getOrDefault(id, List.of()));
         BuildingMeta meta = buildings.get(id);
         if (meta != null) {
@@ -244,11 +244,11 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
     }
 
     /** True if the catalogue has a building or a file with this id. */
-    public static boolean known(ResourceLocation id) {
+    public static boolean known(Identifier id) {
         return buildings.containsKey(id) || fileProblems.containsKey(id);
     }
 
-    private static void report(Map<ResourceLocation, List<Problem>> problems, Problem problem) {
+    private static void report(Map<Identifier, List<Problem>> problems, Problem problem) {
         log(problem);
         problems.computeIfAbsent(problem.id(), key -> new ArrayList<>()).add(problem);
     }

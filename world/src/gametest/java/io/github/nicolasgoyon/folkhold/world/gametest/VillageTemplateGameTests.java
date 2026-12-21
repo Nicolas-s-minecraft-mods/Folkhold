@@ -21,7 +21,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -101,10 +101,10 @@ public final class VillageTemplateGameTests {
      * ({@code test/job_test_smith.nbt}, see {@link VillageGrowthGameTests}) and the test building of a building file
      * ({@code test/catalogue_test_hut.nbt}, see {@link BuildingFolderGameTests}).
      */
-    private static final Set<ResourceLocation> TEST_TEMPLATES = Set.of(
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "center"),
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "test/job_test_smith"),
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "test/catalogue_test_hut"));
+    private static final Set<Identifier> TEST_TEMPLATES = Set.of(
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "center"),
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "test/job_test_smith"),
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, VILLAGE_FOLDER + "test/catalogue_test_hut"));
 
     private VillageTemplateGameTests() {
     }
@@ -118,13 +118,13 @@ public final class VillageTemplateGameTests {
     public static void eachVillageTemplateIsInAPool(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         List<String> problems = new ArrayList<>();
-        Set<ResourceLocation> pieces = VillagePieces.all(level, problems).keySet();
-        List<ResourceLocation> files = level.getStructureManager().listTemplates()
+        Set<Identifier> pieces = VillagePieces.all(level, problems).keySet();
+        List<Identifier> files = level.getStructureManager().listTemplates()
                 .filter(id -> id.getNamespace().equals(FolkholdWorld.MOD_ID)
                         && id.getPath().startsWith(VILLAGE_FOLDER))
                 .sorted()
                 .toList();
-        List<ResourceLocation> unused = files.stream()
+        List<Identifier> unused = files.stream()
                 .filter(id -> !pieces.contains(id) && !TEST_TEMPLATES.contains(id))
                 .toList();
         FolkholdWorld.LOGGER.info("Template files of the village folder: {}, pieces of the pools: {}", files.size(),
@@ -164,7 +164,7 @@ public final class VillageTemplateGameTests {
     }
 
     /** Adds a problem for each position where 2 templates have blocks with another collision shape. */
-    private static void compareShapes(ServerLevel level, ResourceLocation wooden, ResourceLocation stone,
+    private static void compareShapes(ServerLevel level, Identifier wooden, Identifier stone,
             List<String> problems) {
         Optional<StructureTemplate> first = level.getStructureManager().get(wooden);
         Optional<StructureTemplate> second = level.getStructureManager().get(stone);
@@ -215,10 +215,10 @@ public final class VillageTemplateGameTests {
         TestSupport.buildFloor(helper, PLAN_FLOOR);
         ServerLevel level = helper.getLevel();
         List<String> problems = new ArrayList<>();
-        Map<ResourceLocation, VillagePieces.Piece> pieces = VillagePieces.all(level, problems);
+        Map<Identifier, VillagePieces.Piece> pieces = VillagePieces.all(level, problems);
         BlockPos origin = helper.absolutePos(PLAN_ORIGIN);
         int room = PLAN_FLOOR - 2 * PLAN_ORIGIN.getX();
-        List<ResourceLocation> skipped = new ArrayList<>();
+        List<Identifier> skipped = new ArrayList<>();
         int checked = 0;
         for (VillagePieces.Piece piece : pieces.values()) {
             if (piece.projection() == StructureTemplatePool.Projection.TERRAIN_MATCHING) {

@@ -20,7 +20,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,7 +57,7 @@ public final class PaletteGameTests {
                 continue;
             }
             StructureTemplate base = level.getStructureManager().get(meta.structure()).orElseThrow();
-            for (Map.Entry<String, ResourceLocation> variant : meta.variants().entrySet()) {
+            for (Map.Entry<String, Identifier> variant : meta.variants().entrySet()) {
                 StructureTemplate prebaked = level.getStructureManager().get(variant.getValue()).orElseThrow();
                 Map<BlockPos, BlockState> expected = states(level, blocks, prebaked, null);
                 Map<BlockPos, BlockState> actual = states(level, blocks, base, new PaletteProcessor(

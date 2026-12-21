@@ -22,7 +22,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -282,7 +282,7 @@ public final class VillagePenGameTests {
     /** Places the job building of a job from a folder of the pieces. Returns its box. */
     private static BoundingBox place(GameTestHelper helper, String folder, String job) {
         ServerLevel level = helper.getLevel();
-        StructureTemplate template = level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(
+        StructureTemplate template = level.getStructureManager().get(Identifier.fromNamespaceAndPath(
                 FolkholdWorld.MOD_ID, "village/" + folder + "job_" + job)).orElseThrow();
         StructurePlaceSettings settings = new StructurePlaceSettings()
                 .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);

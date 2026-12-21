@@ -20,7 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -89,9 +89,9 @@ public final class GarrisonBuildingGameTests {
             if (meta.beds() != 0) {
                 problems.add(meta.id() + " gives " + meta.beds() + " home beds in its file");
             }
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 if (!VillageBeds.isGarrison(id)) {
                     problems.add(id + " of " + meta.id() + " is not a garrison building");
                 }
@@ -137,7 +137,7 @@ public final class GarrisonBuildingGameTests {
                 int homeBeds = 0;
                 int garrisonBeds = 0;
                 for (PoolElementStructurePiece piece : layout.buildings()) {
-                    Optional<ResourceLocation> id = VillageReference.templateOf(level, piece.getElement());
+                    Optional<Identifier> id = VillageReference.templateOf(level, piece.getElement());
                     Optional<StructureTemplate> template = id.flatMap(value -> level.getStructureManager().get(value));
                     if (template.isEmpty()) {
                         continue;

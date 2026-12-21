@@ -19,7 +19,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -143,7 +143,7 @@ public final class EarthquakeGameTests {
         List<Block> candidates = new ArrayList<>(List.of(Blocks.BEDROCK, Blocks.REINFORCED_DEEPSLATE,
                 Blocks.END_PORTAL_FRAME, Blocks.SPAWNER));
         // The village heart of the blocks mod, when it is loaded. The events mod does not depend on it.
-        BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("folkhold_blocks", "village_heart"))
+        BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("folkhold_blocks", "village_heart"))
                 .ifPresent(candidates::add);
         int x = 4;
         for (Block block : candidates) {
@@ -189,7 +189,7 @@ public final class EarthquakeGameTests {
         prepare(helper, 40, 32);
         EventTestSupport.setConfigForTest(helper, EventsConfig.STABILIZER_RADIUS, 16);
         Block stabilizer = BuiltInRegistries.BLOCK
-                .getOptional(ResourceLocation.fromNamespaceAndPath("folkhold_blocks", "stabilizer"))
+                .getOptional(Identifier.fromNamespaceAndPath("folkhold_blocks", "stabilizer"))
                 .orElseThrow(() -> new IllegalStateException("The test needs the stabilizer of the blocks mod"));
         BlockPos stabilizerPos = new BlockPos(6, 0, 16);
         helper.setBlock(stabilizerPos, stabilizer);

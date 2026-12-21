@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.Test;
 
@@ -198,7 +198,7 @@ class JobTradeFilesTest {
                 }
                 if (trade.enchant()) {
                     ItemStack stack = new ItemStack(
-                            BuiltInRegistries.ITEM.get(ResourceLocation.parse(trade.item())));
+                            BuiltInRegistries.ITEM.get(Identifier.parse(trade.item())));
                     assertTrue(stack.isEnchantable(), id + ": no enchantments for " + trade.item());
                 }
             }

@@ -14,7 +14,7 @@ import java.util.Optional;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -56,7 +56,7 @@ public final class QuestHud {
     private QuestHud() {
     }
 
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen() || player == null) {
@@ -71,14 +71,14 @@ public final class QuestHud {
         Inventory inventory = player.getInventory();
         long now = player.level().getGameTime();
         int width = panelWidth(font, player, log, graphics.guiWidth());
-        graphics.pose().pushPose();
-        graphics.pose().translate(rect.get().x(), rect.get().y(), 0);
-        graphics.pose().scale(SCALE, SCALE, 1.0F);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(rect.get().x(), rect.get().y());
+        graphics.pose().scale(SCALE, SCALE);
         try {
             renderPanel(graphics, font, player, log, inventory, now,
                     new UiRect(0, 0, width, panelHeight(log.quests())));
         } finally {
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
     }
 
@@ -156,7 +156,7 @@ public final class QuestHud {
     }
 
     /** Draws the panel in its own scaled coordinates. */
-    private static void renderPanel(GuiGraphics graphics, Font font, LocalPlayer player, QuestLogPayload log,
+    private static void renderPanel(GuiGraphicsExtractor graphics, Font font, LocalPlayer player, QuestLogPayload log,
             Inventory inventory, long now, UiRect panel) {
         UiDraw.fill(graphics, panel, UiTheme.HUD);
         UiRect inner = panel.inset(PAD);
@@ -229,7 +229,7 @@ public final class QuestHud {
         return entry.escort().isEmpty() && entry.count() > 0;
     }
 
-    private static void renderDelivery(GuiGraphics graphics, Font font, LocalPlayer player, Entry entry,
+    private static void renderDelivery(GuiGraphicsExtractor graphics, Font font, LocalPlayer player, Entry entry,
             Inventory inventory, UiRect row, long now) {
         ItemStack stack = UiDraw.stack(entry.itemId());
         if (!stack.isEmpty()) {
@@ -247,17 +247,17 @@ public final class QuestHud {
     }
 
     /** Draws a time at the right of a row. Returns its width. */
-    private static int renderTime(GuiGraphics graphics, Font font, int seconds, int right, UiRect row) {
+    private static int renderTime(GuiGraphicsExtractor graphics, Font font, int seconds, int right, UiRect row) {
         String time = UiText.clock(seconds);
         int w = font.width(time);
         if (seconds < URGENT_SECONDS) {
             UiRect badge = new UiRect(right - w - 6, row.y() + (row.height() - UiTheme.BADGE) / 2, w + 6,
                     UiTheme.BADGE);
             UiDraw.box(graphics, badge, UiTheme.DANGER, UiTheme.DANGER, false);
-            graphics.drawString(font, time, badge.x() + 3, UiText.textY(badge), UiTheme.DANGER_TEXT, false);
+            graphics.text(font, time, badge.x() + 3, UiText.textY(badge), UiTheme.DANGER_TEXT, false);
             return w + 6;
         }
-        graphics.drawString(font, time, right - w, UiText.textY(row), UiTheme.TEXT, false);
+        graphics.text(font, time, right - w, UiText.textY(row), UiTheme.TEXT, false);
         return w;
     }
 
@@ -267,7 +267,7 @@ public final class QuestHud {
                 + (escort.away() ? 2 + UiTheme.LINE : 0) + (escort.attacked() ? 2 + UiTheme.LINE : 0) + 4;
     }
 
-    private static void renderEscort(GuiGraphics graphics, Font font, LocalPlayer player, Entry entry, Escort escort,
+    private static void renderEscort(GuiGraphicsExtractor graphics, Font font, LocalPlayer player, Entry entry, Escort escort,
             UiRect box, long now) {
         boolean warning = escort.away();
         UiDraw.box(graphics, box, warning ? 0x803A1814 : 0x60241C13, warning ? UiTheme.DANGER_EDGE

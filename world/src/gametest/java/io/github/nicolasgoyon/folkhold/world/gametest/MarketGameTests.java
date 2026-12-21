@@ -32,7 +32,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -102,7 +102,7 @@ public final class MarketGameTests {
         for (String style : STYLES) {
             Vec3i size = style.equals(DEEP_STYLE) ? DEEP : WIDE;
             for (String variant : VARIANTS) {
-                ResourceLocation id = piece(style + variant, "market");
+                Identifier id = piece(style + variant, "market");
                 Optional<StructureTemplate> template = templates.get(id);
                 if (template.isEmpty()) {
                     problems.add("no template " + id);
@@ -126,7 +126,7 @@ public final class MarketGameTests {
             }
         }
         for (String variant : VARIANTS) {
-            ResourceLocation id = piece("maritime/" + variant, "house_fish_market");
+            Identifier id = piece("maritime/" + variant, "house_fish_market");
             StructureTemplate fishMarket = templates.get(id).orElseThrow();
             for (StructureTemplate.StructureBlockInfo sign : fishMarket.filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), marketSign)) {
@@ -210,7 +210,7 @@ public final class MarketGameTests {
                 }
                 // The plan of the version CATALOGUE makes its own element for the template of the market. A town
                 // gets a market hall: a building file of the type market.
-                Set<ResourceLocation> markets = new HashSet<>();
+                Set<Identifier> markets = new HashSet<>();
                 VillageReference.templateOf(level, market).ifPresent(markets::add);
                 BuildingCatalogue.all().values().stream().filter(meta -> meta.type().equals(VillageBuildings.MARKET))
                         .forEach(meta -> {
@@ -240,7 +240,7 @@ public final class MarketGameTests {
         TestSupport.buildFloor(helper, ARENA);
         ServerLevel level = helper.getLevel();
         Block marketSign = ModBlocks.BUILDING_SIGNS.get(BuildingSignKind.MARKET).get();
-        List<ResourceLocation> markets = List.of(piece("", "market"), piece("desert/", "market"),
+        List<Identifier> markets = List.of(piece("", "market"), piece("desert/", "market"),
                 piece(DEEP_STYLE, "market"), piece("sunreach/", "market"));
         List<BlockPos> origins = List.of(new BlockPos(1, 1, 1), new BlockPos(17, 1, 1), new BlockPos(1, 1, 12),
                 new BlockPos(17, 1, 11));
@@ -328,7 +328,7 @@ public final class MarketGameTests {
         return pool.value().getShuffledTemplates(RandomSource.create(0L)).get(0);
     }
 
-    private static ResourceLocation piece(String folder, String name) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
+    private static Identifier piece(String folder, String name) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
     }
 }

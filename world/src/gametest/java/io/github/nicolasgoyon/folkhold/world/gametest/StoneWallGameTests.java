@@ -28,7 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
@@ -279,7 +279,7 @@ public final class StoneWallGameTests {
     }
 
     /** Places a template of the wall at a position of the test, and gives its piece. */
-    private static VillageReference.Piece place(GameTestHelper helper, ResourceLocation id,
+    private static VillageReference.Piece place(GameTestHelper helper, Identifier id,
             BlockPos relative) {
         ServerLevel level = helper.getLevel();
         StructureTemplate template = level.getStructureManager().get(id).orElseThrow();

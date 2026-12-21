@@ -36,7 +36,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -241,7 +241,7 @@ public final class VillageCenterGameTests {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
-        ResourceLocation homes = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+        Identifier homes = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                 "village/" + folder + "homes");
         // The style with no variants: the biome and the culture of the GameTest world do not select another style.
         FortifiedVillageStructure style = new FortifiedVillageStructure(new Structure.StructureSettings(
@@ -305,7 +305,7 @@ public final class VillageCenterGameTests {
 
     private static Holder<StructureTemplatePool> pool(Registry<StructureTemplatePool> pools, String path) {
         return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
-                ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
+                Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
     }
 
     private static Quest offer(MinecraftServer server, Settlement village) {

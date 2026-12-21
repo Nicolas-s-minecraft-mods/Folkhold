@@ -21,7 +21,7 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -87,7 +87,7 @@ public final class VillageRings {
     private static final String FILE_ID = "folkhold_village_rings";
     /** The structure of a ring district. */
     public static final ResourceKey<Structure> STRUCTURE = ResourceKey.create(Registries.STRUCTURE,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
 
     /** True when the overworld of the server has the flag of the rings. Written on the server thread. */
     private static volatile boolean enabled;

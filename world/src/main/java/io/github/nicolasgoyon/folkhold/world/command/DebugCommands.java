@@ -19,7 +19,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -154,7 +154,7 @@ public final class DebugCommands {
             return 0;
         }
         String folder = DebugBuildings.folder(style, variant);
-        List<Map<Integer, ResourceLocation>> rows = DebugBuildings.styleRows(source.getLevel().getStructureManager()
+        List<Map<Integer, Identifier>> rows = DebugBuildings.styleRows(source.getLevel().getStructureManager()
                 .listTemplates(), folder);
         return start(source, rows, folder);
     }
@@ -162,7 +162,7 @@ public final class DebugCommands {
     private static int compare(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         String building = StringArgumentType.getString(context, "building");
-        List<Map<Integer, ResourceLocation>> rows = DebugBuildings.compareRow(source.getLevel().getStructureManager()
+        List<Map<Integer, Identifier>> rows = DebugBuildings.compareRow(source.getLevel().getStructureManager()
                 .listTemplates(), building);
         return start(source, rows, building);
     }
@@ -173,12 +173,12 @@ public final class DebugCommands {
         return start(context.getSource(), grid.rows(), grid.labels(), filter.isEmpty() ? "*" : filter);
     }
 
-    private static int start(CommandSourceStack source, List<Map<Integer, ResourceLocation>> rows, String what) {
+    private static int start(CommandSourceStack source, List<Map<Integer, Identifier>> rows, String what) {
         return start(source, rows, Map.of(), what);
     }
 
-    private static int start(CommandSourceStack source, List<Map<Integer, ResourceLocation>> rows,
-            Map<ResourceLocation, String> labels, String what) {
+    private static int start(CommandSourceStack source, List<Map<Integer, Identifier>> rows,
+            Map<Identifier, String> labels, String what) {
         if (rows.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "no_templates", what));
             return 0;

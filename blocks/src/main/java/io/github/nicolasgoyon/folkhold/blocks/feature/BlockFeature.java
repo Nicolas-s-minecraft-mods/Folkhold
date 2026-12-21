@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -52,13 +51,13 @@ public interface BlockFeature {
     /**
      * A click on the block with an item in the hand.
      *
-     * @return the result of the click: {@link ItemInteractionResult#PASS_TO_DEFAULT_BLOCK_INTERACTION} for
-     *         {@link #useWithoutItem}, or {@link ItemInteractionResult#SKIP_DEFAULT_BLOCK_INTERACTION} for the use of
+     * @return the result of the click: {@link InteractionResult#PASS_TO_DEFAULT_BLOCK_INTERACTION} for
+     *         {@link #useWithoutItem}, or {@link InteractionResult#SKIP_DEFAULT_BLOCK_INTERACTION} for the use of
      *         the item on the block
      */
-    default ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    default InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hitResult) {
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     /**

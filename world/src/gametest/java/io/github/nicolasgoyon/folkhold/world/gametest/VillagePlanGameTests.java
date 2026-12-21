@@ -37,7 +37,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -338,7 +338,7 @@ public final class VillagePlanGameTests {
     private static void checkVariety(ServerLevel level, FortifiedVillageStructure.Variant variant, Set<String> placed,
             List<String> eligible, List<String> problems) {
         Set<String> kinds = new HashSet<>(VillageBuildings.kinds(VillageBuildingTable.get(), Integer.MAX_VALUE));
-        ResourceLocation homes = variant.homes().unwrapKey().orElseThrow().location();
+        Identifier homes = variant.homes().unwrapKey().orElseThrow().location();
         ResourceKey<StructureTemplatePool> houses = ResourceKey.create(Registries.TEMPLATE_POOL,
                 VillagePlots.sibling(homes, "houses"));
         // A plan of the version CATALOGUE takes the houses from the catalogue when the catalogue has them.

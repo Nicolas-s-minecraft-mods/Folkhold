@@ -23,7 +23,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
@@ -53,7 +53,7 @@ public final class LandRepairGameTests {
     private static final BlockPos AREA_MAX = new BlockPos(8, 3, 8);
     /** The origin of the small field: outside the area. */
     private static final BlockPos FIELD_ORIGIN = new BlockPos(14, 0, 4);
-    private static final ResourceLocation FIELD = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier FIELD = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/field_small");
     /** A crop of the field that a player breaks, in the coordinates of the template. */
     private static final BlockPos BROKEN_CROP = new BlockPos(2, 1, 4);

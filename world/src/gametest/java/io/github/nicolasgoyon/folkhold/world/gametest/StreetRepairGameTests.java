@@ -13,7 +13,7 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -33,7 +33,7 @@ public final class StreetRepairGameTests {
     private static final BlockPos PATH = new BlockPos(6, 1, 6);
     private static final BlockPos GRAVEL = new BlockPos(7, 1, 6);
     private static final BlockPos LIGHT = new BlockPos(8, 1, 6);
-    private static final ResourceLocation PIECE = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier PIECE = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/house_cottage");
 
     private StreetRepairGameTests() {

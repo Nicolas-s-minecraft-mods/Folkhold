@@ -5,7 +5,7 @@ import io.github.nicolasgoyon.folkhold.blocks.block.QuestBoardBlock;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.Set;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.BannerBlock;
 import net.minecraft.world.level.block.Block;
@@ -161,6 +161,6 @@ public final class RepairRules {
     }
 
     private static TagKey<Block> tag(String path) {
-        return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path));
+        return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path));
     }
 }

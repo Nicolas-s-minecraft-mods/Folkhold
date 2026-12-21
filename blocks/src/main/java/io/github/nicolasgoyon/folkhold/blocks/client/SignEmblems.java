@@ -17,7 +17,7 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,10 +38,10 @@ import org.joml.Vector3f;
  */
 public final class SignEmblems {
     /** The emblem of a job sign with no emblem model: a blank shield with the icon item on it. */
-    public static final ResourceLocation GENERIC = ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "generic");
+    public static final Identifier GENERIC = Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "generic");
     /** The lantern of a large sign: the model {@code folkhold_blocks:block/sign_lantern}. */
     public static final ModelResourceLocation LANTERN = ModelResourceLocation.standalone(
-            ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "block/sign_lantern"));
+            Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "block/sign_lantern"));
     private static final String FOLDER = "emblem";
     /**
      * The size of the end mark of a job sign on a wall (see {@link #endMark}), from the size of the emblem under the
@@ -55,7 +55,7 @@ public final class SignEmblems {
     }
 
     /** The model location of an emblem: the standalone model {@code <namespace>:emblem/<path>}. */
-    public static ModelResourceLocation location(ResourceLocation emblem) {
+    public static ModelResourceLocation location(Identifier emblem) {
         return ModelResourceLocation.standalone(emblem.withPrefix(FOLDER + "/"));
     }
 
@@ -68,7 +68,7 @@ public final class SignEmblems {
                 .forEach(file -> {
                     String path = file.getPath();
                     String name = path.substring(prefix.length(), path.length() - ".json".length());
-                    event.register(location(ResourceLocation.fromNamespaceAndPath(file.getNamespace(), name)));
+                    event.register(location(Identifier.fromNamespaceAndPath(file.getNamespace(), name)));
                 });
     }
 
@@ -80,14 +80,14 @@ public final class SignEmblems {
         Map<ModelResourceLocation, BakedModel> models = event.getModels();
         wrap(models, ModBlocks.JOB_SIGN.get(), null);
         for (BuildingSignKind kind : BuildingSignKind.values()) {
-            ResourceLocation emblem = ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, kind.serializedName());
+            Identifier emblem = Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, kind.serializedName());
             if (models.containsKey(location(emblem))) {
                 wrap(models, ModBlocks.buildingSign(kind), emblem);
             }
         }
     }
 
-    private static void wrap(Map<ModelResourceLocation, BakedModel> models, Block block, @Nullable ResourceLocation emblem) {
+    private static void wrap(Map<ModelResourceLocation, BakedModel> models, Block block, @Nullable Identifier emblem) {
         for (BlockState state : block.getStateDefinition().getPossibleStates()) {
             ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
             BakedModel frame = models.get(key);

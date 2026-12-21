@@ -18,7 +18,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -183,7 +183,7 @@ public final class CatalogueVillageBuildingGameTests {
 
     /** A check of one template. */
     private interface TemplateCheck {
-        void check(ResourceLocation id, StructureTemplate template);
+        void check(Identifier id, StructureTemplate template);
     }
 
     /** The building files of the mod of a type in the folder of the catalogue. */
@@ -203,10 +203,10 @@ public final class CatalogueVillageBuildingGameTests {
         StructureTemplateManager templates = helper.getLevel().getStructureManager();
         int checked = 0;
         for (BuildingMeta meta : files(type)) {
-            List<ResourceLocation> ids = new ArrayList<>();
+            List<Identifier> ids = new ArrayList<>();
             ids.add(meta.structure());
             ids.addAll(meta.variants().values());
-            for (ResourceLocation id : ids) {
+            for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 helper.assertTrue(template.isPresent(), "No template " + id);
                 check.check(id, template.orElseThrow());

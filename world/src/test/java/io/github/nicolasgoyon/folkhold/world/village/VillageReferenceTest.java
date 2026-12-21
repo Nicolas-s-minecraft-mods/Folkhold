@@ -15,7 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -25,11 +25,11 @@ import org.junit.jupiter.api.Test;
 
 /** The reference of the repairs and of the growth of a village: its palisade, its plots and its saved data. */
 class VillageReferenceTest {
-    private static final ResourceLocation TOWER = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+    private static final Identifier TOWER = Identifier.fromNamespaceAndPath("folkhold_world",
             "village/tower");
-    private static final ResourceLocation HOUSE_FRONT = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+    private static final Identifier HOUSE_FRONT = Identifier.fromNamespaceAndPath("folkhold_world",
             "house_front");
-    private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+    private static final Identifier HOMES = Identifier.fromNamespaceAndPath("folkhold_world",
             "village/homes");
     private static final BlockState LOG = Blocks.SPRUCE_LOG.defaultBlockState()
             .setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);

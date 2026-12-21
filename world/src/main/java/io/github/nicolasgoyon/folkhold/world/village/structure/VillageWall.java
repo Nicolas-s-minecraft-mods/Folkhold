@@ -37,7 +37,7 @@ import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -1086,7 +1086,7 @@ public final class VillageWall {
 
     /** A structure piece of a template, on the terrain (projection {@code rigid}), with the processors of the wall. */
     private static PoolElementStructurePiece template(StructureTemplateManager templates, WallSettings settings,
-            ResourceLocation id, BlockPos origin, Rotation rotation) {
+            Identifier id, BlockPos origin, Rotation rotation) {
         StructurePoolElement element = StructurePoolElement.single(id.toString(), settings.processors())
                 .apply(StructureTemplatePool.Projection.RIGID);
         return new PoolElementStructurePiece(templates, element, origin, GROUND_LEVEL_DELTA, rotation,

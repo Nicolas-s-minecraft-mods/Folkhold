@@ -24,7 +24,7 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -124,7 +124,7 @@ public final class ConstructionCommands {
     private static int build(CommandContext<CommandSourceStack> context, int stepsPerTick) {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "template");
+        Identifier id = ResourceLocationArgument.getId(context, "template");
         Optional<StructureTemplate> template = level.getStructureManager().get(id);
         if (template.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "unknown_template", id.toString()));
@@ -143,7 +143,7 @@ public final class ConstructionCommands {
     private static int buildWithBuilders(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "template");
+        Identifier id = ResourceLocationArgument.getId(context, "template");
         Optional<StructureTemplate> template = level.getStructureManager().get(id);
         if (template.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "unknown_template", id.toString()));

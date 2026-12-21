@@ -12,7 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -50,7 +50,7 @@ public final class BuilderSiteData extends SavedData {
     }
 
     /** Adds a site after the other sites. */
-    BuilderSite add(ResourceLocation template, BlockPos origin, Rotation rotation, Mirror mirror, BlockPos heart,
+    BuilderSite add(Identifier template, BlockPos origin, Rotation rotation, Mirror mirror, BlockPos heart,
             @Nullable UUID operator) {
         BuilderSite site = new BuilderSite(nextId++, template, origin, rotation, mirror, heart, operator);
         sites.add(site);

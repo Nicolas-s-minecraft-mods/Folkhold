@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * The parser of the metadata files of the buildings (see {@link BuildingMeta}).
@@ -134,7 +134,7 @@ public final class BuildingFiles {
      *
      * @param id the id of the building
      */
-    public static boolean builtIn(ResourceLocation id) {
+    public static boolean builtIn(Identifier id) {
         return id.getNamespace().equals(FolkholdWorld.MOD_ID);
     }
 
@@ -147,7 +147,7 @@ public final class BuildingFiles {
      * @return the metadata
      * @throws BuildingFileException for an error: the building does not load
      */
-    public static BuildingMeta parse(ResourceLocation id, JsonObject json, Consumer<String> warnings) {
+    public static BuildingMeta parse(Identifier id, JsonObject json, Consumer<String> warnings) {
         for (String key : json.keySet()) {
             if (!FIELDS.contains(key)) {
                 warnings.accept("unknown field \"" + key + "\"");
@@ -165,7 +165,7 @@ public final class BuildingFiles {
         if (tier < 1) {
             throw error("the tier must be 1 or more");
         }
-        Map<Integer, ResourceLocation> steps = new LinkedHashMap<>();
+        Map<Integer, Identifier> steps = new LinkedHashMap<>();
         if (json.has("steps")) {
             for (Map.Entry<String, JsonElement> entry : object(json, "steps").entrySet()) {
                 try {
@@ -181,8 +181,8 @@ public final class BuildingFiles {
                 styles.add(style.getAsString());
             }
         }
-        ResourceLocation structure = json.has("structure") ? location(json.get("structure"), "structure") : id;
-        Map<String, ResourceLocation> variants = new LinkedHashMap<>();
+        Identifier structure = json.has("structure") ? location(json.get("structure"), "structure") : id;
+        Map<String, Identifier> variants = new LinkedHashMap<>();
         if (json.has("variants")) {
             for (Map.Entry<String, JsonElement> entry : object(json, "variants").entrySet()) {
                 variants.put(entry.getKey(), location(entry.getValue(), "variants"));
@@ -211,7 +211,7 @@ public final class BuildingFiles {
             entrance = Optional.of(new BuildingMeta.Entrance(pos, side));
         }
         int groundY = integer(json, "ground_y", entrance.map(value -> value.pos().getY()).orElse(1));
-        Optional<ResourceLocation> palette = Optional.empty();
+        Optional<Identifier> palette = Optional.empty();
         if (json.has("palette") && !string(json, "palette").orElse("").equals("none")) {
             palette = Optional.of(location(json.get("palette"), "palette"));
         }
@@ -346,8 +346,8 @@ public final class BuildingFiles {
         return value.getAsJsonArray();
     }
 
-    private static ResourceLocation location(JsonElement value, String key) {
-        ResourceLocation id = value.isJsonPrimitive() ? ResourceLocation.tryParse(value.getAsString()) : null;
+    private static Identifier location(JsonElement value, String key) {
+        Identifier id = value.isJsonPrimitive() ? Identifier.tryParse(value.getAsString()) : null;
         if (id == null) {
             throw error("the field \"" + key + "\" has an id that is not valid: " + value);
         }

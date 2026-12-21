@@ -18,7 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -198,7 +198,7 @@ public final class RaidShelterGameTests {
                 .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
         List<VillageReference.Piece> pieces = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/"
+            Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/"
                     + names.get(i));
             StructureTemplate template = level.getStructureManager().get(id).orElseThrow();
             BlockPos origin = helper.absolutePos(origins.get(i));

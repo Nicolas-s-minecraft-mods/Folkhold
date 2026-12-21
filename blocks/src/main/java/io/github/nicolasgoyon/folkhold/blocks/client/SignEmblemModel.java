@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
@@ -47,8 +47,8 @@ public class SignEmblemModel extends BakedModelWrapper<BakedModel> {
     /** The block light of the emblem quads. */
     static final int EMBLEM_LIGHT = 11;
     @Nullable
-    private final ResourceLocation fixedEmblem;
-    private final Function<ResourceLocation, Optional<BakedModel>> emblems;
+    private final Identifier fixedEmblem;
+    private final Function<Identifier, Optional<BakedModel>> emblems;
     private final Optional<BakedModel> lantern;
     private final Map<Key, List<BakedQuad>> placed = new ConcurrentHashMap<>();
     private final Map<BlockState, List<BakedQuad>> scaledFrames = new ConcurrentHashMap<>();
@@ -59,8 +59,8 @@ public class SignEmblemModel extends BakedModelWrapper<BakedModel> {
      * @param emblems     gives the model of an emblem id
      * @param lantern     the lantern model of the large signs
      */
-    public SignEmblemModel(BakedModel frame, @Nullable ResourceLocation fixedEmblem,
-            Function<ResourceLocation, Optional<BakedModel>> emblems, Optional<BakedModel> lantern) {
+    public SignEmblemModel(BakedModel frame, @Nullable Identifier fixedEmblem,
+            Function<Identifier, Optional<BakedModel>> emblems, Optional<BakedModel> lantern) {
         super(frame);
         this.fixedEmblem = fixedEmblem;
         this.emblems = emblems;
@@ -79,7 +79,7 @@ public class SignEmblemModel extends BakedModelWrapper<BakedModel> {
         }
         List<BakedQuad> frame = size == SignSize.SMALL ? super.getQuads(state, null, rand, extraData, renderType)
                 : scaledFrames.computeIfAbsent(state, this::scaleFrame);
-        ResourceLocation emblem = fixedEmblem != null ? fixedEmblem : extraData.get(JobSignBlockEntity.EMBLEM);
+        Identifier emblem = fixedEmblem != null ? fixedEmblem : extraData.get(JobSignBlockEntity.EMBLEM);
         List<BakedQuad> quads = placed.computeIfAbsent(new Key(emblem == null ? SignEmblems.GENERIC : emblem,
                 state.getValue(BuildingSignBlock.FORM), state.getValue(BuildingSignBlock.FACING), size), this::place);
         if (quads.isEmpty()) {
@@ -92,7 +92,7 @@ public class SignEmblemModel extends BakedModelWrapper<BakedModel> {
     }
 
     /** The model of an emblem id: the emblem, else the generic emblem, else none. */
-    Optional<BakedModel> emblem(ResourceLocation id) {
+    Optional<BakedModel> emblem(Identifier id) {
         return emblems.apply(id).or(() -> emblems.apply(SignEmblems.GENERIC));
     }
 
@@ -145,6 +145,6 @@ public class SignEmblemModel extends BakedModelWrapper<BakedModel> {
         return result;
     }
 
-    private record Key(ResourceLocation emblem, SignForm form, Direction facing, SignSize size) {
+    private record Key(Identifier emblem, SignForm form, Direction facing, SignSize size) {
     }
 }

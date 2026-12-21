@@ -14,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -181,10 +181,10 @@ public final class CatalogueJobBuildingGameTests {
                     || !meta.type().equals(type)) {
                 continue;
             }
-            List<ResourceLocation> ids = new ArrayList<>();
+            List<Identifier> ids = new ArrayList<>();
             ids.add(meta.structure());
             ids.addAll(meta.variants().values());
-            for (ResourceLocation id : ids) {
+            for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 helper.assertTrue(template.isPresent(), "No template " + id);
                 int found = count(template.orElseThrow(), block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
@@ -207,7 +207,7 @@ public final class CatalogueJobBuildingGameTests {
 
     /** A check of one template. */
     private interface TemplateCheck {
-        void check(ResourceLocation id, StructureTemplate template);
+        void check(Identifier id, StructureTemplate template);
     }
 
     /**
@@ -224,10 +224,10 @@ public final class CatalogueJobBuildingGameTests {
                     || !meta.job().equals(Optional.of(jobId))) {
                 continue;
             }
-            List<ResourceLocation> ids = new ArrayList<>();
+            List<Identifier> ids = new ArrayList<>();
             ids.add(meta.structure());
             ids.addAll(meta.variants().values());
-            for (ResourceLocation id : ids) {
+            for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 helper.assertTrue(template.isPresent(), "No template " + id);
                 check.check(id, template.orElseThrow());

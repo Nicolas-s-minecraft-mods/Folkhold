@@ -12,7 +12,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -170,7 +170,7 @@ public final class Earthquakes {
      */
     public static double factor(ServerLevel level, TerrainFactors factors, ServerPlayer player) {
         Holder<Biome> biome = level.getBiome(player.blockPosition());
-        return factors.factor(tag -> biome.is(TagKey.create(Registries.BIOME, ResourceLocation.parse(tag))));
+        return factors.factor(tag -> biome.is(TagKey.create(Registries.BIOME, Identifier.parse(tag))));
     }
 
     private static void logEnd(ServerLevel level, Earthquake earthquake) {

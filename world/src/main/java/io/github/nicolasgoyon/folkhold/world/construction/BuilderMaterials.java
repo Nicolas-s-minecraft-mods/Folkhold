@@ -21,7 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -78,7 +78,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 public final class BuilderMaterials {
     /** The blocks that use no materials of the village: the village makes them. */
     public static final TagKey<Block> FREE = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction/free_materials"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction/free_materials"));
     private static final String STRIPPED = "stripped_";
 
     @Nullable
@@ -487,11 +487,11 @@ public final class BuilderMaterials {
                     .add(new MaterialCosts.Recipe(inputs.get(), result.getCount()));
         }
         for (Item item : BuiltInRegistries.ITEM) {
-            ResourceLocation key = BuiltInRegistries.ITEM.getKey(item);
+            Identifier key = BuiltInRegistries.ITEM.getKey(item);
             if (!key.getPath().startsWith(STRIPPED)) {
                 continue;
             }
-            ResourceLocation source = key.withPath(key.getPath().substring(STRIPPED.length()));
+            Identifier source = key.withPath(key.getPath().substring(STRIPPED.length()));
             if (BuiltInRegistries.ITEM.containsKey(source)) {
                 byOutput.computeIfAbsent(key.toString(), id -> new ArrayList<>()).add(new MaterialCosts.Recipe(
                         List.of(new MaterialCosts.Input(List.of(source.toString()), 1)), 1));
