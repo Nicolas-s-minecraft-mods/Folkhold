@@ -38,8 +38,8 @@ abstract class VillagerGoalPackagesMixin {
             + "Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
     private static final String ACQUIRE = "Lnet/minecraft/world/entity/ai/behavior/AcquirePoi;create("
             + "Ljava/util/function/Predicate;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;"
-            + "Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;ZLjava/util/Optional;)"
-            + "Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
+            + "Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;ZLjava/util/Optional;"
+            + "Ljava/util/function/BiPredicate;)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
     private static final String RESET = "Lnet/minecraft/world/entity/ai/behavior/ResetProfession;create()"
             + "Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
     private static final String RAID_STATUS = "Lnet/minecraft/world/entity/ai/behavior/SetRaidStatus;create()"

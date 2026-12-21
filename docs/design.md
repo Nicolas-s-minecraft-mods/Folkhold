@@ -3,7 +3,7 @@
 
 ## Vision and principles
 
-Goal: a single-player Minecraft (NeoForge 1.21.1) where the world changes without the player. NPC factions trade, fight and take territory. Nature grows and ages. Natural events occur. There is less grind and fewer abusive automatic farms.
+Goal: a single-player Minecraft (NeoForge 26.1.2) where the world changes without the player. NPC factions trade, fight and take territory. Nature grows and ages. Natural events occur. There is less grind and fewer abusive automatic farms.
 
 The project has a base modpack (existing mods) and three mods to develop:
 
@@ -23,61 +23,55 @@ Design principles:
 
 ## Base modpack
 
-The pack targets **NeoForge 1.21.1**. **packwiz** manages it: a versioned list in Git, updated with one command (`packwiz update --all`), exported as a `.mrpack` file. Prism Launcher and the Modrinth app import a `.mrpack` file in one click.
+The pack targets **Minecraft 26.1.2** and **NeoForge 26.1.2.130**. **packwiz** manages it: a versioned list in Git, updated with one command (`packwiz update --all`), exported as a `.mrpack` file. Prism Launcher and the Modrinth app import a `.mrpack` file in one click.
 
 The pinned versions are in `modpack/mods/*.pw.toml`.
 
 | Category | Mod | Modrinth slug | Pinned version | Note |
 | --- | --- | --- | --- | --- |
-| Performance | Sodium | `sodium` | 0.8.13 | Client only |
-| Performance | Lithium | `lithium` | 0.15.4 | |
-| Performance | ModernFix | `modernfix` | 5.27.26 | |
-| Performance | FerriteCore | `ferrite-core` | 7.0.3 | |
-| Performance | ImmediatelyFast | `immediatelyfast` | 1.6.14 | Client only |
-| Performance | Entity Culling | `entityculling` | 1.11.3 | Client only |
-| Performance | C2ME (NeoForge) | `c2me-neoforge` | 0.4.0-alpha.0.123 | Alpha. Chunk generation, I/O and loading on more CPU cores |
-| Performance | ScalableLux | `scalablelux` | 0.3.0-alpha.0.8 | Alpha. Faster light engine |
-| Performance | NoisiumForked | `noisiumforked` | 2.7.0 | Faster noise generation |
-| Performance | Chunky | `chunky` | 1.4.23 | Pre-generation of the world before the play |
-| Profiling | spark | `spark` | 1.10.124 | Measures the cost of each system for each tick |
-| Nature | Dynamic Trees | `dynamictrees` | 1.7.2 | |
-| Nature | Serene Seasons | `serene-seasons` | 10.1.0.9 | Requires GlitchCore |
+| Performance | Sodium | `sodium` | 0.9.4 | Client only |
+| Performance | Lithium | `lithium` | 0.24.7 | |
+| Performance | ModernFix | `modernfix` | 5.27.27 | |
+| Performance | FerriteCore | `ferrite-core` | 9.0.0 | |
+| Performance | ImmediatelyFast | `immediatelyfast` | 1.15.4 | Client only |
+| Performance | Entity Culling | `entityculling` | 1.12.3 | Client only |
+| Performance | C2ME (NeoForge) | `c2me-neoforge` | 0.4.0-alpha.0.103 | Alpha. Chunk generation, I/O and loading on more CPU cores |
+| Performance | ScalableLux | `scalablelux` | 0.3.0-alpha.0.18 | Alpha. Faster light engine |
+| Performance | Chunky | `chunky` | 1.5.116 | Pre-generation of the world before the play |
+| Profiling | spark | `spark` | 1.10.199 | Measures the cost of each system for each tick |
+| Nature | Dynamic Trees | `dynamictrees` | 1.8.0-BETA04 | |
+| Nature | Serene Seasons | `serene-seasons` | 26.1.2.0.8 | Requires GlitchCore |
 | Nature | Smart Feeding Troughs | `smart-feeding-troughs` | 1.2.0 | Requires Dirigo |
-| Terrain | The Roads More Travelled | `the-roads-more-travelled` | 0.5.1 | Beta |
-| Aging | Immersive Weathering: Renewed | `immersive-weather-renewed` | 1.0.4 | Beta, unofficial port. Requires Moonlight Lib |
-| Navigation | Small Ships | `small-ships` | 2.0.0-b2.1 | Beta |
+| Terrain | The Roads More Travelled | `the-roads-more-travelled` | 0.6 | Beta |
 | Navigation | Cartofold | `cartofold` | 0.54.0 | Required by `folkhold_world`. Minimap (the key Y shows or hides it), map of the explored world (key M), survey maps. The jar of its GitHub Release |
 | Terrain | Tectonic | `tectonic` | 3.0.28 | Large continents, deep oceans, mountain ranges. Requires Lithostitched |
-| Light | LambDynamicLights | `lambdynamiclights` | 4.8.11 | Client only |
-| Time | Slumber | `slumbermod` | 1.0.0 | Pinned. MIT license. While all the players sleep, the server runs extra ticks of the levels in place of the night skip. Server side: the pack installs it on both sides, so that a single player world (integrated server) also has it. See "Sleep" below |
+| Light | LambDynamicLights | `lambdynamiclights` | 4.11.3 | Client only |
 | Gameplay | Clean Market | `cleanmarket` | 0.3.0 | Balance of the trades of the villagers. The jar of its GitHub Release |
 | Gameplay | Runesmith | `runesmith` | 0.3.1 | Balance of the enchantments and of the anvil. The jar of its GitHub Release |
 | Gameplay | Coupled Carts | `coupledcarts` | 0.7.3 | Trains of linked minecarts, locomotives and storage minecarts. The jar of its GitHub Release |
 | Gameplay | SafeHaven | `safehaven` | 0.31.3 | More powers for the beacon: no hostile spawns and loaded chunks in its area, in the vanilla sections of the beacon screen. A consumable keeps the beacon on, and the beacon screen needs no payment. From far, a light cupola floats above the area. The jar of its GitHub Release |
-| Library | GeckoLib | `geckolib` | 4.9.3 | Required by `folkhold_world` |
-| Library | Confee | `confee` | 0.2.0 | Beta, pinned. Client only. Required by `folkhold_world` and `folkhold_events` on the client: the config screens of the client options. The jar of its GitHub Release |
-| Comfort | JEI, Jade | `jei`, `jade` | 19.57.0.451, 15.10.6 | For development |
-| Comfort | Inventory Tweaks: ReFoxed | `inventory-tweaks-refoxed` | 1.2.0 | Client only. The key R sorts the inventory under the cursor (default key of the pack). Refills a stack that runs out, and replaces a tool that breaks |
-| Comfort | Default Options | `default-options` | 21.1.8 | Client only. Sets the default keys of the pack (`config/defaultoptions/keybindings.txt`), and keeps the keys that the player set. Requires Balm |
-| Building | Forgematica | `forgematica` | 0.4.3 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of Litematica: it shows a schematic as ghost blocks in the world. Requires MaFgLib. See "Schematics" below |
-| Library | MaFgLib | `mafglib` | 0.4.3 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of MaLiLib, required by Forgematica |
-| Structures | YUNG's Better Mineshafts | `yungs-better-mineshafts` | 5.1.1 | LGPL-3.0 license. Replaces the vanilla abandoned mineshafts with larger networks of tunnels in 13 biome variants. Requires YUNG's API. See "Mineshafts" below |
-| Library | YUNG's API | `yungs-api` | 5.1.9 | LGPL-3.0 license. Required by YUNG's Better Mineshafts |
+| Library | GeckoLib | `geckolib` | 5.5.3 | Required by `folkhold_world` |
+| Library | Confee | `confee` | 0.3.0 | Beta, pinned. Client only. Required by `folkhold_world` and `folkhold_events` on the client: the config screens of the client options. The jar of its GitHub Release |
+| Comfort | JEI, Jade | `jei`, `jade` | 29.54.0.123, 26.1.12 | For development |
+| Comfort | Default Options | `default-options` | 26.1.2.2 | Client only. Sets the default keys of the pack (`config/defaultoptions/keybindings.txt`), and keeps the keys that the player set. Requires Balm |
+| Building | Forgematica | `forgematica` | 0.5.1 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of Litematica: it shows a schematic as ghost blocks in the world. Requires MaFgLib. See "Schematics" below |
+| Library | MaFgLib | `mafglib` | 0.5.7 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of MaLiLib, required by Forgematica |
+| Structures | YUNG's Better Mineshafts | `yungs-better-mineshafts` | 6.1.1 | LGPL-3.0 license. Replaces the vanilla abandoned mineshafts with larger networks of tunnels in 13 biome variants. Requires YUNG's API. See "Mineshafts" below |
+| Library | YUNG's API | `yungs-api` | 6.1.3 | LGPL-3.0 license. Required by YUNG's Better Mineshafts |
 
 packwiz resolves most dependencies automatically (for example GlitchCore for Serene Seasons). Some mods do not declare a required library in their Modrinth metadata. Add these libraries explicitly:
 
-- Immersive Weathering: Renewed requires Moonlight Lib.
+- MaFgLib requires FoxifiedClassTweaker.
 - Smart Feeding Troughs requires Dirigo (1.3.0 or later, before 2.0.0).
 
-**Schematics** (Forgematica 0.4.3, MaFgLib 0.4.3):
+**Schematics** (Forgematica 0.5.1, MaFgLib 0.5.7):
 
 - Forgematica and MaFgLib run only on the client. The server does not need them. Forgematica requires MaFgLib 0.4 or later.
 - Keys: the key M opens the map of the world of Cartofold. The pack sets Alt + M for the main menu of Litematica (`openGuiMainMenu`, M by default). The file `config/defaultoptions/extra/config/litematica.json` of Default Options gives this value at the first start. A player who has a `config/litematica.json` keeps it. The other hotkeys of Litematica keep their defaults (for example M + C for the config menu).
-- Shaders: the Forgematica page gives a problem for Minecraft 1.21.3 and later. In these versions, its rendering does not work correctly with shaders, also with Iris.
-- For Minecraft 1.21.1, the page says that the rendering works better with Iris shaders. The result depends on the shader pack: some shader packs break the rendering.
+- Shaders: the Forgematica page gives a problem for Minecraft 1.21.3 and later, thus also for 26.1.2. In these versions, its rendering does not work correctly with shaders, also with Iris.
 - The pack has no shader mod. A player who adds Iris and a shader pack must check the rendering of the schematics. If the rendering is not correct, disable the shaders to use Forgematica.
 
-**Mineshafts** (YUNG's Better Mineshafts 5.1.1, YUNG's API 5.1.9):
+**Mineshafts** (YUNG's Better Mineshafts 6.1.1, YUNG's API 6.1.3):
 
 - The mod disables the vanilla mineshafts with a mixin. Its 13 structures are in the structure set `bettermineshafts:mineshafts` and in the structure tag `minecraft:mineshaft`. Thus `/locate` and the explorer maps find them.
 - The structures generate at the step `underground_structures`, before the Folkhold villages (step `surface_structures`). The villages have no exclusion zone for the mineshafts.
@@ -85,7 +79,7 @@ packwiz resolves most dependencies automatically (for example GlitchCore for Ser
 - The earthquakes of `folkhold_events` can make the roof of a tunnel collapse near the surface (see "Collapses"). The mod is a structure mod: it does not change the terrain of Tectonic and Lithostitched.
 - The two mods run on the server. The pack installs them on both sides (`side = "both"`): a single player world runs an integrated server.
 
-**Sleep** (Slumber 1.0.0): the night does not jump to the morning. The game runs the ticks of the night: the furnaces smelt, the crops grow, the monsters move, and the villagers follow their daily schedule.
+**Sleep** (Slumber 1.0.0): Slumber has no build for Minecraft 26.1.2. The pack does not include it: the vanilla night skip applies. With Slumber, the night does not jump to the morning. The game runs the ticks of the night: the furnaces smelt, the crops grow, the monsters move, and the villagers follow their daily schedule.
 
 - When all the players that are not spectators sleep, Slumber sets the game rule `playersSleepingPercentage` to 101 (no vanilla night skip). Then, at the end of each server tick, it runs extra ticks of all the levels (`ServerLevel.tick`), until the morning. It sets the game rule back at the morning.
 - The number of extra ticks in one server tick is `max(slumberTickMultiplier - 1, ceil(ticks to the morning / 40))`. Slumber has the 40 in its code: the night ends in about 40 server ticks. The game rule `slumberTickMultiplier` (default 20) is only a minimum. It applies only at the end of the night (the last `40 × (multiplier - 1)` ticks). It does not change the highest number of extra ticks.
@@ -2736,7 +2730,7 @@ The blocks of the library `folkhold_blocks` are volumes of voxels in Python, in 
 
 ## Technical stack and tools
 
-Java 21, NeoForge 1.21.1, Gradle with ModDevGradle. One repository contains the three mods, the two libraries and the modpack.
+Java 25, NeoForge 26.1.2, Gradle with ModDevGradle. One repository contains the three mods, the two libraries and the modpack.
 
 | Need | Tool | Note |
 | --- | --- | --- |

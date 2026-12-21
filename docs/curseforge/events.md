@@ -38,7 +38,7 @@ Natural events: earthquakes that shake and crack the buildings, and storms with 
 
 ### Requirements
 
-- Minecraft 1.21.1, NeoForge 21.1.259 or later, Java 21.
+- Minecraft 26.1.2, NeoForge 26.1.2.130 or later, Java 25.
 - Required mod: Folkhold Core. The client also needs Confee: it shows the options screen.
 - Optional mod: Folkhold Blocks (the stabilizer).
 - Client and server.

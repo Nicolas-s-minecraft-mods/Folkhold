@@ -1,14 +1,14 @@
 name = "MaFgLib"
-filename = "mafglib-0.4.3+mc1.21.1.jar"
+filename = "mafglib-0.5.7+mc26.1.2.jar"
 side = "client"
 pin = true
 
 [download]
-url = "https://cdn.modrinth.com/data/SKI34J7B/versions/CgDQ0u0Q/mafglib-0.4.3%2Bmc1.21.1.jar"
+url = "https://cdn.modrinth.com/data/SKI34J7B/versions/xv8SjX8k/mafglib-0.5.7%2Bmc26.1.2.jar"
 hash-format = "sha512"
-hash = "b28b0552022ba22a729c917b848d119b84236689b550b99ba1fe11f2353551abcd2d9e23b190689be82376a9b2a47ffc22cdb116f413d6f76a5d19f075a9e78d"
+hash = "8fe0c6efee9e26d97ebe43ff150d0034e4b851e06e84e2967f87c70fafef7a139be704eb3e19f502af156eaf5e6baafe84afebc717b37719d3d51c27278783e2"
 
 [update]
 [update.modrinth]
 mod-id = "SKI34J7B"
-version = "CgDQ0u0Q"
+version = "xv8SjX8k"

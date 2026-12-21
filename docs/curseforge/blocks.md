@@ -25,7 +25,7 @@ A builder of maps can use these blocks as decoration with no other Folkhold mod.
 
 ### Requirements
 
-- Minecraft 1.21.1, NeoForge 21.1.259 or later, Java 21.
+- Minecraft 26.1.2, NeoForge 26.1.2.130 or later, Java 25.
 - Client and server.
 
 ### License and links

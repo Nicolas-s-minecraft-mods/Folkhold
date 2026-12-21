@@ -18,7 +18,7 @@ project. Change the page on CurseForge only through a change of this folder.
 
 All the projects have these values:
 
-- Game version: Minecraft 1.21.1. Mod loader: NeoForge. Java 21.
+- Game version: Minecraft 26.1.2. Mod loader: NeoForge. Java 25.
 - License: MIT License (the code). The page of each project names the license of the assets: CC BY 4.0
   (see [ASSETS_LICENSES.md](../ASSETS_LICENSES.md)).
 - Source: <https://github.com/Nicolas-s-minecraft-mods/Folkhold>. Issues: <https://github.com/Nicolas-s-minecraft-mods/Folkhold/issues>.
@@ -37,12 +37,12 @@ The relations of each CurseForge file. They are the required dependencies of `ne
 | Folkhold Blocks | none | |
 | Folkhold World | Folkhold Core | the same version |
 | Folkhold World | Folkhold Blocks | the same version |
-| Folkhold World | GeckoLib | 4.9.3 |
+| Folkhold World | GeckoLib | 5.5.3 |
 | Folkhold World | Cartofold | 0.54.0 |
-| Folkhold World | Confee | 0.2.0 |
+| Folkhold World | Confee | 0.3.0 |
 | Folkhold Balance | none | |
 | Folkhold Events | Folkhold Core | the same version |
-| Folkhold Events | Confee | 0.2.0 |
+| Folkhold Events | Confee | 0.3.0 |
 
 - All the Folkhold mods share one version. Upload the 5 jars of one release together.
 - A relation needs a CurseForge project on the other side. GeckoLib and Confee (slug `confee`) are on CurseForge.
@@ -59,7 +59,7 @@ requires. A test compares these requirements with `neoforge.mods.toml`.
 
 - The organization secret `CURSEFORGE_TOKEN` has the API token of the CurseForge account of the owner. With no secret,
   the workflow uploads nothing.
-- Each file has the game versions 1.21.1, NeoForge, Java 21, Client and Server, and the notes of the release as its
+- Each file has the game versions 26.1.2, NeoForge, Java 25, Client and Server, and the notes of the release as its
   changelog.
 - The release type is the value of `release_type` in `gradle.properties`: `alpha`, `beta` or `release`.
 - When CurseForge refuses the file of a module, the script continues with the next module. Then the job fails,
