@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.settlement;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.EconomyState;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobSkills;
@@ -28,9 +29,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The settlements of a world, the treasuries of the factions and the placement regions that the discovery
@@ -41,6 +42,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class SettlementData extends SavedData {
     private static final String FILE_ID = "folkhold_settlements";
+    private static final SavedDataType<SettlementData> TYPE =
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, SettlementData::new, SettlementData::load, SettlementData::save);
     /**
      * The version of the saved format. {@code load} reads the tag of an earlier version (a tag with no version is
      * version 0) and the data saves with the current version. A tag of a later version loads with a warning.
@@ -75,8 +78,7 @@ public final class SettlementData extends SavedData {
     }
 
     public static SettlementData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(SettlementData::new, SettlementData::load, null), FILE_ID);
+        return TagSavedData.get(server, TYPE);
     }
 
     /**
@@ -193,7 +195,6 @@ public final class SettlementData extends SavedData {
         }
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("Version", VERSION);
         ListTag list = new ListTag();
@@ -269,70 +270,70 @@ public final class SettlementData extends SavedData {
     /** Reads the data from a saved tag. Package-private for the unit tests. */
     static SettlementData load(CompoundTag tag, HolderLookup.Provider registries) {
         SettlementData data = new SettlementData();
-        int version = tag.getInt("Version");
+        int version = tag.getIntOr("Version", 0);
         if (version > VERSION) {
             FolkholdWorld.LOGGER.warn("{} has the format version {}, this version of the mod reads version {}",
                     FILE_ID, version, VERSION);
         }
-        ListTag list = tag.getList("Settlements", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("Settlements");
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            Settlement settlement = new Settlement(entry.getString("Id"), entry.getInt("StartX"),
-                    entry.getInt("StartZ"), entry.getString("Faction"), entry.getString("Name"),
-                    entry.getInt("X"), entry.getInt("Z"));
+            CompoundTag entry = list.getCompoundOrEmpty(i);
+            Settlement settlement = new Settlement(entry.getStringOr("Id", ""), entry.getIntOr("StartX", 0),
+                    entry.getIntOr("StartZ", 0), entry.getStringOr("Faction", ""), entry.getStringOr("Name", ""),
+                    entry.getIntOr("X", 0), entry.getIntOr("Z", 0));
             if (entry.contains("HeartY")) {
-                settlement.setHeart(entry.getInt("X"), entry.getInt("HeartY"), entry.getInt("Z"));
+                settlement.setHeart(entry.getIntOr("X", 0), entry.getIntOr("HeartY", 0), entry.getIntOr("Z", 0));
             }
-            settlement.setState(SettlementState.fromSerializedName(entry.getString("State")).orElseGet(() -> {
+            settlement.setState(SettlementState.fromSerializedName(entry.getStringOr("State", "")).orElseGet(() -> {
                 FolkholdWorld.LOGGER.warn("Unknown state '{}' for the settlement {}: the settlement is active",
-                        entry.getString("State"), settlement.id());
+                        entry.getStringOr("State", ""), settlement.id());
                 return SettlementState.ACTIVE;
             }));
             if (entry.contains("Level")) {
-                settlement.setProgress(Math.max(1, entry.getInt("Level")), Math.max(0, entry.getInt("Experience")));
+                settlement.setProgress(Math.max(1, entry.getIntOr("Level", 0)), Math.max(0, entry.getIntOr("Experience", 0)));
             } else {
                 settlement.setProgress(Settlements.startLevel(settlement.id()), 0);
             }
-            settlement.setBiome(entry.getString("Biome"));
-            int[] gates = entry.getIntArray("Gates");
+            settlement.setBiome(entry.getStringOr("Biome", ""));
+            int[] gates = entry.getIntArray("Gates").orElse(new int[0]);
             List<Settlement.Gate> loadedGates = new ArrayList<>();
             for (int g = 0; g + 3 < gates.length; g += 4) {
                 loadedGates.add(new Settlement.Gate(gates[g], gates[g + 1], gates[g + 2], gates[g + 3]));
             }
             settlement.setGates(loadedGates);
-            settlement.setBeds(entry.contains("Beds") ? entry.getInt("Beds") : VillagePlaces.UNKNOWN);
-            if (entry.contains("Buildings", Tag.TAG_COMPOUND)) {
-                CompoundTag buildings = entry.getCompound("Buildings");
+            settlement.setBeds(entry.contains("Beds") ? entry.getIntOr("Beds", 0) : VillagePlaces.UNKNOWN);
+            if (entry.contains("Buildings")) {
+                CompoundTag buildings = entry.getCompoundOrEmpty("Buildings");
                 Map<String, Integer> counts = new HashMap<>();
-                buildings.getAllKeys().forEach(kind -> counts.put(kind, Math.max(0, buildings.getInt(kind))));
+                buildings.keySet().forEach(kind -> counts.put(kind, Math.max(0, buildings.getIntOr(kind, 0))));
                 settlement.setBuildings(Optional.of(counts));
             }
-            boolean hasPosts = entry.contains("JobPosts", Tag.TAG_LIST);
+            boolean hasPosts = entry.contains("JobPosts");
             if (hasPosts) {
-                settlement.setJobPosts(Optional.of(loadPosts(entry.getList("JobPosts", Tag.TAG_COMPOUND))));
+                settlement.setJobPosts(Optional.of(loadPosts(entry.getListOrEmpty("JobPosts"))));
             }
-            loadSkills(settlement.jobSkills(), entry.getCompound("JobSkills"));
-            loadTradeUses(settlement.jobTradeUses(), entry.getList("JobTradeUses", Tag.TAG_COMPOUND));
-            settlement.setLastFallPenalty(entry.contains("LastFallPenalty") ? entry.getLong("LastFallPenalty")
+            loadSkills(settlement.jobSkills(), entry.getCompoundOrEmpty("JobSkills"));
+            loadTradeUses(settlement.jobTradeUses(), entry.getListOrEmpty("JobTradeUses"));
+            settlement.setLastFallPenalty(entry.contains("LastFallPenalty") ? entry.getLongOr("LastFallPenalty", 0L)
                     : Settlement.NO_FALL_PENALTY);
-            loadEconomy(settlement.economy(), entry.getCompound("Economy"));
+            loadEconomy(settlement.economy(), entry.getCompoundOrEmpty("Economy"));
             if (version < SKILLS_VERSION && !entry.contains("JobSkills") && settlement.economy().isInitialized()) {
                 settlement.jobSkills().giveStart(settlement.jobPosts().orElse(List.of()), settlement.economy().jobs(),
                         JobSkills.startExperience(Economies.wealthTier(settlement)));
             }
-            settlement.setLegacyJobs(entry.getBoolean("LegacyJobs")
+            settlement.setLegacyJobs(entry.getBooleanOr("LegacyJobs", false)
                     || (version < POSTS_VERSION && !hasPosts && settlement.economy().isInitialized()));
             if (data.registry.byId(settlement.id()).isEmpty()) {
                 data.registry.add(settlement);
             }
         }
-        CompoundTag treasuryTag = tag.getCompound("Treasuries");
-        for (String key : treasuryTag.getAllKeys()) {
-            data.treasuries.put(key, treasuryTag.getLong(key));
+        CompoundTag treasuryTag = tag.getCompoundOrEmpty("Treasuries");
+        for (String key : treasuryTag.keySet()) {
+            data.treasuries.put(key, treasuryTag.getLongOr(key, 0L));
         }
-        data.tickNumber = tag.getLong("TickNumber");
-        data.nextTickAt = tag.contains("NextTickAt") ? tag.getLong("NextTickAt") : -1;
-        for (long key : tag.getLongArray("CheckedRegions")) {
+        data.tickNumber = tag.getLongOr("TickNumber", 0L);
+        data.nextTickAt = tag.contains("NextTickAt") ? tag.getLongOr("NextTickAt", 0L) : -1;
+        for (long key : tag.getLongArray("CheckedRegions").orElse(new long[0])) {
             data.checkedRegions.add(key);
         }
         return data;
@@ -379,17 +380,17 @@ public final class SettlementData extends SavedData {
      * Novice. A village of a save from before the job skills then gets a start skill (see {@link #SKILLS_VERSION}).
      */
     private static void loadSkills(JobSkills skills, CompoundTag tag) {
-        ListTag posts = tag.getList("Posts", Tag.TAG_COMPOUND);
+        ListTag posts = tag.getListOrEmpty("Posts");
         for (int i = 0; i < posts.size(); i++) {
-            CompoundTag postTag = posts.getCompound(i);
-            int[] sign = postTag.getIntArray("Sign");
-            String job = postTag.getString("Job");
+            CompoundTag postTag = posts.getCompoundOrEmpty(i);
+            int[] sign = postTag.getIntArray("Sign").orElse(new int[0]);
+            String job = postTag.getStringOr("Job", "");
             if (sign.length == 3 && !job.isEmpty()) {
-                skills.set(new JobSkills.Place(sign[0], sign[1], sign[2]), job, postTag.getInt("Experience"));
+                skills.set(new JobSkills.Place(sign[0], sign[1], sign[2]), job, postTag.getIntOr("Experience", 0));
             }
         }
-        CompoundTag slots = tag.getCompound("Slots");
-        slots.getAllKeys().forEach(job -> skills.setSlot(job, slots.getInt(job)));
+        CompoundTag slots = tag.getCompoundOrEmpty("Slots");
+        slots.keySet().forEach(job -> skills.setSlot(job, slots.getIntOr(job, 0)));
     }
 
     /**
@@ -414,13 +415,13 @@ public final class SettlementData extends SavedData {
     /** Reads the uses of the job trades of the week. A save with no key has no uses. */
     private static void loadTradeUses(JobTradeUses uses, ListTag list) {
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag sourceTag = list.getCompound(i);
-            CompoundTag counts = sourceTag.getCompound("Uses");
+            CompoundTag sourceTag = list.getCompoundOrEmpty(i);
+            CompoundTag counts = sourceTag.getCompoundOrEmpty("Uses");
             Map<String, Integer> values = new HashMap<>();
-            counts.getAllKeys().forEach(key -> values.put(key, Math.max(0, counts.getInt(key))));
-            String source = sourceTag.getString("Source");
+            counts.keySet().forEach(key -> values.put(key, Math.max(0, counts.getIntOr(key, 0))));
+            String source = sourceTag.getStringOr("Source", "");
             if (!source.isEmpty()) {
-                uses.set(source, new JobTradeUses.Week(sourceTag.getString("Job"), sourceTag.getLong("Week"), values));
+                uses.set(source, new JobTradeUses.Week(sourceTag.getStringOr("Job", ""), sourceTag.getLongOr("Week", 0L), values));
             }
         }
     }
@@ -429,11 +430,11 @@ public final class SettlementData extends SavedData {
     private static List<JobPosts.Post> loadPosts(ListTag list) {
         List<JobPosts.Post> posts = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag postTag = list.getCompound(i);
-            int[] sign = postTag.getIntArray("Sign");
-            String job = postTag.getString("Job");
+            CompoundTag postTag = list.getCompoundOrEmpty(i);
+            int[] sign = postTag.getIntArray("Sign").orElse(new int[0]);
+            String job = postTag.getStringOr("Job", "");
             if (sign.length == 3 && !job.isEmpty()) {
-                posts.add(new JobPosts.Post(job, sign[0], sign[1], sign[2], Math.max(1, postTag.getInt("Beds"))));
+                posts.add(new JobPosts.Post(job, sign[0], sign[1], sign[2], Math.max(1, postTag.getIntOr("Beds", 0))));
             }
         }
         return posts;
@@ -444,19 +445,19 @@ public final class SettlementData extends SavedData {
      * {@code FoodCovered} of the saves of an older version: the economy has no food need.
      */
     private static void loadEconomy(EconomyState economy, CompoundTag tag) {
-        economy.setInitialized(tag.getBoolean("Initialized"));
-        economy.setPopulation(tag.getInt("Population"));
-        ListTag jobs = tag.getList("Jobs", Tag.TAG_STRING);
+        economy.setInitialized(tag.getBooleanOr("Initialized", false));
+        economy.setPopulation(tag.getIntOr("Population", 0));
+        ListTag jobs = tag.getListOrEmpty("Jobs");
         List<String> jobIds = new ArrayList<>();
         for (int i = 0; i < jobs.size(); i++) {
-            jobIds.add(jobs.getString(i));
+            jobIds.add(jobs.getStringOr(i, ""));
         }
         economy.setJobs(jobIds);
-        CompoundTag stock = tag.getCompound("Stock");
-        for (String item : stock.getAllKeys()) {
-            economy.stock().set(item, stock.getInt(item));
+        CompoundTag stock = tag.getCompoundOrEmpty("Stock");
+        for (String item : stock.keySet()) {
+            economy.stock().set(item, stock.getIntOr(item, 0));
         }
-        economy.setLastCycle(tag.contains("JobsWorking") ? tag.getDouble("JobsWorking") : 1.0);
-        economy.setCycles(tag.getInt("Cycles"));
+        economy.setLastCycle(tag.contains("JobsWorking") ? tag.getDoubleOr("JobsWorking", 0.0) : 1.0);
+        economy.setCycles(tag.getIntOr("Cycles", 0));
     }
 }

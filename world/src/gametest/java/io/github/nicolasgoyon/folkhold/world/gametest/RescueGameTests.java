@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
@@ -304,7 +305,7 @@ public final class RescueGameTests {
     private static Villager villager(GameTestHelper helper, VillageHeartBlockEntity heart, BlockPos pos,
             VillagerProfession profession) {
         ServerLevel level = helper.getLevel();
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
         villager.setVillagerData(villager.getVillagerData().setProfession(profession).setLevel(1));

@@ -236,7 +236,7 @@ public final class StreetBeardGameTests {
      */
     private static void check(ServerLevel level, ChunkPos pos, Beardifier beard) {
         Beardifier game = Beardifier.forStructuresInChunk(level.structureManager(), pos);
-        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y += 3) {
+        for (int y = level.getMinY(); y < (level.getMaxY() + 1); y += 3) {
             for (int i = 0; i < 16; i += 5) {
                 DensityFunction.SinglePointContext point = new DensityFunction.SinglePointContext(
                         pos.getMinBlockX() + i, y, pos.getMinBlockZ() + 15 - i);
@@ -261,7 +261,7 @@ public final class StreetBeardGameTests {
                     local.merge("top changed", 1, Integer::sum);
                     local.merge("top changed by " + (topWith - topWithout), 1, Integer::sum);
                 }
-                for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+                for (int y = level.getMinY(); y < (level.getMaxY() + 1); y++) {
                     boolean solidWith = isStone(with.getBlockState(cursor.set(x, y, z)));
                     boolean solidWithout = isStone(without.getBlockState(cursor));
                     if (solidWith == solidWithout) {
@@ -306,8 +306,8 @@ public final class StreetBeardGameTests {
 
     /** The Y of the highest block of stone of a column, or MIN_VALUE for a column with no stone. */
     private static int top(ServerLevel level, ChunkAccess chunk, int x, int z) {
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, level.getMaxBuildHeight() - 1, z);
-        for (; cursor.getY() >= level.getMinBuildHeight(); cursor.move(0, -1, 0)) {
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, (level.getMaxY() + 1) - 1, z);
+        for (; cursor.getY() >= level.getMinY(); cursor.move(0, -1, 0)) {
             if (isStone(chunk.getBlockState(cursor))) {
                 return cursor.getY();
             }

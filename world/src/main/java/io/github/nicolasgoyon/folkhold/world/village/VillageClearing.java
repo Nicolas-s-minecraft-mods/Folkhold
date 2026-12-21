@@ -321,8 +321,8 @@ public final class VillageClearing {
     private static Long2ByteOpenHashMap trees(ServerLevel level, BoundingBox box, Kept kept, Zones zones,
             LongList features) {
         Long2ByteOpenHashMap trees = new Long2ByteOpenHashMap();
-        int minY = Math.max(box.minY(), level.getMinBuildHeight());
-        int maxY = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
+        int minY = Math.max(box.minY(), level.getMinY());
+        int maxY = Math.min(box.maxY(), (level.getMaxY() + 1) - 1);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int chunkX = SectionPos.blockToSectionCoord(box.minX());
                 chunkX <= SectionPos.blockToSectionCoord(box.maxX()); chunkX++) {
@@ -492,8 +492,8 @@ public final class VillageClearing {
         Map<BlockPos, BlockState> expected = VillageRepairs.expectedBlocks(level, reference);
         VillageRepairData data = VillageRepairData.get(level);
         BlockState snow = Blocks.SNOW_BLOCK.defaultBlockState();
-        int minY = Math.max(box.minY(), level.getMinBuildHeight());
-        int maxY = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
+        int minY = Math.max(box.minY(), level.getMinY());
+        int maxY = Math.min(box.maxY(), (level.getMaxY() + 1) - 1);
         int replaced = 0;
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), minY, box.minZ(), box.maxX(), maxY, box.maxZ())) {
             if (!level.getBlockState(pos).is(Blocks.POWDER_SNOW) || data.keeps(heart, pos)) {
@@ -681,7 +681,7 @@ public final class VillageClearing {
                 return NO_GROUND;
             }
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int y = Math.min(box.maxY(), level.getMaxBuildHeight() - 1); y > limit; y--) {
+            for (int y = Math.min(box.maxY(), (level.getMaxY() + 1) - 1); y > limit; y--) {
                 if (isFeatureGround(level.getBlockState(pos.set(x, y, z)))) {
                     return y;
                 }

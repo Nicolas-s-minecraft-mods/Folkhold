@@ -19,7 +19,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -81,15 +80,15 @@ public final class PaletteGameTests {
     private static Map<BlockPos, BlockState> states(ServerLevel level, HolderGetter<Block> blocks,
             StructureTemplate template, @Nullable PaletteProcessor palette) {
         CompoundTag tag = template.save(new CompoundTag());
-        ListTag paletteTag = tag.getList("palette", Tag.TAG_COMPOUND);
-        ListTag blockTags = tag.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag paletteTag = tag.getListOrEmpty("palette");
+        ListTag blockTags = tag.getListOrEmpty("blocks");
         List<StructureTemplate.StructureBlockInfo> infos = new ArrayList<>();
         for (int i = 0; i < blockTags.size(); i++) {
-            CompoundTag block = blockTags.getCompound(i);
-            ListTag pos = block.getList("pos", Tag.TAG_INT);
-            infos.add(new StructureTemplate.StructureBlockInfo(new BlockPos(pos.getInt(0), pos.getInt(1),
-                    pos.getInt(2)), NbtUtils.readBlockState(blocks, paletteTag.getCompound(block.getInt("state"))),
-                    block.contains("nbt", Tag.TAG_COMPOUND) ? block.getCompound("nbt") : null));
+            CompoundTag block = blockTags.getCompoundOrEmpty(i);
+            ListTag pos = block.getListOrEmpty("pos");
+            infos.add(new StructureTemplate.StructureBlockInfo(new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0),
+                    pos.getIntOr(2, 0)), NbtUtils.readBlockState(blocks, paletteTag.getCompoundOrEmpty(block.getInt("state"))),
+                    block.contains("nbt") ? block.getCompoundOrEmpty("nbt") : null));
         }
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(
                 JigsawReplacementProcessor.INSTANCE);

@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.events.common;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
+import io.github.nicolasgoyon.folkhold.events.FolkholdEvents;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -29,8 +31,7 @@ public final class EventSchedule extends SavedData {
      * @return the schedule
      */
     public static EventSchedule get(ServerLevel level, String fileId) {
-        return level.getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(EventSchedule::new, EventSchedule::load, null), fileId);
+        return level.getDataStorage().computeIfAbsent(TagSavedData.type(FolkholdEvents.MOD_ID, fileId, EventSchedule::new, EventSchedule::load, EventSchedule::save));
     }
 
     /** The game time of the next natural event, or -1 when no event has a time. */
@@ -92,11 +93,10 @@ public final class EventSchedule extends SavedData {
 
     private static EventSchedule load(CompoundTag tag, HolderLookup.Provider registries) {
         EventSchedule schedule = new EventSchedule();
-        schedule.nextTime = tag.contains(NEXT_TIME) ? tag.getLong(NEXT_TIME) : -1L;
+        schedule.nextTime = tag.contains(NEXT_TIME) ? tag.getLongOr(NEXT_TIME, 0L) : -1L;
         return schedule;
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putLong(NEXT_TIME, nextTime);
         return tag;

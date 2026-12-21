@@ -75,7 +75,7 @@ public final class Storms {
                 () -> new Storm(level, center, settings, seed));
         storm.ifPresent(started -> FolkholdEvents.LOGGER.info(
                 "Storm at {} in {}: radius {}, strength {}, wind to the {}, {} blocks at most",
-                center.toShortString(), level.dimension().location(), settings.radius(), settings.strength(),
+                center.toShortString(), level.dimension().identifier(), settings.radius(), settings.strength(),
                 StormMath.compass(settings.windAngle()), settings.maxChanges()));
         return storm;
     }
@@ -125,7 +125,7 @@ public final class Storms {
      */
     public static boolean hasNaturalStorms(ServerLevel level) {
         return EventsConfig.STORMS.get() && allowsStorms(level)
-                && EventsConfig.STORM_DIMENSIONS.get().contains(level.dimension().location().toString());
+                && EventsConfig.STORM_DIMENSIONS.get().contains(level.dimension().identifier().toString());
     }
 
     public static void onLevelTick(LevelTickEvent.Post event) {
@@ -141,7 +141,7 @@ public final class Storms {
                 schedule(level).started(level, minDays, maxDays);
             } else {
                 FolkholdEvents.LOGGER.debug("No storm in {}: no player near a loaded center in an open region",
-                        level.dimension().location());
+                        level.dimension().identifier());
             }
         }
     }
@@ -169,7 +169,7 @@ public final class Storms {
 
     private static void logEnd(ServerLevel level, Storm storm) {
         FolkholdEvents.LOGGER.debug("Storm at {} in {} ended: {} torn blocks, {} lightning strikes in {} ticks",
-                storm.center().toShortString(), level.dimension().location(), storm.changedBlocks(),
+                storm.center().toShortString(), level.dimension().identifier(), storm.changedBlocks(),
                 storm.lightningStrikes(), storm.elapsedTicks());
     }
 }

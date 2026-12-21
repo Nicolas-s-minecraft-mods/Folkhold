@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -72,9 +73,9 @@ public final class GroupEntities {
     @Nullable
     public static Mob create(ServerLevel level, MobileGroup group, GroupMember member, BlockPos pos) {
         Mob mob = switch (member.role()) {
-            case MERCHANT -> ModEntities.CARAVAN_MERCHANT.get().create(level);
-            case PACK_ANIMAL -> EntityType.MULE.create(level);
-            case GUARD -> ModEntities.GUARD.get().create(level);
+            case MERCHANT -> ModEntities.CARAVAN_MERCHANT.get().create(level, EntitySpawnReason.EVENT);
+            case PACK_ANIMAL -> EntityType.MULE.create(level, EntitySpawnReason.EVENT);
+            case GUARD -> ModEntities.GUARD.get().create(level, EntitySpawnReason.EVENT);
         };
         if (mob == null) {
             return null;

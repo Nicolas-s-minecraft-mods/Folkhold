@@ -86,7 +86,7 @@ class BuilderSiteTest {
         VillageReference reference = new VillageReference(List.of(new VillageReference.Piece(COTTAGE,
                 BlockPos.ZERO, Rotation.NONE)));
         CompoundTag tag = BuilderSite.repair(4, BlockPos.ZERO, reference, Set.of(new BlockPos(1, 2, 3))).save();
-        tag.getCompound("Repair").putLongArray("Positions", new long[0]);
+        tag.getCompoundOrEmpty("Repair").putLongArray("Positions", new long[0]);
 
         assertTrue(BuilderSite.load(tag).isEmpty());
     }

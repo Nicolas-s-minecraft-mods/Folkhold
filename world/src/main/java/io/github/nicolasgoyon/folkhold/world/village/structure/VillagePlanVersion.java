@@ -1,10 +1,11 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.OptionalInt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -61,8 +62,8 @@ public final class VillagePlanVersion {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             boolean created = !level.getServer().getWorldData().overworldData().isInitialized();
-            Data data = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(() -> new Data(
-                    PlanVersion.ofWorld(OptionalInt.empty(), created)), Data::load, null), FILE_ID);
+            Data data = TagSavedData.get(level.getServer(), TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Data(
+                    PlanVersion.ofWorld(OptionalInt.empty(), created)), Data::load, Data::save));
             version = PlanVersion.ofWorld(OptionalInt.of(data.saved), created);
         }
     }
@@ -82,12 +83,11 @@ public final class VillagePlanVersion {
         }
 
         static Data load(CompoundTag tag, HolderLookup.Provider registries) {
-            Data data = new Data(tag.contains(TAG, Tag.TAG_INT) ? tag.getInt(TAG) : PlanVersion.FIRST);
+            Data data = new Data(tag.contains(TAG) ? tag.getIntOr(TAG, 0) : PlanVersion.FIRST);
             data.setDirty(false);
             return data;
         }
 
-        @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putInt(TAG, saved);
             return tag;

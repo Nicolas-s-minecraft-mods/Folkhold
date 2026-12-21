@@ -613,8 +613,8 @@ public final class VillageGroundGameTests {
         if (chunk == null) {
             return Integer.MIN_VALUE;
         }
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, level.getMaxBuildHeight() - 1, z);
-        for (; pos.getY() > level.getMinBuildHeight(); pos.move(Direction.DOWN)) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, (level.getMaxY() + 1) - 1, z);
+        for (; pos.getY() > level.getMinY(); pos.move(Direction.DOWN)) {
             BlockState state = chunk.getBlockState(pos);
             if (!state.isAir() && (!state.getCollisionShape(chunk, pos).isEmpty() || !state.getFluidState().isEmpty())
                     && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS)) {

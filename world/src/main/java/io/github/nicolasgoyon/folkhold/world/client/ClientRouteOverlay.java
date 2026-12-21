@@ -204,7 +204,7 @@ public final class ClientRouteOverlay {
             }
             start = walker.highestStandable(first.x(), first.z(),
                     level.getHeight(Heightmap.Types.MOTION_BLOCKING, first.x(), first.z()),
-                    level.getMinBuildHeight() + 1);
+                    level.getMinY() + 1);
         }
         if (start != null) {
             List<Step> steps = walker.walk(start, path);

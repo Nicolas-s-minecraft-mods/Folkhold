@@ -93,9 +93,9 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -104,6 +104,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -1021,7 +1022,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<BlockPos> anchors = catAnchors();
         for (int i = 0; i < missing; i++) {
             BlockPos anchor = anchors.get((cats.size() + i) % anchors.size());
-            VillageCat cat = ModEntities.VILLAGE_CAT.get().create(serverLevel);
+            VillageCat cat = ModEntities.VILLAGE_CAT.get().create(serverLevel, EntitySpawnReason.EVENT);
             if (cat == null) {
                 continue;
             }
@@ -2217,7 +2218,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putUUID(ID_TAG, villageId);
+        tag.store(ID_TAG, UUIDUtil.CODEC, villageId);
         tag.putString(ALERT_TAG, alertState.serializedName());
         tag.putLong(LAST_THREAT_TAG, lastThreatTick);
         tag.put(GARRISON_TAG, garrison.save());
@@ -2263,43 +2264,43 @@ public class VillageHeartBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.hasUUID(ID_TAG)) {
-            villageId = tag.getUUID(ID_TAG);
+        if (tag.read(ID_TAG, UUIDUtil.CODEC).isPresent()) {
+            villageId = tag.read(ID_TAG, UUIDUtil.CODEC).orElseThrow();
         }
-        alertState = AlertState.fromSerializedName(tag.getString(ALERT_TAG)).orElseGet(() -> {
+        alertState = AlertState.fromSerializedName(tag.getStringOr(ALERT_TAG, "")).orElseGet(() -> {
             if (tag.contains(ALERT_TAG)) {
                 FolkholdWorld.LOGGER.warn("Unknown alert state '{}' at {}: the village is calm",
-                        tag.getString(ALERT_TAG), worldPosition);
+                        tag.getStringOr(ALERT_TAG, ""), worldPosition);
             }
             return AlertState.CALM;
         });
-        lastThreatTick = tag.getLong(LAST_THREAT_TAG);
-        garrison.load(tag.getList(GARRISON_TAG, Garrison.TAG_TYPE));
-        pens.load(tag.getList(PENS_TAG, Tag.TAG_COMPOUND));
-        rescues.load(registries.lookupOrThrow(Registries.BLOCK), tag.getCompound(RESCUES_TAG));
-        layout.load(tag.getCompound(LAYOUT_TAG));
+        lastThreatTick = tag.getLongOr(LAST_THREAT_TAG, 0L);
+        garrison.load(tag.getListOrEmpty(GARRISON_TAG));
+        pens.load(tag.getListOrEmpty(PENS_TAG));
+        rescues.load(registries.lookupOrThrow(Registries.BLOCK), tag.getCompoundOrEmpty(RESCUES_TAG));
+        layout.load(tag.getCompoundOrEmpty(LAYOUT_TAG));
         tradePlaceCache = null;
-        nightMode = tag.getBoolean(NIGHT_TAG);
-        exitStairs = tag.getBoolean(EXITS_TAG);
-        catsSpawned = tag.getBoolean(CATS_TAG);
-        cleared = tag.getBoolean(CLEARED_TAG);
-        snowCleared = tag.getBoolean(SNOW_CLEARED_TAG);
-        groundFilled = tag.getBoolean(GROUND_FILLED_TAG);
-        lastCatSpawn = tag.getLong(CAT_SPAWN_TAG);
-        villagersSpawned = tag.getBoolean(VILLAGERS_TAG);
-        lastVillagerSpawn = tag.getLong(VILLAGER_SPAWN_TAG);
-        villagersFilling = tag.getBoolean(VILLAGERS_FILLING_TAG);
-        factionId = tag.contains(FACTION_TAG) ? tag.getString(FACTION_TAG) : null;
-        villageName = tag.contains(NAME_TAG) ? tag.getString(NAME_TAG) : null;
-        marketPlot = tag.contains(MARKET_PLOT_TAG, Tag.TAG_COMPOUND)
-                ? VillageMarket.Plot.load(tag.getCompound(MARKET_PLOT_TAG)).orElse(null)
+        nightMode = tag.getBooleanOr(NIGHT_TAG, false);
+        exitStairs = tag.getBooleanOr(EXITS_TAG, false);
+        catsSpawned = tag.getBooleanOr(CATS_TAG, false);
+        cleared = tag.getBooleanOr(CLEARED_TAG, false);
+        snowCleared = tag.getBooleanOr(SNOW_CLEARED_TAG, false);
+        groundFilled = tag.getBooleanOr(GROUND_FILLED_TAG, false);
+        lastCatSpawn = tag.getLongOr(CAT_SPAWN_TAG, 0L);
+        villagersSpawned = tag.getBooleanOr(VILLAGERS_TAG, false);
+        lastVillagerSpawn = tag.getLongOr(VILLAGER_SPAWN_TAG, 0L);
+        villagersFilling = tag.getBooleanOr(VILLAGERS_FILLING_TAG, false);
+        factionId = tag.contains(FACTION_TAG) ? tag.getStringOr(FACTION_TAG, "") : null;
+        villageName = tag.contains(NAME_TAG) ? tag.getStringOr(NAME_TAG, "") : null;
+        marketPlot = tag.contains(MARKET_PLOT_TAG)
+                ? VillageMarket.Plot.load(tag.getCompoundOrEmpty(MARKET_PLOT_TAG)).orElse(null)
                 : null;
         landPieces.clear();
-        landPieces.addAll(VillageLand.load(tag.getList(LAND_TAG, Tag.TAG_COMPOUND)));
-        lastHomeTick = tag.contains(LAST_HOME_TAG, Tag.TAG_LONG) ? tag.getLong(LAST_HOME_TAG) : -1;
+        landPieces.addAll(VillageLand.load(tag.getListOrEmpty(LAND_TAG)));
+        lastHomeTick = tag.contains(LAST_HOME_TAG) ? tag.getLongOr(LAST_HOME_TAG, 0L) : -1;
         grownHomes.clear();
-        grownHomes.addAll(VillageLand.load(tag.getList(GROWN_HOMES_TAG, Tag.TAG_COMPOUND)));
-        stoneWall.load(registries.lookupOrThrow(Registries.BLOCK), tag.getCompound(STONE_WALL_TAG));
-        ringWall.load(tag.getCompound(RING_WALL_TAG));
+        grownHomes.addAll(VillageLand.load(tag.getListOrEmpty(GROWN_HOMES_TAG)));
+        stoneWall.load(registries.lookupOrThrow(Registries.BLOCK), tag.getCompoundOrEmpty(STONE_WALL_TAG));
+        ringWall.load(tag.getCompoundOrEmpty(RING_WALL_TAG));
     }
 }

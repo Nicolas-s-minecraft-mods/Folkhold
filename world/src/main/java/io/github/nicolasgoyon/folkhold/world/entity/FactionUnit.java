@@ -849,8 +849,8 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         if (player instanceof ServerPlayer serverPlayer && !player.isSpectator() && isFriendlyTo(player)) {
             lastGreetingTick = level().getGameTime();
             int variant = getRandom().nextInt(3);
-            serverPlayer.displayClientMessage(Component.translatable(
-                    "message.folkhold_world.greeting." + variant, getDisplayName()), true);
+            serverPlayer.sendOverlayMessage(Component.translatable(
+                    "message.folkhold_world.greeting." + variant, getDisplayName()));
         }
     }
 
@@ -1043,12 +1043,12 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         NbtUtils.readBlockPos(tag, HOME_TAG).ifPresent(this::setHomePos);
         NbtUtils.readBlockPos(tag, VILLAGE_TAG).ifPresent(this::setVillagePos);
         NbtUtils.readBlockPos(tag, POST_TAG).ifPresent(this::setPostPos);
-        routedUntil = tag.getLong(ROUTED_TAG);
+        routedUntil = tag.getLongOr(ROUTED_TAG, 0L);
         NbtUtils.readBlockPos(tag, NIGHT_TAG).ifPresent(this::setNightPos);
         NbtUtils.readBlockPos(tag, STATION_TAG).ifPresent(this::setStationPos);
-        factionId = tag.contains(FACTION_TAG) ? tag.getString(FACTION_TAG) : null;
+        factionId = tag.contains(FACTION_TAG) ? tag.getStringOr(FACTION_TAG, "") : null;
         if (tag.contains(EQUIPMENT_TAG)) {
-            equipmentSet = tag.getString(EQUIPMENT_TAG);
+            equipmentSet = tag.getStringOr(EQUIPMENT_TAG, "");
         }
         tridentThrow.load(tag, registryAccess());
     }

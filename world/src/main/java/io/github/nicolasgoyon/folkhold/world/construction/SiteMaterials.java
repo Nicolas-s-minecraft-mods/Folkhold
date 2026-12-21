@@ -32,7 +32,6 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 
 /**
@@ -411,16 +410,16 @@ final class SiteMaterials {
 
     /** Reads the data of the materials from the saved data of the site. */
     void load(CompoundTag tag) {
-        CompoundTag parts = tag.getCompound("Buffer");
-        for (String item : parts.getAllKeys()) {
-            if (parts.contains(item, Tag.TAG_DOUBLE) && parts.getDouble(item) > EPSILON) {
-                buffer.put(item, parts.getDouble(item));
+        CompoundTag parts = tag.getCompoundOrEmpty("Buffer");
+        for (String item : parts.keySet()) {
+            if (parts.contains(item) && parts.getDoubleOr(item, 0.0) > EPSILON) {
+                buffer.put(item, parts.getDoubleOr(item, 0.0));
             }
         }
-        CompoundTag questIds = tag.getCompound("Quests");
-        for (String item : questIds.getAllKeys()) {
-            if (questIds.contains(item, Tag.TAG_STRING)) {
-                quests.put(item, questIds.getString(item));
+        CompoundTag questIds = tag.getCompoundOrEmpty("Quests");
+        for (String item : questIds.keySet()) {
+            if (questIds.contains(item)) {
+                quests.put(item, questIds.getStringOr(item, ""));
             }
         }
     }

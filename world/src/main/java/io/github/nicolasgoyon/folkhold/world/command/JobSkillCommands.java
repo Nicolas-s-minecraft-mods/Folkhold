@@ -8,7 +8,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobSkills;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.economy.Economies;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLife;
@@ -51,7 +50,7 @@ final class JobSkillCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("settlement")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("skill")
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .suggests(SettlementCommands.SETTLEMENT_IDS)

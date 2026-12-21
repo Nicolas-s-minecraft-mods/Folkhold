@@ -31,6 +31,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -658,7 +659,7 @@ public final class WallAccessGameTests {
      */
     private static Villager villager(GameTestHelper helper, BlockPos pos, @Nullable VillageHeartBlockEntity heart) {
         ServerLevel level = helper.getLevel();
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         if (heart != null) {
             villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());

@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.folkhold.world.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
@@ -57,7 +56,7 @@ public final class BuildingCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("buildings")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list")
                                 .executes(BuildingCommands::listTypes)
                                 .then(Commands.argument("type", StringArgumentType.word())

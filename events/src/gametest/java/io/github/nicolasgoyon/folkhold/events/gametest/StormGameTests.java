@@ -474,7 +474,7 @@ public final class StormGameTests {
         Storm storm = start(helper, new BlockPos(8, 1, 8),
                 new StormSettings(6, 1.0, windAngle(helper), 10, 20, 4, 0, 0, true));
         boolean[] rain = {false};
-        helper.onEachTick(() -> rain[0] |= level.getLevelData().isRaining() || level.getLevelData().isThundering());
+        helper.onEachTick(() -> rain[0] |= level.isRaining() || level.getLevelData().isThundering());
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(storm.isDone(), "The storm must end"))
@@ -509,7 +509,7 @@ public final class StormGameTests {
                     helper.assertTrue(storm.elapsedTicks() < 1000, "The storm must end before its planned end");
                     helper.assertTrue(storm.lightningStrikes() == strikesAtClear[0],
                             "No lightning must strike after the end of the rain");
-                    helper.assertTrue(!level.getLevelData().isRaining(), "The weather must stay clear");
+                    helper.assertTrue(!level.isRaining(), "The weather must stay clear");
                 })
                 .thenSucceed();
     }
@@ -528,7 +528,7 @@ public final class StormGameTests {
                 .thenExecute(() -> {
                     Storms.onServerStopping(new ServerStoppingEvent(level.getServer()));
                     helper.assertTrue(storm.isDone() && Storms.active(level).isEmpty(), "The storm must stop");
-                    helper.assertTrue(!level.getLevelData().isRaining() && !level.getLevelData().isThundering(),
+                    helper.assertTrue(!level.isRaining() && !level.getLevelData().isThundering(),
                             "The weather must be clear after the stop");
                 })
                 .thenSucceed();
@@ -564,7 +564,7 @@ public final class StormGameTests {
         boolean[] rainBeforeWind = {false};
         boolean[] thunderDuringWind = {false};
         helper.onEachTick(() -> {
-            if (storm.phase() == Storm.Phase.ANNOUNCE && level.getLevelData().isRaining()
+            if (storm.phase() == Storm.Phase.ANNOUNCE && level.isRaining()
                     && !level.getLevelData().isThundering()) {
                 rainBeforeWind[0] = true;
             }
@@ -576,7 +576,7 @@ public final class StormGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(storm.isDone(), "The storm must end"))
                 .thenExecute(() -> {
-                    boolean clear = !level.getLevelData().isRaining() && !level.getLevelData().isThundering();
+                    boolean clear = !level.isRaining() && !level.getLevelData().isThundering();
                     helper.assertTrue(rainBeforeWind[0], "The rain must start during the announce");
                     helper.assertTrue(thunderDuringWind[0], "The thunder must start with the wind");
                     helper.assertTrue(clear, "The weather must be clear after the storm");

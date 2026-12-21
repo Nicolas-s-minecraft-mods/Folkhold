@@ -293,8 +293,8 @@ public final class VillageLand {
                     || !isOwnVillage(candidate)) {
                 return OptionalBase.NONE;
             }
-            BoundingBox box = new BoundingBox(candidate.minX(), level.getMinBuildHeight(), candidate.minZ(),
-                    candidate.maxX(), level.getMaxBuildHeight(), candidate.maxZ());
+            BoundingBox box = new BoundingBox(candidate.minX(), level.getMinY(), candidate.minZ(),
+                    candidate.maxX(), (level.getMaxY() + 1), candidate.maxZ());
             if (!VillageGrowth.hasRoom(level.getStructureManager(), reference, box)) {
                 return OptionalBase.NONE;
             }
@@ -390,11 +390,11 @@ public final class VillageLand {
     public static List<VillageReference.Piece> load(ListTag list) {
         List<VillageReference.Piece> pieces = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.getCompound(i);
-            Identifier template = Identifier.tryParse(tag.getString(TEMPLATE_TAG));
+            CompoundTag tag = list.getCompoundOrEmpty(i);
+            Identifier template = Identifier.tryParse(tag.getStringOr(TEMPLATE_TAG, ""));
             Optional<BlockPos> origin = NbtUtils.readBlockPos(tag, ORIGIN_TAG);
             Optional<Rotation> rotation = Arrays.stream(Rotation.values())
-                    .filter(value -> value.name().equals(tag.getString(ROTATION_TAG))).findFirst();
+                    .filter(value -> value.name().equals(tag.getStringOr(ROTATION_TAG, ""))).findFirst();
             if (template != null && origin.isPresent() && rotation.isPresent()) {
                 pieces.add(new VillageReference.Piece(template, origin.get(), rotation.get()));
             }

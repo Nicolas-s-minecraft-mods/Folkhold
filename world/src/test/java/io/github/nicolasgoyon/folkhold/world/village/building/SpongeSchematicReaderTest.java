@@ -9,7 +9,6 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 class SpongeSchematicReaderTest {
@@ -86,10 +85,10 @@ class SpongeSchematicReaderTest {
         for (int version : List.of(2, 3)) {
             CompoundTag structure = SpongeSchematicReader.read(schematic(version));
 
-            assertEquals(3700, structure.getInt("DataVersion"));
+            assertEquals(3700, structure.getIntOr("DataVersion", 0));
             assertEquals(List.of(WIDTH, HEIGHT, LENGTH), List.of(TemplateTags.size(structure).getX(),
                     TemplateTags.size(structure).getY(), TemplateTags.size(structure).getZ()));
-            assertEquals(WIDTH * HEIGHT * LENGTH, structure.getList("blocks", Tag.TAG_COMPOUND).size());
+            assertEquals(WIDTH * HEIGHT * LENGTH, structure.getListOrEmpty("blocks").size());
             for (int y = 0; y < HEIGHT; y++) {
                 for (int z = 0; z < LENGTH; z++) {
                     for (int x = 0; x < WIDTH; x++) {
@@ -100,8 +99,8 @@ class SpongeSchematicReaderTest {
                 }
             }
             CompoundTag nbt = blockNbt(structure, new BlockPos(2, 1, 3));
-            assertEquals("minecraft:chest", nbt.getString("id"), "version " + version);
-            assertEquals("\"Box\"", nbt.getString("CustomName"), "version " + version);
+            assertEquals("minecraft:chest", nbt.getStringOr("id", ""), "version " + version);
+            assertEquals("\"Box\"", nbt.getStringOr("CustomName", ""), "version " + version);
         }
     }
 
@@ -126,11 +125,11 @@ class SpongeSchematicReaderTest {
     }
 
     private static CompoundTag blockNbt(CompoundTag structure, BlockPos pos) {
-        ListTag blocks = structure.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocks = structure.getListOrEmpty("blocks");
         for (int i = 0; i < blocks.size(); i++) {
-            ListTag at = blocks.getCompound(i).getList("pos", Tag.TAG_INT);
-            if (at.getInt(0) == pos.getX() && at.getInt(1) == pos.getY() && at.getInt(2) == pos.getZ()) {
-                return blocks.getCompound(i).getCompound("nbt");
+            ListTag at = blocks.getCompoundOrEmpty(i).getListOrEmpty("pos");
+            if (at.getIntOr(0, 0) == pos.getX() && at.getIntOr(1, 0) == pos.getY() && at.getIntOr(2, 0) == pos.getZ()) {
+                return blocks.getCompoundOrEmpty(i).getCompoundOrEmpty("nbt");
             }
         }
         return new CompoundTag();

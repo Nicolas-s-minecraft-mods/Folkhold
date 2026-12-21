@@ -75,7 +75,7 @@ public final class SettlementCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("settlement")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list")
                                 .executes(context -> list(context, null))
                                 .then(Commands.argument("faction", StringArgumentType.word())
@@ -104,13 +104,13 @@ public final class SettlementCommands {
                                                 .suggests(SETTLEMENT_IDS)
                                                 .executes(SettlementCommands::route)))))
                 .then(Commands.literal("admin")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(context -> {
                             AdminActions.sendList(context.getSource().getPlayerOrException());
                             return 1;
                         }))
                 .then(Commands.literal("sim")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(runLiteral("tick", false))
                         .then(runLiteral("cycle", true))
                         .then(Commands.literal("profile")

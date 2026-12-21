@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.village.HeartSite;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import java.util.function.Supplier;
 import net.minecraft.core.HolderLookup;
@@ -83,8 +85,7 @@ public final class HeartSearch {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             boolean created = !level.getServer().getWorldData().overworldData().isInitialized();
-            enabled = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(() -> new Flag(created),
-                    Flag::load, null), FILE_ID).search;
+            enabled = TagSavedData.get(level.getServer(), TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Flag(created), Flag::load, Flag::save)).search;
         }
     }
 
@@ -125,12 +126,11 @@ public final class HeartSearch {
         }
 
         static Flag load(CompoundTag tag, HolderLookup.Provider registries) {
-            Flag flag = new Flag(tag.getBoolean("Search"));
+            Flag flag = new Flag(tag.getBooleanOr("Search", false));
             flag.setDirty(false);
             return flag;
         }
 
-        @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putBoolean("Search", search);
             return tag;

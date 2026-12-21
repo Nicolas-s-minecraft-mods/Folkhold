@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.group.GroupBoats;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -49,7 +50,7 @@ public final class VehicleRides {
             return;
         }
         if (isAsked(rider, vehicle)) {
-            rider.getPersistentData().putUUID(RIDE_TAG, vehicle.getUUID());
+            rider.getPersistentData().store(RIDE_TAG, UUIDUtil.CODEC, vehicle.getUUID());
         } else {
             event.setCanceled(true);
         }
@@ -82,6 +83,6 @@ public final class VehicleRides {
             return true;
         }
         CompoundTag data = rider.getPersistentData();
-        return data.hasUUID(RIDE_TAG) && data.getUUID(RIDE_TAG).equals(vehicle.getUUID());
+        return data.read(RIDE_TAG, UUIDUtil.CODEC).isPresent() && data.read(RIDE_TAG, UUIDUtil.CODEC).orElseThrow().equals(vehicle.getUUID());
     }
 }

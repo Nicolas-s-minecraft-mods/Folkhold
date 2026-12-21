@@ -319,8 +319,8 @@ final class TestSupport {
         for (GameTestInfo test : tests) {
             if (test != helper.testInfo && !test.isDone()) {
                 AABB bounds = test.getStructureBounds().inflate(OTHER_TEST_MARGIN, 0.0, OTHER_TEST_MARGIN);
-                areas.add(new AABB(bounds.minX, level.getMinBuildHeight(), bounds.minZ, bounds.maxX,
-                        level.getMaxBuildHeight(), bounds.maxZ));
+                areas.add(new AABB(bounds.minX, level.getMinY(), bounds.minZ, bounds.maxX,
+                        (level.getMaxY() + 1), bounds.maxZ));
             }
         }
         return areas;

@@ -46,9 +46,9 @@ public record PierBlocks(BlockState deck, BlockState post, BlockState rail, Bloc
 
     /** The blocks from NBT data (see {@link #save()}). Data with no stairs gets {@link #DEFAULT_STAIRS}. */
     public static PierBlocks load(HolderGetter<Block> blocks, CompoundTag tag) {
-        return new PierBlocks(NbtUtils.readBlockState(blocks, tag.getCompound("Deck")),
-                NbtUtils.readBlockState(blocks, tag.getCompound("Post")),
-                NbtUtils.readBlockState(blocks, tag.getCompound("Rail")),
-                tag.contains("Stairs") ? NbtUtils.readBlockState(blocks, tag.getCompound("Stairs")) : DEFAULT_STAIRS);
+        return new PierBlocks(NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Deck")),
+                NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Post")),
+                NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Rail")),
+                tag.contains("Stairs") ? NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Stairs")) : DEFAULT_STAIRS);
     }
 }

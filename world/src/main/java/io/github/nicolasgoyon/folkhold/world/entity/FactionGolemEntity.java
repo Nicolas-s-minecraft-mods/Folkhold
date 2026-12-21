@@ -257,7 +257,7 @@ public class FactionGolemEntity extends FactionUnit {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains(ARMBAND_COLOR_TAG)) {
-            entityData.set(DATA_ARMBAND_COLOR, tag.getInt(ARMBAND_COLOR_TAG));
+            entityData.set(DATA_ARMBAND_COLOR, tag.getIntOr(ARMBAND_COLOR_TAG, 0));
         }
     }
 }

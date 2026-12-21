@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.village.RingDistricts;
 import io.github.nicolasgoyon.folkhold.core.sim.village.RingDistricts.District;
 import io.github.nicolasgoyon.folkhold.core.sim.village.RingDistricts.Neighbor;
@@ -125,8 +126,7 @@ public final class VillageRings {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             boolean created = !level.getServer().getWorldData().overworldData().isInitialized();
-            enabled = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(() -> new Flag(created),
-                    Flag::load, null), FILE_ID).rings;
+            enabled = TagSavedData.get(level.getServer(), TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Flag(created), Flag::load, Flag::save)).rings;
         }
     }
 
@@ -427,12 +427,11 @@ public final class VillageRings {
         }
 
         static Flag load(CompoundTag tag, HolderLookup.Provider registries) {
-            Flag flag = new Flag(tag.getBoolean("Rings"));
+            Flag flag = new Flag(tag.getBooleanOr("Rings", false));
             flag.setDirty(false);
             return flag;
         }
 
-        @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putBoolean("Rings", rings);
             return tag;

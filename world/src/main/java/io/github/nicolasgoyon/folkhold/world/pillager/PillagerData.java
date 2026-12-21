@@ -1,10 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.pillager;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.MobileGroup;
 import io.github.nicolasgoyon.folkhold.core.sim.group.MobileGroups;
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerCamp;
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerReputation;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.group.MobileGroupData;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,12 +20,13 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The data of the pillager faction. Saved in the Overworld data ({@code folkhold_pillagers.dat}).
@@ -39,6 +42,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class PillagerData extends SavedData {
     private static final String FILE_ID = "folkhold_pillagers";
+    private static final SavedDataType<PillagerData> TYPE =
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, PillagerData::new, PillagerData::load, PillagerData::save);
 
     private final Map<String, PillagerCamp> camps = new TreeMap<>();
     private final Map<UUID, Integer> reputations = new HashMap<>();
@@ -50,8 +55,7 @@ public final class PillagerData extends SavedData {
     }
 
     public static PillagerData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(PillagerData::new, PillagerData::load, null), FILE_ID);
+        return TagSavedData.get(server, TYPE);
     }
 
     /** The camps of the world, in id order. */
@@ -175,7 +179,6 @@ public final class PillagerData extends SavedData {
         return known;
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag campList = new ListTag();
         for (PillagerCamp camp : camps.values()) {
@@ -193,7 +196,7 @@ public final class PillagerData extends SavedData {
         ids.addAll(discovered.keySet());
         for (UUID id : ids) {
             CompoundTag entry = new CompoundTag();
-            entry.putUUID("Player", id);
+            entry.store("Player", UUIDUtil.CODEC, id);
             if (reputations.containsKey(id)) {
                 entry.putInt("Reputation", reputations.get(id));
             }
@@ -224,39 +227,39 @@ public final class PillagerData extends SavedData {
      */
     public static PillagerData load(CompoundTag tag, HolderLookup.Provider registries) {
         PillagerData data = new PillagerData();
-        ListTag campList = tag.getList("Camps", Tag.TAG_COMPOUND);
+        ListTag campList = tag.getListOrEmpty("Camps");
         for (int i = 0; i < campList.size(); i++) {
-            CompoundTag entry = campList.getCompound(i);
-            PillagerCamp camp = new PillagerCamp(entry.getString("Id"), entry.getInt("X"), entry.getInt("Y"),
-                    entry.getInt("Z"), Math.max(0, entry.getInt("Radius")));
+            CompoundTag entry = campList.getCompoundOrEmpty(i);
+            PillagerCamp camp = new PillagerCamp(entry.getStringOr("Id", ""), entry.getIntOr("X", 0), entry.getIntOr("Y", 0),
+                    entry.getIntOr("Z", 0), Math.max(0, entry.getIntOr("Radius", 0)));
             data.camps.put(camp.id(), camp);
         }
-        ListTag players = tag.getList("Players", Tag.TAG_COMPOUND);
+        ListTag players = tag.getListOrEmpty("Players");
         for (int i = 0; i < players.size(); i++) {
-            CompoundTag entry = players.getCompound(i);
-            if (!entry.hasUUID("Player")) {
+            CompoundTag entry = players.getCompoundOrEmpty(i);
+            if (!entry.read("Player", UUIDUtil.CODEC).isPresent()) {
                 continue;
             }
-            UUID id = entry.getUUID("Player");
-            if (entry.contains("Reputation", Tag.TAG_INT)) {
-                data.reputations.put(id, entry.getInt("Reputation"));
+            UUID id = entry.read("Player", UUIDUtil.CODEC).orElseThrow();
+            if (entry.contains("Reputation")) {
+                data.reputations.put(id, entry.getIntOr("Reputation", 0));
             }
-            ListTag known = entry.getList("Discovered", Tag.TAG_STRING);
+            ListTag known = entry.getListOrEmpty("Discovered");
             Set<String> campIds = new HashSet<>();
             for (int k = 0; k < known.size(); k++) {
-                campIds.add(known.getString(k));
+                campIds.add(known.getStringOr(k, ""));
             }
             if (!campIds.isEmpty()) {
                 data.discovered.put(id, campIds);
             }
         }
-        ListTag regions = tag.getList("CheckedRegions", Tag.TAG_STRING);
+        ListTag regions = tag.getListOrEmpty("CheckedRegions");
         for (int i = 0; i < regions.size(); i++) {
-            data.checkedRegions.add(regions.getString(i));
+            data.checkedRegions.add(regions.getStringOr(i, ""));
         }
-        ListTag patrolList = tag.getList("Patrols", Tag.TAG_COMPOUND);
+        ListTag patrolList = tag.getListOrEmpty("Patrols");
         for (int i = 0; i < patrolList.size(); i++) {
-            MobileGroup patrol = MobileGroupData.loadGroup(patrolList.getCompound(i));
+            MobileGroup patrol = MobileGroupData.loadGroup(patrolList.getCompoundOrEmpty(i));
             if (patrol != null && patrol.kind() == GroupKind.PILLAGER_PATROL && data.camps.containsKey(patrol.originId())
                     && data.patrols.byId(patrol.id()).isEmpty()) {
                 data.patrols.add(patrol);

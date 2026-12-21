@@ -157,9 +157,9 @@ public final class VillageRingGameTests {
 
         WallLayout outer = rings.get(rings.size() - 1).layout();
         BoundingBox area = BoundingBox.fromCorners(
-                new BlockPos(outer.outline().minX() - WALK_MARGIN, level.getMinBuildHeight(),
+                new BlockPos(outer.outline().minX() - WALK_MARGIN, level.getMinY(),
                         outer.outline().minZ() - WALK_MARGIN),
-                new BlockPos(outer.outline().maxX() + WALK_MARGIN, level.getMaxBuildHeight(),
+                new BlockPos(outer.outline().maxX() + WALK_MARGIN, (level.getMaxY() + 1),
                         outer.outline().maxZ() + WALK_MARGIN));
         for (BlockPos gate : FortifiedVillageGameTests.blocksIn(level, area,
                 state -> state.getBlock() instanceof FenceGateBlock)) {
@@ -443,8 +443,8 @@ public final class VillageRingGameTests {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
             }
         }
     }

@@ -238,7 +238,7 @@ public final class TerritoryMessages {
                             level, mood)
                     : Component.translatable("message.folkhold_world.village_entry_no_name",
                             FactionVisuals.name(faction), level, mood);
-            player.displayClientMessage(message, true);
+            player.sendOverlayMessage(message);
         });
     }
 

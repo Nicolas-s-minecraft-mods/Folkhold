@@ -14,6 +14,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -352,7 +353,7 @@ public final class WaterExitGameTests {
     /** Creates an adult inhabitant of the village at a relative position. */
     private static Villager villager(GameTestHelper helper, VillageHeartBlockEntity heart, BlockPos pos) {
         ServerLevel level = helper.getLevel();
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
         villager.setVillagerData(villager.getVillagerData().setProfession(ModProfessions.INHABITANT.get())

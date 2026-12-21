@@ -39,7 +39,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
@@ -199,8 +198,8 @@ public final class RingWall {
         /** Reads the plans from NBT data (see {@link #save}). The pieces load at the first read with a level. */
         public void load(CompoundTag tag) {
             clear();
-            saved = tag.getList("Pieces", Tag.TAG_COMPOUND);
-            for (int index : tag.getIntArray("Started")) {
+            saved = tag.getListOrEmpty("Pieces");
+            for (int index : tag.getIntArray("Started").orElse(new int[0])) {
                 started.add(index);
             }
         }

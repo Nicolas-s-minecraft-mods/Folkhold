@@ -55,7 +55,7 @@ public final class SignEmblemGameTests {
         sign.setEmblem(Identifier.fromNamespaceAndPath("folkhold_blocks", "herbalist"));
         expect(helper, sign, "folkhold_blocks:herbalist");
         CompoundTag saved = sign.saveWithoutMetadata(helper.getLevel().registryAccess());
-        helper.assertTrue("folkhold_blocks:herbalist".equals(saved.getString(JobSignBlockEntity.EMBLEM_KEY)),
+        helper.assertTrue("folkhold_blocks:herbalist".equals(saved.getStringOr(JobSignBlockEntity.EMBLEM_KEY, "")),
                 "The data keeps the emblem: " + saved);
         sign.setEmblem(null);
         expect(helper, sign, "folkhold_blocks:blacksmith");

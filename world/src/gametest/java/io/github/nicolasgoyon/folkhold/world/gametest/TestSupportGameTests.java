@@ -15,6 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Blocks;
@@ -94,7 +95,7 @@ public final class TestSupportGameTests {
 
     /** Adds a villager with no AI changes to the level, at an absolute position. */
     private static Villager villager(ServerLevel level, BlockPos pos) {
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         villager.moveTo(Vec3.atBottomCenterOf(pos));
         level.addFreshEntity(villager);
         return villager;

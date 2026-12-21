@@ -136,11 +136,11 @@ public final class VillageMarket {
          * @return the plot, or empty for a tag that is not valid
          */
         public static Optional<Plot> load(CompoundTag tag) {
-            Identifier template = Identifier.tryParse(tag.getString(TEMPLATE_TAG));
+            Identifier template = Identifier.tryParse(tag.getStringOr(TEMPLATE_TAG, ""));
             Optional<BlockPos> origin = NbtUtils.readBlockPos(tag, ORIGIN_TAG);
             Rotation rotation;
             try {
-                rotation = Rotation.valueOf(tag.getString(ROTATION_TAG));
+                rotation = Rotation.valueOf(tag.getStringOr(ROTATION_TAG, ""));
             } catch (IllegalArgumentException e) {
                 return Optional.empty();
             }

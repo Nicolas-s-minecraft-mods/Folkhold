@@ -9,7 +9,6 @@ import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.Relations;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.PlayerReputation;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.faction.Cultures;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionData;
 import io.github.nicolasgoyon.folkhold.world.faction.ReputationData;
@@ -67,7 +66,7 @@ public final class FolkholdCommands {
                                 .executes(context -> showReputation(context,
                                         EntityArgument.getPlayer(context, "player"))))
                         .then(Commands.literal("set")
-                                .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("faction", StringArgumentType.word())
                                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(

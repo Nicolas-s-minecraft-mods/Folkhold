@@ -5,7 +5,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignFrame;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignSize;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
@@ -60,7 +59,7 @@ public final class DebugCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("debug")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("traps")
                                 .executes(context -> traps(context.getSource(), VillageHearts.findNearest(
                                         context.getSource().getLevel(),

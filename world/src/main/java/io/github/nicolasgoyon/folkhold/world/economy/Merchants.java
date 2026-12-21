@@ -224,8 +224,8 @@ public final class Merchants {
         VillageHeartBlockEntity heart = heartOf(level, villager);
         Settlement settlement = settlementOf(level, villager).orElseThrow();
         if (!canTrade(level.getServer(), player, heart)) {
-            player.displayClientMessage(Component.translatable("message.folkhold_world.merchant_refuses",
-                    villager.getDisplayName()), true);
+            player.sendOverlayMessage(Component.translatable("message.folkhold_world.merchant_refuses",
+                    villager.getDisplayName()));
             villager.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
@@ -298,7 +298,7 @@ public final class Merchants {
         String start = DaySchedule.clock(marketStart);
         String end = DaySchedule.clock(marketEnd);
         String key = refusalKey(refusal);
-        player.displayClientMessage(Component.translatable(key, villager.getDisplayName(), where, start, end), true);
+        player.sendOverlayMessage(Component.translatable(key, villager.getDisplayName(), where, start, end));
         Notices.warn(player, key, Component.translatable(key + ".title", where),
                 Component.translatable(MESSAGE + "market_hours", where, start, end));
         villager.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);

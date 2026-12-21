@@ -293,7 +293,7 @@ public final class GroundTraps {
             this.zones = zones;
             this.gates = gates;
             this.dry = dry;
-            this.minY = level.getMinBuildHeight();
+            this.minY = level.getMinY();
             index.defaultReturnValue(-1);
         }
 

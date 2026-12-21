@@ -160,7 +160,7 @@ public final class TridentThrow {
     /** Gives the item of the thrown trident of the save data back to the unit, when its main hand is empty. */
     void load(CompoundTag tag, HolderLookup.Provider registries) {
         if (tag.contains(SAVE_TAG) && unit.getMainHandItem().isEmpty()) {
-            ItemStack.parse(registries, tag.getCompound(SAVE_TAG))
+            ItemStack.parse(registries, tag.getCompoundOrEmpty(SAVE_TAG))
                     .ifPresent(item -> unit.setItemSlot(EquipmentSlot.MAINHAND, item));
         }
     }
@@ -171,7 +171,7 @@ public final class TridentThrow {
      */
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (event.loadedFromDisk() && event.getEntity() instanceof ThrownTrident thrown
-                && thrown.getPersistentData().getBoolean(TRIDENT_TAG)) {
+                && thrown.getPersistentData().getBooleanOr(TRIDENT_TAG, false)) {
             event.setCanceled(true);
         }
     }

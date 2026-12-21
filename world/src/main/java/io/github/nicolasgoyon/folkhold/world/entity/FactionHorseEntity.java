@@ -6,6 +6,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -232,7 +233,7 @@ public class FactionHorseEntity extends Horse {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (riderId != null) {
-            tag.putUUID(RIDER_TAG, riderId);
+            tag.store(RIDER_TAG, UUIDUtil.CODEC, riderId);
         }
         if (villagePos != null) {
             tag.put(VILLAGE_TAG, NbtUtils.writeBlockPos(villagePos));
@@ -243,8 +244,8 @@ public class FactionHorseEntity extends Horse {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        riderId = tag.hasUUID(RIDER_TAG) ? tag.getUUID(RIDER_TAG) : null;
+        riderId = tag.read(RIDER_TAG, UUIDUtil.CODEC).isPresent() ? tag.read(RIDER_TAG, UUIDUtil.CODEC).orElseThrow() : null;
         villagePos = NbtUtils.readBlockPos(tag, VILLAGE_TAG).orElse(null);
-        riderlessSince = tag.contains(RIDERLESS_TAG) ? tag.getLong(RIDERLESS_TAG) : -1;
+        riderlessSince = tag.contains(RIDERLESS_TAG) ? tag.getLongOr(RIDERLESS_TAG, 0L) : -1;
     }
 }

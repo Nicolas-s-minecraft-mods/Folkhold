@@ -41,7 +41,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -377,10 +376,9 @@ public final class FortifiedVillageGameTests {
             boolean spruce = (variant.culture().isPresent() || variant.maritime()) && variant.biomes().size() == 0;
             for (String piece : spruce ? Set.<String>of() : pieces) {
                 Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, folder + piece);
-                ListTag palette = templates.getOrCreate(id).save(new CompoundTag()).getList("palette",
-                        Tag.TAG_COMPOUND);
+                ListTag palette = templates.getOrCreate(id).save(new CompoundTag()).getListOrEmpty("palette");
                 for (int i = 0; i < palette.size(); i++) {
-                    String block = palette.getCompound(i).getString("Name");
+                    String block = palette.getCompoundOrEmpty(i).getStringOr("Name", "");
                     // A job of the spruce wood keeps the spruce of its job in all the variants, also in the pieces of
                     // the steps of its home.
                     String home = piece.replaceAll("_step\\d+$", "");
@@ -1178,8 +1176,8 @@ public final class FortifiedVillageGameTests {
             for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
                 for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                     start.placeInChunk(level, level.structureManager(), generator, level.getRandom(),
-                            new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                    level.getMaxBuildHeight(), (z << 4) + 15),
+                            new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                    (level.getMaxY() + 1), (z << 4) + 15),
                             new ChunkPos(x, z));
                 }
             }

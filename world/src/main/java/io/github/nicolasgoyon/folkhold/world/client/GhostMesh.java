@@ -335,7 +335,7 @@ final class GhostMesh implements AutoCloseable {
 
         @Override
         public int getMinBuildHeight() {
-            return ghost.level.getMinBuildHeight();
+            return ghost.level.getMinY();
         }
     }
 

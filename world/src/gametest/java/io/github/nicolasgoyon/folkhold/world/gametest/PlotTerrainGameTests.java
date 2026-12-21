@@ -1258,8 +1258,8 @@ public final class PlotTerrainGameTests {
 
         /** The terrain of a box on the grid of {@link #FINE_STEP} blocks, with no cache. */
         private PlotTerrain.Result fine(Structure.GenerationContext context, BoundingBox box) {
-            int minY = context.heightAccessor().getMinBuildHeight();
-            int maxY = context.heightAccessor().getMaxBuildHeight();
+            int minY = context.heightAccessor().getMinY();
+            int maxY = (context.heightAccessor().getMaxY() + 1);
             List<PlotTerrain.Column> columns = new ArrayList<>();
             for (int x : fineAxis(box.minX(), box.maxX())) {
                 for (int z : fineAxis(box.minZ(), box.maxZ())) {

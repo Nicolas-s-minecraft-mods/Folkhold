@@ -115,9 +115,9 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
     /** Loads a piece. */
     public TerrainPiece(CompoundTag tag) {
         super(ModStructures.TERRAIN.get(), tag);
-        this.clear = tag.getBoolean("Clear");
-        this.sides = tag.getInt("Sides");
-        this.holes = tag.getBoolean("Holes");
+        this.clear = tag.getBooleanOr("Clear", false);
+        this.sides = tag.getIntOr("Sides", 0);
+        this.holes = tag.getBooleanOr("Holes", false);
     }
 
     @Override

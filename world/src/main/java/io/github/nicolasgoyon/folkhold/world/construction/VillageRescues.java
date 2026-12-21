@@ -23,7 +23,6 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.Brain;
@@ -343,12 +342,12 @@ public final class VillageRescues {
      */
     public void load(HolderGetter<Block> blocks, CompoundTag tag) {
         leftovers.clear();
-        ListTag list = tag.getList(BLOCKS_TAG, Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty(BLOCKS_TAG);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            leftovers.add(new Placed(BlockPos.of(entry.getLong(POS_TAG)),
-                    NbtUtils.readBlockState(blocks, entry.getCompound(PREVIOUS_TAG)),
-                    NbtUtils.readBlockState(blocks, entry.getCompound(PLACED_TAG))));
+            CompoundTag entry = list.getCompoundOrEmpty(i);
+            leftovers.add(new Placed(BlockPos.of(entry.getLongOr(POS_TAG, 0L)),
+                    NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty(PREVIOUS_TAG)),
+                    NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty(PLACED_TAG))));
         }
     }
 

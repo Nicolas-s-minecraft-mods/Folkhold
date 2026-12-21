@@ -133,7 +133,7 @@ public class CaptainEntity extends GuardEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        ruinsOnDeath = tag.contains(RUINS_TAG) ? tag.getString(RUINS_TAG) : null;
+        ruinsOnDeath = tag.contains(RUINS_TAG) ? tag.getStringOr(RUINS_TAG, "") : null;
     }
 
     /** The settlement of the village loses experience (see {@link WorldConfig#LEVEL_CAPTAIN_DEATH_LOSS}). */

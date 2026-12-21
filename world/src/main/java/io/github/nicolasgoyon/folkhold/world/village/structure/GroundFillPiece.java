@@ -90,14 +90,14 @@ public final class GroundFillPiece extends StructurePiece implements PieceBeardi
     public GroundFillPiece(CompoundTag tag) {
         super(ModStructures.GROUND_FILL.get(), tag);
         List<BoundingBox> boxes = new ArrayList<>();
-        for (Tag entry : tag.getList("Cleared", Tag.TAG_INT_ARRAY)) {
+        for (Tag entry : tag.getListOrEmpty("Cleared")) {
             int[] values = ((IntArrayTag) entry).getAsIntArray();
             if (values.length == 6) {
                 boxes.add(new BoundingBox(values[0], values[1], values[2], values[3], values[4], values[5]));
             }
         }
         this.cleared = List.copyOf(boxes);
-        this.holes = tag.getBoolean("Holes");
+        this.holes = tag.getBooleanOr("Holes", false);
     }
 
     @Override

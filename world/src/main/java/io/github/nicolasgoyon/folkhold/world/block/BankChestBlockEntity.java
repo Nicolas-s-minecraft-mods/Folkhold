@@ -9,7 +9,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -87,8 +86,8 @@ public class BankChestBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         container.clearContent();
-        if (tag.contains(ITEMS_TAG, Tag.TAG_LIST)) {
-            container.fromTag(tag.getList(ITEMS_TAG, Tag.TAG_COMPOUND), registries);
+        if (tag.contains(ITEMS_TAG)) {
+            container.fromTag(tag.getListOrEmpty(ITEMS_TAG), registries);
         }
     }
 

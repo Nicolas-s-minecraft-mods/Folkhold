@@ -178,9 +178,9 @@ public final class RingWallGameTests {
             helper.assertFalse(level.getBlockState(above).isAir(), "The ring must have no gap at " + cell);
         }
         BoundingBox walk = BoundingBox.fromCorners(
-                new BlockPos(ring.outline().minX() - WALK_MARGIN, level.getMinBuildHeight(),
+                new BlockPos(ring.outline().minX() - WALK_MARGIN, level.getMinY(),
                         ring.outline().minZ() - WALK_MARGIN),
-                new BlockPos(ring.outline().maxX() + WALK_MARGIN, level.getMaxBuildHeight(),
+                new BlockPos(ring.outline().maxX() + WALK_MARGIN, (level.getMaxY() + 1),
                         ring.outline().maxZ() + WALK_MARGIN));
         for (BlockPos gate : FortifiedVillageGameTests.blocksIn(level, walk,
                 state -> state.getBlock() instanceof FenceGateBlock)) {
@@ -284,8 +284,8 @@ public final class RingWallGameTests {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
             }
         }
     }

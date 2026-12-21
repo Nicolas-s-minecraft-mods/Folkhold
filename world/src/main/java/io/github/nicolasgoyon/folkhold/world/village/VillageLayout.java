@@ -23,7 +23,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -442,10 +441,10 @@ public final class VillageLayout {
     }
 
     public void load(CompoundTag tag) {
-        scanned = tag.getBoolean("Scanned") && tag.getInt("Version") == VERSION;
+        scanned = tag.getBooleanOr("Scanned", false) && tag.getIntOr("Version", 0) == VERSION;
         loadPositions(tag, "Posts", posts);
         views.clear();
-        for (int view : tag.getIntArray("Views")) {
+        for (int view : tag.getIntArray("Views").orElse(new int[0])) {
             views.add(view);
         }
         loadPositions(tag, "Gates", gates);
@@ -457,16 +456,16 @@ public final class VillageLayout {
         loadPositions(tag, "Beds", beds);
         loadPositions(tag, "Markets", markets);
         buildings.clear();
-        CompoundTag kinds = tag.getCompound("Buildings");
-        for (String kind : kinds.getAllKeys()) {
-            buildings.put(kind, kinds.getInt(kind));
+        CompoundTag kinds = tag.getCompoundOrEmpty("Buildings");
+        for (String kind : kinds.keySet()) {
+            buildings.put(kind, kinds.getIntOr(kind, 0));
         }
         jobSigns.clear();
-        ListTag signs = tag.getList("JobSigns", Tag.TAG_COMPOUND);
+        ListTag signs = tag.getListOrEmpty("JobSigns");
         for (int i = 0; i < signs.size(); i++) {
-            CompoundTag signTag = signs.getCompound(i);
+            CompoundTag signTag = signs.getCompoundOrEmpty(i);
             NbtUtils.readBlockPos(signTag, "Pos")
-                    .ifPresent(pos -> jobSigns.add(new JobSign(pos, signTag.getString("Job"))));
+                    .ifPresent(pos -> jobSigns.add(new JobSign(pos, signTag.getStringOr("Job", ""))));
         }
     }
 
@@ -480,9 +479,9 @@ public final class VillageLayout {
 
     private static void loadPositions(CompoundTag tag, String key, List<BlockPos> target) {
         target.clear();
-        ListTag list = tag.getList(key, Tag.TAG_INT_ARRAY);
+        ListTag list = tag.getListOrEmpty(key);
         for (int i = 0; i < list.size(); i++) {
-            int[] xyz = list.getIntArray(i);
+            int[] xyz = list.getIntArray(i).orElse(new int[0]);
             if (xyz.length == 3) {
                 target.add(new BlockPos(xyz[0], xyz[1], xyz[2]));
             }

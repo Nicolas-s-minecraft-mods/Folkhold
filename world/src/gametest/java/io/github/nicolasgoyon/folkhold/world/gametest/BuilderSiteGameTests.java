@@ -246,8 +246,8 @@ public final class BuilderSiteGameTests {
                 "The job sign must give the icon item " + when + ": " + sign.iconStack());
         // The data for the clients.
         CompoundTag update = sign.getUpdateTag(helper.getLevel().registryAccess());
-        helper.assertTrue(update.getString(JobSignBlockEntity.JOB).equals(JOB)
-                && update.getString(JobSignBlockEntity.ICON).equals(icon.toString()),
+        helper.assertTrue(update.getStringOr(JobSignBlockEntity.JOB, "").equals(JOB)
+                && update.getStringOr(JobSignBlockEntity.ICON, "").equals(icon.toString()),
                 "The update of the clients must have the job and the icon " + when + ": " + update);
     }
 

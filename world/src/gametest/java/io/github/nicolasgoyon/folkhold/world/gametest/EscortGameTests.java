@@ -46,6 +46,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -367,7 +368,7 @@ public final class EscortGameTests {
         List<Mob> high = Escorts.spawnAmbush(level, caravan, highest, 7);
 
         boolean attack = !low.isEmpty() && low.stream().allMatch(mob -> mob.getTarget() == merchant
-                && mob.getPersistentData().getBoolean(Escorts.AMBUSH_TAG) && mob.getType() == EntityType.PILLAGER
+                && mob.getPersistentData().getBooleanOr(Escorts.AMBUSH_TAG, false) && mob.getType() == EntityType.PILLAGER
                 && mob instanceof Raider raider && !raider.canJoinRaid());
         int count = low.size();
         boolean ravager = high.stream().anyMatch(mob -> mob.getType() == EntityType.RAVAGER);
@@ -631,7 +632,7 @@ public final class EscortGameTests {
 
         Mob raider = spawnRaider(level, start.offset(3, 0, 0));
         Escorts.track(level, caravan, List.of(raider));
-        String tag = raider.getPersistentData().getString(Escorts.ATTACK_TAG);
+        String tag = raider.getPersistentData().getStringOr(Escorts.ATTACK_TAG, "");
         Escorts.update(server, now);
         GroupState waits = caravan.state();
         // The unload of the raider ends the attack, as a restart of the server.
@@ -649,7 +650,7 @@ public final class EscortGameTests {
         Escorts.update(server, now + 60);
 
         // A raider that loads far from the merchant: above it, out of the distance of the attack.
-        Mob far = EntityType.PILLAGER.create(level);
+        Mob far = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         far.setNoAi(true);
         far.setNoGravity(true);
         far.moveTo(merchant.getX(), merchant.getY() + distance + 8, merchant.getZ(), 0.0F, 0.0F);
@@ -685,7 +686,7 @@ public final class EscortGameTests {
     }
 
     private static Mob spawnRaider(ServerLevel level, BlockPos pos) {
-        Mob raider = EntityType.PILLAGER.create(level);
+        Mob raider = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         raider.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
         raider.setNoAi(true);
         level.addFreshEntity(raider);

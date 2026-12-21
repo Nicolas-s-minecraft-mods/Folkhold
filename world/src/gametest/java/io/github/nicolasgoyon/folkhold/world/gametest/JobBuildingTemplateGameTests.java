@@ -24,7 +24,6 @@ import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
@@ -196,12 +195,12 @@ public final class JobBuildingTemplateGameTests {
         List<StructureTemplate.StructureBlockInfo> signs = template.get().filterBlocks(BlockPos.ZERO,
                 new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
         boolean valid = signs.size() == 1 && signs.get(0).nbt() != null
-                && job.equals(signs.get(0).nbt().getString(JobSignBlockEntity.JOB))
-                && !signs.get(0).nbt().getString(JobSignBlockEntity.ICON).isEmpty();
+                && job.equals(signs.get(0).nbt().getStringOr(JobSignBlockEntity.JOB, ""))
+                && !signs.get(0).nbt().getStringOr(JobSignBlockEntity.ICON, "").isEmpty();
         if (!valid) {
             problems.add(id + " has " + signs.size() + " job signs");
         }
-        if (!template.get().save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND).isEmpty()) {
+        if (!template.get().save(new CompoundTag()).getListOrEmpty("entities").isEmpty()) {
             problems.add(id + " has entities");
         }
         int houseSigns = template.get().filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(),

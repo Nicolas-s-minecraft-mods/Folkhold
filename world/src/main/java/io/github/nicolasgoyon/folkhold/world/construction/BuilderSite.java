@@ -53,10 +53,10 @@ import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -860,7 +860,7 @@ public final class BuilderSite {
                 continue;
             }
             warned.put(player.getUUID(), now);
-            player.displayClientMessage(Component.translatable(LEAVE_KEY, speaker.getDisplayName()), true);
+            player.sendOverlayMessage(Component.translatable(LEAVE_KEY, speaker.getDisplayName()));
             speaker.setUnhappyCounter(UNHAPPY_TICKS);
             speaker.makeSound(SoundEvents.VILLAGER_NO);
         }
@@ -1740,7 +1740,7 @@ public final class BuilderSite {
     /** The position of the feet on the ground below a position: in the bottom block of a scaffolding column. */
     static BlockPos groundBelow(Level level, BlockPos pos) {
         BlockPos.MutableBlockPos feet = pos.mutable();
-        for (int i = 0; i < MAX_COLUMN && feet.getY() > level.getMinBuildHeight(); i++) {
+        for (int i = 0; i < MAX_COLUMN && feet.getY() > level.getMinY(); i++) {
             BlockPos below = feet.below();
             if (!isScaffolding(level, below) && isFloor(level, below)) {
                 break;
@@ -1788,7 +1788,7 @@ public final class BuilderSite {
         tag.putString("Mirror", mirror.name());
         tag.putLong("Heart", heart.asLong());
         if (operator != null) {
-            tag.putUUID("Operator", operator);
+            tag.store("Operator", UUIDUtil.CODEC, operator);
         }
         tag.putString("Phase", phase.serializedName());
         tag.putBoolean("Stopping", stopping);
@@ -1816,20 +1816,20 @@ public final class BuilderSite {
      * @return the site, or empty for data that is not valid
      */
     public static Optional<BuilderSite> load(CompoundTag tag) {
-        Identifier template = Identifier.tryParse(tag.getString("Template"));
-        Optional<Rotation> rotation = enumValue(Rotation.class, tag.getString("Rotation"));
-        Optional<Mirror> mirror = enumValue(Mirror.class, tag.getString("Mirror"));
-        Optional<Phase> phase = enumValue(Phase.class, tag.getString("Phase").toUpperCase(Locale.ROOT));
+        Identifier template = Identifier.tryParse(tag.getStringOr("Template", ""));
+        Optional<Rotation> rotation = enumValue(Rotation.class, tag.getStringOr("Rotation", ""));
+        Optional<Mirror> mirror = enumValue(Mirror.class, tag.getStringOr("Mirror", ""));
+        Optional<Phase> phase = enumValue(Phase.class, tag.getStringOr("Phase", "").toUpperCase(Locale.ROOT));
         if (template == null || template.getPath().isEmpty() || rotation.isEmpty() || mirror.isEmpty()
-                || phase.isEmpty() || !tag.contains("Origin", Tag.TAG_LONG) || !tag.contains("Heart", Tag.TAG_LONG)) {
+                || phase.isEmpty() || !tag.contains("Origin") || !tag.contains("Heart")) {
             return Optional.empty();
         }
-        UUID operator = tag.hasUUID("Operator") ? tag.getUUID("Operator") : null;
+        UUID operator = tag.read("Operator", UUIDUtil.CODEC).isPresent() ? tag.read("Operator", UUIDUtil.CODEC).orElseThrow() : null;
         VillageReference reference = null;
         Set<BlockPos> positions = new LinkedHashSet<>();
-        if (tag.contains("Repair", Tag.TAG_COMPOUND)) {
-            CompoundTag repair = tag.getCompound("Repair");
-            for (long pos : repair.getLongArray("Positions")) {
+        if (tag.contains("Repair")) {
+            CompoundTag repair = tag.getCompoundOrEmpty("Repair");
+            for (long pos : repair.getLongArray("Positions").orElse(new long[0])) {
                 positions.add(BlockPos.of(pos));
             }
             reference = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), repair).orElse(null);
@@ -1837,22 +1837,22 @@ public final class BuilderSite {
                 return Optional.empty();
             }
         }
-        BuilderSite site = new BuilderSite(tag.getInt("Id"), template, BlockPos.of(tag.getLong("Origin")),
-                rotation.get(), mirror.get(), BlockPos.of(tag.getLong("Heart")), operator, reference, positions);
+        BuilderSite site = new BuilderSite(tag.getIntOr("Id", 0), template, BlockPos.of(tag.getLongOr("Origin", 0L)),
+                rotation.get(), mirror.get(), BlockPos.of(tag.getLongOr("Heart", 0L)), operator, reference, positions);
         site.phase = phase.get();
-        site.stopping = tag.getBoolean("Stopping");
+        site.stopping = tag.getBooleanOr("Stopping", false);
         // With no flag in the data, the site clears its trees only before its fences.
-        site.treesCleared = tag.contains("TreesCleared") ? tag.getBoolean("TreesCleared") : site.phase != Phase.FENCES;
-        site.pendingSteps = Math.clamp(tag.getDouble("PendingSteps"), 0.0, MAX_PENDING_STEPS);
-        for (long pos : tag.getLongArray("Fences")) {
+        site.treesCleared = tag.contains("TreesCleared") ? tag.getBooleanOr("TreesCleared", false) : site.phase != Phase.FENCES;
+        site.pendingSteps = Math.clamp(tag.getDoubleOr("PendingSteps", 0.0), 0.0, MAX_PENDING_STEPS);
+        for (long pos : tag.getLongArray("Fences").orElse(new long[0])) {
             site.fences.add(BlockPos.of(pos));
         }
-        for (long pos : tag.getLongArray("Scaffolding")) {
+        for (long pos : tag.getLongArray("Scaffolding").orElse(new long[0])) {
             site.scaffolding.add(BlockPos.of(pos));
         }
-        site.planBlocks = Arrays.stream(tag.getLongArray("PlanBlocks")).mapToObj(BlockPos::of)
+        site.planBlocks = Arrays.stream(tag.getLongArray("PlanBlocks").orElse(new long[0])).mapToObj(BlockPos::of)
                 .collect(Collectors.toUnmodifiableSet());
-        site.materials.load(tag.getCompound("Materials"));
+        site.materials.load(tag.getCompoundOrEmpty("Materials"));
         return Optional.of(site);
     }
 

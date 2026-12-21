@@ -14,6 +14,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -326,7 +327,7 @@ public final class Garrison {
         ListTag list = new ListTag();
         for (Entry entry : entries) {
             CompoundTag tag = new CompoundTag();
-            tag.putUUID("Id", entry.unitId);
+            tag.store("Id", UUIDUtil.CODEC, entry.unitId);
             tag.putString("Role", entry.role.serializedName());
             tag.putBoolean("Dead", entry.dead);
             tag.putLong("DeadSince", entry.deadSince);
@@ -345,20 +346,20 @@ public final class Garrison {
     public void load(ListTag list) {
         entries.clear();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.getCompound(i);
-            Optional<GarrisonRole> role = GarrisonRole.fromSerializedName(tag.getString("Role"));
+            CompoundTag tag = list.getCompoundOrEmpty(i);
+            Optional<GarrisonRole> role = GarrisonRole.fromSerializedName(tag.getStringOr("Role", ""));
             if (role.isEmpty()) {
                 FolkholdWorld.LOGGER.warn("Unknown garrison role '{}': the unit is not in the garrison",
-                        tag.getString("Role"));
+                        tag.getStringOr("Role", ""));
                 continue;
             }
-            if (!tag.hasUUID("Id")) {
+            if (!tag.read("Id", UUIDUtil.CODEC).isPresent()) {
                 continue;
             }
-            Entry entry = new Entry(tag.getUUID("Id"), role.get());
-            entry.dead = tag.getBoolean("Dead");
-            entry.deadSince = tag.getLong("DeadSince");
-            entry.lastSeen = tag.getLong("LastSeen");
+            Entry entry = new Entry(tag.read("Id", UUIDUtil.CODEC).orElseThrow(), role.get());
+            entry.dead = tag.getBooleanOr("Dead", false);
+            entry.deadSince = tag.getLongOr("DeadSince", 0L);
+            entry.lastSeen = tag.getLongOr("LastSeen", 0L);
             entry.lastPos = NbtUtils.readBlockPos(tag, "LastPos").orElse(null);
             entry.post = NbtUtils.readBlockPos(tag, "Post").orElse(null);
             entries.add(entry);

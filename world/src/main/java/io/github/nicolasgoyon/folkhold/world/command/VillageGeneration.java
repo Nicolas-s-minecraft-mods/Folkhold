@@ -403,8 +403,8 @@ public final class VillageGeneration {
     private void placePieces(long startNanos) {
         while (next < manual.size()) {
             ChunkPos pos = manual.get(next++);
-            BoundingBox area = new BoundingBox(pos.getMinBlockX(), level.getMinBuildHeight(), pos.getMinBlockZ(),
-                    pos.getMaxBlockX(), level.getMaxBuildHeight(), pos.getMaxBlockZ());
+            BoundingBox area = new BoundingBox(pos.getMinBlockX(), level.getMinY(), pos.getMinBlockZ(),
+                    pos.getMaxBlockX(), (level.getMaxY() + 1), pos.getMaxBlockZ());
             for (Placed placed : starts) {
                 if (placed.isIn(pos)) {
                     placed.start().placeInChunk(level, level.structureManager(),

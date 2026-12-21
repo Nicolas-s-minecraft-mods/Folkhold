@@ -12,7 +12,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -114,23 +113,23 @@ public final class WallZones {
     private static LongSet blockColumns(StructureTemplate template, StructurePlaceSettings settings, BlockPos origin) {
         LongSet found = new LongOpenHashSet();
         CompoundTag saved = template.save(new CompoundTag());
-        ListTag palette = saved.contains("palette") ? saved.getList("palette", Tag.TAG_COMPOUND)
-                : saved.getList("palettes", Tag.TAG_LIST).getList(0);
+        ListTag palette = saved.contains("palette") ? saved.getListOrEmpty("palette")
+                : saved.getListOrEmpty("palettes").getList(0);
         List<Boolean> counts = new ArrayList<>();
         for (int i = 0; i < palette.size(); i++) {
-            BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), palette.getCompound(i));
+            BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), palette.getCompoundOrEmpty(i));
             counts.add(state.isAir() || !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty());
         }
-        ListTag blocks = saved.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocks = saved.getListOrEmpty("blocks");
         for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag block = blocks.getCompound(i);
-            ListTag pos = block.getList("pos", Tag.TAG_INT);
-            int state = block.getInt("state");
-            if (pos.getInt(1) < ABOVE_ORIGIN || state >= counts.size() || !counts.get(state)) {
+            CompoundTag block = blocks.getCompoundOrEmpty(i);
+            ListTag pos = block.getListOrEmpty("pos");
+            int state = block.getIntOr("state", 0);
+            if (pos.getIntOr(1, 0) < ABOVE_ORIGIN || state >= counts.size() || !counts.get(state)) {
                 continue;
             }
             BlockPos placed = StructureTemplate.calculateRelativePosition(settings,
-                    new BlockPos(pos.getInt(0), pos.getInt(1), pos.getInt(2))).offset(origin);
+                    new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0))).offset(origin);
             found.add(ChunkPos.asLong(placed.getX(), placed.getZ()));
         }
         return found;

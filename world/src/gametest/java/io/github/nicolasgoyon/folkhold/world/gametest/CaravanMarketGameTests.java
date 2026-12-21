@@ -39,6 +39,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -264,7 +265,7 @@ public final class CaravanMarketGameTests {
         long original = data.treasury(faction);
         TestSupport.atTestEnd(helper, () -> data.addTreasury(faction, original - data.treasury(faction)));
         data.addTreasury(faction, TREASURY - original);
-        CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level);
+        CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level, EntitySpawnReason.EVENT);
         helper.assertTrue(merchant != null, "The merchant must exist");
         merchant.stay(settlement.id(), CaravanStays.stopOf(level, heart));
         ServerPlayer player = TestSupport.mockPlayer(helper);
@@ -301,7 +302,7 @@ public final class CaravanMarketGameTests {
                 helper.setBlock(pos, Blocks.BARRIER);
             }
         }
-        CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level);
+        CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level, EntitySpawnReason.EVENT);
         helper.assertTrue(merchant != null, "The merchant must exist");
         BlockPos start = helper.absolutePos(cage);
         merchant.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0.0F, 0.0F);

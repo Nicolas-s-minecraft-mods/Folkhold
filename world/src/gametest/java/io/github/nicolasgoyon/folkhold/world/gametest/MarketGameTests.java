@@ -30,7 +30,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -120,7 +119,7 @@ public final class MarketGameTests {
                 } else if (!hasPost(template.get(), signs.get(0))) {
                     problems.add(id + " has no market post behind its market sign");
                 }
-                if (!template.get().save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND).isEmpty()) {
+                if (!template.get().save(new CompoundTag()).getListOrEmpty("entities").isEmpty()) {
                     problems.add(id + " has entities");
                 }
             }

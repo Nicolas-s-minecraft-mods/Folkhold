@@ -26,6 +26,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.npc.Villager;
@@ -384,7 +385,7 @@ public final class VillageFolk {
      */
     @Nullable
     public static Villager spawn(ServerLevel level, BlockPos heartPos, VillagerProfession profession) {
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         if (villager == null) {
             return null;
         }
@@ -429,8 +430,8 @@ public final class VillageFolk {
         if (stack.is(Items.NAME_TAG) || stack.is(Items.LEAD)) {
             return;
         }
-        player.displayClientMessage(Component.translatable("message.folkhold_world.inhabitant_no_trade",
-                villager.getDisplayName()), true);
+        player.sendOverlayMessage(Component.translatable("message.folkhold_world.inhabitant_no_trade",
+                villager.getDisplayName()));
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }

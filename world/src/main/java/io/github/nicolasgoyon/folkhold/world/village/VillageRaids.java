@@ -11,6 +11,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
@@ -216,7 +217,7 @@ public final class VillageRaids {
         }
         REINFORCED_WAVES.put(key, wave);
         for (int i = 0; i < extraRavagers(raid.getRaidOmenLevel()); i++) {
-            Raider ravager = EntityType.RAVAGER.create(level);
+            Raider ravager = EntityType.RAVAGER.create(level, EntitySpawnReason.EVENT);
             if (ravager == null) {
                 return;
             }

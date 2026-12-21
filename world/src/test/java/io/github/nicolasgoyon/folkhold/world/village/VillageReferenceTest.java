@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -74,7 +73,7 @@ class VillageReferenceTest {
         assertFalse(blocks.containsKey(new BlockPos(10, 65 + PalisadeHeights.LOW_LOGS, -4)));
         CompoundTag tag = reference.save();
         assertEquals(reference, VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), tag).orElseThrow());
-        tag.getList("Palisades", Tag.TAG_COMPOUND).getCompound(0).remove("Logs");
+        tag.getListOrEmpty("Palisades").getCompoundOrEmpty(0).remove("Logs");
         VillageReference full = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), tag).orElseThrow();
         assertEquals(PalisadeHeights.LOGS, full.palisades().get(0).logs());
     }

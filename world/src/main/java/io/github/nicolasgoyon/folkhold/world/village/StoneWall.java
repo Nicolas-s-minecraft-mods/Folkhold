@@ -31,7 +31,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -264,11 +263,11 @@ public final class StoneWall {
         /** Reads the stone parts from NBT data (see {@link #save()}). */
         public void load(HolderGetter<Block> blocks, CompoundTag tag) {
             clear();
-            pieces.addAll(VillageLand.load(tag.getList("Pieces", Tag.TAG_COMPOUND)));
-            ListTag list = tag.getList("Palisades", Tag.TAG_COMPOUND);
+            pieces.addAll(VillageLand.load(tag.getListOrEmpty("Pieces")));
+            ListTag list = tag.getListOrEmpty("Palisades");
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag entry = list.getCompound(i);
-                int[] bases = entry.getIntArray("Bases");
+                CompoundTag entry = list.getCompoundOrEmpty(i);
+                int[] bases = entry.getIntArray("Bases").orElse(new int[0]);
                 if (bases.length == 0) {
                     continue;
                 }
@@ -276,9 +275,9 @@ public final class StoneWall {
                 for (int base : bases) {
                     values.add(base);
                 }
-                add(new VillageReference.Palisade(BlockPos.of(entry.getLong("Start")), entry.getInt("StepX"),
-                        entry.getInt("StepZ"), values, NbtUtils.readBlockState(blocks, entry.getCompound("Base")),
-                        NbtUtils.readBlockState(blocks, entry.getCompound("Log")), entry.getInt("Logs")));
+                add(new VillageReference.Palisade(BlockPos.of(entry.getLongOr("Start", 0L)), entry.getIntOr("StepX", 0),
+                        entry.getIntOr("StepZ", 0), values, NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty("Base")),
+                        NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty("Log")), entry.getIntOr("Logs", 0)));
             }
         }
 

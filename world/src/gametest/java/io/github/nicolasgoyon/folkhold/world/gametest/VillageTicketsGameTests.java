@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
@@ -239,7 +240,7 @@ public final class VillageTicketsGameTests {
                     level.setBlock(bedFoot, bed.setValue(BedBlock.PART, BedPart.FOOT), PLACE);
                     level.setBlock(bedHead, bed.setValue(BedBlock.PART, BedPart.HEAD), PLACE);
                     TestSupport.setDayTimeForTest(helper, MIDNIGHT);
-                    Villager inhabitant = EntityType.VILLAGER.create(level);
+                    Villager inhabitant = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
                     inhabitant.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0.0F, 0.0F);
                     inhabitant.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());
                     level.addFreshEntity(inhabitant);

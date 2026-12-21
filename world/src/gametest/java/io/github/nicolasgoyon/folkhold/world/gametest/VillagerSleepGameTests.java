@@ -39,6 +39,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.Brain;
@@ -1104,7 +1105,7 @@ public final class VillagerSleepGameTests {
                             || !archer.isInChaseArea(BlockPos.containing(pos))) {
                         continue;
                     }
-                    Zombie probe = EntityType.ZOMBIE.create(level);
+                    Zombie probe = EntityType.ZOMBIE.create(level, EntitySpawnReason.EVENT);
                     probe.moveTo(pos.x, pos.y, pos.z);
                     if (archer.hasLineOfFire(probe)) {
                         best = pos;
@@ -1117,7 +1118,7 @@ public final class VillagerSleepGameTests {
         helper.assertTrue(best != null, "A tower must have a line of fire to a place far from the villagers");
         FolkholdWorld.LOGGER.info("Villager sleep: monster at {}, {} blocks from the nearest villager", best,
                 Math.round(bestDistance));
-        Zombie zombie = EntityType.ZOMBIE.create(level);
+        Zombie zombie = EntityType.ZOMBIE.create(level, EntitySpawnReason.EVENT);
         zombie.moveTo(best.x, best.y, best.z);
         zombie.setNoAi(true);
         // An invulnerable mob is not a target: the effect keeps the monster alive.
@@ -1177,8 +1178,8 @@ public final class VillagerSleepGameTests {
             for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
                 for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                     start.placeInChunk(level, level.structureManager(), generator, level.getRandom(),
-                            new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                    level.getMaxBuildHeight(), (z << 4) + 15),
+                            new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                    (level.getMaxY() + 1), (z << 4) + 15),
                             new ChunkPos(x, z));
                 }
             }

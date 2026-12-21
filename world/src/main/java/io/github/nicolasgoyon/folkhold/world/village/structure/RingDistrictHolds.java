@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
@@ -67,8 +68,7 @@ public final class RingDistrictHolds {
     /** Reads the list of the held villages when the overworld loads. */
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
-            data = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Holds::new, Holds::load, null),
-                    FILE_ID);
+            data = TagSavedData.get(level.getServer(), TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, Holds::new, Holds::load, Holds::save));
             HELD.clear();
             HELD.addAll(data.starts);
             CHECKED.clear();
@@ -210,13 +210,12 @@ public final class RingDistrictHolds {
 
         static Holds load(CompoundTag tag, HolderLookup.Provider registries) {
             Holds holds = new Holds();
-            for (long start : tag.getLongArray("Held")) {
+            for (long start : tag.getLongArray("Held").orElse(new long[0])) {
                 holds.starts.add(start);
             }
             return holds;
         }
 
-        @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putLongArray("Held", starts.stream().mapToLong(Long::longValue).toArray());
             return tag;

@@ -17,7 +17,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -169,8 +168,8 @@ public final class VillageOverlapGameTests {
             for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
                 for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                     start.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                            level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4,
-                                    (x << 4) + 15, level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                            level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4,
+                                    (x << 4) + 15, (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
                 }
             }
             List<BoundingBox> paths = start.getPieces().stream().filter(VillagePathPiece.class::isInstance)
@@ -203,22 +202,21 @@ public final class VillageOverlapGameTests {
             return 0;
         }
         CompoundTag saved = level.getStructureManager().getOrCreate(id.get()).save(new CompoundTag());
-        ListTag palette = saved.getList("palette", Tag.TAG_COMPOUND);
-        ListTag blocks = saved.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag palette = saved.getListOrEmpty("palette");
+        ListTag blocks = saved.getListOrEmpty("blocks");
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(building.getRotation());
         int count = 0;
         for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag info = blocks.getCompound(i);
-            ListTag local = info.getList("pos", Tag.TAG_INT);
-            BlockPos pos = StructureTemplate.calculateRelativePosition(settings, new BlockPos(local.getInt(0),
-                    local.getInt(1), local.getInt(2))).offset(building.getPosition());
+            CompoundTag info = blocks.getCompoundOrEmpty(i);
+            ListTag local = info.getListOrEmpty("pos");
+            BlockPos pos = StructureTemplate.calculateRelativePosition(settings, new BlockPos(local.getIntOr(0, 0),
+                    local.getIntOr(1, 0), local.getIntOr(2, 0))).offset(building.getPosition());
             if (paths.stream().noneMatch(path -> path.minX() <= pos.getX() && pos.getX() <= path.maxX()
                     && path.minZ() <= pos.getZ() && pos.getZ() <= path.maxZ())) {
                 continue;
             }
             count++;
-            BlockState expected = BuiltInRegistries.BLOCK.get(Identifier.parse(palette.getCompound(
-                    info.getInt("state")).getString("Name"))).defaultBlockState();
+            BlockState expected = BuiltInRegistries.BLOCK.get(Identifier.parse(palette.getCompoundOrEmpty(info.getInt("state")).getStringOr("Name", ""))).defaultBlockState();
             boolean post = expected.is(BlockTags.FENCES) || expected.is(BlockTags.FENCE_GATES)
                     || expected.is(BlockTags.WALLS) || expected.is(BlockTags.LOGS)
                     || expected.is(Blocks.LANTERN);

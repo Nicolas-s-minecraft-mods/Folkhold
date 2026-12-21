@@ -136,8 +136,7 @@ public final class QuestBoards {
     public static void openAt(ServerPlayer player, BlockPos pos) {
         Optional<Settlement> village = villageAt(player.serverLevel(), pos);
         if (village.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.folkhold_world.quest_board_no_village"),
-                    true);
+            player.sendOverlayMessage(Component.translatable("message.folkhold_world.quest_board_no_village"));
             return;
         }
         open(player, village.get());
@@ -203,8 +202,8 @@ public final class QuestBoards {
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
         if (captain.isHostileTo(player)) {
-            player.displayClientMessage(Component.translatable("message.folkhold_world.captain_refuses",
-                    captain.getDisplayName()), true);
+            player.sendOverlayMessage(Component.translatable("message.folkhold_world.captain_refuses",
+                    captain.getDisplayName()));
             return;
         }
         open(player, village.get());
@@ -256,7 +255,7 @@ public final class QuestBoards {
                     outcome.map(result -> board.withStatus(result.message(), result.done())).orElse(board));
         }
         if (!shown) {
-            outcome.ifPresent(result -> player.displayClientMessage(result.message(), false));
+            outcome.ifPresent(result -> player.sendSystemMessage(result.message()));
         }
         sendLog(player);
     }
@@ -272,7 +271,7 @@ public final class QuestBoards {
         }
         Outcome outcome = abandon(player, payload.questId());
         QuestData.get(player.server).setDirty();
-        player.displayClientMessage(outcome.message(), false);
+        player.sendSystemMessage(outcome.message());
         Journals.request(player);
         sendLog(player);
     }
@@ -351,8 +350,8 @@ public final class QuestBoards {
         if (result != Quests.AcceptResult.ACCEPTED) {
             return false;
         }
-        player.displayClientMessage(Component.translatable("message.folkhold_world.quest_accepted",
-                name(server, quest.get())), false);
+        player.sendSystemMessage(Component.translatable("message.folkhold_world.quest_accepted",
+                name(server, quest.get())));
         ACCEPT_LISTENERS.forEach(listener -> listener.accept(player, quest.get()));
         data.setDirty();
         sendLog(player);

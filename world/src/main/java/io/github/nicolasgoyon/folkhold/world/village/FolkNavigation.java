@@ -1250,7 +1250,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             Vec3 push = toHeart.normalize().scale(JUMP_OFF_SPEED);
             villager.getNavigation().stop();
             villager.setDeltaMovement(push.x, JUMP_OFF_LIFT, push.z);
-            villager.hasImpulse = true;
+            villager.needsSync = true;
             count++;
         }
         return count;

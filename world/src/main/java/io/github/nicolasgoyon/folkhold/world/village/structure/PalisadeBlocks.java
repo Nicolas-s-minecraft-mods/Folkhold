@@ -36,9 +36,9 @@ public record PalisadeBlocks(BlockState log, BlockState base, BlockState point, 
 
     /** The blocks from NBT data (see {@link #save()}). */
     public static PalisadeBlocks load(HolderGetter<Block> blocks, CompoundTag tag) {
-        return new PalisadeBlocks(NbtUtils.readBlockState(blocks, tag.getCompound("Log")),
-                NbtUtils.readBlockState(blocks, tag.getCompound("Base")),
-                NbtUtils.readBlockState(blocks, tag.getCompound("Point")),
-                NbtUtils.readBlockState(blocks, tag.getCompound("Foundation")));
+        return new PalisadeBlocks(NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Log")),
+                NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Base")),
+                NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Point")),
+                NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Foundation")));
     }
 }

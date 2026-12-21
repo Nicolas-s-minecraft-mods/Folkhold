@@ -247,10 +247,10 @@ public class HealerEntity extends FactionUnit {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains(SUPPLY_TAG)) {
-            supply = tag.getInt(SUPPLY_TAG);
+            supply = tag.getIntOr(SUPPLY_TAG, 0);
         }
-        lastHeal = tag.getLong(LAST_HEAL_TAG);
-        lastBuff = tag.getLong(LAST_BUFF_TAG);
-        lastRefill = tag.contains(LAST_REFILL_TAG) ? tag.getLong(LAST_REFILL_TAG) : -1;
+        lastHeal = tag.getLongOr(LAST_HEAL_TAG, 0L);
+        lastBuff = tag.getLongOr(LAST_BUFF_TAG, 0L);
+        lastRefill = tag.contains(LAST_REFILL_TAG) ? tag.getLongOr(LAST_REFILL_TAG, 0L) : -1;
     }
 }

@@ -96,14 +96,14 @@ public final class PortPiece extends StructurePiece implements PieceBeardifierMo
     /** Loads a port. */
     public PortPiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(ModStructures.PORT.get(), tag);
-        this.middleX = tag.getInt("X");
-        this.middleZ = tag.getInt("Z");
-        this.outX = tag.getInt("OutX");
-        this.outZ = tag.getInt("OutZ");
-        this.deckY = tag.getInt("DeckY");
-        this.lowestStep = tag.getInt("LowestStep");
+        this.middleX = tag.getIntOr("X", 0);
+        this.middleZ = tag.getIntOr("Z", 0);
+        this.outX = tag.getIntOr("OutX", 0);
+        this.outZ = tag.getIntOr("OutZ", 0);
+        this.deckY = tag.getIntOr("DeckY", 0);
+        this.lowestStep = tag.getIntOr("LowestStep", 0);
         this.blocks = PierBlocks.load(context.registryAccess().lookupOrThrow(Registries.BLOCK),
-                tag.getCompound("Blocks"));
+                tag.getCompoundOrEmpty("Blocks"));
     }
 
     /**

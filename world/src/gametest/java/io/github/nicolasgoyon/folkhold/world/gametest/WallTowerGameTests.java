@@ -158,8 +158,8 @@ public final class WallTowerGameTests {
         VillageLayout scan = heart.getLayout();
         List<BoundingBox> towers = layout.firstWall().layout().towers().stream()
                 .map(tower -> layout.firstWall().layout().towerBox(tower))
-                .map(box -> new BoundingBox(box.minX(), level.getMinBuildHeight(), box.minZ(), box.maxX(),
-                        level.getMaxBuildHeight(), box.maxZ()))
+                .map(box -> new BoundingBox(box.minX(), level.getMinY(), box.minZ(), box.maxX(),
+                        (level.getMaxY() + 1), box.maxZ()))
                 .toList();
         List<ArcherEntity> archers = heart.getUnits().stream().filter(ArcherEntity.class::isInstance)
                 .map(ArcherEntity.class::cast).toList();
@@ -214,8 +214,8 @@ public final class WallTowerGameTests {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
             }
         }
     }

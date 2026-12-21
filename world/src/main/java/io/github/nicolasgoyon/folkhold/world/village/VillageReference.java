@@ -460,8 +460,8 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
                 .resultOrPartial(error -> FolkholdWorld.LOGGER.debug("Repair: pool element not saved: {}", error))
                 .filter(CompoundTag.class::isInstance)
                 .map(CompoundTag.class::cast)
-                .filter(tag -> tag.contains("location", Tag.TAG_STRING))
-                .map(tag -> Identifier.tryParse(tag.getString("location")));
+                .filter(tag -> tag.contains("location"))
+                .map(tag -> Identifier.tryParse(tag.getStringOr("location", "")));
     }
 
     /** The reference as NBT data. */
@@ -536,57 +536,57 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
      */
     public static Optional<VillageReference> load(HolderGetter<Block> blocks, CompoundTag tag) {
         List<Piece> pieces = new ArrayList<>();
-        ListTag pieceList = tag.getList("Pieces", Tag.TAG_COMPOUND);
+        ListTag pieceList = tag.getListOrEmpty("Pieces");
         for (int i = 0; i < pieceList.size(); i++) {
-            CompoundTag pieceTag = pieceList.getCompound(i);
-            Identifier template = Identifier.tryParse(pieceTag.getString("Template"));
-            Optional<Rotation> rotation = rotation(pieceTag.getString("Rotation"));
+            CompoundTag pieceTag = pieceList.getCompoundOrEmpty(i);
+            Identifier template = Identifier.tryParse(pieceTag.getStringOr("Template", ""));
+            Optional<Rotation> rotation = rotation(pieceTag.getStringOr("Rotation", ""));
             if (template != null && rotation.isPresent()) {
-                pieces.add(new Piece(template, BlockPos.of(pieceTag.getLong("Origin")), rotation.get()));
+                pieces.add(new Piece(template, BlockPos.of(pieceTag.getLongOr("Origin", 0L)), rotation.get()));
             }
         }
         List<Palisade> palisades = new ArrayList<>();
-        ListTag palisadeList = tag.getList("Palisades", Tag.TAG_COMPOUND);
+        ListTag palisadeList = tag.getListOrEmpty("Palisades");
         for (int i = 0; i < palisadeList.size(); i++) {
-            CompoundTag palisadeTag = palisadeList.getCompound(i);
-            int[] bases = palisadeTag.getIntArray("Bases");
+            CompoundTag palisadeTag = palisadeList.getCompoundOrEmpty(i);
+            int[] bases = palisadeTag.getIntArray("Bases").orElse(new int[0]);
             if (bases.length > 0) {
                 List<Integer> list = new ArrayList<>(bases.length);
                 for (int base : bases) {
                     list.add(base);
                 }
-                palisades.add(new Palisade(BlockPos.of(palisadeTag.getLong("Start")), palisadeTag.getInt("StepX"),
-                        palisadeTag.getInt("StepZ"), list,
-                        NbtUtils.readBlockState(blocks, palisadeTag.getCompound("Base")),
-                        NbtUtils.readBlockState(blocks, palisadeTag.getCompound("Log")),
-                        palisadeTag.contains("Logs") ? palisadeTag.getInt("Logs") : PalisadeHeights.LOGS));
+                palisades.add(new Palisade(BlockPos.of(palisadeTag.getLongOr("Start", 0L)), palisadeTag.getIntOr("StepX", 0),
+                        palisadeTag.getIntOr("StepZ", 0), list,
+                        NbtUtils.readBlockState(blocks, palisadeTag.getCompoundOrEmpty("Base")),
+                        NbtUtils.readBlockState(blocks, palisadeTag.getCompoundOrEmpty("Log")),
+                        palisadeTag.contains("Logs") ? palisadeTag.getIntOr("Logs", 0) : PalisadeHeights.LOGS));
             }
         }
-        Optional<BoundingBox> area = box(tag.getIntArray("Area"));
+        Optional<BoundingBox> area = box(tag.getIntArray("Area").orElse(new int[0]));
         List<VillagePlots.Plot> plots = new ArrayList<>();
-        ListTag plotList = tag.getList("Plots", Tag.TAG_COMPOUND);
+        ListTag plotList = tag.getListOrEmpty("Plots");
         for (int i = 0; i < plotList.size(); i++) {
-            CompoundTag plotTag = plotList.getCompound(i);
-            Direction facing = Direction.byName(plotTag.getString("Facing"));
-            Identifier target = Identifier.tryParse(plotTag.getString("Target"));
+            CompoundTag plotTag = plotList.getCompoundOrEmpty(i);
+            Direction facing = Direction.byName(plotTag.getStringOr("Facing", ""));
+            Identifier target = Identifier.tryParse(plotTag.getStringOr("Target", ""));
             if (facing != null && target != null) {
-                plots.add(new VillagePlots.Plot(BlockPos.of(plotTag.getLong("Connector")), facing, target,
-                        plotTag.getBoolean("Built")));
+                plots.add(new VillagePlots.Plot(BlockPos.of(plotTag.getLongOr("Connector", 0L)), facing, target,
+                        plotTag.getBooleanOr("Built", false)));
             }
         }
-        Optional<Identifier> homes = tag.contains("Homes", Tag.TAG_STRING)
-                ? Optional.ofNullable(Identifier.tryParse(tag.getString("Homes"))) : Optional.empty();
+        Optional<Identifier> homes = tag.contains("Homes")
+                ? Optional.ofNullable(Identifier.tryParse(tag.getStringOr("Homes", ""))) : Optional.empty();
         List<BoundingBox> piers = new ArrayList<>();
-        ListTag pierList = tag.getList("Piers", Tag.TAG_INT_ARRAY);
+        ListTag pierList = tag.getListOrEmpty("Piers");
         for (int i = 0; i < pierList.size(); i++) {
-            box(pierList.getIntArray(i)).ifPresent(piers::add);
+            box(pierList.getIntArray(i).orElse(new int[0])).ifPresent(piers::add);
         }
         Map<BlockPos, BlockState> streets = new HashMap<>();
-        ListTag streetList = tag.getList("Streets", Tag.TAG_COMPOUND);
+        ListTag streetList = tag.getListOrEmpty("Streets");
         for (int i = 0; i < streetList.size(); i++) {
-            CompoundTag streetTag = streetList.getCompound(i);
-            streets.put(BlockPos.of(streetTag.getLong("Pos")),
-                    NbtUtils.readBlockState(blocks, streetTag.getCompound("State")));
+            CompoundTag streetTag = streetList.getCompoundOrEmpty(i);
+            streets.put(BlockPos.of(streetTag.getLongOr("Pos", 0L)),
+                    NbtUtils.readBlockState(blocks, streetTag.getCompoundOrEmpty("State")));
         }
         return pieces.isEmpty() ? Optional.empty()
                 : Optional.of(new VillageReference(pieces, palisades, area, plots, homes, piers, List.of(), streets));

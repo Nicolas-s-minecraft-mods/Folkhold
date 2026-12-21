@@ -32,6 +32,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
@@ -183,7 +184,7 @@ public final class WorkerScheduleGameTests {
                 "An inhabitant with no job must lose the job sign");
         VillageFolk.assign(List.of(changed), List.of(farmer));
         assertWorker(helper, changed, "after the return to the job");
-        Villager loaded = EntityType.VILLAGER.create(level);
+        Villager loaded = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         loaded.load(farmers.get(0).saveWithoutId(new CompoundTag()));
         assertWorker(helper, loaded, "after a load");
         loaded.discard();
@@ -325,7 +326,7 @@ public final class WorkerScheduleGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos composter = helper.absolutePos(ARENA_COMPOSTER);
         GlobalPos composterSite = GlobalPos.of(level.dimension(), composter);
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, () -> {
             villager.discard();
             helper.setBlock(ARENA_COMPOSTER, Blocks.AIR);
@@ -495,7 +496,7 @@ public final class WorkerScheduleGameTests {
      */
     private static Villager cellVillager(GameTestHelper helper, boolean village, int experience) {
         ServerLevel level = helper.getLevel();
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         if (village) {
             villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(HEART).asLong());

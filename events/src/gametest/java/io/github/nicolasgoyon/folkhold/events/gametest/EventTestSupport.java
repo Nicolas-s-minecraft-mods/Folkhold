@@ -130,7 +130,7 @@ final class EventTestSupport {
     static void setWeatherForTest(GameTestHelper helper, int clearTime, int weatherTime, boolean raining,
             boolean thundering) {
         clearWeatherAtTestEnd(helper);
-        helper.getLevel().setWeatherParameters(clearTime, weatherTime, raining, thundering);
+        helper.getLevel().getServer().setWeatherParameters(clearTime, weatherTime, raining, thundering);
     }
 
     /**
@@ -139,7 +139,7 @@ final class EventTestSupport {
      */
     static void clearWeatherAtTestEnd(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        restoreAtTestEnd(helper, WEATHER, () -> level.setWeatherParameters(CLEAR_TICKS, 0, false, false));
+        restoreAtTestEnd(helper, WEATHER, () -> level.getServer().setWeatherParameters(CLEAR_TICKS, 0, false, false));
     }
 
     /**

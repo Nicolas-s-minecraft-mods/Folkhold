@@ -18,6 +18,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.horse.Mule;
@@ -100,7 +101,7 @@ public final class MaterializationGameTests {
         TestSupport.buildFloor(helper);
         ServerLevel level = helper.getLevel();
         MobileGroup group = caravan(helper);
-        Villager stale = EntityType.VILLAGER.create(level);
+        Villager stale = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         BlockPos pos = helper.absolutePos(START);
         stale.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         stale.setUUID(group.members().get(0).id());

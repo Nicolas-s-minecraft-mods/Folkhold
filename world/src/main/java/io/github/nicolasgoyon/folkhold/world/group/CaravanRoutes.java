@@ -703,8 +703,8 @@ public final class CaravanRoutes {
     public static RouteFinder.HeightSource terrain(ServerLevel level) {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         RandomState randomState = level.getChunkSource().randomState();
-        return (x, z) -> column(generator.getBaseColumn(x, z, level, randomState), level.getMinBuildHeight(),
-                level.getMaxBuildHeight());
+        return (x, z) -> column(generator.getBaseColumn(x, z, level, randomState), level.getMinY(),
+                (level.getMaxY() + 1));
     }
 
     /**
@@ -720,7 +720,7 @@ public final class CaravanRoutes {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         RandomState randomState = level.getChunkSource().randomState();
         RouteFinder.HeightSource terrain = (x, z) -> column(generator.getBaseColumn(x, z, level, randomState),
-                level.getMinBuildHeight(), level.getMaxBuildHeight());
+                level.getMinY(), (level.getMaxY() + 1));
         return withRoads(terrain, RoadNetwork.get(level), step / 2);
     }
 

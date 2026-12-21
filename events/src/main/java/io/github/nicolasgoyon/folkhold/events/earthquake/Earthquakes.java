@@ -77,7 +77,7 @@ public final class Earthquakes {
         Optional<Earthquake> earthquake = ACTIVE.start(level, center, settings.radius(),
                 EventsConfig.EARTHQUAKE_MAX_ACTIVE.get(), () -> new Earthquake(level, center, settings, seed));
         earthquake.ifPresent(started -> FolkholdEvents.LOGGER.info("Earthquake at {} in {}: radius {}, strength {}",
-                center.toShortString(), level.dimension().location(), settings.radius(), settings.strength()));
+                center.toShortString(), level.dimension().identifier(), settings.radius(), settings.strength()));
         return earthquake;
     }
 
@@ -107,7 +107,7 @@ public final class Earthquakes {
      */
     public static boolean hasNaturalEarthquakes(ServerLevel level) {
         return EventsConfig.EARTHQUAKES.get()
-                && EventsConfig.EARTHQUAKE_DIMENSIONS.get().contains(level.dimension().location().toString());
+                && EventsConfig.EARTHQUAKE_DIMENSIONS.get().contains(level.dimension().identifier().toString());
     }
 
     public static void onLevelTick(LevelTickEvent.Post event) {
@@ -129,7 +129,7 @@ public final class Earthquakes {
                 schedule(level).started(level, minDays, maxDays);
             } else {
                 FolkholdEvents.LOGGER.debug("No earthquake in {}: no player near a loaded epicenter in an open "
-                        + "region", level.dimension().location());
+                        + "region", level.dimension().identifier());
             }
         }
     }
@@ -175,7 +175,7 @@ public final class Earthquakes {
 
     private static void logEnd(ServerLevel level, Earthquake earthquake) {
         FolkholdEvents.LOGGER.debug("Earthquake at {} in {} ended: {} changed blocks in {} ticks",
-                earthquake.center().toShortString(), level.dimension().location(), earthquake.changedBlocks(),
+                earthquake.center().toShortString(), level.dimension().identifier(), earthquake.changedBlocks(),
                 earthquake.elapsedTicks());
     }
 }

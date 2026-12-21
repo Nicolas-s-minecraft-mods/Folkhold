@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.level.Level;
@@ -270,7 +271,7 @@ public final class RaidSpawns {
      * @return true if the path reaches the target
      */
     public static boolean canWalk(ServerLevel level, BlockPos from, BlockPos to) {
-        Pillager walker = EntityType.PILLAGER.create(level);
+        Pillager walker = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         if (walker == null) {
             return false;
         }

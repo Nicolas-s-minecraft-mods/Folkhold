@@ -23,6 +23,7 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Pillager;
@@ -1154,12 +1155,12 @@ public final class RaidGameTests {
         Raid weak = new Raid(NEXT_RAID_ID.getAndIncrement(), level, heart);
         weak.setRaidOmenLevel(3);
         try {
-            strong.joinRaid(1, EntityType.PILLAGER.create(level), spawn, false);
-            strong.joinRaid(1, EntityType.PILLAGER.create(level), spawn, false);
+            strong.joinRaid(1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
+            strong.joinRaid(1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
             long firstWave = ravagers(strong);
-            strong.joinRaid(2, EntityType.PILLAGER.create(level), spawn, false);
+            strong.joinRaid(2, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
             long twoWaves = ravagers(strong);
-            weak.joinRaid(1, EntityType.PILLAGER.create(level), spawn, false);
+            weak.joinRaid(1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
 
             int extra = VillageRaids.extraRavagers(5);
             helper.assertTrue(VillageRaids.extraRavagers(3) == 0 && VillageRaids.extraRavagers(4) == 1 && extra == 2,
@@ -1233,7 +1234,7 @@ public final class RaidGameTests {
         Raid raid = new Raid(NEXT_RAID_ID.getAndIncrement(), level, heart);
         raid.setRaidOmenLevel(5);
         try {
-            raid.joinRaid(1, EntityType.PILLAGER.create(level), spawn, false);
+            raid.joinRaid(1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
             helper.assertTrue(VillageRaids.extraRavagers(4) == 0 && VillageRaids.extraRavagers(5) == 3,
                     "The extra ravagers must be the values of the config");
             helper.assertTrue(ravagers(raid) == 3, "Wave 1 of a raid of level 5 must get 3 ravagers: "

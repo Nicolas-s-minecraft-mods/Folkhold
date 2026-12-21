@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.DyeColor;
@@ -186,7 +187,7 @@ public final class VillageStructureGameTests {
         BlockPos gate = gates.stream().filter(pos -> !gates.contains(pos.below())).findFirst()
                 .orElseThrow(() -> new GameTestAssertException("The village must have a gate"));
         heart.applyDayNight(false);
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         helper.assertTrue(villager != null, "The villager must exist");
         villager.moveTo(Vec3.atBottomCenterOf(gate));
         villager.setNoAi(true);

@@ -389,17 +389,17 @@ public final class VillagePens {
     public void load(ListTag list) {
         pens.clear();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.getCompound(i);
+            CompoundTag tag = list.getCompoundOrEmpty(i);
             Optional<BlockPos> sign = NbtUtils.readBlockPos(tag, SIGN_TAG);
             Optional<BlockPos> hay = NbtUtils.readBlockPos(tag, HAY_TAG);
             if (sign.isEmpty() || hay.isEmpty()) {
                 continue;
             }
             Pen pen = new Pen(hay.get());
-            for (Tag id : tag.getList(ANIMALS_TAG, Tag.TAG_INT_ARRAY)) {
+            for (Tag id : tag.getListOrEmpty(ANIMALS_TAG)) {
                 pen.animals.add(NbtUtils.loadUUID(id));
             }
-            pen.missingSince = tag.contains(MISSING_TAG) ? tag.getLong(MISSING_TAG) : FULL;
+            pen.missingSince = tag.contains(MISSING_TAG) ? tag.getLongOr(MISSING_TAG, 0L) : FULL;
             pens.put(sign.get(), pen);
         }
     }

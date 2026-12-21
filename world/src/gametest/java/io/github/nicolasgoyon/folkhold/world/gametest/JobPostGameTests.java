@@ -44,13 +44,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
@@ -271,7 +271,7 @@ public final class JobPostGameTests {
             List<ItemStack> drops = Block.getDrops(helper.getLevel().getBlockState(signPos), helper.getLevel(),
                     signPos, helper.getLevel().getBlockEntity(signPos));
             helper.assertTrue(drops.size() == 1 && drops.get(0).getOrDefault(DataComponents.BLOCK_ENTITY_DATA,
-                    CustomData.EMPTY).copyTag().getString(JobSignBlockEntity.JOB).equals("farmer"),
+                    CustomData.EMPTY).copyTag().getStringOr(JobSignBlockEntity.JOB, "").equals("farmer"),
                     "The item of the job sign must keep the job: " + drops);
         } finally {
             end(helper, village);
@@ -334,7 +334,7 @@ public final class JobPostGameTests {
             villagers.add(extra);
             BlockPos workshopBed = village.heart().getLayout().beds().stream()
                     .filter(village.boxes().get(0)::isInside).findFirst().orElseThrow();
-            Villager stranger = EntityType.VILLAGER.create(level);
+            Villager stranger = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
             stranger.moveTo(Vec3.atBottomCenterOf(heartPos.above()));
             stranger.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), workshopBed));
             level.getPoiManager().take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(workshopBed),
@@ -463,18 +463,18 @@ public final class JobPostGameTests {
             helper.assertTrue(WorkerSkills.applyAll(settlement, villagers) == 0, "A second update must change nothing");
 
             CompoundTag saved = SettlementData.get(server).save(new CompoundTag(), server.registryAccess());
-            ListTag settlements = saved.getList("Settlements", Tag.TAG_COMPOUND);
+            ListTag settlements = saved.getListOrEmpty("Settlements");
             boolean found = false;
             for (int i = 0; i < settlements.size(); i++) {
-                CompoundTag entry = settlements.getCompound(i);
-                if (!entry.getString("Id").equals(settlement.id())) {
+                CompoundTag entry = settlements.getCompoundOrEmpty(i);
+                if (!entry.getStringOr("Id", "").equals(settlement.id())) {
                     continue;
                 }
-                ListTag posts = entry.getCompound("JobSkills").getList("Posts", Tag.TAG_COMPOUND);
+                ListTag posts = entry.getCompoundOrEmpty("JobSkills").getListOrEmpty("Posts");
                 for (int j = 0; j < posts.size(); j++) {
-                    CompoundTag post = posts.getCompound(j);
-                    found |= post.getString("Job").equals(FARMER) && post.getInt("Experience") == 10
-                            && Arrays.equals(post.getIntArray("Sign"), new int[] {farm.x(), farm.y(), farm.z()});
+                    CompoundTag post = posts.getCompoundOrEmpty(j);
+                    found |= post.getStringOr("Job", "").equals(FARMER) && post.getIntOr("Experience", 0) == 10
+                            && Arrays.equals(post.getIntArray("Sign").orElse(new int[0]), new int[] {farm.x(), farm.y(), farm.z()});
                 }
             }
             helper.assertTrue(found, "The save must keep the experience of the farmer post");

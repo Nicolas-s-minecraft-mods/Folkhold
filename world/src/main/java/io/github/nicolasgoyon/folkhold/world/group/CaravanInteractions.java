@@ -92,8 +92,8 @@ public final class CaravanInteractions {
         if (target instanceof CaravanMerchant merchant) {
             ReputationTier tier = Reputations.tier(level.getServer(), player, group.get().factionId());
             if (tier.isHostile()) {
-                player.displayClientMessage(Component.translatable("message.folkhold_world.merchant_refuses",
-                        merchant.getDisplayName()), true);
+                player.sendOverlayMessage(Component.translatable("message.folkhold_world.merchant_refuses",
+                        merchant.getDisplayName()));
                 merchant.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);
@@ -131,8 +131,8 @@ public final class CaravanInteractions {
         ReputationTier tier = Reputations.effective(server, player, settlement.get().factionId(),
                 settlement.get().id()).map(ReputationTier::of).orElse(ReputationTier.NEUTRAL);
         if (tier.isHostile()) {
-            player.displayClientMessage(Component.translatable("message.folkhold_world.merchant_refuses",
-                    merchant.getDisplayName()), true);
+            player.sendOverlayMessage(Component.translatable("message.folkhold_world.merchant_refuses",
+                    merchant.getDisplayName()));
             merchant.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);

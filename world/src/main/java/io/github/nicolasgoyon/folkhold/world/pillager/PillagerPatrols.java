@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.PatrollingMonster;
@@ -208,7 +209,7 @@ public final class PillagerPatrols {
      */
     static Optional<PatrollingMonster> spawnMember(ServerLevel level, BlockPos spawn, int index, BlockPos target,
             Consumer<Pillager> setup) {
-        Pillager member = EntityType.PILLAGER.create(level);
+        Pillager member = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         if (member == null) {
             return Optional.empty();
         }

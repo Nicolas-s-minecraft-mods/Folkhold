@@ -7,7 +7,6 @@ import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 
 /**
  * The reader of the Sponge schematic files ({@code .schem}, versions 2 and 3, the format of WorldEdit). It converts a
@@ -38,42 +37,42 @@ public final class SpongeSchematicReader {
      * @throws BuildingFiles.BuildingFileException for a schematic that is not valid
      */
     public static CompoundTag read(CompoundTag root) {
-        boolean v3 = root.contains("Schematic", Tag.TAG_COMPOUND);
-        CompoundTag schematic = v3 ? root.getCompound("Schematic") : root;
-        int version = schematic.getInt("Version");
+        boolean v3 = root.contains("Schematic");
+        CompoundTag schematic = v3 ? root.getCompoundOrEmpty("Schematic") : root;
+        int version = schematic.getIntOr("Version", 0);
         if (version != 2 && version != 3) {
             throw new BuildingFiles.BuildingFileException("the Sponge schematic version " + version
                     + " is not supported: use the version 2 or 3");
         }
-        int width = schematic.getShort("Width") & 0xFFFF;
-        int height = schematic.getShort("Height") & 0xFFFF;
-        int length = schematic.getShort("Length") & 0xFFFF;
-        CompoundTag blocks = v3 ? schematic.getCompound("Blocks") : schematic;
-        CompoundTag palette = blocks.getCompound("Palette");
-        byte[] data = blocks.getByteArray(v3 ? "Data" : "BlockData");
-        ListTag entities = blocks.getList("BlockEntities", Tag.TAG_COMPOUND);
+        int width = schematic.getShortOr("Width", (short) 0) & 0xFFFF;
+        int height = schematic.getShortOr("Height", (short) 0) & 0xFFFF;
+        int length = schematic.getShortOr("Length", (short) 0) & 0xFFFF;
+        CompoundTag blocks = v3 ? schematic.getCompoundOrEmpty("Blocks") : schematic;
+        CompoundTag palette = blocks.getCompoundOrEmpty("Palette");
+        byte[] data = blocks.getByteArray(v3 ? "Data" : "BlockData").orElse(new byte[0]);
+        ListTag entities = blocks.getListOrEmpty("BlockEntities");
         Map<Integer, CompoundTag> states = new HashMap<>();
-        for (String key : palette.getAllKeys()) {
-            states.put(palette.getInt(key), stateTag(key));
+        for (String key : palette.keySet()) {
+            states.put(palette.getIntOr(key, 0), stateTag(key));
         }
         Map<Long, CompoundTag> blockEntities = new HashMap<>();
         for (int i = 0; i < entities.size(); i++) {
-            CompoundTag entity = entities.getCompound(i);
-            int[] pos = entity.getIntArray("Pos");
+            CompoundTag entity = entities.getCompoundOrEmpty(i);
+            int[] pos = entity.getIntArray("Pos").orElse(new int[0]);
             if (pos.length != 3) {
                 continue;
             }
-            CompoundTag nbt = v3 ? entity.getCompound("Data").copy() : entity.copy();
+            CompoundTag nbt = v3 ? entity.getCompoundOrEmpty("Data").copy() : entity.copy();
             nbt.remove("Pos");
             nbt.remove("Id");
-            nbt.putString("id", entity.getString("Id"));
+            nbt.putString("id", entity.getStringOr("Id", ""));
             blockEntities.put(key(pos[0], pos[1], pos[2]), nbt);
         }
         CompoundTag structure = TemplateTags.empty(width, height, length,
-                schematic.getInt("DataVersion"));
+                schematic.getIntOr("DataVersion", 0));
         Map<Integer, Integer> paletteIndex = new LinkedHashMap<>();
-        ListTag structurePalette = structure.getList("palette", Tag.TAG_COMPOUND);
-        ListTag structureBlocks = structure.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag structurePalette = structure.getListOrEmpty("palette");
+        ListTag structureBlocks = structure.getListOrEmpty("blocks");
         int offset = 0;
         int total = width * height * length;
         for (int index = 0; index < total; index++) {

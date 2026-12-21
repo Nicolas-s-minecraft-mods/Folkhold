@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.faction;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.Attitude;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.CultureRegions;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionGenerator;
@@ -19,7 +20,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -49,8 +49,7 @@ public final class FactionData extends SavedData {
      */
     public static FactionData get(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
-        FactionData data = overworld.getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(FactionData::new, FactionData::load, null), FILE_ID);
+        FactionData data = TagSavedData.get(server, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, FactionData::new, FactionData::load, FactionData::save));
         if (data.factions.isEmpty()) {
             data.generate(server.getWorldData().worldGenOptions().seed(), overworld.getSharedSpawnPos());
         }
@@ -107,7 +106,6 @@ public final class FactionData extends SavedData {
         return ownerAt(pos).cultureId();
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (FactionSpec faction : factions) {
@@ -156,14 +154,14 @@ public final class FactionData extends SavedData {
      */
     public static FactionData load(CompoundTag tag, HolderLookup.Provider registries) {
         FactionData data = new FactionData();
-        ListTag list = tag.getList("Factions", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("Factions");
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            String id = entry.getString("Id");
+            CompoundTag entry = list.getCompoundOrEmpty(i);
+            String id = entry.getStringOr("Id", "");
             Set<FactionTrait> traits = EnumSet.noneOf(FactionTrait.class);
-            ListTag traitList = entry.getList("Traits", Tag.TAG_STRING);
+            ListTag traitList = entry.getListOrEmpty("Traits");
             for (int t = 0; t < traitList.size(); t++) {
-                String name = traitList.getString(t);
+                String name = traitList.getStringOr(t, "");
                 Optional<FactionTrait> trait = constant(FactionTrait.class, name);
                 if (trait.isPresent()) {
                     traits.add(trait.get());
@@ -171,17 +169,17 @@ public final class FactionData extends SavedData {
                     FolkholdWorld.LOGGER.warn("Unknown trait \"{}\" of the faction {}: skipped", name, id);
                 }
             }
-            String attitudeName = entry.getString("Attitude");
+            String attitudeName = entry.getStringOr("Attitude", "");
             Attitude attitude = constant(Attitude.class, attitudeName).orElseGet(() -> {
                 FolkholdWorld.LOGGER.warn("Unknown attitude \"{}\" of the faction {}: neutral", attitudeName, id);
                 return Attitude.NEUTRAL;
             });
-            data.factions.add(new FactionSpec(id, entry.getString("Culture"), entry.getString("Name"),
-                    entry.getInt("Color"), attitude, traits, entry.getInt("CenterX"), entry.getInt("CenterZ")));
+            data.factions.add(new FactionSpec(id, entry.getStringOr("Culture", ""), entry.getStringOr("Name", ""),
+                    entry.getIntOr("Color", 0), attitude, traits, entry.getIntOr("CenterX", 0), entry.getIntOr("CenterZ", 0)));
         }
-        CompoundTag relationTag = tag.getCompound("Relations");
-        for (String key : relationTag.getAllKeys()) {
-            data.relations.putRaw(key, relationTag.getInt(key));
+        CompoundTag relationTag = tag.getCompoundOrEmpty("Relations");
+        for (String key : relationTag.keySet()) {
+            data.relations.putRaw(key, relationTag.getIntOr(key, 0));
         }
         return data;
     }

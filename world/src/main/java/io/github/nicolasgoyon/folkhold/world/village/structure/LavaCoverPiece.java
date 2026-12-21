@@ -93,14 +93,14 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
     /** Loads a piece. */
     public LavaCoverPiece(CompoundTag tag) {
         super(ModStructures.LAVA_COVER.get(), tag);
-        int[] values = tag.getIntArray("Corners");
+        int[] values = tag.getIntArray("Corners").orElse(new int[0]);
         List<Cell> cells = new ArrayList<>();
         for (int i = 0; i + 1 < values.length; i += 2) {
             cells.add(new Cell(values[i], values[i + 1]));
         }
         this.corners = List.copyOf(cells);
         this.outline = WallLayout.outline(corners);
-        this.open = tag.getBoolean("Open");
+        this.open = tag.getBooleanOr("Open", false);
     }
 
     @Override
