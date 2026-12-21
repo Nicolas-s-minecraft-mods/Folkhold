@@ -69,7 +69,7 @@ public final class VillageHeartFeature implements BlockFeature {
             heart.ensureSettlement();
             ModNetwork.send(serverPlayer, VillageInfo.build(heart, serverPlayer));
         }
-        return InteractionResult.SUCCESS);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

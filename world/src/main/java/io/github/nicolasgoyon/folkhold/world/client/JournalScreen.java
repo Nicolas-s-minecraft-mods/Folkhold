@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
-import net.minecraft.client.input.KeyEvent;
 import io.github.nicolasgoyon.cartofold.api.client.CartofoldWorldMap;
 import io.github.nicolasgoyon.cartofold.api.client.MapFrame;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
@@ -42,6 +41,7 @@ import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;

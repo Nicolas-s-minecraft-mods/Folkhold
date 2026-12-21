@@ -29,7 +29,7 @@ public final class BankChestFeature implements BlockFeature {
         if (player instanceof ServerPlayer serverPlayer) {
             BankChests.onUse(serverPlayer, pos);
         }
-        return InteractionResult.SUCCESS);
+        return InteractionResult.SUCCESS;
     }
 
     /**

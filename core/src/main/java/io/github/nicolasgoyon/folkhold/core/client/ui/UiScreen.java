@@ -1,10 +1,10 @@
 package io.github.nicolasgoyon.folkhold.core.client.ui;
 
-import net.minecraft.client.input.KeyEvent;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
