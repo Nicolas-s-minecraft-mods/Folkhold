@@ -115,7 +115,7 @@ jobs:
           python3 scripts/changelog.py build --rev "$COMMIT" --json build/changelog.json \
             || echo "::warning::No changelog in the jar."
 
-      - name: Set up JDK 21 and Gradle
+      - name: Set up JDK 25 and Gradle
         uses: ./.github/actions/setup-gradle
 
       # The task publishAllPublicationsToStagingRepository writes the Maven files of the mods to build/maven. The
@@ -183,7 +183,7 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 21 and Gradle
+      - name: Set up JDK 25 and Gradle
         uses: ./.github/actions/setup-gradle
 
       - name: GameTest server

@@ -16,7 +16,7 @@ apply from: rootProject.file('gradle/repositories.gradle')
 def modProjects = [':core', ':blocks', ':world', ':balance', ':events']
 modProjects.each { evaluationDependsOn(it) }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 dependencies {
     modProjects.each { path ->
@@ -34,11 +34,6 @@ def gametestShard = providers.gradleProperty('gametestShard').getOrNull()
 
 neoForge {
     version = neo_version
-
-    parchment {
-        mappingsVersion = parchment_mappings_version
-        minecraftVersion = parchment_minecraft_version
-    }
 
     runs {
         client {
