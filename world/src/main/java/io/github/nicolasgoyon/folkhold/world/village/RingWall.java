@@ -442,8 +442,8 @@ public final class RingWall {
      */
     static boolean isBlocked(ServerLevel level, WallLayout.Box box, ChunkPos start) {
         Registry<Structure> structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        Structure village = structures.get(Settlements.VILLAGE_STRUCTURE);
-        Structure district = structures.get(VillageRings.STRUCTURE);
+        Structure village = structures.getValue(Settlements.VILLAGE_STRUCTURE);
+        Structure district = structures.getValue(VillageRings.STRUCTURE);
         Set<Long> anchors = new HashSet<>();
         for (RingDistricts.District cell : RingDistricts.all()) {
             anchors.add(ChunkPos.pack(cell.anchorX(start.x()), cell.anchorZ(start.z())));

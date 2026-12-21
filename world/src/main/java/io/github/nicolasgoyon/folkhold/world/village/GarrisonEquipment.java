@@ -119,7 +119,7 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
             ItemStack stack = switch (item) {
                 case TABARD -> unit.factionTabard();
                 case BANNER -> unit.factionBanner();
-                default -> new ItemStack(BuiltInRegistries.ITEM.get(Identifier.parse(item)));
+                default -> new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item)));
             };
             if (!enchantments.isEmpty()) {
                 Registry<Enchantment> registry = unit.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);

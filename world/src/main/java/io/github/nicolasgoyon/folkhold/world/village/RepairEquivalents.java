@@ -131,7 +131,7 @@ public final class RepairEquivalents extends SimplePreparableReloadListener<Repa
                 }
                 Identifier id = Identifier.parse(text);
                 if (BuiltInRegistries.BLOCK.containsKey(id)) {
-                    blocks.add(BuiltInRegistries.BLOCK.get(id));
+                    blocks.add(BuiltInRegistries.BLOCK.getValue(id));
                 } else {
                     FolkholdWorld.LOGGER.debug("Repair equivalents, group {}: no block {}, the group skips it", name,
                             id);

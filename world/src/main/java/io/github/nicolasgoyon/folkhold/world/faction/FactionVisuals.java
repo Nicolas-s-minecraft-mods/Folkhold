@@ -72,7 +72,7 @@ public final class FactionVisuals {
         if (culture.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        ItemStack banner = new ItemStack(BannerBlock.byColor(culture.get().bannerBase()).asItem());
+        ItemStack banner = new ItemStack(banner(culture.get().bannerBase()).asItem());
         Registry<BannerPattern> patterns = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
         BannerPatternLayers.Builder layers = new BannerPatternLayers.Builder();
         for (Culture.BannerLayer layer : culture.get().bannerLayers()) {
@@ -103,16 +103,24 @@ public final class FactionVisuals {
             painted = wallBanner(color).defaultBlockState()
                     .setValue(WallBannerBlock.FACING, state.getValue(WallBannerBlock.FACING));
         } else {
-            painted = BannerBlock.byColor(color).defaultBlockState()
+            painted = banner(color).defaultBlockState()
                     .setValue(BannerBlock.ROTATION, state.getValue(BannerBlock.ROTATION));
         }
         level.setBlock(pos, painted, Block.UPDATE_ALL);
         if (level.getBlockEntity(pos) instanceof BannerBlockEntity entity) {
-            entity.fromItem(banner(level, faction), color);
+            entity.applyComponentsFromItemStack(banner(level, faction));
             entity.setChanged();
             level.sendBlockUpdated(pos, painted, painted, Block.UPDATE_CLIENTS);
         }
         return true;
+    }
+
+    /** The standing banner block of a color. */
+    private static Block banner(DyeColor color) {
+        return BuiltInRegistries.BLOCK.stream()
+                .filter(block -> block instanceof BannerBlock banner && banner.getColor() == color)
+                .findFirst()
+                .orElse(Blocks.WHITE_BANNER);
     }
 
     /** The wall banner block of a color. */

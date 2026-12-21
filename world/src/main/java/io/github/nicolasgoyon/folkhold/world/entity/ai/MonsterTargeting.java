@@ -85,7 +85,7 @@ public final class MonsterTargeting {
             return;
         }
         if (!(event.getEntity() instanceof PathfinderMob mob) || !(mob instanceof Enemy)
-                || mob instanceof NeutralMob || mob.getType().is(IGNORES_GUARDS)) {
+                || mob instanceof NeutralMob || mob.is(IGNORES_GUARDS)) {
             return;
         }
         if (!WorldConfig.SPEC.isLoaded() || !WorldConfig.MONSTERS_ATTACK_GUARDS.get()) {

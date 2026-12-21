@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.block;
 
+import net.minecraft.server.level.ServerLevel;
 import io.github.nicolasgoyon.folkhold.world.registry.ModBlockEntities;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
 import java.util.HashMap;

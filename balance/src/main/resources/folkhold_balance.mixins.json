@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "io.github.nicolasgoyon.folkhold.balance.mixin",
   "plugin": "io.github.nicolasgoyon.folkhold.balance.BalanceMixinPlugin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
     "SlumberSimulatorMixin"
   ],

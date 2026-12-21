@@ -92,7 +92,7 @@ public final class BuildingStubs {
         ListTag blocks = tag.getListOrEmpty("blocks");
         int beds = 0;
         for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag state = palette.getCompoundOrEmpty(blocks.getCompound(i).getInt("state"));
+            CompoundTag state = palette.getCompoundOrEmpty(blocks.getCompoundOrEmpty(i).getIntOr("state", 0));
             if (state.getStringOr("Name", "").endsWith("_bed")
                     && state.getCompoundOrEmpty("Properties").getStringOr("part", "").equals("head")) {
                 beds++;

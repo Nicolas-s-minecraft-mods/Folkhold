@@ -334,7 +334,7 @@ public final class VillageInfo {
         Identifier location = Identifier.tryParse(id);
         return location == null ? Component.literal(id)
                 : BuiltInRegistries.ITEM.getOptional(location)
-                        .<Component>map(Item::getDescription)
+                        .<Component>map(item -> Component.translatable(item.getDescriptionId()))
                         .orElse(Component.literal(id));
     }
 

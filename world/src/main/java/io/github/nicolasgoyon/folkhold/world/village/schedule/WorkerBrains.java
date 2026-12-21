@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.schedule;
 
+import java.util.Set;
 import io.github.nicolasgoyon.folkhold.core.sim.schedule.DayPhase;
 import io.github.nicolasgoyon.folkhold.core.sim.schedule.DaySchedule;
 import io.github.nicolasgoyon.folkhold.world.registry.ModPoiTypes;
@@ -28,8 +29,6 @@ import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.entity.schedule.Schedule;
-import net.minecraft.world.entity.schedule.ScheduleBuilder;
 
 /**
  * The brain of a worker of a faction village. The vanilla villager brain does the walks, the work, the meeting and
@@ -90,7 +89,8 @@ public final class WorkerBrains {
             return false;
         }
         VillagerProfession profession = villager.getVillagerData().profession().value();
-        return profession != VillagerProfession.NONE && profession != VillagerProfession.NITWIT
+        return !villager.getVillagerData().profession().is(VillagerProfession.NONE)
+                && !villager.getVillagerData().profession().is(VillagerProfession.NITWIT)
                 && profession != ModProfessions.INHABITANT.get() && profession != ModProfessions.MERCHANT.get()
                 && profession != ModProfessions.BUILDER.get() && profession != ModProfessions.HANDYMAN.get();
     }
@@ -101,7 +101,7 @@ public final class WorkerBrains {
      * @param villager the worker
      * @return the schedule
      */
-    public static Schedule scheduleOf(Villager villager) {
+    public static ActivitySchedule scheduleOf(Villager villager) {
         return scheduleOf(villager, false);
     }
 
@@ -112,7 +112,7 @@ public final class WorkerBrains {
      * @param marketDay true on a market day of the village of the worker
      * @return the schedule
      */
-    public static Schedule scheduleOf(Villager villager, boolean marketDay) {
+    public static ActivitySchedule scheduleOf(Villager villager, boolean marketDay) {
         DaySchedule schedule = VillageSchedule.schedule();
         Schedules current = schedules;
         if (current == null || !current.source().equals(schedule)) {
@@ -120,12 +120,12 @@ public final class WorkerBrains {
             schedules = current;
         }
         UUID id = villager.getUUID();
-        List<Schedule> steps = marketDay ? current.marketSteps() : current.steps();
+        List<ActivitySchedule> steps = marketDay ? current.marketSteps() : current.steps();
         return steps.get(schedule.workerStep(id.getMostSignificantBits() ^ id.getLeastSignificantBits()));
     }
 
     /**
-     * Makes a vanilla brain schedule from the phase changes of a delay step on a day (see
+     * Makes a brain schedule from the phase changes of a delay step on a day (see
      * {@link DaySchedule#transitions(int, boolean)}).
      *
      * @param schedule  the daily schedule
@@ -133,12 +133,12 @@ public final class WorkerBrains {
      * @param marketDay true for the schedule of a market day
      * @return the brain schedule
      */
-    public static Schedule toVanilla(DaySchedule schedule, int step, boolean marketDay) {
-        ScheduleBuilder builder = new ScheduleBuilder(new Schedule());
+    public static ActivitySchedule toActivities(DaySchedule schedule, int step, boolean marketDay) {
+        List<ActivitySchedule.Change> changes = new ArrayList<>();
         for (DaySchedule.Transition change : schedule.transitions(step, marketDay)) {
-            builder.changeActivityAt(change.time(), activity(change.phase()));
+            changes.add(new ActivitySchedule.Change(change.time(), activity(change.phase())));
         }
-        return builder.build();
+        return new ActivitySchedule(changes);
     }
 
     /**
@@ -173,16 +173,17 @@ public final class WorkerBrains {
     }
 
     /**
-     * Gives a schedule to a brain, and sets the activity of the schedule at the time of the level. The vanilla brain
-     * reads its schedule at most once each second, so this method does not wait for the next read. An activity with
-     * priority over the schedule ({@code HIDE}, {@code PANIC}, {@code RAID}, {@code PRE_RAID}) stays active.
+     * Gives a schedule to a brain, and sets the activity of the schedule at the time of the level. The brain reads its
+     * schedule at most once each second (see {@link ScheduledBrain}), so this method does not wait for the next read.
+     * A null schedule gives the vanilla schedule back to the brain. An activity with priority over the schedule
+     * ({@code HIDE}, {@code PANIC}, {@code RAID}, {@code PRE_RAID}) stays active.
      */
-    static void setSchedule(Villager villager, Brain<Villager> brain, Schedule schedule) {
-        brain.setSchedule(schedule);
-        if (PRIORITY_ACTIVITIES.stream().anyMatch(brain::isActive)) {
+    static void setSchedule(Villager villager, Brain<Villager> brain, @Nullable ActivitySchedule schedule) {
+        ((ScheduledBrain) brain).folkhold_world$setSchedule(schedule);
+        if (schedule == null || PRIORITY_ACTIVITIES.stream().anyMatch(brain::isActive)) {
             return;
         }
-        Activity activity = schedule.getActivityAt(DaySchedule.timeOfDay(villager.level().getOverworldClockTime()));
+        Activity activity = schedule.activityAt(DaySchedule.timeOfDay(villager.level().getOverworldClockTime()));
         if (!brain.isActive(activity)) {
             brain.setActiveActivityIfPossible(activity);
         }
@@ -346,6 +347,11 @@ public final class WorkerBrains {
         }
 
         @Override
+        public Set<MemoryModuleType<?>> getRequiredMemories() {
+            return behavior.getRequiredMemories();
+        }
+
+        @Override
         public boolean tryStart(ServerLevel level, E entity, long gameTime) {
             if (entity instanceof Villager villager && VillageFolk.isVillageFolk(villager)) {
                 return false;
@@ -387,6 +393,11 @@ public final class WorkerBrains {
         }
 
         @Override
+        public Set<MemoryModuleType<?>> getRequiredMemories() {
+            return walk.getRequiredMemories();
+        }
+
+        @Override
         public boolean trigger(ServerLevel level, Villager villager, long gameTime) {
             Brain<Villager> brain = villager.getBrain();
             Optional<GlobalPos> kept = brain.getMemory(place);
@@ -417,13 +428,13 @@ public final class WorkerBrains {
     }
 
     /** The brain schedules of the delay steps of one daily schedule, for the other days and for a market day. */
-    private record Schedules(DaySchedule source, List<Schedule> steps, List<Schedule> marketSteps) {
+    private record Schedules(DaySchedule source, List<ActivitySchedule> steps, List<ActivitySchedule> marketSteps) {
         static Schedules of(DaySchedule schedule) {
-            List<Schedule> steps = new ArrayList<>(DaySchedule.WORKER_STEPS);
-            List<Schedule> marketSteps = new ArrayList<>(DaySchedule.WORKER_STEPS);
+            List<ActivitySchedule> steps = new ArrayList<>(DaySchedule.WORKER_STEPS);
+            List<ActivitySchedule> marketSteps = new ArrayList<>(DaySchedule.WORKER_STEPS);
             for (int step = 0; step < DaySchedule.WORKER_STEPS; step++) {
-                steps.add(toVanilla(schedule, step, false));
-                marketSteps.add(toVanilla(schedule, step, true));
+                steps.add(toActivities(schedule, step, false));
+                marketSteps.add(toActivities(schedule, step, true));
             }
             return new Schedules(schedule, List.copyOf(steps), List.copyOf(marketSteps));
         }

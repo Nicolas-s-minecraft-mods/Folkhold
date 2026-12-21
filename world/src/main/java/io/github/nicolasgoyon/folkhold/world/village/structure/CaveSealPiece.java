@@ -73,7 +73,7 @@ public final class CaveSealPiece extends StructurePiece implements PieceBeardifi
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
-        Optional<RockShellProcessor> shell = level.registryAccess().registry(Registries.PROCESSOR_LIST)
+        Optional<RockShellProcessor> shell = level.registryAccess().lookup(Registries.PROCESSOR_LIST)
                 .flatMap(lists -> lists.getOptional(SHELL))
                 .flatMap(list -> list.list().stream().filter(RockShellProcessor.class::isInstance)
                         .map(RockShellProcessor.class::cast).findFirst());

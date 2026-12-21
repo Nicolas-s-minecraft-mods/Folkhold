@@ -228,7 +228,7 @@ public final class VillageDetachments {
     /** A guard of a detachment that does not exist any more, or that does not list it, does not join the level. */
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof FactionUnit unit)
-                || !unit.getPersistentData().getBoolean(DETACHMENT_TAG)) {
+                || !unit.getPersistentData().getBooleanOr(DETACHMENT_TAG, false)) {
             return;
         }
         BlockPos bell = unit.getVillagePos();
@@ -242,7 +242,7 @@ public final class VillageDetachments {
     /** The death of a guard of a detachment starts its refill delay. */
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof FactionUnit unit) || !(unit.level() instanceof ServerLevel level)
-                || !unit.getPersistentData().getBoolean(DETACHMENT_TAG) || unit.getVillagePos() == null) {
+                || !unit.getPersistentData().getBooleanOr(DETACHMENT_TAG, false) || unit.getVillagePos() == null) {
             return;
         }
         DetachmentData data = DetachmentData.get(level.getServer());
