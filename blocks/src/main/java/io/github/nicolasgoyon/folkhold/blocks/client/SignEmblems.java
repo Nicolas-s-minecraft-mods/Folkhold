@@ -6,26 +6,26 @@ import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignGeometry;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignSize;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.BlockModelShaper;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.IQuadTransformer;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 /**
  * The emblems of the signs on the client. Each file {@code assets/<namespace>/models/emblem/<path>.json} is the model
@@ -40,9 +40,11 @@ public final class SignEmblems {
     /** The emblem of a job sign with no emblem model: a blank shield with the icon item on it. */
     public static final Identifier GENERIC = Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "generic");
     /** The lantern of a large sign: the model {@code folkhold_blocks:block/sign_lantern}. */
-    public static final ModelResourceLocation LANTERN = ModelResourceLocation.standalone(
+    public static final StandaloneModelKey<QuadCollection> LANTERN = key(
             Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "block/sign_lantern"));
     private static final String FOLDER = "emblem";
+    /** The key of the standalone model of each emblem id. The model loading fills this map. */
+    private static final Map<Identifier, StandaloneModelKey<QuadCollection>> EMBLEMS = new ConcurrentHashMap<>();
     /**
      * The size of the end mark of a job sign on a wall (see {@link #endMark}), from the size of the emblem under the
      * arm. The signs of the size {@link SignSize#LARGE} and the building signs have no end mark.
@@ -54,21 +56,33 @@ public final class SignEmblems {
     private SignEmblems() {
     }
 
-    /** The model location of an emblem: the standalone model {@code <namespace>:emblem/<path>}. */
-    public static ModelResourceLocation location(Identifier emblem) {
-        return ModelResourceLocation.standalone(emblem.withPrefix(FOLDER + "/"));
+    private static StandaloneModelKey<QuadCollection> key(Identifier model) {
+        return new StandaloneModelKey<>(model::toString);
+    }
+
+    /** The model of an emblem id: the standalone model {@code <namespace>:emblem/<path>}, if the model exists. */
+    public static Optional<QuadCollection> emblem(Identifier emblem) {
+        StandaloneModelKey<QuadCollection> key = EMBLEMS.get(emblem);
+        return key == null ? Optional.empty()
+                : Optional.ofNullable(Minecraft.getInstance().getModelManager().getStandaloneModel(key));
     }
 
     /** Loads each model of the folder {@code models/emblem}, and the lantern of the large signs. */
-    static void registerModels(ModelEvent.RegisterAdditional event) {
-        event.register(LANTERN);
+    static void registerModels(ModelEvent.RegisterStandalone event) {
+        event.register(LANTERN, SimpleUnbakedStandaloneModel.quadCollection(
+                Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, "block/sign_lantern")));
+        EMBLEMS.clear();
         String prefix = "models/" + FOLDER + "/";
         Minecraft.getInstance().getResourceManager()
                 .listResources("models/" + FOLDER, path -> path.getPath().endsWith(".json")).keySet()
                 .forEach(file -> {
                     String path = file.getPath();
                     String name = path.substring(prefix.length(), path.length() - ".json".length());
-                    event.register(location(Identifier.fromNamespaceAndPath(file.getNamespace(), name)));
+                    Identifier emblem = Identifier.fromNamespaceAndPath(file.getNamespace(), name);
+                    Identifier model = emblem.withPrefix(FOLDER + "/");
+                    StandaloneModelKey<QuadCollection> key = key(model);
+                    EMBLEMS.put(emblem, key);
+                    event.register(key, SimpleUnbakedStandaloneModel.quadCollection(model));
                 });
     }
 
@@ -77,23 +91,26 @@ public final class SignEmblems {
      * the building signs of the kinds with an emblem model.
      */
     static void wrapSignModels(ModelEvent.ModifyBakingResult event) {
-        Map<ModelResourceLocation, BakedModel> models = event.getModels();
-        wrap(models, ModBlocks.JOB_SIGN.get(), null);
+        ModelBakery.BakingResult result = event.getBakingResult();
+        Map<BlockState, BlockStateModel> models = result.blockStateModels();
+        Function<Identifier, Optional<QuadCollection>> emblems = id -> Optional.ofNullable(EMBLEMS.get(id))
+                .map(key -> result.standaloneModels().get(key));
+        Optional<QuadCollection> lantern = Optional.ofNullable(result.standaloneModels().get(LANTERN));
+        wrap(models, ModBlocks.JOB_SIGN.get(), null, emblems, lantern);
         for (BuildingSignKind kind : BuildingSignKind.values()) {
             Identifier emblem = Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, kind.serializedName());
-            if (models.containsKey(location(emblem))) {
-                wrap(models, ModBlocks.buildingSign(kind), emblem);
+            if (emblems.apply(emblem).isPresent()) {
+                wrap(models, ModBlocks.buildingSign(kind), emblem, emblems, lantern);
             }
         }
     }
 
-    private static void wrap(Map<ModelResourceLocation, BakedModel> models, Block block, @Nullable Identifier emblem) {
+    private static void wrap(Map<BlockState, BlockStateModel> models, Block block, @Nullable Identifier emblem,
+            Function<Identifier, Optional<QuadCollection>> emblems, Optional<QuadCollection> lantern) {
         for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-            ModelResourceLocation key = BlockModelShaper.stateToModelLocation(state);
-            BakedModel frame = models.get(key);
+            BlockStateModel frame = models.get(state);
             if (frame != null) {
-                models.put(key, new SignEmblemModel(frame, emblem, id -> Optional.ofNullable(models.get(location(id))),
-                        Optional.ofNullable(models.get(LANTERN))));
+                models.put(state, new SignEmblemModel(frame, emblem, emblems, lantern));
             }
         }
     }
@@ -104,31 +121,20 @@ public final class SignEmblems {
      * @param model the emblem model
      * @return the box, or a box of one block when the model has no quad
      */
-    static float[] bounds(BakedModel model) {
+    static float[] bounds(QuadCollection model) {
         float[] box = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE,
             -Float.MAX_VALUE};
-        RandomSource random = RandomSource.create(0);
-        for (BakedQuad quad : quads(model, random)) {
-            int[] vertices = quad.getVertices();
-            for (int i = 0; i < 4; i++) {
-                int offset = i * IQuadTransformer.STRIDE + IQuadTransformer.POSITION;
+        for (BakedQuad quad : model.getAll()) {
+            for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
+                Vector3fc position = quad.position(i);
                 for (int axis = 0; axis < 3; axis++) {
-                    float value = Float.intBitsToFloat(vertices[offset + axis]);
+                    float value = position.get(axis);
                     box[axis] = Math.min(box[axis], value);
                     box[axis + 3] = Math.max(box[axis + 3], value);
                 }
             }
         }
         return box[0] > box[3] ? new float[] {0, 0, 0, 1, 1, 1} : box;
-    }
-
-    /** All the quads of a model: the quads of each side and the quads with no side. */
-    static List<BakedQuad> quads(BakedModel model, RandomSource random) {
-        List<BakedQuad> quads = new ArrayList<>(model.getQuads(null, null, random, ModelData.EMPTY, null));
-        for (Direction side : Direction.values()) {
-            quads.addAll(model.getQuads(null, side, random, ModelData.EMPTY, null));
-        }
-        return quads;
     }
 
     /**

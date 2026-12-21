@@ -58,12 +58,6 @@ public class FeatureBlock extends Block {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        BlockFeatures.of(this).onRemove(state, level, pos, newState, movedByPiston);
-        super.onRemove(state, level, pos, newState, movedByPiston);
-    }
-
-    @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         BlockFeatures.of(this).tick(state, level, pos, random);
     }

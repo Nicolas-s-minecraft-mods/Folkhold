@@ -115,4 +115,15 @@ public class BankChestBlockEntity extends BlockEntity {
     public void clearViewer() {
         viewer = null;
     }
+
+    /**
+     * With no active village, the chest drops its items. In an active village, its items go into the stocks (see
+     * {@link BankChests#onChestRemoved}).
+     */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel serverLevel) {
+            BankChests.onChestRemoved(serverLevel, pos, this);
+        }
+    }
 }

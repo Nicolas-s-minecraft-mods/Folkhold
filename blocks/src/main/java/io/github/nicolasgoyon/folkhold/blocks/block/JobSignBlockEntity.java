@@ -9,19 +9,20 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelProperty;
 
 /**
  * The data of a {@link JobSignBlock}: the id of the job of the building, the id of the icon item and the emblem.
@@ -138,31 +139,29 @@ public class JobSignBlockEntity extends BlockEntity {
         if (emblem != null) {
             tag.putString(EMBLEM_KEY, emblem.toString());
         }
-        BlockEntity.addEntityType(tag, getType());
-        components.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+        components.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(getType(), tag));
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (!job.isEmpty()) {
-            tag.putString(JOB, job);
+            output.putString(JOB, job);
         }
         if (icon != null) {
-            tag.putString(ICON, icon.toString());
+            output.putString(ICON, icon.toString());
         }
         if (emblem != null) {
-            tag.putString(EMBLEM_KEY, emblem.toString());
+            output.putString(EMBLEM_KEY, emblem.toString());
         }
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        job = tag.getString(JOB);
-        icon = tag.contains(ICON, Tag.TAG_STRING) ? Identifier.tryParse(tag.getString(ICON)) : null;
-        emblem = tag.contains(EMBLEM_KEY, Tag.TAG_STRING) ? Identifier.tryParse(tag.getString(EMBLEM_KEY))
-                : null;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        job = input.getStringOr(JOB, "");
+        icon = input.getString(ICON).map(Identifier::tryParse).orElse(null);
+        emblem = input.getString(EMBLEM_KEY).map(Identifier::tryParse).orElse(null);
         updateIconStack();
     }
 
@@ -178,21 +177,20 @@ public class JobSignBlockEntity extends BlockEntity {
 
     /** On the client: the new data can change the emblem. The chunk mesh of the sign is made again. */
     @Override
-    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
-            HolderLookup.Provider registries) {
-        super.onDataPacket(connection, packet, registries);
+    public void onDataPacket(Connection connection, ValueInput input) {
+        super.onDataPacket(connection, input);
         refreshModel();
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
+    public void handleUpdateTag(ValueInput input) {
+        super.handleUpdateTag(input);
         refreshModel();
     }
 
     private void refreshModel() {
         requestModelDataUpdate();
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL_IMMEDIATE);
         }
     }

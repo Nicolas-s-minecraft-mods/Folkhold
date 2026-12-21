@@ -2074,6 +2074,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *   <li>A living captain: the village becomes ruins when this captain dies.</li>
      * </ul>
      */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onDestroyed();
+    }
+
     void onDestroyed() {
         List<FactionUnit> units = getUnits();
         if (level instanceof ServerLevel serverLevel) {

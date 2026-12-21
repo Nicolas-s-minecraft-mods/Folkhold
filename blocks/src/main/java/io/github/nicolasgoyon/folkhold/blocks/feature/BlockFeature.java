@@ -51,8 +51,8 @@ public interface BlockFeature {
     /**
      * A click on the block with an item in the hand.
      *
-     * @return the result of the click: {@link InteractionResult#PASS_TO_DEFAULT_BLOCK_INTERACTION} for
-     *         {@link #useWithoutItem}, or {@link InteractionResult#SKIP_DEFAULT_BLOCK_INTERACTION} for the use of
+     * @return the result of the click: {@link InteractionResult#TRY_WITH_EMPTY_HAND} for
+     *         {@link #useWithoutItem}, or {@link InteractionResult#PASS} for the use of
      *         the item on the block
      */
     default InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
@@ -76,13 +76,6 @@ public interface BlockFeature {
 
     /** Called after the block goes into the level, or after a change of its state. */
     default void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-    }
-
-    /**
-     * Called before the block goes away, or before a change of its state: then {@code newState} is a state of the
-     * same block. The block entity is still in the level.
-     */
-    default void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
     }
 
     /** A scheduled tick of the block (see {@code Level.scheduleTick}). */
