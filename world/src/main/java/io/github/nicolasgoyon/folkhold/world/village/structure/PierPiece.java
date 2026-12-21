@@ -266,7 +266,14 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

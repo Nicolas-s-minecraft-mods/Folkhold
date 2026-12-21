@@ -519,7 +519,7 @@ public final class BuilderMaterials {
             if (ingredient.isEmpty()) {
                 continue;
             }
-            List<String> options = ingredient.items().map(item -> ItemIds.id(item.value())).distinct().sorted()
+            List<String> options = ingredient.getValues().stream().map(item -> ItemIds.id(item.value())).distinct().sorted()
                     .toList();
             if (options.isEmpty()) {
                 return Optional.empty();

@@ -93,9 +93,8 @@ import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -2269,7 +2268,6 @@ public class VillageHeartBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         CompoundTag tag = TagValues.read(input);
-        HolderLookup.Provider registries = input.lookup();
         if (tag.read(ID_TAG, UUIDUtil.CODEC).isPresent()) {
             villageId = tag.read(ID_TAG, UUIDUtil.CODEC).orElseThrow();
         }
@@ -2283,7 +2281,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         lastThreatTick = tag.getLongOr(LAST_THREAT_TAG, 0L);
         garrison.load(tag.getListOrEmpty(GARRISON_TAG));
         pens.load(tag.getListOrEmpty(PENS_TAG));
-        rescues.load(registries.lookupOrThrow(Registries.BLOCK), tag.getCompoundOrEmpty(RESCUES_TAG));
+        rescues.load(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty(RESCUES_TAG));
         layout.load(tag.getCompoundOrEmpty(LAYOUT_TAG));
         tradePlaceCache = null;
         nightMode = tag.getBooleanOr(NIGHT_TAG, false);
@@ -2306,7 +2304,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         lastHomeTick = tag.contains(LAST_HOME_TAG) ? tag.getLongOr(LAST_HOME_TAG, 0L) : -1;
         grownHomes.clear();
         grownHomes.addAll(VillageLand.load(tag.getListOrEmpty(GROWN_HOMES_TAG)));
-        stoneWall.load(registries.lookupOrThrow(Registries.BLOCK), tag.getCompoundOrEmpty(STONE_WALL_TAG));
+        stoneWall.load(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty(STONE_WALL_TAG));
         ringWall.load(tag.getCompoundOrEmpty(RING_WALL_TAG));
     }
 }
