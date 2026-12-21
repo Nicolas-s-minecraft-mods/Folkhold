@@ -151,7 +151,7 @@ public final class VillageLand {
             FolkholdWorld.LOGGER.debug("Village {}: no pool for the land kind {}", heartPos, kind.get());
             return Optional.empty();
         }
-        Optional<StructureTemplatePool> found = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
+        Optional<StructureTemplatePool> found = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
                 .getOptional(VillagePlots.sibling(reference.get().homes().get(), pool));
         if (found.isEmpty()) {
             return Optional.empty();
@@ -379,7 +379,7 @@ public final class VillageLand {
         for (VillageReference.Piece piece : pieces) {
             CompoundTag tag = new CompoundTag();
             tag.putString(TEMPLATE_TAG, piece.template().toString());
-            tag.put(ORIGIN_TAG, NbtUtils.writeBlockPos(piece.origin()));
+            tag.store(ORIGIN_TAG, BlockPos.CODEC, piece.origin());
             tag.putString(ROTATION_TAG, piece.rotation().name());
             list.add(tag);
         }
@@ -392,7 +392,7 @@ public final class VillageLand {
         for (int i = 0; i < list.size(); i++) {
             CompoundTag tag = list.getCompoundOrEmpty(i);
             Identifier template = Identifier.tryParse(tag.getStringOr(TEMPLATE_TAG, ""));
-            Optional<BlockPos> origin = NbtUtils.readBlockPos(tag, ORIGIN_TAG);
+            Optional<BlockPos> origin = tag.read(ORIGIN_TAG, BlockPos.CODEC);
             Optional<Rotation> rotation = Arrays.stream(Rotation.values())
                     .filter(value -> value.name().equals(tag.getStringOr(ROTATION_TAG, ""))).findFirst();
             if (template != null && origin.isPresent() && rotation.isPresent()) {

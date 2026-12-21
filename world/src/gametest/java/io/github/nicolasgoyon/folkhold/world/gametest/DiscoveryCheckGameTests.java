@@ -15,7 +15,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -100,8 +100,8 @@ public final class DiscoveryCheckGameTests {
         ServerLevel level = helper.getLevel();
         ChunkGeneratorStructureState structures = TestSupport.villageStructures(level);
         RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(SettlementDiscovery.VILLAGE_SET).placement();
-        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                .lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(SettlementDiscovery.VILLAGE_SET).placement();
+        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         StructureCheck fresh = new StructureCheck(level.getChunkSource().chunkScanner(), level.registryAccess(),
@@ -154,14 +154,14 @@ public final class DiscoveryCheckGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
                 .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                         .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
         RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
-        StructurePlacement placement = registries.registryOrThrow(Registries.STRUCTURE_SET)
+        StructurePlacement placement = registries.lookupOrThrow(Registries.STRUCTURE_SET)
                 .getOrThrow(SettlementDiscovery.VILLAGE_SET).placement();
         StructureCheck serverOnly = check(level, generator, random);
         StructureCheck withWorker = check(level, generator, random);

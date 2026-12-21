@@ -126,7 +126,7 @@ public final class VillageRingGameTests {
     private static void reach(GameTestHelper helper, int startLevel, int ringCount, int distance) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(distance);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -176,7 +176,7 @@ public final class VillageRingGameTests {
                 WallLayout.Cell middle = ring.cell(gate.edge(), ring.along(gate));
                 int x = middle.x() - GATE_APPROACH * gate.side().insideX();
                 int z = middle.z() - GATE_APPROACH * gate.side().insideZ();
-                helper.assertTrue(reached.contains(ChunkPos.asLong(x, z)),
+                helper.assertTrue(reached.contains(ChunkPos.pack(x, z)),
                         "A walk from the heart must go out of the ring gate " + gate + " to " + x + ", " + z);
             }
             List<VillagePlots.Plot> homes = VillagePlots.of(level.getStructureManager(), wall.band()).stream()
@@ -184,7 +184,7 @@ public final class VillageRingGameTests {
             helper.assertTrue(!homes.isEmpty(), "The band of the ring must have buildings");
             for (VillagePlots.Plot home : homes) {
                 BlockPos street = home.connector();
-                helper.assertTrue(reached.contains(ChunkPos.asLong(street.getX(), street.getZ())),
+                helper.assertTrue(reached.contains(ChunkPos.pack(street.getX(), street.getZ())),
                         "A walk from the heart must go to the building of the band at " + home.front());
             }
         }
@@ -219,7 +219,7 @@ public final class VillageRingGameTests {
     public static void ringDistrictsAreTheSameInAllOrders(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         helper.assertTrue(VillageRings.enabled(), "A new world must have the rings");
-        Registry<StructureSet> sets = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+        Registry<StructureSet> sets = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
         StructureSet villages = sets.getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET,
                 Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
         StructureSet rings = sets.getOrThrow(ResourceKey.create(Registries.STRUCTURE_SET,
@@ -288,7 +288,7 @@ public final class VillageRingGameTests {
         ServerLevel level = helper.getLevel();
         helper.assertTrue(VillagePlanVersion.current() == PlanVersion.LATEST,
                 "A new world must have the last plan version: " + VillagePlanVersion.current());
-        StructureSet villages = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(
+        StructureSet villages = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(
                 ResourceKey.create(Registries.STRUCTURE_SET,
                         Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(
@@ -344,17 +344,17 @@ public final class VillageRingGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_ring_terrain")
     public static void ringDistrictsShapeTheTerrain(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Registry<Structure> structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         FortifiedVillageStructure village = (FortifiedVillageStructure) structures.getOrThrow(
                 Settlements.VILLAGE_STRUCTURE);
         Structure district = structures.getOrThrow(ResourceKey.create(Registries.STRUCTURE,
                 Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring")));
         helper.assertTrue(district.terrainAdaptation() == TerrainAdjustment.BEARD_THIN,
                 "The ring districts must have the terrain adaptation beard_thin: " + district.terrainAdaptation());
-        Holder<NoiseGeneratorSettings> settings = level.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS)
+        Holder<NoiseGeneratorSettings> settings = level.registryAccess().lookupOrThrow(Registries.NOISE_SETTINGS)
                 .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                level.registryAccess().registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                level.registryAccess().lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                         .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
         RandomState random = RandomState.create(settings.value(), level.registryAccess()
                 .lookupOrThrow(Registries.NOISE), NOISE_SEED);
@@ -408,7 +408,7 @@ public final class VillageRingGameTests {
                 }
             };
             ProtoChunk proto = new ProtoChunk(chunk, UpgradeData.EMPTY, level,
-                    level.registryAccess().registryOrThrow(Registries.BIOME), null);
+                    level.registryAccess().lookupOrThrow(Registries.BIOME), null);
             generator.fillFromNoise(Blender.empty(), random, manager, proto).join();
             int top = proto.getHeight(Heightmap.Types.WORLD_SURFACE_WG, gate.getX() & 15, gate.getZ() & 15) - 1;
             helper.assertTrue(Math.abs(top - gate.getY()) <= 1, "In front of the ring gate at " + gate

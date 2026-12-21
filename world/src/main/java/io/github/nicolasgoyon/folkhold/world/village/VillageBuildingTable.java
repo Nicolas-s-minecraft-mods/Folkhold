@@ -20,7 +20,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The buildings that a village needs for its level (see {@link VillageBuildings}), from the data file
@@ -174,7 +174,7 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
         return current.plan();
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new VillageBuildingTable());
     }
 

@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The palette rule sets of the buildings: the block swaps of each biome variant, as data.
@@ -47,7 +47,7 @@ public final class PaletteRules extends SimpleJsonResourceReloadListener {
         super(new Gson(), DIRECTORY);
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new PaletteRules());
     }
 

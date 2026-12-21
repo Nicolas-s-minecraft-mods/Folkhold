@@ -34,7 +34,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -223,7 +223,7 @@ final class VillagePlanPieces {
             this.rotation = plaza.getRotation();
             this.homes = homes.unwrapKey().orElseThrow().location();
             this.homePools = VillagePlots.homePools(context.registryAccess(), homes);
-            this.pools = context.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+            this.pools = context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
             this.catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)
                     ? BuildingPools.of(context.registryAccess(), this.homes) : Optional.empty();
         }
@@ -968,6 +968,6 @@ final class VillagePlanPieces {
 
     /** The seed of the choices of a village: from the seed of the world and the start chunk. */
     static long seed(long worldSeed, ChunkPos chunk) {
-        return worldSeed ^ (chunk.toLong() * 0x9E3779B97F4A7C15L);
+        return worldSeed ^ (chunk.pack() * 0x9E3779B97F4A7C15L);
     }
 }

@@ -15,7 +15,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 /**
@@ -70,7 +70,7 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener {
         }
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new BuildingCatalogue());
     }
 

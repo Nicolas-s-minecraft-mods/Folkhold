@@ -304,7 +304,7 @@ public final class GuardStationGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                             .get(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());
@@ -408,7 +408,7 @@ public final class GuardStationGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                             .get(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());

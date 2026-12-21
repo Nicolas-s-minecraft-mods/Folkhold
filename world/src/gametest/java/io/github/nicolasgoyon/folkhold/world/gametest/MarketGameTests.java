@@ -156,8 +156,8 @@ public final class MarketGameTests {
     public static void marketFitsEachPlot(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         StructureTemplateManager templates = level.getStructureManager();
         List<String> problems = new ArrayList<>();

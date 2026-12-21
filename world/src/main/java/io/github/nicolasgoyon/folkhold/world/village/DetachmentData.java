@@ -96,7 +96,7 @@ public final class DetachmentData extends SavedData {
         ListTag list = new ListTag();
         for (Detachment detachment : detachments.values()) {
             CompoundTag entry = new CompoundTag();
-            entry.put("Bell", NbtUtils.writeBlockPos(detachment.bell()));
+            entry.store("Bell", BlockPos.CODEC, detachment.bell());
             entry.putString("Faction", detachment.factionId());
             entry.put("Guards", detachment.garrison().save());
             list.add(entry);
@@ -110,7 +110,7 @@ public final class DetachmentData extends SavedData {
         ListTag list = tag.getListOrEmpty("Detachments");
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompoundOrEmpty(i);
-            Optional<BlockPos> bell = NbtUtils.readBlockPos(entry, "Bell");
+            Optional<BlockPos> bell = entry.read("Bell", BlockPos.CODEC);
             if (bell.isEmpty() || !entry.contains("Faction")) {
                 continue;
             }

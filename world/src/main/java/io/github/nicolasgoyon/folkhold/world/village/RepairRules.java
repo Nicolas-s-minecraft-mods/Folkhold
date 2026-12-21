@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.BannerBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -112,7 +112,7 @@ public final class RepairRules {
         if (expected.isAir()) {
             return !actual.isAir() && !actual.is(NATURAL);
         }
-        if (expected.getBlock() instanceof FarmBlock && !actual.hasProperty(BlockStateProperties.MOISTURE)) {
+        if (expected.getBlock() instanceof FarmlandBlock && !actual.hasProperty(BlockStateProperties.MOISTURE)) {
             return true;
         }
         if (expected.is(WILD_PLANTS) && (actual.isAir() || actual.is(NATURAL))) {

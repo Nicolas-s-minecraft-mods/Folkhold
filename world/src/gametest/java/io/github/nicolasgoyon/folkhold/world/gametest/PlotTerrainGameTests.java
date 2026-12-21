@@ -311,7 +311,7 @@ public final class PlotTerrainGameTests {
             return;
         }
         Measure measure = new Measure(helper.getLevel());
-        Holder<StructureSet> set = measure.registries.registryOrThrow(Registries.STRUCTURE_SET)
+        Holder<StructureSet> set = measure.registries.lookupOrThrow(Registries.STRUCTURE_SET)
                 .getHolderOrThrow(SettlementDiscovery.VILLAGE_SET);
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(measure.random, SEED,
                 measure.generator.getBiomeSource(), Stream.of(set));
@@ -998,7 +998,7 @@ public final class PlotTerrainGameTests {
             if (piece instanceof PalisadePiece palisade) {
                 int[] columns = palisade.bases();
                 for (int i = 0; i < columns.length; i++) {
-                    bases.put(ChunkPos.asLong(palisade.startX() + palisade.stepX() * i,
+                    bases.put(ChunkPos.pack(palisade.startX() + palisade.stepX() * i,
                             palisade.startZ() + palisade.stepZ() * i), columns[i]);
                 }
             }
@@ -1006,14 +1006,14 @@ public final class PlotTerrainGameTests {
         int[] levels = new int[layout.ringSize()];
         for (int i = 0; i < levels.length; i++) {
             WallLayout.Cell cell = layout.ringCell(i);
-            levels[i] = bases.getOrDefault(ChunkPos.asLong(cell.x(), cell.z()), height.applyAsInt(cell.x(), cell.z()));
+            levels[i] = bases.getOrDefault(ChunkPos.pack(cell.x(), cell.z()), height.applyAsInt(cell.x(), cell.z()));
         }
         int[] baseDrops = CliffSide.drops(layout, levels, height);
         Map<Long, Boolean> cliffs = new HashMap<>();
         int count = 0;
         for (int i = 0; i < baseDrops.length; i++) {
             WallLayout.Cell cell = layout.ringCell(i);
-            cliffs.put(ChunkPos.asLong(cell.x(), cell.z()), CliffSide.isCliff(baseDrops[i]));
+            cliffs.put(ChunkPos.pack(cell.x(), cell.z()), CliffSide.isCliff(baseDrops[i]));
             count += CliffSide.isCliff(baseDrops[i]) ? 1 : 0;
         }
         if (wall.gateLevels().isEmpty()) {
@@ -1044,7 +1044,7 @@ public final class PlotTerrainGameTests {
         for (StructurePiece piece : wall.pieces()) {
             if (piece instanceof PalisadePiece palisade) {
                 for (int i = 0; i < palisade.bases().length; i++) {
-                    long column = ChunkPos.asLong(palisade.startX() + palisade.stepX() * i,
+                    long column = ChunkPos.pack(palisade.startX() + palisade.stepX() * i,
                             palisade.startZ() + palisade.stepZ() * i);
                     boolean cliff = cliffs.getOrDefault(column, false);
                     if (palisade.logs() != CliffSide.logs(cliff)) {
@@ -1075,12 +1075,12 @@ public final class PlotTerrainGameTests {
         Measure(ServerLevel level) {
             this.level = level;
             this.registries = level.registryAccess();
-            this.structure = (FortifiedVillageStructure) registries.registryOrThrow(Registries.STRUCTURE)
+            this.structure = (FortifiedVillageStructure) registries.lookupOrThrow(Registries.STRUCTURE)
                     .getOrThrow(Settlements.VILLAGE_STRUCTURE);
-            Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
+            Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
                     .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
             this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                    registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                    registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                             .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
             this.random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
             this.cultures = new CultureMap(SEED, generator.getBiomeSource(), random.sampler());

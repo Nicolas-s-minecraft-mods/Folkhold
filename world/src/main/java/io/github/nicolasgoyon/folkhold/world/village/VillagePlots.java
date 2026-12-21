@@ -97,7 +97,7 @@ public final class VillagePlots {
             }
             Set<Long> junctions = new HashSet<>();
             for (JigsawJunction junction : pool.getJunctions()) {
-                junctions.add(ChunkPos.asLong(junction.getSourceX(), junction.getSourceZ()));
+                junctions.add(ChunkPos.pack(junction.getSourceX(), junction.getSourceZ()));
             }
             for (StructureTemplate.StructureBlockInfo info : connectors(templates, pool.getElement(),
                     pool.getPosition(), pool.getRotation())) {
@@ -109,7 +109,7 @@ public final class VillagePlots {
                 Identifier target = name(info, "target");
                 if (target != null) {
                     plots.add(new Plot(info.pos(), facing, target,
-                            junctions.contains(ChunkPos.asLong(front.getX(), front.getZ()))));
+                            junctions.contains(ChunkPos.pack(front.getX(), front.getZ()))));
                 }
             }
         }
@@ -184,7 +184,7 @@ public final class VillagePlots {
         pools.add(homes.value());
         Optional<Identifier> jobs = homes.unwrapKey().map(key -> sibling(key.location(), JOBS));
         Optional<StructureTemplatePool> pool = jobs
-                .flatMap(id -> registries.registryOrThrow(Registries.TEMPLATE_POOL).getOptional(id));
+                .flatMap(id -> registries.lookupOrThrow(Registries.TEMPLATE_POOL).getOptional(id));
         if (pool.isPresent()) {
             pools.add(pool.get());
         } else {

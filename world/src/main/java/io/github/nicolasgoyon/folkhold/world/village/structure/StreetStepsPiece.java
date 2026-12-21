@@ -201,7 +201,7 @@ public final class StreetStepsPiece extends StructurePiece implements PieceBeard
                 if (!VillagePathPiece.isStreet(other) && !TerrainPiece.isTerrain(other)) {
                     continue;
                 }
-                Direction facing = Direction.fromDelta(stepX * step, 0, stepZ * step);
+                Direction facing = Direction.getNearest(stepX * step, 0, stepZ * step, null);
                 VillagePathPiece.placeStair(level, pos, x, tops[row + 1], z, stairs, facing);
             }
         }

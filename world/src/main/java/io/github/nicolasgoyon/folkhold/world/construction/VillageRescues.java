@@ -29,7 +29,7 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -450,7 +450,7 @@ public final class VillageRescues {
                 // The builder works from the nearest position of its walk, or goes to the exit directly.
                 if (worker.distanceToSqr(exit) > WORK_REACH * WORK_REACH) {
                     worker.getNavigation().stop();
-                    worker.moveTo(exit);
+                    worker.snapTo(exit);
                 }
                 setState(State.PLACE);
             } else if (stateTicks % WALK_REFRESH == 1 && !(worker.navigation instanceof BuilderNavigation)) {
@@ -521,7 +521,7 @@ public final class VillageRescues {
             }
             double y = Math.max(mob.getY(), base.y) + CLIMB_SPEED;
             if (y >= plan.exit().getY()) {
-                mob.moveTo(Vec3.atBottomCenterOf(plan.exit()));
+                mob.snapTo(Vec3.atBottomCenterOf(plan.exit()));
                 mob.setDeltaMovement(Vec3.ZERO);
                 mob.resetFallDistance();
                 setState(State.LEAVE);

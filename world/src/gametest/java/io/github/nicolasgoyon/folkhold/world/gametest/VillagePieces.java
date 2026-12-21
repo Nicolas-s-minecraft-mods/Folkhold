@@ -92,9 +92,9 @@ final class VillagePieces {
      * @return the pieces by template id
      */
     static Map<Identifier, Piece> all(ServerLevel level, List<String> problems) {
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         List<FortifiedVillageStructure.Variant> variants = new ArrayList<>();
         variants.add(new FortifiedVillageStructure.Variant(HolderSet.direct(),
                 structure.startPool(), structure.wall(), structure.homes(), Optional.empty()));

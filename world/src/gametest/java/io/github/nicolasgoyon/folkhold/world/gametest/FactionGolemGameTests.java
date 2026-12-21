@@ -23,13 +23,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.monster.Husk;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -408,7 +408,7 @@ public final class FactionGolemGameTests {
                             + gate + " from " + golem.blockPosition());
                     // The test spawns the husk at the absolute position of the gate: the relative positions of
                     // the helper and the positions of the template blocks do not always agree.
-                    husk[0] = EntityType.HUSK.spawn(helper.getLevel(), gate, MobSpawnType.COMMAND);
+                    husk[0] = EntityType.HUSK.spawn(helper.getLevel(), gate, EntitySpawnReason.COMMAND);
                     helper.assertTrue(husk[0] != null, "The husk must spawn at the gate");
                     // The husk stays at the gate. The gate is one block from the edge of the template, and the
                     // entities tick only in the chunks of the test area. A husk that walks out of the gate can go
@@ -444,11 +444,11 @@ public final class FactionGolemGameTests {
         BlockPos call = helper.absolutePos(new BlockPos(12, 1, 12));
 
         TestSupport.setLevel(helper, heart, 13);
-        Optional<IronGolem> city = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, MobSpawnType.MOB_SUMMONED,
+        Optional<IronGolem> city = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED,
                 helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER);
         boolean sawGolem = villager.getBrain().hasMemoryValue(MemoryModuleType.GOLEM_DETECTED_RECENTLY);
         TestSupport.setLevel(helper, heart, 1);
-        Optional<IronGolem> hamlet = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, MobSpawnType.MOB_SUMMONED,
+        Optional<IronGolem> hamlet = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED,
                 helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER);
         city.ifPresent(Entity::discard);
         hamlet.ifPresent(Entity::discard);

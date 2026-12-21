@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.neoforged.fml.ModList;
 
 /**
@@ -90,7 +90,7 @@ public final class SmallShips {
             }
             return Optional.empty();
         }
-        ship.moveTo(x, y, z, 0.0F, 0.0F);
+        ship.snapTo(x, y, z, 0.0F, 0.0F);
         return Optional.of(ship);
     }
 }

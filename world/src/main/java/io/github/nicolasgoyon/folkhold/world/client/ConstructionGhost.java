@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDraw;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiRect;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiText;
@@ -278,7 +279,7 @@ public final class ConstructionGhost {
         if (clicks(ConstructionKeys.BUILD) > 0) {
             current.phase = Phase.WAITING;
             current.locked = true;
-            PacketDistributor.sendToServer(new ConstructionPlacePayload(current.template, current.origin,
+            ClientPacketDistributor.sendToServer(new ConstructionPlacePayload(current.template, current.origin,
                     current.rotation, current.mirror, current.stepsPerTick));
         }
     }

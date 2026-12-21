@@ -26,7 +26,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -236,7 +236,7 @@ public class FactionHorseEntity extends Horse {
             tag.store(RIDER_TAG, UUIDUtil.CODEC, riderId);
         }
         if (villagePos != null) {
-            tag.put(VILLAGE_TAG, NbtUtils.writeBlockPos(villagePos));
+            tag.store(VILLAGE_TAG, BlockPos.CODEC, villagePos);
         }
         tag.putLong(RIDERLESS_TAG, riderlessSince);
     }
@@ -245,7 +245,7 @@ public class FactionHorseEntity extends Horse {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         riderId = tag.read(RIDER_TAG, UUIDUtil.CODEC).isPresent() ? tag.read(RIDER_TAG, UUIDUtil.CODEC).orElseThrow() : null;
-        villagePos = NbtUtils.readBlockPos(tag, VILLAGE_TAG).orElse(null);
+        villagePos = tag.read(VILLAGE_TAG, BlockPos.CODEC).orElse(null);
         riderlessSince = tag.contains(RIDERLESS_TAG) ? tag.getLongOr(RIDERLESS_TAG, 0L) : -1;
     }
 }

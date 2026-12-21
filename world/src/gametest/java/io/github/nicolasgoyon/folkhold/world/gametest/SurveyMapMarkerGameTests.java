@@ -182,7 +182,7 @@ public final class SurveyMapMarkerGameTests {
 
     /** A use of the item in the main hand on a block, as a right click of the player. */
     private static InteractionResult use(ServerPlayer player, BlockPos pos) {
-        return player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+        return player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
                 hit(pos));
     }
 

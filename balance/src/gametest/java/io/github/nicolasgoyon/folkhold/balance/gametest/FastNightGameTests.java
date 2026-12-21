@@ -182,7 +182,7 @@ public final class FastNightGameTests {
      * {@link FullChunkStatus#BLOCK_TICKING} and when the entities of its chunk are loaded.
      */
     private static boolean ticksBlockEntities(ServerLevel level, BlockPos pos) {
-        return level.shouldTickBlocksAt(pos) && level.areEntitiesLoaded(ChunkPos.asLong(pos))
+        return level.shouldTickBlocksAt(pos) && level.areEntitiesLoaded(ChunkPos.pack(pos))
                 && level.getChunkAt(pos).getFullStatus().isOrAfter(FullChunkStatus.BLOCK_TICKING);
     }
 

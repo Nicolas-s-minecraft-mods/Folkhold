@@ -124,7 +124,7 @@ public final class BankChests {
      * @param pos    the position of the chest
      */
     public static void onUse(ServerPlayer player, BlockPos pos) {
-        bank(player.serverLevel(), pos).ifPresent(bank -> {
+        bank(player.level(), pos).ifPresent(bank -> {
             if (isInUse(player, bank)) {
                 return;
             }
@@ -226,7 +226,7 @@ public final class BankChests {
         if (player.distanceToSqr(pos.getCenter()) > MAX_CONFIRM_DISTANCE * MAX_CONFIRM_DISTANCE) {
             return;
         }
-        bank(player.serverLevel(), pos).ifPresent(bank -> {
+        bank(player.level(), pos).ifPresent(bank -> {
             if (isInUse(player, bank)) {
                 return;
             }

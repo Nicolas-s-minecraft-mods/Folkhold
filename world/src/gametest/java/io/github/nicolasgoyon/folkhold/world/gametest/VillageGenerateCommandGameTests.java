@@ -86,7 +86,7 @@ public final class VillageGenerateCommandGameTests {
         MinecraftServer server = level.getServer();
         CommandSourceStack source = source(level);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
         List<StructureStart> starts = new ArrayList<>();
         Set<String> before = new HashSet<>();
         String[] style = new String[1];
@@ -146,8 +146,8 @@ public final class VillageGenerateCommandGameTests {
         ServerLevel level = helper.getLevel();
         CommandSourceStack source = source(level).withPosition(Vec3.atBottomCenterOf(RINGS_ORIGIN));
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
-        Structure ringStructure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                .lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
+        Structure ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .get(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
         List<StructureStart> starts = new ArrayList<>();
         Set<String> before = new HashSet<>();
@@ -226,7 +226,7 @@ public final class VillageGenerateCommandGameTests {
                     BlockPos pos = heart[0].getBlockPos();
                     ChunkPos start = Settlements.structureStart(level, pos).orElseThrow();
                     StructureStart village = level.structureManager().getStructureWithPieceAt(pos,
-                            level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                            level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                                     .get(Settlements.VILLAGE_STRUCTURE));
                     long villagePalisades = village.getPieces().stream().filter(PalisadePiece.class::isInstance)
                             .count();
@@ -356,7 +356,7 @@ public final class VillageGenerateCommandGameTests {
         helper.assertTrue(settlement.level() == top, "The settlement must have the level " + top + ", not "
                 + settlement.level());
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
         BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                 settlement.x(), settlement.z()), settlement.z());
         StructureStart start = level.structureManager().getStructureAt(center, structure);

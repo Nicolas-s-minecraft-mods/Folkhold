@@ -23,7 +23,7 @@ import net.minecraft.gametest.framework.TestFunction;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,7 +43,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  *
  * <p>The GameTest server copies the registered tests when it starts, after the load of the data packs. The first
- * load of the data packs (the first {@link AddReloadListenerEvent}) removes the tests of the other shards, before this
+ * load of the data packs (the first {@link AddServerReloadListenersEvent}) removes the tests of the other shards, before this
  * copy.
  */
 @EventBusSubscriber(modid = FolkholdCore.MOD_ID)
@@ -60,7 +60,7 @@ public final class GameTestShards {
 
     /** The first load of the data packs keeps only the tests of the shard of the run. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         synchronized (GameTestShards.class) {
             if (applied) {
                 return;

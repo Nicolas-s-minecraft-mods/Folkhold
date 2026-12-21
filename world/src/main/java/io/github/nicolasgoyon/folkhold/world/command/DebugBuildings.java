@@ -17,7 +17,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
@@ -584,7 +584,7 @@ public final class DebugBuildings {
     private void waitForChunks() {
         int ready = 0;
         for (ChunkPos pos : chunks) {
-            if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
+            if (level.getChunkSource().getChunkNow(pos.x(), pos.z()) != null) {
                 ready++;
             }
         }

@@ -28,9 +28,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -390,8 +390,8 @@ public final class VillageFolk {
             return null;
         }
         BlockPos pos = Garrison.groundSpawnPos(level, heartPos);
-        villager.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
-        EventHooks.finalizeMobSpawn(villager, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+        villager.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+        EventHooks.finalizeMobSpawn(villager, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
         // The tag comes before the profession: the refresh of the brain gives the worker schedule to a villager of a
         // village (see WorkerBrains).
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());

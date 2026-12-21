@@ -31,7 +31,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -75,7 +75,7 @@ public final class StoneWallGameTests {
         // The test is about the parts of the wall: the materials are free.
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, true);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         WallSettings wall = structure.wall();
         WallSettings.StoneWall stone = wall.stone().orElseThrow();
         VillageReference.Piece tower = place(helper, wall.tower(), TOWER);
@@ -202,7 +202,7 @@ public final class StoneWallGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, false);
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_REPAIRS, false);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         WallSettings wall = structure.wall();
         WallSettings.StoneWall stone = wall.stone().orElseThrow();
         VillageReference.Palisade segment = palisade(helper, wall);

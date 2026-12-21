@@ -28,7 +28,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The quest definitions of the data packs (see {@link QuestDefinition}).
@@ -85,7 +85,7 @@ public final class QuestDefinitions extends SimpleJsonResourceReloadListener {
         super(new Gson(), DIRECTORY);
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new QuestDefinitions());
     }
 

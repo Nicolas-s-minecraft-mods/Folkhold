@@ -73,7 +73,7 @@ public final class FactionVisuals {
             return ItemStack.EMPTY;
         }
         ItemStack banner = new ItemStack(BannerBlock.byColor(culture.get().bannerBase()).asItem());
-        Registry<BannerPattern> patterns = level.registryAccess().registryOrThrow(Registries.BANNER_PATTERN);
+        Registry<BannerPattern> patterns = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
         BannerPatternLayers.Builder layers = new BannerPatternLayers.Builder();
         for (Culture.BannerLayer layer : culture.get().bannerLayers()) {
             patterns.getHolder(layer.pattern()).ifPresent(holder -> layers.add(holder, layer.color()));

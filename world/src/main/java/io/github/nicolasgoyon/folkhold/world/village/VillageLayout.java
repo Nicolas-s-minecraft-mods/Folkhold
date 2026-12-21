@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import net.minecraft.nbt.IntArrayTag;
 import io.github.nicolasgoyon.folkhold.blocks.block.BrazierBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
@@ -432,7 +433,7 @@ public final class VillageLayout {
         ListTag signs = new ListTag();
         for (JobSign sign : jobSigns) {
             CompoundTag signTag = new CompoundTag();
-            signTag.put("Pos", NbtUtils.writeBlockPos(sign.pos()));
+            signTag.store("Pos", BlockPos.CODEC, sign.pos());
             signTag.putString("Job", sign.jobId());
             signs.add(signTag);
         }
@@ -464,7 +465,7 @@ public final class VillageLayout {
         ListTag signs = tag.getListOrEmpty("JobSigns");
         for (int i = 0; i < signs.size(); i++) {
             CompoundTag signTag = signs.getCompoundOrEmpty(i);
-            NbtUtils.readBlockPos(signTag, "Pos")
+            signTag.read("Pos", BlockPos.CODEC)
                     .ifPresent(pos -> jobSigns.add(new JobSign(pos, signTag.getStringOr("Job", ""))));
         }
     }
@@ -472,7 +473,7 @@ public final class VillageLayout {
     private static ListTag savePositions(List<BlockPos> positions) {
         ListTag list = new ListTag();
         for (BlockPos pos : positions) {
-            list.add(NbtUtils.writeBlockPos(pos));
+            list.add(new IntArrayTag(new int[] {pos.getX(), pos.getY(), pos.getZ()}));
         }
         return list;
     }

@@ -139,7 +139,7 @@ public final class RingPlanGameTests {
     private static Site site(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,

@@ -107,11 +107,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BellBlock;
@@ -1026,11 +1026,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
             if (cat == null) {
                 continue;
             }
-            cat.moveTo(anchor.getX() + 0.5, anchor.getY(), anchor.getZ() + 0.5,
+            cat.snapTo(anchor.getX() + 0.5, anchor.getY(), anchor.getZ() + 0.5,
                     serverLevel.random.nextFloat() * 360.0F, 0.0F);
             cat.setAnchorPos(anchor);
             cat.setVillagePos(worldPosition);
-            EventHooks.finalizeMobSpawn(cat, serverLevel, serverLevel.getCurrentDifficultyAt(anchor), MobSpawnType.STRUCTURE, null);
+            EventHooks.finalizeMobSpawn(cat, serverLevel, serverLevel.getCurrentDifficultyAt(anchor), EntitySpawnReason.STRUCTURE, null);
             serverLevel.addFreshEntity(cat);
         }
         catsSpawned = true;
@@ -2143,12 +2143,12 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 && time % ROTATION_INTERVAL == 0) {
             heart.rotateArchers(level.random, (double) ROTATION_INTERVAL / (rotationSeconds * 20.0));
         }
-        if (heart.layout.isScanned() && level.isNight() != heart.nightMode) {
-            heart.applyDayNight(level.isNight());
+        if (heart.layout.isScanned() && level.isDarkOutside() != heart.nightMode) {
+            heart.applyDayNight(level.isDarkOutside());
         } else if (heart.layout.isScanned() && heart.nightMode && heart.alertState == AlertState.CALM) {
             heart.closeGates();
         }
-        if (heart.layout.isScanned() && !level.isNight() && heart.alertState == AlertState.CALM) {
+        if (heart.layout.isScanned() && !level.isDarkOutside() && heart.alertState == AlertState.CALM) {
             heart.advanceRounds();
         }
         if (heart.layout.isScanned() && level instanceof ServerLevel serverLevel) {

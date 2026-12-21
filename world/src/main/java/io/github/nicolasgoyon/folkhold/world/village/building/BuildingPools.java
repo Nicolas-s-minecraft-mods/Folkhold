@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -127,7 +127,7 @@ public final class BuildingPools {
             Map<Identifier, BuildingMeta> catalogue) {
         Optional<Variant> variant = Variant.of(homes);
         Optional<Holder.Reference<StructureProcessorList>> processors = registries
-                .registryOrThrow(Registries.PROCESSOR_LIST)
+                .lookupOrThrow(Registries.PROCESSOR_LIST)
                 .getHolder(ResourceKey.create(Registries.PROCESSOR_LIST, VillagePlots.sibling(homes, FOUNDATION)));
         if (variant.isEmpty() || processors.isEmpty()) {
             return Optional.empty();

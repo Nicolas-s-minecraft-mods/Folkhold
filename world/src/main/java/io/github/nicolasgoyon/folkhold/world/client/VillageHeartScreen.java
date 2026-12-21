@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDraw;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiKeyValueList;
@@ -386,7 +387,7 @@ public class VillageHeartScreen extends UiScreen {
 
     private void openQuestBoard(UiButton button) {
         button.setPending(true);
-        PacketDistributor.sendToServer(new QuestBoardRequestPayload(heart.settlementId()));
+        ClientPacketDistributor.sendToServer(new QuestBoardRequestPayload(heart.settlementId()));
     }
 
     // ------------------------------------------------------------------ rendering

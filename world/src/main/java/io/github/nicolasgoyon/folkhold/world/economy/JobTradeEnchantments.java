@@ -89,7 +89,7 @@ public final class JobTradeEnchantments {
      * @return the enchantments
      */
     public static List<Holder<Enchantment>> pool(RegistryAccess registries) {
-        Registry<Enchantment> registry = registries.registryOrThrow(Registries.ENCHANTMENT);
+        Registry<Enchantment> registry = registries.lookupOrThrow(Registries.ENCHANTMENT);
         Predicate<Holder<Enchantment>> blocked = cleanMarketBlocked();
         List<Holder<Enchantment>> pool = new ArrayList<>();
         for (Holder<Enchantment> enchantment : registry.getTagOrEmpty(EnchantmentTags.TRADEABLE)) {

@@ -18,7 +18,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The difficulty levels of the escort quests, from the data file {@code data/folkhold_world/folkhold/
@@ -49,7 +49,7 @@ public final class EscortDifficulties extends SimplePreparableReloadListener<Esc
     }
 
     /** Adds the listener. */
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new EscortDifficulties());
     }
 

@@ -33,8 +33,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -391,7 +391,7 @@ public final class VillageBedRuleGameTests {
 
     /** The heart of the village of a settlement: the heart in the first piece of its structure start. */
     private static VillageHeartBlockEntity heartOf(ServerLevel level, Settlement settlement) {
-        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .get(Settlements.VILLAGE_STRUCTURE);
         BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                 settlement.x(), settlement.z()), settlement.z());

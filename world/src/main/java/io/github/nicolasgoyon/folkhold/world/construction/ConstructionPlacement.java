@@ -84,7 +84,7 @@ public final class ConstructionPlacement {
             status(player, Component.translatable(KEY + "not_operator"), false);
             return;
         }
-        List<Identifier> templates = player.serverLevel().getStructureManager().listTemplates()
+        List<Identifier> templates = player.level().getStructureManager().listTemplates()
                 .distinct()
                 .sorted(Comparator.comparing((Identifier id) -> !id.getNamespace().equals(FolkholdWorld.MOD_ID))
                         .thenComparing(Identifier::toString))
@@ -99,7 +99,7 @@ public final class ConstructionPlacement {
      * @param id     the id of the template
      */
     public static void sendPreview(ServerPlayer player, Identifier id) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         Optional<StructureTemplate> template = checkedTemplate(player, id);
         if (template.isPresent()) {
             ModNetwork.send(player, preview(level, id, template.get()));
@@ -141,7 +141,7 @@ public final class ConstructionPlacement {
         if (template.isEmpty()) {
             return false;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         BoundingBox box = GhostPlacement.box(template.get().getSize(), request.rotation(), request.mirror(),
                 request.origin());
         double dx = (box.minX() + box.maxX() + 1) / 2.0 - player.getX();
@@ -307,7 +307,7 @@ public final class ConstructionPlacement {
             status(player, Component.translatable(KEY + "not_operator"), false);
             return Optional.empty();
         }
-        Optional<StructureTemplate> template = player.serverLevel().getStructureManager().get(id);
+        Optional<StructureTemplate> template = player.level().getStructureManager().get(id);
         Vec3i size = template.map(StructureTemplate::getSize).orElse(Vec3i.ZERO);
         long volume = (long) size.getX() * size.getY() * size.getZ();
         if (volume <= 0) {

@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDialog;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDraw;
@@ -450,7 +451,7 @@ public class QuestBoardScreen extends UiScreen {
         if (minecraft != null && minecraft.screen == this && !actionPending()
                 && refreshDue(ClientQuestLog.get(), ticksSinceRefresh)) {
             ticksSinceRefresh = 0;
-            PacketDistributor.sendToServer(new QuestBoardRequestPayload(board.settlementId()));
+            ClientPacketDistributor.sendToServer(new QuestBoardRequestPayload(board.settlementId()));
         }
     }
 
@@ -693,14 +694,14 @@ public class QuestBoardScreen extends UiScreen {
                 .message(message)
                 .cancel(Component.translatable(KEY + "abandon.keep"))
                 .confirm(Component.translatable(KEY + "abandon"),
-                        () -> PacketDistributor.sendToServer(new QuestActionPayload(QuestBoardPayload.ACTION_ABANDON,
+                        () -> ClientPacketDistributor.sendToServer(new QuestActionPayload(QuestBoardPayload.ACTION_ABANDON,
                                 questId, settlementId)))
                 .open();
     }
 
     private void send(UiButton button, int action, String questId) {
         button.setPending(true);
-        PacketDistributor.sendToServer(new QuestActionPayload(action, questId, board.settlementId()));
+        ClientPacketDistributor.sendToServer(new QuestActionPayload(action, questId, board.settlementId()));
     }
 
     /** The seconds that remain from a time of the payload. The times stop while the game is paused. */

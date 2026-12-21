@@ -137,10 +137,14 @@ public final class ConstructionRun {
         Optional<BlockPos> partner = otherPart.filter(other -> level.getBlockState(other).is(block));
         Optional<BlockState> partnerState = partner.map(level::getBlockState);
         partner.ifPresent(other -> {
-            Clearable.tryClear(level.getBlockEntity(other));
+            if (level.getBlockEntity(other) instanceof Clearable clearable) {
+                clearable.clearContent();
+            }
             level.setBlock(other, AIR, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         });
-        Clearable.tryClear(level.getBlockEntity(pos));
+        if (level.getBlockEntity(pos) instanceof Clearable clearable) {
+            clearable.clearContent();
+        }
         level.setBlock(pos, AIR, Block.UPDATE_ALL);
         if (partner.isPresent() && partnerState.isPresent()) {
             // The neighbors of the other part get their updates now.
@@ -171,7 +175,9 @@ public final class ConstructionRun {
     private BlockState setOrUpdate(BlockPos pos, BlockState target) {
         BlockState current = level.getBlockState(pos);
         if (!current.is(target.getBlock())) {
-            Clearable.tryClear(level.getBlockEntity(pos));
+            if (level.getBlockEntity(pos) instanceof Clearable clearable) {
+                clearable.clearContent();
+            }
             level.setBlock(pos, target, Block.UPDATE_ALL);
             return target;
         }

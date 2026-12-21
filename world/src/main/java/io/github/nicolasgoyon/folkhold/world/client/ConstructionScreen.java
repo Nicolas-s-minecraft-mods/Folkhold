@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDraw;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiList;
@@ -208,7 +209,7 @@ public final class ConstructionScreen extends UiScreen {
             return;
         }
         button.setPending(true);
-        PacketDistributor.sendToServer(new ConstructionPreviewRequestPayload(selected));
+        ClientPacketDistributor.sendToServer(new ConstructionPreviewRequestPayload(selected));
     }
 
     /** The list of the templates: the path, and the namespace at the right. */

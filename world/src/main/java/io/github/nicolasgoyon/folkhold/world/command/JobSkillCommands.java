@@ -18,7 +18,7 @@ import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -60,7 +60,7 @@ final class JobSkillCommands {
                                                         .then(Commands.argument("experience", EXPERIENCE)
                                                                 .executes(JobSkillCommands::setPost))))
                                         .then(Commands.literal("slot")
-                                                .then(Commands.argument("job", ResourceLocationArgument.id())
+                                                .then(Commands.argument("job", IdentifierArgument.id())
                                                         .suggests((context, builder) -> SharedSuggestionProvider
                                                                 .suggest(settlement(context)
                                                                         .map(JobSkillCommands::slotJobs)
@@ -152,7 +152,7 @@ final class JobSkillCommands {
             return 0;
         }
         Settlement settlement = found.get();
-        String jobId = ResourceLocationArgument.getId(context, "job").toString();
+        String jobId = IdentifierArgument.getId(context, "job").toString();
         int experience = IntegerArgumentType.getInteger(context, "experience");
         if (!slotJobs(settlement).contains(jobId)) {
             source.sendFailure(Component.translatable(KEY + "no_slot", settlement.name(), jobId));

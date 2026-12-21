@@ -9,8 +9,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -72,7 +72,7 @@ public final class TridentThrow {
         if (!holdsTrident()) {
             return false;
         }
-        Holder<Enchantment> loyalty = unit.level().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+        Holder<Enchantment> loyalty = unit.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
                 .getHolderOrThrow(Enchantments.LOYALTY);
         return unit.getMainHandItem().getEnchantmentLevel(loyalty) > 0;
     }

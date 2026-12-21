@@ -179,7 +179,7 @@ public final class VillageRaids {
         }
         BlockPos vanillaPos = raider.blockPosition().below();
         waveSpawn(level, raid, raider.getWave(), heart.get()).ifPresent(pos ->
-                raider.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, raider.getYRot(), raider.getXRot()));
+                raider.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, raider.getYRot(), raider.getXRot()));
         reinforce(level, raid, raider.getWave(), vanillaPos);
     }
 

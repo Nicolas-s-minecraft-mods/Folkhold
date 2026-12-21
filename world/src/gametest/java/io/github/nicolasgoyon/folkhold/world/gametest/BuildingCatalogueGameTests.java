@@ -98,7 +98,7 @@ public final class BuildingCatalogueGameTests {
         }
         List<String> missing = new ArrayList<>();
         int templates = 0;
-        var pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        var pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         for (ResourceKey<StructureTemplatePool> key : pools.registryKeySet()) {
             Identifier id = key.location();
             String path = id.getPath();

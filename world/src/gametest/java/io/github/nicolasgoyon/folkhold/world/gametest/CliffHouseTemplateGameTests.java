@@ -24,7 +24,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -104,7 +104,7 @@ public final class CliffHouseTemplateGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "home_templates")
     public static void eachCliffHouseHasADoorOnEachStorey(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<String> problems = new ArrayList<>();
         int pieces = 0;
         for (String style : JobBuildingTemplateGameTests.STYLES) {
@@ -190,7 +190,7 @@ public final class CliffHouseTemplateGameTests {
         }
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE)
                 .setKnownShape(true);
-        level.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST).getOrThrow(FOUNDATION).list()
+        level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST).getOrThrow(FOUNDATION).list()
                 .forEach(settings::addProcessor);
         BlockPos origin = helper.absolutePos(WALK_ORIGIN);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);

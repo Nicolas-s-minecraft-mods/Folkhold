@@ -21,7 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -206,9 +206,9 @@ public class RiderEntity extends FactionUnit {
         if (horse == null) {
             return;
         }
-        horse.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, getYRot(), 0.0F);
+        horse.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, getYRot(), 0.0F);
         EventHooks.finalizeMobSpawn(horse, serverLevel, serverLevel.getCurrentDifficultyAt(pos),
-                MobSpawnType.MOB_SUMMONED, null);
+                EntitySpawnReason.MOB_SUMMONED, null);
         horse.prepareFor(this);
         serverLevel.addFreshEntity(horse);
         startRiding(horse, true);
@@ -287,7 +287,7 @@ public class RiderEntity extends FactionUnit {
             tag.store(HORSE_TAG, UUIDUtil.CODEC, horseId);
         }
         if (horseLastPos != null) {
-            tag.put(HORSE_POS_TAG, NbtUtils.writeBlockPos(horseLastPos));
+            tag.store(HORSE_POS_TAG, BlockPos.CODEC, horseLastPos);
         }
         tag.putLong(HORSE_SEEN_TAG, horseLastSeen);
         tag.putLong(HORSE_LOST_TAG, horseLostSince);
@@ -297,7 +297,7 @@ public class RiderEntity extends FactionUnit {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         horseId = tag.read(HORSE_TAG, UUIDUtil.CODEC).isPresent() ? tag.read(HORSE_TAG, UUIDUtil.CODEC).orElseThrow() : null;
-        horseLastPos = NbtUtils.readBlockPos(tag, HORSE_POS_TAG).orElse(null);
+        horseLastPos = tag.read(HORSE_POS_TAG, BlockPos.CODEC).orElse(null);
         horseLastSeen = tag.getLongOr(HORSE_SEEN_TAG, 0L);
         horseLostSince = tag.contains(HORSE_LOST_TAG) ? tag.getLongOr(HORSE_LOST_TAG, 0L) : NEVER;
     }

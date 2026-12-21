@@ -134,7 +134,7 @@ public final class QuestBoards {
 
     /** Opens the quest screen of the village near a quest board. */
     public static void openAt(ServerPlayer player, BlockPos pos) {
-        Optional<Settlement> village = villageAt(player.serverLevel(), pos);
+        Optional<Settlement> village = villageAt(player.level(), pos);
         if (village.isEmpty()) {
             player.sendOverlayMessage(Component.translatable("message.folkhold_world.quest_board_no_village"));
             return;
@@ -178,7 +178,7 @@ public final class QuestBoards {
 
     /** True if the player is in the area of the village, or in the village radius plus the reach of a click. */
     private static boolean inVillage(ServerPlayer player, Settlement village) {
-        if (village.hasHeart() && VillageHearts.findAt(player.serverLevel(), player.blockPosition())
+        if (village.hasHeart() && VillageHearts.findAt(player.level(), player.blockPosition())
                 .filter(heart -> heart.getX() == village.x() && heart.getY() == village.heartY()
                         && heart.getZ() == village.z())
                 .isPresent()) {

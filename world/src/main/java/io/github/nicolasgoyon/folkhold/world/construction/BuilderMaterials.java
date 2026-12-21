@@ -382,7 +382,9 @@ public final class BuilderMaterials {
             }
             BlockEntity blockEntity = level.getBlockEntity(pos);
             List<ItemStack> contents = contents(blockEntity);
-            Clearable.tryClear(blockEntity);
+            if (blockEntity instanceof Clearable clearable) {
+                clearable.clearContent();
+            }
             for (ItemStack content : contents) {
                 Optional<Map<String, Double>> cost = current == null || !content.getComponentsPatch().isEmpty()
                         ? Optional.empty() : DROP_COSTS.computeIfAbsent(content.getItem(),

@@ -529,7 +529,7 @@ public final class VillageGrowth {
     }
 
     private static Optional<StructureTemplatePool> pool(ServerLevel level, Identifier id) {
-        return level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).getOptional(id);
+        return level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).getOptional(id);
     }
 
     /**

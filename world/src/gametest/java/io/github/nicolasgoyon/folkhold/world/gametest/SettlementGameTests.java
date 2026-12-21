@@ -244,7 +244,7 @@ public final class SettlementGameTests {
         discovered.setHeart(discovered.x(), Settlements.seaLevel(level), discovered.z());
         retire(helper, discovered);
 
-        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         StructureStart start = structure.generate(level.registryAccess(), generator, generator.getBiomeSource(),

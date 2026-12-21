@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDialog;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiHoldButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiReputation;
@@ -37,7 +38,7 @@ public final class BankPillageScreen {
                 .hold(UiHoldButton.DEFAULT_HOLD_MILLIS)
                 .note(UiStrings.holdHint(UiHoldButton.DEFAULT_HOLD_MILLIS))
                 .confirm(Component.translatable(KEY + "confirm"),
-                        () -> PacketDistributor.sendToServer(new BankPillageConfirmPayload(payload.pos())))
+                        () -> ClientPacketDistributor.sendToServer(new BankPillageConfirmPayload(payload.pos())))
                 .open();
     }
 

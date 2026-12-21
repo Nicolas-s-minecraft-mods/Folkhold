@@ -136,7 +136,7 @@ public final class BuildingPlanGameTests {
     static FortifiedVillageStructure.Layout layout(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         Tier tier = LevelTables.get().tiers().stream()
                 .filter(candidate -> VillageSizes.forLevel(candidate.maxLevel()).rings() == 0)
                 .reduce((first, second) -> second).orElseThrow();

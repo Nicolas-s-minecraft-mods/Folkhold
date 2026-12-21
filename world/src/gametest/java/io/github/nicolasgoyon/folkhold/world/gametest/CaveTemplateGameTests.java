@@ -289,7 +289,7 @@ public final class CaveTemplateGameTests {
         ServerLevel level = helper.getLevel();
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE)
                 .setKnownShape(true);
-        level.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST).getOrThrow(ROCK).list()
+        level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST).getOrThrow(ROCK).list()
                 .forEach(settings::addProcessor);
         BlockPos origin = helper.absolutePos(relative);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);

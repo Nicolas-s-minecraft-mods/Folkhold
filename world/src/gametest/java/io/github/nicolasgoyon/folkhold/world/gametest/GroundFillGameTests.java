@@ -330,7 +330,7 @@ public final class GroundFillGameTests {
      */
     private static List<BlockPos> lostLowGround(GameTestHelper helper, BlockPos street, BoundingBox walk) {
         ServerLevel level = helper.getLevel();
-        long goal = ChunkPos.asLong(street.getX(), street.getZ());
+        long goal = ChunkPos.pack(street.getX(), street.getZ());
         List<BlockPos> lost = new ArrayList<>();
         for (int x = 1; x <= 14; x++) {
             for (int z = 1; z < STREET_Z; z++) {

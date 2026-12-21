@@ -55,7 +55,7 @@ public final class TemplateSignsGameTests {
         ServerLevel level = helper.getLevel();
         Set<Identifier> ids = new LinkedHashSet<>();
         for (String pool : POOLS) {
-            StructureTemplatePool templates = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
+            StructureTemplatePool templates = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
                     .getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
                             Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, pool)));
             for (StructurePoolElement element : templates.getShuffledTemplates(RandomSource.create(0L))) {

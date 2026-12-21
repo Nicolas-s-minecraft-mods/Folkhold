@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.world.network.MapReliefPayload;
 import io.github.nicolasgoyon.folkhold.world.network.MapReliefRequestPayload;
 import io.github.nicolasgoyon.folkhold.world.network.RoutePayload;
@@ -98,6 +99,6 @@ public final class ClientJournalMap {
 
     private static void request() {
         pollTimer = POLL_TICKS;
-        PacketDistributor.sendToServer(MapReliefRequestPayload.INSTANCE);
+        ClientPacketDistributor.sendToServer(MapReliefRequestPayload.INSTANCE);
     }
 }

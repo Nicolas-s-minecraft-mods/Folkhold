@@ -75,7 +75,7 @@ public final class Settlements {
     public static Settlement create(MinecraftServer server, UUID id, ChunkPos startChunk, BlockPos pos,
             int startLevel) {
         FactionSpec faction = FactionData.get(server).ownerAt(pos);
-        Settlement settlement = new Settlement(id.toString(), startChunk.x, startChunk.z, faction.id(),
+        Settlement settlement = new Settlement(id.toString(), startChunk.x(), startChunk.z(), faction.id(),
                 name(faction, id), pos.getX(), pos.getZ());
         settlement.setProgress(startLevel, 0);
         settlement.setBiome(Economies.biomeAt(server.overworld(), pos.getX(), pos.getY(), pos.getZ()));
@@ -105,7 +105,7 @@ public final class Settlements {
      * @return the start level
      */
     public static int startLevel(long worldSeed, ChunkPos startChunk) {
-        return LevelTables.get().startLevel(worldSeed, startChunk.x, startChunk.z);
+        return LevelTables.get().startLevel(worldSeed, startChunk.x(), startChunk.z());
     }
 
     /**
@@ -168,7 +168,7 @@ public final class Settlements {
      * @return the start chunk
      */
     public static ChunkPos startChunk(ServerLevel level, BlockPos pos) {
-        return structureStart(level, pos).orElseGet(() -> new ChunkPos(pos));
+        return structureStart(level, pos).orElseGet(() -> ChunkPos.containing(pos));
     }
 
     /**
@@ -179,7 +179,7 @@ public final class Settlements {
      * @return the start chunk, or empty outside a village structure
      */
     public static Optional<ChunkPos> structureStart(ServerLevel level, BlockPos pos) {
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(VILLAGE_STRUCTURE);
         if (structure.isPresent()) {
             StructureStart start = level.structureManager().getStructureWithPieceAt(pos, structure.get());
@@ -218,8 +218,8 @@ public final class Settlements {
         Settlement settlement = data.registry().byId(heartId).orElse(null);
         if (settlement == null) {
             Optional<ChunkPos> structureStart = structureStart(level, pos);
-            ChunkPos start = structureStart.orElseGet(() -> new ChunkPos(pos));
-            Settlement discovered = data.registry().byStart(start.x, start.z).stream()
+            ChunkPos start = structureStart.orElseGet(() -> ChunkPos.containing(pos));
+            Settlement discovered = data.registry().byStart(start.x(), start.z()).stream()
                     .filter(found -> !found.hasHeart())
                     .findFirst()
                     .orElse(null);

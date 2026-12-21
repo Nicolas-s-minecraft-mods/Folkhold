@@ -96,7 +96,7 @@ public final class StoneWall {
          * @return the first wall, or empty for a village with no stone wall in its variant, or with no palisade
          */
         public static Optional<FirstWall> find(ServerLevel level, BlockPos heart) {
-            Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+            Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                     .getOptional(Settlements.VILLAGE_STRUCTURE);
             if (structure.isEmpty() || !(structure.get() instanceof FortifiedVillageStructure village)) {
                 return Optional.empty();

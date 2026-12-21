@@ -167,7 +167,7 @@ public final class VillageRings {
             return village.layout(context, site, level);
         }
         Key key = new Key(context.chunkGenerator(), context.randomState(), context.seed(),
-                context.chunkPos().toLong(), VillagePlanVersion.current());
+                context.chunkPos().pack(), VillagePlanVersion.current());
         return LAYOUTS.get(key, () -> village.layout(context, site, level));
     }
 
@@ -186,7 +186,7 @@ public final class VillageRings {
         if (VillageSizes.forLevel(level).rings() == 0) {
             return Map.of();
         }
-        Key key = new Key(anchor.chunkGenerator(), anchor.randomState(), anchor.seed(), start.toLong(),
+        Key key = new Key(anchor.chunkGenerator(), anchor.randomState(), anchor.seed(), start.pack(),
                 VillagePlanVersion.current());
         return PLANS.get(key, () -> plan(village, set, anchor, start, level));
     }
@@ -250,13 +250,13 @@ public final class VillageRings {
      * @return the pieces, empty for a village with no ring district in the world
      */
     public static List<StructurePiece> generatedPieces(ServerLevel level, ChunkPos start) {
-        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(STRUCTURE);
+        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(STRUCTURE);
         if (structure == null) {
             return List.of();
         }
         List<StructurePiece> pieces = new ArrayList<>();
         for (District district : RingDistricts.all()) {
-            StructureStart ring = level.getChunk(district.anchorX(start.x), district.anchorZ(start.z),
+            StructureStart ring = level.getChunk(district.anchorX(start.x()), district.anchorZ(start.z()),
                     ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure);
             if (ring != null && ring.isValid()) {
                 pieces.addAll(ring.getPieces());
@@ -354,18 +354,18 @@ public final class VillageRings {
         List<Neighbor> vanillaStarts = new ArrayList<>();
         for (int dx = -NEIGHBOR_RANGE; dx <= NEIGHBOR_RANGE; dx++) {
             for (int dz = -NEIGHBOR_RANGE; dz <= NEIGHBOR_RANGE; dz++) {
-                ChunkPos chunk = new ChunkPos(start.x + dx, start.z + dz);
-                if (!chunk.equals(start) && set.value().placement().isStructureChunk(state, chunk.x, chunk.z)) {
+                ChunkPos chunk = new ChunkPos(start.x() + dx, start.z() + dz);
+                if (!chunk.equals(start) && set.value().placement().isStructureChunk(state, chunk.x(), chunk.z())) {
                     int otherLevel = Settlements.startLevel(anchor.seed(), chunk);
                     VillageSize otherSize = VillageSizes.forLevel(otherLevel);
                     village.generatedStart(context(village, anchor, chunk)).ifPresent(other -> factions.add(
                             RingDistricts.neighbor(around(other.center(), village.coreReach(otherLevel)),
                                     otherSize.rings(), FortifiedVillageStructure.bandOf(otherSize, other.variant()),
                                     RING_MARGIN,
-                                    RingDistricts.hasPriority(otherLevel, chunk.x, chunk.z, level, start.x,
-                                            start.z))));
+                                    RingDistricts.hasPriority(otherLevel, chunk.x(), chunk.z(), level, start.x,
+                                            start.z()))));
                 }
-                if (vanilla.isPresent() && vanilla.get().value().placement().isStructureChunk(state, chunk.x, chunk.z)
+                if (vanilla.isPresent() && vanilla.get().value().placement().isStructureChunk(state, chunk.x(), chunk.z())
                         && vanillaBiome(vanilla.get().value(), anchor, chunk)) {
                     WallLayout.Box box = around(chunk.getMiddleBlockPosition(0), VANILLA_REACH);
                     vanillaStarts.add(new Neighbor(box, box, false));

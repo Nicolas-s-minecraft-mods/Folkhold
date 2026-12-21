@@ -35,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The equipment sets of the garrison units, from the data file
@@ -122,7 +122,7 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
                 default -> new ItemStack(BuiltInRegistries.ITEM.get(Identifier.parse(item)));
             };
             if (!enchantments.isEmpty()) {
-                Registry<Enchantment> registry = unit.level().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+                Registry<Enchantment> registry = unit.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                 enchantments.forEach((id, level) -> registry.getHolder(ResourceKey.create(Registries.ENCHANTMENT, id))
                         .ifPresentOrElse(holder -> stack.enchant(holder, level),
                                 () -> FolkholdWorld.LOGGER.warn("Unknown enchantment {} in {}", id, FILE)));
@@ -254,7 +254,7 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
         return current;
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new GarrisonEquipment());
     }
 

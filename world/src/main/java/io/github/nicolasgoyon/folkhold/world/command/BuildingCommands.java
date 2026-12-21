@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -65,7 +65,7 @@ public final class BuildingCommands {
                                         .executes(BuildingCommands::listType)))
                         .then(Commands.literal("reload").executes(BuildingCommands::reload))
                         .then(Commands.literal("place")
-                                .then(Commands.argument("id", ResourceLocationArgument.id())
+                                .then(Commands.argument("id", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 BuildingCatalogue.all().keySet(), builder))
                                         .executes(BuildingCommands::place)))
@@ -74,7 +74,7 @@ public final class BuildingCommands {
                                         .executes(BuildingCommands::stub)))
                         .then(Commands.literal("validate")
                                 .executes(BuildingCommands::validateAll)
-                                .then(Commands.argument("id", ResourceLocationArgument.id())
+                                .then(Commands.argument("id", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 BuildingCatalogue.all().keySet(), builder))
                                         .executes(BuildingCommands::validateOne)))));
@@ -113,7 +113,7 @@ public final class BuildingCommands {
 
     private static int validateOne(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        Identifier id = ResourceLocationArgument.getId(context, "id");
+        Identifier id = IdentifierArgument.getId(context, "id");
         if (!BuildingCatalogue.known(id)) {
             source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));
             return 0;
@@ -132,7 +132,7 @@ public final class BuildingCommands {
 
     private static int place(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        Identifier id = ResourceLocationArgument.getId(context, "id");
+        Identifier id = IdentifierArgument.getId(context, "id");
         BuildingMeta meta = BuildingCatalogue.all().get(id);
         if (meta == null) {
             source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));

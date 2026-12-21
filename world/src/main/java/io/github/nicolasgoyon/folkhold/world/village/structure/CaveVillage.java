@@ -387,7 +387,7 @@ public final class CaveVillage {
         Dir into = frame.site().into();
         Rotation turn = turn(into);
         BlockPos foot = frame.foot().below();
-        Direction forward = Direction.fromDelta(into.dx(), 0, into.dz());
+        Direction forward = Direction.getNearest(into.dx(), 0, into.dz(), null);
         List<StructurePiece> pieces = new ArrayList<>();
         pieces.add(new CavePiece(templates, gate.get(), foot.subtract(new BlockPos(GATE_MIDDLE, 0, 0).rotate(turn)),
                 turn));
@@ -455,7 +455,7 @@ public final class CaveVillage {
 
     /** The first element of a pool of the registries of a context. */
     private static Optional<StructurePoolElement> first(GenerationContext context, Identifier id) {
-        return context.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
+        return context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
                 .getHolder(ResourceKey.create(Registries.TEMPLATE_POOL, id)).flatMap(CaveVillage::first);
     }
 }

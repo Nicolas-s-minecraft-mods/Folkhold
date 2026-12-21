@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
@@ -32,7 +32,7 @@ public final class VillageSpawnProtection {
     }
 
     public static void onPositionCheck(MobSpawnEvent.PositionCheck event) {
-        if (event.getSpawnType() != MobSpawnType.NATURAL || !(event.getEntity() instanceof Enemy)) {
+        if (event.getSpawnType() != EntitySpawnReason.NATURAL || !(event.getEntity() instanceof Enemy)) {
             return;
         }
         if (isProtected(event.getLevel().getLevel(), event.getX(), event.getY(), event.getZ())) {

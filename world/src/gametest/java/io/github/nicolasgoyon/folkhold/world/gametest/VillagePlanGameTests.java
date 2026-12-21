@@ -144,7 +144,7 @@ public final class VillagePlanGameTests {
             int row) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         FortifiedVillageStructure.Variant variant = variantOf.apply(structure);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         List<String> problems = new ArrayList<>();
@@ -346,7 +346,7 @@ public final class VillagePlanGameTests {
                 ? BuildingPools.of(level.registryAccess(), homes) : Optional.empty();
         List<StructurePoolElement> elements = catalogue.filter(pools -> pools.has("houses"))
                 .map(pools -> pools.shuffled("houses", RandomSource.create(0L)))
-                .orElseGet(() -> level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
+                .orElseGet(() -> level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
                         .getShuffledTemplates(RandomSource.create(0L)));
         for (var element : elements) {
             VillageReference.templateOf(level, element).ifPresent(id -> {

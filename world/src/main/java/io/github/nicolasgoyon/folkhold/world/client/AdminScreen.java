@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDialog;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiDraw;
@@ -214,7 +215,7 @@ public class AdminScreen extends UiScreen {
     }
 
     private static void send(String action, String settlementId, int value) {
-        PacketDistributor.sendToServer(new AdminActionPayload(action, settlementId, value));
+        ClientPacketDistributor.sendToServer(new AdminActionPayload(action, settlementId, value));
     }
 
     private void sendSelected(String action, int value) {

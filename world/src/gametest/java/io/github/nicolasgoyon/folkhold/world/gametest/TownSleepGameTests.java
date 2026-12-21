@@ -24,7 +24,7 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -118,7 +118,7 @@ public final class TownSleepGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                             .get(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());
@@ -167,7 +167,7 @@ public final class TownSleepGameTests {
                                                     .orElse("none") + diagnostics.describe(level, villager, time))
                                     .toList());
                 })
-                .thenWaitUntil(() -> helper.assertTrue(level.isNight(), "Waiting for the night"))
+                .thenWaitUntil(() -> helper.assertTrue(level.isDarkOutside(), "Waiting for the night"))
                 .thenIdle(GATE_CHECK_TICKS)
                 .thenExecute(() -> {
                     List<String> open = new ArrayList<>();

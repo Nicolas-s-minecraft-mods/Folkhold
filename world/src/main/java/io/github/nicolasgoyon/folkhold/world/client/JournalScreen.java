@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.cartofold.api.client.CartofoldWorldMap;
 import io.github.nicolasgoyon.cartofold.api.client.MapFrame;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
@@ -253,7 +254,7 @@ public class JournalScreen extends UiScreen {
         Minecraft minecraft = Minecraft.getInstance();
         while (JournalKeys.OPEN.consumeClick()) {
             if (minecraft.player != null && minecraft.screen == null) {
-                PacketDistributor.sendToServer(JournalRequestPayload.INSTANCE);
+                ClientPacketDistributor.sendToServer(JournalRequestPayload.INSTANCE);
             }
         }
     }

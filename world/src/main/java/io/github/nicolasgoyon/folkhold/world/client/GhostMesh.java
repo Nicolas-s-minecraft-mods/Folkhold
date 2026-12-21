@@ -19,7 +19,7 @@ import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -27,7 +27,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
@@ -389,8 +389,8 @@ final class GhostMesh implements AutoCloseable {
         @Override
         public void addVertex(float x, float y, float z, int color, float u, float v, int packedOverlay,
                 int packedLight, float normalX, float normalY, float normalZ) {
-            int tinted = FastColor.ARGB32.color(ALPHA, (int) (FastColor.ARGB32.red(color) * TINT_RED),
-                    (int) (FastColor.ARGB32.green(color) * TINT_GREEN), FastColor.ARGB32.blue(color));
+            int tinted = ARGB.color(ALPHA, (int) (ARGB.red(color) * TINT_RED),
+                    (int) (ARGB.green(color) * TINT_GREEN), ARGB.blue(color));
             delegate.addVertex(x, y, z, tinted, u, v, packedOverlay, packedLight, normalX, normalY, normalZ);
         }
     }

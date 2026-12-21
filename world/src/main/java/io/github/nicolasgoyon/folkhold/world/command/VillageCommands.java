@@ -112,7 +112,7 @@ public final class VillageCommands {
             source.sendFailure(Component.translatable(KEY + "wrong_dimension"));
             return 0;
         }
-        if (!(level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE)
+        if (!(level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE)
                 instanceof FortifiedVillageStructure structure)) {
             FolkholdWorld.LOGGER.warn("The structure {} is not a faction village: no village to generate",
                     Settlements.VILLAGE_STRUCTURE.location());
@@ -208,14 +208,14 @@ public final class VillageCommands {
     private static boolean ringsAreFree(ServerLevel level, FortifiedVillageStructure structure,
             ChunkGeneratorStructureState state, ChunkPos chunk, int start) {
         int radius = radius(structure, start);
-        Registry<StructureSet> sets = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET);
+        Registry<StructureSet> sets = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
         Optional<StructureSet> vanilla = sets.getOptional(BuiltinStructureSets.VILLAGES);
         if (vanilla.isPresent()) {
             int range = Math.ceilDiv(radius + VillageRings.VANILLA_REACH, 16);
             for (int dx = -range; dx <= range; dx++) {
                 for (int dz = -range; dz <= range; dz++) {
-                    ChunkPos other = new ChunkPos(chunk.x + dx, chunk.z + dz);
-                    if (vanilla.get().placement().isStructureChunk(state, other.x, other.z)
+                    ChunkPos other = new ChunkPos(chunk.x() + dx, chunk.z() + dz);
+                    if (vanilla.get().placement().isStructureChunk(state, other.x(), other.z())
                             && VillageRings.vanillaBiome(vanilla.get(), level.getChunkSource().getGenerator(),
                                     level.getChunkSource().getGenerator().getBiomeSource(),
                                     level.getChunkSource().randomState(), other)) {
@@ -229,8 +229,8 @@ public final class VillageCommands {
             int range = Math.ceilDiv(radius + radius(structure, LevelTables.get().maxLevel()) + GAP, 16);
             for (int dx = -range; dx <= range; dx++) {
                 for (int dz = -range; dz <= range; dz++) {
-                    ChunkPos other = new ChunkPos(chunk.x + dx, chunk.z + dz);
-                    if (villages.get().placement().isStructureChunk(state, other.x, other.z)) {
+                    ChunkPos other = new ChunkPos(chunk.x() + dx, chunk.z() + dz);
+                    if (villages.get().placement().isStructureChunk(state, other.x(), other.z())) {
                         long distance = (long) radius + radius(structure, Settlements.startLevel(level.getSeed(),
                                 other)) + GAP;
                         long blocksX = 16L * dx;
@@ -262,9 +262,9 @@ public final class VillageCommands {
     /** True if a structure set has a possible start chunk in a range of chunks. */
     private static boolean inRange(ServerLevel level, ChunkGeneratorStructureState state, ResourceKey<StructureSet> key,
             ChunkPos chunk, int range) {
-        Optional<Holder.Reference<StructureSet>> set = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)
+        Optional<Holder.Reference<StructureSet>> set = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
                 .getHolder(key);
-        return set.isPresent() && state.hasStructureChunkInRange(set.get(), chunk.x, chunk.z, range);
+        return set.isPresent() && state.hasStructureChunkInRange(set.get(), chunk.x(), chunk.z(), range);
     }
 
     /** The start chunks in the distance, every {@link #STEP} chunks, the nearest first. */
@@ -273,12 +273,12 @@ public final class VillageCommands {
         for (int dx = -MAX_DISTANCE; dx <= MAX_DISTANCE; dx += STEP) {
             for (int dz = -MAX_DISTANCE; dz <= MAX_DISTANCE; dz += STEP) {
                 if (Math.max(Math.abs(dx), Math.abs(dz)) >= MIN_DISTANCE) {
-                    chunks.add(new ChunkPos(origin.x + dx, origin.z + dz));
+                    chunks.add(new ChunkPos(origin.x() + dx, origin.z() + dz));
                 }
             }
         }
-        chunks.sort(Comparator.comparingLong(chunk -> (long) (chunk.x - origin.x) * (chunk.x - origin.x)
-                + (long) (chunk.z - origin.z) * (chunk.z - origin.z)));
+        chunks.sort(Comparator.comparingLong(chunk -> (long) (chunk.x() - origin.x) * (chunk.x - origin.x)
+                + (long) (chunk.z() - origin.z) * (chunk.z - origin.z)));
         return chunks;
     }
 }

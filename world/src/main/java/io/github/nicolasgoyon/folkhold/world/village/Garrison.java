@@ -22,7 +22,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
@@ -271,19 +271,19 @@ public final class Garrison {
         }
         unit.setFactionId(factionId);
         if (post != null) {
-            unit.moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+            unit.snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
             unit.setHomePos(post);
             unit.setPostPos(post);
             unit.setVillagePos(heartPos);
-            EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(post), MobSpawnType.STRUCTURE, null);
+            EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(post), EntitySpawnReason.STRUCTURE, null);
             level.addFreshEntity(unit);
             return unit;
         }
         BlockPos pos = groundSpawnPos(level, heartPos);
-        unit.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+        unit.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
         unit.setHomePos(pos);
         unit.setVillagePos(heartPos);
-        EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+        EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
         level.addFreshEntity(unit);
         return unit;
     }
@@ -333,10 +333,10 @@ public final class Garrison {
             tag.putLong("DeadSince", entry.deadSince);
             tag.putLong("LastSeen", entry.lastSeen);
             if (entry.lastPos != null) {
-                tag.put("LastPos", NbtUtils.writeBlockPos(entry.lastPos));
+                tag.store("LastPos", BlockPos.CODEC, entry.lastPos);
             }
             if (entry.post != null) {
-                tag.put("Post", NbtUtils.writeBlockPos(entry.post));
+                tag.store("Post", BlockPos.CODEC, entry.post);
             }
             list.add(tag);
         }
@@ -360,8 +360,8 @@ public final class Garrison {
             entry.dead = tag.getBooleanOr("Dead", false);
             entry.deadSince = tag.getLongOr("DeadSince", 0L);
             entry.lastSeen = tag.getLongOr("LastSeen", 0L);
-            entry.lastPos = NbtUtils.readBlockPos(tag, "LastPos").orElse(null);
-            entry.post = NbtUtils.readBlockPos(tag, "Post").orElse(null);
+            entry.lastPos = tag.read("LastPos", BlockPos.CODEC).orElse(null);
+            entry.post = tag.read("Post", BlockPos.CODEC).orElse(null);
             entries.add(entry);
         }
     }

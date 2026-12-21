@@ -3,10 +3,10 @@ package io.github.nicolasgoyon.folkhold.world.client.renderer;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionGolemEntity;
 import javax.annotation.Nullable;
 import net.minecraft.client.model.HierarchicalModel;
-import net.minecraft.client.model.IronGolemModel;
+import net.minecraft.client.model.animal.golem.IronGolemModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.level.Level;
 
 /**

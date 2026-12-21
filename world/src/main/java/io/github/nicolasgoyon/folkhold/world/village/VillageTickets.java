@@ -78,7 +78,7 @@ public final class VillageTickets {
      * @return the chunks
      */
     public static List<ChunkPos> chunks(BlockPos heart, BoundingBox box) {
-        ChunkPos center = new ChunkPos(heart);
+        ChunkPos center = ChunkPos.containing(heart);
         List<ChunkPos> chunks = new ArrayList<>();
         for (int chunkX = SectionPos.blockToSectionCoord(box.minX());
                 chunkX <= SectionPos.blockToSectionCoord(box.maxX()); chunkX++) {
@@ -88,8 +88,8 @@ public final class VillageTickets {
             }
         }
         chunks.sort(Comparator.<ChunkPos>comparingInt(chunk -> chunk.getChessboardDistance(center))
-                .thenComparingInt(chunk -> (chunk.x - center.x) * (chunk.x - center.x)
-                        + (chunk.z - center.z) * (chunk.z - center.z)));
+                .thenComparingInt(chunk -> (chunk.x() - center.x) * (chunk.x - center.x)
+                        + (chunk.z() - center.z) * (chunk.z - center.z)));
         return chunks;
     }
 }

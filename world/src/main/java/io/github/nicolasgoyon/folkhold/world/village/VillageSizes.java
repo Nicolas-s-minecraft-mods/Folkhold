@@ -22,7 +22,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The size of the village structure of each tier (see {@link VillageSizeTable}), from the data file
@@ -85,7 +85,7 @@ public final class VillageSizes extends SimplePreparableReloadListener<VillageSi
      * Adds the listener. {@code FolkholdWorld} adds {@link LevelTables} before this listener, thus
      * {@link #apply} runs after the apply of the level table and checks the tiers of the new level table.
      */
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new VillageSizes());
     }
 

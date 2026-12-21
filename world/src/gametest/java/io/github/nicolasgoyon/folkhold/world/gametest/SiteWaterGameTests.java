@@ -471,12 +471,12 @@ public final class SiteWaterGameTests {
             this.level = level;
             this.seed = seed;
             this.registries = level.registryAccess();
-            this.structure = (FortifiedVillageStructure) registries.registryOrThrow(Registries.STRUCTURE)
+            this.structure = (FortifiedVillageStructure) registries.lookupOrThrow(Registries.STRUCTURE)
                     .getOrThrow(Settlements.VILLAGE_STRUCTURE);
-            Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
+            Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
                     .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
             this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                    registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                    registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                             .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
             this.random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), seed);
         }

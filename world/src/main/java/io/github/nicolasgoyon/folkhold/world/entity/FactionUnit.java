@@ -48,7 +48,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -309,7 +309,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         if (postPos != null) {
             return postPos;
         }
-        if (nightPos != null && level().isNight()) {
+        if (nightPos != null && level().isDarkOutside()) {
             return nightPos;
         }
         if (stationPos != null) {
@@ -323,7 +323,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         if (postPos != null) {
             return POST_RADIUS;
         }
-        if (level().isNight()) {
+        if (level().isDarkOutside()) {
             return NIGHT_RADIUS;
         }
         return stationPos != null ? STATION_RADIUS : WorldConfig.PATROL_RADIUS.get();
@@ -613,7 +613,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         }
         if (noPathTicks > NO_PATH_TICKS || postTravelTicks > POST_TRAVEL_MAX_TICKS) {
             getNavigation().stop();
-            moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, getYRot(), getXRot());
+            snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, getYRot(), getXRot());
             postTravelTicks = 0;
             noPathTicks = 0;
         }
@@ -867,7 +867,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     @Override
     @Nullable
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-            MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+            EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         if (homePos == null) {
             setHomePos(blockPosition());
@@ -1015,21 +1015,21 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (homePos != null) {
-            tag.put(HOME_TAG, NbtUtils.writeBlockPos(homePos));
+            tag.store(HOME_TAG, BlockPos.CODEC, homePos);
         }
         if (villagePos != null) {
-            tag.put(VILLAGE_TAG, NbtUtils.writeBlockPos(villagePos));
+            tag.store(VILLAGE_TAG, BlockPos.CODEC, villagePos);
         }
         if (postPos != null) {
-            tag.put(POST_TAG, NbtUtils.writeBlockPos(postPos));
+            tag.store(POST_TAG, BlockPos.CODEC, postPos);
         }
         tag.putLong(ROUTED_TAG, routedUntil);
         tridentThrow.save(tag, registryAccess());
         if (nightPos != null) {
-            tag.put(NIGHT_TAG, NbtUtils.writeBlockPos(nightPos));
+            tag.store(NIGHT_TAG, BlockPos.CODEC, nightPos);
         }
         if (stationPos != null) {
-            tag.put(STATION_TAG, NbtUtils.writeBlockPos(stationPos));
+            tag.store(STATION_TAG, BlockPos.CODEC, stationPos);
         }
         if (factionId != null) {
             tag.putString(FACTION_TAG, factionId);
@@ -1040,12 +1040,12 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        NbtUtils.readBlockPos(tag, HOME_TAG).ifPresent(this::setHomePos);
-        NbtUtils.readBlockPos(tag, VILLAGE_TAG).ifPresent(this::setVillagePos);
-        NbtUtils.readBlockPos(tag, POST_TAG).ifPresent(this::setPostPos);
+        tag.read(HOME_TAG, BlockPos.CODEC).ifPresent(this::setHomePos);
+        tag.read(VILLAGE_TAG, BlockPos.CODEC).ifPresent(this::setVillagePos);
+        tag.read(POST_TAG, BlockPos.CODEC).ifPresent(this::setPostPos);
         routedUntil = tag.getLongOr(ROUTED_TAG, 0L);
-        NbtUtils.readBlockPos(tag, NIGHT_TAG).ifPresent(this::setNightPos);
-        NbtUtils.readBlockPos(tag, STATION_TAG).ifPresent(this::setStationPos);
+        tag.read(NIGHT_TAG, BlockPos.CODEC).ifPresent(this::setNightPos);
+        tag.read(STATION_TAG, BlockPos.CODEC).ifPresent(this::setStationPos);
         factionId = tag.contains(FACTION_TAG) ? tag.getStringOr(FACTION_TAG, "") : null;
         if (tag.contains(EQUIPMENT_TAG)) {
             equipmentSet = tag.getStringOr(EQUIPMENT_TAG, "");

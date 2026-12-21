@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -130,7 +130,7 @@ public final class SettlementDiscovery {
 
     public static void onServerStarted(ServerStartedEvent event) {
         ServerLevel overworld = event.getServer().overworld();
-        enqueueAround(overworld, overworld.getSharedSpawnPos());
+        enqueueAround(overworld, overworld.getRespawnData().pos());
         checkFixedChunk(overworld, structures(overworld));
     }
 
@@ -182,7 +182,7 @@ public final class SettlementDiscovery {
         }
         ChunkPos candidate = candidate(structures, placement.get(), region);
         StructureCheck check = StartCheck.of(level);
-        if (!placement.get().isStructureChunk(structures, candidate.x, candidate.z)) {
+        if (!placement.get().isStructureChunk(structures, candidate.x(), candidate.z())) {
             checkRegion(level, structures, region);
             return;
         }
@@ -226,7 +226,7 @@ public final class SettlementDiscovery {
             placing--;
             if (placement.middle() != null) {
                 SettlementData data = SettlementData.get(placement.level().getServer());
-                for (Settlement settlement : data.registry().byStart(placement.chunk().x, placement.chunk().z)) {
+                for (Settlement settlement : data.registry().byStart(placement.chunk().x(), placement.chunk().z())) {
                     settlement.setPlannedPosition(placement.middle().getX(), placement.middle().getZ());
                 }
                 data.setDirty();
@@ -267,9 +267,9 @@ public final class SettlementDiscovery {
         }
         int spacing = placement.get().spacing();
         int radiusChunks = radius >> 4;
-        ChunkPos chunk = new ChunkPos(center);
-        RegionPos min = RegionPos.ofChunk(chunk.x - radiusChunks, chunk.z - radiusChunks, spacing);
-        RegionPos max = RegionPos.ofChunk(chunk.x + radiusChunks, chunk.z + radiusChunks, spacing);
+        ChunkPos chunk = ChunkPos.containing(center);
+        RegionPos min = RegionPos.ofChunk(chunk.x() - radiusChunks, chunk.z() - radiusChunks, spacing);
+        RegionPos max = RegionPos.ofChunk(chunk.x() + radiusChunks, chunk.z() + radiusChunks, spacing);
         List<RegionPos> regions = new ArrayList<>();
         for (int x = min.x(); x <= max.x(); x++) {
             for (int z = min.z(); z <= max.z(); z++) {
@@ -400,7 +400,7 @@ public final class SettlementDiscovery {
     private static Optional<Settlement> checkCandidate(ServerLevel level, ChunkGeneratorStructureState structures,
             ChunkPos candidate, StructurePlacement placement, Structure structure, @Nullable BlockPos middle) {
         // The structure manager does not apply the exclusion zone. The chunk generation applies it.
-        if (!placement.isStructureChunk(structures, candidate.x, candidate.z)) {
+        if (!placement.isStructureChunk(structures, candidate.x(), candidate.z())) {
             return Optional.empty();
         }
         StructureCheckResult result = level.structureManager()
@@ -410,7 +410,7 @@ public final class SettlementDiscovery {
             return Optional.empty();
         }
         SettlementData data = SettlementData.get(level.getServer());
-        List<Settlement> known = data.registry().byStart(candidate.x, candidate.z);
+        List<Settlement> known = data.registry().byStart(candidate.x(), candidate.z());
         if (!known.isEmpty()) {
             return Optional.of(known.get(0));
         }
@@ -468,6 +468,6 @@ public final class SettlementDiscovery {
 
     /** The village structure. */
     private static Optional<Structure> villageStructure(ServerLevel level) {
-        return level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOptional(Settlements.VILLAGE_STRUCTURE);
+        return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOptional(Settlements.VILLAGE_STRUCTURE);
     }
 }

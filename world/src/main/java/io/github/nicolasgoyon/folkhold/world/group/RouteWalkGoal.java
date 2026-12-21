@@ -189,7 +189,7 @@ public class RouteWalkGoal extends Goal {
                 : RoadNetwork.standY(level, route, targetProgress, x, z, ROAD_RADIUS);
         if (stuckTicks > STUCK_TICKS) {
             mob.getNavigation().stop();
-            mob.moveTo(x + 0.5, y, z + 0.5, mob.getYRot(), mob.getXRot());
+            mob.snapTo(x + 0.5, y, z + 0.5, mob.getYRot(), mob.getXRot());
             stuckTicks = 0;
             return;
         }

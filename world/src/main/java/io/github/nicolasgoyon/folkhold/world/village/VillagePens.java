@@ -24,7 +24,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -179,9 +179,9 @@ public final class VillagePens {
             if (animal == null) {
                 return;
             }
-            animal.moveTo(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F,
+            animal.snapTo(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F,
                     0.0F);
-            animal.finalizeSpawn(level, level.getCurrentDifficultyAt(cell), MobSpawnType.STRUCTURE, null);
+            animal.finalizeSpawn(level, level.getCurrentDifficultyAt(cell), EntitySpawnReason.STRUCTURE, null);
             animal.setPersistenceRequired();
             level.addFreshEntity(animal);
             pen.animals.add(animal.getUUID());
@@ -374,8 +374,8 @@ public final class VillagePens {
         ListTag list = new ListTag();
         pens.forEach((sign, pen) -> {
             CompoundTag tag = new CompoundTag();
-            tag.put(SIGN_TAG, NbtUtils.writeBlockPos(sign));
-            tag.put(HAY_TAG, NbtUtils.writeBlockPos(pen.hay));
+            tag.store(SIGN_TAG, BlockPos.CODEC, sign);
+            tag.store(HAY_TAG, BlockPos.CODEC, pen.hay);
             ListTag animals = new ListTag();
             pen.animals.forEach(id -> animals.add(NbtUtils.createUUID(id)));
             tag.put(ANIMALS_TAG, animals);
@@ -390,8 +390,8 @@ public final class VillagePens {
         pens.clear();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag tag = list.getCompoundOrEmpty(i);
-            Optional<BlockPos> sign = NbtUtils.readBlockPos(tag, SIGN_TAG);
-            Optional<BlockPos> hay = NbtUtils.readBlockPos(tag, HAY_TAG);
+            Optional<BlockPos> sign = tag.read(SIGN_TAG, BlockPos.CODEC);
+            Optional<BlockPos> hay = tag.read(HAY_TAG, BlockPos.CODEC);
             if (sign.isEmpty() || hay.isEmpty()) {
                 continue;
             }

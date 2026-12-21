@@ -51,7 +51,7 @@ public final class PillagerTerritories {
     }
 
     private static void scan(ServerLevel level, LevelChunk chunk) {
-        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Registry<Structure> structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
             StructureStart start = entry.getValue();
             if (!start.isValid() || !structures.wrapAsHolder(entry.getKey()).is(SITES)) {
@@ -59,7 +59,7 @@ public final class PillagerTerritories {
             }
             ChunkPos startChunk = start.getChunkPos();
             BoundingBox box = start.getBoundingBox();
-            PillagerCamp camp = new PillagerCamp(PillagerCamp.id(startChunk.x, startChunk.z), box.getCenter().getX(),
+            PillagerCamp camp = new PillagerCamp(PillagerCamp.id(startChunk.x(), startChunk.z()), box.getCenter().getX(),
                     box.minY(), box.getCenter().getZ(), WorldConfig.PILLAGER_TERRITORY_RADIUS.get());
             if (PillagerData.get(level.getServer()).setCamp(camp)) {
                 FolkholdWorld.LOGGER.debug("Pillager camp {} at {} {} {}", camp.id(), camp.x(), camp.y(), camp.z());

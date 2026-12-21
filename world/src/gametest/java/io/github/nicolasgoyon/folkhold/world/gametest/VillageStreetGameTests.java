@@ -56,7 +56,7 @@ public final class VillageStreetGameTests {
     public static void eachBuildingIsReachableFromThePlaza(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -123,13 +123,13 @@ public final class VillageStreetGameTests {
             checked++;
             BlockPos front = door.get();
             for (BlockPos pos = plot.connector(); !pos.equals(front); pos = pos.relative(plot.facing())) {
-                if (!reached.contains(ChunkPos.asLong(pos.getX(), pos.getZ()))) {
+                if (!reached.contains(ChunkPos.pack(pos.getX(), pos.getZ()))) {
                     problems.add("the walk does not get to " + pos + " in front of the building at " + front);
                 }
             }
             boolean doorway = level.getBlockState(front.atY(plot.connector().getY() + 1)).getBlock()
                     instanceof DoorBlock;
-            if (!reached.contains(ChunkPos.asLong(front.getX(), front.getZ())) && !doorway) {
+            if (!reached.contains(ChunkPos.pack(front.getX(), front.getZ())) && !doorway) {
                 String template = rigid.stream().filter(piece -> piece.getBoundingBox().isInside(front.getX(),
                         piece.getBoundingBox().minY(), front.getZ())).findFirst()
                         .map(piece -> piece.getElement().toString() + " " + piece.getRotation()).orElse("");

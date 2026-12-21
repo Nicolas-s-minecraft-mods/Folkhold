@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.cartofold.api.client.MapFrame;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiButton;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiOverlay;
@@ -82,7 +83,7 @@ public class AdminMapScreen extends UiScreen {
     }
 
     private static void send(String action, String id) {
-        PacketDistributor.sendToServer(new AdminActionPayload(action, id, 0));
+        ClientPacketDistributor.sendToServer(new AdminActionPayload(action, id, 0));
     }
 
     @Override

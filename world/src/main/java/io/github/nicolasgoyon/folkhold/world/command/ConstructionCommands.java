@@ -18,7 +18,7 @@ import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -80,7 +80,7 @@ public final class ConstructionCommands {
                 .then(Commands.literal("construction")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("build")
-                                .then(Commands.argument("template", ResourceLocationArgument.id())
+                                .then(Commands.argument("template", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 context.getSource().getLevel().getStructureManager().listTemplates(),
                                                 builder))
@@ -91,7 +91,7 @@ public final class ConstructionCommands {
                                                 .executes(context -> build(context, stepsPerTick(context))))))
                         .then(Commands.literal("place")
                                 .executes(ConstructionCommands::openMenu)
-                                .then(Commands.argument("template", ResourceLocationArgument.id())
+                                .then(Commands.argument("template", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 context.getSource().getLevel().getStructureManager().listTemplates(),
                                                 builder))
@@ -123,7 +123,7 @@ public final class ConstructionCommands {
     private static int build(CommandContext<CommandSourceStack> context, int stepsPerTick) {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        Identifier id = ResourceLocationArgument.getId(context, "template");
+        Identifier id = IdentifierArgument.getId(context, "template");
         Optional<StructureTemplate> template = level.getStructureManager().get(id);
         if (template.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "unknown_template", id.toString()));
@@ -142,7 +142,7 @@ public final class ConstructionCommands {
     private static int buildWithBuilders(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        Identifier id = ResourceLocationArgument.getId(context, "template");
+        Identifier id = IdentifierArgument.getId(context, "template");
         Optional<StructureTemplate> template = level.getStructureManager().get(id);
         if (template.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "unknown_template", id.toString()));
@@ -235,7 +235,7 @@ public final class ConstructionCommands {
 
     private static int place(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ConstructionPlacement.sendPreview(context.getSource().getPlayerOrException(),
-                ResourceLocationArgument.getId(context, "template"));
+                IdentifierArgument.getId(context, "template"));
         return 1;
     }
 

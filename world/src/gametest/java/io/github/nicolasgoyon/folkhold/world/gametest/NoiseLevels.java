@@ -44,12 +44,12 @@ final class NoiseLevels {
 
     /** A new level of the Overworld noise. */
     static ServerLevel create(MinecraftServer server) throws ReflectiveOperationException {
-        Holder<NoiseGeneratorSettings> settings = server.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS)
+        Holder<NoiseGeneratorSettings> settings = server.registryAccess().lookupOrThrow(Registries.NOISE_SETTINGS)
                 .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                server.registryAccess().registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                server.registryAccess().lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                         .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
-        LevelStem stem = new LevelStem(server.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE)
+        LevelStem stem = new LevelStem(server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE)
                 .getHolderOrThrow(BuiltinDimensionTypes.OVERWORLD), generator);
         Executor executor = (Executor) field(MinecraftServer.class, "executor").get(server);
         LevelStorageSource.LevelStorageAccess storage = (LevelStorageSource.LevelStorageAccess)

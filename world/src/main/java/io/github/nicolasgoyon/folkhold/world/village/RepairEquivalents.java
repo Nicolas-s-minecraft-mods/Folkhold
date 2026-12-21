@@ -27,7 +27,7 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The groups of equivalent blocks for the repairs (see {@link RepairRules}), from the data file
@@ -60,7 +60,7 @@ public final class RepairEquivalents extends SimplePreparableReloadListener<Repa
     }
 
     /** Adds the listener. */
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new RepairEquivalents());
     }
 

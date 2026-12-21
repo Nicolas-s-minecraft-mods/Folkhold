@@ -520,7 +520,7 @@ public final class PlotClassGameTests {
     }
 
     private static FortifiedVillageStructure structure(ServerLevel level) {
-        return (FortifiedVillageStructure) level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        return (FortifiedVillageStructure) level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOrThrow(Settlements.VILLAGE_STRUCTURE);
     }
 

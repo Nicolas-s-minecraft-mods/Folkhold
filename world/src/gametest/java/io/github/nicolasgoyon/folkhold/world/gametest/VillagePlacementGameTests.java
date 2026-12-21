@@ -125,7 +125,7 @@ public final class VillagePlacementGameTests {
     }
 
     private static RandomSpreadStructurePlacement placement(ServerLevel level, ResourceKey<StructureSet> key) {
-        return (RandomSpreadStructurePlacement) level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)
+        return (RandomSpreadStructurePlacement) level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
                 .getOrThrow(key).placement();
     }
 

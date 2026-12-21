@@ -198,7 +198,7 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
             int x = startX + stepX * row + acrossX * (HALF_WIDTH + 1);
             int z = startZ + stepZ * row + acrossZ * (HALF_WIDTH + 1);
             if (MooredBoats.waterTop(level, x, deckY, z).isPresent()) {
-                MooredBoats.moor(level, box, x, deckY, z, Direction.fromDelta(stepX, 0, stepZ), blocks.deck());
+                MooredBoats.moor(level, box, x, deckY, z, Direction.getNearest(stepX, 0, stepZ, null), blocks.deck());
                 return;
             }
         }

@@ -62,7 +62,7 @@ public final class RingDistrictHolds {
 
     /** True if the ring districts of the village of a start chunk do not generate. */
     public static boolean isHeld(ChunkPos start) {
-        return HELD.contains(start.toLong());
+        return HELD.contains(start.pack());
     }
 
     /** Reads the list of the held villages when the overworld loads. */
@@ -88,19 +88,19 @@ public final class RingDistrictHolds {
      * @param start the start chunk of the village
      */
     public static void hold(ChunkPos start) {
-        HELD.add(start.toLong());
+        HELD.add(start.pack());
         Holds saved = data;
-        if (saved != null && saved.starts.add(start.toLong())) {
+        if (saved != null && saved.starts.add(start.pack())) {
             saved.setDirty();
         }
     }
 
     /** Removes a village from the list, for the tests. */
     public static void release(ChunkPos start) {
-        HELD.remove(start.toLong());
-        CHECKED.remove(start.toLong());
+        HELD.remove(start.pack());
+        CHECKED.remove(start.pack());
         Holds saved = data;
-        if (saved != null && saved.starts.remove(start.toLong())) {
+        if (saved != null && saved.starts.remove(start.pack())) {
             saved.setDirty();
         }
     }
@@ -115,7 +115,7 @@ public final class RingDistrictHolds {
      * @return the pieces of the districts, or no piece
      */
     public static List<StructurePiece> ringPieces(ServerLevel level, ChunkPos start, List<StructurePiece> village) {
-        if (VillageRings.enabled() && !isHeld(start) && CHECKED.add(start.toLong())
+        if (VillageRings.enabled() && !isHeld(start) && CHECKED.add(start.pack())
                 && VillageSizes.forLevel(Settlements.startLevel(level.getSeed(), start)).rings() > 0
                 && !firstWallInLine(level, start, village)) {
             FolkholdWorld.LOGGER.warn("The village in the start chunk {} has another first wall than the layout of this"
@@ -141,7 +141,7 @@ public final class RingDistrictHolds {
      * @return true when the two first walls have the same palisade columns
      */
     public static boolean firstWallInLine(ServerLevel level, ChunkPos start, List<StructurePiece> village) {
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(Settlements.VILLAGE_STRUCTURE);
         if (structure.isEmpty() || !(structure.get() instanceof FortifiedVillageStructure fortified)) {
             return true;
@@ -171,7 +171,7 @@ public final class RingDistrictHolds {
         List<StructurePiece> all = new ArrayList<>(village);
         all.addAll(rings);
         Optional<VillageReference> reference = VillageReference.of(level, all);
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(Settlements.VILLAGE_STRUCTURE);
         if (reference.isEmpty() || structure.isEmpty()
                 || !(structure.get() instanceof FortifiedVillageStructure fortified)) {
@@ -184,7 +184,7 @@ public final class RingDistrictHolds {
             WallLayout layout = wall.layout();
             for (int i = 0; i < layout.ringSize(); i++) {
                 WallLayout.Cell cell = layout.ringCell(i);
-                lines.add(ChunkPos.asLong(cell.x(), cell.z()));
+                lines.add(ChunkPos.pack(cell.x(), cell.z()));
             }
         }
         return lines.containsAll(columns(rings));
@@ -196,7 +196,7 @@ public final class RingDistrictHolds {
         for (StructurePiece piece : pieces) {
             if (piece instanceof PalisadePiece palisade) {
                 for (int i = 0; i < palisade.bases().length; i++) {
-                    columns.add(ChunkPos.asLong(palisade.startX() + palisade.stepX() * i,
+                    columns.add(ChunkPos.pack(palisade.startX() + palisade.stepX() * i,
                             palisade.startZ() + palisade.stepZ() * i));
                 }
             }

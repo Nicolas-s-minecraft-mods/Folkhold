@@ -124,7 +124,7 @@ public final class VillageMarket {
         public CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString(TEMPLATE_TAG, template.toString());
-            tag.put(ORIGIN_TAG, NbtUtils.writeBlockPos(origin));
+            tag.store(ORIGIN_TAG, BlockPos.CODEC, origin);
             tag.putString(ROTATION_TAG, rotation.name());
             return tag;
         }
@@ -137,7 +137,7 @@ public final class VillageMarket {
          */
         public static Optional<Plot> load(CompoundTag tag) {
             Identifier template = Identifier.tryParse(tag.getStringOr(TEMPLATE_TAG, ""));
-            Optional<BlockPos> origin = NbtUtils.readBlockPos(tag, ORIGIN_TAG);
+            Optional<BlockPos> origin = tag.read(ORIGIN_TAG, BlockPos.CODEC);
             Rotation rotation;
             try {
                 rotation = Rotation.valueOf(tag.getStringOr(ROTATION_TAG, ""));

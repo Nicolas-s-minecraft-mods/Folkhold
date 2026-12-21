@@ -92,7 +92,7 @@ public final class WallZones {
         for (VillageReference.Palisade palisade : reference.palisades()) {
             List<Integer> bases = palisade.bases();
             for (int i = 0; i < bases.size(); i++) {
-                long key = ChunkPos.asLong(palisade.start().getX() + palisade.stepX() * i,
+                long key = ChunkPos.pack(palisade.start().getX() + palisade.stepX() * i,
                         palisade.start().getZ() + palisade.stepZ() * i);
                 columns.put(key, Math.min(columns.get(key), bases.get(i) + ABOVE_ORIGIN));
             }
@@ -130,7 +130,7 @@ public final class WallZones {
             }
             BlockPos placed = StructureTemplate.calculateRelativePosition(settings,
                     new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0))).offset(origin);
-            found.add(ChunkPos.asLong(placed.getX(), placed.getZ()));
+            found.add(ChunkPos.pack(placed.getX(), placed.getZ()));
         }
         return found;
     }
@@ -167,7 +167,7 @@ public final class WallZones {
      * @return true on a column
      */
     public boolean onColumn(int x, int y, int z) {
-        return y >= columns.get(ChunkPos.asLong(x, z));
+        return y >= columns.get(ChunkPos.pack(x, z));
     }
 
     /**
@@ -181,7 +181,7 @@ public final class WallZones {
      */
     public boolean inTower(int x, int y, int z) {
         for (int i = 0; i < towers.size(); i++) {
-            if (towers.get(i).isInside(x, y, z) && towerColumns.get(i).contains(ChunkPos.asLong(x, z))) {
+            if (towers.get(i).isInside(x, y, z) && towerColumns.get(i).contains(ChunkPos.pack(x, z))) {
                 return true;
             }
         }
@@ -216,7 +216,7 @@ public final class WallZones {
      * @return true on the wall
      */
     public boolean isWall(int x, int z) {
-        if (columns.containsKey(ChunkPos.asLong(x, z))) {
+        if (columns.containsKey(ChunkPos.pack(x, z))) {
             return true;
         }
         for (BoundingBox tower : towers) {

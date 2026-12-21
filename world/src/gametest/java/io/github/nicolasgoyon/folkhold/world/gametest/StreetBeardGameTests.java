@@ -87,7 +87,7 @@ public final class StreetBeardGameTests {
         WorldOptions options = NoiseLevels.options(helper.getLevel().getServer(), VillageGroundGameTests.SEED, true);
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
-            Holder<Structure> village = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+            Holder<Structure> village = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                     .getHolderOrThrow(Settlements.VILLAGE_STRUCTURE);
             Map<String, Integer> all = new TreeMap<>();
             List<ChunkPos> found = new ArrayList<>();
@@ -182,7 +182,7 @@ public final class StreetBeardGameTests {
             throws ReflectiveOperationException {
         NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
         ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level,
-                level.registryAccess().registryOrThrow(Registries.BIOME), null);
+                level.registryAccess().lookupOrThrow(Registries.BIOME), null);
         ObjectList<Beardifier.Rigid> rigids = new ObjectArrayList<>();
         ObjectList<JigsawJunction> junctions = new ObjectArrayList<>();
         int minX = pos.getMinBlockX();

@@ -30,7 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -563,7 +563,7 @@ public final class AdminGameTests {
         SettlementDiscovery.discoverAround(helper.getLevel(), structures, pos, radius);
         SettlementDiscovery.Discovery again = SettlementDiscovery.discoverAround(helper.getLevel(), structures, pos,
                 radius);
-        int spacing = ((RandomSpreadStructurePlacement) server.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)
+        int spacing = ((RandomSpreadStructurePlacement) server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
                 .getOrThrow(SettlementDiscovery.VILLAGE_SET).placement()).spacing();
         SettlementData data = SettlementData.get(server);
         int radiusChunks = radius >> 4;

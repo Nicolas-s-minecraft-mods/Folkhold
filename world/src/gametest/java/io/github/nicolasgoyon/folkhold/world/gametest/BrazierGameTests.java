@@ -12,11 +12,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Arrow;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -174,7 +174,7 @@ public final class BrazierGameTests {
     public static void waterPotionPutsOutABrazier(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(BRAZIER, brazier(true));
-        ThrownPotion potion = helper.spawn(EntityType.POTION, ABOVE_BRAZIER);
+        AbstractThrownPotion potion = helper.spawn(EntityType.POTION, ABOVE_BRAZIER);
         potion.setItem(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.WATER));
         potion.setDeltaMovement(0.0, -1.0, 0.0);
 

@@ -32,7 +32,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.biome.Biome;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The start materials of the villages, from the data file {@code data/folkhold_world/folkhold/start_materials.json}.
@@ -80,7 +80,7 @@ public final class StartMaterials extends SimplePreparableReloadListener<StartMa
     }
 
     /** Adds the listener. */
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         event.addListener(new StartMaterials());
     }
 
@@ -218,7 +218,7 @@ public final class StartMaterials extends SimplePreparableReloadListener<StartMa
         if (id == null || biomeId.isEmpty()) {
             return Optional.empty();
         }
-        return server.registryAccess().registryOrThrow(Registries.BIOME)
+        return server.registryAccess().lookupOrThrow(Registries.BIOME)
                 .getHolder(ResourceKey.create(Registries.BIOME, id));
     }
 

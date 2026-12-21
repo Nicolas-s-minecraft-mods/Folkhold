@@ -93,7 +93,7 @@ public final class RoadNetwork extends SavedData {
      * @return the Y of the road block
      */
     public int roadAt(int x, int z) {
-        short[] heights = chunks.get(ChunkPos.asLong(SectionPos.blockToSectionCoord(x),
+        short[] heights = chunks.get(ChunkPos.pack(SectionPos.blockToSectionCoord(x),
                 SectionPos.blockToSectionCoord(z)));
         if (heights == null) {
             return RouteFinder.NO_ROAD;
@@ -120,7 +120,7 @@ public final class RoadNetwork extends SavedData {
                 chunkX <= SectionPos.blockToSectionCoord(x + radius); chunkX++) {
             for (int chunkZ = SectionPos.blockToSectionCoord(z - radius);
                     chunkZ <= SectionPos.blockToSectionCoord(z + radius); chunkZ++) {
-                short[] heights = chunks.get(ChunkPos.asLong(chunkX, chunkZ));
+                short[] heights = chunks.get(ChunkPos.pack(chunkX, chunkZ));
                 if (heights == null) {
                     continue;
                 }
@@ -159,7 +159,7 @@ public final class RoadNetwork extends SavedData {
      * @return true if the roads of the chunk changed
      */
     public boolean scan(LevelChunk chunk) {
-        return replace(chunk.getPos().toLong(), scanChunk(chunk));
+        return replace(chunk.getPos().pack(), scanChunk(chunk));
     }
 
     /**
@@ -171,7 +171,7 @@ public final class RoadNetwork extends SavedData {
      * @return true if the road of the column changed
      */
     public boolean scanColumn(Level level, int x, int z) {
-        long key = ChunkPos.asLong(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
+        long key = ChunkPos.pack(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
         short[] old = chunks.get(key);
         short y = (short) roadFloor(level, x, z, level.getMinY(),
                 level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z));

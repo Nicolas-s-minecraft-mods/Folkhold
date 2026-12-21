@@ -196,7 +196,7 @@ public final class VillageExits {
         private Direction along() {
             if (gates.size() > 1) {
                 BlockPos step = gates.get(1).subtract(gates.get(0));
-                return Direction.fromDelta(step.getX(), 0, step.getZ());
+                return Direction.getNearest(step.getX(), 0, step.getZ(), null);
             }
             BlockPos middle = gates.get(0);
             return Math.abs(point.getX() - middle.getX()) >= Math.abs(point.getZ() - middle.getZ())

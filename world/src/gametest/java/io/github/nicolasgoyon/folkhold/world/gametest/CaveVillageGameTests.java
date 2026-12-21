@@ -105,7 +105,7 @@ public final class CaveVillageGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         NoiseBasedChunkGenerator generator = generator(registries);
         RandomState random = random(registries);
         int mountains = 0;
@@ -175,7 +175,7 @@ public final class CaveVillageGameTests {
     public static void caveVillageGatesAndDoorsAreReachable(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         Structure.GenerationContext context = context(level, generator, level.getChunkSource().randomState(),
                 new ChunkPos(FOOT));
@@ -271,7 +271,7 @@ public final class CaveVillageGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         NoiseBasedChunkGenerator generator = generator(registries);
         Structure.GenerationContext context = new Structure.GenerationContext(registries, generator,
                 generator.getBiomeSource(), random(registries), level.getStructureManager(), SEED, SEED_VILLAGE,
@@ -313,16 +313,16 @@ public final class CaveVillageGameTests {
 
     /** The noise chunk generator of the Overworld. */
     private static NoiseBasedChunkGenerator generator(RegistryAccess registries) {
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
                 .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         return new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
                         .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
     }
 
     /** The random state of the noise of the Overworld with the seed {@link #SEED}. */
     private static RandomState random(RegistryAccess registries) {
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
                 .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
         return RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
     }

@@ -561,7 +561,7 @@ public final class VillageClearing {
         static Kept of(ServerLevel level, BlockPos heart, VillageReference reference) {
             Set<Long> palisade = new HashSet<>();
             for (BlockPos column : reference.palisadeBlocks().keySet()) {
-                palisade.add(ChunkPos.asLong(column.getX(), column.getZ()));
+                palisade.add(ChunkPos.pack(column.getX(), column.getZ()));
             }
             return new Kept(heart, VillageRepairData.get(level), VillageRepairs.expectedBlocks(level, reference),
                     VillageClearing.pieceBoxes(level, reference), palisade, reference.piers());
@@ -574,7 +574,7 @@ public final class VillageClearing {
 
         /** True if the clearing keeps the block of a tree at a position. */
         boolean keeps(BlockPos pos, BlockState state) {
-            if (palisade.contains(ChunkPos.asLong(pos.getX(), pos.getZ())) && !state.is(BlockTags.LEAVES)
+            if (palisade.contains(ChunkPos.pack(pos.getX(), pos.getZ())) && !state.is(BlockTags.LEAVES)
                     && !state.is(Blocks.VINE) && !isFeature(state)) {
                 return true;
             }

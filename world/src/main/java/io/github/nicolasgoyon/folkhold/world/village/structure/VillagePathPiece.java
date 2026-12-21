@@ -431,7 +431,7 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
             if (steps[row] == StreetSteps.NONE) {
                 continue;
             }
-            Direction facing = Direction.fromDelta(stepX * steps[row], 0, stepZ * steps[row]);
+            Direction facing = Direction.getNearest(stepX * steps[row], 0, stepZ * steps[row], null);
             for (int side = -HALF_WIDTH; side <= HALF_WIDTH; side++) {
                 int x = startX + stepX * row + acrossX * side;
                 int z = startZ + stepZ * row + acrossZ * side;

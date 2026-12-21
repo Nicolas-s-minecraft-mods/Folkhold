@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -182,8 +182,8 @@ public final class VillageGeneration {
         this.style = style;
         this.progress = progress;
         this.ended = ended;
-        this.ringStructure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(VillageRings.STRUCTURE);
-        this.candidates = VillageCommands.candidates(new ChunkPos(origin)).iterator();
+        this.ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(VillageRings.STRUCTURE);
+        this.candidates = VillageCommands.candidates(ChunkPos.containing(origin)).iterator();
         // With no structures in the world settings, the world generation places no pieces: this class does it.
         this.structures = level.structureManager().shouldGenerateStructures();
     }
@@ -318,7 +318,7 @@ public final class VillageGeneration {
             found.get().districts().forEach((district, pieces) -> {
                 if (!pieces.isEmpty()) {
                     starts.add(new Placed(ringStructure, new StructureStart(ringStructure, new ChunkPos(
-                            district.anchorX(startChunk.x), district.anchorZ(startChunk.z)), 0,
+                            district.anchorX(startChunk.x()), district.anchorZ(startChunk.z())), 0,
                             new PiecesContainer(pieces))));
                 }
             });
@@ -326,7 +326,7 @@ public final class VillageGeneration {
         Set<ChunkPos> all = new LinkedHashSet<>();
         for (Placed placed : starts) {
             ChunkPos pos = placed.start().getChunkPos();
-            ChunkAccess first = chunk(pos.x, pos.z);
+            ChunkAccess first = chunk(pos.x(), pos.z());
             first.setStartForStructure(placed.structure(), placed.start());
             first.setUnsaved(true);
             BoundingBox area = placed.start().getBoundingBox();
@@ -354,11 +354,11 @@ public final class VillageGeneration {
     private void prepareChunks(long startNanos) {
         while (next < chunks.size()) {
             ChunkPos pos = chunks.get(next++);
-            ChunkAccess chunk = chunk(pos.x, pos.z);
+            ChunkAccess chunk = chunk(pos.x(), pos.z());
             if (chunk.getPersistedStatus().isOrAfter(ChunkStatus.STRUCTURE_REFERENCES)) {
                 for (Placed placed : starts) {
                     if (placed.isIn(pos)) {
-                        chunk.addReferenceForStructure(placed.structure(), placed.start().getChunkPos().toLong());
+                        chunk.addReferenceForStructure(placed.structure(), placed.start().getChunkPos().pack());
                     }
                 }
                 chunk.setUnsaved(true);
@@ -371,7 +371,7 @@ public final class VillageGeneration {
             }
         }
         for (ChunkPos pos : chunks) {
-            level.getChunkSource().addRegionTicket(TICKET, pos, TICKET_DISTANCE, startChunk.toLong());
+            level.getChunkSource().addRegionTicket(TICKET, pos, TICKET_DISTANCE, startChunk.pack());
         }
         tickets = true;
         deadline = Util.getMillis() + TIMEOUT_SECONDS * 1000L;
@@ -383,7 +383,7 @@ public final class VillageGeneration {
     private void waitForChunks() {
         int ready = 0;
         for (ChunkPos pos : chunks) {
-            if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
+            if (level.getChunkSource().getChunkNow(pos.x(), pos.z()) != null) {
                 ready++;
             }
         }
@@ -433,7 +433,7 @@ public final class VillageGeneration {
     private void release() {
         if (tickets) {
             for (ChunkPos pos : chunks) {
-                level.getChunkSource().removeRegionTicket(TICKET, pos, TICKET_DISTANCE, startChunk.toLong());
+                level.getChunkSource().removeRegionTicket(TICKET, pos, TICKET_DISTANCE, startChunk.pack());
             }
             tickets = false;
         }

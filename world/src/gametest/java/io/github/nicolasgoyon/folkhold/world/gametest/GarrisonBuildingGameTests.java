@@ -115,7 +115,7 @@ public final class GarrisonBuildingGameTests {
     public static void homeBedsOfThePlanDoNotCountTheGarrisonBeds(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         List<FortifiedVillageStructure.Variant> variants = List.of(
                 new FortifiedVillageStructure.Variant(HolderSet.direct(), structure.startPool(), structure.wall(),

@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.client;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import io.github.nicolasgoyon.folkhold.core.sim.group.Route;
 import io.github.nicolasgoyon.folkhold.world.network.RoutePayload;
 import io.github.nicolasgoyon.folkhold.world.network.RouteRequestPayload;
@@ -143,7 +144,7 @@ public final class ClientRouteView {
         version++;
         RouteRequestPayload request = request(from, to, false);
         if (request == CLEAR && Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(CLEAR);
+            ClientPacketDistributor.sendToServer(CLEAR);
         }
         refresh();
     }
@@ -183,7 +184,7 @@ public final class ClientRouteView {
             return;
         }
         pollTimer = POLL_TICKS;
-        PacketDistributor.sendToServer(request);
+        ClientPacketDistributor.sendToServer(request);
     }
 
     /** Receives a route from the server. A route for other villages is dropped. Called by the network handler. */

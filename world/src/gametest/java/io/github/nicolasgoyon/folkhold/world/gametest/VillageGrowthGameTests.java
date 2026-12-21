@@ -585,8 +585,8 @@ public final class VillageGrowthGameTests {
     public static void sunreachVillageGrowsSunreachHouseWorkshops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         // The style with no variants: the biome and the culture of the GameTest world do not select another style.
         FortifiedVillageStructure sunreach = new FortifiedVillageStructure(new Structure.StructureSettings(
                 structure.biomes(), structure.spawnOverrides(), structure.step(), structure.terrainAdaptation()),
@@ -623,9 +623,9 @@ public final class VillageGrowthGameTests {
     public static void wallKeepsTheSpaceOfASunreachHouseWorkshop(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StructureTemplateManager templates = level.getStructureManager();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         BlockPos corner = new BlockPos(WALL_TEST_X, 0, WALL_TEST_Z);
         BlockPos origin = corner.atY(generator.getBaseHeight(corner.getX(), corner.getZ(),
@@ -661,7 +661,7 @@ public final class VillageGrowthGameTests {
     public static void growthBuildingDoesNotStandOnAStreetEnd(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StructureTemplateManager templates = level.getStructureManager();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         BlockPos origin = new BlockPos(WALL_TEST_X, 64, WALL_TEST_Z + 4 * 16);
         PoolElementStructurePiece plaza = piece(templates, element(level, pools, SUNREACH + "plaza",
                 SUNREACH + "plaza"), origin);
@@ -694,8 +694,8 @@ public final class VillageGrowthGameTests {
     public static void eachVariantHasAPoolOfHouseWorkshops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<Holder<StructureTemplatePool>> homes = new ArrayList<>(List.of(structure.homes()));
         structure.variants().forEach(variant -> homes.add(variant.homes()));
         List<String> missing = new ArrayList<>();
@@ -733,7 +733,7 @@ public final class VillageGrowthGameTests {
      */
     private static int grow(ServerLevel level, List<StructurePiece> pieces, List<String> problems) {
         StructureTemplateManager templates = level.getStructureManager();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<StructurePoolElement> homes = poolHolder(pools, SUNREACH + "homes").value()
                 .getShuffledTemplates(RandomSource.create(0L));
         List<StructurePoolElement> jobs = poolHolder(pools, SUNREACH + "jobs").value()

@@ -62,7 +62,7 @@ public final class HomeStepTemplateGameTests {
     public static void eachHomeStepKeepsTheGroundFloor(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StructureTemplateManager templates = level.getStructureManager();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<String> problems = new ArrayList<>();
         int pieces = 0;
         int expected = 0;

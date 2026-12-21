@@ -88,7 +88,7 @@ public final class TerritoryMessages {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % CHECK_INTERVAL != 0) {
             return;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         MinecraftServer server = level.getServer();
         boolean overworld = level.dimension() == Level.OVERWORLD;
         Optional<FactionSpec> territory = overworld
@@ -134,7 +134,7 @@ public final class TerritoryMessages {
      * @return the status
      */
     public static TerritoryStatusPayload status(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         if (level.dimension() != Level.OVERWORLD) {
             return TerritoryStatusPayload.NONE;
         }

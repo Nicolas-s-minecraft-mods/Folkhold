@@ -116,7 +116,7 @@ public final class VillageGroundGameTests {
         WorldOptions options = NoiseLevels.options(helper.getLevel().getServer(), SEED, true);
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
-            Holder<Structure> village = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+            Holder<Structure> village = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                     .getHolderOrThrow(Settlements.VILLAGE_STRUCTURE);
             Map<String, Integer> all = new HashMap<>();
             List<ChunkPos> found = new ArrayList<>();
@@ -161,8 +161,8 @@ public final class VillageGroundGameTests {
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
             FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                    .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-            Structure ringStructure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                    .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+            Structure ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                     .getOrThrow(VillageRings.STRUCTURE);
             ChunkGenerator generator = level.getChunkSource().getGenerator();
             Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -194,7 +194,7 @@ public final class VillageGroundGameTests {
                 Map<Long, ChunkAccess> chunks = new HashMap<>();
                 for (int cx = (box.minX() >> 4) - 1; cx <= (box.maxX() >> 4) + 1; cx++) {
                     for (int cz = (box.minZ() >> 4) - 1; cz <= (box.maxZ() >> 4) + 1; cz++) {
-                        chunks.put(ChunkPos.asLong(cx, cz), NoiseLevels.features(level, new ChunkPos(cx, cz)));
+                        chunks.put(ChunkPos.pack(cx, cz), NoiseLevels.features(level, new ChunkPos(cx, cz)));
                     }
                 }
                 StringBuilder grid = new StringBuilder();
@@ -240,7 +240,7 @@ public final class VillageGroundGameTests {
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                 ChunkAccess chunk = NoiseLevels.features(level, new ChunkPos(cx, cz));
-                chunks.put(ChunkPos.asLong(cx, cz), chunk);
+                chunks.put(ChunkPos.pack(cx, cz), chunk);
                 for (StructureStart other : chunk.getAllStarts().values()) {
                     other.getPieces().forEach(piece -> pieces.add(piece.getBoundingBox()));
                 }
@@ -283,7 +283,7 @@ public final class VillageGroundGameTests {
                     sample(counts, "loose block", topPos + " " + state);
                 }
                 if (state.is(BlockTags.STAIRS) && isOnStreet(start, topPos)
-                        && block(chunks, x, top - 1, z).getCollisionShape(chunks.get(ChunkPos.asLong(x >> 4, z >> 4)),
+                        && block(chunks, x, top - 1, z).getCollisionShape(chunks.get(ChunkPos.pack(x >> 4, z >> 4)),
                                 topPos.below()).isEmpty()) {
                     counts.merge("stair in the air", 1, Integer::sum);
                     sample(counts, "stair in the air", topPos + " " + state + " in " + pieceNames(start, x, top, z));
@@ -533,7 +533,7 @@ public final class VillageGroundGameTests {
             int highest = 0;
             for (int[] corner : new int[][] {{box.minX(), box.minZ()}, {box.maxX(), box.minZ()},
                 {box.minX(), box.maxZ()}, {box.maxX(), box.maxZ()}}) {
-                ChunkAccess chunk = chunks.get(ChunkPos.asLong(corner[0] >> 4, corner[1] >> 4));
+                ChunkAccess chunk = chunks.get(ChunkPos.pack(corner[0] >> 4, corner[1] >> 4));
                 if (chunk == null) {
                     continue;
                 }
@@ -609,7 +609,7 @@ public final class VillageGroundGameTests {
 
     /** The Y of the top block of a column that is not air and not a plant, or MIN_VALUE out of the chunks. */
     private static int top(Map<Long, ChunkAccess> chunks, ServerLevel level, int x, int z) {
-        ChunkAccess chunk = chunks.get(ChunkPos.asLong(x >> 4, z >> 4));
+        ChunkAccess chunk = chunks.get(ChunkPos.pack(x >> 4, z >> 4));
         if (chunk == null) {
             return Integer.MIN_VALUE;
         }
@@ -625,6 +625,6 @@ public final class VillageGroundGameTests {
     }
 
     private static BlockState block(Map<Long, ChunkAccess> chunks, int x, int y, int z) {
-        return chunks.get(ChunkPos.asLong(x >> 4, z >> 4)).getBlockState(new BlockPos(x, y, z));
+        return chunks.get(ChunkPos.pack(x >> 4, z >> 4)).getBlockState(new BlockPos(x, y, z));
     }
 }

@@ -20,7 +20,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -70,7 +70,7 @@ public final class CultureGarrisonGameTests {
         TestSupport.buildFloor(helper);
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(2, 1, 2));
         ItemStack trident = new ItemStack(Items.TRIDENT);
-        trident.enchant(helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+        trident.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
                 .getHolderOrThrow(Enchantments.LOYALTY), 3);
         guard.setItemSlot(EquipmentSlot.MAINHAND, trident.copy());
         guard.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);

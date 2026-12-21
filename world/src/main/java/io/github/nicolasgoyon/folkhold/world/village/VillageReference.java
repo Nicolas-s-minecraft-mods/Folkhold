@@ -319,7 +319,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
      * @return the reference, or empty if no village structure contains the position
      */
     public static Optional<VillageReference> find(ServerLevel level, BlockPos heart) {
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(Settlements.VILLAGE_STRUCTURE);
         if (structure.isEmpty()) {
             return Optional.empty();
@@ -370,7 +370,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
      */
     private static boolean hasRings(ServerLevel level, ChunkPos start) {
         int top = Settlements.startLevel(level.getSeed(), start);
-        for (Settlement settlement : SettlementData.get(level.getServer()).registry().byStart(start.x, start.z)) {
+        for (Settlement settlement : SettlementData.get(level.getServer()).registry().byStart(start.x(), start.z())) {
             top = Math.max(top, settlement.level());
         }
         return VillageSizes.forLevel(top).rings() > 0;

@@ -346,7 +346,7 @@ public final class Economies {
         if (id == null || biomeId.isEmpty()) {
             return Optional.empty();
         }
-        return server.registryAccess().registryOrThrow(Registries.BIOME)
+        return server.registryAccess().lookupOrThrow(Registries.BIOME)
                 .getHolder(ResourceKey.create(Registries.BIOME, id));
     }
 

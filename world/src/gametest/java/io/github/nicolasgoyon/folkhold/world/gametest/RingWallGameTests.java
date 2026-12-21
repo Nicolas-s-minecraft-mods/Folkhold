@@ -34,7 +34,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -85,7 +85,7 @@ public final class RingWallGameTests {
     public static void townBuildsANewRing(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -192,7 +192,7 @@ public final class RingWallGameTests {
             WallLayout.Cell middle = ring.cell(gate.edge(), ring.along(gate));
             int x = middle.x() - 3 * gate.side().insideX();
             int z = middle.z() - 3 * gate.side().insideZ();
-            helper.assertTrue(reached.contains(ChunkPos.asLong(x, z)),
+            helper.assertTrue(reached.contains(ChunkPos.pack(x, z)),
                     "A walk from the heart must go out of the ring gate " + gate + " to " + x + ", " + z);
         }
         int towers = 0;
@@ -212,7 +212,7 @@ public final class RingWallGameTests {
             WallLayout.Cell foot = ring.cell(edge, along + STAIR_FOOT);
             int x = foot.x() + side.insideX();
             int z = foot.z() + side.insideZ();
-            helper.assertTrue(reached.contains(ChunkPos.asLong(x, z)), "A walk from the heart must go to the stair"
+            helper.assertTrue(reached.contains(ChunkPos.pack(x, z)), "A walk from the heart must go to the stair"
                     + " of the tower at " + piece.origin() + ": " + x + ", " + z);
         }
         helper.assertTrue(towers > ring.gates().size(), "The ring has the towers of its gates and the spare towers: "
@@ -236,7 +236,7 @@ public final class RingWallGameTests {
             WallLayout.Cell middle = first.cell(gate.edge(), first.along(gate));
             int x = middle.x() - 3 * gate.side().insideX();
             int z = middle.z() - 3 * gate.side().insideZ();
-            helper.assertTrue(reached.contains(ChunkPos.asLong(x, z)),
+            helper.assertTrue(reached.contains(ChunkPos.pack(x, z)),
                     "A walk from the heart must go out of the gate " + gate + " of the first wall");
         }
         // A raider far outside marches to the approach of a gate of the outer ring.

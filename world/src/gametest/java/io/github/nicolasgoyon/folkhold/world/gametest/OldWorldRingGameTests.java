@@ -30,7 +30,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
@@ -87,7 +87,7 @@ public final class OldWorldRingGameTests {
     private static void townWithNoFlag(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -154,10 +154,10 @@ public final class OldWorldRingGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "old_world_ring_holds")
     public static void heldVillageGetsNoNewRingDistrict(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        StructureSet villages = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(
+        StructureSet villages = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(
                 ResourceKey.create(Registries.STRUCTURE_SET,
                         Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
-        StructureSet rings = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(
+        StructureSet rings = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(
                 ResourceKey.create(Registries.STRUCTURE_SET,
                         Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_rings")));
         Structure village = villages.structures().get(0).structure().value();

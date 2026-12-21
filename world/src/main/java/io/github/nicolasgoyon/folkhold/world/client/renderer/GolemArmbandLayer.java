@@ -12,12 +12,12 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 
 /**
  * The armband of a faction golem: a band of cloth around the upper part of its left arm, in the color of its faction.
@@ -70,7 +70,7 @@ public class GolemArmbandLayer extends RenderLayer<FactionGolemEntity, FactionGo
         getParentModel().leftArm().translateAndRotate(poseStack);
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutout(TEXTURE));
         band.render(poseStack, consumer, packedLight, LivingEntityRenderer.getOverlayCoords(golem, 0.0F),
-                FastColor.ARGB32.opaque(golem.getArmbandColor()));
+                ARGB.opaque(golem.getArmbandColor()));
         poseStack.popPose();
     }
 }

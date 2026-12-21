@@ -276,7 +276,7 @@ public final class FortifiedVillageStructure extends Structure {
         int radius = Math.min(firstRadius(VillageSizes.forLevel(level)), maxDistanceFromCenter);
         int limit = maxDistanceFromCenter - radius;
         HeartSearch.Key key = new HeartSearch.Key(context.chunkGenerator(), context.randomState(), context.seed(),
-                context.chunkPos().toLong(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
+                context.chunkPos().pack(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
         HeartSite.Offset offset = HeartSearch.offset(key, () -> search(context, start, shift, limit, radius));
         if (offset.equals(HeartSite.Offset.ZERO)) {
             return start;
@@ -1056,7 +1056,7 @@ public final class FortifiedVillageStructure extends Structure {
     /** Sets the random of the context to its start value: the random of the structure at the chunk of the context. */
     private static void restartRandom(GenerationContext context) {
         ChunkPos chunk = context.chunkPos();
-        context.random().setLargeFeatureSeed(context.seed(), chunk.x, chunk.z);
+        context.random().setLargeFeatureSeed(context.seed(), chunk.x(), chunk.z());
     }
 
     /** The biome at a position, as the game checks the biome of a structure. */

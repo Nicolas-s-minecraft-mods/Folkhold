@@ -56,7 +56,7 @@ public final class PillagerDiscoveryGameTests {
         ServerChunkCache chunks = level.getChunkSource();
         ChunkGeneratorStructureState structures = ChunkGeneratorStructureState.createForFlat(chunks.randomState(),
                 level.getSeed(), chunks.getGenerator().getBiomeSource(), Stream.of(level.registryAccess()
-                        .registryOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(OUTPOSTS)));
+                        .lookupOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(OUTPOSTS)));
         List<PillagerDiscovery.Site> sites = PillagerDiscovery.sites(structures);
         helper.assertTrue(sites.size() == 1, "The structure state must have one site of camps: " + sites);
         PillagerDiscovery.Site site = sites.get(0);

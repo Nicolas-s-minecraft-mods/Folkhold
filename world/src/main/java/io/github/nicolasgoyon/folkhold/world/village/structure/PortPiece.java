@@ -207,7 +207,7 @@ public final class PortPiece extends StructurePiece implements PieceBeardifierMo
         }
         // The moored boat: on the water at the last row, on the side of the lantern, out of the rail.
         BlockPos boat = at(first + JETTY_LENGTH - 1, offset - BOAT_SIDE);
-        MooredBoats.moor(level, box, boat.getX(), deckY, boat.getZ(), Direction.fromDelta(outX, 0, outZ),
+        MooredBoats.moor(level, box, boat.getX(), deckY, boat.getZ(), Direction.getNearest(outX, 0, outZ, null),
                 blocks.deck());
     }
 
