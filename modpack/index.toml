@@ -94,6 +94,11 @@ hash = "4d997c3009d3775d86bf8b3308b310ccd08466bf86c8c734a53e1d3872d7cea9"
 metafile = true
 
 [[files]]
+file = "mods/inventory-profiles-next.pw.toml"
+hash = "c057c7903250ae16e9097c14192392998799e27c03d6d526f69f522dde936b8c"
+metafile = true
+
+[[files]]
 file = "mods/jade.pw.toml"
 hash = "ca3c698fd85c4d6c467a146cd4a076bc82d79e6b83d640487cd1aa92ba448dec"
 metafile = true
@@ -106,6 +111,11 @@ metafile = true
 [[files]]
 file = "mods/lambdynamiclights.pw.toml"
 hash = "b826620973d0912db116bffcc810def3186b3f286fe41c9d6cf1ed096aad0347"
+metafile = true
+
+[[files]]
+file = "mods/libipn.pw.toml"
+hash = "642ea0afaf528b9f0f63ab4677f7d251ffadfc79c90181812a4ac5c49a05bdf9"
 metafile = true
 
 [[files]]
@@ -132,7 +142,6 @@ metafile = true
 file = "mods/modernfix.pw.toml"
 hash = "2f032543e8dbd5e4d896197f77c3e4f23509e7d42b69b2996aac5a33089173de"
 metafile = true
-
 
 [[files]]
 file = "mods/runesmith.pw.toml"

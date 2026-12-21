@@ -53,6 +53,8 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Library | GeckoLib | `geckolib` | 5.5.3 | Required by `folkhold_world` |
 | Library | Confee | `confee` | 0.3.0 | Beta, pinned. Client only. Required by `folkhold_world` and `folkhold_events` on the client: the config screens of the client options. The jar of its GitHub Release |
 | Comfort | JEI, Jade | `jei`, `jade` | 29.54.0.123, 26.1.12 | For development |
+| Comfort | Inventory Profiles Next | `inventory-profiles-next` | 2.3.9 | Client only. AGPL-3.0 license. Sorts the inventory and the containers (key R by default), refills the hotbar and keeps profiles of equipment. Requires libIPN |
+| Library | libIPN | `libipn` | 6.10.0 | Client only. AGPL-3.0 license. Required by Inventory Profiles Next. Contains the Kotlin libraries |
 | Comfort | Default Options | `default-options` | 26.1.2.2 | Client only. Sets the default keys of the pack (`config/defaultoptions/keybindings.txt`), and keeps the keys that the player set. Requires Balm |
 | Building | Forgematica | `forgematica` | 0.5.1 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of Litematica: it shows a schematic as ghost blocks in the world. Requires MaFgLib. See "Schematics" below |
 | Library | MaFgLib | `mafglib` | 0.5.7 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of MaLiLib, required by Forgematica |
