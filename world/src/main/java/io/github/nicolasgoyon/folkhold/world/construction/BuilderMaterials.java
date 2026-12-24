@@ -12,11 +12,14 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -519,8 +522,11 @@ public final class BuilderMaterials {
             if (ingredient.isEmpty()) {
                 continue;
             }
-            List<String> options = ingredient.getValues().stream().map(item -> ItemIds.id(item.value())).distinct().sorted()
-                    .toList();
+            // A custom ingredient (a NeoForge ingredient) has no holder set: it gives its items itself.
+            Stream<Holder<Item>> items = ingredient.isCustom()
+                    ? Objects.requireNonNull(ingredient.getCustomIngredient()).items()
+                    : ingredient.getValues().stream();
+            List<String> options = items.map(item -> ItemIds.id(item.value())).distinct().sorted().toList();
             if (options.isEmpty()) {
                 return Optional.empty();
             }
