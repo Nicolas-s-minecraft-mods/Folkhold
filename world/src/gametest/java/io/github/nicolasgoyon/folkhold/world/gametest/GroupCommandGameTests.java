@@ -28,6 +28,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 
 /**
  * In-game tests for the commands of the caravans and the quests, and for the overview of the admin screen. See
@@ -42,7 +43,8 @@ public final class GroupCommandGameTests {
     }
 
     private static void run(MinecraftServer server, String command) {
-        CommandSourceStack source = server.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        CommandSourceStack source = server.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER)
+                .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, command);
     }
 
@@ -100,7 +102,8 @@ public final class GroupCommandGameTests {
         TestSupport.retireEarlierSettlements(helper);
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement village = Settlements.of(server, heart).orElseThrow();
         village.economy().setPopulation(10);
@@ -115,7 +118,7 @@ public final class GroupCommandGameTests {
         player.teleportTo(pos.getX(), pos.getY(), pos.getZ());
         long treasury = SettlementData.get(server).treasury(village.factionId());
 
-        run(server, "folkhold quest give " + player.getGameProfile().getName() + " delivery");
+        run(server, "folkhold quest give " + player.getGameProfile().name() + " delivery");
         List<Quest> active = QuestData.get(server).quests().active(player.getUUID());
         Quest quest = active.isEmpty() ? null : active.get(0);
         if (quest != null) {

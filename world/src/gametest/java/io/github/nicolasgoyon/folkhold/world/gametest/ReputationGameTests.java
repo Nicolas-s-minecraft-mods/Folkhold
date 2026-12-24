@@ -30,7 +30,8 @@ public final class ReputationGameTests {
     public static void killingAUnitLowersTheReputation(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
         guard.setVillagePos(helper.absolutePos(HEART));
@@ -42,7 +43,7 @@ public final class ReputationGameTests {
         int before = reputation.faction(faction);
         String villageId = heart.getVillageId().toString();
 
-        guard.hurt(helper.getLevel().damageSources().playerAttack(player), 10000.0F);
+        guard.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player), 10000.0F);
 
         int expected = before + WorldConfig.REPUTATION_KILL_UNIT.get();
         int factionAfter = reputation.faction(faction);

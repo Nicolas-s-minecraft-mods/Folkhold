@@ -237,7 +237,7 @@ public final class VillageCenterGameTests {
      */
     private static Village generate(ServerLevel level, String folder, int row) {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         Identifier homes = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                 "village/" + folder + "homes");
@@ -245,12 +245,13 @@ public final class VillageCenterGameTests {
         FortifiedVillageStructure style = new FortifiedVillageStructure(new Structure.StructureSettings(
                 structure.biomes(), structure.spawnOverrides(), structure.step(), structure.terrainAdaptation()),
                 pool(pools, "village/" + folder + "plaza"), structure.maxDistanceFromCenter(),
-                structure.wall(), pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, homes)),
+                structure.wall(), pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, homes)),
                 List.of());
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         for (int i = 0; i < CANDIDATES; i++) {
             ChunkPos chunk = new ChunkPos(FIRST_CHUNK + i * CANDIDATE_STEP, FIRST_CHUNK + row * CANDIDATE_STEP);
-            StructureStart start = style.generate(level.registryAccess(), generator, generator.getBiomeSource(),
+            StructureStart start = style.generate(Holder.direct(style), level.dimension(), level.registryAccess(),
+                    generator, generator.getBiomeSource(),
                     level.getChunkSource().randomState(), level.getServer().getStructureManager(), level.getSeed(),
                     chunk, 0, level, biome -> true);
             if (!start.isValid()) {
@@ -302,7 +303,7 @@ public final class VillageCenterGameTests {
     }
 
     private static Holder<StructureTemplatePool> pool(Registry<StructureTemplatePool> pools, String path) {
-        return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
+        return pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
                 Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
     }
 

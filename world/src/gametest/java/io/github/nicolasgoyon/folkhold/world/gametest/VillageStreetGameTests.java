@@ -54,7 +54,7 @@ public final class VillageStreetGameTests {
     public static void eachBuildingIsReachableFromThePlaza(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,

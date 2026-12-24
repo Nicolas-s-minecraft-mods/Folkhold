@@ -364,10 +364,12 @@ public final class JobBuildingTemplateGameTests {
             // The first forge also has a job sign, next to the west porch post.
             BlockPos sign = ORIGINS.get(0).offset(1, 1, 0);
             helper.setBlock(sign, ModBlocks.JOB_SIGN.get());
-            JobSignBlockEntity jobSign = helper.getBlockEntity(sign);
+            JobSignBlockEntity jobSign = (JobSignBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(sign));
             jobSign.setJob("blacksmith", Identifier.withDefaultNamespace("anvil"));
             helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-            VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+            VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(HEART));
             heart.ensureSettlement();
             heart.setRepairReference(new VillageReference(pieces));
             helper.assertTrue(heart.getLayout().scan(level, heart.getBlockPos()), "The scan area must be ready");
@@ -433,7 +435,8 @@ public final class JobBuildingTemplateGameTests {
             }
             checkFences(helper, boxes);
             helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-            VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+            VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(heartPos));
             heart.ensureSettlement();
             heart.setRepairReference(new VillageReference(pieces));
             helper.assertTrue(heart.getLayout().scan(level, heart.getBlockPos()), "The scan area must be ready");

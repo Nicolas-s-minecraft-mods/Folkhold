@@ -142,7 +142,7 @@ public final class VillagePlanGameTests {
             int row) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         FortifiedVillageStructure.Variant variant = variantOf.apply(structure);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         List<String> problems = new ArrayList<>();
@@ -223,8 +223,8 @@ public final class VillagePlanGameTests {
         }
         for (StructurePiece piece : layout.pieces()) {
             BoundingBox box = piece.getBoundingBox();
-            if ((box.minX() >> 4) < chunk.x - CHUNK_RANGE || (box.maxX() >> 4) > chunk.x + CHUNK_RANGE
-                    || (box.minZ() >> 4) < chunk.z - CHUNK_RANGE || (box.maxZ() >> 4) > chunk.z + CHUNK_RANGE) {
+            if ((box.minX() >> 4) < chunk.x() - CHUNK_RANGE || (box.maxX() >> 4) > chunk.x() + CHUNK_RANGE
+                    || (box.minZ() >> 4) < chunk.z() - CHUNK_RANGE || (box.maxZ() >> 4) > chunk.z() + CHUNK_RANGE) {
                 problems.add(name + ": the piece " + box + " is out of the range of the start chunk " + chunk);
             }
         }
@@ -336,7 +336,7 @@ public final class VillagePlanGameTests {
     private static void checkVariety(ServerLevel level, FortifiedVillageStructure.Variant variant, Set<String> placed,
             List<String> eligible, List<String> problems) {
         Set<String> kinds = new HashSet<>(VillageBuildings.kinds(VillageBuildingTable.get(), Integer.MAX_VALUE));
-        Identifier homes = variant.homes().unwrapKey().orElseThrow().location();
+        Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
         ResourceKey<StructureTemplatePool> houses = ResourceKey.create(Registries.TEMPLATE_POOL,
                 VillagePlots.sibling(homes, "houses"));
         // A plan of the version CATALOGUE takes the houses from the catalogue when the catalogue has them.
@@ -345,7 +345,7 @@ public final class VillagePlanGameTests {
         List<StructurePoolElement> elements = catalogue.filter(pools -> pools.has("houses"))
                 .map(pools -> pools.shuffled("houses", RandomSource.create(0L)))
                 .orElseGet(() -> level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
-                        .getShuffledTemplates(RandomSource.create(0L)));
+                        .value().getShuffledTemplates(RandomSource.create(0L)));
         for (var element : elements) {
             VillageReference.templateOf(level, element).ifPresent(id -> {
                 TemplateSigns signs = level.getStructureManager().get(id).map(template -> TemplateSigns.of(id, template))

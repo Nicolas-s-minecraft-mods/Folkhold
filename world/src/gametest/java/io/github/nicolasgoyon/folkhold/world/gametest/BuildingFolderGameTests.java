@@ -206,8 +206,8 @@ public final class BuildingFolderGameTests {
             blocks.put("BlockEntities", new ListTag());
             CompoundTag schematic = new CompoundTag();
             schematic.putInt("Version", 3);
-            schematic.putInt("DataVersion", SharedConstants.getCurrentVersion().getDataVersion()
-                    .getVersion());
+            schematic.putInt("DataVersion", SharedConstants.getCurrentVersion().dataVersion()
+                    .version());
             schematic.putShort("Width", (short) 3);
             schematic.putShort("Height", (short) 3);
             schematic.putShort("Length", (short) 3);
@@ -274,7 +274,7 @@ public final class BuildingFolderGameTests {
             CompoundTag regions = new CompoundTag();
             regions.put("cube", region);
             CompoundTag root = new CompoundTag();
-            root.putInt("MinecraftDataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+            root.putInt("MinecraftDataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
             root.put("Regions", regions);
             try (OutputStream out = Files.newOutputStream(folder.resolve("stone_cube.litematic"))) {
                 NbtIo.writeCompressed(root, out);

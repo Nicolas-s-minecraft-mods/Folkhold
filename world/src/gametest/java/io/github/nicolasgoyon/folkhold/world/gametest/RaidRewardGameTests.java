@@ -9,15 +9,17 @@ import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.village.RaidHelpers;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
-import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
@@ -37,8 +39,6 @@ public final class RaidRewardGameTests {
     private static final int RAID_LEVEL = 2;
     /** The limit of the wait for the end of a raid. Vanilla sets the victory 40 ticks after the last raider dies. */
     private static final int MAX_RAID_TICKS = 200;
-    /** The ids of the raids of the tests: each run takes new ids, far from the ids of the raids of the world. */
-    private static final AtomicInteger NEXT_RAID_ID = new AtomicInteger(314_159);
     static final BlockPos CENTER = new BlockPos(16, 1, 16);
     /** The heart of the fall test, away from the bed at the center. */
     static final BlockPos HEART = new BlockPos(6, 1, 6);
@@ -75,16 +75,16 @@ public final class RaidRewardGameTests {
         VillageHearts.register(level, center);
         try {
             Raider pillager = join(helper, raid, EntityType.PILLAGER);
-            pillager.hurt(level.damageSources().playerAttack(killer), 1000.0F);
+            pillager.hurtServer(helper.getLevel(), level.damageSources().playerAttack(killer), 1000.0F);
             Raider second = join(helper, raid, EntityType.PILLAGER);
-            second.hurt(level.damageSources().playerAttack(far), 1000.0F);
+            second.hurtServer(helper.getLevel(), level.damageSources().playerAttack(far), 1000.0F);
             helper.assertTrue(second.isDeadOrDying(), "The far player must kill the second pillager");
             Raider ravager = join(helper, raid, EntityType.RAVAGER);
             double minDamage = WorldConfig.RAID_REWARD_MIN_DAMAGE.get();
             helper.assertTrue(minDamage > 0 && minDamage < ravager.getMaxHealth(),
                     "The default minimum damage must be less than the health of a ravager: " + minDamage);
-            ravager.hurt(level.damageSources().playerAttack(hitter), (float) minDamage + 1.0F);
-            ravager.hurt(level.damageSources().generic(), 1000.0F);
+            ravager.hurtServer(helper.getLevel(), level.damageSources().playerAttack(hitter), (float) minDamage + 1.0F);
+            ravager.hurtServer(helper.getLevel(), level.damageSources().generic(), 1000.0F);
 
             helper.assertTrue(RaidHelpers.helps(level, raid, killer.getUUID()), "The killer must help");
             helper.assertTrue(RaidHelpers.helps(level, raid, hitter.getUUID()), "The hitter must help");
@@ -116,7 +116,8 @@ public final class RaidRewardGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos center = placeVillageBed(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         TestSupport.setLevel(helper, heart, 1);
         ServerPlayer killer = playerAt(helper, new BlockPos(12, 1, 20));
         Raid[] raid = new Raid[1];
@@ -135,7 +136,7 @@ public final class RaidRewardGameTests {
                     raid[0] = raidAt(level, center);
                     pillager[0] = join(helper, raid[0], EntityType.PILLAGER);
                     helper.assertFalse(RaidHelpers.isFallen(level, raid[0]), "The village must stand at the start");
-                    heart.getUnits().forEach(LivingEntity::kill);
+                    heart.getUnits().forEach(unit -> unit.kill(helper.getLevel()));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(RaidHelpers.isFallen(level, raid[0]),
                         "Waiting for the fall of the village: heart " + VillageRaids.heartOf(raid[0], level)
@@ -143,7 +144,7 @@ public final class RaidRewardGameTests {
                                 + heart.getUnits().size() + ", started " + raid[0].isStarted()))
                 .thenExecute(() -> {
                     try {
-                        pillager[0].hurt(level.damageSources().playerAttack(killer), 1000.0F);
+                        pillager[0].hurtServer(helper.getLevel(), level.damageSources().playerAttack(killer), 1000.0F);
                         helper.assertTrue(RaidHelpers.helps(level, raid[0], killer.getUUID()), "The killer must help");
                         tickToEnd(helper, raid[0]);
                         helper.assertTrue(raid[0].isVictory(), "The raid must end in a victory");
@@ -169,7 +170,7 @@ public final class RaidRewardGameTests {
         VillageHearts.register(level, center);
         try {
             Raider pillager = join(helper, raid, EntityType.PILLAGER);
-            pillager.hurt(level.damageSources().playerAttack(killer), 1000.0F);
+            pillager.hurtServer(helper.getLevel(), level.damageSources().playerAttack(killer), 1000.0F);
             helper.assertTrue(RaidHelpers.helps(level, raid, killer.getUUID()), "The killer must help");
             tickToEnd(helper, raid);
             helper.assertTrue(raid.isLoss(), "The raid must end in a loss");
@@ -198,38 +199,40 @@ public final class RaidRewardGameTests {
     static ServerPlayer playerAt(GameTestHelper helper, BlockPos relative) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
         BlockPos pos = helper.absolutePos(relative);
-        player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         return player;
     }
 
     /** A raid that started, at its last wave, with no raider: it ends when its raiders are dead. */
     static Raid raidAt(ServerLevel level, BlockPos center) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("Id", NEXT_RAID_ID.getAndIncrement());
-        tag.putBoolean("Started", true);
-        tag.putBoolean("Active", true);
-        tag.putInt("BadOmenLevel", RAID_LEVEL);
+        tag.putBoolean("started", true);
+        tag.putBoolean("active", true);
+        tag.putLong("ticks_active", 0L);
+        tag.putInt("raid_omen_level", RAID_LEVEL);
         // A raid of level 2 has a bonus wave: 2 waves spawned of 1 wave is after the bonus wave.
-        tag.putInt("GroupsSpawned", 2);
-        tag.putInt("NumGroups", 1);
-        tag.putString("Status", "ongoing");
-        tag.putInt("CX", center.getX());
-        tag.putInt("CY", center.getY());
-        tag.putInt("CZ", center.getZ());
-        return new Raid(level, tag);
+        tag.putInt("groups_spawned", 2);
+        tag.putInt("cooldown_ticks", 0);
+        tag.putInt("post_raid_ticks", 0);
+        tag.putFloat("total_health", 0.0F);
+        tag.putInt("group_count", 1);
+        tag.putString("status", "ongoing");
+        tag.store("center", BlockPos.CODEC, center);
+        tag.put("heroes_of_the_village", new ListTag());
+        return Raid.MAP_CODEC.codec().parse(NbtOps.INSTANCE, tag).getOrThrow();
     }
 
     static Raider join(GameTestHelper helper, Raid raid, EntityType<? extends Raider> type) {
-        Raider raider = type.create(helper.getLevel());
+        Raider raider = type.create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
         helper.assertTrue(raider != null, "The raider must be created");
-        raid.joinRaid(2, raider, helper.absolutePos(new BlockPos(16, 1, 8)), false);
+        raid.joinRaid(helper.getLevel(), 2, raider, helper.absolutePos(new BlockPos(16, 1, 8)), false);
         return raider;
     }
 
     /** Ticks the raid until it ends, with the limit {@link #MAX_RAID_TICKS}. */
     static void tickToEnd(GameTestHelper helper, Raid raid) {
         for (int i = 0; i < MAX_RAID_TICKS && !raid.isOver(); i++) {
-            raid.tick();
+            raid.tick(helper.getLevel());
         }
         helper.assertTrue(raid.isOver(), "The raid must end in " + MAX_RAID_TICKS + " ticks");
     }

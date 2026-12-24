@@ -81,7 +81,7 @@ public final class FirstJobsGameTests {
     private static void checkStyle(GameTestHelper helper, String folder, int row) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         // The style with no variants: the biome and the culture of the GameTest world do not select another style.
         FortifiedVillageStructure village = new FortifiedVillageStructure(new Structure.StructureSettings(
@@ -91,7 +91,8 @@ public final class FirstJobsGameTests {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         for (int i = 0; i < CANDIDATES; i++) {
             ChunkPos chunk = new ChunkPos(FIRST_CHUNK + i * CANDIDATE_STEP, FIRST_CHUNK + row * CANDIDATE_STEP);
-            StructureStart start = village.generate(level.registryAccess(), generator, generator.getBiomeSource(),
+            StructureStart start = village.generate(Holder.direct(village), level.dimension(), level.registryAccess(),
+                    generator, generator.getBiomeSource(),
                     level.getChunkSource().randomState(), level.getServer().getStructureManager(), level.getSeed(),
                     chunk, 0, level, biome -> true);
             helper.assertTrue(start.isValid(), "The village must start in " + chunk);
@@ -141,7 +142,7 @@ public final class FirstJobsGameTests {
     }
 
     private static Holder<StructureTemplatePool> pool(Registry<StructureTemplatePool> pools, String path) {
-        return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
+        return pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
                 Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
     }
 }

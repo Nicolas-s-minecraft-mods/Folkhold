@@ -29,6 +29,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * In-game tests for the market of a village (see {@link VillageMarket}): from the level 5, the growth builds one market
@@ -242,7 +244,7 @@ public final class MarketGrowthGameTests {
         VillageReference reference = heart.repairReference(level).orElseThrow();
         CompoundTag tag = heart.saveWithoutMetadata(level.registryAccess());
         heart.setMarketPlot(null);
-        heart.loadWithComponents(tag, level.registryAccess());
+        heart.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         heart.setRepairReference(reference);
         heart.requestScan();
         heart.ensureGarrison(level.getGameTime());
@@ -489,7 +491,8 @@ public final class MarketGrowthGameTests {
         // market.
         helper.setBlock(HEART.north(2), ModBlocks.buildingSign(BuildingSignKind.BARRACKS));
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.setRepairReference(new VillageReference(List.of(new VillageReference.Piece(FARM, farmOrigin,
                 Rotation.NONE)), List.of(), Optional.empty(), plots, Optional.of(HOMES)));

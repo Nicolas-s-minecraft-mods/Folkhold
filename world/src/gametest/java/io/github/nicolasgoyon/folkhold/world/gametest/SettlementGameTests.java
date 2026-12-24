@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -56,8 +57,8 @@ public final class SettlementGameTests {
     /** A settlement as the discovery makes it: start chunk of the heart, no heart yet. */
     private static Settlement discover(GameTestHelper helper, FactionSpec faction, String name) {
         BlockPos pos = helper.absolutePos(HEART);
-        ChunkPos chunk = new ChunkPos(pos);
-        Settlement settlement = new Settlement(UUID.randomUUID().toString(), chunk.x, chunk.z, faction.id(), name,
+        ChunkPos chunk = ChunkPos.containing(pos);
+        Settlement settlement = new Settlement(UUID.randomUUID().toString(), chunk.x(), chunk.z(), faction.id(), name,
                 chunk.getMiddleBlockX(), chunk.getMiddleBlockZ());
         SettlementData data = SettlementData.get(helper.getLevel().getServer());
         data.registry().add(settlement);
@@ -87,7 +88,8 @@ public final class SettlementGameTests {
     public static void newHeartCreatesItsSettlement(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
 
         heart.ensureSettlement();
 
@@ -113,7 +115,8 @@ public final class SettlementGameTests {
         FactionSpec faction = otherFaction(helper);
         Settlement discovered = discover(helper, faction, "Discoveredton");
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
 
         heart.ensureSettlement();
         boolean sameId = heart.getVillageId().toString().equals(discovered.id());
@@ -137,7 +140,8 @@ public final class SettlementGameTests {
     public static void olderHeartKeepsItsIdentity(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         FactionSpec heartFaction = otherFaction(helper);
         UUID heartId = heart.getVillageId();
         heart.adoptSettlement(heartId, heartFaction.id(), "Oldbury");
@@ -169,7 +173,8 @@ public final class SettlementGameTests {
     public static void idChangeFollowsTheGroupsRoutesAndQuests(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         MinecraftServer server = helper.getLevel().getServer();
         FactionSpec heartFaction = otherFaction(helper);
         String heartId = heart.getVillageId().toString();
@@ -213,7 +218,8 @@ public final class SettlementGameTests {
     public static void startChunkOutsideAStructureIsTheChunkOfThePosition(GameTestHelper helper) {
         BlockPos pos = helper.absolutePos(HEART);
         ChunkPos start = Settlements.startChunk(helper.getLevel(), pos);
-        helper.assertTrue(start.equals(new ChunkPos(pos)), "Expected the chunk " + new ChunkPos(pos) + ", not " + start);
+        helper.assertTrue(start.equals(ChunkPos.containing(pos)), "Expected the chunk " + ChunkPos.containing(pos)
+                + ", not " + start);
         helper.succeed();
     }
 
@@ -243,22 +249,23 @@ public final class SettlementGameTests {
         retire(helper, discovered);
 
         Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        StructureStart start = structure.generate(level.registryAccess(), generator, generator.getBiomeSource(),
+        StructureStart start = structure.generate(Holder.direct(structure), level.dimension(), level.registryAccess(),
+                generator, generator.getBiomeSource(),
                 level.getChunkSource().randomState(), server.getStructureManager(), level.getSeed(), chunk, 0, level,
                 biome -> true);
         helper.assertTrue(start.isValid(), "The village must start in " + chunk);
         ChunkPos startChunkPos = chunk;
         BoundingBox piece = start.getPieces().stream().map(StructurePiece::getBoundingBox)
-                .filter(box -> !new ChunkPos(box.getCenter()).equals(startChunkPos))
+                .filter(box -> !ChunkPos.containing(box.getCenter()).equals(startChunkPos))
                 .findFirst().orElse(null);
         helper.assertTrue(piece != null, "The village must have a piece in another chunk than " + chunk);
         BlockPos pos = piece.getCenter();
-        LevelChunk startChunk = level.getChunk(chunk.x, chunk.z);
+        LevelChunk startChunk = level.getChunk(chunk.x(), chunk.z());
         LevelChunk heartChunk = level.getChunkAt(pos);
         startChunk.setStartForStructure(structure, start);
-        heartChunk.addReferenceForStructure(structure, chunk.toLong());
+        heartChunk.addReferenceForStructure(structure, chunk.pack());
         int expected = Settlements.startLevel(level.getSeed(), chunk);
         Settlement bound;
         try {
@@ -278,7 +285,7 @@ public final class SettlementGameTests {
         }
         retire(helper, bound);
 
-        helper.assertTrue(bound.startChunkX() == chunk.x && bound.startChunkZ() == chunk.z,
+        helper.assertTrue(bound.startChunkX() == chunk.x() && bound.startChunkZ() == chunk.z(),
                 "The heart must find the start chunk " + chunk + " of its village");
         helper.assertTrue(!bound.id().equals(discovered.id()), "The heart must make its own settlement");
         helper.assertTrue(discoveredLevel == expected && bound.level() == expected, "Expected the start level "

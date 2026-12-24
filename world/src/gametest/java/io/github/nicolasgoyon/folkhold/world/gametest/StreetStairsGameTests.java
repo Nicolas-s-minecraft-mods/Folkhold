@@ -165,6 +165,6 @@ public final class StreetStairsGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

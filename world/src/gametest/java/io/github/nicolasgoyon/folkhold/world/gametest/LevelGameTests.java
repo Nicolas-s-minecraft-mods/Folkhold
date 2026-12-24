@@ -42,7 +42,8 @@ public final class LevelGameTests {
     private static Settlement settlementOfNewHeart(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         return Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
     }
@@ -108,7 +109,7 @@ public final class LevelGameTests {
         CaptainEntity captain = TestSupport.spawnUnit(helper, ModEntities.CAPTAIN.get(), new BlockPos(4, 1, 4));
         captain.setVillagePos(helper.absolutePos(HEART));
 
-        captain.kill();
+        captain.kill(helper.getLevel());
 
         helper.assertTrue(settlement.level() == 3 && settlement.experience() == 7,
                 "Expected level 3 with 7 experience, not " + settlement.level() + " with " + settlement.experience());

@@ -69,7 +69,7 @@ public final class CultureGarrisonGameTests {
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(2, 1, 2));
         ItemStack trident = new ItemStack(Items.TRIDENT);
         trident.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(Enchantments.LOYALTY), 3);
+                .getOrThrow(Enchantments.LOYALTY), 3);
         guard.setItemSlot(EquipmentSlot.MAINHAND, trident.copy());
         guard.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(10, 1, 10));
@@ -137,13 +137,13 @@ public final class CultureGarrisonGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(heart[0].getAlertState() == AlertState.CALM, "The village must be calm");
                     helper.assertTrue(heart[0].getUnits().stream()
-                            .noneMatch(unit -> unit.hasEffect(MobEffects.DAMAGE_RESISTANCE)),
+                            .noneMatch(unit -> unit.hasEffect(MobEffects.RESISTANCE)),
                             "A calm unit must have no Resistance");
                     heart[0].reportThreat(null);
                 })
                 .thenExecuteAfter(1, () -> {
                     List<FactionUnit> units = heart[0].getUnits();
-                    long resistant = units.stream().filter(unit -> unit.hasEffect(MobEffects.DAMAGE_RESISTANCE))
+                    long resistant = units.stream().filter(unit -> unit.hasEffect(MobEffects.RESISTANCE))
                             .count();
                     AlertState state = heart[0].getAlertState();
                     removeVillage(helper, heart[0]);
@@ -171,7 +171,7 @@ public final class CultureGarrisonGameTests {
         GameTestSequence sequence = helper.startSequence().thenExecute(() -> {
             TestSupport.buildFloor(helper);
             helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-            heart[0] = helper.getBlockEntity(HEART);
+            heart[0] = (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
             TestSupport.setLevel(helper, heart[0], TOWN);
             RaidBalanceGameTests.joinFaction(helper, heart[0], culture);
         });

@@ -115,16 +115,16 @@ public final class VillageGroundGameTests {
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
             Holder<Structure> village = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                    .getHolderOrThrow(Settlements.VILLAGE_STRUCTURE);
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
             Map<String, Integer> all = new HashMap<>();
             List<ChunkPos> found = new ArrayList<>();
             for (BlockPos from : SEARCHES) {
                 Pair<BlockPos, Holder<Structure>> near = level.getChunkSource().getGenerator()
                         .findNearestMapStructure(level, HolderSet.direct(village), from, SEARCH_RADIUS, false);
-                if (near == null || found.contains(new ChunkPos(near.getFirst()))) {
+                if (near == null || found.contains(ChunkPos.containing(near.getFirst()))) {
                     continue;
                 }
-                ChunkPos start = new ChunkPos(near.getFirst());
+                ChunkPos start = ChunkPos.containing(near.getFirst());
                 found.add(start);
                 Map<String, Integer> counts = scan(level, village.value(), start);
                 counts.forEach((key, value) -> all.merge(key, value,
@@ -159,9 +159,9 @@ public final class VillageGroundGameTests {
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
             FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                    .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                    .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
             Structure ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                    .getOrThrow(VillageRings.STRUCTURE);
+                    .getOrThrow(VillageRings.STRUCTURE).value();
             ChunkGenerator generator = level.getChunkSource().getGenerator();
             Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                     generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
@@ -177,7 +177,7 @@ public final class VillageGroundGameTests {
             planned.districts().forEach((district, pieces) -> {
                 if (!pieces.isEmpty()) {
                     starts.add(Pair.of(ringStructure, new StructureStart(ringStructure, new ChunkPos(
-                            district.anchorX(HOLES_START.x), district.anchorZ(HOLES_START.z)), 0,
+                            district.anchorX(HOLES_START.x()), district.anchorZ(HOLES_START.z())), 0,
                             new PiecesContainer(pieces))));
                 }
             });
@@ -244,9 +244,9 @@ public final class VillageGroundGameTests {
                 }
                 // The pieces of the structures that start out of the scan and reach into it.
                 chunk.getAllReferences().forEach((structure, starts) -> starts.forEach(packed -> {
-                    ChunkPos from = new ChunkPos(packed);
-                    if (from.x < box.minX() >> 4 || from.x > box.maxX() >> 4 || from.z < box.minZ() >> 4
-                            || from.z > box.maxZ() >> 4) {
+                    ChunkPos from = ChunkPos.unpack(packed);
+                    if (from.x() < box.minX() >> 4 || from.x() > box.maxX() >> 4 || from.z() < box.minZ() >> 4
+                            || from.z() > box.maxZ() >> 4) {
                         StructureStart other = NoiseLevels.starts(level, from).getStartForStructure(structure);
                         if (other != null) {
                             other.getPieces().forEach(piece -> pieces.add(piece.getBoundingBox()));
@@ -452,7 +452,7 @@ public final class VillageGroundGameTests {
             if (piece instanceof PieceBeardifierModifier modifier) {
                 if (modifier.getTerrainAdjustment() != TerrainAdjustment.NONE) {
                     near.add(piece.getClass().getSimpleName() + " floor "
-                            + (modifier.getBeardifierBox().minY() + modifier.getGroundLevelDelta()) + " "
+                            + (modifier.getBeardifierBox().minY() + modifier.getBeardifierGroundLevelDelta()) + " "
                             + modifier.getBeardifierBox());
                 }
             } else if (piece instanceof PoolElementStructurePiece pool) {

@@ -30,6 +30,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.BedBlock;
@@ -388,7 +389,8 @@ public final class ConstructionGameTests {
     /** Runs a command as an operator at a position of the level, with no messages. */
     private static void command(ServerLevel level, BlockPos pos, String command) {
         CommandSourceStack source = level.getServer().createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(pos)).withPermission(4).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(pos)).withPermission(LevelBasedPermissionSet.OWNER)
+                        .withSuppressedOutput();
         level.getServer().getCommands().performPrefixedCommand(source, command);
     }
 

@@ -55,7 +55,7 @@ public final class TemplateSignsGameTests {
         for (String pool : POOLS) {
             StructureTemplatePool templates = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
                     .getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
-                            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, pool)));
+                            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, pool))).value();
             for (StructurePoolElement element : templates.getShuffledTemplates(RandomSource.create(0L))) {
                 VillageReference.templateOf(level, element).ifPresent(ids::add);
             }

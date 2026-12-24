@@ -73,7 +73,8 @@ public final class MerchantGameTests {
     private static Village village(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         settlement.economy().setPopulation(10);
@@ -98,7 +99,7 @@ public final class MerchantGameTests {
         List<Villager> inhabitants = VillageFolk.inhabitants(helper.getLevel(), village.heart().getBlockPos());
         int expectedInhabitants = VillageFolk.inhabitantCount(village.settlement());
         List<VillagerProfession> found = inhabitants.stream()
-                .map(villager -> villager.getVillagerData().getProfession()).sorted(BY_ID).toList();
+                .map(villager -> villager.getVillagerData().profession().value()).sorted(BY_ID).toList();
         List<VillagerProfession> wanted = VillageFolk.professions(village.settlement(), expectedInhabitants).stream()
                 .sorted(BY_ID).toList();
         village.heart().getUnits().forEach(Entity::discard);
@@ -133,12 +134,12 @@ public final class MerchantGameTests {
         BlockPos heartPos = village.heart().getBlockPos();
         List<Villager> inhabitants = VillageFolk.inhabitants(helper.getLevel(), heartPos);
         long farmers = inhabitants.stream()
-                .filter(villager -> villager.getVillagerData().getProfession() == VillagerProfession.FARMER).count();
-        long others = inhabitants.stream().filter(villager -> villager.getVillagerData().getProfession()
+                .filter(villager -> villager.getVillagerData().profession().is(VillagerProfession.FARMER)).count();
+        long others = inhabitants.stream().filter(villager -> villager.getVillagerData().profession().value()
                 == ModProfessions.INHABITANT.get()).count();
-        long builders = inhabitants.stream().filter(villager -> villager.getVillagerData().getProfession()
+        long builders = inhabitants.stream().filter(villager -> villager.getVillagerData().profession().value()
                 == ModProfessions.BUILDER.get()).count();
-        long handymen = inhabitants.stream().filter(villager -> villager.getVillagerData().getProfession()
+        long handymen = inhabitants.stream().filter(villager -> villager.getVillagerData().profession().value()
                 == ModProfessions.HANDYMAN.get()).count();
         int expected = population;
         int workers = VillageFolk.workerCount(jobSlots, population, WorldConfig.ECONOMY_WORKERS_PER_JOB.get());
@@ -234,7 +235,7 @@ public final class MerchantGameTests {
     private static Villager tradingMerchant(GameTestHelper helper, Village village, ServerPlayer player,
             MerchantOffers offers) {
         Villager merchant = VillageFolk.spawn(helper.getLevel(), village.heart().getBlockPos(),
-                VillagerProfession.TOOLSMITH);
+                BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.TOOLSMITH));
         merchant.setOffers(offers);
         merchant.setTradingPlayer(player);
         merchant.openTradingScreen(player, merchant.getDisplayName(), 1);
@@ -257,9 +258,11 @@ public final class MerchantGameTests {
         ServerPlayer first = TestSupport.mockPlayer(helper);
         ServerPlayer second = TestSupport.mockPlayer(helper);
         Villager firstMerchant = tradingMerchant(helper, village, first, Merchants.offers(server,
-                village.settlement(), ReputationTier.NEUTRAL, VillagerProfession.TOOLSMITH));
+                village.settlement(), ReputationTier.NEUTRAL,
+                        BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.TOOLSMITH)));
         Villager secondMerchant = tradingMerchant(helper, village, second, Merchants.offers(server,
-                village.settlement(), ReputationTier.NEUTRAL, VillagerProfession.TOOLSMITH));
+                village.settlement(), ReputationTier.NEUTRAL,
+                        BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.TOOLSMITH)));
         MerchantOffer firstDiamond = offerOf(firstMerchant.getOffers(), Items.DIAMOND);
         MerchantOffer secondDiamond = offerOf(secondMerchant.getOffers(), Items.DIAMOND);
         helper.assertTrue(firstDiamond != null && secondDiamond != null, "The two miners must sell the diamond");
@@ -335,7 +338,7 @@ public final class MerchantGameTests {
                 ModProfessions.INHABITANT.get());
         int before = village.settlement().economy().population();
 
-        inhabitant.kill();
+        inhabitant.kill(helper.getLevel());
 
         int after = village.settlement().economy().population();
         helper.assertTrue(after == before - 1, "The population must be " + (before - 1) + ", not " + after);
@@ -361,7 +364,8 @@ public final class MerchantGameTests {
     /** The jobs of the data pack show their professions. An unknown job shows the inhabitant profession. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_folk_jobs")
     public static void jobsShowTheirProfessions(GameTestHelper helper) {
-        helper.assertTrue(VillageFolk.professionOf("folkhold_world:farmer") == VillagerProfession.FARMER,
+        helper.assertTrue(VillageFolk.professionOf("folkhold_world:farmer")
+                == BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.FARMER),
                 "The farmer job must show the farmer profession");
         helper.assertTrue(VillageFolk.professionOf("folkhold_world:lumberjack") == ModProfessions.LUMBERJACK.get(),
                 "The lumberjack job must show the lumberjack profession");
@@ -385,12 +389,12 @@ public final class MerchantGameTests {
 
         village.heart().ensureGarrison(helper.getLevel().getGameTime());
 
-        VillagerProfession profession = inhabitant.getVillagerData().getProfession();
+        VillagerProfession profession = inhabitant.getVillagerData().profession().value();
         List<Villager> inhabitants = VillageFolk.inhabitants(helper.getLevel(), village.heart().getBlockPos());
         List<VillagerProfession> working = List.of(ModProfessions.BUILDER.get(), ModProfessions.HANDYMAN.get(),
-                VillagerProfession.FARMER);
+                BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.FARMER));
         boolean allWorking = inhabitants.stream()
-                .allMatch(villager -> working.contains(villager.getVillagerData().getProfession()));
+                .allMatch(villager -> working.contains(villager.getVillagerData().profession().value()));
         village.heart().getUnits().forEach(Entity::discard);
         village.heart().getCats().forEach(Entity::discard);
         inhabitants.forEach(Entity::discard);
@@ -416,7 +420,8 @@ public final class MerchantGameTests {
         reputation.get(player.getUUID()).setFaction(village.settlement().factionId(), 0);
         reputation.get(player.getUUID()).setVillage(village.settlement().id(), 0);
         List<VillagerProfession> professions = List.of(ModProfessions.BAKER.get(), ModProfessions.INHABITANT.get(),
-                VillagerProfession.FARMER, ModProfessions.MERCHANT.get());
+                BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.FARMER),
+                        ModProfessions.MERCHANT.get());
         // The workers trade only during the market hours. The test sets a time of the market and the old time again
         // in the same tick: the other tests of the batch do not see the change.
         long oldTime = helper.getLevel().getOverworldClockTime();
@@ -459,7 +464,7 @@ public final class MerchantGameTests {
         data.addTreasury(faction, BUYER_TREASURY - original);
         ServerPlayer player = TestSupport.mockPlayer(helper);
         MerchantOffers offers = Merchants.offers(server, village.settlement(), ReputationTier.NEUTRAL,
-                VillagerProfession.WEAPONSMITH);
+                BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.WEAPONSMITH));
         Villager smith = tradingMerchant(helper, village, player, offers);
         List<Item> sold = offers.stream().map(offer -> offer.getResult().getItem())
                 .filter(item -> item != Items.EMERALD).toList();
@@ -500,12 +505,12 @@ public final class MerchantGameTests {
         village.settlement().economy().setInitialized(true);
         village.settlement().economy().setLastCycle(1.0);
         boolean unknownEmpty = Merchants.offers(server, village.settlement(), ReputationTier.NEUTRAL,
-                VillagerProfession.WEAPONSMITH).isEmpty();
+                BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.WEAPONSMITH)).isEmpty();
         double activeProsperity = Economies.prosperity(server, village.settlement());
         village.settlement().setJobPosts(Optional.of(List.of()));
         double inactiveProsperity = Economies.prosperity(server, village.settlement());
         MerchantOffers inactive = Merchants.offers(server, village.settlement(), ReputationTier.NEUTRAL,
-                VillagerProfession.WEAPONSMITH);
+                BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.WEAPONSMITH));
         MerchantOffers merchant = Merchants.offers(server, village.settlement(), ReputationTier.NEUTRAL,
                 ModProfessions.MERCHANT.get());
         village.settlement().setJobPosts(Optional.empty());
@@ -522,13 +527,14 @@ public final class MerchantGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_folk_merchant")
     public static void merchantBecomesAnInhabitant(GameTestHelper helper) {
         Villager merchant = new Villager(EntityType.VILLAGER, helper.getLevel());
-        merchant.setVillagerData(merchant.getVillagerData().setProfession(ModProfessions.MERCHANT.get()));
+        merchant.setVillagerData(merchant.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.MERCHANT.get())));
 
         List<VillagerProfession> missing = VillageFolk.assign(List.of(merchant), List.of());
 
         helper.assertTrue(missing.isEmpty(), "No profession must be missing");
-        helper.assertTrue(merchant.getVillagerData().getProfession() == ModProfessions.INHABITANT.get(),
-                "The merchant must become an inhabitant, not " + merchant.getVillagerData().getProfession());
+        helper.assertTrue(merchant.getVillagerData().profession().value() == ModProfessions.INHABITANT.get(),
+                "The merchant must become an inhabitant, not " + merchant.getVillagerData().profession().value());
         helper.succeed();
     }
 
@@ -580,12 +586,14 @@ public final class MerchantGameTests {
         for (int level : List.of(1, 5)) {
             village.settlement().setProgress(level, 0);
             int maxOffers = LevelTables.get().traits(level).tradeOffers();
-            for (VillagerProfession profession : List.of(ModProfessions.BAKER.get(), VillagerProfession.FISHERMAN)) {
+            for (VillagerProfession profession : List.of(ModProfessions.BAKER.get(),
+                    BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.FISHERMAN))) {
                 MerchantOffers offers = Merchants.offers(server, village.settlement(), ReputationTier.NEUTRAL,
                         profession);
                 long buys = offers.stream().filter(offer -> offer.getResult().is(Items.EMERALD)).count();
                 long sells = offers.size() - buys;
-                boolean buyer = profession != VillagerProfession.FISHERMAN;
+                boolean buyer =
+                        profession != BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.FISHERMAN);
                 if (sells < 1 || (buyer ? buys < 1 : buys != 0) || offers.size() > maxOffers) {
                     failures.add("level " + level + " " + profession + ": " + sells + " sell, " + buys + " buy");
                 }

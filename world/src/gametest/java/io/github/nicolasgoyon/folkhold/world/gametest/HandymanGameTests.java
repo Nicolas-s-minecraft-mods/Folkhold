@@ -85,7 +85,7 @@ public final class HandymanGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(burn(helper, braziers, true),
                         "The heart must light the braziers at night: " + states(helper, braziers)))
                 .thenExecute(() -> {
-                    handyman.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(START)));
+                    handyman.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(START)));
                     recordChanges(helper, braziers, handyman, changes);
                     time[0] = MORNING;
                 })
@@ -170,7 +170,8 @@ public final class HandymanGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos heartPos = helper.absolutePos(HEART);
         VillageHearts.register(level, heartPos);
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
         helper.assertTrue(heart.getLayout().braziers().size() == braziers.size(),
                 "The heart must find the braziers: " + heart.getLayout().braziers());
@@ -181,7 +182,7 @@ public final class HandymanGameTests {
         Villager villager = VillageFolk.spawn(helper.getLevel(), helper.absolutePos(HEART),
                 ModProfessions.HANDYMAN.get());
         helper.assertTrue(villager != null, "The handyman must spawn");
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(START)));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(START)));
         return villager;
     }
 

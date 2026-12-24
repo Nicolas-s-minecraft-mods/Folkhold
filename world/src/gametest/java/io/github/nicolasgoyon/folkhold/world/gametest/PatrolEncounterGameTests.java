@@ -217,7 +217,7 @@ public final class PatrolEncounterGameTests {
         PatrolEncounters.checkMaterialized(level);
 
         List<Mob> ambush = level.getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(MIDDLE)).inflate(64),
-                mob -> mob.getPersistentData().getBoolean(Escorts.AMBUSH_TAG));
+                mob -> mob.getPersistentData().getBooleanOr(Escorts.AMBUSH_TAG, false));
         ambush.forEach(Entity::discard);
         helper.assertTrue(ambush.isEmpty(), "No ambush must spawn after the patrol: " + ambush.size());
         helper.assertTrue(PatrolEntities.entities(patrol.id()).size() == entities.size(),

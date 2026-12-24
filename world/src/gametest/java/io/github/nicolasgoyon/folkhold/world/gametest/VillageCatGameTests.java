@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -91,9 +92,9 @@ public final class VillageCatGameTests {
 
     /** Adds a village cat at a position, with its anchor at {@link #ANCHOR}. */
     private static VillageCat cat(GameTestHelper helper, BlockPos pos) {
-        VillageCat cat = ModEntities.VILLAGE_CAT.get().create(helper.getLevel());
+        VillageCat cat = ModEntities.VILLAGE_CAT.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
         Vec3 start = Vec3.atBottomCenterOf(helper.absolutePos(pos));
-        cat.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+        cat.snapTo(start.x, start.y, start.z, 0.0F, 0.0F);
         cat.setAnchorPos(helper.absolutePos(ANCHOR));
         helper.getLevel().addFreshEntity(cat);
         TestSupport.atTestEnd(helper, cat::discard);

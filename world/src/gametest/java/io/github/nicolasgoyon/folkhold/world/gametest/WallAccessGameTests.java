@@ -29,6 +29,7 @@ import java.util.Random;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -155,7 +156,7 @@ public final class WallAccessGameTests {
                     helper.assertTrue(up != null && up.canReach(), "A vanilla villager must find a path from the foot "
                             + "of the stair to the top of the column " + trap + ": " + describe(helper, up) + ", "
                             + state(helper, villager));
-                    villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(trap)));
+                    villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(trap)));
                 })
                 .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must land: "
                         + state(helper, villager)))
@@ -306,7 +307,7 @@ public final class WallAccessGameTests {
         helper.setBlock(trap.east(), Blocks.SPRUCE_FENCE);
         Villager villager = villager(helper, trap, heart);
         Vec3 heartSide = Vec3.atLowerCornerOf(helper.absolutePos(trap.south()).subtract(helper.absolutePos(trap)));
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(trap)).add(heartSide.scale(SIDE_DROP_OFFSET)));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(trap)).add(heartSide.scale(SIDE_DROP_OFFSET)));
         long added = level.getGameTime();
         BlockPos heartPos = helper.absolutePos(HEART);
         float health = villager.getHealth();
@@ -353,7 +354,8 @@ public final class WallAccessGameTests {
         BlockPos foot = column.south().above();
         Villager villager = villager(helper, foot, heart);
         Villager builder = villager(helper, GROUND, heart);
-        builder.setVillagerData(builder.getVillagerData().setProfession(ModProfessions.BUILDER.get()));
+        builder.setVillagerData(builder.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.BUILDER.get())));
         BlockPos heartPos = helper.absolutePos(HEART);
         BlockPos top = helper.absolutePos(trap);
         helper.startSequence()
@@ -387,7 +389,7 @@ public final class WallAccessGameTests {
         long added = helper.getLevel().getGameTime();
         Vec3 from = sideOfTheStair(helper, STAIR_FOOT.getX() + 0.5);
         Vec3 to = sideOfTheStair(helper, EAST_START_X + 0.5);
-        villager.moveTo(from);
+        villager.snapTo(from);
         BlockPos stairTwo = helper.absolutePos(new BlockPos(EAST_START_X + STAIRS - 2, 3, TOWER_ORIGIN.getZ() + 2));
         helper.assertTrue(zones.contains(stairTwo), "The stair 2 must be in the zone of the tower");
         List<String> track = new ArrayList<>();
@@ -430,12 +432,15 @@ public final class WallAccessGameTests {
         WallZones zones = heart.wallZones(helper.getLevel());
         List<VillagerProfession> professions = List.of(ModProfessions.INHABITANT.get(), ModProfessions.BUILDER.get(),
                 ModProfessions.HANDYMAN.get(), VillageFolk.professionOf("folkhold_world:farmer"),
-                VillageFolk.professionOf("folkhold_world:mason"), VillagerProfession.NONE);
+                VillageFolk.professionOf("folkhold_world:mason"),
+                        BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.NONE));
         List<Villager> villagers = new ArrayList<>();
         long added = helper.getLevel().getGameTime();
         for (int i = 0; i < professions.size(); i++) {
             Villager villager = villager(helper, STAIR_FOOT.offset(i % 3, 0, 2 + i / 3), heart);
-            villager.setVillagerData(villager.getVillagerData().setProfession(professions.get(i)).setLevel(1));
+            villager.setVillagerData(villager.getVillagerData()
+                    .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(professions.get(i)))
+                    .withLevel(1));
             villager.refreshBrain(helper.getLevel());
             villagers.add(villager);
         }
@@ -477,7 +482,7 @@ public final class WallAccessGameTests {
                 BlockPos pos = villager.blockPosition();
                 boolean high = towerBox.isInside(pos) && pos.getY() > towerBox.minY();
                 if ((high || zones.onColumn(pos.getX(), pos.getY(), pos.getZ())) && problems.size() < 10) {
-                    String problem = villager.getVillagerData().getProfession() + " at " + relative(helper, pos)
+                    String problem = villager.getVillagerData().profession().value() + " at " + relative(helper, pos)
                             + " (" + pos + ", tick " + time + ")";
                     if (traced.size() < TRACKED_PROBLEMS && traced.add(villager)) {
                         problem += ", last ticks " + String.join(" | ", track);
@@ -596,7 +601,8 @@ public final class WallAccessGameTests {
                 palisade(helper, new BlockPos(TOWER_ORIGIN.getX(), 0, WEST_START_Z), 0, 1,
                         WEST_END_Z - WEST_START_Z + 1));
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.setRepairReference(new VillageReference(List.of(new VillageReference.Piece(TOWER, origin, rotation)),
                 palisades, Optional.empty()));
         BlockPos first = helper.absolutePos(BlockPos.ZERO);
@@ -661,10 +667,11 @@ public final class WallAccessGameTests {
         TestSupport.atTestEnd(helper, villager::discard);
         if (heart != null) {
             villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
-            villager.setVillagerData(villager.getVillagerData().setProfession(ModProfessions.INHABITANT.get())
-                    .setLevel(1));
+            villager.setVillagerData(villager.getVillagerData()
+                    .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.INHABITANT.get()))
+                    .withLevel(1));
         }
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
         level.addFreshEntity(villager);
         villager.refreshBrain(level);
         return villager;

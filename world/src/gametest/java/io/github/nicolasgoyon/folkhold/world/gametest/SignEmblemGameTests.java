@@ -44,7 +44,7 @@ public final class SignEmblemGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void theEmblemFollowsTheJob(GameTestHelper helper) {
         helper.setBlock(SIGN, ModBlocks.JOB_SIGN.get().defaultBlockState());
-        JobSignBlockEntity sign = helper.getBlockEntity(SIGN);
+        JobSignBlockEntity sign = (JobSignBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(SIGN));
         helper.assertTrue(sign.emblem().isEmpty(), "A sign with no job has no emblem: " + sign.emblem());
         sign.setJob("folkhold_world:baker", Identifier.withDefaultNamespace("bread"));
         expect(helper, sign, "folkhold_blocks:baker");

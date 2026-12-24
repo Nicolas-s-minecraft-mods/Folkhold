@@ -110,7 +110,7 @@ public final class RaidShelterGameTests {
                 "A villager must have no bed of its own");
         for (int i = 0; i < villagers.size(); i++) {
             BlockPos far = helper.absolutePos(FAR.west(i));
-            villagers.get(i).moveTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
+            villagers.get(i).snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
             helper.assertTrue(nearestBed(beds, villagers.get(i)) > FAR_DISTANCE,
                     "A villager must start far from the beds");
         }
@@ -179,7 +179,7 @@ public final class RaidShelterGameTests {
     }
 
     private static String describe(GameTestHelper helper, Villager villager) {
-        return villager.getVillagerData().getProfession() + " at " + helper.relativePos(villager.blockPosition())
+        return villager.getVillagerData().profession().value() + " at " + helper.relativePos(villager.blockPosition())
                 + ", activity " + villager.getBrain().getActiveNonCoreActivity().orElse(null) + ", hiding place "
                 + villager.getBrain().getMemory(MemoryModuleType.HIDING_PLACE)
                         .map(place -> helper.relativePos(place.pos()) + " " + helper.getLevel().getBlockState(place.pos()))
@@ -205,7 +205,8 @@ public final class RaidShelterGameTests {
             pieces.add(new VillageReference.Piece(id, origin, Rotation.NONE));
         }
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.setRepairReference(new VillageReference(pieces));
         Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();

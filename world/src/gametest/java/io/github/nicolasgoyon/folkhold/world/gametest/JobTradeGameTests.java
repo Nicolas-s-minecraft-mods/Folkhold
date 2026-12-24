@@ -68,7 +68,7 @@ public final class JobTradeGameTests {
         MinecraftServer server = helper.getLevel().getServer();
         RegistryAccess registries = server.registryAccess();
         Holder<Enchantment> mending = registries.lookupOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(Enchantments.MENDING);
+                .getOrThrow(Enchantments.MENDING);
         helper.assertTrue(JobTradeEnchantments.pool(registries).stream().noneMatch(mending::equals),
                 "The pool must have no Mending");
         helper.assertTrue(!JobTradeEnchantments.pool(registries).isEmpty(), "The pool must have enchantments");

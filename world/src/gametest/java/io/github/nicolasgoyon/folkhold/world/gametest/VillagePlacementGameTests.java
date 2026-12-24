@@ -54,7 +54,7 @@ public final class VillagePlacementGameTests {
                     ChunkPos candidate = faction.getPotentialStructureChunk(seed, x * faction.spacing(),
                             z * faction.spacing());
                     int distance = nearestStart(vanilla, seed, candidate);
-                    boolean start = faction.isStructureChunk(state, candidate.x, candidate.z);
+                    boolean start = faction.isStructureChunk(state, candidate.x(), candidate.z());
                     helper.assertTrue(start == distance > EXCLUSION_CHUNKS, "Seed " + seed + ", chunk " + candidate
                             + ": start " + start + ", nearest vanilla village start at " + distance + " chunks");
                     if (start) {
@@ -84,11 +84,11 @@ public final class VillagePlacementGameTests {
             RegionPos region = new RegionPos(x, 400);
             ChunkPos candidate = faction.getPotentialStructureChunk(state.getLevelSeed(), region.minChunkX(spacing),
                     region.minChunkZ(spacing));
-            if (!faction.isStructureChunk(state, candidate.x, candidate.z)) {
+            if (!faction.isStructureChunk(state, candidate.x(), candidate.z())) {
                 helper.assertTrue(SettlementDiscovery.checkRegion(level, state, region).isEmpty(),
                         "The discovery must find no settlement in the region " + region);
                 helper.assertTrue(SettlementData.get(level.getServer()).registry()
-                        .byStart(candidate.x, candidate.z).isEmpty(), "No settlement must start in " + candidate);
+                        .byStart(candidate.x(), candidate.z()).isEmpty(), "No settlement must start in " + candidate);
                 helper.succeed();
                 return;
             }
@@ -124,7 +124,7 @@ public final class VillagePlacementGameTests {
 
     private static RandomSpreadStructurePlacement placement(ServerLevel level, ResourceKey<StructureSet> key) {
         return (RandomSpreadStructurePlacement) level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
-                .getOrThrow(key).placement();
+                .getOrThrow(key).value().placement();
     }
 
     /** The structure state of a level with another seed. The placement checks use the seed only. */
@@ -142,10 +142,11 @@ public final class VillagePlacementGameTests {
         int range = EXCLUSION_CHUNKS + 1;
         int spacing = placement.spacing();
         int nearest = Integer.MAX_VALUE;
-        for (int x = Math.floorDiv(chunk.x - range, spacing); x <= Math.floorDiv(chunk.x + range, spacing); x++) {
-            for (int z = Math.floorDiv(chunk.z - range, spacing); z <= Math.floorDiv(chunk.z + range, spacing); z++) {
+        for (int x = Math.floorDiv(chunk.x() - range, spacing); x <= Math.floorDiv(chunk.x() + range, spacing); x++) {
+            for (int z = Math.floorDiv(chunk.z() - range, spacing); z <= Math.floorDiv(chunk.z() + range,
+                    spacing); z++) {
                 ChunkPos start = placement.getPotentialStructureChunk(seed, x * spacing, z * spacing);
-                nearest = Math.min(nearest, Math.max(Math.abs(start.x - chunk.x), Math.abs(start.z - chunk.z)));
+                nearest = Math.min(nearest, Math.max(Math.abs(start.x() - chunk.x()), Math.abs(start.z() - chunk.z())));
             }
         }
         return nearest;

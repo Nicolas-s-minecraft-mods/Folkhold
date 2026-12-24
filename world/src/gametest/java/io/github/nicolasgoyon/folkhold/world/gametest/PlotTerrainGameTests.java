@@ -310,7 +310,7 @@ public final class PlotTerrainGameTests {
         }
         Measure measure = new Measure(helper.getLevel());
         Holder<StructureSet> set = measure.registries.lookupOrThrow(Registries.STRUCTURE_SET)
-                .getHolderOrThrow(SettlementDiscovery.VILLAGE_SET);
+                .getOrThrow(SettlementDiscovery.VILLAGE_SET);
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(measure.random, SEED,
                 measure.generator.getBiomeSource(), Stream.of(set));
         Structure.GenerationContext anchor = measure.context(ChunkPos.ZERO);
@@ -872,8 +872,9 @@ public final class PlotTerrainGameTests {
         int range = 8;
         for (StructurePiece piece : after.pieces()) {
             BoundingBox box = piece.getBoundingBox();
-            helper.assertTrue((box.minX() >> 4) >= STEEP_START.x - range && (box.maxX() >> 4) <= STEEP_START.x + range
-                    && (box.minZ() >> 4) >= STEEP_START.z - range && (box.maxZ() >> 4) <= STEEP_START.z + range,
+            helper.assertTrue((box.minX() >> 4) >= STEEP_START.x() - range && (box.maxX() >> 4) <= STEEP_START.x()
+                    + range
+                    && (box.minZ() >> 4) >= STEEP_START.z() - range && (box.maxZ() >> 4) <= STEEP_START.z() + range,
                     "The piece " + box + " must be in the range of the start chunk " + STEEP_START);
         }
         helper.succeed();
@@ -1074,12 +1075,12 @@ public final class PlotTerrainGameTests {
             this.level = level;
             this.registries = level.registryAccess();
             this.structure = (FortifiedVillageStructure) registries.lookupOrThrow(Registries.STRUCTURE)
-                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
             Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-                    .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                    .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
             this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
                     registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                            .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                            .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
             this.random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
             this.cultures = new CultureMap(SEED, generator.getBiomeSource(), random.sampler());
         }

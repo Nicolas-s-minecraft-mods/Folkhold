@@ -38,7 +38,8 @@ public final class JournalGameTests {
     public static void territoryDiscoversAndVillageVisits(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement settlement = Settlements.of(server, heart).orElseThrow();
@@ -71,7 +72,8 @@ public final class JournalGameTests {
     public static void mapHasTheDiscoveredTerritory(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement settlement = Settlements.of(server, heart).orElseThrow();
@@ -102,7 +104,8 @@ public final class JournalGameTests {
     public static void reliefOfTheJournalMap(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement settlement = Settlements.of(server, heart).orElseThrow();

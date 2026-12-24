@@ -97,7 +97,7 @@ public final class FactionGolemGameTests {
         float health = husk.getHealth();
         double speed = husk.getDeltaMovement().y;
 
-        boolean hit = golem.doHurtTarget(husk);
+        boolean hit = golem.doHurtTarget(helper.getLevel(), husk);
 
         float healthAfter = husk.getHealth();
         double thrown = husk.getDeltaMovement().y - speed;
@@ -272,7 +272,7 @@ public final class FactionGolemGameTests {
                                     && golem.isInChaseArea(husk.blockPosition()),
                             "The golem and the near husk must be in the chase area of the golem");
                     near[0] = husk;
-                    golem.hurt(helper.getLevel().damageSources().mobAttack(husk), 1.0F);
+                    golem.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(husk), 1.0F);
                 })
                 .thenIdle(20)
                 .thenExecute(() -> {
@@ -307,7 +307,7 @@ public final class FactionGolemGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(golem.getTarget() == null, "The golem must give up the chase"))
                 .thenExecute(() -> {
                     assertGaveUp(helper, scene);
-                    golem.hurt(helper.getLevel().damageSources().mobAttack(scene.far()), 1.0F);
+                    golem.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(scene.far()), 1.0F);
                     helper.assertTrue(golem.getLastHurtByMob() == scene.far(),
                             "The far husk must be the attacker of the golem");
                     helper.assertTrue(golem.isGivingUp(),
@@ -332,7 +332,8 @@ public final class FactionGolemGameTests {
     public static void golemsComeFromTheVillageTier(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         long now = helper.getLevel().getGameTime();
         TestSupport.setLevel(helper, heart, 8);
         heart.ensureGarrison(now);
@@ -435,7 +436,8 @@ public final class FactionGolemGameTests {
     public static void golemVillageHasNoVanillaIronGolem(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         // The test registers the heart: the calls of the test come before the first tick of the heart.
         VillageHearts.register(helper.getLevel(), heart.getBlockPos());
         Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(3, 1, 3));
@@ -443,11 +445,11 @@ public final class FactionGolemGameTests {
 
         TestSupport.setLevel(helper, heart, 13);
         Optional<IronGolem> city = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED,
-                helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER);
+                helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, true);
         boolean sawGolem = villager.getBrain().hasMemoryValue(MemoryModuleType.GOLEM_DETECTED_RECENTLY);
         TestSupport.setLevel(helper, heart, 1);
         Optional<IronGolem> hamlet = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED,
-                helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER);
+                helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, true);
         city.ifPresent(Entity::discard);
         hamlet.ifPresent(Entity::discard);
         villager.discard();

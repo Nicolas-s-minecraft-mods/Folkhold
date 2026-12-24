@@ -173,7 +173,7 @@ final class TemplateReach {
     static List<StructureTemplate.StructureBlockInfo> fronts(StructureTemplate template) {
         return template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW).stream()
                 .filter(info -> info.nbt() != null
-                        && HOUSE_FRONT.equals(info.nbt().getString(JigsawBlockEntity.NAME)))
+                        && HOUSE_FRONT.equals(info.nbt().getStringOr(JigsawBlockEntity.NAME, "")))
                 .toList();
     }
 

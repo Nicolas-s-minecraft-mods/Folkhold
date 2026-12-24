@@ -127,7 +127,8 @@ public final class SurveyMapMarkerGameTests {
         ServerLevel level = helper.getLevel();
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         BlockPos pos = helper.absolutePos(HEART);
         // The screen goes through the network: a mock player has a connection with a channel.
         ServerPlayer player = TestSupport.mockPlayer(helper);
@@ -157,7 +158,8 @@ public final class SurveyMapMarkerGameTests {
     private static VillageHeartBlockEntity heart(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         return heart;
     }

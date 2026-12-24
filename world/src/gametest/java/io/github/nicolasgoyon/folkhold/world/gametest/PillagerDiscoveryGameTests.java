@@ -54,7 +54,7 @@ public final class PillagerDiscoveryGameTests {
         ServerChunkCache chunks = level.getChunkSource();
         ChunkGeneratorStructureState structures = ChunkGeneratorStructureState.createForFlat(chunks.randomState(),
                 level.getSeed(), chunks.getGenerator().getBiomeSource(), Stream.of(level.registryAccess()
-                        .lookupOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(OUTPOSTS)));
+                        .lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(OUTPOSTS)));
         List<PillagerDiscovery.Site> sites = PillagerDiscovery.sites(structures);
         helper.assertTrue(sites.size() == 1, "The structure state must have one site of camps: " + sites);
         PillagerDiscovery.Site site = sites.get(0);
@@ -71,7 +71,7 @@ public final class PillagerDiscoveryGameTests {
             ChunkPos candidate = PillagerDiscovery.candidate(structures, site, region);
             regions.add(region);
             candidates.add(candidate);
-            expected.add(site.placement().isStructureChunk(structures, candidate.x, candidate.z)
+            expected.add(site.placement().isStructureChunk(structures, candidate.x(), candidate.z())
                     && fresh.checkStart(candidate, outpost, site.placement(), false)
                             != StructureCheckResult.START_NOT_PRESENT);
         }
@@ -85,14 +85,14 @@ public final class PillagerDiscoveryGameTests {
                 .thenExecute(() -> {
                     for (int i = 0; i < REGIONS; i++) {
                         ChunkPos candidate = candidates.get(i);
-                        Optional<PillagerCamp> camp = data.camp(PillagerCamp.id(candidate.x, candidate.z));
-                        data.removeCamp(PillagerCamp.id(candidate.x, candidate.z));
+                        Optional<PillagerCamp> camp = data.camp(PillagerCamp.id(candidate.x(), candidate.z()));
+                        data.removeCamp(PillagerCamp.id(candidate.x(), candidate.z()));
                         helper.assertTrue(camp.isPresent() == expected.get(i), "The candidate chunk " + candidate
                                 + " must have a camp: " + expected.get(i));
                         camp.ifPresent(found -> helper.assertTrue(found.x() == candidate.getMiddleBlockX()
                                 && found.z() == candidate.getMiddleBlockZ(),
                                 "The camp is at the middle of its start chunk: " + found));
-                        helper.assertTrue(!level.hasChunk(candidate.x, candidate.z),
+                        helper.assertTrue(!level.hasChunk(candidate.x(), candidate.z()),
                                 "The discovery must not load the chunk " + candidate);
                     }
                 })

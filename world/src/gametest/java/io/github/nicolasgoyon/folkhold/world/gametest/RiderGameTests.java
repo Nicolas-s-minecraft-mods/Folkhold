@@ -160,7 +160,7 @@ public final class RiderGameTests {
                 .thenExecute(() -> {
                     FactionHorseEntity horse = rider.getHorse();
                     firstHorse[0] = horse.getUUID();
-                    horse.kill();
+                    horse.kill(helper.getLevel());
                     helper.assertTrue(!rider.isPassenger(), "The rider must get off its dead horse");
                     helper.assertTrue(rider.getHorseId() == null, "The rider must know that its horse is dead");
                     husk[0] = helper.spawn(EntityType.HUSK, new BlockPos(10, 1, 10));
@@ -198,9 +198,9 @@ public final class RiderGameTests {
                     Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(12, 1, 12));
                     husk.setNoAi(true);
                     float health = horse.getHealth();
-                    horse.hurt(helper.getLevel().damageSources().mobAttack(guard), 4.0F);
+                    horse.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(guard), 4.0F);
                     float afterGuard = horse.getHealth();
-                    horse.hurt(helper.getLevel().damageSources().mobAttack(husk), 1.0F);
+                    horse.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(husk), 1.0F);
                     boolean answers = rider.getLastHurtByMob() == husk;
                     rider.discard();
                     long now = helper.getLevel().getGameTime();
@@ -223,7 +223,8 @@ public final class RiderGameTests {
     public static void ridersComeFromTheVillageTier(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         long now = helper.getLevel().getGameTime();
         int[] levels = {8, 9, 13, 17};
         int[] riders = new int[levels.length];
@@ -282,7 +283,7 @@ public final class RiderGameTests {
                     helper.assertTrue(path != null && path.canReach(), "The horse must find a path through the "
                             + "closed gates to the gate " + gate[0] + " from " + horse.blockPosition());
                     heart.applyDayNight(false);
-                    horse.moveTo(gate[0].getX() + 0.5, gate[0].getY(), gate[0].getZ() + 0.5);
+                    horse.snapTo(gate[0].getX() + 0.5, gate[0].getY(), gate[0].getZ() + 0.5);
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {

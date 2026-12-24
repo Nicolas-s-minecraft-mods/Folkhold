@@ -83,7 +83,7 @@ public final class RingWallGameTests {
     public static void townBuildsANewRing(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -105,7 +105,7 @@ public final class RingWallGameTests {
         VillageReference core = VillageReference.of(level, hamlet.pieces()).orElseThrow();
         heart.setRepairReference(new VillageReference(core.pieces(), core.palisades(), core.area(),
                 core.plots().stream().filter(VillagePlots.Plot::built).toList(), land.homes().unwrapKey()
-                        .map(ResourceKey::location), core.piers(), core.streetColumns(), core.streets(), core.paths(),
+                        .map(ResourceKey::identifier), core.piers(), core.streetColumns(), core.streets(), core.paths(),
                 core.gateFronts()));
         heart.ringWall().clear();
         heart.ringWall().setSite(new RingWall.Site(land, start, hamlet.center(), Optional.of(hamlet.village().get(0))));

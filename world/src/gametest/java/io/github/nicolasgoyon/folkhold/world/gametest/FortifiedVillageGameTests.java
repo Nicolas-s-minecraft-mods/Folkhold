@@ -46,6 +46,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -69,6 +70,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -188,11 +190,11 @@ public final class FortifiedVillageGameTests {
     public static void cultureSelectsTheVariant(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Registry<Biome> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
-        Holder<Biome> plains = biomes.getHolderOrThrow(Biomes.PLAINS);
-        Holder<Biome> desert = biomes.getHolderOrThrow(Biomes.DESERT);
+        Holder<Biome> plains = biomes.getOrThrow(Biomes.PLAINS);
+        Holder<Biome> desert = biomes.getOrThrow(Biomes.DESERT);
         FortifiedVillageStructure.Variant northPlains = new FortifiedVillageStructure.Variant(HolderSet.direct(plains),
                 pool(pools, "village/birch/plaza"), structure.wall(), structure.homes(), Optional.of("valeholm"));
         FortifiedVillageStructure.Variant northBase = new FortifiedVillageStructure.Variant(HolderSet.direct(),
@@ -223,17 +225,17 @@ public final class FortifiedVillageGameTests {
     public static void maritimeSiteSelectsAMaritimeVariant(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Registry<Biome> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         Map<ResourceKey<Biome>, String> expected = Map.of(Biomes.PLAINS, "village/maritime/plains/plaza",
                 Biomes.DESERT, "village/maritime/desert/plaza", Biomes.TAIGA, "village/maritime/plaza",
                 Biomes.BEACH, "village/maritime/plaza");
         for (String culture : List.of("valeholm", "ashmark", "sunreach")) {
             expected.forEach((biome, plaza) -> {
-                Holder<Biome> holder = biomes.getHolderOrThrow(biome);
+                Holder<Biome> holder = biomes.getOrThrow(biome);
                 String found = structure.variantAt(culture, holder, true).startPool().unwrapKey()
-                        .map(key -> key.location().getPath()).orElse("");
-                helper.assertTrue(found.equals(plaza), "The maritime variant of " + biome.location() + " must start "
+                        .map(key -> key.identifier().getPath()).orElse("");
+                helper.assertTrue(found.equals(plaza), "The maritime variant of " + biome.identifier() + " must start "
                         + "with " + plaza + ", not " + found);
                 helper.assertFalse(structure.variantAt(culture, holder, false).maritime(),
                         "Another site must not select a maritime variant");
@@ -273,7 +275,7 @@ public final class FortifiedVillageGameTests {
     }
 
     private static Holder<StructureTemplatePool> pool(Registry<StructureTemplatePool> pools, String path) {
-        return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
+        return pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
                 Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
     }
 
@@ -288,7 +290,7 @@ public final class FortifiedVillageGameTests {
     public static void biomeSelectsTheVariant(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Registry<Biome> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         Map<ResourceKey<Biome>, String> expected = Map.ofEntries(Map.entry(Biomes.PLAINS, "village/plains/plaza"),
                 Map.entry(Biomes.SUNFLOWER_PLAINS, "village/plains/plaza"),
@@ -303,12 +305,12 @@ public final class FortifiedVillageGameTests {
                 Map.entry(Biomes.GROVE, "village/plaza"), Map.entry(Biomes.SNOWY_SLOPES, "village/plaza"),
                 Map.entry(Biomes.CHERRY_GROVE, "village/plains/plaza"));
         expected.forEach((biome, plaza) -> {
-            Holder<Biome> holder = biomes.getHolderOrThrow(biome);
+            Holder<Biome> holder = biomes.getOrThrow(biome);
             helper.assertTrue(structure.biomes().contains(holder), "The village must have the biome "
-                    + biome.location());
+                    + biome.identifier());
             String found = structure.variantAt(holder).startPool().unwrapKey()
-                    .map(key -> key.location().getPath()).orElse("");
-            helper.assertTrue(found.equals(plaza), "The variant of " + biome.location() + " must start with "
+                    .map(key -> key.identifier().getPath()).orElse("");
+            helper.assertTrue(found.equals(plaza), "The variant of " + biome.identifier() + " must start with "
                     + plaza + ", not " + found);
         });
 
@@ -320,7 +322,7 @@ public final class FortifiedVillageGameTests {
         helper.assertTrue(reference.palisades().stream().allMatch(palisade -> palisade.log().is(Blocks.OAK_LOG)),
                 "The palisade of the plains must be of oak logs");
         Optional<Identifier> homes = structure.variantOf(level, village.start().getPieces()).homes().unwrapKey()
-                .map(ResourceKey::location);
+                .map(ResourceKey::identifier);
         helper.assertTrue(homes.map(pool -> pool.getPath().equals("village/plains/homes")).orElse(false),
                 "The homes of the village must be the homes of the plains: " + homes);
 
@@ -329,7 +331,8 @@ public final class FortifiedVillageGameTests {
                 structure.startPool(), structure.maxDistanceFromCenter(), structure.wall(),
                 structure.homes(), List.of());
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        StructureStart base = baseOnly.generate(level.registryAccess(), generator, generator.getBiomeSource(),
+        StructureStart base = baseOnly.generate(Holder.direct(baseOnly), level.dimension(), level.registryAccess(),
+                generator, generator.getBiomeSource(),
                 level.getChunkSource().randomState(), level.getServer().getStructureManager(), level.getSeed(),
                 village.start().getChunkPos(), 0, level, biome -> true);
         List<String> layout = layout(level, village.start().getPieces());
@@ -353,7 +356,7 @@ public final class FortifiedVillageGameTests {
     public static void variantPiecesHaveTheirMaterials(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         StructureTemplateManager templates = level.getStructureManager();
         // The compound of the GameTests is in the folder of the base variant. It is not a piece of the variants.
         Set<String> basePieces = new HashSet<>(pieceNames(templates, "village/"));
@@ -365,7 +368,7 @@ public final class FortifiedVillageGameTests {
             if (variant.cave()) {
                 continue;
             }
-            String start = variant.startPool().unwrapKey().orElseThrow().location().getPath();
+            String start = variant.startPool().unwrapKey().orElseThrow().identifier().getPath();
             String folder = start.substring(0, start.lastIndexOf('/') + 1);
             Set<String> pieces = pieceNames(templates, folder);
             helper.assertTrue(pieces.containsAll(basePieces), "The variant " + folder + " must have the pieces of the"
@@ -449,13 +452,13 @@ public final class FortifiedVillageGameTests {
                 level.getChunkSource().getGenerator().getBiomeSource(), box -> {
                 });
         Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkPos startChunk = village.start().getChunkPos();
         BoundingBox box = village.start().getBoundingBox();
-        level.getChunk(startChunk.x, startChunk.z).setStartForStructure(structure, village.start());
+        level.getChunk(startChunk.x(), startChunk.z()).setStartForStructure(structure, village.start());
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
-                level.getChunk(x, z).addReferenceForStructure(structure, startChunk.toLong());
+                level.getChunk(x, z).addReferenceForStructure(structure, startChunk.pack());
             }
         }
         BlockPos heartPos = village.heart();
@@ -491,7 +494,7 @@ public final class FortifiedVillageGameTests {
     public static void wallKeepsTheSpaceOfTheFreePlots(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         int free = 0;
         for (int i = 0; i < CANDIDATES; i++) {
@@ -883,7 +886,7 @@ public final class FortifiedVillageGameTests {
         PalisadePiece inSpike = new PalisadePiece(alone.getX(), alone.getZ() - 1, 0, 1, new int[] {base, base, base},
                 segment.blocks());
         inSpike.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                inSpike.getBoundingBox(), new ChunkPos(alone), alone);
+                inSpike.getBoundingBox(), ChunkPos.containing(alone), alone);
         helper.assertTrue(level.getBlockState(alone.atY(base + PalisadeHeights.LOGS)).is(segment.blocks().log()
                 .getBlock()), "The column in the spike must have its logs");
         helper.assertTrue(!level.getBlockState(alone.atY(base + PalisadeHeights.LOGS + 2)).is(BlockTags.LOGS),
@@ -1030,7 +1033,7 @@ public final class FortifiedVillageGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "fortified_village_snow")
     public static void groveVillageHasNoPowderSnow(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Holder<Biome> grove = level.registryAccess().lookupOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.GROVE);
+        Holder<Biome> grove = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.GROVE);
         BlockState powder = Blocks.POWDER_SNOW.defaultBlockState();
         Village village = generate(helper, level, SNOW_FIRST_CHUNK, new FixedBiomeSource(grove), box -> {
             for (int x = box.minX() - SNOW_MARGIN; x <= box.maxX() + SNOW_MARGIN; x++) {
@@ -1111,7 +1114,7 @@ public final class FortifiedVillageGameTests {
         CompoundTag tag = heart.saveWithoutMetadata(level.registryAccess());
         tag.putBoolean("Cleared", true);
         tag.remove("SnowCleared");
-        heart.loadWithComponents(tag, level.registryAccess());
+        heart.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         heart.setRepairReference(reference);
         int z = village.heart().getZ() + 1;
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, area.maxX() + 3, z) - 1;
@@ -1158,11 +1161,12 @@ public final class FortifiedVillageGameTests {
     private static Village generate(GameTestHelper helper, ServerLevel level, int firstChunkZ, BiomeSource biomes,
             Consumer<BoundingBox> beforePlacement) {
         Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         for (int i = 0; i < CANDIDATES; i++) {
             ChunkPos chunk = new ChunkPos(FIRST_CHUNK + i * CANDIDATE_STEP, firstChunkZ);
-            StructureStart start = structure.generate(level.registryAccess(), generator, biomes,
+            StructureStart start = structure.generate(Holder.direct(structure), level.dimension(),
+                    level.registryAccess(), generator, biomes,
                     level.getChunkSource().randomState(), level.getServer().getStructureManager(), level.getSeed(),
                     chunk, 0, level, biome -> true);
             helper.assertTrue(start.isValid(), "The village must start in " + chunk);

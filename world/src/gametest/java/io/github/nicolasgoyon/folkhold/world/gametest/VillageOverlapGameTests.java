@@ -78,12 +78,12 @@ public final class VillageOverlapGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         Holder<MultiNoiseBiomeSourceParameterList> parameters = registries
                 .lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+                .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
         MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(parameters);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, settings);
         List<String> problems = new ArrayList<>();
@@ -91,7 +91,8 @@ public final class VillageOverlapGameTests {
         for (Site site : SITES) {
             RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE),
                     site.seed());
-            StructureStart start = structure.generate(registries, generator, biomes, random,
+            StructureStart start = structure.generate(Holder.direct(structure), level.dimension(), registries,
+                    generator, biomes, random,
                     level.getServer().getStructureManager(), site.seed(), site.chunk(), 0, level, biome -> true);
             if (start.isValid()) {
                 villages++;
@@ -146,12 +147,12 @@ public final class VillageOverlapGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         Holder<MultiNoiseBiomeSourceParameterList> parameters = registries
                 .lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+                .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
         MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(parameters);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, settings);
         List<String> missing = new ArrayList<>();
@@ -159,7 +160,8 @@ public final class VillageOverlapGameTests {
         for (Site site : BLOCK_SITES) {
             RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE),
                     site.seed());
-            StructureStart start = structure.generate(registries, generator, biomes, random,
+            StructureStart start = structure.generate(Holder.direct(structure), level.dimension(), registries,
+                    generator, biomes, random,
                     level.getServer().getStructureManager(), site.seed(), site.chunk(), 0, level, biome -> true);
             helper.assertTrue(start.isValid(), "A village must start at the site " + site);
             BoundingBox box = start.getBoundingBox();
@@ -214,7 +216,9 @@ public final class VillageOverlapGameTests {
                 continue;
             }
             count++;
-            BlockState expected = BuiltInRegistries.BLOCK.get(Identifier.parse(palette.getCompoundOrEmpty(info.getInt("state")).getStringOr("Name", ""))).defaultBlockState();
+            BlockState expected =
+                    BuiltInRegistries.BLOCK.getValue(Identifier.parse(palette.getCompoundOrEmpty(info.getIntOr("state",
+                    0)).getStringOr("Name", ""))).defaultBlockState();
             boolean post = expected.is(BlockTags.FENCES) || expected.is(BlockTags.FENCE_GATES)
                     || expected.is(BlockTags.WALLS) || expected.is(BlockTags.LOGS)
                     || expected.is(Blocks.LANTERN);

@@ -14,7 +14,6 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -57,10 +56,6 @@ public final class RaidGameTests {
     private static final int SPAWN_TRIES = 40;
     /** The runs of the spawn test, one after the other: each run must pass. */
     private static final int SPAWN_RUNS = 20;
-    /** An id for the raids of the tests, far from the ids of the raids of the world. */
-    private static final int RAID_ID = 271_828;
-    /** The ids of the raids of {@link #raidsOfLevel4And5GetExtraRavagers}: each run takes new ids. */
-    private static final AtomicInteger NEXT_RAID_ID = new AtomicInteger(RAID_ID + 1_000);
     /** The size of the template {@code arena_huge}, in blocks. */
     private static final int HUGE = 56;
     /** The distance from the heart to the palisade in the test of the gates, in blocks. */
@@ -271,7 +266,7 @@ public final class RaidGameTests {
         BlockPos approach = helper.absolutePos(heartRelative.north(PALISADE + VillageExits.APPROACH_DISTANCE));
         BlockPos front = helper.absolutePos(heartRelative.north(PALISADE + 1));
         Witch raider = helper.spawn(EntityType.WITCH, heartRelative.offset(10, 0, -PALISADE - 10));
-        Raid raid = new Raid(RAID_ID + 1, level, heartPos);
+        Raid raid = new Raid(heartPos, level.getDifficulty());
         // At midnight, the heart keeps the gate closed: only the raider opens it.
         helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, MIDNIGHT));
 
@@ -279,11 +274,12 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     helper.assertTrue(heart.getLayout().gates().equals(gates),
                             "The village must have the gates of the palisade: " + heart.getLayout().gates());
-                    raid.joinRaid(1, raider, null, true);
+                    raid.joinRaid(helper.getLevel(), 1, raider, null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(horizontalDistance(raider.blockPosition(), front) <= 3.0,
                         "The raider must walk to the front of the gate: " + helper.relativePos(raider.blockPosition())))
@@ -329,7 +325,7 @@ public final class RaidGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos heartPos = helper.absolutePos(heartRelative);
         BlockPos front = helper.absolutePos(heartRelative.north(PALISADE + 1));
-        Raid raid = new Raid(RAID_ID + 3, level, heartPos);
+        Raid raid = new Raid(heartPos, level.getDifficulty());
         List<Raider> raiders = new ArrayList<>();
         Villager[] villager = new Villager[1];
         boolean[] forced = new boolean[1];
@@ -347,7 +343,8 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     setGates(level, gates, false);
                     villager[0] = helper.spawn(EntityType.VILLAGER, heartRelative.east(3));
@@ -356,7 +353,7 @@ public final class RaidGameTests {
                     Raider vindicator = helper.spawn(EntityType.VINDICATOR, heartRelative.east(outside));
                     Raider pillager = helper.spawn(EntityType.PILLAGER, heartRelative.south(outside));
                     for (Raider raider : List.of(vindicator, pillager)) {
-                        raid.joinRaid(1, raider, null, true);
+                        raid.joinRaid(helper.getLevel(), 1, raider, null, true);
                         raiders.add(raider);
                     }
                     pillager.setTarget(villager[0]);
@@ -391,7 +388,7 @@ public final class RaidGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos heartPos = helper.absolutePos(heartRelative);
         BlockPos front = helper.absolutePos(heartRelative.north(PALISADE + 1));
-        Raid raid = new Raid(RAID_ID + 4, level, heartPos);
+        Raid raid = new Raid(heartPos, level.getDifficulty());
         Raider[] raider = new Raider[1];
         boolean[] forced = new boolean[1];
         helper.onEachTick(() -> {
@@ -407,7 +404,8 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     helper.assertTrue(heart.getLayout().gates().size() == gates.size(),
                             "The village must have the 6 fence gates: " + heart.getLayout().gates());
@@ -423,7 +421,7 @@ public final class RaidGameTests {
                             "The 2 rows must make one gate: " + approaches);
                     setGates(level, gates, false);
                     raider[0] = helper.spawn(EntityType.VINDICATOR, heartRelative.east(PALISADE + 5));
-                    raid.joinRaid(1, raider[0], null, true);
+                    raid.joinRaid(helper.getLevel(), 1, raider[0], null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(forced[0]
                         && horizontalDistance(raider[0].blockPosition(), heartPos) <= MarchOnVillageGoal.ARRIVAL,
@@ -472,11 +470,12 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     setGates(level, gates, false);
                     raider[0] = helper.spawn(EntityType.VINDICATOR, heartRelative.east(PALISADE + 5));
-                    raid(level, heartPos).joinRaid(1, raider[0], null, true);
+                    raid(level, heartPos).joinRaid(helper.getLevel(), 1, raider[0], null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(column.stream().allMatch(gate -> level.getBlockState(gate)
                         .isAir()), "The raider must break the middle column of the gate"))
@@ -535,11 +534,12 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     setGates(level, gates, false);
                     raider[0] = helper.spawn(EntityType.VINDICATOR, heartRelative.east(PALISADE + 5));
-                    raid(level, heartPos).joinRaid(1, raider[0], null, true);
+                    raid(level, heartPos).joinRaid(helper.getLevel(), 1, raider[0], null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(closes[0] >= 1, "The raider must force the gate"))
                 .thenIdle(300)
@@ -593,16 +593,17 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     setGates(level, gates, false);
                     Raid raid = raid(level, heartPos);
                     Raider alone = helper.spawn(EntityType.RAVAGER, heartRelative.offset(8, 0, -PALISADE - 8));
                     Raider ridden = helper.spawn(EntityType.RAVAGER, heartRelative.offset(-8, 0, -PALISADE - 8));
                     rider[0] = helper.spawn(EntityType.PILLAGER, heartRelative.offset(-8, 0, -PALISADE - 8));
-                    rider[0].startRiding(ridden, true);
+                    rider[0].startRiding(ridden, true, true);
                     for (Raider raider : List.of(alone, ridden, rider[0])) {
-                        raid.joinRaid(1, raider, null, true);
+                        raid.joinRaid(helper.getLevel(), 1, raider, null, true);
                     }
                     ravagers.add(alone);
                     ravagers.add(ridden);
@@ -669,14 +670,15 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     Raid raid = raid(level, heartPos);
                     ravager[0] = helper.spawn(EntityType.RAVAGER, heartRelative.offset(0, 0, -PALISADE - 8));
                     rider[0] = helper.spawn(EntityType.PILLAGER, heartRelative.offset(0, 0, -PALISADE - 8));
-                    rider[0].startRiding(ravager[0], true);
-                    raid.joinRaid(1, ravager[0], null, true);
-                    raid.joinRaid(1, rider[0], null, true);
+                    rider[0].startRiding(ravager[0], true, true);
+                    raid.joinRaid(helper.getLevel(), 1, ravager[0], null, true);
+                    raid.joinRaid(helper.getLevel(), 1, rider[0], null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(Stream.of(ravager[0], rider[0]).allMatch(raider ->
                         raider.isAlive() && horizontalDistance(raider.blockPosition(), heartPos)
@@ -729,12 +731,13 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     setGates(level, gates, false);
                     level.setBlockAndUpdate(middle, Blocks.AIR.defaultBlockState());
                     Raider ravager = helper.spawn(EntityType.RAVAGER, heartRelative.offset(0, 0, -PALISADE - 8));
-                    raid(level, heartPos).joinRaid(1, ravager, null, true);
+                    raid(level, heartPos).joinRaid(helper.getLevel(), 1, ravager, null, true);
                     ravagers.add(ravager);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(ravagers.get(0).isAlive()
@@ -791,11 +794,12 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     setGates(level, gates, false);
                     raider[0] = helper.spawn(EntityType.VINDICATOR, heartRelative.offset(8, 0, -PALISADE - 8));
-                    raid(level, heartPos).joinRaid(1, raider[0], null, true);
+                    raid(level, heartPos).joinRaid(helper.getLevel(), 1, raider[0], null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(level.getBlockState(middle).isAir(),
                         "The raider must break the middle column of a gate that was open in front of it"))
@@ -831,14 +835,15 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     List<VillageExits.Approach> approaches = VillageRaids.approaches(level, heartPos);
                     helper.assertTrue(approaches.size() == 4 && approaches.stream()
                             .noneMatch(approach -> approach.fits(level, 1.95, 2.2)),
                             "No gate of one column must fit a ravager");
                     ravager[0] = helper.spawn(EntityType.RAVAGER, heartRelative.offset(6, 0, -PALISADE - 8));
-                    raid(level, heartPos).joinRaid(1, ravager[0], null, true);
+                    raid(level, heartPos).joinRaid(helper.getLevel(), 1, ravager[0], null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(ravager[0].isAlive()
                         && horizontalDistance(ravager[0].blockPosition(), heartPos) <= MarchOnVillageGoal.ARRIVAL,
@@ -891,10 +896,11 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
                     ravager[0] = helper.spawn(EntityType.RAVAGER, heartRelative.offset(6, 0, -PALISADE - 8));
-                    raid(level, heartPos).joinRaid(1, ravager[0], null, true);
+                    raid(level, heartPos).joinRaid(helper.getLevel(), 1, ravager[0], null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(horizontalDistance(ravager[0].blockPosition(), front) <= 3.0,
                         "The ravager must walk to the front of the north gate: "
@@ -935,7 +941,7 @@ public final class RaidGameTests {
 
     /** A new raid at the heart, with an identifier that no other test uses. */
     private static Raid raid(ServerLevel level, BlockPos heart) {
-        return new Raid(NEXT_RAID_ID.getAndIncrement(), level, heart);
+        return new Raid(heart, level.getDifficulty());
     }
 
     /**
@@ -1078,7 +1084,7 @@ public final class RaidGameTests {
 
     private static void moveTo(Raider raider, BlockPos pos) {
         raider.getNavigation().stop();
-        raider.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, raider.getYRot(), raider.getXRot());
+        raider.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, raider.getYRot(), raider.getXRot());
     }
 
     private static boolean isMarching(Raider raider) {
@@ -1110,8 +1116,8 @@ public final class RaidGameTests {
         BlockPos heart = helper.absolutePos(new BlockPos(30, 1, 16));
         VillageHearts.register(level, heart);
         Pillager raider = helper.spawn(EntityType.PILLAGER, new BlockPos(3, 1, 16));
-        Raid raid = new Raid(RAID_ID, level, heart);
-        raid.joinRaid(1, raider, null, true);
+        Raid raid = new Raid(heart, level.getDifficulty());
+        raid.joinRaid(helper.getLevel(), 1, raider, null, true);
 
         helper.runAtTickTime(20, () -> helper.assertTrue(isMarching(raider), "The raider must march on the heart"));
         helper.runAtTickTime(395, () -> VillageHearts.unregister(level, heart));
@@ -1139,8 +1145,8 @@ public final class RaidGameTests {
     /**
      * A raid of level 4 or 5 at a faction village gets extra ravagers in each wave ({@link VillageRaids#extraRavagers}):
      * the first raider of a new wave adds them, and the next raiders of the same wave add no more. A raid of level 3
-     * gets no extra raiders. Each run uses new raid ids ({@code NEXT_RAID_ID}): {@code VillageRaids} keeps the waves
-     * that have their extra ravagers by raid id, thus a second run in the same server starts with no reinforced wave.
+     * gets no extra raiders. Each run makes new raids: {@code VillageRaids} keeps the waves that have their extra
+     * ravagers by raid, thus a second run in the same server starts with no reinforced wave.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "raid_waves")
     public static void raidsOfLevel4And5GetExtraRavagers(GameTestHelper helper) {
@@ -1148,17 +1154,21 @@ public final class RaidGameTests {
         BlockPos heart = helper.absolutePos(new BlockPos(16, 1, 16));
         BlockPos spawn = helper.absolutePos(new BlockPos(16, 1, 4));
         VillageHearts.register(level, heart);
-        Raid strong = new Raid(NEXT_RAID_ID.getAndIncrement(), level, heart);
+        Raid strong = new Raid(heart, level.getDifficulty());
         strong.setRaidOmenLevel(5);
-        Raid weak = new Raid(NEXT_RAID_ID.getAndIncrement(), level, heart);
+        Raid weak = new Raid(heart, level.getDifficulty());
         weak.setRaidOmenLevel(3);
         try {
-            strong.joinRaid(1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
-            strong.joinRaid(1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
+            strong.joinRaid(helper.getLevel(), 1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn,
+                    false);
+            strong.joinRaid(helper.getLevel(), 1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn,
+                    false);
             long firstWave = ravagers(strong);
-            strong.joinRaid(2, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
+            strong.joinRaid(helper.getLevel(), 2, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn,
+                    false);
             long twoWaves = ravagers(strong);
-            weak.joinRaid(1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
+            weak.joinRaid(helper.getLevel(), 1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn,
+                    false);
 
             int extra = VillageRaids.extraRavagers(5);
             helper.assertTrue(VillageRaids.extraRavagers(3) == 0 && VillageRaids.extraRavagers(4) == 1 && extra == 2,
@@ -1190,7 +1200,7 @@ public final class RaidGameTests {
         BlockPos heartPos = helper.absolutePos(heartRelative);
         BlockPos front = helper.absolutePos(heartRelative.north(PALISADE + 1));
         Witch raider = helper.spawn(EntityType.WITCH, heartRelative.offset(10, 0, -PALISADE - 10));
-        Raid raid = new Raid(RAID_ID + 5, level, heartPos);
+        Raid raid = new Raid(heartPos, level.getDifficulty());
         helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, MIDNIGHT));
         TestSupport.setConfigForTest(helper, WorldConfig.RAID_GATE_FORCE_SECONDS, 1);
         long[] arrival = {0L};
@@ -1199,9 +1209,10 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(VillageHearts.findNearest(level, heartPos, 1.0).isPresent(),
                         "The heart must be in the list of the loaded hearts"))
                 .thenExecute(() -> {
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(heartRelative);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
-                    raid.joinRaid(1, raider, null, true);
+                    raid.joinRaid(helper.getLevel(), 1, raider, null, true);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(horizontalDistance(raider.blockPosition(), front) <= 3.0,
                         "The raider must walk to the front of the gate: " + helper.relativePos(raider.blockPosition())))
@@ -1229,10 +1240,11 @@ public final class RaidGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.RAID_EXTRA_RAVAGERS_LEVEL_4, 0);
         TestSupport.setConfigForTest(helper, WorldConfig.RAID_EXTRA_RAVAGERS_LEVEL_5, 3);
         VillageHearts.register(level, heart);
-        Raid raid = new Raid(NEXT_RAID_ID.getAndIncrement(), level, heart);
+        Raid raid = new Raid(heart, level.getDifficulty());
         raid.setRaidOmenLevel(5);
         try {
-            raid.joinRaid(1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn, false);
+            raid.joinRaid(helper.getLevel(), 1, EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT), spawn,
+                    false);
             helper.assertTrue(VillageRaids.extraRavagers(4) == 0 && VillageRaids.extraRavagers(5) == 3,
                     "The extra ravagers must be the values of the config");
             helper.assertTrue(ravagers(raid) == 3, "Wave 1 of a raid of level 5 must get 3 ravagers: "

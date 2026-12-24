@@ -67,7 +67,8 @@ public final class TestSupportGameTests {
         MinecraftServer server = level.getServer();
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(server, heart).orElseThrow();
         helper.setBlock(HIGH_VILLAGER.below(), Blocks.STONE);
@@ -94,7 +95,7 @@ public final class TestSupportGameTests {
     /** Adds a villager with no AI changes to the level, at an absolute position. */
     private static Villager villager(ServerLevel level, BlockPos pos) {
         Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
-        villager.moveTo(Vec3.atBottomCenterOf(pos));
+        villager.snapTo(Vec3.atBottomCenterOf(pos));
         level.addFreshEntity(villager);
         return villager;
     }

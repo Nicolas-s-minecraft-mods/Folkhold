@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -296,7 +297,7 @@ public final class RescueGameTests {
 
     private static VillageHeartBlockEntity heart(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, ModBlocks.VILLAGE_HEART.get());
-        return helper.getBlockEntity(pos);
+        return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
     }
 
     /** Creates an adult villager of the village of a heart, at a relative position. */
@@ -306,8 +307,9 @@ public final class RescueGameTests {
         Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
-        villager.setVillagerData(villager.getVillagerData().setProfession(profession).setLevel(1));
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(profession)).withLevel(1));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
         level.addFreshEntity(villager);
         villager.refreshBrain(level);
         return villager;

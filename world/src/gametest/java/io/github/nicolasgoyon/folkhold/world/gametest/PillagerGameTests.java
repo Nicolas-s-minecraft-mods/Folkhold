@@ -20,8 +20,8 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,7 +61,7 @@ public final class PillagerGameTests {
     private static ServerPlayer playerAt(GameTestHelper helper, BlockPos relative) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
         BlockPos pos = helper.absolutePos(relative);
-        player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         return player;
     }
 
@@ -114,7 +114,7 @@ public final class PillagerGameTests {
                     .toList();
             snapshot[0] = new Snapshot(level.getGameTime() - start, members.size(),
                     members.stream().filter(Pillager::isPatrolLeader).count(),
-                    members.stream().allMatch(member -> member.getTags().contains(PillagerPatrols.MEMBER_TAG)),
+                    members.stream().allMatch(member -> member.entityTags().contains(PillagerPatrols.MEMBER_TAG)),
                     members.stream().allMatch(member -> member.hasPatrolTarget()
                             && member.getPatrolTarget().equals(player.blockPosition())),
                     members.stream().allMatch(member -> Math.abs(member.getBlockX() - spawn.getX()) <= 2
@@ -124,7 +124,8 @@ public final class PillagerGameTests {
         helper.succeedWhen(() -> {
             Snapshot found = snapshot[0];
             if (found == null) {
-                throw new GameTestAssertException("No patrol after " + (level.getGameTime() - start) + " ticks");
+                throw helper.assertionException(Component.literal("No patrol after " + (level.getGameTime() - start)
+                        + " ticks"));
             }
             boolean discovered = PillagerData.get(level.getServer()).discovered(player.getUUID()).contains(camp);
             helper.assertTrue(found.arrival() >= DELAY_SECONDS * 20L,
@@ -190,7 +191,7 @@ public final class PillagerGameTests {
         Pillager pillager = helper.spawn(EntityType.PILLAGER, MIDDLE.offset(2, 0, 0));
         int start = PillagerFaction.reputation(server, player.getUUID());
 
-        pillager.hurt(player.damageSources().playerAttack(player), 1000.0F);
+        pillager.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1000.0F);
         int after = PillagerFaction.reputation(server, player.getUUID());
         pillager.discard();
 

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -345,7 +346,7 @@ public final class WaterExitGameTests {
             BlockPos.betweenClosedStream(first, last).forEach(pos -> helper.getLevel().setBlock(pos,
                     Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         });
-        return helper.getBlockEntity(HEART);
+        return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
     }
 
     /** Creates an adult inhabitant of the village at a relative position. */
@@ -354,9 +355,10 @@ public final class WaterExitGameTests {
         Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
-        villager.setVillagerData(villager.getVillagerData().setProfession(ModProfessions.INHABITANT.get())
-                .setLevel(1));
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.INHABITANT.get()))
+                .withLevel(1));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
         level.addFreshEntity(villager);
         villager.refreshBrain(level);
         return villager;

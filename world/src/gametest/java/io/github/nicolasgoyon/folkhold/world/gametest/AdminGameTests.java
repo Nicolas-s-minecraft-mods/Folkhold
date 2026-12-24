@@ -43,6 +43,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
@@ -75,7 +78,8 @@ public final class AdminGameTests {
     private static VillageHeartBlockEntity newHeart(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         return heart;
     }
@@ -235,13 +239,14 @@ public final class AdminGameTests {
     private static ServerPlayer operator(GameTestHelper helper) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
         // The operator level of the GameTest server is 0: the entry gives the level of the admin screen.
-        helper.getLevel().getServer().getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(),
-                AdminActions.PERMISSION_LEVEL, false));
+        helper.getLevel().getServer().getPlayerList().getOps()
+                .add(new ServerOpListEntry(new NameAndId(player.getGameProfile()),
+                LevelBasedPermissionSet.forLevel(PermissionLevel.byId(AdminActions.PERMISSION_LEVEL)), false));
         return player;
     }
 
     private static void logOut(MinecraftServer server, ServerPlayer player) {
-        server.getPlayerList().getOps().remove(player.getGameProfile());
+        server.getPlayerList().getOps().remove(new NameAndId(player.getGameProfile()));
         server.getPlayerList().remove(player);
     }
 
@@ -388,7 +393,7 @@ public final class AdminGameTests {
 
         Optional<AdminActions.Result> result = AdminActions.perform(server, player,
                 new AdminActionPayload("teleport", settlement.id(), 0));
-        player.teleportTo(nether, 0.5, 130, 0.5, player.getYRot(), player.getXRot());
+        player.teleportTo(nether, 0.5, 130, 0.5, Set.of(), player.getYRot(), player.getXRot(), false);
 
         helper.assertTrue(isLoadingMessage(result), "The action must give the loading message");
         assertRefusedWhenReady(helper, server, player, settlement, Level.NETHER);
@@ -403,7 +408,7 @@ public final class AdminGameTests {
 
         Optional<AdminActions.Result> result = AdminActions.perform(server, player,
                 new AdminActionPayload("teleport", settlement.id(), 0));
-        server.getPlayerList().getOps().remove(player.getGameProfile());
+        server.getPlayerList().getOps().remove(new NameAndId(player.getGameProfile()));
 
         helper.assertTrue(isLoadingMessage(result), "The action must give the loading message");
         helper.assertTrue(!AdminActions.isAllowed(player), "The player must not be an operator now");
@@ -429,7 +434,7 @@ public final class AdminGameTests {
         helper.assertTrue((heart.getX() & 15) == 0 && (heart.getZ() & 15) == 0,
                 "The heart must be on the edge of a chunk");
         for (Direction direction : Direction.Plane.HORIZONTAL) {
-            helper.assertTrue(chunks.contains(new ChunkPos(heart.relative(direction))),
+            helper.assertTrue(chunks.contains(ChunkPos.containing(heart.relative(direction))),
                     "The area must contain the chunk of the neighbor " + direction + " of the heart");
         }
 
@@ -461,7 +466,8 @@ public final class AdminGameTests {
     /** The restore stops with no change when the settlement has a new id during the wait (message "unknown"). */
     @GameTest(template = "empty", timeoutTicks = TELEPORT_TEST_TICKS, batch = "admin_restore_unknown")
     public static void restoreStopsWhenTheSettlementIsGone(GameTestHelper helper) {
-        assertRestoreRefusedWhenReady(helper, 28_000, (player, settlement) -> Settlements.changeId(player.server,
+        assertRestoreRefusedWhenReady(helper, 28_000, (player, settlement) -> Settlements.changeId(player.level()
+                .getServer(),
                 settlement, UUID.randomUUID().toString()));
     }
 
@@ -476,7 +482,8 @@ public final class AdminGameTests {
     @GameTest(template = "empty", timeoutTicks = TELEPORT_TEST_TICKS, batch = "admin_restore_permission")
     public static void restoreStopsWhenThePlayerIsNotAnOperator(GameTestHelper helper) {
         assertRestoreRefusedWhenReady(helper, 36_000,
-                (player, settlement) -> player.server.getPlayerList().getOps().remove(player.getGameProfile()));
+                (player, settlement) -> player.level().getServer().getPlayerList().getOps()
+                        .remove(new NameAndId(player.getGameProfile())));
     }
 
     /**
@@ -524,7 +531,7 @@ public final class AdminGameTests {
                     ResourceKey<Level> current = player.level().dimension();
                     logOut(server, player);
                     helper.assertTrue(now < deadline, "The request must stop before the time limit");
-                    helper.assertTrue(current.equals(dimension), "The player must stay in " + dimension.location());
+                    helper.assertTrue(current.equals(dimension), "The player must stay in " + dimension.identifier());
                     helper.assertTrue(Math.abs(feet.getX() - settlement.x()) > 8,
                             "The player must not go to the settlement, not to " + feet);
                 })
@@ -562,7 +569,7 @@ public final class AdminGameTests {
         SettlementDiscovery.Discovery again = SettlementDiscovery.discoverAround(helper.getLevel(), structures, pos,
                 radius);
         int spacing = ((RandomSpreadStructurePlacement) server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
-                .getOrThrow(SettlementDiscovery.VILLAGE_SET).placement()).spacing();
+                .getOrThrow(SettlementDiscovery.VILLAGE_SET).value().placement()).spacing();
         SettlementData data = SettlementData.get(server);
         int radiusChunks = radius >> 4;
         boolean cornersChecked = true;
@@ -633,18 +640,18 @@ public final class AdminGameTests {
 
         AdminActions.handle(player, open);
         boolean refused = AdminMap.shown(player).isEmpty() && !hasAdminLayer(player);
-        server.getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(),
-                AdminActions.PERMISSION_LEVEL, false));
+        server.getPlayerList().getOps().add(new ServerOpListEntry(new NameAndId(player.getGameProfile()),
+                LevelBasedPermissionSet.forLevel(PermissionLevel.byId(AdminActions.PERMISSION_LEVEL)), false));
         AdminActions.handle(player, open);
         boolean opened = AdminMap.shown(player).isPresent() && hasAdminLayer(player);
         AdminActions.handle(player, new AdminActionPayload("map_close", "", 0));
         boolean closed = AdminMap.shown(player).isEmpty() && !hasAdminLayer(player);
         AdminActions.handle(player, open);
-        server.getPlayerList().getOps().remove(player.getGameProfile());
+        server.getPlayerList().getOps().remove(new NameAndId(player.getGameProfile()));
         AdminMap.check(server);
         boolean demoted = AdminMap.shown(player).isEmpty() && !hasAdminLayer(player);
-        server.getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(),
-                AdminActions.PERMISSION_LEVEL, false));
+        server.getPlayerList().getOps().add(new ServerOpListEntry(new NameAndId(player.getGameProfile()),
+                LevelBasedPermissionSet.forLevel(PermissionLevel.byId(AdminActions.PERMISSION_LEVEL)), false));
         AdminActions.handle(player, open);
         boolean reopened = hasAdminLayer(player);
         logOut(server, player);

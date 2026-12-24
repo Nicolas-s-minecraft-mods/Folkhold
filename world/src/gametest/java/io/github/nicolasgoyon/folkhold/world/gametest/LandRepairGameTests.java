@@ -82,7 +82,8 @@ public final class LandRepairGameTests {
         StructurePlaceSettings settings = GhostPlacement.settings(Rotation.NONE, Mirror.NONE).setKnownShape(true);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         BlockPos heartPos = heart.getBlockPos();
         BoundingBox area = BoundingBox.fromCorners(helper.absolutePos(AREA_MIN), helper.absolutePos(AREA_MAX));
         VillageReference reference = new VillageReference(List.of(), List.of(), Optional.of(area));

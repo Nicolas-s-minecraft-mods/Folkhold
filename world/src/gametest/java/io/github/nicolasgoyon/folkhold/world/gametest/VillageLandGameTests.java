@@ -71,7 +71,8 @@ public final class VillageLandGameTests {
         TestSupport.buildFloor(helper, SIZE);
         buildPalisade(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         BoundingBox area = BoundingBox.fromCorners(helper.absolutePos(AREA_MIN), helper.absolutePos(AREA_MAX));
         heart.setRepairReference(new VillageReference(List.of(), List.of(), Optional.of(area), List.of(),

@@ -69,7 +69,7 @@ public final class GuardGameTests {
                 GarrisonEquipment.culture(guard), guard.getEquipmentSet(), GarrisonRole.GUARD, guard.getUUID());
         GarrisonEquipment.Piece weapon = pieces.get(EquipmentSlot.MAINHAND);
         helper.assertTrue(guard.getItemBySlot(EquipmentSlot.MAINHAND)
-                        .is(BuiltInRegistries.ITEM.get(Identifier.parse(weapon.item()))),
+                        .is(BuiltInRegistries.ITEM.getValue(Identifier.parse(weapon.item()))),
                 "The guard must hold the weapon of its equipment set " + guard.getEquipmentSet());
         helper.assertTrue(guard.getItemBySlot(EquipmentSlot.OFFHAND).is(Items.SHIELD)
                         == pieces.containsKey(EquipmentSlot.OFFHAND),
@@ -133,7 +133,8 @@ public final class GuardGameTests {
         attacker.setHealth(500.0F);
 
         // Wait some ticks before the attack. HurtByTargetGoal ignores an attack at tick 0 of the guard.
-        helper.runAfterDelay(5, () -> attacked.hurt(helper.getLevel().damageSources().mobAttack(attacker), 1.0F));
+        helper.runAfterDelay(5, () -> attacked.hurtServer(helper.getLevel(), helper.getLevel().damageSources()
+                .mobAttack(attacker), 1.0F));
 
         TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(other.getTarget() == attacker,
                 "The second guard must target the attacker of the first guard. First guard target: "
@@ -445,9 +446,9 @@ public final class GuardGameTests {
 
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
-                    guard.doHurtTarget(guarded);
-                    golem.doHurtTarget(near);
-                    vindicator.doHurtTarget(victim);
+                    guard.doHurtTarget(helper.getLevel(), guarded);
+                    golem.doHurtTarget(helper.getLevel(), near);
+                    vindicator.doHurtTarget(helper.getLevel(), victim);
                 })
                 .thenExecuteAfter(5, () -> {
                     helper.assertTrue(guarded.getHealth() == guarded.getMaxHealth(),

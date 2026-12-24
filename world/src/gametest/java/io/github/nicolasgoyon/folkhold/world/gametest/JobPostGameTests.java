@@ -61,7 +61,6 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -268,8 +267,9 @@ public final class JobPostGameTests {
             BlockPos signPos = new BlockPos(posts.get(0).x(), posts.get(0).y(), posts.get(0).z());
             List<ItemStack> drops = Block.getDrops(helper.getLevel().getBlockState(signPos), helper.getLevel(),
                     signPos, helper.getLevel().getBlockEntity(signPos));
-            helper.assertTrue(drops.size() == 1 && drops.get(0).getOrDefault(DataComponents.BLOCK_ENTITY_DATA,
-                    CustomData.EMPTY).copyTag().getStringOr(JobSignBlockEntity.JOB, "").equals("farmer"),
+            helper.assertTrue(drops.size() == 1 && Optional.ofNullable(drops.get(0)
+                    .get(DataComponents.BLOCK_ENTITY_DATA)).map(data -> data.copyTagWithoutId()
+                    .getStringOr(JobSignBlockEntity.JOB, "")).orElse("").equals("farmer"),
                     "The item of the job sign must keep the job: " + drops);
         } finally {
             end(helper, village);
@@ -333,7 +333,7 @@ public final class JobPostGameTests {
             BlockPos workshopBed = village.heart().getLayout().beds().stream()
                     .filter(village.boxes().get(0)::isInside).findFirst().orElseThrow();
             Villager stranger = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
-            stranger.moveTo(Vec3.atBottomCenterOf(heartPos.above()));
+            stranger.snapTo(Vec3.atBottomCenterOf(heartPos.above()));
             stranger.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), workshopBed));
             level.getPoiManager().take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(workshopBed),
                     workshopBed, 1);
@@ -361,7 +361,7 @@ public final class JobPostGameTests {
             helper.assertTrue(staffBeds.size() == 3 && staffBeds.stream().distinct().count() == 3
                     && staffBeds.stream().allMatch(village.boxes().get(2)::isInside),
                     "The builders and the handyman must sleep in the second cottage: " + staffBeds);
-            long noBed = villagers.stream().filter(villager -> villager.getVillagerData().getProfession()
+            long noBed = villagers.stream().filter(villager -> villager.getVillagerData().profession().value()
                     == ModProfessions.INHABITANT.get()).filter(villager -> VillageHomes.home(level, villager).isEmpty())
                     .count();
             helper.assertTrue(noBed == 1, "One inhabitant with no post is in excess and must get no bed: " + noBed);
@@ -370,13 +370,13 @@ public final class JobPostGameTests {
             helper.assertTrue(village.heart().claimHomeBeds() == 0, "The villagers must keep their beds");
             helper.assertTrue(Merchants.traders(village.settlement()).equals(List.of(farmer)),
                     "Only the farmers must trade: " + Merchants.traders(village.settlement()));
-            helper.assertTrue(villagers.stream().filter(villager -> villager.getVillagerData().getProfession()
+            helper.assertTrue(villagers.stream().filter(villager -> villager.getVillagerData().profession().value()
                     == ModProfessions.INHABITANT.get()).noneMatch(villager -> Merchants.isTrader(level, villager)),
                     "The inhabitants with no post must not trade");
 
             // A farmer that is not loaded keeps its bed when an other bed of the workshop is free.
             List<Villager> farmers = villagers.stream()
-                    .filter(villager -> villager.getVillagerData().getProfession() == farmer).toList();
+                    .filter(villager -> villager.getVillagerData().profession().value() == farmer).toList();
             BlockPos kept = VillageHomes.home(level, farmers.get(0)).orElseThrow();
             BlockPos free = VillageHomes.home(level, farmers.get(1)).orElseThrow();
             farmers.forEach(Entity::discard);
@@ -422,7 +422,7 @@ public final class JobPostGameTests {
             village.heart().updateWorkers();
             VillagerProfession farmerProfession = VillageFolk.professionOf(FARMER);
             List<Villager> farmers = villagers.stream()
-                    .filter(villager -> villager.getVillagerData().getProfession() == farmerProfession).toList();
+                    .filter(villager -> villager.getVillagerData().profession().value() == farmerProfession).toList();
             helper.assertTrue(farmers.size() == 2, "Expected 2 farmers: " + farmers.size());
             helper.assertTrue(farmers.stream().allMatch(farmer -> WorkerSkills.sourceOf(settlement, farmer)
                     .map(WorkerSkills.Source::post).filter(farm::equals).isPresent()),
@@ -446,17 +446,17 @@ public final class JobPostGameTests {
             Merchants.onTrade(new TradeWithVillagerEvent(helper.makeMockPlayer(GameType.SURVIVAL), wheat, trader));
             helper.assertTrue(settlement.jobSkills().experience(farm) == 3,
                     "Expected 3 experience after a trade: " + settlement.jobSkills().experience(farm));
-            helper.assertTrue(trader.getVillagerData().getLevel() == 1 && trader.getVillagerXp() == 3,
-                    "The trader must be a Novice with 3 experience: " + trader.getVillagerData().getLevel() + ", "
+            helper.assertTrue(trader.getVillagerData().level() == 1 && trader.getVillagerXp() == 3,
+                    "The trader must be a Novice with 3 experience: " + trader.getVillagerData().level() + ", "
                             + trader.getVillagerXp());
 
             settlement.jobSkills().add(farm, 7);
             helper.assertTrue(WorkerSkills.applyAll(settlement, villagers) == 2,
                     "The 2 farmers must get the new level");
-            helper.assertTrue(farmers.stream().allMatch(farmer -> farmer.getVillagerData().getLevel() == 2
+            helper.assertTrue(farmers.stream().allMatch(farmer -> farmer.getVillagerData().level() == 2
                     && farmer.getVillagerXp() == 10), "The farmers must be Apprentices with 10 experience");
             helper.assertTrue(villagers.stream().filter(villager -> !farmers.contains(villager))
-                    .allMatch(villager -> villager.getVillagerData().getLevel() == 1),
+                    .allMatch(villager -> villager.getVillagerData().level() == 1),
                     "The other inhabitants must keep the level 1");
             helper.assertTrue(WorkerSkills.applyAll(settlement, villagers) == 0, "A second update must change nothing");
 
@@ -507,7 +507,7 @@ public final class JobPostGameTests {
                             profession)));
             village.heart().claimHomeBeds();
             village.heart().updateWorkers();
-            Villager mason = villagers.stream().filter(villager -> villager.getVillagerData().getProfession()
+            Villager mason = villagers.stream().filter(villager -> villager.getVillagerData().profession().value()
                     == VillageFolk.professionOf(MASON)).findFirst().orElseThrow();
             WorkerSkills.Source source = WorkerSkills.sourceOf(settlement, mason).orElseThrow();
             helper.assertTrue(source.post() != null && source.jobId().equals(MASON), "The mason must have its post");
@@ -604,7 +604,7 @@ public final class JobPostGameTests {
                             profession)));
             village.heart().claimHomeBeds();
             village.heart().updateWorkers();
-            Villager farmer = villagers.stream().filter(villager -> villager.getVillagerData().getProfession()
+            Villager farmer = villagers.stream().filter(villager -> villager.getVillagerData().profession().value()
                     == VillageFolk.professionOf(FARMER)).findFirst().orElseThrow();
             JobPosts.Post farm = WorkerSkills.sourceOf(settlement, farmer).orElseThrow().post();
             helper.assertTrue(farm != null, "The farmer must have its post");
@@ -656,7 +656,7 @@ public final class JobPostGameTests {
                     .filter(bed -> village.boxes().get(1).isInside(bed) || village.boxes().get(2).isInside(bed))
                     .isPresent())
                     .filter(villager -> !List.of(ModProfessions.INHABITANT.get(), ModProfessions.BUILDER.get(),
-                            ModProfessions.HANDYMAN.get()).contains(villager.getVillagerData().getProfession()))
+                            ModProfessions.HANDYMAN.get()).contains(villager.getVillagerData().profession().value()))
                     .count();
             helper.assertTrue(cottageWorkers == 2, "Expected 2 workers of a legacy job slot in the cottages, found "
                     + cottageWorkers);
@@ -924,7 +924,7 @@ public final class JobPostGameTests {
 
     /** The beds of the villagers with a profession. */
     private static List<BlockPos> homes(ServerLevel level, List<Villager> villagers, VillagerProfession profession) {
-        return villagers.stream().filter(villager -> villager.getVillagerData().getProfession() == profession)
+        return villagers.stream().filter(villager -> villager.getVillagerData().profession().value() == profession)
                 .map(villager -> VillageHomes.home(level, villager)).flatMap(Optional::stream).toList();
     }
 
@@ -976,7 +976,8 @@ public final class JobPostGameTests {
             pieces.add(new VillageReference.Piece(id, origin, Rotation.NONE));
         }
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.setRepairReference(new VillageReference(pieces));
         Settlement settlement = Settlements.of(serverLevel.getServer(), heart).orElseThrow();

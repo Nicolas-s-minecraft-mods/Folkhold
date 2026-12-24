@@ -51,7 +51,7 @@ public final class QuestJournalGameTests {
 
     private static ServerPlayer neutral(GameTestHelper helper, List<Settlement> villages) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        PlayerReputation reputation = ReputationData.get(player.server).get(player.getUUID());
+        PlayerReputation reputation = ReputationData.get(player.level().getServer()).get(player.getUUID());
         reputation.setFaction(villages.get(0).factionId(), 0);
         villages.forEach(village -> reputation.setVillage(village.id(), 0));
         return player;

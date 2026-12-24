@@ -101,7 +101,7 @@ public final class MaterializationGameTests {
         MobileGroup group = caravan(helper);
         Villager stale = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         BlockPos pos = helper.absolutePos(START);
-        stale.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        stale.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         stale.setUUID(group.members().get(0).id());
         stale.getPersistentData().putString(GroupMaterializer.GROUP_TAG, group.id());
 
@@ -121,9 +121,9 @@ public final class MaterializationGameTests {
         MobileGroup group = caravan(helper);
         GroupMaterializer.materialize(level, group);
 
-        level.getEntity(group.members().get(2).id()).kill();
+        level.getEntity(group.members().get(2).id()).kill(helper.getLevel());
         boolean guardDead = !group.members().get(2).isAlive() && group.state() == GroupState.TRAVELING;
-        level.getEntity(group.members().get(0).id()).kill();
+        level.getEntity(group.members().get(0).id()).kill(helper.getLevel());
         boolean lost = group.state() == GroupState.LOST;
 
         removeGroup(helper, group);

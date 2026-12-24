@@ -57,7 +57,8 @@ public final class QuestBoardGameTests {
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
         ModBlocks.QUEST_BOARD.get().place(helper.getLevel(), helper.absolutePos(BOARD), Direction.SOUTH,
                 Block.UPDATE_ALL);
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         return Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
     }

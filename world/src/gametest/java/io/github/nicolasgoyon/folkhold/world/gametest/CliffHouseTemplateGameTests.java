@@ -188,7 +188,7 @@ public final class CliffHouseTemplateGameTests {
         }
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE)
                 .setKnownShape(true);
-        level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST).getOrThrow(FOUNDATION).list()
+        level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST).getOrThrow(FOUNDATION).value().list()
                 .forEach(settings::addProcessor);
         BlockPos origin = helper.absolutePos(WALK_ORIGIN);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);

@@ -53,7 +53,8 @@ public final class VillagePlacesGameTests {
     private static VillageHeartBlockEntity heart(GameTestHelper helper, List<VillageReference.Piece> pieces) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         BoundingBox arena = BoundingBox.fromCorners(helper.absolutePos(BlockPos.ZERO),
                 helper.absolutePos(new BlockPos(TestSupport.ARENA_SIZE - 1, 3, TestSupport.ARENA_SIZE - 1)));
@@ -137,7 +138,7 @@ public final class VillagePlacesGameTests {
         List<BlockPos> homes = created.stream().map(villager -> VillageHomes.home(helper.getLevel(), villager))
                 .flatMap(Optional::stream).toList();
         List<BlockPos> inBarracks = homes.stream().filter(barracks::isInside).toList();
-        long staff = created.stream().map(villager -> villager.getVillagerData().getProfession())
+        long staff = created.stream().map(villager -> villager.getVillagerData().profession().value())
                 .filter(job -> job == ModProfessions.BUILDER.get() || job == ModProfessions.HANDYMAN.get()).count();
         clear(helper, heart);
         int expected = 3;

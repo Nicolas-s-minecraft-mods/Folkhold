@@ -49,7 +49,7 @@ public final class GolemCheckGameTests {
         ChunkPos chunk = new ChunkPos(FAR_X >> 4, FAR_Z >> 4);
         BlockPos post = new BlockPos(chunk.getMaxBlockX(), POST_Y, chunk.getMiddleBlockZ());
         BlockPos head = post.above(2);
-        helper.assertTrue(!level.hasChunk(chunk.x + 1, chunk.z),
+        helper.assertTrue(!level.hasChunk(chunk.x() + 1, chunk.z()),
                 "The test needs a chunk that is not loaded east of the dummy");
 
         level.setBlock(post, Blocks.SPRUCE_FENCE.defaultBlockState(), PLACE);
@@ -58,7 +58,8 @@ public final class GolemCheckGameTests {
         level.setBlock(head, Blocks.CARVED_PUMPKIN.defaultBlockState()
                 .setValue(CarvedPumpkinBlock.FACING, Direction.EAST), PLACE);
 
-        helper.assertTrue(!level.hasChunk(chunk.x + 1, chunk.z), "The chunk east of the dummy must stay not loaded");
+        helper.assertTrue(!level.hasChunk(chunk.x() + 1, chunk.z()),
+                "The chunk east of the dummy must stay not loaded");
         helper.assertTrue(level.getBlockState(head).is(Blocks.CARVED_PUMPKIN),
                 "The head of the dummy must stay at " + head);
         helper.assertTrue(level.getBlockState(post.above()).is(Blocks.HAY_BLOCK),

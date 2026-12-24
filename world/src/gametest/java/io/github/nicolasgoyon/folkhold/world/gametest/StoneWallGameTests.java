@@ -73,7 +73,7 @@ public final class StoneWallGameTests {
         // The test is about the parts of the wall: the materials are free.
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, true);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         WallSettings wall = structure.wall();
         WallSettings.StoneWall stone = wall.stone().orElseThrow();
         VillageReference.Piece tower = place(helper, wall.tower(), TOWER);
@@ -83,7 +83,8 @@ public final class StoneWallGameTests {
                 helper.absolutePos(new BlockPos(SIZE - 1, 16, SIZE - 1)));
 
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         BlockPos heartPos = heart.getBlockPos();
         heart.ensureSettlement();
         VillageHearts.register(level, heartPos);
@@ -200,7 +201,7 @@ public final class StoneWallGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, false);
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_REPAIRS, false);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         WallSettings wall = structure.wall();
         WallSettings.StoneWall stone = wall.stone().orElseThrow();
         VillageReference.Palisade segment = palisade(helper, wall);
@@ -208,7 +209,8 @@ public final class StoneWallGameTests {
                 helper.absolutePos(new BlockPos(SIZE - 1, 16, SIZE - 1)));
 
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         BlockPos heartPos = heart.getBlockPos();
         heart.ensureSettlement();
         VillageHearts.register(level, heartPos);

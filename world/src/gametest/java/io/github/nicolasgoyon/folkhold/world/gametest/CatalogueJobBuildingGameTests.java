@@ -86,7 +86,7 @@ public final class CatalogueJobBuildingGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
     public static void masonYardsHaveACraneAndCutBlocks(GameTestHelper helper) {
-        checkJob(helper, "mason", List.of(new Need("chain", block -> block == Blocks.CHAIN, 2),
+        checkJob(helper, "mason", List.of(new Need("chain", block -> block == Blocks.IRON_CHAIN, 2),
                 new Need("stonecutter", block -> block == Blocks.STONECUTTER, 1),
                 new Need("cut blocks", block -> block == Blocks.STONE_BRICKS || block == Blocks.CUT_SANDSTONE
                         || block == Blocks.MUD_BRICKS, 3),
@@ -122,7 +122,7 @@ public final class CatalogueJobBuildingGameTests {
     public static void granariesHaveAHoistBarrelsAndNoBed(GameTestHelper helper) {
         Block sign = ModBlocks.buildingSign(BuildingSignKind.STOREHOUSE);
         checkType(helper, "storehouse", 3 * 6, 0, List.of(new Need("storehouse sign", block -> block == sign, 1),
-                new Need("chain", block -> block == Blocks.CHAIN, 1),
+                new Need("chain", block -> block == Blocks.IRON_CHAIN, 1),
                 new Need("barrel", block -> block == Blocks.BARREL, 3)));
     }
 

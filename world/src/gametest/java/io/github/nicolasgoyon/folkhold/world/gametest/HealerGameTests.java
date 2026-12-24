@@ -38,7 +38,8 @@ public final class HealerGameTests {
         TestSupport.sweep(helper);
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         TestSupport.setLevel(helper, heart, 1);
         return heart;
     }
@@ -136,7 +137,7 @@ public final class HealerGameTests {
         heart.setAlertState(AlertState.ALERT);
 
         succeedWhenAndClean(helper, () -> helper.assertTrue(
-                guard.hasEffect(MobEffects.REGENERATION) && guard.hasEffect(MobEffects.DAMAGE_RESISTANCE),
+                guard.hasEffect(MobEffects.REGENERATION) && guard.hasEffect(MobEffects.RESISTANCE),
                 "The guard must get regeneration and resistance"), guard, healer);
     }
 

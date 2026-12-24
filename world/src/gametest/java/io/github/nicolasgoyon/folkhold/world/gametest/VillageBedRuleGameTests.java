@@ -32,6 +32,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -122,7 +123,8 @@ public final class VillageBedRuleGameTests {
         TestSupport.setDayTimeForTest(helper, NOON);
         BlockPos origin = ORIGIN.offset(0, 0, index * TIER_SPACING);
         CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(origin)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(origin)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                        .withSuppressedOutput();
         Set<String> before = new HashSet<>();
         SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
         VillageHeartBlockEntity[] heart = {null};
@@ -209,7 +211,7 @@ public final class VillageBedRuleGameTests {
         fill(level, heart, 0L);
         Map<UUID, BlockPos> staffBeds = new HashMap<>();
         for (Villager villager : VillageFolk.inhabitants(level, heart.getBlockPos())) {
-            VillagerProfession profession = villager.getVillagerData().getProfession();
+            VillagerProfession profession = villager.getVillagerData().profession().value();
             if (profession == ModProfessions.BUILDER.get() || profession == ModProfessions.HANDYMAN.get()) {
                 staffBeds.put(villager.getUUID(), VillageHomes.home(level, villager).orElse(null));
             }
@@ -256,7 +258,7 @@ public final class VillageBedRuleGameTests {
                             helper.assertTrue(staff != null, "The staff villager " + entry.getKey() + " must exist");
                             Optional<BlockPos> bed = VillageHomes.home(level, staff);
                             helper.assertTrue(bed.filter(entry.getValue()::equals).isPresent(), "The staff villager "
-                                    + staff.getVillagerData().getProfession() + " must keep its bed "
+                                    + staff.getVillagerData().profession().value() + " must keep its bed "
                                     + entry.getValue().toShortString() + " in the night " + number + ", not " + bed);
                         }
                     });
@@ -318,7 +320,8 @@ public final class VillageBedRuleGameTests {
     private static VillageHeartBlockEntity arenaHeart(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         BoundingBox arena = BoundingBox.fromCorners(helper.absolutePos(BlockPos.ZERO),
                 helper.absolutePos(new BlockPos(TestSupport.ARENA_SIZE - 1, 3, TestSupport.ARENA_SIZE - 1)));
@@ -390,7 +393,7 @@ public final class VillageBedRuleGameTests {
     /** The heart of the village of a settlement: the heart in the first piece of its structure start. */
     private static VillageHeartBlockEntity heartOf(ServerLevel level, Settlement settlement) {
         Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                .get(Settlements.VILLAGE_STRUCTURE);
+                .getValue(Settlements.VILLAGE_STRUCTURE);
         BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                 settlement.x(), settlement.z()), settlement.z());
         StructureStart start = level.structureManager().getStructureAt(center, structure);

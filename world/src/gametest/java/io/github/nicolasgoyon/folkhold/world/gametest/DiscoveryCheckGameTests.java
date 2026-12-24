@@ -98,9 +98,10 @@ public final class DiscoveryCheckGameTests {
         ServerLevel level = helper.getLevel();
         ChunkGeneratorStructureState structures = TestSupport.villageStructures(level);
         RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(SettlementDiscovery.VILLAGE_SET).placement();
+                .lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(SettlementDiscovery.VILLAGE_SET).value()
+                        .placement();
         Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         StructureCheck fresh = new StructureCheck(level.getChunkSource().chunkScanner(), level.registryAccess(),
                 level.getStructureManager(), level.dimension(), generator, level.getChunkSource().randomState(), level,
@@ -114,7 +115,7 @@ public final class DiscoveryCheckGameTests {
                     region.minChunkX(placement.spacing()), region.minChunkZ(placement.spacing()));
             regions.add(region);
             candidates.add(candidate);
-            expected.add(placement.isStructureChunk(structures, candidate.x, candidate.z)
+            expected.add(placement.isStructureChunk(structures, candidate.x(), candidate.z())
                     && fresh.checkStart(candidate, structure, placement, false) != StructureCheckResult.START_NOT_PRESENT);
         }
         helper.assertTrue(expected.contains(true), "No village can start in the regions of the test");
@@ -127,7 +128,7 @@ public final class DiscoveryCheckGameTests {
                 "The regions must be checked")
                 .thenExecute(() -> {
                     for (int i = 0; i < REGIONS; i++) {
-                        List<Settlement> found = data.registry().byStart(candidates.get(i).x, candidates.get(i).z);
+                        List<Settlement> found = data.registry().byStart(candidates.get(i).x(), candidates.get(i).z());
                         helper.assertTrue(found.isEmpty() != expected.get(i), "The region " + regions.get(i)
                                 + " must have a settlement: " + expected.get(i) + ", found " + found.size());
                         // The settlement is at the middle of the plaza, as the generation places it.
@@ -152,15 +153,15 @@ public final class DiscoveryCheckGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
                 registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                        .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                        .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
         RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
         StructurePlacement placement = registries.lookupOrThrow(Registries.STRUCTURE_SET)
-                .getOrThrow(SettlementDiscovery.VILLAGE_SET).placement();
+                .getOrThrow(SettlementDiscovery.VILLAGE_SET).value().placement();
         StructureCheck serverOnly = check(level, generator, random);
         StructureCheck withWorker = check(level, generator, random);
         long[] after = new long[MOUNTAIN_SITES];

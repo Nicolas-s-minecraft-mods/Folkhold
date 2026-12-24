@@ -33,6 +33,8 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -84,7 +86,7 @@ public final class VillageGenerateCommandGameTests {
         MinecraftServer server = level.getServer();
         CommandSourceStack source = source(level);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getValue(Settlements.VILLAGE_STRUCTURE);
         List<StructureStart> starts = new ArrayList<>();
         Set<String> before = new HashSet<>();
         String[] style = new String[1];
@@ -125,7 +127,7 @@ public final class VillageGenerateCommandGameTests {
                         }
                     }
                     helper.assertTrue(server.getCommands().getDispatcher().parse(COMMAND + "hamlet",
-                            source.withPermission(0)).getContext().getNodes().stream()
+                            source.withPermission(PermissionSet.NO_PERMISSIONS)).getContext().getNodes().stream()
                             .noneMatch(node -> node.getNode().getName().equals("village")),
                             "A source with no permission level 2 must not have the command");
                 })
@@ -144,9 +146,9 @@ public final class VillageGenerateCommandGameTests {
         ServerLevel level = helper.getLevel();
         CommandSourceStack source = source(level).withPosition(Vec3.atBottomCenterOf(RINGS_ORIGIN));
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getValue(Settlements.VILLAGE_STRUCTURE);
         Structure ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                .get(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
+                .getValue(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
         List<StructureStart> starts = new ArrayList<>();
         Set<String> before = new HashSet<>();
         GameTestSequence sequence = helper.startSequence().thenExecute(() -> start(helper, source, "city", before));
@@ -159,7 +161,7 @@ public final class VillageGenerateCommandGameTests {
                     int gates = 0;
                     List<BlockPos> ringGates = new ArrayList<>();
                     for (RingDistricts.District district : RingDistricts.all()) {
-                        StructureStart ring = level.getChunk(district.anchorX(start.x), district.anchorZ(start.z))
+                        StructureStart ring = level.getChunk(district.anchorX(start.x()), district.anchorZ(start.z()))
                                 .getStartForStructure(ringStructure);
                         if (ring == null) {
                             continue;
@@ -225,7 +227,7 @@ public final class VillageGenerateCommandGameTests {
                     ChunkPos start = Settlements.structureStart(level, pos).orElseThrow();
                     StructureStart village = level.structureManager().getStructureWithPieceAt(pos,
                             level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                                    .get(Settlements.VILLAGE_STRUCTURE));
+                                    .getValue(Settlements.VILLAGE_STRUCTURE));
                     long villagePalisades = village.getPieces().stream().filter(PalisadePiece.class::isInstance)
                             .count();
                     VillageReference searched = heart[0].repairReference(level).orElseThrow();
@@ -268,7 +270,8 @@ public final class VillageGenerateCommandGameTests {
 
     private static CommandSourceStack source(ServerLevel level) {
         return level.getServer().createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                        .withSuppressedOutput();
     }
 
     /**
@@ -354,12 +357,12 @@ public final class VillageGenerateCommandGameTests {
         helper.assertTrue(settlement.level() == top, "The settlement must have the level " + top + ", not "
                 + settlement.level());
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getValue(Settlements.VILLAGE_STRUCTURE);
         BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                 settlement.x(), settlement.z()), settlement.z());
         StructureStart start = level.structureManager().getStructureAt(center, structure);
-        helper.assertTrue(start.isValid() && start.getChunkPos().x == settlement.startChunkX()
-                && start.getChunkPos().z == settlement.startChunkZ(),
+        helper.assertTrue(start.isValid() && start.getChunkPos().x() == settlement.startChunkX()
+                && start.getChunkPos().z() == settlement.startChunkZ(),
                 "The structure manager must find the village of the settlement at " + center);
         BoundingBox box = start.getBoundingBox();
         BlockPos corner = new BlockPos(box.minX(), (box.minY() + box.maxY()) / 2, box.minZ());

@@ -15,6 +15,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Block;
@@ -350,9 +351,9 @@ public final class GroundTrapFillGameTests {
             }
         }
         helper.assertTrue(stairs == 1, "The stair out of the low bank must be one block: " + stairs);
-        Villager villager = EntityType.VILLAGER.create(helper.getLevel());
+        Villager villager = EntityType.VILLAGER.create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
         TestSupport.atTestEnd(helper, villager::discard);
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(ON_BANK)));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(ON_BANK)));
         helper.getLevel().addFreshEntity(villager);
         helper.runAtTickTime(WAY_TICKS, () -> {
             helper.assertTrue(FolkNavigation.hasWay(villager, heart, BlockedVillagers.HEART_DISTANCE),

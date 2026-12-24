@@ -16,8 +16,8 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -86,7 +86,7 @@ public final class RingBandRouteGameTests {
         FolkNavigation.equip(villager);
         BlockPos taken = level.getPoiManager()
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
-                .orElseThrow(() -> new GameTestAssertException("The bed must have a free ticket"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The bed must have a free ticket")));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
         helper.startSequence()
                 .thenWaitUntil(() -> {
@@ -184,7 +184,8 @@ public final class RingBandRouteGameTests {
         helper.setBlock(head.south(), bed(helper, BedPart.FOOT));
         helper.setBlock(head, bed(helper, BedPart.HEAD));
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.setRepairReference(new VillageReference(List.of(), palisades, Optional.empty()));
         helper.assertTrue(heart.getLayout().scan(level, area), "The heart must scan the test area");
         List<BlockPos> gates = heart.getLayout().gates();
@@ -198,7 +199,7 @@ public final class RingBandRouteGameTests {
         FolkNavigation.equip(villager);
         BlockPos taken = level.getPoiManager()
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
-                .orElseThrow(() -> new GameTestAssertException("The bed must have a free ticket"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The bed must have a free ticket")));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
         helper.startSequence()
                 .thenWaitUntil(() -> {
@@ -262,7 +263,8 @@ public final class RingBandRouteGameTests {
         helper.setBlock(BED.south(), bed(helper, BedPart.FOOT));
         helper.setBlock(BED, bed(helper, BedPart.HEAD));
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.setRepairReference(new VillageReference(List.of(), palisades, Optional.empty()));
         helper.assertTrue(heart.getLayout().scan(level, area), "The heart must scan the test area");
         BlockPos gate = helper.absolutePos(GATE);

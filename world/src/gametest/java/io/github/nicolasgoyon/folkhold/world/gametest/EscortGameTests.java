@@ -46,6 +46,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -55,6 +56,7 @@ import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 /**
  * In-game tests for the escort quests. The tests call the escort checks directly with a chosen game time. See
@@ -75,7 +77,8 @@ public final class EscortGameTests {
     private static Settlement village(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         settlement.setProgress(1, 0);
@@ -249,7 +252,7 @@ public final class EscortGameTests {
         Escorts.track(level, caravan, List.of(raider));
         Escorts.update(server, now);
         Component during = boardRow(player, origin, quest);
-        raider.kill();
+        raider.kill(helper.getLevel());
         Escorts.update(server, now + 20);
         Component after = boardRow(player, origin, quest);
         raider.discard();
@@ -591,7 +594,7 @@ public final class EscortGameTests {
         Escorts.track(level, caravan, List.of(dead));
         Escorts.update(server, now + delay + 20);
         GroupState waitsAgain = caravan.state();
-        dead.kill();
+        dead.kill(helper.getLevel());
         Escorts.update(server, now + delay + 40);
         GroupState afterDeath = caravan.state();
         dead.discard();
@@ -634,12 +637,14 @@ public final class EscortGameTests {
         Escorts.update(server, now);
         GroupState waits = caravan.state();
         // The unload of the raider ends the attack, as a restart of the server.
-        CompoundTag saved = new CompoundTag();
-        raider.save(saved);
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        raider.save(output);
+        CompoundTag saved = output.buildResult();
         raider.discard();
         Escorts.update(server, now + 20);
         GroupState unloaded = caravan.state();
-        Mob loaded = (Mob) EntityType.loadEntityRecursive(saved, level, entity -> entity);
+        Mob loaded = (Mob) EntityType.loadEntityRecursive(saved, level, EntitySpawnReason.LOAD,
+                entity -> entity);
         level.addFreshEntity(loaded);
         Escorts.update(server, now + 40);
         GroupState waitsAgain = caravan.state();
@@ -651,7 +656,7 @@ public final class EscortGameTests {
         Mob far = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         far.setNoAi(true);
         far.setNoGravity(true);
-        far.moveTo(merchant.getX(), merchant.getY() + distance + 8, merchant.getZ(), 0.0F, 0.0F);
+        far.snapTo(merchant.getX(), merchant.getY() + distance + 8, merchant.getZ(), 0.0F, 0.0F);
         far.getPersistentData().putString(Escorts.ATTACK_TAG, caravan.id());
         level.addFreshEntity(far);
         Escorts.update(server, now + 80);
@@ -685,7 +690,7 @@ public final class EscortGameTests {
 
     private static Mob spawnRaider(ServerLevel level, BlockPos pos) {
         Mob raider = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
-        raider.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
+        raider.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
         raider.setNoAi(true);
         level.addFreshEntity(raider);
         return raider;

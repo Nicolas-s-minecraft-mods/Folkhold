@@ -46,8 +46,8 @@ import java.util.stream.Collectors;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -85,6 +85,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /**
  * In-game tests for the repairs of the faction villages (see {@link VillageRepairs}). The repair tests use the
@@ -420,7 +421,7 @@ public final class VillageRepairGameTests {
 
         NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snapshot, Blocks.AIR.defaultBlockState(), player));
         boolean kept = VillageRepairData.get(level).keeps(heart, pos);
-        NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, Blocks.STONE.defaultBlockState(), player));
+        NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, Blocks.STONE.defaultBlockState(), player));
         boolean keptAfterBreak = VillageRepairData.get(level).keeps(heart, pos);
         helper.setBlock(heartRelative, Blocks.AIR);
 
@@ -611,11 +612,12 @@ public final class VillageRepairGameTests {
     /** The position of the origin of the template {@code village/center} in the test: from its village heart. */
     static BlockPos templateOrigin(GameTestHelper helper, BlockPos heartPos) {
         StructureTemplate template = helper.getLevel().getStructureManager().get(CENTER)
-                .orElseThrow(() -> new GameTestAssertException("No template " + CENTER));
+                .orElseThrow(() -> helper.assertionException(Component.literal("No template " + CENTER)));
         Optional<BlockPos> local = ConstructionTargets.templateBlocks(helper.getLevel(), template).stream()
                 .filter(block -> block.state().is(ModBlocks.VILLAGE_HEART.get()))
                 .map(ConstructionTargets.TemplateBlock::pos).findFirst();
-        return heartPos.subtract(local.orElseThrow(() -> new GameTestAssertException("No heart in " + CENTER)));
+        return heartPos.subtract(local.orElseThrow(() -> helper.assertionException(Component.literal("No heart in "
+                + CENTER))));
     }
 
     private static void assertDamaged(GameTestHelper helper, boolean damaged, BlockState actual, BlockState expected,

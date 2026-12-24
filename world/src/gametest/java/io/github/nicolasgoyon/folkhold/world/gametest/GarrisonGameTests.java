@@ -44,7 +44,8 @@ public final class GarrisonGameTests {
     private static VillageHeartBlockEntity placeHeart(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         setLevel(helper, heart, 1);
         RaidBalanceGameTests.joinFaction(helper, heart, Cultures.ASHMARK.id());
         return heart;
@@ -113,7 +114,7 @@ public final class GarrisonGameTests {
 
         List<FactionUnit> units = heart.getUnits();
         helper.assertTrue(!units.isEmpty(), "The garrison must have units");
-        units.get(0).kill();
+        units.get(0).kill(helper.getLevel());
         int aliveAfterDeath = heart.getGarrison().aliveCount();
 
         heart.ensureGarrison(now + 1);
@@ -143,7 +144,7 @@ public final class GarrisonGameTests {
             int expected = fullGarrisonSize(heart);
             long now = helper.getLevel().getGameTime();
             heart.ensureGarrison(now);
-            heart.getUnits().get(0).kill();
+            heart.getUnits().get(0).kill(helper.getLevel());
             heart.ensureGarrison(now + 1);
             heart.ensureGarrison(now + 399);
             int aliveBeforeDelay = heart.getGarrison().aliveCount();
@@ -205,13 +206,13 @@ public final class GarrisonGameTests {
         heart.ensureGarrison(now);
         FactionUnit guard = units(heart, GarrisonRole.GUARD).get(0);
         GarrisonEquipment.Piece hamletWeapon = weapon(guard, "hamlet");
-        boolean hamletEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.get(
+        boolean hamletEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.getValue(
                 Identifier.parse(hamletWeapon.item())));
 
         setLevel(helper, heart, 17);
         heart.ensureGarrison(now + 1);
         GarrisonEquipment.Piece capitalWeapon = weapon(guard, "capital");
-        boolean capitalEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.get(
+        boolean capitalEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.getValue(
                 Identifier.parse(capitalWeapon.item())));
         boolean enchanted = guard.getItemBySlot(EquipmentSlot.HEAD).isEnchanted();
         String set = guard.getEquipmentSet();
@@ -249,7 +250,7 @@ public final class GarrisonGameTests {
         int guardsAfterLevelDown = units(heart, GarrisonRole.GUARD).size();
         List<FactionUnit> guards = units(heart, GarrisonRole.GUARD);
         for (int i = 0; i < guards.size() - 1; i++) {
-            guards.get(i).kill();
+            guards.get(i).kill(helper.getLevel());
         }
         heart.ensureGarrison(now + 2);
         int entriesAfterDeaths = entries(heart, GarrisonRole.GUARD).size();

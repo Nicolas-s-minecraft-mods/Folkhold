@@ -16,6 +16,7 @@ import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -77,7 +78,8 @@ public final class DropGameTests {
         helper.assertTrue(Pits.isPitEdge(level, edge), "The ground next to the pit must be at its edge");
         helper.assertFalse(Pits.isPit(level, edge), "The ground must not be a pit");
         Villager folk = villager(helper, heart, new BlockPos(8, GROUND, 15), ModProfessions.INHABITANT.get());
-        Villager vanilla = villager(helper, null, new BlockPos(8, GROUND, 17), VillagerProfession.NONE);
+        Villager vanilla = villager(helper, null, new BlockPos(8, GROUND, 17),
+                BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.NONE));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(folk.onGround() && vanilla.onGround(),
                         "The villagers must land"))
@@ -131,7 +133,8 @@ public final class DropGameTests {
         VillageHeartBlockEntity heart = scene(helper);
         List<VillagerProfession> professions = List.of(ModProfessions.INHABITANT.get(), ModProfessions.BUILDER.get(),
                 ModProfessions.HANDYMAN.get(), VillageFolk.professionOf("folkhold_world:farmer"),
-                VillageFolk.professionOf("folkhold_world:mason"), VillagerProfession.NONE);
+                VillageFolk.professionOf("folkhold_world:mason"),
+                        BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.NONE));
         List<Villager> villagers = new ArrayList<>();
         for (int i = 0; i < professions.size(); i++) {
             BlockPos pos = new BlockPos(PIT.getX() - 2 + 2 * (i % 3), GROUND, PIT.getZ() - 3 + (i / 3) * 9);
@@ -151,7 +154,7 @@ public final class DropGameTests {
             }
             for (Villager villager : villagers) {
                 if (inPit(helper, villager) && problems.size() < 10) {
-                    problems.add(villager.getVillagerData().getProfession() + " at " + villager.blockPosition()
+                    problems.add(villager.getVillagerData().profession().value() + " at " + villager.blockPosition()
                             + " (tick " + time + ")");
                 }
             }
@@ -188,7 +191,7 @@ public final class DropGameTests {
         Villager folk = villager(helper, heart, new BlockPos(TRENCH_TARGET.getX(), GROUND, TRENCH_Z - 4),
                 ModProfessions.INHABITANT.get());
         Villager vanilla = villager(helper, null, new BlockPos(TRENCH_TARGET.getX() + 6, GROUND, TRENCH_Z - 6),
-                VillagerProfession.NONE);
+                BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.NONE));
         BlockPos target = helper.absolutePos(TRENCH_TARGET);
         long start = helper.getLevel().getGameTime();
         List<String> problems = new ArrayList<>();
@@ -275,7 +278,7 @@ public final class DropGameTests {
             BlockPos.betweenClosedStream(first, last).forEach(pos -> helper.getLevel().setBlock(pos,
                     Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         });
-        return helper.getBlockEntity(HEART);
+        return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
     }
 
     /** True if a villager is in the pit: in its square, below the ground. */
@@ -308,7 +311,7 @@ public final class DropGameTests {
             BlockPos.betweenClosedStream(first, last).forEach(pos -> helper.getLevel().setBlock(pos,
                     Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         });
-        return helper.getBlockEntity(HEART);
+        return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
     }
 
     /**
@@ -324,8 +327,9 @@ public final class DropGameTests {
         if (heart != null) {
             villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
         }
-        villager.setVillagerData(villager.getVillagerData().setProfession(profession).setLevel(1));
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(profession)).withLevel(1));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
         level.addFreshEntity(villager);
         villager.refreshBrain(level);
         return villager;

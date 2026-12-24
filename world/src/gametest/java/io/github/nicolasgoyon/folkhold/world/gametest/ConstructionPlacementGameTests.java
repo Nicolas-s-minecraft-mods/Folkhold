@@ -23,6 +23,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -131,7 +133,7 @@ public final class ConstructionPlacementGameTests {
     public static void placeNeedsAnOperator(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 8))));
+        player.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 8))));
         BlockPos origin = helper.absolutePos(new BlockPos(3, 1, 3));
 
         boolean started = ConstructionPlacement.place(player,
@@ -199,15 +201,16 @@ public final class ConstructionPlacementGameTests {
     /** A mock player in the middle of the test, with the permission level of the operators. */
     private static ServerPlayer operator(GameTestHelper helper) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 8))));
+        player.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 8))));
         // The operator level of the GameTest server is 0: the entry sets the level of the operators.
         helper.getLevel().getServer().getPlayerList().getOps()
-                .add(new ServerOpListEntry(player.getGameProfile(), 2, false));
+                .add(new ServerOpListEntry(new NameAndId(player.getGameProfile()), LevelBasedPermissionSet.GAMEMASTER,
+                        false));
         return player;
     }
 
     private static void removeOperator(ServerLevel level, ServerPlayer player) {
-        level.getServer().getPlayerList().getOps().remove(player.getGameProfile());
+        level.getServer().getPlayerList().getOps().remove(new NameAndId(player.getGameProfile()));
         level.getServer().getPlayerList().remove(player);
     }
 

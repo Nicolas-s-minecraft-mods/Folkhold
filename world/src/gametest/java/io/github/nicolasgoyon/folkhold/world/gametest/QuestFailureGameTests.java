@@ -88,16 +88,16 @@ public final class QuestFailureGameTests {
     /** A player who is a friend of the faction and of the village. */
     private static ServerPlayer friend(GameTestHelper helper, Settlement village) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        PlayerReputation reputation = ReputationData.get(player.server).get(player.getUUID());
+        PlayerReputation reputation = ReputationData.get(player.level().getServer()).get(player.getUUID());
         reputation.setFaction(village.factionId(), 400);
         reputation.setVillage(village.id(), 400);
-        ReputationData.get(player.server).setDirty();
+        ReputationData.get(player.level().getServer()).setDirty();
         return player;
     }
 
     private static int factionReputation(ServerPlayer player, Settlement village) {
-        FactionSpec faction = FactionData.get(player.server).byId(village.factionId()).orElseThrow();
-        return ReputationData.get(player.server).get(player.getUUID()).faction(faction);
+        FactionSpec faction = FactionData.get(player.level().getServer()).byId(village.factionId()).orElseThrow();
+        return ReputationData.get(player.level().getServer()).get(player.getUUID()).faction(faction);
     }
 
     /**

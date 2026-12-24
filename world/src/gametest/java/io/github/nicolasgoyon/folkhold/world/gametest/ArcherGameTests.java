@@ -399,7 +399,7 @@ public final class ArcherGameTests {
     private static ItemStack loyalTrident(GameTestHelper helper) {
         ItemStack trident = new ItemStack(Items.TRIDENT);
         trident.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(Enchantments.LOYALTY), 3);
+                .getOrThrow(Enchantments.LOYALTY), 3);
         return trident;
     }
 

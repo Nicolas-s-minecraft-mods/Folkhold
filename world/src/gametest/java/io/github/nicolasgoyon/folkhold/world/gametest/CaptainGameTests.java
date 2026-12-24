@@ -34,7 +34,7 @@ public final class CaptainGameTests {
     private static VillageHeartBlockEntity placeHeart(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        return helper.getBlockEntity(HEART);
+        return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
     }
 
     private static <T extends FactionUnit> T villageUnit(GameTestHelper helper, EntityType<T> type, BlockPos pos) {
@@ -50,7 +50,7 @@ public final class CaptainGameTests {
         CaptainEntity captain = villageUnit(helper, ModEntities.CAPTAIN.get(), new BlockPos(4, 1, 4));
         GuardEntity guard = villageUnit(helper, ModEntities.GUARD.get(), new BlockPos(6, 1, 4));
 
-        TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(guard.hasEffect(MobEffects.DAMAGE_BOOST),
+        TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(guard.hasEffect(MobEffects.STRENGTH),
                 "The guard must have Strength"), captain, guard);
     }
 
@@ -81,7 +81,7 @@ public final class CaptainGameTests {
             guards.add(villageUnit(helper, ModEntities.GUARD.get(), new BlockPos(2 + i * 3, 1, 12)));
         }
 
-        helper.runAfterDelay(5, captain::kill);
+        helper.runAfterDelay(5, () -> captain.kill(helper.getLevel()));
 
         List<Entity> all = new ArrayList<>(guards);
         all.add(captain);

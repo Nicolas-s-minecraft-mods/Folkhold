@@ -22,6 +22,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.ServerOpListEntry;
 
 /**
@@ -161,13 +164,14 @@ public final class AdminMapWorkGameTests {
     /** A mock player who is an operator. {@link #logOut} removes the player and the operator entry. */
     private static ServerPlayer operator(GameTestHelper helper) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        helper.getLevel().getServer().getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(),
-                AdminActions.PERMISSION_LEVEL, false));
+        helper.getLevel().getServer().getPlayerList().getOps()
+                .add(new ServerOpListEntry(new NameAndId(player.getGameProfile()),
+                LevelBasedPermissionSet.forLevel(PermissionLevel.byId(AdminActions.PERMISSION_LEVEL)), false));
         return player;
     }
 
     private static void logOut(MinecraftServer server, ServerPlayer player) {
-        server.getPlayerList().getOps().remove(player.getGameProfile());
+        server.getPlayerList().getOps().remove(new NameAndId(player.getGameProfile()));
         server.getPlayerList().remove(player);
     }
 }

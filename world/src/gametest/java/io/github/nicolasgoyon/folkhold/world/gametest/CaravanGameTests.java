@@ -169,7 +169,8 @@ public final class CaravanGameTests {
         MobileGroup group = caravan(helper, GroupState.TRAVELING, Map.of("minecraft:bread", 8));
         BlockPos heartPos = new BlockPos(13, 1, 13);
         helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(heartPos));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement destination = Settlements.of(server, heart).orElseThrow();
@@ -253,7 +254,8 @@ public final class CaravanGameTests {
         gate(helper, new BlockPos(20, 1, 6), Direction.NORTH, false);
         BlockPos heartPos = new BlockPos(20, 1, 16);
         helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(heartPos));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement destination = Settlements.of(server, heart).orElseThrow();

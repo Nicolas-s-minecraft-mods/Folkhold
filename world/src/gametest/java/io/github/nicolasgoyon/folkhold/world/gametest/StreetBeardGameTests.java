@@ -7,14 +7,13 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.structure.StreetStepsPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePathPiece;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectList;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -71,6 +70,8 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 public final class StreetBeardGameTests {
     /** The beard of a box changes the terrain up to this number of blocks from the box. */
     private static final int REACH = 12;
+    /** The beard of vanilla reaches this distance around its pieces and junctions, in blocks. */
+    private static final int BEARD_MARGIN = 24;
 
     private StreetBeardGameTests() {
     }
@@ -86,17 +87,17 @@ public final class StreetBeardGameTests {
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
             Holder<Structure> village = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                    .getHolderOrThrow(Settlements.VILLAGE_STRUCTURE);
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
             Map<String, Integer> all = new TreeMap<>();
             List<ChunkPos> found = new ArrayList<>();
             for (BlockPos from : VillageGroundGameTests.SEARCHES) {
                 Pair<BlockPos, Holder<Structure>> near = level.getChunkSource().getGenerator()
                         .findNearestMapStructure(level, HolderSet.direct(village), from,
                                 VillageGroundGameTests.SEARCH_RADIUS, false);
-                if (near == null || found.contains(new ChunkPos(near.getFirst()))) {
+                if (near == null || found.contains(ChunkPos.containing(near.getFirst()))) {
                     continue;
                 }
-                ChunkPos start = new ChunkPos(near.getFirst());
+                ChunkPos start = ChunkPos.containing(near.getFirst());
                 found.add(start);
                 Map<String, Integer> counts = scan(level, village.value(), start);
                 counts.forEach((key, value) -> all.merge(key, value, Integer::sum));
@@ -171,6 +172,10 @@ public final class StreetBeardGameTests {
         return piece instanceof StreetStepsPiece || piece instanceof VillagePathPiece;
     }
 
+    private static BoundingBox include(@Nullable BoundingBox box, BoundingBox added) {
+        return box == null ? added : BoundingBox.encapsulating(box, added);
+    }
+
     /**
      * Fills a new chunk with the noise of the terrain. The beard has the boxes and the junctions of the structures
      * near the chunk, as {@link Beardifier#forStructuresInChunk}. With {@code streets} false, it has no box of the
@@ -179,10 +184,11 @@ public final class StreetBeardGameTests {
     private static ChunkAccess fill(ServerLevel level, ChunkPos pos, boolean streets)
             throws ReflectiveOperationException {
         NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
-        ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level,
-                level.registryAccess().lookupOrThrow(Registries.BIOME), null);
-        ObjectList<Beardifier.Rigid> rigids = new ObjectArrayList<>();
-        ObjectList<JigsawJunction> junctions = new ObjectArrayList<>();
+        ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
+        List<Beardifier.Rigid> rigids = new ArrayList<>();
+        List<JigsawJunction> junctions = new ArrayList<>();
+        // The box of the pieces and the junctions of the beard, as in vanilla.
+        BoundingBox affected = null;
         int minX = pos.getMinBlockX();
         int minZ = pos.getMinBlockZ();
         for (StructureStart start : level.structureManager().startsForStructure(pos,
@@ -195,12 +201,14 @@ public final class StreetBeardGameTests {
                 if (piece instanceof PieceBeardifierModifier modifier) {
                     if (modifier.getTerrainAdjustment() != TerrainAdjustment.NONE) {
                         rigids.add(new Beardifier.Rigid(modifier.getBeardifierBox(), modifier.getTerrainAdjustment(),
-                                modifier.getGroundLevelDelta()));
+                                modifier.getBeardifierGroundLevelDelta()));
+                        affected = include(affected, modifier.getBeardifierBox());
                     }
                 } else if (piece instanceof PoolElementStructurePiece pool) {
                     if (pool.getElement().getProjection() == StructureTemplatePool.Projection.RIGID) {
                         rigids.add(new Beardifier.Rigid(pool.getBoundingBox(), adaptation,
                                 pool.getGroundLevelDelta()));
+                        affected = include(affected, pool.getBoundingBox());
                     }
                     for (JigsawJunction junction : pool.getJunctions()) {
                         int x = junction.getSourceX();
@@ -208,14 +216,18 @@ public final class StreetBeardGameTests {
                         if (x > minX - REACH && z > minZ - REACH && x < minX + 15 + REACH
                                 && z < minZ + 15 + REACH) {
                             junctions.add(junction);
+                            affected = include(affected, new BoundingBox(new BlockPos(x, junction.getSourceGroundY(),
+                                    z)));
                         }
                     }
                 } else {
                     rigids.add(new Beardifier.Rigid(piece.getBoundingBox(), adaptation, 0));
+                    affected = include(affected, piece.getBoundingBox());
                 }
             }
         }
-        Beardifier beard = new Beardifier(rigids.iterator(), junctions.iterator());
+        Beardifier beard = new Beardifier(List.copyOf(rigids), List.copyOf(junctions),
+                affected == null ? null : affected.inflatedBy(BEARD_MARGIN));
         if (streets) {
             check(level, pos, beard);
         }

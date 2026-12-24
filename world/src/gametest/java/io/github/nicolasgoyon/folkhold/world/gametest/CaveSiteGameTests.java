@@ -81,12 +81,12 @@ public final class CaveSiteGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
                 registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                        .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                        .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
         RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
         int seaLevel = generator.getSeaLevel();
         int mountains = 0;
@@ -151,7 +151,7 @@ public final class CaveSiteGameTests {
                 }
                 CaveSite.Site cave = site.get();
                 found.append(String.format(" [%s %d %d %s floor %d roof %d depth %d site %s]", biome.unwrapKey()
-                        .map(key -> key.location().getPath()).orElse("?"), cave.x(), cave.z(), cave.into(),
+                        .map(key -> key.identifier().getPath()).orElse("?"), cave.x(), cave.z(), cave.into(),
                         cave.floor(), cave.roof(), cave.depth(), result));
             }
         }

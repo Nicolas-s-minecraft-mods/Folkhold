@@ -85,7 +85,8 @@ public final class PaletteGameTests {
             CompoundTag block = blockTags.getCompoundOrEmpty(i);
             ListTag pos = block.getListOrEmpty("pos");
             infos.add(new StructureTemplate.StructureBlockInfo(new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0),
-                    pos.getIntOr(2, 0)), NbtUtils.readBlockState(blocks, paletteTag.getCompoundOrEmpty(block.getInt("state"))),
+                    pos.getIntOr(2, 0)), NbtUtils.readBlockState(blocks,
+                            paletteTag.getCompoundOrEmpty(block.getIntOr("state", 0))),
                     block.contains("nbt") ? block.getCompoundOrEmpty("nbt") : null));
         }
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(

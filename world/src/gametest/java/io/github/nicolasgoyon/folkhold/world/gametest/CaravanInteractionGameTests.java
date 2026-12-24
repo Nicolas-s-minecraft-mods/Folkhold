@@ -147,7 +147,7 @@ public final class CaravanInteractionGameTests {
         ServerLevel level = helper.getLevel();
         MobileGroup group = caravan(helper);
 
-        mule(helper, group).kill();
+        mule(helper, group).kill(helper.getLevel());
         GroupMaterializer.update(level.getServer());
         int total = group.cargo().total();
         long payment = group.payment();

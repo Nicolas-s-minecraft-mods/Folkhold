@@ -583,7 +583,7 @@ public final class VillageGrowthGameTests {
     public static void sunreachVillageGrowsSunreachHouseWorkshops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         // The style with no variants: the biome and the culture of the GameTest world do not select another style.
         FortifiedVillageStructure sunreach = new FortifiedVillageStructure(new Structure.StructureSettings(
@@ -595,7 +595,8 @@ public final class VillageGrowthGameTests {
         int workshops = 0;
         for (int i = 0; i < SUNREACH_CANDIDATES; i++) {
             ChunkPos chunk = new ChunkPos(SUNREACH_FIRST_CHUNK + i * SUNREACH_STEP, SUNREACH_FIRST_CHUNK);
-            StructureStart start = sunreach.generate(level.registryAccess(), generator, generator.getBiomeSource(),
+            StructureStart start = sunreach.generate(Holder.direct(sunreach), level.dimension(),
+                    level.registryAccess(), generator, generator.getBiomeSource(),
                     level.getChunkSource().randomState(), level.getServer().getStructureManager(), level.getSeed(),
                     chunk, 0, level, biome -> true);
             helper.assertTrue(start.isValid(), "The village must start in " + chunk);
@@ -623,7 +624,7 @@ public final class VillageGrowthGameTests {
         StructureTemplateManager templates = level.getStructureManager();
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         BlockPos corner = new BlockPos(WALL_TEST_X, 0, WALL_TEST_Z);
         BlockPos origin = corner.atY(generator.getBaseHeight(corner.getX(), corner.getZ(),
@@ -636,7 +637,7 @@ public final class VillageGrowthGameTests {
                 piece(templates, street, streetOrigin)));
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), templates, level.getSeed(),
-                new ChunkPos(origin), level, biome -> true);
+                ChunkPos.containing(origin), level, biome -> true);
         // The spaces of the free plots, with the method of the generation.
         List<BoundingBox> reserved = FortifiedVillageStructure.reservedSpaces(level.registryAccess(), templates,
                 poolHolder(pools, SUNREACH + "homes"), village);
@@ -692,13 +693,13 @@ public final class VillageGrowthGameTests {
     public static void eachVariantHasAPoolOfHouseWorkshops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<Holder<StructureTemplatePool>> homes = new ArrayList<>(List.of(structure.homes()));
         structure.variants().forEach(variant -> homes.add(variant.homes()));
         List<String> missing = new ArrayList<>();
         for (Holder<StructureTemplatePool> pool : homes) {
-            Identifier id = pool.unwrapKey().orElseThrow().location();
+            Identifier id = pool.unwrapKey().orElseThrow().identifier();
             Optional<StructureTemplatePool> jobs = pools.getOptional(VillagePlots.sibling(id, VillagePlots.JOBS));
             if (jobs.isEmpty() || jobs.get().getShuffledTemplates(RandomSource.create(0L)).isEmpty()
                     || VillagePlots.homePools(level.registryAccess(), pool).size() != 2) {
@@ -821,7 +822,7 @@ public final class VillageGrowthGameTests {
     }
 
     private static Holder<StructureTemplatePool> poolHolder(Registry<StructureTemplatePool> pools, String path) {
-        return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
+        return pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
                 Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
     }
 
@@ -859,7 +860,8 @@ public final class VillageGrowthGameTests {
             pieces.add(new VillageReference.Piece(FARM, origin, Rotation.NONE));
         }
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.setRepairReference(new VillageReference(pieces, List.of(), Optional.empty(), plots,
                 Optional.of(homes)));

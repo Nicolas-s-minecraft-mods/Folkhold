@@ -17,6 +17,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -101,7 +102,8 @@ public final class TestWorldGameTests {
         RandomState random = RandomState.create(NoiseGeneratorSettings.dummy(),
                 registries.lookupOrThrow(Registries.NOISE), seed);
 
-        StructureStart start = village.generate(registries, generator, generator.getBiomeSource(), random,
+        StructureStart start = village.generate(Holder.direct(village), level.dimension(), registries, generator,
+                generator.getBiomeSource(), random,
                 server.getStructureManager(), seed, placement.chunk(), 0, level, village.biomes()::contains);
 
         helper.assertTrue(start.isValid(), "A village must start in the chunk " + placement.chunk());

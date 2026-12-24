@@ -16,6 +16,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.PowderSnowBlock;
 
@@ -37,7 +38,7 @@ public final class PowderSnowGameTests {
         GroupMember mule = new GroupMember(UUID.randomUUID(), MemberRole.PACK_ANIMAL, 20.0F);
         group.addMember(mule);
 
-        Mob merchant = ModEntities.CARAVAN_MERCHANT.get().create(helper.getLevel());
+        Mob merchant = ModEntities.CARAVAN_MERCHANT.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
         Mob packAnimal = GroupEntities.create(helper.getLevel(), group, mule, pos);
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
 

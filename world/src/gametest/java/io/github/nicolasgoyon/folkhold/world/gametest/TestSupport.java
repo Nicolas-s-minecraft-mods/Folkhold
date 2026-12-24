@@ -34,7 +34,6 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
@@ -42,12 +41,14 @@ import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.gametest.framework.GameTestTicker;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -66,6 +67,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
@@ -157,7 +159,7 @@ final class TestSupport {
         ServerChunkCache chunks = level.getChunkSource();
         return ChunkGeneratorStructureState.createForFlat(chunks.randomState(), level.getSeed(),
                 chunks.getGenerator().getBiomeSource(), Stream.of(level.registryAccess()
-                        .lookupOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(SettlementDiscovery.VILLAGE_SET)));
+                        .lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(SettlementDiscovery.VILLAGE_SET)));
     }
 
     /**
@@ -292,7 +294,7 @@ final class TestSupport {
             GroupMaterializer.keep(group.id(), false);
         }
         // The day time at the start of each test. This is not a change of the test: it has no restore.
-        level.setDayTime(NOON);
+        setDayTime(level, NOON);
     }
 
     /**
@@ -472,7 +474,7 @@ final class TestSupport {
                 return heart;
             }
         }
-        throw new GameTestAssertException("No village heart in the test area");
+        throw helper.assertionException(Component.literal("No village heart in the test area"));
     }
 
     /** Spawns a unit as a spawn egg or a command does: equipment, configured values, home, village. */
@@ -544,7 +546,7 @@ final class TestSupport {
                 deadline[0] = now + WORKER_SECONDS * 1_000_000_000L;
             }
             if (!condition.getAsBoolean() && now - deadline[0] < 0) {
-                throw new GameTestAssertException("Waiting: " + message.get());
+                throw helper.assertionException(Component.literal("Waiting: " + message.get()));
             }
         }).thenExecute(() -> helper.assertTrue(condition.getAsBoolean(),
                 message.get() + " (real-time limit: " + WORKER_SECONDS + " s)"));
@@ -672,13 +674,12 @@ final class TestSupport {
      * that the rule had before the first change of the test, as {@link #setConfigForTest}. The game rule applies to the
      * full level: a test that uses this method goes in its own batch.
      */
-    static void setGameRuleForTest(GameTestHelper helper, GameRules.Key<GameRules.BooleanValue> key,
-            boolean newValue) {
+    static void setGameRuleForTest(GameTestHelper helper, GameRule<Boolean> key, boolean newValue) {
         MinecraftServer server = helper.getLevel().getServer();
-        GameRules.BooleanValue rule = helper.getLevel().getGameRules().getRule(key);
-        boolean old = rule.get();
-        restoreAtTestEnd(helper, key, () -> rule.set(old, server));
-        rule.set(newValue, server);
+        GameRules rules = helper.getLevel().getGameRules();
+        boolean old = rules.get(key);
+        restoreAtTestEnd(helper, key, () -> rules.set(key, old, server));
+        rules.set(key, newValue, server);
     }
 
     /**
@@ -689,8 +690,13 @@ final class TestSupport {
      */
     static void setDayTimeForTest(GameTestHelper helper, long dayTime) {
         ServerLevel level = helper.getLevel();
-        restoreAtTestEnd(helper, DAY_TIME, () -> level.setDayTime(NOON));
-        level.setDayTime(dayTime);
+        restoreAtTestEnd(helper, DAY_TIME, () -> setDayTime(level, NOON));
+        setDayTime(level, dayTime);
+    }
+
+    /** Sets the time of the default clock of the dimension of the level (the day time in the overworld). */
+    static void setDayTime(ServerLevel level, long dayTime) {
+        level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().setTotalTicks(clock, dayTime));
     }
 
     /**
@@ -710,13 +716,13 @@ final class TestSupport {
     }
 
     private static void logOut(ServerPlayer player) {
-        PlayerList players = player.server.getPlayerList();
+        PlayerList players = player.level().getServer().getPlayerList();
         ServerPlayer online = players.getPlayer(player.getUUID());
         if (online != null && online != player) {
             return;
         }
-        if (players.getOps().get(player.getGameProfile()) != null) {
-            players.getOps().remove(player.getGameProfile());
+        if (players.getOps().get(new NameAndId(player.getGameProfile())) != null) {
+            players.getOps().remove(new NameAndId(player.getGameProfile()));
         }
         if (online == player) {
             players.remove(player);

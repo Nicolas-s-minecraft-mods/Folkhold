@@ -18,8 +18,8 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -137,8 +137,8 @@ public final class HighGroundGameTests {
         Villager villager = helper.spawn(EntityType.VILLAGER, ON_EAVE);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
-        claimBed(level, villager, bed);
-        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EAVE_TICKS, STILL_SLOWNESS));
+        claimBed(helper, level, villager, bed);
+        villager.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EAVE_TICKS, STILL_SLOWNESS));
         float health = villager.getHealth();
         Map<BlockPos, Long> noWay = new HashMap<>();
         Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
@@ -177,8 +177,8 @@ public final class HighGroundGameTests {
         Villager villager = helper.spawn(EntityType.VILLAGER, ON_EAVE);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
-        claimBed(level, villager, bed);
-        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EAVE_TICKS, STILL_SLOWNESS));
+        claimBed(helper, level, villager, bed);
+        villager.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EAVE_TICKS, STILL_SLOWNESS));
         Map<BlockPos, Long> noWay = new HashMap<>();
         Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
         int floorFeet = helper.absolutePos(new BlockPos(0, 1, 0)).getY();
@@ -294,11 +294,11 @@ public final class HighGroundGameTests {
                 .setValue(BedBlock.PART, BedPart.HEAD));
     }
 
-    private static void claimBed(ServerLevel level, Villager villager, BlockPos bed) {
+    private static void claimBed(GameTestHelper helper, ServerLevel level, Villager villager, BlockPos bed) {
         BlockPos taken = level.getPoiManager()
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
-                .orElseThrow(() -> new GameTestAssertException("The bed at " + bed.toShortString()
-                        + " must have a free ticket"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The bed at "
+                        + bed.toShortString() + " must have a free ticket")));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
     }
 
@@ -318,6 +318,6 @@ public final class HighGroundGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

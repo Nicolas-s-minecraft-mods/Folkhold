@@ -15,6 +15,7 @@ import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 
 /**
  * In-game tests for the commands of the abstract simulation.
@@ -28,7 +29,8 @@ public final class CommandGameTests {
     }
 
     private static void run(MinecraftServer server, String command) {
-        CommandSourceStack source = server.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        CommandSourceStack source = server.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER)
+                .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, command);
     }
 
@@ -90,7 +92,8 @@ public final class CommandGameTests {
 
     /** Runs a command and gives its result, or -1 for a command that is not valid. */
     private static int runCount(MinecraftServer server, String command) {
-        CommandSourceStack source = server.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        CommandSourceStack source = server.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER)
+                .withSuppressedOutput();
         try {
             return server.getCommands().getDispatcher().execute(command, source);
         } catch (CommandSyntaxException exception) {

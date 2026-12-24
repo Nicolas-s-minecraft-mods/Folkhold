@@ -165,7 +165,7 @@ public final class PillagerPatrolGameTests {
         }));
         ServerPlayer player = TestSupport.mockPlayer(helper);
         BlockPos start = helper.absolutePos(MIDDLE.offset(20, 0, 0));
-        player.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5);
+        player.snapTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5);
         List<UUID> entities = new ArrayList<>();
 
         helper.startSequence()
@@ -183,11 +183,11 @@ public final class PillagerPatrolGameTests {
                     }
                     List<Pillager> tagged = level.getEntitiesOfClass(Pillager.class,
                             new AABB(helper.absolutePos(MIDDLE)).inflate(96),
-                            pillager -> pillager.getTags().contains(PillagerPatrols.MEMBER_TAG));
+                            pillager -> pillager.entityTags().contains(PillagerPatrols.MEMBER_TAG));
                     helper.assertTrue(tagged.size() == PATROL_SIZE,
                             "No other pillager must spawn for the player: " + tagged.size());
                     ((Pillager) level.getEntity(entities.get(0))).setHealth(DAMAGED_HEALTH);
-                    player.moveTo(start.getX() + 300.5, start.getY(), start.getZ() + 0.5);
+                    player.snapTo(start.getX() + 300.5, start.getY(), start.getZ() + 0.5);
                 })
                 .thenWaitUntil(() -> helper.assertFalse(PatrolEntities.isMaterialized(patrol),
                         "The patrol must be abstract again when the player goes away"))

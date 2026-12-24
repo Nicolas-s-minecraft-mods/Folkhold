@@ -20,8 +20,9 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -85,10 +86,10 @@ public final class StrandedVillagerGameTests {
         BlockPos bed = bed(helper, BED);
         BlockPos builderBed = bed(helper, BUILDER_BED);
         Villager builder = villager(helper, heart, BUILDER_BED.west(2), ModProfessions.BUILDER.get());
-        claimBed(level, builder, builderBed);
+        claimBed(helper, level, builder, builderBed);
         builder.startSleeping(builderBed);
         Villager penned = villager(helper, heart, PIT, ModProfessions.INHABITANT.get());
-        claimBed(level, penned, bed);
+        claimBed(helper, level, penned, bed);
         Check check = new Check(helper, heart, List.of(penned, builder), Map.of(penned, bed, builder, builderBed));
         helper.onEachTick(() -> helper.assertFalse(heart.rescues().isReached(penned.getUUID()),
                 "No builder must rescue the villager at night: the builder sleeps " + builder.isSleeping()));
@@ -115,7 +116,7 @@ public final class StrandedVillagerGameTests {
         VillageHeartBlockEntity heart = heart(helper);
         BlockPos bed = bed(helper, BUILDER_BED);
         Villager builder = villager(helper, heart, PIT, ModProfessions.BUILDER.get());
-        claimBed(level, builder, bed);
+        claimBed(helper, level, builder, bed);
         Check check = new Check(helper, heart, List.of(builder), Map.of(builder, bed));
         helper.onEachTick(() -> helper.assertFalse(heart.rescues().isReached(builder.getUUID()),
                 "The blocked builder must not rescue itself: rescue " + heart.rescues().state()));
@@ -145,7 +146,7 @@ public final class StrandedVillagerGameTests {
         VillageHeartBlockEntity heart = heart(helper);
         BlockPos bed = bed(helper, BED);
         Villager penned = villager(helper, heart, PIT, ModProfessions.INHABITANT.get());
-        claimBed(level, penned, bed);
+        claimBed(helper, level, penned, bed);
         Check check = new Check(helper, heart, List.of(penned), Map.of(penned, bed));
         long[] blockedAgainAt = {-1};
         helper.startSequence()
@@ -191,8 +192,8 @@ public final class StrandedVillagerGameTests {
         VillageHeartBlockEntity heart = heart(helper);
         BlockPos bed = bed(helper, BED);
         Villager still = villager(helper, heart, PIT, ModProfessions.INHABITANT.get());
-        claimBed(level, still, bed);
-        still.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, OUT_TICKS + 200, STILL_SLOWNESS));
+        claimBed(helper, level, still, bed);
+        still.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, OUT_TICKS + 200, STILL_SLOWNESS));
         Check check = new Check(helper, heart, List.of(still), Map.of(still, bed));
         BlockPos start = helper.absolutePos(PIT);
         helper.onEachTick(() -> {
@@ -233,7 +234,7 @@ public final class StrandedVillagerGameTests {
                 }
                 beds.forEach((villager, bed) -> {
                     if (bedOf(level, villager).isEmpty() && !villager.isSleeping()) {
-                        claimBed(level, villager, bed);
+                        claimBed(helper, level, villager, bed);
                     }
                 });
                 long now = level.getGameTime() + shift;
@@ -284,7 +285,7 @@ public final class StrandedVillagerGameTests {
 
     private static VillageHeartBlockEntity heart(GameTestHelper helper) {
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        return helper.getBlockEntity(HEART);
+        return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
     }
 
     /** Places a bed with its head at a relative position, and returns the absolute position of the head. */
@@ -296,11 +297,11 @@ public final class StrandedVillagerGameTests {
         return helper.absolutePos(head);
     }
 
-    private static void claimBed(ServerLevel level, Villager villager, BlockPos bed) {
+    private static void claimBed(GameTestHelper helper, ServerLevel level, Villager villager, BlockPos bed) {
         BlockPos taken = level.getPoiManager()
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
-                .orElseThrow(() -> new GameTestAssertException("The bed at " + bed.toShortString()
-                        + " must have a free ticket"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The bed at "
+                        + bed.toShortString() + " must have a free ticket")));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
     }
 
@@ -311,8 +312,9 @@ public final class StrandedVillagerGameTests {
         Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
-        villager.setVillagerData(villager.getVillagerData().setProfession(profession).setLevel(1));
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(profession)).withLevel(1));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
         level.addFreshEntity(villager);
         villager.refreshBrain(level);
         return villager;

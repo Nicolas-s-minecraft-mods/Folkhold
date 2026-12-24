@@ -78,7 +78,7 @@ public final class GroundTrapVillageGameTests {
     private static void check(GameTestHelper helper, int startLevel, int index) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(0, SOUTH + index * STEP);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,

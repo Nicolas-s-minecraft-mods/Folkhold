@@ -94,7 +94,7 @@ final class VillagePieces {
     static Map<Identifier, Piece> all(ServerLevel level, List<String> problems) {
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         List<FortifiedVillageStructure.Variant> variants = new ArrayList<>();
         variants.add(new FortifiedVillageStructure.Variant(HolderSet.direct(),
                 structure.startPool(), structure.wall(), structure.homes(), Optional.empty()));
@@ -142,7 +142,7 @@ final class VillagePieces {
         found.sort(null);
         for (Identifier id : found) {
             for (StructurePoolElement element : pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, id))
-                    .getShuffledTemplates(RandomSource.create(0L))) {
+                    .value().getShuffledTemplates(RandomSource.create(0L))) {
                 VillageReference.templateOf(level, element).ifPresent(template -> add(pieces,
                         new Piece(template, Optional.of(id), element.getProjection()), problems));
             }
@@ -163,12 +163,12 @@ final class VillagePieces {
     private static List<Identifier> targets(StructureTemplate template) {
         return template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW).stream()
                 .filter(info -> info.nbt() != null)
-                .map(info -> Identifier.tryParse(info.nbt().getString(JigsawBlockEntity.POOL)))
+                .map(info -> Identifier.tryParse(info.nbt().getStringOr(JigsawBlockEntity.POOL, "")))
                 .filter(id -> id != null)
                 .toList();
     }
 
     private static Identifier id(Holder<StructureTemplatePool> pool) {
-        return pool.unwrapKey().orElseThrow().location();
+        return pool.unwrapKey().orElseThrow().identifier();
     }
 }

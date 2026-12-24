@@ -46,7 +46,8 @@ public final class StreetRepairGameTests {
         ServerLevel level = helper.getLevel();
         TestSupport.buildFloor(helper, SIZE);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         helper.setBlock(PATH, Blocks.DIRT_PATH);
         helper.setBlock(GRAVEL, Blocks.GRAVEL);
         helper.setBlock(LIGHT, Blocks.OAK_FENCE);

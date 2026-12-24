@@ -98,7 +98,7 @@ public final class BuildingCatalogueGameTests {
         int templates = 0;
         var pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         for (ResourceKey<StructureTemplatePool> key : pools.registryKeySet()) {
-            Identifier id = key.location();
+            Identifier id = key.identifier();
             String path = id.getPath();
             String name = path.substring(path.lastIndexOf('/') + 1);
             if (!id.getNamespace().equals(FolkholdWorld.MOD_ID) || !path.startsWith("village/")
@@ -106,7 +106,8 @@ public final class BuildingCatalogueGameTests {
                     || !BUILDING_POOLS.contains(name)) {
                 continue;
             }
-            for (StructurePoolElement element : pools.getOrThrow(key).getShuffledTemplates(RandomSource.create(0L))) {
+            for (StructurePoolElement element : pools.getOrThrow(key).value()
+                    .getShuffledTemplates(RandomSource.create(0L))) {
                 var template = VillageReference.templateOf(level, element);
                 if (template.isEmpty()) {
                     continue;

@@ -131,7 +131,7 @@ public final class PlanBuildingGameTests {
 
     private static FortifiedVillageStructure structure(ServerLevel level) {
         return (FortifiedVillageStructure) level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
     }
 
     /** The layout of a village of the base variant on land, at a start level. */

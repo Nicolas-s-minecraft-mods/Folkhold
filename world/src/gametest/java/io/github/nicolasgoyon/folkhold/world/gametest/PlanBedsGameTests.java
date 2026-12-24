@@ -160,12 +160,12 @@ public final class PlanBedsGameTests {
             this.seed = seed;
             this.registries = level.registryAccess();
             this.structure = (FortifiedVillageStructure) registries.lookupOrThrow(Registries.STRUCTURE)
-                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
             Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-                    .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                    .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
             this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
                     registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                            .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                            .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
             this.random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), seed);
         }
 

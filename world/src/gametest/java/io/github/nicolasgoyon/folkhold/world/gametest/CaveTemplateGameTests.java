@@ -222,7 +222,7 @@ public final class CaveTemplateGameTests {
             List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
             if (signs.size() != 1 || signs.get(0).nbt() == null
-                    || !job.equals(signs.get(0).nbt().getString(JobSignBlockEntity.JOB))) {
+                    || !job.equals(signs.get(0).nbt().getStringOr(JobSignBlockEntity.JOB, ""))) {
                 problems.add(job + ": " + signs.size() + " job signs");
             }
             int houseSigns = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(),
@@ -287,7 +287,7 @@ public final class CaveTemplateGameTests {
         ServerLevel level = helper.getLevel();
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE)
                 .setKnownShape(true);
-        level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST).getOrThrow(ROCK).list()
+        level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST).getOrThrow(ROCK).value().list()
                 .forEach(settings::addProcessor);
         BlockPos origin = helper.absolutePos(relative);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);

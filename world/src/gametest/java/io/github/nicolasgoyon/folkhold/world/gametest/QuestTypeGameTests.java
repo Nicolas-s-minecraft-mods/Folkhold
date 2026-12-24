@@ -121,7 +121,7 @@ public final class QuestTypeGameTests {
 
     private static void kill(GameTestHelper helper, ServerPlayer player, EntityType<? extends LivingEntity> type) {
         LivingEntity entity = helper.spawn(type, new BlockPos(4, 2, 4));
-        entity.hurt(player.damageSources().playerAttack(player), 10_000f);
+        entity.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 10_000f);
         helper.assertTrue(entity.isDeadOrDying(), "The " + type + " must die");
     }
 

@@ -143,7 +143,7 @@ public final class VillageTemplateGameTests {
     public static void stoneWallHasTheShapeOfThePalisade(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         List<WallSettings> walls = new ArrayList<>(List.of(structure.wall()));
         // A cave village has no palisade: its variant has no stone wall.
         structure.variants().stream().filter(variant -> !variant.cave()).forEach(variant -> walls.add(variant.wall()));

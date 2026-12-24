@@ -63,7 +63,8 @@ public final class CartofoldGameTests {
         TestSupport.buildFloor(helper);
         BlockPos heartPos = new BlockPos(8, 1, 8);
         helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(heartPos));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement settlement = Settlements.of(server, heart).orElseThrow();

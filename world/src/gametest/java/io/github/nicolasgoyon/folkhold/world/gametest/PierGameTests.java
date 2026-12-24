@@ -73,7 +73,7 @@ public final class PierGameTests {
         PierPiece pier = new PierPiece(start.getX(), start.getZ(), 0, 1, LENGTH, start.getY(), BLOCKS);
 
         pier.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                pier.getBoundingBox(), new ChunkPos(start), start);
+                pier.getBoundingBox(), ChunkPos.containing(start), start);
 
         for (int row = 0; row < LENGTH; row++) {
             boolean postRow = row % PierPiece.POST_SPACING == 0 || row == LENGTH - 1;
@@ -263,7 +263,7 @@ public final class PierGameTests {
         List<Boat> boats = boats(helper);
         TestSupport.atTestEnd(helper, () -> boats.forEach(Boat::discard));
         helper.assertTrue(boats.stream().anyMatch(boat -> boat.blockPosition().equals(absolute)
-                && boat.getVariant() == Boat.Type.SPRUCE), "A spruce boat must float at " + pos.toShortString()
+                && boat.getType() == EntityType.SPRUCE_BOAT), "A spruce boat must float at " + pos.toShortString()
                 + ": " + boats.stream().map(boat -> boat.blockPosition().toShortString()).toList());
     }
 
@@ -272,6 +272,6 @@ public final class PierGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

@@ -77,7 +77,8 @@ public final class BrazierGameTests {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
         helper.setBlock(CAMPFIRE, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.getLayout().scan(helper.getLevel(), helper.absolutePos(HEART));
 
         heart.applyDayNight(true);
@@ -172,7 +173,7 @@ public final class BrazierGameTests {
     public static void waterPotionPutsOutABrazier(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(BRAZIER, brazier(true));
-        AbstractThrownPotion potion = helper.spawn(EntityType.POTION, ABOVE_BRAZIER);
+        AbstractThrownPotion potion = helper.spawn(EntityType.SPLASH_POTION, ABOVE_BRAZIER);
         potion.setItem(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.WATER));
         potion.setDeltaMovement(0.0, -1.0, 0.0);
 

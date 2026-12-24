@@ -109,10 +109,12 @@ public final class VillageGameTests {
         }
         attacker.setHealth(500.0F);
 
-        helper.runAfterDelay(5, () -> attacked.hurt(helper.getLevel().damageSources().mobAttack(attacker), 1.0F));
+        helper.runAfterDelay(5, () -> attacked.hurtServer(helper.getLevel(), helper.getLevel().damageSources()
+                .mobAttack(attacker), 1.0F));
 
         TestSupport.succeedWhenAndRemove(helper, () -> {
-            VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+            VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(HEART));
             helper.assertTrue(heart.getAlertState() == AlertState.ALERT,
                     "The village must be in alert, not " + heart.getAlertState());
             helper.assertTrue(other.getTarget() == attacker, "The other guard must target the attacker");
@@ -138,7 +140,8 @@ public final class VillageGameTests {
     public static void targetIsSharedWithTheFarUnits(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         GuardEntity near = TestSupport.spawnGuard(helper, new BlockPos(2, 1, 2));
         GuardEntity far = TestSupport.spawnGuard(helper, new BlockPos(13, 1, 13));
         near.setVillagePos(helper.absolutePos(HEART));

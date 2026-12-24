@@ -42,7 +42,8 @@ public final class BehaviorGameTests {
     private static Scene scene(GameTestHelper helper, int reputation) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
         guard.setVillagePos(helper.absolutePos(HEART));
@@ -50,7 +51,7 @@ public final class BehaviorGameTests {
         ServerPlayer player = TestSupport.mockPlayer(helper);
         player.setGameMode(GameType.SURVIVAL);
         Vec3 pos = helper.absoluteVec(new Vec3(7.5, 1.0, 3.5));
-        player.moveTo(pos.x, pos.y, pos.z);
+        player.snapTo(pos.x, pos.y, pos.z);
         ReputationData data = ReputationData.get(helper.getLevel().getServer());
         data.get(player.getUUID()).setFaction(heart.getFactionId(), reputation);
         return new Scene(heart, guard, player);
@@ -73,7 +74,7 @@ public final class BehaviorGameTests {
         Scene scene = scene(helper, 500);
         helper.startSequence()
                 .thenIdle(5)
-                .thenExecute(() -> scene.guard().hurt(
+                .thenExecute(() -> scene.guard().hurtServer(helper.getLevel(),
                         helper.getLevel().damageSources().playerAttack(scene.player()), 1.0F))
                 .thenIdle(60)
                 .thenExecute(() -> {

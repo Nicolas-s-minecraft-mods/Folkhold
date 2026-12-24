@@ -154,7 +154,7 @@ public final class MarketGameTests {
     public static void marketFitsEachPlot(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         StructureTemplateManager templates = level.getStructureManager();
@@ -267,7 +267,8 @@ public final class MarketGameTests {
             fishMarket.placeInWorld(level, fishOrigin, fishOrigin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
             JobBuildingTemplateGameTests.checkFences(helper, marketBoxes);
             helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-            VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+            VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(HEART));
             helper.assertTrue(heart.getLayout().scan(level, heart.getBlockPos()), "The scan area must be ready");
             helper.assertTrue(new HashSet<>(heart.getLayout().markets()).equals(expected)
                     && heart.getLayout().markets().size() == expected.size(),
@@ -317,7 +318,7 @@ public final class MarketGameTests {
     }
 
     private static Holder<StructureTemplatePool> pool(Registry<StructureTemplatePool> pools, String name) {
-        return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, piece("", name)));
+        return pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, piece("", name)));
     }
 
     /** The first element of a pool with one element. */

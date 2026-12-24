@@ -113,7 +113,8 @@ public final class FactionGameTests {
     public static void villageAndGarrisonGetTheTerritoryFaction(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureGarrison(helper.getLevel().getGameTime());
         String expected = FactionData.get(helper.getLevel().getServer()).ownerAt(helper.absolutePos(HEART)).id();
         String actual = heart.getFactionId();
@@ -134,7 +135,8 @@ public final class FactionGameTests {
     public static void unitsWearFactionColors(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         TestSupport.setLevel(helper, heart, CITY_LEVEL);
         heart.ensureGarrison(helper.getLevel().getGameTime());
         FactionSpec faction = FactionData.get(helper.getLevel().getServer()).byId(heart.getFactionId()).orElseThrow();

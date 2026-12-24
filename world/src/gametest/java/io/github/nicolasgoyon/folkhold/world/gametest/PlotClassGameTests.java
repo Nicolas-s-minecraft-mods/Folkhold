@@ -519,7 +519,7 @@ public final class PlotClassGameTests {
 
     private static FortifiedVillageStructure structure(ServerLevel level) {
         return (FortifiedVillageStructure) level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
     }
 
     /** The context of the generation of a village with its start chunk at a distance east of the chunk (0, 0). */

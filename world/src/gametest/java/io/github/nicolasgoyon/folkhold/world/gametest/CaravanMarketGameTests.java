@@ -86,7 +86,8 @@ public final class CaravanMarketGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         TestSupport.buildFloor(helper, SIZE);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         TestSupport.atTestEnd(helper, () -> {
@@ -203,8 +204,8 @@ public final class CaravanMarketGameTests {
                     CaravanMerchant stayer = (CaravanMerchant) merchant;
                     helper.assertTrue(destination.id().equals(stayer.staySettlement()),
                             "The merchant must stay at the destination");
-                    helper.assertTrue(stayer.getRestrictCenter().equals(yard),
-                            "The merchant must stay at the yard, found " + stayer.getRestrictCenter());
+                    helper.assertTrue(stayer.getHomePosition().equals(yard),
+                            "The merchant must stay at the yard, found " + stayer.getHomePosition());
                 })
                 .thenWaitUntil(() -> helper.assertTrue(merchant.blockPosition().distSqr(yard)
                                 <= CaravanStays.YARD_RADIUS * CaravanStays.YARD_RADIUS,
@@ -239,9 +240,9 @@ public final class CaravanMarketGameTests {
                 })
                 .thenExecute(() -> helper.assertTrue(merchant instanceof CaravanMerchant stayer
                                 && destination.id().equals(stayer.staySettlement())
-                                && stayer.getRestrictCenter().equals(heartPos),
+                                && stayer.getHomePosition().equals(heartPos),
                         "The merchant must stay at the plaza"))
-                .thenWaitUntil(() -> helper.assertTrue(((CaravanMerchant) merchant).isWithinRestriction(),
+                .thenWaitUntil(() -> helper.assertTrue(((CaravanMerchant) merchant).isWithinHome(),
                         "The merchant must stop near the heart, found " + merchant.blockPosition()))
                 .thenSucceed();
     }
@@ -303,12 +304,12 @@ public final class CaravanMarketGameTests {
         CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level, EntitySpawnReason.EVENT);
         helper.assertTrue(merchant != null, "The merchant must exist");
         BlockPos start = helper.absolutePos(cage);
-        merchant.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0.0F, 0.0F);
+        merchant.snapTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0.0F, 0.0F);
         merchant.stay(settlement.id(), CaravanStays.stopOf(level, heart));
         level.addFreshEntity(merchant);
         TestSupport.atTestEnd(helper, merchant::discard);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(merchant.isWithinRestriction(),
+                .thenWaitUntil(() -> helper.assertTrue(merchant.isWithinHome(),
                         "The merchant must move near the heart, found " + merchant.blockPosition()))
                 .thenExecute(() -> helper.assertTrue(merchant.isAlive() && !merchant.isInWall()
                                 && !merchant.blockPosition().equals(heart.getBlockPos()),
