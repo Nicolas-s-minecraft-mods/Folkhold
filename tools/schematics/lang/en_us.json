@@ -11,5 +11,11 @@
   "wood.oak": "oak",
   "wood.spruce": "spruce",
   "wood.birch": "birch",
-  "wood.dark_oak": "dark oak"
+  "wood.dark_oak": "dark oak",
+  "schematic.starter.shelter.name": "Day-one shelter",
+  "schematic.starter.shelter.description": "A small hut for the first night: a bed, a crafting table, a furnace and a chest.",
+  "schematic.starter.cottage.name": "Starter cottage ({wood})",
+  "schematic.starter.cottage.description": "A cottage with 2 beds, a work corner, 2 furnaces and 2 large chests.",
+  "schematic.starter.compound.name": "Small fenced compound",
+  "schematic.starter.compound.description": "The starter cottage with a field, an animal pen and a fence around them."
 }
