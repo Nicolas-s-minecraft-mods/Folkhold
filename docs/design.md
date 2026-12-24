@@ -43,6 +43,8 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Nature | Serene Seasons | `serene-seasons` | 26.1.2.0.8 | Requires GlitchCore |
 | Nature | Smart Feeding Troughs | `smart-feeding-troughs` | 1.2.0 | Requires Dirigo |
 | Terrain | The Roads More Travelled | `the-roads-more-travelled` | 0.6 | Beta |
+| Aging | Immersive Weathering | `immersive_weathering` | 2.0.0 | LGPL-3.0 license. Rust, moss, cracks, frost, leaf piles and new soils. The jar of the GitHub Release of Nicolas-s-minecraft-mods/Immersive-Weathering-Port-1.21.1. Requires Moonlight Lib |
+| Library | Moonlight Lib | `moonlight` | 26.1.2-4.4.5 | Required by Immersive Weathering |
 | Navigation | Cartofold | `cartofold` | 0.54.0 | Required by `folkhold_world`. Minimap (the key Y shows or hides it), map of the explored world (key M), survey maps. The jar of its GitHub Release |
 | Terrain | Tectonic | `tectonic` | 3.0.28 | Large continents, deep oceans, mountain ranges. Requires Lithostitched |
 | Light | LambDynamicLights | `lambdynamiclights` | 4.11.3 | Client only |
@@ -64,6 +66,7 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 packwiz resolves most dependencies automatically (for example GlitchCore for Serene Seasons). Some mods do not declare a required library in their Modrinth metadata. Add these libraries explicitly:
 
 - MaFgLib requires FoxifiedClassTweaker.
+- Immersive Weathering requires Moonlight Lib.
 - Smart Feeding Troughs requires Dirigo (1.3.0 or later, before 2.0.0).
 
 **Schematics** (Forgematica 0.5.1, MaFgLib 0.5.7):
@@ -2825,7 +2828,7 @@ Notes:
 | Size of the project (world mod) | Abandon before there is something playable | Playable milestones from the first guard. The abstract simulation comes after the village |
 | CPU cost of the simulation | TPS loss | Abstract tick every 2 minutes, time budget in ms for each tick, Spark profiling |
 | Inconsistent materialization | NPCs that disappear or duplicate | Stable identifier for each unit, GameTest tests for entry and exit of the area |
-| Beta mods in the pack (TRMT, Immersive Weathering: Renewed, Small Ships) | Crash or world corruption | Pinned versions, backups before each update |
+| Beta mods in the pack (TRMT, Immersive Weathering, Small Ships) | Crash or world corruption | Pinned versions, backups before each update |
 | Long-distance pathfinding | Blocked caravans | Abstract movement, vanilla pathfinding only over short distances |
 | Visual content (buildings) | Production time | Generation with code, palettes, licensed imports |
 

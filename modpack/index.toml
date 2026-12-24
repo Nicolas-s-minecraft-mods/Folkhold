@@ -94,6 +94,11 @@ hash = "4d997c3009d3775d86bf8b3308b310ccd08466bf86c8c734a53e1d3872d7cea9"
 metafile = true
 
 [[files]]
+file = "mods/immersive-weathering.pw.toml"
+hash = "629bb03af24266fff663142596aeb032221ed59b04ab6898f45d76a8233e3275"
+metafile = true
+
+[[files]]
 file = "mods/inventory-profiles-next.pw.toml"
 hash = "c057c7903250ae16e9097c14192392998799e27c03d6d526f69f522dde936b8c"
 metafile = true
@@ -141,6 +146,11 @@ metafile = true
 [[files]]
 file = "mods/modernfix.pw.toml"
 hash = "2f032543e8dbd5e4d896197f77c3e4f23509e7d42b69b2996aac5a33089173de"
+metafile = true
+
+[[files]]
+file = "mods/moonlight.pw.toml"
+hash = "e8b01bbbe0b223f32bf3328729ebb1035c560d658b32f34593feccedef3c0456"
 metafile = true
 
 [[files]]
