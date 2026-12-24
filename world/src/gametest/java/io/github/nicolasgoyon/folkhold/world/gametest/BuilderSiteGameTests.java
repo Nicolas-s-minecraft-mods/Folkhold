@@ -216,7 +216,7 @@ public final class BuilderSiteGameTests {
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos min = helper.absolutePos(from);
         Vec3i size = to.subtract(from).offset(1, 1, 1);
-        template.fillFromWorld(level, min, size, false, null);
+        template.fillFromWorld(level, min, size, false, List.of());
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             helper.setBlock(pos, Blocks.AIR);
         }
@@ -400,7 +400,7 @@ public final class BuilderSiteGameTests {
         Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/job_sign");
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos origin = helper.absolutePos(from);
-        template.fillFromWorld(level, origin, new Vec3i(1, 1, 1), false, null);
+        template.fillFromWorld(level, origin, new Vec3i(1, 1, 1), false, List.of());
         helper.setBlock(from, Blocks.AIR);
 
         BlockPos placedOrigin = helper.absolutePos(placed);
@@ -790,7 +790,7 @@ public final class BuilderSiteGameTests {
         BlockPos min = helper.absolutePos(pillar);
         Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_level_floor");
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
-        template.fillFromWorld(level, min, block.subtract(pillar).offset(1, 1, 1), false, null);
+        template.fillFromWorld(level, min, block.subtract(pillar).offset(1, 1, 1), false, List.of());
         helper.setBlock(block, Blocks.AIR);
         helper.setBlock(step, Blocks.COBBLESTONE);
         BuilderSite site = BuilderSites.start(level, id, min, Rotation.NONE, Mirror.NONE, helper.absolutePos(HEART),
@@ -930,7 +930,7 @@ public final class BuilderSiteGameTests {
         Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/" + name);
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos origin = helper.absolutePos(ROOMS);
-        template.fillFromWorld(level, origin, to.subtract(ROOMS).offset(1, 1, 1), false, null);
+        template.fillFromWorld(level, origin, to.subtract(ROOMS).offset(1, 1, 1), false, List.of());
         // The upper part of the door first: else the lower part drops an item.
         for (int y = to.getY(); y >= ROOMS.getY(); y--) {
             for (BlockPos pos : BlockPos.betweenClosed(ROOMS.atY(y), to.atY(y))) {
@@ -979,7 +979,7 @@ public final class BuilderSiteGameTests {
         Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_saved_plan");
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos origin = helper.absolutePos(from);
-        template.fillFromWorld(level, origin, to.subtract(from).offset(1, 1, 1), false, null);
+        template.fillFromWorld(level, origin, to.subtract(from).offset(1, 1, 1), false, List.of());
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             helper.setBlock(pos, Blocks.AIR);
         }
@@ -1338,7 +1338,7 @@ public final class BuilderSiteGameTests {
         }
         Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_removed");
         level.getStructureManager().getOrCreate(id).fillFromWorld(level, helper.absolutePos(from),
-                to.subtract(from).offset(1, 1, 1), false, null);
+                to.subtract(from).offset(1, 1, 1), false, List.of());
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             helper.setBlock(pos, Blocks.AIR);
         }
@@ -1394,7 +1394,7 @@ public final class BuilderSiteGameTests {
         }
         Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/" + name);
         level.getStructureManager().getOrCreate(id).fillFromWorld(level, helper.absolutePos(from),
-                to.subtract(from).offset(1, 1, 1), false, null);
+                to.subtract(from).offset(1, 1, 1), false, List.of());
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             helper.setBlock(pos, Blocks.AIR);
         }
@@ -1627,7 +1627,7 @@ public final class BuilderSiteGameTests {
         writeSign(helper, sign, "A");
         Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/builder_same_target");
         level.getStructureManager().getOrCreate(id).fillFromWorld(level, helper.absolutePos(from),
-                to.subtract(from).offset(1, 1, 1), false, null);
+                to.subtract(from).offset(1, 1, 1), false, List.of());
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
             helper.setBlock(pos, Blocks.AIR);
         }
