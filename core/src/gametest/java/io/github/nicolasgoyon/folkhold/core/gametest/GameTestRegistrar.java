@@ -68,7 +68,10 @@ public final class GameTestRegistrar {
         }
         event.register(Registries.TEST_FUNCTION, registry -> {
             for (Entry entry : tests()) {
-                registry.register(entry.id(), entry.test().function());
+                // The registry refuses a value two times. A generator can give the same function to two tests (a
+                // lambda with no captured value is one instance), thus each test gets its own function.
+                Consumer<GameTestHelper> function = entry.test().function();
+                registry.register(entry.id(), helper -> function.accept(helper));
             }
         });
     }
