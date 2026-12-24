@@ -45,7 +45,7 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Terrain | The Roads More Travelled | `the-roads-more-travelled` | 0.6 | Beta |
 | Aging | Immersive Weathering | `immersive_weathering` | 2.0.0 | LGPL-3.0 license. Rust, moss, cracks, frost, leaf piles and new soils. The jar of the GitHub Release of Nicolas-s-minecraft-mods/Immersive-Weathering-Port-1.21.1. Requires Moonlight Lib |
 | Library | Moonlight Lib | `moonlight` | 26.1.2-4.4.5 | Required by Immersive Weathering |
-| Navigation | Cartofold | `cartofold` | 0.54.0 | Required by `folkhold_world`. Minimap (the key Y shows or hides it), map of the explored world (key M), survey maps. The jar of its GitHub Release |
+| Navigation | Cartofold | `cartofold` | 1.0.0 | Required by `folkhold_world`. Minimap (the key Y shows or hides it), map of the explored world (key M), survey maps. The jar of its GitHub Release |
 | Terrain | Tectonic | `tectonic` | 3.0.28 | Large continents, deep oceans, mountain ranges. Requires Lithostitched |
 | Light | LambDynamicLights | `lambdynamiclights` | 4.11.3 | Client only |
 | Gameplay | Clean Market | `cleanmarket` | 0.3.0 | Balance of the trades of the villagers. The jar of its GitHub Release |

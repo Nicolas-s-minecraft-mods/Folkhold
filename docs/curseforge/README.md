@@ -38,7 +38,7 @@ The relations of each CurseForge file. They are the required dependencies of `ne
 | Folkhold World | Folkhold Core | the same version |
 | Folkhold World | Folkhold Blocks | the same version |
 | Folkhold World | GeckoLib | 5.5.3 |
-| Folkhold World | Cartofold | 0.54.0 |
+| Folkhold World | Cartofold | 1.0.0 |
 | Folkhold World | Confee | 0.3.0 |
 | Folkhold Balance | none | |
 | Folkhold Events | Folkhold Core | the same version |
