@@ -48,9 +48,11 @@ note changes no code.
   - `Description`: one or two sentences in the language of the folder: the use, the size and the material tier.
   - `TimeCreated` and `TimeModified`: a fixed value, so that a second run of the generators gives the same bytes.
   - `RegionCount`, `TotalBlocks`, `TotalVolume` and `EnclosingSize`: from the blocks.
-- The writer writes air blocks only where the player must dig or clear: in a tunnel, in a mine entrance and in the
-  rooms of a building on a slope. Elsewhere, the position has no block, and Litematica does not mark the block of
-  the world as wrong.
+- The region is a box. Each position of the box with no block of the schematic is air. Litematica marks a block of
+  the world at such a position as an extra block. For a schematic on a slope, the extra blocks show the blocks to
+  dig.
+- The layer 0 is the ground. The front of the schematic is the row z = 0. The walk check starts on this row at the
+  layer 1.
 
 ### Index
 
@@ -76,8 +78,13 @@ The site gallery and the release zip use the index.
 - One generator for each schematic family, in the style of `tools/structures/village.py`. A generator builds the
   blocks with Python code, with parameters for the variants: the wood type, the size and the culture palette (base,
   Valeholm, Sunreach, maritime).
+- Each module of `tools/schematics/families/` has a list `SCHEMATICS` (see `tools/schematics/catalogue.py`).
 - `python3 tools/schematics/generate.py` runs all the generators, runs the checks, writes the files and the index,
-  and runs `packwiz refresh`. A second run leaves `git status` clean.
+  and removes the other `.litematic` files of the pack folder. A second run leaves `git status` clean. The workflow
+  "Generated files" runs it.
+- `tools/schematics/tiers.py` gives the tier of each block. A block with no rule stops the script.
+- `tools/schematics/fixture.py` writes the test file of the JUnit test `LitematicWriterTest`: the Litematica reader
+  of the world mod reads the file of the writer.
 - The generators also write each schematic as a structure file (`.nbt`) in `build/schematics/`, for the images.
   These files are not in Git.
 - The names and the descriptions of the two languages are in `tools/schematics/lang/en_us.json` and

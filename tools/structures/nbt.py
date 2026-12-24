@@ -8,7 +8,7 @@ import os
 import struct
 import zlib
 
-TAG_END, TAG_BYTE, TAG_INT, TAG_STRING, TAG_LIST, TAG_COMPOUND = 0, 1, 3, 8, 9, 10
+TAG_END, TAG_BYTE, TAG_INT, TAG_LONG, TAG_STRING, TAG_LIST, TAG_COMPOUND, TAG_LONG_ARRAY = 0, 1, 3, 4, 8, 9, 10, 12
 
 # Minecraft 1.21.1
 DATA_VERSION = 3955
@@ -22,6 +22,14 @@ class Byte(int):
     """An NBT byte."""
 
 
+class Long(int):
+    """An NBT long."""
+
+
+class LongArray(list):
+    """An NBT long array. Each value is a signed 64-bit integer."""
+
+
 def _name(text):
     raw = text.encode("utf-8")
     return struct.pack(">H", len(raw)) + raw
@@ -31,6 +39,10 @@ def _payload(value):
     """Returns (tag type, payload bytes) for a Python value."""
     if isinstance(value, Byte):
         return TAG_BYTE, struct.pack(">b", value)
+    if isinstance(value, Long):
+        return TAG_LONG, struct.pack(">q", value)
+    if isinstance(value, LongArray):
+        return TAG_LONG_ARRAY, struct.pack(">i", len(value)) + struct.pack(f">{len(value)}q", *value)
     if isinstance(value, bool):
         return TAG_BYTE, struct.pack(">b", 1 if value else 0)
     if isinstance(value, int):

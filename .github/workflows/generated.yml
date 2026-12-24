@@ -1,7 +1,7 @@
 # Checks the scripts. The tests of scripts/ run, and the generated files are up to date: the structures,
 # the block models and the textures come from the scripts of tools/. A change to a script or to a generated file must
 # come with the output of the scripts.
-# The generators of .nbt files do not write a file when its uncompressed content does not change (nbt.write_nbt).
+# The generators of .nbt and .litematic files do not write a file when its uncompressed content does not change (nbt.write_nbt).
 # The texture generators of tools/textures do not write a PNG file when its decoded pixels do not change, and they
 # write with pixvox.png.save_png, which gives the same bytes on all machines. See png_file.write_png.
 # Thus the byte comparison below does not depend on the zlib or the Pillow of the machine, and it fails when the
@@ -40,12 +40,17 @@ jobs:
       - name: Licenses of the building files
         run: python3 scripts/buildings.py check
 
+      - name: Tests of the schematics tools
+        run: python3 -m unittest discover -s tools/schematics -p 'test_*.py'
+
       - name: Tests of the 2D greedy prototype
         run: python3 -m unittest discover -s tools/greedy2d -p 'test_*.py'
 
       - name: Run the generators
         run: |
           python3 tools/structures/village.py
+          python3 tools/schematics/generate.py
+          python3 tools/schematics/fixture.py world/src/test/resources/litematic/writer.litematic
           python3 tools/pixvox/building_signs.py
           python3 tools/pixvox/quest_board.py
           python3 tools/textures/villager_professions.py
@@ -66,8 +71,8 @@ jobs:
             exit 0
           fi
           git diff --cached --stat
-          # For each changed .nbt file, tell if the uncompressed content changes or only the gzip bytes.
-          git diff --cached --name-only --diff-filter=M -- '*.nbt' | while read -r f; do
+          # For each changed .nbt or .litematic file, tell if the uncompressed content changes or only the gzip bytes.
+          git diff --cached --name-only --diff-filter=M -- '*.nbt' '*.litematic' | while read -r f; do
             if cmp -s <(git show "HEAD:$f" | gzip -dc) <(gzip -dc "$f"); then
               echo "::error file=$f::Same content, other gzip bytes. Write this file with nbt.write_nbt."
             else

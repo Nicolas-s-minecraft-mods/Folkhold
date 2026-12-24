@@ -1,0 +1,15 @@
+{
+  "category.starter": "Starter bases",
+  "category.houses": "Houses",
+  "category.pens": "Animal pens and stables",
+  "category.farm": "Farm buildings",
+  "category.mines": "Mines and quarries",
+  "size": "Size: {x} x {y} x {z} blocks.",
+  "tier.early": "Materials: early game.",
+  "tier.mid": "Materials: middle game.",
+  "tier.late": "Materials: late game.",
+  "wood.oak": "oak",
+  "wood.spruce": "spruce",
+  "wood.birch": "birch",
+  "wood.dark_oak": "dark oak"
+}
