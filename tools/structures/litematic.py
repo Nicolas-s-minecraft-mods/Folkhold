@@ -112,9 +112,49 @@ def root(template, name, author, description, time=0, data_version=None):
     }
 
 
-def write(path, template, name, author, description, time=0):
-    """Writes the Litematica file of a template. Returns True when the file is written (see nbt.write_nbt)."""
-    return nbt.write_nbt(path, root(template, name, author, description, time))
+def write(path, template, name, author, description, time=0, data_version=None):
+    """Writes the Litematica file of a template. Returns True when the file is written (see nbt.write_nbt). With no
+    data version, the file gets nbt.DATA_VERSION."""
+    return nbt.write_nbt(path, root(template, name, author, description, time, data_version))
+
+
+def read_any(path):
+    """Returns (metadata, template, data version) of any Litematica file, as the Litematica reader of the world mod.
+
+    - A region can have a negative size: then it goes from its position in the negative direction.
+    - The template is the box around all the regions. The air blocks of the file are positions with no block.
+    - The entities of the file do not go into the template.
+    """
+    data = nbt.decode_nbt(nbt.read_nbt_bytes(path))
+    regions = []
+    for name in sorted(data["Regions"]):
+        region = data["Regions"][name]
+        lows, lengths = [], []
+        for axis in "xyz":
+            pos, size = region["Position"][axis], region["Size"][axis]
+            if size == 0:
+                raise ValueError(f"The region {name} has a size of 0")
+            lows.append(pos + size + 1 if size < 0 else pos)
+            lengths.append(abs(size))
+        regions.append((region, lows, lengths))
+    low = [min(r[1][i] for r in regions) for i in range(3)]
+    high = [max(r[1][i] + r[2][i] for r in regions) for i in range(3)]
+    template = nbt.Template(*(high[i] - low[i] for i in range(3)))
+    for region, (rx, ry, rz), (sx, sy, sz) in regions:
+        palette = region["BlockStatePalette"]
+        values = unpack(region["BlockStates"], sx * sy * sz, bits_for(len(palette)))
+        tiles = {(t["x"], t["y"], t["z"]): {k: v for k, v in t.items() if k not in "xyz"}
+                 for t in region.get("TileEntities", [])}
+        i = 0
+        for y in range(sy):
+            for z in range(sz):
+                for x in range(sx):
+                    state = palette[values[i]]
+                    i += 1
+                    if state["Name"] not in ("minecraft:air", "minecraft:cave_air", "minecraft:void_air"):
+                        template.set(rx - low[0] + x, ry - low[1] + y, rz - low[2] + z, state["Name"],
+                                     state.get("Properties"), tiles.get((x, y, z)))
+    return data.get("Metadata", {}), template, data["MinecraftDataVersion"]
 
 
 def read(path):

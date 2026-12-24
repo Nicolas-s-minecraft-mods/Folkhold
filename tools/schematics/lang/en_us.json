@@ -17,5 +17,6 @@
   "schematic.starter.cottage.name": "Starter cottage ({wood})",
   "schematic.starter.cottage.description": "A cottage with 2 beds, a work corner, 2 furnaces and 2 large chests.",
   "schematic.starter.compound.name": "Small fenced compound",
-  "schematic.starter.compound.description": "The starter cottage with a field, an animal pen and a fence around them."
+  "schematic.starter.compound.description": "The starter cottage with a field, an animal pen and a fence around them.",
+  "license": "License: {license}, source: {source}."
 }

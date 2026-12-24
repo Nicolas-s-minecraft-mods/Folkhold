@@ -7,6 +7,8 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "structures"))
+import json  # noqa: E402
+
 import catalogue  # noqa: E402
 import checks  # noqa: E402
 import fixture  # noqa: E402
@@ -82,6 +84,80 @@ class WriterTest(unittest.TestCase):
     def test_second_write_does_not_change_the_file(self):
         litematic.write(self.path, fixture.template(), "Test", "Folkhold", "A test.")
         self.assertFalse(litematic.write(self.path, fixture.template(), "Test", "Folkhold", "A test."))
+
+
+def two_regions():
+    """A file root with 2 regions: A at 0 0 0 with the size 2 1 1 (stone, air), B at 4 2 3 with the size -2 1 -1
+    (planks, planks)."""
+    def region(position, size, names, values):
+        palette = [{"Name": n} for n in names]
+        return {"Position": dict(zip("xyz", position)), "Size": dict(zip("xyz", size)),
+                "BlockStatePalette": palette, "TileEntities": [], "Entities": [],
+                "BlockStates": nbt.LongArray(litematic.pack(values, litematic.bits_for(len(palette))))}
+    return {"Version": 6, "MinecraftDataVersion": 3700, "Metadata": {"Name": "Two"}, "Regions": {
+        "A": region((0, 0, 0), (2, 1, 1), ["minecraft:air", "minecraft:stone"], [1, 0]),
+        "B": region((4, 2, 3), (-2, 1, -1), ["minecraft:air", "minecraft:oak_planks"], [1, 1])}}
+
+
+class ReadAnyTest(unittest.TestCase):
+    def test_regions_go_into_one_box(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "two.litematic")
+            nbt.write_nbt(path, two_regions())
+            metadata, t, data_version = litematic.read_any(path)
+        self.assertEqual(data_version, 3700)
+        self.assertEqual(metadata["Name"], "Two")
+        # A: x 0..1, y 0, z 0. B: x 3..4, y 2, z 3. The box: 5 x 3 x 4.
+        self.assertEqual(t.size, (5, 3, 4))
+        self.assertEqual(sorted((pos, t.get(*pos)) for pos in t.blocks), [
+            ((0, 0, 0), "minecraft:stone"), ((3, 2, 3), "minecraft:oak_planks"),
+            ((4, 2, 3), "minecraft:oak_planks")])
+
+
+class ExternalTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        os.makedirs(os.path.join(self.folder.name, "houses"))
+        self.base = os.path.join(self.folder.name, "houses", "barn")
+        nbt.write_nbt(self.base + ".litematic", two_regions())
+        self.data = {"id": "houses/barn", "tier": "early", "author": "Someone", "source": "https://example.org/barn",
+                     "license": "CC-BY-4.0", "en_us": {"name": "Red barn", "description": "A barn."},
+                     "fr_fr": {"name": "Grange rouge", "description": "Une grange."}}
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def load(self, rows="| `houses/barn` | https://example.org/barn | Someone | CC-BY-4.0 | None |"):
+        with open(self.base + ".json", "w", encoding="utf-8") as f:
+            json.dump(self.data, f)
+        return catalogue.external_schematics(self.folder.name, rows)
+
+    def test_valid_file(self):
+        (s,) = self.load()
+        self.assertEqual((s.id, s.author, s.license, s.data_version), ("houses/barn", "Someone", "CC-BY-4.0", 3700))
+        self.assertEqual(len(s.build().blocks), 3)
+        texts = catalogue.languages()
+        self.assertEqual(catalogue.name(texts["fr_fr"], s, "fr_fr"), "Grange rouge")
+        self.assertTrue(catalogue.description(texts["en_us"], s, (5, 3, 4), "en_us").endswith(
+            "License: CC-BY-4.0, source: https://example.org/barn."))
+
+    def test_license_with_no_commercial_use_stops(self):
+        self.data["license"] = "CC-BY-NC-4.0"
+        with self.assertRaises(SystemExit):
+            self.load()
+
+    def test_no_source_stops(self):
+        self.data["source"] = ""
+        with self.assertRaises(SystemExit):
+            self.load()
+
+    def test_no_row_in_the_licenses_stops(self):
+        with self.assertRaises(SystemExit):
+            self.load(rows="| (none) | | | | |")
+
+    def test_project_schematic_has_the_license_of_the_project(self):
+        s = catalogue.Schematic("starter/test", "early", fixture.template, "starter.shelter")
+        self.assertEqual((s.author, s.license), (catalogue.AUTHOR, catalogue.LICENSE))
 
 
 class TiersTest(unittest.TestCase):

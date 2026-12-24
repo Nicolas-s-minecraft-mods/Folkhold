@@ -8,6 +8,9 @@
       24
     ],
     "tier": "early",
+    "author": "Folkhold",
+    "source": "https://github.com/Nicolas-s-minecraft-mods/Folkhold",
+    "license": "CC-BY-4.0",
     "files": {
       "en_us": "English/1 - Starter bases/Small fenced compound.litematic",
       "fr_fr": "Français/1 - Bases de départ/Petit enclos de départ.litematic"
@@ -22,6 +25,9 @@
       13
     ],
     "tier": "early",
+    "author": "Folkhold",
+    "source": "https://github.com/Nicolas-s-minecraft-mods/Folkhold",
+    "license": "CC-BY-4.0",
     "files": {
       "en_us": "English/1 - Starter bases/Starter cottage (oak).litematic",
       "fr_fr": "Français/1 - Bases de départ/Chaumière de départ (chêne).litematic"
@@ -36,6 +42,9 @@
       13
     ],
     "tier": "early",
+    "author": "Folkhold",
+    "source": "https://github.com/Nicolas-s-minecraft-mods/Folkhold",
+    "license": "CC-BY-4.0",
     "files": {
       "en_us": "English/1 - Starter bases/Starter cottage (spruce).litematic",
       "fr_fr": "Français/1 - Bases de départ/Chaumière de départ (épicéa).litematic"
@@ -50,6 +59,9 @@
       9
     ],
     "tier": "early",
+    "author": "Folkhold",
+    "source": "https://github.com/Nicolas-s-minecraft-mods/Folkhold",
+    "license": "CC-BY-4.0",
     "files": {
       "en_us": "English/1 - Starter bases/Day-one shelter.litematic",
       "fr_fr": "Français/1 - Bases de départ/Abri du premier jour.litematic"
