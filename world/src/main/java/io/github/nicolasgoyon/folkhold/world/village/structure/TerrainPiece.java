@@ -54,7 +54,7 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
     /**
      * The natural blocks that the generation of a village uses as stone: the stones of the overworld and, as optional
      * entries, the stone-like blocks of other mods (the permafrost of Immersive Weathering). A block of this tag is
-     * never soil, also when it is in the tag {@code minecraft:dirt}. A data pack can add blocks.
+     * never soil, also when it is in the tag {@code minecraft:substrate_overworld}. A data pack can add blocks.
      */
     public static final TagKey<Block> STONE_LIKE_GROUND = TagKey.create(Registries.BLOCK,
             Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "stone_like_ground"));
@@ -199,18 +199,18 @@ public final class TerrainPiece extends StructurePiece implements PieceBeardifie
      * gravel, clay, terracotta or snow. The blocks of the pieces are not blocks of the terrain.
      */
     public static boolean isTerrain(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(STONE_LIKE_GROUND) || state.is(BlockTags.SAND)
+        return state.is(BlockTags.SUBSTRATE_OVERWORLD) || state.is(STONE_LIKE_GROUND) || state.is(BlockTags.SAND)
                 || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY) || state.is(BlockTags.TERRACOTTA)
                 || state.is(BlockTags.SNOW);
     }
 
     /**
-     * True for a block of soil: a block of the tag {@code minecraft:dirt} (dirt, grass, podzol) that is not in the tag
-     * {@link #STONE_LIKE_GROUND}. A path goes on soil, and the fills use the soil block. The other blocks of the
-     * terrain are rock.
+     * True for a block of soil: a block of the tag {@code minecraft:substrate_overworld} (dirt, grass, podzol, mud,
+     * moss) that is not in the tag {@link #STONE_LIKE_GROUND}. A path goes on soil, and the fills use the soil block.
+     * The other blocks of the terrain are rock.
      */
     public static boolean isSoil(BlockState state) {
-        return state.is(BlockTags.DIRT) && !state.is(STONE_LIKE_GROUND);
+        return state.is(BlockTags.SUBSTRATE_OVERWORLD) && !state.is(STONE_LIKE_GROUND);
     }
 
     /**

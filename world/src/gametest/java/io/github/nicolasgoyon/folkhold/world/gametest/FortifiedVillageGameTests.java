@@ -935,7 +935,7 @@ public final class FortifiedVillageGameTests {
                 new BlockPos(x, 0, z + 1), new BlockPos(x, 0, z - 1))) {
             for (int dy = 0; dy < SPIKE_ROOT; dy++) {
                 BlockPos pos = column.atY(ground - dy);
-                if (level.getBlockState(pos).is(BlockTags.DIRT)) {
+                if (level.getBlockState(pos).is(BlockTags.SUBSTRATE_OVERWORLD)) {
                     level.setBlock(pos, ice, Block.UPDATE_CLIENTS);
                     roots.add(pos);
                 }

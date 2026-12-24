@@ -177,10 +177,10 @@ public final class GroundFillGameTests {
 
     /**
      * A block of the tag {@code folkhold_world:stone_like_ground} is rock, also when it is in the tag
-     * {@code minecraft:dirt}. The test uses mud: the GameTests of the core mod add it to the tag with a data pack, in
-     * the place of the permafrost of Immersive Weathering. A gap under a surface of mud gets mud, as a gap under stone.
-     * A gap under grass gets dirt. The tag loads with no Immersive Weathering: its optional entry does not stop the
-     * load, and the stones of the overworld are in the tag.
+     * {@code minecraft:substrate_overworld}. The test uses mud: the GameTests of the core mod add it to the tag with a
+     * data pack, in the place of the permafrost of Immersive Weathering. A gap under a surface of mud gets mud, as a
+     * gap under stone. A gap under grass gets dirt. The tag loads with no Immersive Weathering: its optional entry
+     * does not stop the load, and the stones of the overworld are in the tag.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_ground_fill")
     public static void groundFillUsesStoneLikeGroundAsRock(GameTestHelper helper) {
@@ -194,7 +194,8 @@ public final class GroundFillGameTests {
             helper.assertFalse(TerrainPiece.isSoil(stone), "Stone must not be soil: " + stone);
         }
         BlockState mud = Blocks.MUD.defaultBlockState();
-        helper.assertTrue(mud.is(BlockTags.DIRT), "Mud must be in the tag minecraft:dirt");
+        helper.assertTrue(mud.is(BlockTags.SUBSTRATE_OVERWORLD),
+                "Mud must be in the tag minecraft:substrate_overworld");
         helper.assertTrue(mud.is(TerrainPiece.STONE_LIKE_GROUND), "The test data pack must add mud to the tag");
         helper.assertFalse(TerrainPiece.isSoil(mud), "A block of the tag must not be soil");
         helper.assertTrue(TerrainPiece.isTerrain(mud), "A block of the tag must be terrain");

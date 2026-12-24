@@ -561,7 +561,8 @@ public final class VillageGroundGameTests {
 
     /** True for a block of the ground: dirt, grass, sand, gravel, clay, mud or stone. */
     private static boolean isTerrain(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD)
+        return state.is(BlockTags.SUBSTRATE_OVERWORLD) || state.is(BlockTags.SAND)
+                || state.is(BlockTags.BASE_STONE_OVERWORLD)
                 || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY) || state.is(BlockTags.TERRACOTTA);
     }
 

@@ -99,7 +99,7 @@ public final class StreetHoleGameTests {
         for (int x = SIDE_X; x <= SIDE_X + 1; x++) {
             BlockPos fill = new BlockPos(x, GROUND - 1, 2);
             // The top block of the fill is the block of the edge of the path: dirt or grass.
-            helper.assertBlockState(fill, state -> state.is(BlockTags.DIRT), state -> Component.literal(
+            helper.assertBlockState(fill, state -> state.is(BlockTags.SUBSTRATE_OVERWORLD), state -> Component.literal(
                     "The open hole must have a fill at " + fill));
             helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, GROUND, 2));
         }
