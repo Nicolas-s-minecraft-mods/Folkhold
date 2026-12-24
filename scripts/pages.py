@@ -5,6 +5,8 @@ The site shows the presentation of Folkhold, the downloads of the current releas
 The current release is the newest published release, also when it is a pre-release (alpha or beta). The downloads of a
 pre-release show its label ("Beta" or "Alpha") and a link to its notes. They also show the newest stable release, when
 there is one. When the newest release is stable, the downloads show only this release.
+The links to the modpack do not contain the version: they give the files of the folder pack/ of the site, which
+scripts/release-pack.sh makes from the current release (see .github/workflows/pages.yml).
 The site has one page for each language file of site/lang/. The script reads the releases from the GitHub API. It reads the
 versions of Minecraft, NeoForge, GeckoLib and Cartofold from gradle.properties at the tag of the current release. The
 notes of a release start with the player-facing changes of its version (the entries of changelog/, see
@@ -284,6 +286,12 @@ def escape(value):
     return html.escape(str(value))
 
 
+def pack_url(repo):
+    """The URL of the folder pack/ on GitHub Pages, with the modpack of the current release."""
+    owner, name = repo.split("/")
+    return f"https://{owner.lower()}.github.io/{name}/pack"
+
+
 def file_list(assets, texts):
     items = "".join(f'<li><a href="{escape(asset["browser_download_url"])}">{escape(asset["name"])}</a>'
                     f' <span class="size">{format_size(asset["size"], texts)}</span></li>' for asset in assets)
@@ -319,13 +327,16 @@ def render_downloads(latest, requirements, texts, repo, stable=None):
     parts += [f'<p class="requirements">{texts["download.requirements"].format(**values)}</p>',
               '<div class="files">']
     if modpacks:
-        buttons = " ".join(f'<a class="button" href="{escape(asset["browser_download_url"])}">'
-                           f'<span class="file-name">{escape(asset["name"])}</span>'
-                           f' <span class="size">{format_size(asset["size"], texts)}</span></a>'
-                           for asset in modpacks)
-        steps = "".join(f"<li>{step}</li>" for step in numbered(texts, "download.modpack.step"))
+        pack = {"instance": escape(f"{pack_url(repo)}/folkhold-instance.zip"),
+                "mrpack": escape(f"{pack_url(repo)}/folkhold.mrpack"),
+                "size": format_size(modpacks[0]["size"], texts)}
+        button = (f'<a class="button" href="{pack["instance"]}">'
+                  f'<span class="file-name">folkhold-instance.zip</span></a>')
+        steps = "".join(f"<li>{step.format(**pack)}</li>" for step in numbered(texts, "download.modpack.step"))
         parts.append(f'<div class="card"><h3>{texts["download.modpack.title"]}</h3>'
-                     f'<p>{texts["download.modpack.text"]}</p><p>{buttons}</p><ol>{steps}</ol></div>')
+                     f'<p>{texts["download.modpack.text"]}</p><p>{button}</p><ol>{steps}</ol>'
+                     f'<p>{texts["download.modpack.update"]}</p>'
+                     f'<p>{texts["download.modpack.mrpack"].format(**pack)}</p></div>')
     if jars:
         parts.append(f'<div class="card"><h3>{texts["download.mods.title"]}</h3>{file_list(jars, texts)}'
                      f'<p>{texts["download.mods.text"].format(**values)}{cartofold}</p></div>')
@@ -333,8 +344,8 @@ def render_downloads(latest, requirements, texts, repo, stable=None):
         server = values | {"count": len(jars), "cartofold": cartofold,
                            "jars": ", ".join(f"<code>{escape(asset['name'])}</code>" for asset in jars)}
         steps = "".join(f"<li>{step.format(**server)}</li>" for step in numbered(texts, "download.server.step"))
-        docker = "".join(f'<p>{texts["download.server.docker"].format(mrpack=escape(asset["browser_download_url"]))}'
-                         "</p>" for asset in modpacks[:1])
+        mrpack = escape(f"{pack_url(repo)}/folkhold.mrpack")
+        docker = f'<p>{texts["download.server.docker"].format(mrpack=mrpack)}</p>' if modpacks else ""
         parts.append(f'<div class="card card-wide"><h3>{texts["download.server.title"]}</h3>'
                      f'<p>{texts["download.server.text"]}</p><ol>{steps}</ol>{docker}</div>')
     if others:

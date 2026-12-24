@@ -206,7 +206,10 @@ class BuildTest(unittest.TestCase):
             # The name of a release is text, not HTML.
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
             self.assertNotIn("<script>", page)
-            self.assertIn('href="https://example.test/f.mrpack"', page)
+            # The links to the modpack do not contain the version.
+            self.assertIn('href="https://owner.github.io/repo/pack/folkhold-instance.zip"', page)
+            self.assertIn('href="https://owner.github.io/repo/pack/folkhold.mrpack"', page)
+            self.assertNotIn("https://example.test/f.mrpack", page)
             self.assertIn("checksums.txt", page)
             self.assertIn("21.1.259", page)
         self.assertIn('<html lang="en">', english)
@@ -229,8 +232,8 @@ class BuildTest(unittest.TestCase):
         self.assertIn("<h3>Serveur</h3>", french)
         self.assertIn("the 2 Folkhold jars of the release in the <code>mods</code> folder of the server: "
                       "<code>folkhold_core-0.2.0.jar</code>, <code>folkhold_world-0.2.0.jar</code>.", english)
-        self.assertIn("<code>MODRINTH_MODPACK</code> to the URL of the modpack of the release: "
-                      "<code>https://example.test/f.mrpack</code>", english)
+        self.assertIn("<code>MODRINTH_MODPACK</code> to the URL of the modpack: "
+                      "<code>https://owner.github.io/repo/pack/folkhold.mrpack</code>", english)
         self.assertIn('<figure class="hero-shot"></figure>', english)
         self.assertNotIn("<img", english)
         self.assertFalse((out / "images").exists())
@@ -274,9 +277,9 @@ class BuildTest(unittest.TestCase):
         for page in (english, french):
             self.assertNotIn("$", page)
             self.assertNotIn("{", page)
-            # The downloads are the files of the beta. The notes of the beta are first and open.
-            self.assertIn('href="https://example.test/b.mrpack"', page)
-            self.assertNotIn('href="https://example.test/f.mrpack"', page)
+            # The links to the modpack are the same for a beta. The notes of the beta are first and open.
+            self.assertIn('href="https://owner.github.io/repo/pack/folkhold-instance.zip"', page)
+            self.assertNotIn("https://example.test/b.mrpack", page)
             self.assertIn('<a href="#v0.4.1">', page)
             self.assertIn('<article class="release" id="v0.4.1"><details open>', page)
             # The stable release is beside the beta, with a link to it.
