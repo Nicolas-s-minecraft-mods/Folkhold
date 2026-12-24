@@ -201,6 +201,11 @@ public final class FolkNavigation extends GroundPathNavigation {
     public static final float SHALLOW_MAX = 0.8F;
     /** A path of a villager of a faction village walks this number of blocks at most. */
     public static final float PATH_RANGE = 96.0F;
+    /**
+     * The required path length of the vanilla navigation of a villager, in blocks. A navigation that replaces it keeps
+     * this length: the follow range of a villager is shorter.
+     */
+    public static final float VILLAGER_PATH_LENGTH = 48.0F;
     /** The search of a way (see {@link #hasWay}) goes this number of blocks farther than the target. */
     static final int WAY_MARGIN = 16;
     /** The search of a way goes this number of blocks from the villager at least. */
@@ -283,6 +288,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         super(villager, villager.level());
         setCanOpenDoors(true);
         setCanFloat(original.canFloat());
+        setRequiredPathLength(VILLAGER_PATH_LENGTH);
     }
 
     @Override

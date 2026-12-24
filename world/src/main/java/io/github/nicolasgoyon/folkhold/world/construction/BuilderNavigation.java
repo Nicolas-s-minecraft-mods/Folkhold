@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.construction;
 
+import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -46,6 +47,7 @@ public final class BuilderNavigation extends GroundPathNavigation {
         this.original = original;
         setCanOpenDoors(true);
         setCanFloat(original.canFloat());
+        setRequiredPathLength(FolkNavigation.VILLAGER_PATH_LENGTH);
     }
 
     @Override
