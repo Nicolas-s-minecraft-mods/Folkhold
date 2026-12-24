@@ -11,5 +11,11 @@
   "wood.oak": "chêne",
   "wood.spruce": "épicéa",
   "wood.birch": "bouleau",
-  "wood.dark_oak": "chêne noir"
+  "wood.dark_oak": "chêne noir",
+  "schematic.starter.shelter.name": "Abri du premier jour",
+  "schematic.starter.shelter.description": "Une petite cabane pour la première nuit : un lit, un établi, un four et un coffre.",
+  "schematic.starter.cottage.name": "Chaumière de départ ({wood})",
+  "schematic.starter.cottage.description": "Une chaumière avec 2 lits, un coin de travail, 2 fours et 2 grands coffres.",
+  "schematic.starter.compound.name": "Petit enclos de départ",
+  "schematic.starter.compound.description": "La chaumière de départ avec un champ, un enclos à animaux et une clôture autour."
 }
