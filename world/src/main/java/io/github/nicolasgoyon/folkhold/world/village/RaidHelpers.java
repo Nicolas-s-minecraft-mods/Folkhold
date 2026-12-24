@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -63,6 +64,11 @@ public final class RaidHelpers {
     private static final int MAX_RAIDS = 64;
 
     private static final Map<RaidKey, Tracked> RAIDS = new HashMap<>();
+    /**
+     * The raid of each raider that gets damage, from the start of the damage to its end. A raider that dies leaves its
+     * raid before the end of the damage: {@link #onDamage} reads the raid here.
+     */
+    private static final Map<Raider, Raid> DAMAGED = new WeakHashMap<>();
     /** True after the log of a full map, until the map has room again. */
     private static boolean warnedFull;
 
@@ -222,13 +228,24 @@ public final class RaidHelpers {
         return tracked;
     }
 
+    /** Keeps the raid of a raider at the start of the damage, before a death removes the raider from its raid. */
+    public static void onDamageStart(LivingDamageEvent.Pre event) {
+        if (event.getEntity() instanceof Raider raider && raider.getCurrentRaid() != null) {
+            DAMAGED.put(raider, raider.getCurrentRaid());
+        }
+    }
+
     /** Records the damage and the kills of the players against the raiders of a raid at a faction village. */
     public static void onDamage(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof Raider raider) || !(raider.level() instanceof ServerLevel level)
+        if (!(event.getEntity() instanceof Raider raider)) {
+            return;
+        }
+        Raid damagedRaid = DAMAGED.remove(raider);
+        if (!(raider.level() instanceof ServerLevel level)
                 || !(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        Raid raid = raider.getCurrentRaid();
+        Raid raid = raider.getCurrentRaid() != null ? raider.getCurrentRaid() : damagedRaid;
         if (raid == null || raid.isOver() || raid.isStopped() || !inRaidArea(raid, player)) {
             return;
         }
@@ -331,6 +348,7 @@ public final class RaidHelpers {
 
     public static void onServerStopped(ServerStoppedEvent event) {
         RAIDS.clear();
+        DAMAGED.clear();
         warnedFull = false;
     }
 

@@ -129,6 +129,7 @@ public final class FolkholdWorld {
         NeoForge.EVENT_BUS.addListener(VehicleRides::onMount);
         NeoForge.EVENT_BUS.addListener(VillageRaids::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(VillageRaids::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(RaidHelpers::onDamageStart);
         NeoForge.EVENT_BUS.addListener(RaidHelpers::onDamage);
         NeoForge.EVENT_BUS.addListener(RaidHelpers::onDeath);
         NeoForge.EVENT_BUS.addListener(RaidHelpers::onServerTick);
