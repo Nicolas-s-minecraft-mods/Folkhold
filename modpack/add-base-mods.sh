@@ -31,6 +31,9 @@ add dirigo                      # required by Smart Feeding Troughs, not declare
 # Terrain
 add 74oZhrEe                    # The Roads More Travelled (beta)
 
+# Aging. Immersive Weathering comes from its GitHub Release (see README.md).
+add moonlight                   # required by Immersive Weathering
+
 # Terrain shape: continents, oceans, mountain ranges
 add tectonic
 
