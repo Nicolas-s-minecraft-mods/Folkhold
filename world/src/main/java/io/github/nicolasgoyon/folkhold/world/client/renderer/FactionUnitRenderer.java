@@ -73,7 +73,8 @@ public class FactionUnitRenderer<T extends FactionUnit> extends GeoEntityRendere
         }
 
         @Override
-        protected List<RenderData> getRelevantBones(RenderPassInfo<LivingEntityRenderState> renderPassInfo) {
+        protected List<ItemArmorGeoLayer.RenderData> getRelevantBones(
+                RenderPassInfo<LivingEntityRenderState> renderPassInfo) {
             return ARMOR;
         }
     }
@@ -90,18 +91,18 @@ public class FactionUnitRenderer<T extends FactionUnit> extends GeoEntityRendere
         }
 
         @Override
-        protected List<RenderData> getRelevantBones(T unit, @Nullable Void relatedObject,
+        protected List<BlockAndItemGeoLayer.RenderData> getRelevantBones(T unit, @Nullable Void relatedObject,
                 LivingEntityRenderState renderState, float partialTick) {
-            List<RenderData> contents = new ArrayList<>(2);
+            List<BlockAndItemGeoLayer.RenderData> contents = new ArrayList<>(2);
             add(contents, RIGHT_ITEM, unit.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, unit);
             add(contents, LEFT_ITEM, unit.getOffhandItem(), ItemDisplayContext.THIRD_PERSON_LEFT_HAND, unit);
             return contents;
         }
 
-        private void add(List<RenderData> contents, String bone, ItemStack stack, ItemDisplayContext context,
-                T unit) {
+        private void add(List<BlockAndItemGeoLayer.RenderData> contents, String bone, ItemStack stack,
+                ItemDisplayContext context, T unit) {
             if (!stack.isEmpty()) {
-                contents.add(RenderData.item(bone, context,
+                contents.add(BlockAndItemGeoLayer.RenderData.item(bone, context,
                         RenderUtil.createRenderStateForItem(stack, itemModelResolver, context, unit)));
             }
         }
@@ -109,7 +110,7 @@ public class FactionUnitRenderer<T extends FactionUnit> extends GeoEntityRendere
         @Override
         public void addRenderData(T unit, @Nullable Void relatedObject, LivingEntityRenderState renderState,
                 float partialTick) {
-            List<RenderData> contents = getRelevantBones(unit, relatedObject, renderState, partialTick);
+            List<BlockAndItemGeoLayer.RenderData> contents = getRelevantBones(unit, null, renderState, partialTick);
             if (!contents.isEmpty()) {
                 renderState.addGeckolibData(CONTENTS, contents);
             }

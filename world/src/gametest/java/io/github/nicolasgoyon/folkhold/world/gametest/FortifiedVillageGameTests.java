@@ -941,7 +941,7 @@ public final class FortifiedVillageGameTests {
         return roots;
     }
 
-    /** Adds the columns of a box, larger by a margin, as {@link ChunkPos#asLong} of their X and Z. */
+    /** Adds the columns of a box, larger by a margin, as {@link ChunkPos#pack(int, int)} of their X and Z. */
     private static void addColumns(Set<Long> columns, BoundingBox box, int margin) {
         for (int x = box.minX() - margin; x <= box.maxX() + margin; x++) {
             for (int z = box.minZ() - margin; z <= box.maxZ() + margin; z++) {
@@ -1199,7 +1199,7 @@ public final class FortifiedVillageGameTests {
 
     /**
      * The columns that a walk on the ground from a position next to the heart reaches in a box, as {@link
-     * ChunkPos#asLong} of their X and Z. The steps are the steps of {@link #walk}.
+     * ChunkPos#pack(int, int)} of their X and Z. The steps are the steps of {@link #walk}.
      */
     static Set<Long> reachedColumns(ServerLevel level, BlockPos heart, BoundingBox box) {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();

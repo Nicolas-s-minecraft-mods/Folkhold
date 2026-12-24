@@ -102,7 +102,7 @@ public final class SiteWater {
             return flag;
         }
 
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putBoolean("Rule", rule);
             return tag;
         }

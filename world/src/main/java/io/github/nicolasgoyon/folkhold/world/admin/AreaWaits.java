@@ -110,7 +110,7 @@ public final class AreaWaits {
                 Util.getMillis() + timeoutSeconds * 1000L);
         requests.put(request.player(), request);
         for (ChunkPos chunk : request.chunks()) {
-            if (holders.computeIfAbsent(level, unused -> new HashMap<>()).merge(chunk, 1, Integer::sum) == 1) {
+            if (holders.computeIfAbsent(level, _ -> new HashMap<>()).merge(chunk, 1, Integer::sum) == 1) {
                 level.getChunkSource().addTicketWithRadius(ticket.get(), chunk, TICKET_DISTANCE);
             }
         }
@@ -191,7 +191,7 @@ public final class AreaWaits {
             return;
         }
         for (ChunkPos chunk : request.chunks()) {
-            if (counts.computeIfPresent(chunk, (unused, count) -> count > 1 ? count - 1 : null) == null) {
+            if (counts.computeIfPresent(chunk, (_, count) -> count > 1 ? count - 1 : null) == null) {
                 request.level().getChunkSource().removeTicketWithRadius(ticket.get(), chunk, TICKET_DISTANCE);
             }
         }

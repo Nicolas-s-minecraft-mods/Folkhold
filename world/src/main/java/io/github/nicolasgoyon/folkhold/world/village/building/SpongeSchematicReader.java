@@ -97,7 +97,7 @@ public final class SpongeSchematicReader {
                 throw new BuildingFiles.BuildingFileException("the block data has the palette index " + value
                         + ", which is not in the palette");
             }
-            int stateIndex = paletteIndex.computeIfAbsent(value, unused -> {
+            int stateIndex = paletteIndex.computeIfAbsent(value, _ -> {
                 structurePalette.add(state);
                 return structurePalette.size() - 1;
             });

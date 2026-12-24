@@ -190,7 +190,7 @@ public final class RingDistrictHolds {
         return lines.containsAll(columns(rings));
     }
 
-    /** The horizontal positions of the palisade columns of some pieces, as {@link ChunkPos#asLong} values. */
+    /** The horizontal positions of the palisade columns of some pieces, as {@link ChunkPos#pack(int, int)} values. */
     public static Set<Long> columns(List<StructurePiece> pieces) {
         Set<Long> columns = new HashSet<>();
         for (StructurePiece piece : pieces) {
@@ -216,7 +216,7 @@ public final class RingDistrictHolds {
             return holds;
         }
 
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putLongArray("Held", starts.stream().mapToLong(Long::longValue).toArray());
             return tag;
         }

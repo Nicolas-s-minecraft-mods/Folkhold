@@ -50,9 +50,9 @@ public final class WallZones {
     public static final WallZones NONE = new WallZones(List.of(), List.of(), new Long2IntOpenHashMap());
 
     private final List<BoundingBox> towers;
-    /** The columns of each tower with a block of the template in the zone (see {@link ChunkPos#asLong}). */
+    /** The columns of each tower with a block of the template in the zone (see {@link ChunkPos#pack(int, int)}). */
     private final List<LongSet> towerColumns;
-    /** The lowest Y of the zone of each palisade column, for each column (see {@link ChunkPos#asLong}). */
+    /** The lowest Y of the zone of each palisade column, for each column (see {@link ChunkPos#pack(int, int)}). */
     private final Long2IntMap columns;
 
     private WallZones(List<BoundingBox> towers, List<LongSet> towerColumns, Long2IntMap columns) {
@@ -108,7 +108,7 @@ public final class WallZones {
      * @param template the template
      * @param settings the settings of the placement
      * @param origin   the origin of the placement
-     * @return the columns (see {@link ChunkPos#asLong})
+     * @return the columns (see {@link ChunkPos#pack(int, int)})
      */
     private static LongSet blockColumns(StructureTemplate template, StructurePlaceSettings settings, BlockPos origin) {
         LongSet found = new LongOpenHashSet();

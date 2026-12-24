@@ -153,7 +153,7 @@ public final class MobileGroupData extends SavedData {
      *       of half their distance: a new bridge or a new tunnel there can give a route.</li>
      * </ul>
      *
-     * @param chunks the keys of the chunks ({@link ChunkPos#toLong()})
+     * @param chunks the keys of the chunks ({@link ChunkPos#pack()})
      * @return the number of forgotten routes
      */
     public int forgetRoutesNear(Set<Long> chunks) {

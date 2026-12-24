@@ -330,7 +330,7 @@ public final class RoadNetwork extends SavedData {
     /**
      * Gives the changed chunks since the last call, and forgets them.
      *
-     * @return the keys of the chunks ({@link ChunkPos#toLong()})
+     * @return the keys of the chunks ({@link ChunkPos#pack()})
      */
     Set<Long> takeChanged() {
         Set<Long> taken = Set.copyOf(changed);
@@ -340,9 +340,8 @@ public final class RoadNetwork extends SavedData {
 
     /** A chunk of the Overworld loads: the mod reads its roads. */
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD
-                && event.getChunk() instanceof LevelChunk chunk) {
-            get(level).scan(chunk);
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            get(level).scan(event.getChunk());
         }
     }
 
@@ -352,8 +351,8 @@ public final class RoadNetwork extends SavedData {
      */
     public static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD
-                && event.getChunk() instanceof LevelChunk chunk && ((RoadChunk) chunk).folkhold_world$blocksChanged()) {
-            get(level).scan(chunk);
+                && ((RoadChunk) event.getChunk()).folkhold_world$blocksChanged()) {
+            get(level).scan(event.getChunk());
         }
     }
 

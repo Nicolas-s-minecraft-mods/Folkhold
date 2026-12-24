@@ -115,7 +115,7 @@ final class GhostMesh implements AutoCloseable {
         int builds = 0;
         for (Long2ObjectMap.Entry<int[]> entry : ghost.sections.long2ObjectEntrySet()) {
             long key = entry.getLongKey();
-            Section section = sections.computeIfAbsent(key, unused -> new Section(GhostSections.origin(key)));
+            Section section = sections.computeIfAbsent(key, _ -> new Section(GhostSections.origin(key)));
             int stamp = ghost.sectionStamps.get(key);
             if (section.stamp != stamp && builds < MAX_BUILDS) {
                 build(section, entry.getValue());

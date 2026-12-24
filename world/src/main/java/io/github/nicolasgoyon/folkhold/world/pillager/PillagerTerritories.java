@@ -44,9 +44,8 @@ public final class PillagerTerritories {
 
     /** A chunk of the Overworld loads: the mod records the pillager camps that start in it. */
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD
-                && event.getChunk() instanceof LevelChunk chunk) {
-            scan(level, chunk);
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            scan(level, event.getChunk());
         }
     }
 

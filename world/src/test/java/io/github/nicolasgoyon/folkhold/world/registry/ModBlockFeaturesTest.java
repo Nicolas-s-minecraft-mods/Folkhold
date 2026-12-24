@@ -30,8 +30,8 @@ class ModBlockFeaturesTest {
             Identifier library = Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, block);
 
             assertTrue(BuiltInRegistries.BLOCK.containsKey(library), "No block " + library);
-            assertSame(BuiltInRegistries.BLOCK.get(library), BuiltInRegistries.BLOCK.get(world), block);
-            assertSame(BuiltInRegistries.ITEM.get(library), BuiltInRegistries.ITEM.get(world), block);
+            assertSame(BuiltInRegistries.BLOCK.getValue(library), BuiltInRegistries.BLOCK.getValue(world), block);
+            assertSame(BuiltInRegistries.ITEM.getValue(library), BuiltInRegistries.ITEM.getValue(world), block);
         }
     }
 

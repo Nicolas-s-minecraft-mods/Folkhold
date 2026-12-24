@@ -432,7 +432,7 @@ public final class VillageRings {
             return flag;
         }
 
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putBoolean("Rings", rings);
             return tag;
         }

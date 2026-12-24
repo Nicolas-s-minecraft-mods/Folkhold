@@ -73,7 +73,7 @@ public final class BuildingChecks {
         meta.entrance().ifPresent(entrance -> {
             List<StructureTemplate.StructureBlockInfo> fronts = base.get().filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), Blocks.JIGSAW).stream()
-                    .filter(info -> info.nbt() != null && HOUSE_FRONT.toString().equals(info.nbt().getString("name")))
+                    .filter(info -> info.nbt() != null && HOUSE_FRONT.toString().equals(info.nbt().getStringOr("name", "")))
                     .toList();
             if (fronts.isEmpty()) {
                 problems.add(warning(meta, "no door connector " + HOUSE_FRONT + ": the village plan adds one at the"

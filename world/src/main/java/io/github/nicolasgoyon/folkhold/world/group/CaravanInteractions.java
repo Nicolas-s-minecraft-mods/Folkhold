@@ -78,9 +78,10 @@ public final class CaravanInteractions {
 
     /** A player interacts with a caravan merchant or a caravan mule. */
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        ServerLevel level = player.level();
         Entity target = event.getTarget();
         Optional<MobileGroup> group = groupOf(level.getServer(), target);
         if (group.isEmpty()) {
@@ -184,10 +185,10 @@ public final class CaravanInteractions {
 
     /** A player who hurts a member of a caravan raids the caravan. */
     public static void onDamage(LivingDamageEvent.Post event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
-                || !(player.level() instanceof ServerLevel level)) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        ServerLevel level = player.level();
         groupOf(level.getServer(), event.getEntity()).ifPresent(group -> raid(level, player, group));
     }
 

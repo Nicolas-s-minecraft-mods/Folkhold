@@ -119,7 +119,6 @@ public final class DebugBuildings {
     /** The grid that runs, or null. */
     @Nullable
     private static DebugBuildings running;
-    private static long nextRun;
 
     /** The parts of the work, in their order. */
     enum Phase { LOAD, CHUNKS, GROUND, PLACE }
@@ -166,7 +165,6 @@ public final class DebugBuildings {
     private final Map<Identifier, String> labels;
     private final Consumer<Component> progress;
     private final BiConsumer<End, Result> ended;
-    private final long run;
     private final List<Map<Integer, StructureTemplate>> templates = new ArrayList<>();
     private final List<Cell> cells = new ArrayList<>();
     private final List<ChunkPos> chunks = new ArrayList<>();
@@ -190,7 +188,6 @@ public final class DebugBuildings {
         this.labels = Map.copyOf(labels);
         this.progress = progress;
         this.ended = ended;
-        this.run = nextRun++;
         this.total = rows.stream().mapToInt(Map::size).sum();
     }
 

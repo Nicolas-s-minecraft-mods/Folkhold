@@ -88,7 +88,7 @@ public final class VillagePlanVersion {
             return data;
         }
 
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putInt(TAG, saved);
             return tag;
         }

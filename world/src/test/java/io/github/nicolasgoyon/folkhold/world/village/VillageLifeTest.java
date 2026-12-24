@@ -98,9 +98,10 @@ class VillageLifeTest {
     /** Each job file of the mod has a name in English and in French. */
     @Test
     void eachJobHasAName() throws IOException, URISyntaxException {
-        URL folder = VillageLifeTest.class.getResource("/data/" + FolkholdWorld.MOD_ID + "/folkhold/jobs");
-        assertNotNull(folder, "No folder of the job files");
-        Path jobs = Path.of(folder.toURI());
+        // The class loader finds files, not folders: the folder of a known job file is the folder of the jobs.
+        URL baker = VillageLifeTest.class.getResource("/data/" + FolkholdWorld.MOD_ID + "/folkhold/jobs/baker.json");
+        assertNotNull(baker, "No folder of the job files");
+        Path jobs = Path.of(baker.toURI()).getParent();
         assertTrue(Files.isDirectory(jobs), "No job files in " + jobs);
         try (Stream<Path> files = Files.list(jobs)) {
             List<String> ids = files.map(file -> file.getFileName().toString())

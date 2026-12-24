@@ -11,6 +11,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.group.Route;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.world.config.TestConfig;
 import io.github.nicolasgoyon.folkhold.world.group.TravelingMerchants.RareItem;
+import io.github.nicolasgoyon.folkhold.world.testing.TestComponents;
 import java.util.HashSet;
 import java.util.List;
 import java.util.SplittableRandom;
@@ -27,6 +28,7 @@ class TravelingMerchantsTest {
     @BeforeAll
     static void loadConfig() {
         TestConfig.loadWorldConfig();
+        TestComponents.bind();
     }
 
     /** A traveling merchant with a full cargo of its rare items. */

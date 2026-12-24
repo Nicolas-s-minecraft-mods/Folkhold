@@ -131,7 +131,7 @@ public final class HeartSearch {
             return flag;
         }
 
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putBoolean("Search", search);
             return tag;
         }

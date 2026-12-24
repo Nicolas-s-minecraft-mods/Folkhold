@@ -218,9 +218,10 @@ public final class Merchants {
      */
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof Villager villager)
-                || !(player.level() instanceof ServerLevel level) || !isTrader(level, villager)) {
+                || !isTrader(player.level(), villager)) {
             return;
         }
+        ServerLevel level = player.level();
         VillageHeartBlockEntity heart = heartOf(level, villager);
         Settlement settlement = settlementOf(level, villager).orElseThrow();
         if (!canTrade(level.getServer(), player, heart)) {

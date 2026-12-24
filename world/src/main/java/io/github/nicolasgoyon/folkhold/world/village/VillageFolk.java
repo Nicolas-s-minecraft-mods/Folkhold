@@ -423,8 +423,7 @@ public final class VillageFolk {
      */
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof Villager villager)
-                || !isVillageFolk(villager) || !(player.level() instanceof ServerLevel level)
-                || Merchants.isTrader(level, villager)) {
+                || !isVillageFolk(villager) || Merchants.isTrader(player.level(), villager)) {
             return;
         }
         ItemStack stack = player.getItemInHand(event.getHand());

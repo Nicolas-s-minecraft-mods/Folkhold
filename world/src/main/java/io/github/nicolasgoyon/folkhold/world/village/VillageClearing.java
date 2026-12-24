@@ -552,7 +552,7 @@ public final class VillageClearing {
      * @param data       the repair data of the level
      * @param expected   the blocks of the structure pieces
      * @param pieceBoxes the boxes of the template pieces
-     * @param palisade   the columns of the palisade, as {@link ChunkPos#asLong} of their X and Z
+     * @param palisade   the columns of the palisade, as {@link ChunkPos#pack(int, int)} of their X and Z
      * @param piers      the boxes of the piers
      */
     private record Kept(BlockPos heart, VillageRepairData data, Map<BlockPos, BlockState> expected,

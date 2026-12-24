@@ -72,9 +72,9 @@ class VillageReferenceTest {
         assertEquals(LOG, blocks.get(new BlockPos(10, 64 + PalisadeHeights.LOW_LOGS, -4)));
         assertFalse(blocks.containsKey(new BlockPos(10, 65 + PalisadeHeights.LOW_LOGS, -4)));
         CompoundTag tag = reference.save();
-        assertEquals(reference, VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), tag).orElseThrow());
+        assertEquals(reference, VillageReference.load(BuiltInRegistries.BLOCK, tag).orElseThrow());
         tag.getListOrEmpty("Palisades").getCompoundOrEmpty(0).remove("Logs");
-        VillageReference full = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), tag).orElseThrow();
+        VillageReference full = VillageReference.load(BuiltInRegistries.BLOCK, tag).orElseThrow();
         assertEquals(PalisadeHeights.LOGS, full.palisades().get(0).logs());
     }
 
@@ -95,7 +95,7 @@ class VillageReferenceTest {
         VillageReference reference = reference();
         CompoundTag tag = reference.save();
 
-        VillageReference loaded = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), tag).orElseThrow();
+        VillageReference loaded = VillageReference.load(BuiltInRegistries.BLOCK, tag).orElseThrow();
 
         assertEquals(reference, loaded);
         assertEquals(tag, loaded.save());
@@ -110,7 +110,7 @@ class VillageReferenceTest {
         VillageReference reference = new VillageReference(base.pieces(), base.palisades(), base.area(),
                 List.of(free, built), Optional.empty()).withHomes(HOMES);
 
-        VillageReference loaded = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), reference.save())
+        VillageReference loaded = VillageReference.load(BuiltInRegistries.BLOCK, reference.save())
                 .orElseThrow();
 
         assertEquals(reference, loaded);
@@ -127,9 +127,9 @@ class VillageReferenceTest {
                 Optional.empty(), piers);
         CompoundTag tag = reference.save();
 
-        VillageReference loaded = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), tag).orElseThrow();
+        VillageReference loaded = VillageReference.load(BuiltInRegistries.BLOCK, tag).orElseThrow();
         tag.remove("Piers");
-        VillageReference old = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), tag).orElseThrow();
+        VillageReference old = VillageReference.load(BuiltInRegistries.BLOCK, tag).orElseThrow();
 
         assertEquals(reference, loaded);
         assertEquals(piers, loaded.withHomes(HOMES).piers(), "The pool of the homes keeps the piers");
@@ -142,6 +142,6 @@ class VillageReferenceTest {
         CompoundTag tag = reference().save();
         tag.remove("Pieces");
 
-        assertTrue(VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), tag).isEmpty());
+        assertTrue(VillageReference.load(BuiltInRegistries.BLOCK, tag).isEmpty());
     }
 }
