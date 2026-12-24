@@ -119,6 +119,15 @@ Maintenance rules:
 - Pin the beta and unofficial mods (`packwiz pin`). This prevents a silent update that breaks the pack.
 - During development, add our own mods to the pack as local files. If we publish them, add them through Modrinth.
 
+### Schematics pack
+
+The modpack has a pack of Litematica schematics for survival play (epic #1581, design in `docs/research/schematics-pack.md`). Status: planned.
+
+- The schematics are files of the modpack, in `modpack/schematics/Folkhold/`. The launcher installs them into the folder `schematics/Folkhold/` of the instance, and Forgematica reads this folder. There is no mod.
+- Python generators in `tools/schematics/` write the `.litematic` files. Each schematic has one file in `English/` and one file in `Français/`.
+- The categories: starter bases, houses, animal pens and stables, farm buildings, mines and quarries.
+- Each schematic has a material tier (`early`, `mid` or `late`) and follows the survival rules of the design: light, walk to the beds and the work blocks, support of the attached blocks.
+
 ## General architecture
 
 The three mods use a shared library, `core`. The library separates two layers:

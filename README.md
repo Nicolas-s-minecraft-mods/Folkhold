@@ -63,7 +63,7 @@ The project has two libraries and three mods. All mods share one version.
 | `balance` | `folkhold_balance` | A limit for the fast nights of the mod Slumber. Planned: farm limits, villager budgets, chunk loading. |
 | `events` | `folkhold_events` | Natural events: earthquakes and storms. A stabilizer block protects the buildings near it. |
 
-The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Clean Market (trades), Runesmith (enchantments and anvil), Coupled Carts (trains) and SafeHaven (beacon).
+The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Clean Market (trades), Runesmith (enchantments and anvil), Coupled Carts (trains) and SafeHaven (beacon). A pack of Litematica schematics for survival play is planned (see [the design](docs/research/schematics-pack.md)).
 
 ## Documentation
 
@@ -73,6 +73,7 @@ The packwiz modpack (`modpack/`) adds existing mods for performance, nature and 
 | [Getting started](docs/getting-started.md) | Prerequisites, first build, daily workflow, CI and releases |
 | [UI framework](docs/ui-framework.md) | The shared widgets and the look of the screens |
 | [Quest definitions](docs/quest-definitions.md) | The JSON format of the quests, for the makers of data packs |
+| [Schematics pack](docs/research/schematics-pack.md) | The Litematica schematics of the modpack for survival play: catalogue, generators, survival rules, distribution |
 | [Village generation study](docs/research/village-generation.md) | The village plan, a state of the art of procedural villages on terrain, and proposals |
 | [Greedy 2D prototype](docs/research/greedy-2d-prototype.md) | A 2D program that tests the rules of the greedy village plan on 6 kinds of sites, with measures and images |
 | [Archers on towers](docs/research/archers-on-towers.md) | How a ranged NPC on a tower selects its targets and its firing positions, and the option for Folkhold |

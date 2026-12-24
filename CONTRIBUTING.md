@@ -31,6 +31,8 @@
 
 Do not push directly to `develop` or to `main`.
 
+Claude sessions also follow [docs/agent-workflow.md](docs/agent-workflow.md).
+
 ### Stacked pull requests
 
 Use a [stack of pull requests](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests) when a

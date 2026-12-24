@@ -1,0 +1,58 @@
+[
+  {
+    "id": "starter/compound",
+    "category": "starter",
+    "size": [
+      23,
+      11,
+      24
+    ],
+    "tier": "early",
+    "files": {
+      "en_us": "English/1 - Starter bases/Small fenced compound.litematic",
+      "fr_fr": "Français/1 - Bases de départ/Petit enclos de départ.litematic"
+    }
+  },
+  {
+    "id": "starter/cottage_oak",
+    "category": "starter",
+    "size": [
+      11,
+      11,
+      13
+    ],
+    "tier": "early",
+    "files": {
+      "en_us": "English/1 - Starter bases/Starter cottage (oak).litematic",
+      "fr_fr": "Français/1 - Bases de départ/Chaumière de départ (chêne).litematic"
+    }
+  },
+  {
+    "id": "starter/cottage_spruce",
+    "category": "starter",
+    "size": [
+      11,
+      11,
+      13
+    ],
+    "tier": "early",
+    "files": {
+      "en_us": "English/1 - Starter bases/Starter cottage (spruce).litematic",
+      "fr_fr": "Français/1 - Bases de départ/Chaumière de départ (épicéa).litematic"
+    }
+  },
+  {
+    "id": "starter/shelter",
+    "category": "starter",
+    "size": [
+      9,
+      9,
+      9
+    ],
+    "tier": "early",
+    "files": {
+      "en_us": "English/1 - Starter bases/Day-one shelter.litematic",
+      "fr_fr": "Français/1 - Bases de départ/Abri du premier jour.litematic"
+    }
+  }
+]

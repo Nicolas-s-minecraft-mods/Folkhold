@@ -10,5 +10,6 @@
 # Binary files
 *.jar binary
 *.nbt binary
+*.litematic binary
 *.png binary
 *.mrpack binary
