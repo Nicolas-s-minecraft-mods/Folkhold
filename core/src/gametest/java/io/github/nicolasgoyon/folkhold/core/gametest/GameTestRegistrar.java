@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -24,7 +25,12 @@ import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -71,9 +77,34 @@ public final class GameTestRegistrar {
                 // The registry refuses a value two times. A generator can give the same function to two tests (a
                 // lambda with no captured value is one instance), thus each test gets its own function.
                 Consumer<GameTestHelper> function = entry.test().function();
-                registry.register(entry.id(), helper -> function.accept(helper));
+                registry.register(entry.id(), helper -> {
+                    placeGround(helper);
+                    function.accept(helper);
+                });
             }
         });
+    }
+
+    /**
+     * Puts the ground of the flat world under the structure of a test: grass at y = -1 and dirt at y = -2. The
+     * structure of a test is 2 blocks above the flat ground. Without this ground, the floor of a test has air below it.
+     */
+    private static void placeGround(GameTestHelper helper) {
+        AABB bounds = helper.getBounds();
+        int minX = (int) Math.floor(bounds.minX);
+        int minZ = (int) Math.floor(bounds.minZ);
+        int maxX = (int) Math.ceil(bounds.maxX);
+        int maxZ = (int) Math.ceil(bounds.maxZ);
+        int y = (int) Math.floor(bounds.minY);
+        ServerLevel level = helper.getLevel();
+        BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        for (int x = minX; x < maxX; x++) {
+            for (int z = minZ; z < maxZ; z++) {
+                level.setBlock(new BlockPos(x, y - 1, z), grass, Block.UPDATE_CLIENTS);
+                level.setBlock(new BlockPos(x, y - 2, z), dirt, Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     /** Registers one environment for each batch and the test instances. */
