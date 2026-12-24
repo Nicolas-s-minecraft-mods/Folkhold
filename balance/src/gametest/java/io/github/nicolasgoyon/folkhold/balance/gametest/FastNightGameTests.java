@@ -143,6 +143,8 @@ public final class FastNightGameTests {
             int requested = Math.min(left, Math.max(19, (left + 39) / 40));
             int extra = SleepTicks.limit(requested);
             for (int i = 0; i < extra; i++) {
+                // An extra tick of the server: the clocks (the day time), then the levels.
+                server.clockManager().tick();
                 for (ServerLevel each : server.getAllLevels()) {
                     long start = System.nanoTime();
                     each.tick(() -> true);
