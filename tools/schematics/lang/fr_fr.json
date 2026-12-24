@@ -17,5 +17,6 @@
   "schematic.starter.cottage.name": "Chaumière de départ ({wood})",
   "schematic.starter.cottage.description": "Une chaumière avec 2 lits, un coin de travail, 2 fours et 2 grands coffres.",
   "schematic.starter.compound.name": "Petit enclos de départ",
-  "schematic.starter.compound.description": "La chaumière de départ avec un champ, un enclos à animaux et une clôture autour."
+  "schematic.starter.compound.description": "La chaumière de départ avec un champ, un enclos à animaux et une clôture autour.",
+  "license": "Licence : {license}, source : {source}."
 }
