@@ -21,6 +21,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
@@ -79,10 +82,70 @@ public final class GameTestRegistrar {
                 Consumer<GameTestHelper> function = entry.test().function();
                 registry.register(entry.id(), helper -> {
                     placeGround(helper);
+                    raiseCeiling(helper);
                     function.accept(helper);
                 });
             }
         });
+    }
+
+    /**
+     * Moves the barrier ceiling of a test one block up: the ceiling is 2 blocks above the top layer of the structure.
+     * Thus a mob on the top layer has the free height of 2 blocks. A test with access to the sky has no ceiling. At the
+     * end of the test, the barriers of the ceiling go away.
+     */
+    private static void raiseCeiling(GameTestHelper helper) {
+        AABB bounds = helper.getBounds();
+        int minX = (int) Math.floor(bounds.minX) - 1;
+        int minZ = (int) Math.floor(bounds.minZ) - 1;
+        int maxX = (int) Math.ceil(bounds.maxX);
+        int maxZ = (int) Math.ceil(bounds.maxZ);
+        int y = (int) Math.ceil(bounds.maxY);
+        ServerLevel level = helper.getLevel();
+        if (!level.getBlockState(new BlockPos(minX + 1, y, minZ + 1)).is(Blocks.BARRIER)) {
+            return;
+        }
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState barrier = Blocks.BARRIER.defaultBlockState();
+        List<BlockPos> ceiling = new ArrayList<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                boolean edge = x == minX || x == maxX || z == minZ || z == maxZ;
+                if (!edge) {
+                    level.setBlock(new BlockPos(x, y, z), air, Block.UPDATE_CLIENTS);
+                }
+                BlockPos pos = new BlockPos(x, y + 1, z);
+                level.setBlock(pos, barrier, Block.UPDATE_CLIENTS);
+                ceiling.add(pos);
+            }
+        }
+        helper.testInfo.addListener(new GameTestListener() {
+            @Override
+            public void testStructureLoaded(GameTestInfo info) {
+            }
+
+            @Override
+            public void testPassed(GameTestInfo info, GameTestRunner runner) {
+                removeCeiling(level, ceiling);
+            }
+
+            @Override
+            public void testFailed(GameTestInfo info, GameTestRunner runner) {
+                removeCeiling(level, ceiling);
+            }
+
+            @Override
+            public void testAddedForRerun(GameTestInfo info, GameTestInfo rerun, GameTestRunner runner) {
+            }
+        });
+    }
+
+    private static void removeCeiling(ServerLevel level, List<BlockPos> ceiling) {
+        for (BlockPos pos : ceiling) {
+            if (level.getBlockState(pos).is(Blocks.BARRIER)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     /**
