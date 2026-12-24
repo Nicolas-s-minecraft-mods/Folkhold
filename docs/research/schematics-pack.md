@@ -117,11 +117,13 @@ The sizes are width x height x depth, in blocks. They are targets. A batch can c
 
 ### 1. Starter bases
 
+The roofs of the starter bases have an overhang of 1 block. The layer 0 is a cobblestone floor under all the roof.
+
 | Schematic | Size | Tier | Content |
 | --- | --- | --- | --- |
-| Day-one shelter | 7 x 5 x 7 | early | A bed, a crafting table, a furnace, a chest. Wood and cobblestone only. |
-| Starter cottage | 9 x 7 x 11 | early | 2 beds, a work corner, 2 furnaces, a wall of chests |
-| Small fenced compound | 21 x 7 x 21 | early | The starter cottage, a field with water, a small pen and a gate |
+| Day-one shelter | 9 x 9 x 9 | early | Walls of 7 x 7. A bed, a crafting table, a furnace, a chest. Wood and cobblestone only, and 3 glass panes. |
+| Starter cottage | 11 x 11 x 13 | early | Walls of 9 x 11. 2 beds, a work corner, 2 furnaces, 2 double chests. In oak and in spruce. |
+| Small fenced compound | 23 x 11 x 24 | early | The oak starter cottage, a field of 9 x 9 with water, a pen of 9 x 9 with a gate, a fence around all |
 
 ### 2. Houses
 
