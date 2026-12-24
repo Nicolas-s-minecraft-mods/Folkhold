@@ -57,7 +57,6 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.villager.Villager;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
@@ -562,9 +561,8 @@ final class TestSupport {
     }
 
     /**
-     * A mock server player in the level of the test, with a connection that sends nothing. It is creative for
-     * {@link Player#isCreative()} (as the vanilla mock player), but its game mode is survival: the units can attack
-     * it. A test can remove it with {@code getPlayerList().remove(player)}. At the end of the test, also after a
+     * A mock server player in the level of the test, with a connection that sends nothing. Its game mode is survival:
+     * the units can attack it. A test can remove it with {@code getPlayerList().remove(player)}. At the end of the test, also after a
      * failure, {@link #logOutAtEnd} removes the player and its operator entry.
      */
     static ServerPlayer mockPlayer(GameTestHelper helper) {
@@ -585,17 +583,7 @@ final class TestSupport {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, name), false);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(),
-                cookie.clientInformation()) {
-            @Override
-            public boolean isSpectator() {
-                return false;
-            }
-
-            @Override
-            public boolean isCreative() {
-                return true;
-            }
-        };
+                cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
