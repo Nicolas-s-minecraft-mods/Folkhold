@@ -263,7 +263,7 @@ public final class Storm implements WorldEvent {
         if (phase == Phase.DONE) {
             return;
         }
-        if (weatherSet && !level.isRaining()) {
+        if (weatherSet && !level.getServer().getWeatherData().isRaining()) {
             // A player slept, a command or another mod cleared the weather of the storm: the storm ends with it.
             weatherSet = false;
             phase = Phase.DONE;
@@ -636,7 +636,7 @@ public final class Storm implements WorldEvent {
      * while it rains in the level: the rain puts out a part of the fires of the strikes.
      */
     private void lightning() {
-        if (settings.lightningTicks() <= 0 || !level.isRaining()
+        if (settings.lightningTicks() <= 0 || !level.getServer().getWeatherData().isRaining()
                 || random.nextInt(settings.lightningTicks()) != 0) {
             return;
         }
