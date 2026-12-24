@@ -2,8 +2,8 @@
 # Make a Prism Launcher instance (zip) that updates itself from a packwiz pack on a web server.
 # Before each launch, the instance runs packwiz-installer-bootstrap with the URL of the pack. packwiz-installer then
 # installs the files of the pack and removes the files of the earlier version of the pack.
-# The instance gets the versions of Minecraft and NeoForge from modpack/pack.toml. packwiz-installer does not change
-# these versions after the import.
+# The instance gets the versions of Minecraft and NeoForge from modpack/pack.toml. When the pack has other versions,
+# packwiz-installer asks the player to update the versions of the instance.
 #
 # Usage: scripts/dev-instance.sh <output.zip> <URL of pack.toml> [instance name]
 set -euo pipefail
