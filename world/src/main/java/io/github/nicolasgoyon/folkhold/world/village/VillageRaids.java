@@ -58,7 +58,8 @@ public final class VillageRaids {
     /** The approaches of the villages, with the game time of their calculation. */
     private static final Map<HeartKey, CachedApproaches> APPROACHES = new HashMap<>();
 
-    private record RaidKey(ResourceKey<Level> dimension, int id) {
+    /** A raid of a level. A raid has no equals method: the key compares the raid instances. */
+    private record RaidKey(ResourceKey<Level> dimension, Raid raid) {
     }
 
     private record WaveSpawn(int wave, Optional<BlockPos> pos) {
@@ -98,7 +99,7 @@ public final class VillageRaids {
     public static Optional<BlockPos> heartOf(Raid raid, ServerLevel level) {
         Optional<BlockPos> nearest = VillageHearts.findNear(level, raid.getCenter(),
                 WorldConfig.RAID_HEART_RADIUS.get(), 0);
-        BlockPos start = STARTS.get(new RaidKey(level.dimension(), raidId(level, raid)));
+        BlockPos start = STARTS.get(new RaidKey(level.dimension(), raid));
         if (nearest.isEmpty() || start == null) {
             return nearest;
         }
@@ -114,7 +115,7 @@ public final class VillageRaids {
      * @param pos   the position of the start
      */
     public static void recordStart(ServerLevel level, Raid raid, BlockPos pos) {
-        STARTS.putIfAbsent(new RaidKey(level.dimension(), raidId(level, raid)), pos.immutable());
+        STARTS.putIfAbsent(new RaidKey(level.dimension(), raid), pos.immutable());
     }
 
     /**
@@ -219,7 +220,7 @@ public final class VillageRaids {
      * They spawn at the spawn position of the wave.
      */
     private static void reinforce(ServerLevel level, Raid raid, int wave, BlockPos vanillaPos) {
-        RaidKey key = new RaidKey(level.dimension(), raidId(level, raid));
+        RaidKey key = new RaidKey(level.dimension(), raid);
         Integer done = REINFORCED_WAVES.get(key);
         if (done != null && done >= wave) {
             return;
@@ -239,7 +240,7 @@ public final class VillageRaids {
 
     /** The spawn position of a wave of a raid. The first raider of the wave calculates it. */
     private static Optional<BlockPos> waveSpawn(ServerLevel level, Raid raid, int wave, BlockPos heart) {
-        RaidKey key = new RaidKey(level.dimension(), raidId(level, raid));
+        RaidKey key = new RaidKey(level.dimension(), raid);
         WaveSpawn spawn = WAVE_SPAWNS.get(key);
         if (spawn == null || spawn.wave() != wave) {
             if (WAVE_SPAWNS.size() >= MAX_RAIDS) {

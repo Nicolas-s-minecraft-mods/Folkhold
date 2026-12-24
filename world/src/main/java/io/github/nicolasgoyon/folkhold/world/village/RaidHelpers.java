@@ -66,7 +66,8 @@ public final class RaidHelpers {
     /** True after the log of a full map, until the map has room again. */
     private static boolean warnedFull;
 
-    private record RaidKey(ResourceKey<Level> dimension, int id) {
+    /** A raid of a level. A raid has no equals method: the key compares the raid instances. */
+    private record RaidKey(ResourceKey<Level> dimension, Raid raid) {
     }
 
     /** The help of one player during one raid. */
@@ -208,7 +209,7 @@ public final class RaidHelpers {
                     if (!warnedFull) {
                         warnedFull = true;
                         FolkholdWorld.LOGGER.warn("{} raids at faction villages are active: the raid {} gets no "
-                                + "record of its helpers", MAX_RAIDS, key.id());
+                                + "record of its helpers", MAX_RAIDS, VillageRaids.raidId(level, raid));
                     }
                     return null;
                 }
@@ -351,6 +352,6 @@ public final class RaidHelpers {
     }
 
     private static RaidKey key(ServerLevel level, Raid raid) {
-        return new RaidKey(level.dimension(), VillageRaids.raidId(level, raid));
+        return new RaidKey(level.dimension(), raid);
     }
 }
