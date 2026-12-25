@@ -40,7 +40,7 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Performance | Chunky | `chunky` | 1.5.116 | Pre-generation of the world before the play |
 | Profiling | spark | `spark` | 1.10.199 | Measures the cost of each system for each tick |
 | Nature | Dynamic Trees | `dynamictrees` | 1.8.0-BETA04 | |
-| Nature | Serene Seasons | `serene-seasons` | 26.1.2.0.8 | Requires GlitchCore |
+| Nature | Serene Seasons | `serene-seasons` | 26.1.2.0.4 | Pinned. Requires GlitchCore. The versions 26.1.2.0.6 to 26.1.2.0.8 crash the client in a world |
 | Nature | Smart Feeding Troughs | `smart-feeding-troughs` | 1.2.0 | Requires Dirigo |
 | Terrain | The Roads More Travelled | `the-roads-more-travelled` | 0.6 | Beta |
 | Aging | Immersive Weathering | `immersive_weathering` | 2.0.0 | LGPL-3.0 license. Rust, moss, cracks, frost, leaf piles and new soils. The jar of the GitHub Release of Nicolas-s-minecraft-mods/Immersive-Weathering-Port-1.21.1. Requires Moonlight Lib |
