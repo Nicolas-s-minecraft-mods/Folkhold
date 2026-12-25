@@ -10,9 +10,12 @@ note changes no code.
 - The player opens a schematic in Litematica (Forgematica on NeoForge). Litematica shows the ghost blocks and the
   material list. The player builds the schematic block by block.
 - The schematics are files of the modpack. There is no mod and no Java code.
-- Python generators in `tools/schematics/` write the files. The files are in Git.
+- The buildings of the pack are schematics made by people, under a free license (see "Schematics of other authors").
+  In this kind of build, the details matter.
+- Python generators in `tools/schematics/` write the starter bases. The tools write all the files of the pack. The
+  files are in Git.
 - Each schematic has one file for English and one file for French.
-- The first version has 6 categories and about 30 schematics, with the variants.
+- The pack has 5 categories. The starter bases are the first schematics.
 
 ## Files
 
@@ -114,13 +117,14 @@ Each schematic follows these rules. The checks of the generators fail on a schem
 
 The checks use the code of `tools/structures/village.py` where possible.
 
-## Catalogue of the first version
+## Catalogue
 
-The sizes are width x height x depth, in blocks. They are targets. A batch can change them.
+The sizes are width x height x depth, in blocks.
 
 ### 1. Starter bases
 
-The roofs of the starter bases have an overhang of 1 block. The layer 0 is a cobblestone floor under all the roof.
+The generators of `tools/schematics/families/starter.py` write the starter bases. The roofs have an overhang of 1
+block. The layer 0 is a cobblestone floor under all the roof.
 
 | Schematic | Size | Tier | Content |
 | --- | --- | --- | --- |
@@ -128,55 +132,18 @@ The roofs of the starter bases have an overhang of 1 block. The layer 0 is a cob
 | Starter cottage | 11 x 11 x 13 | early | Walls of 9 x 11. 2 beds, a work corner, 2 furnaces, 2 double chests. In oak and in spruce. |
 | Small fenced compound | 23 x 11 x 24 | early | The oak starter cottage, a field of 9 x 9 with water, a pen of 9 x 9 with a gate, a fence around all |
 
-### 2. Houses
+### Wanted schematics
 
-| Schematic | Size | Tier | Variants |
-| --- | --- | --- | --- |
-| Small cottage | 7 x 7 x 9 | early | 4 wood types |
-| Medium house | 9 x 9 x 11 | early | 4 wood types |
-| Large house with 2 floors | 11 x 12 x 13 | mid | 2 wood types |
-| Timber house | 9 x 12 x 11 | mid | 2 culture palettes |
+The pack looks for schematics made by people in these categories:
 
-### 3. Animal pens and stables
-
-| Schematic | Size | Tier | Content |
-| --- | --- | --- | --- |
-| Small pen | 9 x 4 x 9 | early | Fence, 2 gates, a roofed corner with a trough |
-| Large pen | 15 x 5 x 15 | early | Fence, 2 gates, a shelter, a water trough |
-| Chicken coop | 7 x 6 x 7 | early | Nests, a run with a fence |
-| Sheepfold | 13 x 6 x 11 | early | A shelter, a pen, a shearing corner |
-| Pig sty | 9 x 5 x 9 | early | A mud corner, a trough |
-| Cow barn | 11 x 8 x 15 | mid | Stalls, hay, a milking corner |
-| Horse stable | 11 x 8 x 13 | mid | 4 stalls, hay, saddles in chests |
-| Large stable hall | 15 x 11 x 21 | mid | 8 stalls, a hay loft, a tack room |
-
-### 4. Farm buildings
-
-| Schematic | Size | Tier | Content |
-| --- | --- | --- | --- |
-| Field 9 x 9 | 9 x 2 x 9 | early | Farmland around one water block, a border of logs |
-| Field 13 x 13 | 13 x 2 x 13 | early | 4 water channels, a border of logs |
-| Windmill | 9 x 18 x 9 | mid | Sails, storage, a composter and a barrel corner |
-| Granary barn | 11 x 10 x 15 | early | Hay bales, chests, a large door for the carts |
-| Greenhouse | 15 x 9 x 21 | mid | A glass roof, 4 fields inside (wheat, carrots, potatoes, beetroot), water and lamps |
-
-### 5. Mines and quarries
-
-| Schematic | Size | Tier | Content |
-| --- | --- | --- | --- |
-| Mine entrance with stairs | 7 x 8 x 15 | early | A portal with timber supports, stairs into the hill |
-| Mine entrance with a minecart station | 9 x 8 x 17 | mid | A portal, a platform, rails, a powered rail with a button, a chest for the unload |
-| Mine shaft head | 7 x 12 x 7 | early | A headframe, a ladder shaft of 16 blocks |
-| Quarry rim | 13 x 10 x 9 | early | A platform at the edge, stairs, a crane as a decoration |
-| Quarry ramp with a minecart track | 5 x 10 x 21 | mid | A ramp, rails, powered rails |
-
-- The mine and quarry schematics are for a slope or a cliff. They contain the air blocks of the tunnel or of the
-  ramp. Litematica then marks the blocks to dig.
-
-### Later ideas
-
-These schematics are not in the first version: a storage hall, a smithy, an enchanting room, wall segments and
-gates, bridges and docks.
+- Starter bases: more bases for the first days.
+- Houses: small, medium and large houses, timber houses.
+- Animal pens and stables: fence pens with a shelter, chicken coops, sheepfolds, pig sties, cow barns, horse stables.
+- Farm buildings: fields with water channels, windmills, granary barns, greenhouses with fields inside.
+- Mines and quarries: mine entrances with stairs or with a minecart station, mine shaft heads, quarry rims and ramps.
+  A schematic for a slope or a cliff contains the air blocks of the tunnel or of the ramp. Litematica then marks the
+  blocks to dig.
+- Other survival buildings: storage halls, smithies, enchanting rooms, wall segments and gates, bridges, docks.
 
 ## Distribution
 
@@ -232,10 +199,7 @@ gates, bridges and docks.
 | #1585 | Release zip and site gallery | 3h |
 | #1586 | Images of each schematic | 4h |
 | #1587 | Batch 1: starter bases | 6h |
-| #1588 | Batch 2: houses | 8h |
-| #1589 | Batch 3: animal pens and stables | 8h |
-| #1590 | Batch 4: farm buildings and the greenhouse | 8h |
-| #1591 | Batch 5: mine and quarry entrances | 8h |
+| #1604 | Schematics of other authors under a free license | 4h |
 
 ## Sources
 

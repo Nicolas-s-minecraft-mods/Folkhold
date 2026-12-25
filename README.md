@@ -65,7 +65,7 @@ The project has two libraries and three mods. All mods share one version.
 | `balance` | `folkhold_balance` | A limit for the fast nights of the mod Slumber. Planned: farm limits, villager budgets, chunk loading. |
 | `events` | `folkhold_events` | Natural events: earthquakes and storms. A stabilizer block protects the buildings near it. |
 
-The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Clean Market (trades), Runesmith (enchantments and anvil), Coupled Carts (trains) and SafeHaven (beacon). A pack of Litematica schematics for survival play is planned (see [the design](docs/research/schematics-pack.md)).
+The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Clean Market (trades), Runesmith (enchantments and anvil), Coupled Carts (trains) and SafeHaven (beacon). It also has a pack of Litematica schematics for survival play, in the folder `schematics/Folkhold/` of the instance (see [the design](docs/research/schematics-pack.md)).
 
 ## Documentation
 
