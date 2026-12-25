@@ -185,9 +185,9 @@ public final class VillagePlacesGameTests {
     }
 
     /**
-     * The village comes first, then its inhabitants. The first count of the beds sets the population: a village with
-     * fewer beds than the population of the simulation gets the population of its beds. A cycle of the economy does
-     * not take the population above the beds. After a new bed, the next cycle gives a new inhabitant.
+     * The village comes first, then its inhabitants. A village with fewer beds than the population of the
+     * simulation has an inhabitant for each bed at once, and the next cycle of the economy sets its population to its
+     * beds. After a new bed, the next cycle gives a new inhabitant.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_places_population")
     public static void bedsOfTheVillageSetItsPopulation(GameTestHelper helper) {
@@ -202,7 +202,7 @@ public final class VillagePlacesGameTests {
 
         long now = helper.getLevel().getGameTime();
         heart.ensureGarrison(now);
-        int first = settlement.economy().population();
+        int first = VillageFolk.inhabitantCount(settlement);
         Economies.runCycle(server, settlement, new SplittableRandom(1));
         int afterCycle = settlement.economy().population();
 
@@ -213,8 +213,8 @@ public final class VillagePlacesGameTests {
         int afterBed = settlement.economy().population();
         clear(helper, heart);
 
-        helper.assertTrue(first == 3, "The 3 beds must set the population at the first count, found " + first);
-        helper.assertTrue(afterCycle == 3, "A cycle must not take the population above the beds, found "
+        helper.assertTrue(first == 3, "The 3 beds must limit the inhabitants at the first count, found " + first);
+        helper.assertTrue(afterCycle == 3, "A cycle must set the population to the beds, found "
                 + afterCycle);
         helper.assertTrue(afterBed == 4, "The new bed must give one inhabitant at the next cycle, found "
                 + afterBed);

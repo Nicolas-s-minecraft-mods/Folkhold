@@ -11,7 +11,6 @@ import io.github.nicolasgoyon.folkhold.core.sim.garrison.GarrisonTraits;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.PostAssignment;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
-import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlaces;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSize;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -714,7 +713,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
 
     /**
      * Records the beds of the homes of the village in the settlement (see {@link VillageBeds}), from the last scan of
-     * the village. The first count populates the village (see {@link Economies#populate}).
+     * the village.
      */
     public void recordBeds() {
         if (!(level instanceof ServerLevel serverLevel) || !layout.isScanned()) {
@@ -722,11 +721,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         int beds = VillageBeds.homeBeds(serverLevel, layout.beds(), repairReference(serverLevel).orElse(null));
         Settlements.of(serverLevel.getServer(), this).ifPresent(settlement -> {
-            boolean firstCount = settlement.beds() == VillagePlaces.UNKNOWN;
             if (settlement.setBeds(beds)) {
-                if (firstCount) {
-                    Economies.populate(settlement);
-                }
                 SettlementData.get(serverLevel.getServer()).setDirty();
             }
         });

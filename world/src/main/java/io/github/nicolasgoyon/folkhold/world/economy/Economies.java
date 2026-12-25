@@ -140,20 +140,6 @@ public final class Economies {
     }
 
     /**
-     * Populates a village that is complete in the world, at the first count of its beds: its population is the
-     * population of the simulation, with the places of the village as the maximum. The village comes first, then its
-     * inhabitants: a site that gives few homes gives a village with few inhabitants.
-     *
-     * @param settlement the settlement, with its beds
-     */
-    public static void populate(Settlement settlement) {
-        EconomyState state = settlement.economy();
-        if (state.isInitialized()) {
-            state.setPopulation(Math.min(state.population(), maxPopulation(settlement)));
-        }
-    }
-
-    /**
      * Runs one economic cycle of a settlement now.
      *
      * @param server     the server
