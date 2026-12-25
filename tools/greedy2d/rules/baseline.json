@@ -1,6 +1,6 @@
 {
   "name": "baseline",
-  "description": "Proposed rules: summed cost from the plaza, natural barriers, free gates, streets with a slope limit, lanes and a ring street.",
+  "description": "Base rules: summed cost from the plaza, natural barriers, free gates, streets with a slope limit, lanes and a ring street.",
   "rules": {
     "heart_search": {"enabled": true, "radius": 48, "step": 8, "score_radius": 40},
     "plaza_flat": {"enabled": true, "size": 13, "max_range": 2},
@@ -23,6 +23,13 @@
     "placement_rules": {"enabled": true},
     "pack": {"enabled": true, "weight": 12.0},
     "neighbor_rules": {"enabled": true},
-    "fill_band": {"enabled": false, "cover": 0.3}
+    "fill_band": {"enabled": false, "cover": 0.3},
+    "plaza_frontage": {"enabled": false},
+    "water_gates": {"enabled": false, "piers": 1, "max_span": 24, "max_rise": 3, "pier": 10, "run": 8},
+    "gate_spread": {"enabled": false, "min_gain": 0.05},
+    "large_plots": {"enabled": false, "factor": 1.5, "reach": 40},
+    "band_street": {"enabled": false, "offset": "auto", "off_line": 0.15},
+    "joined_lanes": {"enabled": false},
+    "tiers": {"enabled": false, "max_tier": 3}
   }
 }

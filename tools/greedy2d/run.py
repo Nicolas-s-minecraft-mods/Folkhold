@@ -21,6 +21,11 @@ import render  # noqa: E402
 import terrain  # noqa: E402
 
 
+def span_cells(site, span):
+    """The cells of a bridge or of a pier: the line `span`, 3 cells wide on the blocked ground."""
+    return {j for i in span for j in [i] + list(site.neighbors4(i)) if site.blocked(j)}
+
+
 def draw_step(name, plan, scale):
     """Make the image of the plan after the step `name`."""
     site = plan.site
@@ -41,17 +46,19 @@ def draw_step(name, plan, scale):
             outer = k == len(plan.walls) - 1
             canvas.paint(wall["palisade"], render.PALISADE if outer else render.INNER_WALL)
             canvas.paint(wall["natural"], render.NATURAL)
-    if plan.streets and name in ("streets", "buildings", "prune", "result"):
+    if plan.streets:
         canvas.paint(plan.streets, render.STREET)
     if plan.plaza_cells:
         canvas.paint(plan.plaza_cells, render.PLAZA)
-    if plan.gates and name != "walls":
+    for info in plan.gate_info.values():
+        canvas.paint(span_cells(site, info["span"]), render.BRIDGE)
+    if plan.gates:
         r = scale + 3
         marks += [(g, render.GATE, r) for g in plan.gates]
         marks += [(g, render.INNER_WALL, r - 1) for g in plan.inner_gates]
-    if plan.buildings and name in ("buildings", "prune", "result"):
-        for b in plan.buildings:
-            boxes.append((b["x"], b["y"], b["w"], b["h"], render.TYPE_COLORS.get(b["type"], (128, 128, 128))))
+    for b in plan.buildings:
+        color = render.SPARE if b["spare"] else render.type_color(b["type"])
+        boxes.append((b["x"], b["y"], b["w"], b["h"], color, str(b["tier"]) if b["tier"] > 1 else ""))
     if name == "result":
         for b in plan.buildings:
             if not measures.has_street_access(plan, b):
@@ -59,12 +66,13 @@ def draw_step(name, plan, scale):
     return canvas.image(marks, boxes, lines)
 
 
-def legend(width):
+def legend(width, plan):
     from PIL import Image, ImageDraw
     items = [("palisade", render.PALISADE), ("inner wall", render.INNER_WALL), ("natural barrier", render.NATURAL),
-             ("street", render.STREET), ("plaza", render.PLAZA), ("water", render.WATER), ("cliff", render.CLIFF),
+             ("street", render.STREET), ("plaza", render.PLAZA), ("bridge, pier", render.BRIDGE),
+             ("spare plot", render.SPARE), ("water", render.WATER), ("cliff", render.CLIFF),
              ("crevasse", render.CREVASSE)]
-    items += [(name.replace("_", " "), color) for name, color in render.TYPE_COLORS.items()]
+    items += [(name.replace("_", " "), render.type_color(name)) for name, n in plan.targets_by_type.items() if n]
     img = Image.new("RGB", (width, 14 * ((len(items) + 3) // 4) + 4), (250, 250, 245))
     draw = ImageDraw.Draw(img)
     col = width // 4
@@ -78,7 +86,7 @@ def legend(width):
 def result_image(plan, scale):
     from PIL import Image
     img = draw_step("result", plan, scale)
-    leg = legend(img.size[0])
+    leg = legend(img.size[0], plan)
     out = Image.new("RGB", (img.size[0], img.size[1] + leg.size[1]), (255, 255, 255))
     out.paste(img, (0, 0))
     out.paste(leg, (0, img.size[1]))
@@ -98,7 +106,8 @@ def plan_data(plan):
         "level": plan.level,
         "rules": plan.rules,
         "plaza": {"x": plan.plaza[0], "y": plan.plaza[1], "size": plan.plaza[2], "height": plan.plaza_height},
-        "gates": [cell(g) for g in plan.gates],
+        "gates": [dict(plan.gate_info[g], cell=cell(g), span=[cell(i) for i in plan.gate_info[g]["span"]])
+                  for g in plan.gates],
         "inner_gates": [cell(g) for g in plan.inner_gates],
         "streets": [{"kind": kind, "cells": [cell(i) for i in path]} for kind, path in plan.street_paths],
         "buildings": [dict(b, entrance=cell(b["entrance"])) for b in plan.buildings],
@@ -106,20 +115,28 @@ def plan_data(plan):
     }
 
 
-def run(site_name, seed, level, rules_path, out, scale=3, size=240, toggles=(), images=True):
-    """Make the plan, write the images and the measures. Give the plan and the measures."""
+def run(site_name, seed, level, rules_path, out, scale=3, size=240, toggles=(), images=True,
+        data=None, footprints=()):
+    """Make the plan, write the images and the measures. Give the plan and the measures.
+
+    `data` is the file of the building types. `footprints` gives other footprints: (type, width, depth).
+    """
     rules = planner.load_rules(rules_path)
     for name, enabled in toggles:
         planner.set_rule(rules, name, enabled)
     if toggles:
         rules["name"] += "".join((" +" if on else " -") + name for name, on in toggles)
-    buildings = planner.load_buildings()
+    buildings = planner.load_buildings(data)
+    for name, w, d in footprints:
+        buildings["types"][name]["footprint"] = [w, d]
     site = terrain.generate(site_name, seed, size)
     if out:
         os.makedirs(out, exist_ok=True)
     count = [0]
 
     def after(name, plan):
+        if name == "targets":
+            return  # This step puts nothing on the map.
         count[0] += 1
         if images and out:
             render.save(draw_step(name, plan, scale), os.path.join(out, "%02d_%s.png" % (count[0], name)))
@@ -140,6 +157,13 @@ def run(site_name, seed, level, rules_path, out, scale=3, size=240, toggles=(), 
     return plan, result
 
 
+def footprint(text):
+    """Read `TYPE=WIDTHxDEPTH`, for example `detached_home=12x20`."""
+    name, _, size = text.partition("=")
+    w, _, d = size.partition("x")
+    return name, int(w), int(d)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--site", default="flat", choices=terrain.PRESETS)
@@ -147,6 +171,9 @@ def main(argv=None):
     parser.add_argument("--level", default="village")
     parser.add_argument("--rules", default=os.path.join(HERE, "rules", "baseline.json"),
                         help="rules file (default: rules/baseline.json)")
+    parser.add_argument("--data", default=None, help="file of the building types (default: buildings.json)")
+    parser.add_argument("--footprint", action="append", default=[], type=footprint, metavar="TYPE=WxD",
+                        help="other footprint of a type, for example detached_home=12x20")
     parser.add_argument("--on", action="append", default=[], metavar="RULE", help="turn a rule on")
     parser.add_argument("--off", action="append", default=[], metavar="RULE", help="turn a rule off")
     parser.add_argument("--size", type=int, default=240, help="site size in cells (one cell is one block)")
@@ -154,8 +181,11 @@ def main(argv=None):
     parser.add_argument("--out", default="out")
     args = parser.parse_args(argv)
     toggles = [(r, True) for r in args.on] + [(r, False) for r in args.off]
-    _, result = run(args.site, args.seed, args.level, args.rules, args.out, args.scale, args.size, toggles)
-    summary = {k: result[k] for k in ("buildings", "missing", "street_access_share", "walled_share_built")}
+    _, result = run(args.site, args.seed, args.level, args.rules, args.out, args.scale, args.size, toggles,
+                    data=args.data, footprints=args.footprint)
+    summary = {k: result[k] for k in ("buildings", "missing", "street_access_share", "walled_share_built",
+                                         "street_parts")}
+    summary["beds"], summary["jobs"] = result["beds"], result["jobs"]
     summary["walk_to_plaza_mean"] = result["walk_to_plaza"]["mean"]
     summary["walk_to_gate_mean"] = result["walk_to_gate"]["mean"]
     print(json.dumps(summary, sort_keys=True))

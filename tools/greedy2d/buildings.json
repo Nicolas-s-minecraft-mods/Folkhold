@@ -1,45 +1,52 @@
 {
-  "comment": "Building types and level targets of the 2D greedy prototype. A footprint is width along the entrance side x depth, in blocks. max_slope is the largest height difference in blocks inside the footprint. prefer gives the order of the candidates: plaza (near the plaza first), gate, water, wall or edge (far from the plaza first). The planner places the types in the order of priority (low first).",
+  "comment": "Building types and level targets of the 2D greedy prototype. A footprint is width along the entrance side x depth, in blocks. max_slope is the largest height difference in blocks inside the footprint. prefer gives the order of the candidates: plaza (near the plaza first), gate, water, wall or edge (far from the plaza first). The planner places the types in the order of priority (low first). tiers gives the floors, the beds and the jobs of each tier on the same footprint. beds and jobs of a level are the targets of the village.",
   "types": {
     "mill": {
       "footprint": [9, 8], "entrance": "front", "priority": 1, "max_slope": 3, "prefer": "water",
-      "rules": {"street_access": true, "max_water_distance": 12}
+      "rules": {"street_access": true, "max_water_distance": 12},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 1}, {"floors": 2, "beds": 2, "jobs": 1}, {"floors": 2, "beds": 2, "jobs": 2}]
     },
     "barracks": {
       "footprint": [15, 11], "entrance": "front", "priority": 2, "max_slope": 2, "prefer": "gate",
-      "rules": {"street_access": true, "max_gate_distance": 30}
+      "rules": {"street_access": true, "max_gate_distance": 30},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 0}, {"floors": 2, "beds": 0, "jobs": 0}]
     },
     "warehouse": {
       "footprint": [15, 9], "entrance": "front", "priority": 3, "max_slope": 2, "prefer": "gate",
-      "rules": {"street_access": true, "max_gate_distance": 45}
+      "rules": {"street_access": true, "max_gate_distance": 45},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 1}, {"floors": 2, "beds": 0, "jobs": 2}, {"floors": 3, "beds": 0, "jobs": 2}]
     },
     "apartment": {
       "footprint": [15, 11], "entrance": "front", "priority": 4, "max_slope": 3, "prefer": "plaza",
-      "rules": {"street_access": true, "max_plaza_distance": 45}
+      "rules": {"street_access": true, "max_plaza_distance": 45},
+      "tiers": [{"floors": 1, "beds": 6, "jobs": 0}, {"floors": 2, "beds": 9, "jobs": 0}, {"floors": 3, "beds": 12, "jobs": 0}]
     },
     "workshop": {
       "footprint": [9, 11], "entrance": "front", "priority": 5, "max_slope": 3, "prefer": "plaza",
-      "rules": {"street_access": true, "avoid": {"types": ["apartment"], "distance": 3}}
+      "rules": {"street_access": true, "avoid": {"types": ["apartment"], "distance": 3}},
+      "tiers": [{"floors": 1, "beds": 2, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 2}]
     },
     "pen": {
       "footprint": [13, 13], "entrance": "front", "priority": 6, "max_slope": 4, "prefer": "edge",
       "rules": {"street_access": true, "min_plaza_distance": 30,
-                "avoid": {"types": ["detached_home", "apartment"], "distance": 4}}
+                "avoid": {"types": ["detached_home", "apartment"], "distance": 4}},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 1}]
     },
     "detached_home": {
       "footprint": [9, 9], "entrance": "front", "priority": 7, "max_slope": 3, "prefer": "plaza",
-      "rules": {"street_access": true}
+      "rules": {"street_access": true},
+      "tiers": [{"floors": 1, "beds": 2, "jobs": 0}, {"floors": 2, "beds": 4, "jobs": 0}, {"floors": 3, "beds": 6, "jobs": 0}]
     }
   },
   "filler": "detached_home",
   "levels": {
-    "hamlet": {"walls": 1, "cover": 0.3, "counts": {"detached_home": 10, "workshop": 2, "pen": 1, "mill": 1}},
-    "village": {"walls": 1, "cover": 0.3,
+    "hamlet": {"walls": 1, "cover": 0.3, "beds": 24, "jobs": 5, "counts": {"detached_home": 10, "workshop": 2, "pen": 1, "mill": 1}},
+    "village": {"walls": 1, "cover": 0.3, "beds": 44, "jobs": 9,
                 "counts": {"detached_home": 18, "workshop": 4, "pen": 2, "mill": 1, "warehouse": 1, "barracks": 1}},
-    "town": {"walls": 2, "cover": 0.3, "ring_share": [0.45],
+    "town": {"walls": 2, "cover": 0.3, "beds": 64, "jobs": 13, "ring_share": [0.45],
              "counts": {"detached_home": 24, "apartment": 3, "workshop": 6, "pen": 2, "mill": 1, "warehouse": 2,
                         "barracks": 2}},
-    "city": {"walls": 3, "cover": 0.3, "ring_share": [0.3, 0.62],
+    "city": {"walls": 3, "cover": 0.3, "beds": 84, "jobs": 17, "ring_share": [0.3, 0.62],
              "counts": {"detached_home": 34, "apartment": 5, "workshop": 8, "pen": 3, "mill": 1, "warehouse": 3,
                         "barracks": 3}}
   }
