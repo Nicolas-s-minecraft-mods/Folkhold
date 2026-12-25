@@ -11,7 +11,17 @@ working name.
 - The furnaces, the crops and similar processes get the missing ticks. In the morning, they are in the state that they
   have after a full night.
 - While all the players sleep, the game runs a little faster and the villagers walk faster.
+- The bed gives no safety. Monsters come to a player who sleeps in a place that they can reach.
+- The automatic farms continue to work. The mod does not accelerate the redstone and the hoppers.
+- An arc on the screen shows the position of the moon and the time that stays.
 - Other mods connect with tags (no code), with a capability or with an event.
+
+## Goals
+
+1. Sleep is a gain of time: the things that need time are ready in the morning.
+2. Sleep is not a protection. A player who sleeps in a plain gets an attack. A player who sleeps in a closed house or in
+   a village with walls does not.
+3. The mod does not break a farm that works with no sleep.
 
 ## Rules
 
@@ -36,11 +46,9 @@ working name.
 | Growth of the baby animals, time between two births | All the missing ticks |
 | Villagers and inhabitants of Folkhold | Movement speed × 1.5, only while all the players sleep |
 | All the simulation, with the hoppers and the monsters | 30 ticks each second in place of 20, only while all the players sleep |
-| Spawn of the monsters, redstone, fluids, fire, grass, leaves, raids | No missing ticks |
-
-The hoppers need no missing ticks. A hopper moves 1 item in 8 ticks, and a furnace uses 1 item in 200 ticks. With small
-steps (see "Missing ticks"), one hopper supplies its furnace at the speed of the night. One hopper that supplies many
-furnaces can be too slow.
+| Hoppers, redstone, age of the items on the ground | No missing ticks (see "Automatic farms") |
+| Monsters | No missing ticks for the spawn. They come to the players who sleep (see "Danger") |
+| Fluids, fire, grass, leaves, raids | No missing ticks |
 
 ## Night
 
@@ -85,11 +93,39 @@ In Minecraft 26.1.2, the clock of the day is not the game time, and NeoForge giv
 - When some players are awake (a game rule of less than 100 %), only the clock and the missing ticks apply. The awake
   players play at the normal speed.
 
+## Danger
+
+The bed stops the night only when the player is safe. While a player sleeps, the monsters look for the player:
+
+- One time each 5 seconds, the mod examines each player who sleeps in a level with natural monsters. The game rule
+  `spawn_monsters` and the difficulty apply: in peaceful, there is no attack.
+- The mod first selects a monster at 40 blocks or less. With no monster, it makes one with the spawn rules of Minecraft
+  (biome, light, block, distance of 24 blocks to each player).
+- The monster attacks only when it has a path to the bed. The mod calculates this path with the navigation of the
+  monster. Then the player is the target of the monster.
+- With no path, nothing occurs, and the mod removes the monster that it made. A closed house, a wall or a moat is thus a
+  protection. The light near the bed is not sufficient.
+- The highest number of monsters that attack one player at the same time is `attackersPerPlayer` (3).
+- Damage wakes the player and stops the fast night. Minecraft refuses the sleep while a monster is near the bed.
+
+A village of Folkhold with walls and closed gates is a safe place to sleep, and its guards fight the monsters outside.
+
+## Moon on the screen
+
+While the player is in bed, the screen shows a half circle, with a small moon on it:
+
+- The left end is the start of the night, and the right end is the morning. The moon has the phase of the current night.
+- Below the arc, a text gives the real time that stays, for example "Morning in 25 s". While the mod waits for other
+  players, the text gives no time.
+- The client calculates the position from the clock and its rate. The mod needs no packet for the arc.
+- An option of the client hides the arc. A client with no Nightwork can connect to the server, and sees no arc.
+
 ## Missing ticks
 
-- In each server tick, the missing ticks are the advance of the clock less 1. The mod adds them to a counter.
-- One time each 20 server ticks, the mod gives the counter (about 170 ticks) to the processes of the loaded chunks. A
-  furnace cooks 1 item at most in one step, so the hoppers have the time to fill and to empty it.
+- In each server tick, the missing ticks are the advance of the clock less 1 (about 8.5). The mod gives them immediately to
+  the processes of the loaded chunks. There is no large step at the end of the night.
+- For a crop, this is the same as a higher game rule `random_tick_speed` (about 28 in place of 3) for the blocks of the
+  tag only.
 - A budget (5 ms in one server tick) limits the work. The work that stays goes to the next server ticks. The stop of the
   server and the end of the night finish all the work.
 
@@ -120,6 +156,24 @@ mod of the modpack. Each value is for 11,000 ticks.
 Estimate for 441 chunks with 4 sections each, and 200 furnaces: about 2 s of work for a night of 40 s. This is about
 2 ms in each server tick. A full simulation with a level tick of 29 ms takes 5.3 minutes.
 
+## Automatic farms
+
+A farm has fast parts (crops, furnaces) and normal parts (redstone, hoppers, items). The rule: a fast part never goes
+faster than its normal parts can follow. The farm can thus make less than in a full night, but it does not break.
+
+| Case | Risk | Behavior |
+| --- | --- | --- |
+| Sugar cane, bamboo or kelp with observers and pistons | The plant grows two times before the piston moves | After a growth that adds a block, this plant gets no missing ticks for 20 ticks. The observer sees each growth |
+| Harvest with a redstone clock or a daylight sensor | The clock makes fewer cycles in the night | The plants wait at their full height. The farm makes less, and loses nothing |
+| Items on the ground | They disappear before a hopper takes them | Their age follows the game time. A night has about 1,200 ticks, and an item stays 6,000 ticks. The hoppers have the time to take them after the night |
+| Furnace that waits for a hopper | The fuel burns with no item | A furnace with no item to cook, or with a full output, gets no missing ticks |
+| Many furnaces on one line of hoppers | The hoppers are too slow | The furnaces wait. They use no more fuel for each item than in a normal night |
+| Farm with monsters | The monsters do not get the missing ticks | The farm makes only the items of the ticks that the game runs. A player who wants the full production does not sleep |
+| Redstone clock, minecarts, villagers | None | They use the game time, and they see no jump |
+
+A very large farm can put more items on one hopper than the hopper moves in 6,000 ticks (750 items). Then some items
+disappear.
+
 ## Connection with other mods
 
 ### With tags
@@ -138,7 +192,7 @@ A pack removes an object with the `remove` list of a NeoForge tag file.
 ### With code
 
 - Block capability `nightwork:sleep_catch_up`: `void advance(int missingTicks)`. A block with this capability gets one
-  call in each step, and calculates its new state. The capability has priority over the tags.
+  call in each server tick, and calculates its new state. The capability has priority over the tags.
 - Event `SleepTimeEvent` on the bus of NeoForge: `Start`, `Advance(missingTicks)` and `End(reason)`. It is for a system
   with no block, for example a simulation of a world.
 
@@ -167,6 +221,7 @@ Server options, with names in English and in French on the config screen.
 
 | Option | Default | Effect |
 | --- | --- | --- |
+| `attackersPerPlayer` | 3 | Highest number of monsters that attack one player who sleeps (0 = no attack) |
 | `nightSeconds` | 40 | Real time of a full night |
 | `sleepTickRate` | 30 | Highest tick rate while all the players sleep (20 = no change) |
 | `movementFactor` | 1.5 | Movement speed of the entity types of the tag (1 = no change) |
@@ -177,12 +232,15 @@ Server options, with names in English and in French on the config screen.
 
 - A separate mod with its own repository, as Clean Market and Coupled Carts. It has no dependency on Folkhold.
 - `folkhold_world` has an optional dependency on the API of the mod.
-- The calculation of the rate, the counter and the budget are pure Java with JUnit tests. The rest has GameTests.
+- The calculation of the rate, the missing ticks and the budget are pure Java with JUnit tests. The rest has GameTests.
 
 ## Tests
 
 - A furnace, a campfire and a brewing stand give the same result in a fast night and in the same number of normal ticks.
 - A chain hopper, furnace, hopper gives the same number of items.
+- A furnace that waits for a hopper uses the same fuel for each item as in a normal night.
+- A sugar cane farm with an observer and a piston gets each growth.
+- A monster attacks a player who sleeps in a plain. A player in a closed house gets no attack.
 - The mean growth of a field is in the statistical range of a normal night.
 - The game time advances only by the ticks that run.
 - Damage to a player stops the fast night, and all the rates get their initial values.
@@ -195,12 +253,14 @@ Server options, with names in English and in French on the config screen.
 | 1 | Repository, start and end of the fast night, clock rate, restore after a crash | M |
 | 2 | Missing ticks of the block entities, tag, budget | M |
 | 3 | Missing random ticks of the crops, tag | M |
-| 4 | Tick rate, movement speed, animals | M |
-| 5 | Capability, event, documentation of the API | S |
-| 6 | Options, config screen, translations, first release | S |
-| 7 | Folkhold: abstract simulation, removal of the Slumber code, modpack | M |
+| 4 | Danger: the monsters come to the player who sleeps | M |
+| 5 | Moon on the screen | S |
+| 6 | Tick rate, movement speed, animals | M |
+| 7 | Capability, event, documentation of the API | S |
+| 8 | Options, config screen, translations, first release | S |
+| 9 | Folkhold: abstract simulation, removal of the Slumber code, modpack | M |
 
-Steps 1, 2, 3 and 6 give a first playable version.
+Steps 1 to 5 give a first playable version.
 
 ## Not checked
 
