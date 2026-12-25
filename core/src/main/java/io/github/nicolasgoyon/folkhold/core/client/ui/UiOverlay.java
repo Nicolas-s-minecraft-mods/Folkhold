@@ -94,7 +94,6 @@ public abstract class UiOverlay extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        extractBackground(graphics, mouseX, mouseY, partialTick);
         graphics.pose().pushMatrix();
         graphics.nextStratum();
         for (GuiEventListener child : children()) {

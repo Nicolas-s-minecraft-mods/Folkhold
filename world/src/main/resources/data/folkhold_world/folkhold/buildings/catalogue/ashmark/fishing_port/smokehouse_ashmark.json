@@ -1,0 +1,52 @@
+{
+  "type": "storehouse",
+  "tier": 1,
+  "styles": [
+    "maritime"
+  ],
+  "culture": "ashmark",
+  "replaces": "folkhold_world:village/maritime/house_smokehouse",
+  "structure": "folkhold_world:catalogue/ashmark/fishing_port/smokehouse_ashmark",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/fishing_port/plains/smokehouse_ashmark",
+    "birch": "folkhold_world:catalogue/ashmark/fishing_port/birch/smokehouse_ashmark",
+    "savanna": "folkhold_world:catalogue/ashmark/fishing_port/savanna/smokehouse_ashmark",
+    "desert": "folkhold_world:catalogue/ashmark/fishing_port/desert/smokehouse_ashmark",
+    "swamp": "folkhold_world:catalogue/ashmark/fishing_port/swamp/smokehouse_ashmark"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "size": "standard"
+    },
+    "beds": 0,
+    "work_blocks": 5
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

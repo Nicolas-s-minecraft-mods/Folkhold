@@ -78,6 +78,24 @@ class BuildingFilesTest {
     }
 
     @Test
+    void cultureAndReplacedBuildingComeFromTheFile() {
+        BuildingMeta all = BuildingFiles.parse(BUILT_IN, json(minimal("")), warning -> {
+        });
+        BuildingMeta port = BuildingFiles.parse(BUILT_IN, json(minimal(", \"styles\": [\"maritime\"],"
+                + " \"culture\": \"sunreach\", \"replaces\": \"folkhold_world:village/maritime/house_x\"")), warning -> {
+                });
+
+        assertEquals(Optional.empty(), all.culture());
+        assertEquals(Optional.empty(), all.replaces());
+        assertTrue(all.isFor("base", Optional.empty()) && all.isFor("base", Optional.of("ashmark")));
+        assertEquals(Optional.of(Identifier.parse("folkhold_world:village/maritime/house_x")), port.replaces());
+        assertTrue(port.isFor(BuildingFiles.MARITIME, Optional.of("sunreach")));
+        assertTrue(!port.isFor(BuildingFiles.MARITIME, Optional.of("valeholm")));
+        assertTrue(!port.isFor(BuildingFiles.MARITIME, Optional.empty()));
+        assertTrue(!port.isFor("sunreach", Optional.of("sunreach")));
+    }
+
+    @Test
     void signAnchorKeepsItsMount() {
         BuildingMeta meta = BuildingFiles.parse(PACK, json(minimal(", \"type\": \"tavern\", \"markers\": {\"sign\":"
                 + " {\"pos\": [1, 4, 0], \"facing\": \"north\", \"mount\": \"wall\"}}").replace(

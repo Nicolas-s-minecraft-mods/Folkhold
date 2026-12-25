@@ -1,0 +1,52 @@
+{
+  "type": "market",
+  "tier": 1,
+  "styles": [
+    "maritime"
+  ],
+  "culture": "sunreach",
+  "replaces": "folkhold_world:village/maritime/house_fish_market",
+  "structure": "folkhold_world:catalogue/sunreach/fishing_port/fish_market_sunreach",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/fishing_port/plains/fish_market_sunreach",
+    "birch": "folkhold_world:catalogue/sunreach/fishing_port/birch/fish_market_sunreach",
+    "savanna": "folkhold_world:catalogue/sunreach/fishing_port/savanna/fish_market_sunreach",
+    "desert": "folkhold_world:catalogue/sunreach/fishing_port/desert/fish_market_sunreach",
+    "swamp": "folkhold_world:catalogue/sunreach/fishing_port/swamp/fish_market_sunreach"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 9,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "south",
+      "form": "building",
+      "size": "large"
+    },
+    "beds": 0,
+    "work_blocks": 5
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

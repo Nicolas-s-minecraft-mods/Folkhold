@@ -109,6 +109,7 @@ public final class WorldConfig {
     public static final ModConfigSpec.IntValue REPUTATION_HIT_CAT;
     public static final ModConfigSpec.IntValue REPUTATION_KILL_CAT;
     public static final ModConfigSpec.IntValue REPUTATION_RAID_CARAVAN;
+    public static final ModConfigSpec.IntValue REPUTATION_TAKE_SHIP;
 
     public static final ModConfigSpec.IntValue RAID_REWARD_MIN_KILLS;
     public static final ModConfigSpec.DoubleValue RAID_REWARD_MIN_DAMAGE;
@@ -718,6 +719,11 @@ public final class WorldConfig {
                         "opens a mule chest). Once in each offense window.")
                 .translation(KEY_PREFIX + "reputationRaidCaravan")
                 .defineInRange("raidCaravan", -150, -1000, 0);
+        REPUTATION_TAKE_SHIP = builder
+                .comment("Change when the player takes or breaks the moored ship of a port. The ship needs the mod Small",
+                        "Ships.")
+                .translation(KEY_PREFIX + "reputationTakeShip")
+                .defineInRange("takeShip", -60, -1000, 0);
         builder.pop();
 
         builder.comment("Rewards of the players who help a faction village during a raid. A player helps when the",
