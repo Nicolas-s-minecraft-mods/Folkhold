@@ -1,14 +1,14 @@
 name = "Serene Seasons"
-filename = "SereneSeasons-neoforge-26.1.2-26.1.2.0.8.jar"
+filename = "SereneSeasons-neoforge-26.1.2-26.1.2.0.4.jar"
 side = "both"
 pin = true
 
 [download]
-url = "https://cdn.modrinth.com/data/e0bNACJD/versions/2w3HOw6L/SereneSeasons-neoforge-26.1.2-26.1.2.0.8.jar"
+url = "https://cdn.modrinth.com/data/e0bNACJD/versions/OKhFVuHv/SereneSeasons-neoforge-26.1.2-26.1.2.0.4.jar"
 hash-format = "sha512"
-hash = "b9111da9034d528d0f4dc1b9c45101de30f1667155b571d0391eebed677b84be8c0bc33edfce9cb41eeb5926b4fcef5ea5e19d372088b2818ce91a4286893138"
+hash = "2e463373856a6f0af35368cd8c79eaabe9c96c04be5a55f06e083ea5a34da179c3e0fc97d64c37a00adb450bb637a48cc95ddfda6af0846e1cf0b9f0f7b1fad3"
 
 [update]
 [update.modrinth]
 mod-id = "e0bNACJD"
-version = "2w3HOw6L"
+version = "OKhFVuHv"
