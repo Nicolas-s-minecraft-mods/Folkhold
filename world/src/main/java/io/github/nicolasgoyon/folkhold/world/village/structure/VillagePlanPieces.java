@@ -12,6 +12,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Dir;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Piece;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Plot;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
+import io.github.nicolasgoyon.folkhold.world.faction.CultureMap;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
@@ -225,7 +226,18 @@ final class VillagePlanPieces {
             this.homePools = VillagePlots.homePools(context.registryAccess(), homes);
             this.pools = context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
             this.catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)
-                    ? BuildingPools.of(context.registryAccess(), this.homes) : Optional.empty();
+                    ? BuildingPools.of(context.registryAccess(), this.homes, culture(context, center)) : Optional.empty();
+        }
+
+        /**
+         * The culture of the village for the buildings of one culture, or empty in a world of a plan version before
+         * {@link PlanVersion#FISHING_PORTS}: the village gets only the buildings of all the cultures.
+         */
+        private static Optional<String> culture(Structure.GenerationContext context, BlockPos center) {
+            return VillagePlanVersion.atLeast(PlanVersion.FISHING_PORTS)
+                    ? Optional.of(new CultureMap(context.seed(), context.biomeSource(), context.randomState().sampler())
+                            .cultureAt(center.getX(), center.getZ()))
+                    : Optional.empty();
         }
 
         /**

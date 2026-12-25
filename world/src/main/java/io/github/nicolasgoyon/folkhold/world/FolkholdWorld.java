@@ -61,6 +61,7 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModStructurePlacements;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import io.github.nicolasgoyon.folkhold.world.registry.ModTickets;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
+import io.github.nicolasgoyon.folkhold.world.settlement.NightworkTime;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementDiscovery;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementLevels;
 import io.github.nicolasgoyon.folkhold.world.settlement.SimulationProfiler;
@@ -96,6 +97,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
@@ -198,6 +200,9 @@ public final class FolkholdWorld {
         NeoForge.EVENT_BUS.addListener(VillageDetachments::onDeath);
         NeoForge.EVENT_BUS.addListener(VillageDetachments::onServerTick);
         NeoForge.EVENT_BUS.addListener(SimulationTicker::onServerTick);
+        if (ModList.get().isLoaded(NightworkTime.MOD_ID)) {
+            NightworkTime.register(NeoForge.EVENT_BUS);
+        }
         NeoForge.EVENT_BUS.addListener(SimulationTicker::onServerStopped);
         NeoForge.EVENT_BUS.addListener(CaravanRoutes::onServerStopping);
         NeoForge.EVENT_BUS.addListener(RouteReliefs::onServerStopping);

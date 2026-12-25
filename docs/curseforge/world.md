@@ -31,7 +31,7 @@ Factions, fortified villages, a simulated economy, caravans, pillager camps, rai
 
 - Minecraft 26.1.2, NeoForge 26.1.2.130 or later, Java 25.
 - Required mods: Folkhold Core, Folkhold Blocks, GeckoLib and Cartofold. The client also needs Confee: it shows the options screen.
-- Optional mod: Small Ships (ships for the caravans).
+- Optional mods: Small Ships (ships for the caravans) and Nightwork (the villages and the caravans get the time of a fast night).
 - Client and server.
 - Use a new world: the mod adds its villages to the world generation.
 

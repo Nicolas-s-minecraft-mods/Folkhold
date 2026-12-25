@@ -154,6 +154,11 @@ hash = "e8b01bbbe0b223f32bf3328729ebb1035c560d658b32f34593feccedef3c0456"
 metafile = true
 
 [[files]]
+file = "mods/nightwork.pw.toml"
+hash = "94b800005c58ab563b101405587e4a47b21f2588bb7f0b9d6ad7f47fd16dc399"
+metafile = true
+
+[[files]]
 file = "mods/runesmith.pw.toml"
 hash = "9be679c65b1adbb2627befdd2ca2e9f2c9d9c154c0bb8a1297f1defa7471171f"
 metafile = true
@@ -170,7 +175,7 @@ metafile = true
 
 [[files]]
 file = "mods/schematicbrowser.pw.toml"
-hash = "bbfeb11e5bcef4ba98456d14b0a50c91ef61840497eccec8023f5ba65c2ce829"
+hash = "e8d14946ef6ee749fba6e020980bdb0f5c87a1f71e7066e2f5733edd680895d6"
 metafile = true
 
 [[files]]

@@ -24,6 +24,27 @@ repositories {
             includeGroup 'io.github.nicolasgoyon.cartofold'
         }
     }
+    // Nightwork (fast nights, optional for the world mod): the jar of its GitHub Release, with no token.
+    // The optional property nightworkDir gives a local folder with the same layout.
+    def nightworkDir = providers.gradleProperty('nightworkDir').getOrNull()
+    exclusiveContent {
+        forRepository {
+            ivy {
+                name = 'Nightwork releases'
+                url = nightworkDir != null ? rootProject.file(nightworkDir).toURI()
+                        : 'https://github.com/Nicolas-s-minecraft-mods/Nightwork/releases/download'
+                patternLayout {
+                    artifact 'v[revision]/[module]-[revision].[ext]'
+                }
+                metadataSources {
+                    artifact()
+                }
+            }
+        }
+        filter {
+            includeGroup 'io.github.nicolasgoyon.nightwork'
+        }
+    }
     // Confee (config screens, required by the world mod and the events mod on the client): the NeoForge jar of its
     // GitHub Release, with no token. The tag of the release (confee_release) is not the version of the mod.
     def confeeRelease = providers.gradleProperty('confee_release').get()

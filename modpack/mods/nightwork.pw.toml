@@ -1,0 +1,8 @@
+name = "Nightwork"
+filename = "nightwork-0.2.0.jar"
+side = "both"
+
+[download]
+url = "https://github.com/Nicolas-s-minecraft-mods/Nightwork/releases/download/v0.2.0/nightwork-0.2.0.jar"
+hash-format = "sha256"
+hash = "946beffe2e39fa20bc1e537d6fe3a6ed642bb94172a8ab5bf6fdc36362615304"

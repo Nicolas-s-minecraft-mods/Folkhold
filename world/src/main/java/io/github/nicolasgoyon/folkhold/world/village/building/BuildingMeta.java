@@ -18,6 +18,8 @@ import net.minecraft.resources.Identifier;
  * @param steps      the ids of the templates of the next steps, by step
  * @param styles     the village styles that use the building: {@code base}, a culture with a style, or
  *                   {@code maritime}. Empty: all the land styles.
+ * @param culture    the culture of the villages that use the building, or empty for all the cultures of the styles
+ * @param replaces   the id of the building that this building replaces in the villages that use it, or empty
  * @param structure  the id of the structure template of the base biome variant
  * @param variants   the ids of the structure templates of the other biome variants, by variant name
  * @param width      the size of the box along x
@@ -40,9 +42,9 @@ import net.minecraft.resources.Identifier;
  * @param license    the SPDX id of the license of the building
  */
 public record BuildingMeta(Identifier id, String type, Optional<String> job, int tier,
-        Map<Integer, Identifier> steps, List<String> styles, Identifier structure,
-        Map<String, Identifier> variants, int width, int depth, int height, Optional<Entrance> entrance,
-        int groundY, Optional<Identifier> palette, List<BlockPos> paletteKeep, Foundation foundation,
+        Map<Integer, Identifier> steps, List<String> styles, Optional<String> culture,
+        Optional<Identifier> replaces, Identifier structure, Map<String, Identifier> variants, int width, int depth,
+        int height, Optional<Entrance> entrance, int groundY, Optional<Identifier> palette, List<BlockPos> paletteKeep, Foundation foundation,
         Optional<Sign> sign, int beds, int workBlocks, Map<String, Integer> pools, String author, String source,
         String license) {
     public BuildingMeta {
@@ -107,6 +109,17 @@ public record BuildingMeta(Identifier id, String type, Optional<String> job, int
      */
     public boolean hasStyle(String style) {
         return styles.isEmpty() ? !style.equals(BuildingFiles.MARITIME) : styles.contains(style);
+    }
+
+    /**
+     * True if a village of a style and a culture uses the building.
+     *
+     * @param style   the style: {@code base}, a culture with a style, or {@code maritime}
+     * @param village the culture of the village, or empty for a village that gets only the buildings of all the
+     *                cultures
+     */
+    public boolean isFor(String style, Optional<String> village) {
+        return hasStyle(style) && (culture.isEmpty() || culture.equals(village));
     }
 
     /**
