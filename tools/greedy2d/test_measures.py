@@ -69,9 +69,9 @@ class MeasureTest(unittest.TestCase):
         # A home under the street with its entrance on the street, and a home with no street access.
         self.plan.buildings = [
             {"type": "detached_home", "x": 4, "y": 5, "w": 3, "h": 3, "facing": "N", "entrance": 4 * n + 5,
-             "setback": 0},
+             "setback": 0, "spare": False, "tier": 1},
             {"type": "detached_home", "x": 2, "y": 8, "w": 2, "h": 2, "facing": "S", "entrance": 10 * n + 2,
-             "setback": 0},
+             "setback": 0, "spare": False, "tier": 1},
         ]
         self.plan.gates = [4 * n + 11]
         self.plan.streets.add(4 * n + 11)

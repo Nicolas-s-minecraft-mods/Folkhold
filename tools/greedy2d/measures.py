@@ -7,9 +7,8 @@ water, a barrier, a building or a wall cell. A street cell on a wall is a gate, 
 import heapq
 import math
 
-INF = float("inf")
-HOMES = ("detached_home", "apartment")
-
+from grid import INF, bfs_distance
+from planner import tier_values
 
 def walk_grid(plan):
     """Give the passable flag of each cell for a walker."""
@@ -80,11 +79,40 @@ def door_street(plan, building):
 
 
 def has_street_access(plan, building):
-    """True when the short path from the entrance ends on a street cell, or when the entrance touches a street."""
+    """True when the short path from the entrance ends on a street cell, or when the entrance touches a street.
+
+    With the rule `plaza_frontage`, an entrance on the edge of the plaza is an entrance on a street.
+    """
     e = building["entrance"]
+    if plan.rule("plaza_frontage") and door_street(plan, building) in plan.plaza_cells:
+        return True
     if door_street(plan, building) in plan.streets or e in plan.streets:
         return True
     return any(j in plan.streets for j in plan.site.neighbors4(e))
+
+
+def street_parts(plan):
+    """The number of parts of the street network. A network in one part gives 1. The plaza is a part of the network."""
+    left = plan.streets | set(plan.plaza_cells)
+    parts = 0
+    while left:
+        dist = bfs_distance(plan.site, [min(left)], left.__contains__)
+        left = {i for i in left if dist[i] is None}
+        parts += 1
+    return parts
+
+
+def is_home(plan, building):
+    """A home gives beds and no job. A spare plot has no home yet."""
+    tiers = plan.buildings_data["types"][building["type"]].get("tiers", [])
+    return not building["spare"] and bool(tiers) and tiers[0]["beds"] > 0 and tiers[0]["jobs"] == 0
+
+
+def tier_totals(plan, key):
+    """The beds or the jobs of the plan: the target, the total at the tier of each building and at the highest tier."""
+    top = [dict(b, tier=99) for b in plan.buildings]
+    return {"target": plan.level_data.get(key, 0), "placed": sum(tier_values(plan, b)[key] for b in plan.buildings),
+            "at_top_tier": sum(tier_values(plan, b)[key] for b in top)}
 
 
 def palisade_climb(plan, wall):
@@ -110,18 +138,20 @@ def measure(plan):
     for b in plan.buildings:
         passable[b["entrance"]] = True
     from_plaza = walk_distance(site, passable, plan.plaza_cells, walk_step)
-    from_gates = walk_distance(site, passable, plan.gates, walk_step) if plan.gates else [INF] * (n * n)
+    ways_out = [g for g in plan.gates if plan.gate_info.get(g, {}).get("kind") != "pier"]
+    from_gates = walk_distance(site, passable, ways_out, walk_step) if ways_out else [INF] * (n * n)
     cx = plan.plaza[0] + plan.plaza[2] // 2
     cy = plan.plaza[1] + plan.plaza[2] // 2
 
     by_type = {}
     for t, want in plan.targets_by_type.items():
         by_type[t] = {"target": want, "placed": 0}
-    for b in plan.buildings:
+    built_now = [b for b in plan.buildings if not b["spare"]]
+    for b in built_now:
         by_type.setdefault(b["type"], {"target": 0, "placed": 0})["placed"] += 1
     access = [has_street_access(plan, b) for b in plan.buildings]
 
-    homes = [b for b in plan.buildings if b["type"] in HOMES]
+    homes = [b for b in plan.buildings if is_home(plan, b)]
     plaza_walk, gate_walk, detour = [], [], []
     no_plaza = no_gate = 0
     for b in homes:
@@ -166,11 +196,14 @@ def measure(plan):
         "seed": site.seed,
         "level": plan.level,
         "rules": plan.rules["name"],
-        "buildings": len(plan.buildings),
+        "buildings": len(built_now),
+        "spare_plots": len(plan.buildings) - len(built_now),
         "buildings_by_type": by_type,
         "missing": sum(max(0, v["target"] - v["placed"]) for v in by_type.values()),
         "street_access_share": round(sum(access) / len(access), 3) if access else 0.0,
         "homes": len(homes),
+        "beds": tier_totals(plan, "beds"),
+        "jobs": tier_totals(plan, "jobs"),
         "walk_to_plaza": _stats(plaza_walk),
         "walk_to_gate": _stats(gate_walk),
         "detour_to_plaza": _stats(detour),
@@ -182,8 +215,10 @@ def measure(plan):
         "bands": bands,
         "walls": walls,
         "gates": len(plan.gates),
+        "gate_kinds": sorted(plan.gate_info.get(g, {}).get("kind", "land") for g in plan.gates),
         "inner_gates": len(plan.inner_gates),
         "street_cells": len(plan.streets),
+        "street_parts": street_parts(plan),
         "max_street_step": max_street_step,
         "log": plan.log,
     }
