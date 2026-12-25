@@ -44,10 +44,12 @@ The reputation of the player decides how each village receives them.
 
 The modpack is the simple way to play. It contains the Folkhold mods and a selection of mods for performance, nature, terrain, maps and inventory comfort.
 
-1. Download `folkhold-<version>.mrpack` from the [latest release](https://github.com/Nicolas-s-minecraft-mods/Folkhold/releases).
-2. Import the file in a launcher that reads Modrinth packs, for example [Prism Launcher](https://prismlauncher.org) or the [Modrinth App](https://modrinth.com/app).
-3. Start the game and create a new world.
+1. In [Prism Launcher](https://prismlauncher.org), select **Add Instance**, then **Import**.
+2. Paste this URL: <https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold-instance.zip>. The instance installs the latest release at each start, so you import it one time only.
+3. Start the instance and create a new world. Make a backup of your worlds: an update can change them.
 4. Optional: pre-generate the area around the spawn with Chunky. The game then generates fewer chunks during the play, for example with an elytra or a boat on ice. Use the commands `/chunky spawn`, `/chunky radius 2000` and `/chunky start` (cheats must be on). A radius of 2000 blocks is about 62,500 chunks: the generation takes time, and the world uses more disk space. Chunky continues after a restart of the game.
+
+For another launcher that reads Modrinth packs, for example the [Modrinth App](https://modrinth.com/app), use [folkhold.mrpack](https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold.mrpack). This link always gives the latest release, but the installed modpack does not update itself.
 
 To use the mods without the modpack, put `folkhold_core`, `folkhold_blocks` and `folkhold_world` from the release in the `mods` folder of a Minecraft 26.1.2 instance. The instance needs NeoForge 26.1.2.130 or later, [GeckoLib](https://modrinth.com/mod/geckolib) 5.5.3 or later and [Cartofold](https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases) 1.0.0 or later. The client also needs [Confee](https://www.curseforge.com/minecraft/mc-mods/confee) 0.3.0 or later. `folkhold_events` and `folkhold_balance` are optional.
 

@@ -64,6 +64,9 @@ note changes no code.
   "category": "starter",
   "size": [9, 7, 11],
   "tier": "early",
+  "author": "Folkhold",
+  "source": "https://github.com/Nicolas-s-minecraft-mods/Folkhold",
+  "license": "CC-BY-4.0",
   "files": {
     "en_us": "English/1 - Starter bases/Starter cottage (oak).litematic",
     "fr_fr": "Français/1 - Bases de départ/Chaumière de départ (chêne).litematic"
@@ -197,10 +200,27 @@ gates, bridges and docks.
 
 - The generated schematics have the license of the assets of the project (`CC-BY-4.0`, see
   `docs/ASSETS_LICENSES.md`).
-- A schematic of another person enters the pack only under `CC0-1.0` or `CC-BY-4.0`. The rules of "Building files of
-  other people" in `CONTRIBUTING.md` apply: the author, the source and the license in the index, and a row in
-  `docs/ASSETS_LICENSES.md`.
+- A schematic of another person enters the pack only under `CC0-1.0` or `CC-BY-4.0`. A license with NC, ND or SA,
+  "all rights reserved" and no license are not allowed.
 - A build of another person is inspiration only. Do not copy a build with no license.
+
+### Schematics of other authors
+
+- The file goes to `tools/schematics/external/<category>/<name>.litematic`. A file `<name>.json` in the same folder
+  gives:
+  - `id` (`<category>/<name>`), `tier`, `author`, `source` (the URL of the page that gives the license) and
+    `license` (`CC0-1.0` or `CC-BY-4.0`).
+  - `en_us` and `fr_fr`, each with `name` and `description`. The name is also the file name in the pack.
+- The table "External work" of `docs/ASSETS_LICENSES.md` has a row with the id in backticks, the source, the author
+  and the license.
+- The generator reads files with several regions and with negative sizes. It writes one region with the names of
+  each language. The file keeps the `MinecraftDataVersion` of the source, thus Litematica updates the old blocks.
+- The metadata `Author` of the file is the author of the build. The description ends with the license and the
+  source. The index also gives them.
+- The tier of the blocks is a rule. The other survival checks give a warning, not an error.
+- A member gives a schematic with its file, the URL of its source page and its license, for example as an
+  attachment in the project thread. A member who cannot attach a file opens an issue with the link to the source
+  page.
 
 ## Tasks
 

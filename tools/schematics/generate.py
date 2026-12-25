@@ -32,7 +32,14 @@ def build_all(found):
             errors.append(f"{s.id}: tier not valid: {s.tier}")
             continue
         t = s.build()
-        errors.extend(f"{s.id}: {p}" for p in checks.problems(t, s.tier))
+        if s.external:
+            # A build of another author: the tier is a rule, the other checks give a warning.
+            errors.extend(f"{s.id}: material: {p}" for p in tiers.too_high(t, s.tier))
+            for p in checks.problems(t, s.tier):
+                if not p.startswith("material:"):
+                    print(f"warning: {s.id}: {p}")
+        else:
+            errors.extend(f"{s.id}: {p}" for p in checks.problems(t, s.tier))
         built[s.id] = t
     if errors:
         raise SystemExit("The schematics do not follow the survival rules:\n" + "\n".join(errors))
@@ -47,7 +54,7 @@ def write_all(found, built, texts):
         t = built[s.id]
         files = {}
         for code in catalogue.LANGUAGES:
-            name = catalogue.name(texts[code], s)
+            name = catalogue.name(texts[code], s, code)
             if not catalogue.FILE_NAME.fullmatch(name):
                 raise SystemExit(f"{s.id}: the {code} name {name!r} is not a valid file name")
             relative = f"{catalogue.folder(texts[code], code, s.category)}/{name}.litematic"
@@ -55,12 +62,13 @@ def write_all(found, built, texts):
                 raise SystemExit(f"{s.id}: the file {relative} is used two times")
             path = os.path.join(catalogue.OUT, *relative.split("/"))
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            if litematic.write(path, t, name, catalogue.AUTHOR, catalogue.description(texts[code], s, t.size),
-                               catalogue.TIME):
+            if litematic.write(path, t, name, s.author, catalogue.description(texts[code], s, t.size, code),
+                               catalogue.TIME, s.data_version):
                 print("wrote", os.path.relpath(path, catalogue.ROOT))
             written.add(relative)
             files[code] = relative
-        index.append({"id": s.id, "category": s.category, "size": list(t.size), "tier": s.tier, "files": files})
+        index.append({"id": s.id, "category": s.category, "size": list(t.size), "tier": s.tier, "author": s.author,
+                      "source": s.source, "license": s.license, "files": files})
     return index, written
 
 

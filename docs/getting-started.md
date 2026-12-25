@@ -355,7 +355,7 @@ After each green build of a push on `develop`, the site of the project contains 
 
 At each launch, packwiz-installer gets the latest build. It removes the jars of the earlier build. You do not import the instance again.
 
-- packwiz-installer does not change the version of NeoForge of the instance. When `modpack/pack.toml` changes the version of NeoForge, change it in the instance: **Edit**, **Version**, select NeoForge, then **Change version**.
+- When `modpack/pack.toml` changes the version of Minecraft or of NeoForge, packwiz-installer asks if you want to update the versions of the instance. Accept the update.
 - Use the dev instance for test worlds. A build of `develop` can change the data of a world.
 - `scripts/dev-instance.sh` makes the instance: `scripts/dev-instance.sh build/folkhold-dev-instance.zip <URL of pack.toml>`. `scripts/export-modpack.sh` writes the pack with a third argument: `scripts/export-modpack.sh build/folkhold-dev.mrpack <version> build/dev-pack`.
 
@@ -368,6 +368,14 @@ The site of the project is on GitHub Pages: <https://nicolas-s-minecraft-mods.gi
 | `site/page.html` | Template of the page of each language. The script replaces `$page_title` with the text of the key `page.title`. |
 | `site/lang/en_us.json`, `site/lang/fr_fr.json` | Texts of the pages. A text can contain HTML. The script gives the value of a field in braces, for example `{version}`. |
 | `site/static/` | Files that go to the root of the site with no change, for example `style.css`. |
+
+The site also contains the modpack of the newest published release, in the folder `pack/`. `scripts/release-pack.sh` makes these files. Their URLs do not contain the version:
+
+| URL | Content |
+| --- | --- |
+| <https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold-instance.zip> | Prism Launcher instance that updates itself from `pack.toml` before each start of the game. |
+| <https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold.mrpack> | The `.mrpack` file of the release, for the other launchers and for a server. |
+| <https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/pack.toml> | packwiz pack with the Folkhold jars of the release. |
 
 The English page is `index.html`. The French page is `fr/index.html`. The notes come from the GitHub Releases, in English. The versions of Minecraft, NeoForge and GeckoLib come from `gradle.properties` at the tag of the latest release.
 

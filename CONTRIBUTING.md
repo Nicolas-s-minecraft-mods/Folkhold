@@ -138,7 +138,10 @@ of another person enters the repository only with a license that allows the dist
   source and the license. This file goes into the root of the jar, outside the data pack.
 - A build of another person is inspiration only. Do not copy a build with no license.
 
-`python3 scripts/buildings.py check` checks these rules. The CI runs it on each pull request (workflow "Generated
+`python3 scripts/buildings.py check` checks these rules.
+
+A schematic of another person in the schematics pack of the modpack follows the same license rules. See "Schematics
+of other authors" in `docs/research/schematics-pack.md`. The CI runs it on each pull request (workflow "Generated
 files"). A player can use any building in the folder `config/folkhold/buildings/` of his own game. The mod does not
 send these files to other players.
 
