@@ -73,8 +73,8 @@ import net.minecraft.world.phys.Vec3;
  * In-game tests for the sleep of the villagers of a generated village. Each test generates a village, places it in the
  * level, makes its settlement with the start level of the structure and activates its heart. Each bed of the homes
  * gets a villager, thus each run of a test has the same village with the same number of villagers. The heart gives the beds of the homes to the villagers. At night, each villager with
- * a bed walks to its bed and sleeps in it. A second test runs extra ticks of the level in each server tick, as a fast
- * night of Slumber does.
+ * a bed walks to its bed and sleeps in it. A second test runs extra ticks of the level in each server tick, as
+ * another mod can do during a night.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class VillagerSleepGameTests {

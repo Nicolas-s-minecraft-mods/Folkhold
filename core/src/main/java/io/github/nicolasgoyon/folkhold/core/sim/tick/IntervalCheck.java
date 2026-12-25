@@ -4,7 +4,7 @@ package io.github.nicolasgoyon.folkhold.core.sim.tick;
  * A check that runs one time in each interval of game time, from a handler of the server tick.
  *
  * <p>The game time can advance by more than one tick in one server tick, for example when a mod runs extra ticks of
- * the levels while the players sleep (Slumber). A test of the game time modulo the interval then skips most of the
+ * the levels while the players sleep. A test of the game time modulo the interval then skips most of the
  * checks. This check is due when the game time is one interval or more after its last run: it runs at the next
  * server tick after a jump of the game time.
  */
