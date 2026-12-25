@@ -54,6 +54,9 @@ import net.minecraft.resources.Identifier;
  *       positions that keep their blocks.</li>
  *   <li>{@code tier}: 1 by default. {@code styles}: all the land styles by default. {@code ground_y}: the Y of the
  *       entrance, else 1. {@code foundation}: {@code fill} by default.</li>
+ *   <li>{@code culture}: the culture of the villages that use the building, for example {@code sunreach} for a
+ *       maritime building of the Sunreach villages. By default, all the cultures of the styles. {@code replaces}: the
+ *       id of the building that this building replaces in the villages that use it.</li>
  *   <li>{@code pools}: by default, the pool of the type (see {@link #defaultPool}) with the weight {@code weight} (1 by
  *       default). A type with no pool gives no pool: the village plan does not place the building yet.</li>
  *   <li>{@code author}, {@code source} and {@code license}: necessary for a building of the mod, with a license of
@@ -78,8 +81,8 @@ public final class BuildingFiles {
     public static final Set<String> LICENSES = Set.of("CC0-1.0", "CC-BY-4.0");
     /** The largest building, in blocks, on each axis. */
     public static final int MAX_SIZE = 64;
-    private static final Set<String> FIELDS = Set.of("type", "job", "tier", "steps", "styles", "structure",
-            "variants", "footprint", "height", "entrance", "ground_y", "palette", "palette_keep", "foundation",
+    private static final Set<String> FIELDS = Set.of("type", "job", "tier", "steps", "styles", "culture",
+            "replaces", "structure", "variants", "footprint", "height", "entrance", "ground_y", "palette", "palette_keep", "foundation",
             "markers", "pools", "weight", "author", "source", "license");
     private static final Set<String> MARKER_FIELDS = Set.of("sign", "beds", "work_blocks");
     /** The mounts of a sign anchor: the forms of the frame of the sign. */
@@ -181,6 +184,8 @@ public final class BuildingFiles {
                 styles.add(style.getAsString());
             }
         }
+        Optional<Identifier> replaces = json.has("replaces")
+                ? Optional.of(location(json.get("replaces"), "replaces")) : Optional.empty();
         Identifier structure = json.has("structure") ? location(json.get("structure"), "structure") : id;
         Map<String, Identifier> variants = new LinkedHashMap<>();
         if (json.has("variants")) {
@@ -281,8 +286,8 @@ public final class BuildingFiles {
         } else if (author.isEmpty() || source.isEmpty() || license.isEmpty()) {
             warnings.accept("no author, source or license");
         }
-        return new BuildingMeta(id, type, job, tier, steps, styles, structure, variants, width, depth, height,
-                entrance, groundY, palette, paletteKeep, foundation, sign, beds, workBlocks, pools, author, source,
+        return new BuildingMeta(id, type, job, tier, steps, styles, string(json, "culture"), replaces, structure, variants,
+                width, depth, height, entrance, groundY, palette, paletteKeep, foundation, sign, beds, workBlocks, pools, author, source,
                 license);
     }
 

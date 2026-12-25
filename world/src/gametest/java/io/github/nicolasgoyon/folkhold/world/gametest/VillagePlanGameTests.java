@@ -17,6 +17,8 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
@@ -328,7 +330,8 @@ public final class VillagePlanGameTests {
     /**
      * The villages of a style keep the variety of the pool {@code houses} of the variant: each piece with no building
      * sign of a level kind (for example the forge, the fish market) is in a village. A piece with a job sign (the
-     * fishing hut) is in a village when its job is in the jobs that the top level allows.
+     * fishing hut) is in a village when its job is in the jobs that the top level allows. A building of a culture that
+     * replaces a piece counts as this piece (see {@code FishingPortGameTests} for each culture).
      *
      * @param placed   the templates of the pieces of all the villages of the style
      * @param eligible the jobs of the top level in the biome of the villages
@@ -341,7 +344,7 @@ public final class VillagePlanGameTests {
                 VillagePlots.sibling(homes, "houses"));
         // A plan of the version CATALOGUE takes the houses from the catalogue when the catalogue has them.
         Optional<BuildingPools> catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)
-                ? BuildingPools.of(level.registryAccess(), homes) : Optional.empty();
+                ? BuildingPools.of(level.registryAccess(), homes, Optional.empty()) : Optional.empty();
         List<StructurePoolElement> elements = catalogue.filter(pools -> pools.has("houses"))
                 .map(pools -> pools.shuffled("houses", RandomSource.create(0L)))
                 .orElseGet(() -> level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
@@ -351,11 +354,22 @@ public final class VillagePlanGameTests {
                 TemplateSigns signs = level.getStructureManager().get(id).map(template -> TemplateSigns.of(id, template))
                         .orElseThrow();
                 if (signs.kinds().keySet().stream().noneMatch(kinds::contains) && eligible.containsAll(signs.jobs())
-                        && !placed.contains(id.getPath())) {
+                        && !placed.contains(id.getPath()) && !placedReplacement(catalogue, element, variant, placed)) {
                     problems.add("the home " + id + " is in no village of the style");
                 }
             });
         }
+    }
+
+    /** True if a building of a culture that replaces a building of the catalogue is in a village of the style. */
+    private static boolean placedReplacement(Optional<BuildingPools> catalogue, StructurePoolElement element,
+            FortifiedVillageStructure.Variant variant, Set<String> placed) {
+        Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
+        Optional<String> biome = BuildingPools.Variant.of(homes).flatMap(BuildingPools.Variant::variant);
+        Optional<Identifier> replaced = catalogue.flatMap(pools -> pools.meta(element)).map(BuildingMeta::id);
+        return replaced.isPresent() && BuildingCatalogue.all().values().stream()
+                .filter(meta -> meta.replaces().equals(replaced))
+                .anyMatch(meta -> placed.contains(meta.structure(biome).getPath()));
     }
 
     /** True if 2 layouts have the same pieces at the same positions and the same posts. */

@@ -72,6 +72,8 @@ import java.util.OptionalInt;
  *       example sandstone in place of sand. Thus the covers of a village on sand stay in place.</li>
  *   <li>{@link #GROUND_EXITS}: the check of the fill finds a low place of dry ground with no walk out on dry ground,
  *       for example a bank next to a wide pond. A dry trap next to a template piece gets a stair out at its far end.</li>
+ *   <li>{@link #FISHING_PORTS}: a maritime village gets the buildings of the fishing port of its culture in place of
+ *       the maritime pieces of the same use (the fishing hut, the fish market and the storehouse).</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -143,8 +145,10 @@ public final class PlanVersion {
     public static final int SOLID_COVERS = 27;
     /** The version of the dry traps of the fill and of the stairs out of the low places next to a template piece. */
     public static final int GROUND_EXITS = 28;
+    /** The version of the fishing port of the culture in a maritime village. */
+    public static final int FISHING_PORTS = 29;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = GROUND_EXITS;
+    public static final int LATEST = FISHING_PORTS;
 
     private PlanVersion() {
     }

@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -37,6 +38,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
  *       building is in the list as many times as its weight, as in a template pool. Its element is the template of
  *       the biome variant, with the processor list {@code foundation} of the variant and the projection
  *       {@code rigid}.</li>
+ *   <li>A building with a culture is only in the lists of the villages of this culture. A building that it replaces
+ *       (see {@link BuildingMeta#replaces}) is not in these lists.</li>
  *   <li>A building with a palette and no template for the biome variant gets the palette processor of the variant
  *       (see {@link PaletteProcessor}). Thus one file serves all the biome variants.</li>
  *   <li>A pool with no building in the catalogue has no list: the plan uses the template pool.</li>
@@ -66,15 +69,16 @@ public final class BuildingPools {
         this.byId = byId;
     }
 
-    private record Key(Identifier homes, Map<Identifier, BuildingMeta> catalogue) {
+    private record Key(Identifier homes, Optional<String> culture, Map<Identifier, BuildingMeta> catalogue) {
         @Override
         public boolean equals(Object other) {
-            return other instanceof Key key && key.homes.equals(homes) && key.catalogue == catalogue;
+            return other instanceof Key key && key.homes.equals(homes) && key.culture.equals(culture)
+                    && key.catalogue == catalogue;
         }
 
         @Override
         public int hashCode() {
-            return homes.hashCode() * 31 + System.identityHashCode(catalogue);
+            return (homes.hashCode() * 31 + culture.hashCode()) * 31 + System.identityHashCode(catalogue);
         }
     }
 
@@ -113,18 +117,21 @@ public final class BuildingPools {
      *
      * @param registries the registries of the server
      * @param homes      the id of the pool of the homes of the variant
+     * @param culture    the culture of the village, or empty for only the buildings of all the cultures
      * @return the lists, or empty for a variant with no catalogue lists
      */
-    public static Optional<BuildingPools> of(RegistryAccess registries, Identifier homes) {
+    public static Optional<BuildingPools> of(RegistryAccess registries, Identifier homes,
+            Optional<String> culture) {
         Map<Identifier, BuildingMeta> catalogue = BuildingCatalogue.all();
         if (CACHE.size() > 256) {
             CACHE.clear();
         }
-        return CACHE.computeIfAbsent(new Key(homes, catalogue), key -> build(registries, homes, catalogue));
+        return CACHE.computeIfAbsent(new Key(homes, culture, catalogue),
+                key -> build(registries, homes, culture, catalogue));
     }
 
     private static Optional<BuildingPools> build(RegistryAccess registries, Identifier homes,
-            Map<Identifier, BuildingMeta> catalogue) {
+            Optional<String> culture, Map<Identifier, BuildingMeta> catalogue) {
         Optional<Variant> variant = Variant.of(homes);
         Optional<Holder.Reference<StructureProcessorList>> processors = registries
                 .lookupOrThrow(Registries.PROCESSOR_LIST)
@@ -135,8 +142,12 @@ public final class BuildingPools {
         Map<String, List<StructurePoolElement>> lists = new LinkedHashMap<>();
         Map<StructurePoolElement, BuildingMeta> metas = new HashMap<>();
         Map<Identifier, StructurePoolElement> byId = new HashMap<>();
-        for (BuildingMeta meta : catalogue.values()) {
-            if (!meta.hasStyle(variant.get().style())) {
+        List<BuildingMeta> buildings = catalogue.values().stream()
+                .filter(meta -> meta.isFor(variant.get().style(), culture)).toList();
+        Set<Identifier> replaced = buildings.stream().flatMap(meta -> meta.replaces().stream())
+                .collect(Collectors.toSet());
+        for (BuildingMeta meta : buildings) {
+            if (replaced.contains(meta.id())) {
                 continue;
             }
             StructurePoolElement element = null;
