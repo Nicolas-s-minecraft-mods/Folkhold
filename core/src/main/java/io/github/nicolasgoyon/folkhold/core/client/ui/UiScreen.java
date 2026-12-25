@@ -367,6 +367,12 @@ public abstract class UiScreen extends Screen {
     static void renderBehind(Screen screen, GuiGraphicsExtractor graphics, float partialTick) {
         drawnBehind = true;
         try {
+            // The game draws the background of the top screen only. The background of a screen of the game can blur,
+            // and one frame can blur once.
+            if (screen instanceof UiScreen || screen instanceof UiOverlay) {
+                screen.extractBackground(graphics, -1, -1, partialTick);
+                graphics.nextStratum();
+            }
             screen.extractRenderState(graphics, -1, -1, partialTick);
         } finally {
             drawnBehind = false;
