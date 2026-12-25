@@ -3,7 +3,8 @@
 # Before each launch, the instance runs packwiz-installer-bootstrap with the URL of the pack. packwiz-installer then
 # installs the files of the pack and removes the files of the earlier version of the pack.
 # The instance gets the versions of Minecraft and NeoForge from modpack/pack.toml. When the pack has other versions,
-# packwiz-installer asks the player to update the versions of the instance.
+# packwiz-installer asks the player to update the versions of the instance. It does not change the version of LWJGL that
+# Prism Launcher adds to the instance: after a change of Minecraft, the player changes it (docs/getting-started.md).
 #
 # Usage: scripts/dev-instance.sh <output.zip> <URL of pack.toml> [instance name]
 set -euo pipefail

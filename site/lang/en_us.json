@@ -49,6 +49,7 @@
   "download.modpack.step2": "Paste this URL: <code>{instance}</code>. You can also select the downloaded file.",
   "download.modpack.step3": "Start the instance and create a new world.",
   "download.modpack.update": "The instance installs the latest version of Folkhold at each start. You import it one time only. Make a backup of your worlds: an update can change them.",
+  "download.modpack.minecraft": "When a new version of Minecraft arrives, the instance asks you to update its versions. Accept, then close the game if it starts. In Prism Launcher, select <strong>Edit</strong>, <strong>Version</strong>, <strong>LWJGL 3</strong>, then <strong>Change version</strong>, and select the recommended version. If the game still does not start, import the instance again and copy your folder <code>saves</code> into it.",
   "download.modpack.mrpack": "For another launcher, for example the <a href=\"https://modrinth.com/app\">Modrinth App</a>, use <a href=\"{mrpack}\">folkhold.mrpack</a> ({size}). This link always gives the latest version, but the installed modpack does not update itself.",
   "download.mods.title": "Mods",
   "download.mods.text": "To use the mods without the modpack, put all the Folkhold jars in the <code>mods</code> folder of a Minecraft {minecraft} instance. The instance needs <a href=\"https://neoforged.net\">NeoForge</a> {neoforge} or later and <a href=\"https://modrinth.com/mod/geckolib\">GeckoLib</a> {geckolib} or later.",

@@ -336,6 +336,7 @@ def render_downloads(latest, requirements, texts, repo, stable=None):
         parts.append(f'<div class="card"><h3>{texts["download.modpack.title"]}</h3>'
                      f'<p>{texts["download.modpack.text"]}</p><p>{button}</p><ol>{steps}</ol>'
                      f'<p>{texts["download.modpack.update"]}</p>'
+                     f'<p>{texts["download.modpack.minecraft"]}</p>'
                      f'<p>{texts["download.modpack.mrpack"].format(**pack)}</p></div>')
     if jars:
         parts.append(f'<div class="card"><h3>{texts["download.mods.title"]}</h3>{file_list(jars, texts)}'
