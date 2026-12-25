@@ -978,6 +978,22 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
+     * True if a villager walks through an other villager with no push. Two villagers of a faction village that both
+     * have a walk target do not push each other. A stair or a lane of 1 block of width has no space at the
+     * sides: two villagers that walk in opposite directions push each other back and stop there. A villager with no
+     * walk target keeps the vanilla push, thus a group of still villagers spreads out.
+     *
+     * @param villager the villager that pushes
+     * @param other    the villager that gets the push
+     * @return true if the push does not occur
+     */
+    public static boolean passesThrough(Villager villager, Villager other) {
+        return VillageFolk.isVillageFolk(villager) && VillageFolk.isVillageFolk(other)
+                && villager.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)
+                && other.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET);
+    }
+
+    /**
      * Gives this navigation to a villager, if it does not have it.
      *
      * @param villager the villager
