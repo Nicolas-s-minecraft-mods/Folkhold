@@ -64,7 +64,7 @@ The project has two libraries and three mods. All mods share one version.
 | `core` | `folkhold_core` | Shared library: abstract simulation, regions, scheduler, UI framework |
 | `blocks` | `folkhold_blocks` | Library of the Folkhold blocks. The blocks act as similar vanilla blocks. The other mods add the game logic. |
 | `world` | `folkhold_world` | Factions, villages, economy, caravans, quests |
-| `balance` | `folkhold_balance` | A limit for the fast nights of the mod Slumber. Planned: farm limits, villager budgets, chunk loading. |
+| `balance` | `folkhold_balance` | No rule in this version. Planned: farm limits, villager budgets, chunk loading. |
 | `events` | `folkhold_events` | Natural events: earthquakes and storms. A stabilizer block protects the buildings near it. |
 
 The packwiz modpack (`modpack/`) adds existing mods for performance, nature and terrain. It also has the mods Clean Market (trades), Runesmith (enchantments and anvil), Coupled Carts (trains) and SafeHaven (beacon). It also has a pack of Litematica schematics for survival play, in the folder `schematics/Folkhold/` of the instance (see [the design](docs/research/schematics-pack.md)).
