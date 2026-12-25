@@ -170,7 +170,7 @@ metafile = true
 
 [[files]]
 file = "mods/schematicbrowser.pw.toml"
-hash = "77af2ca7dda0dccd9649f62b72597b4a2689fa306895c5940fe6fce33db77a06"
+hash = "bbfeb11e5bcef4ba98456d14b0a50c91ef61840497eccec8023f5ba65c2ce829"
 metafile = true
 
 [[files]]
