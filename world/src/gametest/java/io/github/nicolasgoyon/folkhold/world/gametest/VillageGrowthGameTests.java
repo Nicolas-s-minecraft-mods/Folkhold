@@ -495,7 +495,8 @@ public final class VillageGrowthGameTests {
             heart.setRepairReference(new VillageReference(List.of(new VillageReference.Piece(BAKERY, origin,
                     Rotation.NONE)), List.of(), Optional.empty(), List.of(), Optional.of(HOMES)));
             heart.requestScan();
-            heart.ensureGarrison(level.getGameTime());
+            // The check comes after the refill delay: the first check can create a villager for a bed near the arena.
+            heart.ensureGarrison(level.getGameTime() + WorldConfig.GARRISON_REFILL_DELAY_SECONDS.get() * 20L);
             List<JobPosts.Post> before = settlement.jobPosts().orElseThrow();
             HomeNeed.Cause need = VillageGrowth.homeNeed(level, heart, settlement);
             Optional<BuilderSite> site = VillageGrowth.check(level, heart);

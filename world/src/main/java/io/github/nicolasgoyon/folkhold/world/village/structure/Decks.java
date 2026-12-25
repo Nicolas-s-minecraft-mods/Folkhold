@@ -17,11 +17,11 @@ import net.minecraft.world.level.material.Fluids;
  * {@link PierPiece} and {@link PortPiece}). Each method changes a block only in the box of the generation, and never a
  * block with a block entity.
  */
-final class Decks {
+public final class Decks {
     /** The longest post under a deck, in blocks. */
     static final int MAX_DEPTH = 32;
     /** The free blocks above a deck. */
-    static final int HEADROOM = 2;
+    public static final int HEADROOM = 2;
     /** The most steps of a flight from a deck down into the water. */
     static final int MAX_STEPS = 8;
 

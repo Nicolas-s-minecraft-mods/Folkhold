@@ -190,6 +190,7 @@ public final class WorldConfig {
 
     public static final ModConfigSpec.DoubleValue MERCHANT_FRIEND_FACTOR;
     public static final ModConfigSpec.DoubleValue MERCHANT_ALLY_FACTOR;
+    public static final ModConfigSpec.IntValue FERRY_PRICE;
     public static final ModConfigSpec.IntValue SCHEDULE_WORK_START;
     public static final ModConfigSpec.IntValue SCHEDULE_MARKET_START;
     public static final ModConfigSpec.IntValue SCHEDULE_MARKET_END;
@@ -1088,6 +1089,11 @@ public final class WorldConfig {
                 .comment("Factor of the sell prices for a player in the tier ally.")
                 .translation(KEY_PREFIX + "merchantAllyFactor")
                 .defineInRange("allyFactor", 0.8, 0.1, 1.0);
+        FERRY_PRICE = builder
+                .comment("Price of a crossing with the ferry of a village, in emeralds. A friend pays 3/4 of it and an ally",
+                        "pays 1/2 of it. 0: the ferry is free.")
+                .translation(KEY_PREFIX + "ferryPrice")
+                .defineInRange("ferryPrice", 4, 0, 64);
         builder.pop();
 
         builder.comment("Daily schedule of the workers of the faction villages, and the market day. The times are",
