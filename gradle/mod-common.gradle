@@ -14,7 +14,7 @@ base {
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
     withSourcesJar()
 }
 
@@ -52,6 +52,14 @@ dependencies {
     gametestImplementation 'org.junit.jupiter:junit-jupiter-api'
 }
 
+// The GameTests of the other mods use the GameTest registrar and annotations of the core GameTests.
+if (project.path != ':core') {
+    evaluationDependsOn(':core')
+    dependencies {
+        gametestImplementation rootProject.project(':core').sourceSets.gametest.output
+    }
+}
+
 tasks.named('test', Test) {
     useJUnitPlatform()
 }
@@ -64,11 +72,6 @@ tasks.named('check') {
 
 neoForge {
     version = neo_version
-
-    parchment {
-        mappingsVersion = parchment_mappings_version
-        minecraftVersion = parchment_minecraft_version
-    }
 
     addModdingDependenciesTo(sourceSets.gametest)
 

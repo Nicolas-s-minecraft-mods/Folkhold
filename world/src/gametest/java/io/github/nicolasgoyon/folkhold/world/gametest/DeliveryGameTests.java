@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
@@ -24,21 +26,17 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the delivery quests. Each test puts the treasury back at the end. See {@link TestSupport} for
  * the templates.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class DeliveryGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
     private static final String BREAD = "minecraft:bread";
@@ -49,7 +47,8 @@ public final class DeliveryGameTests {
     private static Settlement village(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         settlement.economy().setPopulation(10);

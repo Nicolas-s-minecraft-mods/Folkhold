@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -12,21 +14,17 @@ import io.github.nicolasgoyon.folkhold.world.network.VillageInfoPayload;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageInfo;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the behavior of the units from the player reputation. See {@link TestSupport}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class BehaviorGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
 
@@ -44,7 +42,8 @@ public final class BehaviorGameTests {
     private static Scene scene(GameTestHelper helper, int reputation) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
         guard.setVillagePos(helper.absolutePos(HEART));
@@ -52,7 +51,7 @@ public final class BehaviorGameTests {
         ServerPlayer player = TestSupport.mockPlayer(helper);
         player.setGameMode(GameType.SURVIVAL);
         Vec3 pos = helper.absoluteVec(new Vec3(7.5, 1.0, 3.5));
-        player.moveTo(pos.x, pos.y, pos.z);
+        player.snapTo(pos.x, pos.y, pos.z);
         ReputationData data = ReputationData.get(helper.getLevel().getServer());
         data.get(player.getUUID()).setFaction(heart.getFactionId(), reputation);
         return new Scene(heart, guard, player);
@@ -75,7 +74,7 @@ public final class BehaviorGameTests {
         Scene scene = scene(helper, 500);
         helper.startSequence()
                 .thenIdle(5)
-                .thenExecute(() -> scene.guard().hurt(
+                .thenExecute(() -> scene.guard().hurtServer(helper.getLevel(),
                         helper.getLevel().damageSources().playerAttack(scene.player()), 1.0F))
                 .thenIdle(60)
                 .thenExecute(() -> {

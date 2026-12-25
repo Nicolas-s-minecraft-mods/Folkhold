@@ -31,7 +31,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -97,7 +96,7 @@ public final class StoneWall {
          * @return the first wall, or empty for a village with no stone wall in its variant, or with no palisade
          */
         public static Optional<FirstWall> find(ServerLevel level, BlockPos heart) {
-            Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+            Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                     .getOptional(Settlements.VILLAGE_STRUCTURE);
             if (structure.isEmpty() || !(structure.get() instanceof FortifiedVillageStructure village)) {
                 return Optional.empty();
@@ -251,7 +250,7 @@ public final class StoneWall {
                 entry.putLong("Start", palisade.start().asLong());
                 entry.putInt("StepX", palisade.stepX());
                 entry.putInt("StepZ", palisade.stepZ());
-                entry.putIntArray("Bases", palisade.bases());
+                entry.putIntArray("Bases", palisade.bases().stream().mapToInt(Integer::intValue).toArray());
                 entry.put("Base", NbtUtils.writeBlockState(palisade.base()));
                 entry.put("Log", NbtUtils.writeBlockState(palisade.log()));
                 entry.putInt("Logs", palisade.logs());
@@ -264,11 +263,11 @@ public final class StoneWall {
         /** Reads the stone parts from NBT data (see {@link #save()}). */
         public void load(HolderGetter<Block> blocks, CompoundTag tag) {
             clear();
-            pieces.addAll(VillageLand.load(tag.getList("Pieces", Tag.TAG_COMPOUND)));
-            ListTag list = tag.getList("Palisades", Tag.TAG_COMPOUND);
+            pieces.addAll(VillageLand.load(tag.getListOrEmpty("Pieces")));
+            ListTag list = tag.getListOrEmpty("Palisades");
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag entry = list.getCompound(i);
-                int[] bases = entry.getIntArray("Bases");
+                CompoundTag entry = list.getCompoundOrEmpty(i);
+                int[] bases = entry.getIntArray("Bases").orElse(new int[0]);
                 if (bases.length == 0) {
                     continue;
                 }
@@ -276,9 +275,9 @@ public final class StoneWall {
                 for (int base : bases) {
                     values.add(base);
                 }
-                add(new VillageReference.Palisade(BlockPos.of(entry.getLong("Start")), entry.getInt("StepX"),
-                        entry.getInt("StepZ"), values, NbtUtils.readBlockState(blocks, entry.getCompound("Base")),
-                        NbtUtils.readBlockState(blocks, entry.getCompound("Log")), entry.getInt("Logs")));
+                add(new VillageReference.Palisade(BlockPos.of(entry.getLongOr("Start", 0L)), entry.getIntOr("StepX", 0),
+                        entry.getIntOr("StepZ", 0), values, NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty("Base")),
+                        NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty("Log")), entry.getIntOr("Logs", 0)));
             }
         }
 

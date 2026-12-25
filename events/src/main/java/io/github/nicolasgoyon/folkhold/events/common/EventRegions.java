@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.events.common;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
+import io.github.nicolasgoyon.folkhold.events.FolkholdEvents;
 import io.github.nicolasgoyon.folkhold.events.config.EventsConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -26,8 +28,8 @@ public final class EventRegions extends SavedData {
 
     /** The pauses of a level. The method makes them when the level has none. */
     public static EventRegions get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(EventRegions::new, EventRegions::load, null), FILE);
+        return TagSavedData.get(level,
+                TagSavedData.type(FolkholdEvents.MOD_ID, FILE, EventRegions::new, EventRegions::load, EventRegions::save));
     }
 
     /**
@@ -61,14 +63,13 @@ public final class EventRegions extends SavedData {
 
     private static EventRegions load(CompoundTag tag, HolderLookup.Provider registries) {
         EventRegions regions = new EventRegions();
-        for (Tag entry : tag.getList(PAUSES, Tag.TAG_COMPOUND)) {
+        for (Tag entry : tag.getListOrEmpty(PAUSES)) {
             CompoundTag pause = (CompoundTag) entry;
-            regions.gate.pauses().put(pause.getLong(KEY), pause.getLong(UNTIL));
+            regions.gate.pauses().put(pause.getLongOr(KEY, 0L), pause.getLongOr(UNTIL, 0L));
         }
         return regions;
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         gate.pauses().forEach((key, until) -> {

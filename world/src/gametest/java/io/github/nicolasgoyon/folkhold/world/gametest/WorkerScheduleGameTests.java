@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.schedule.DaySchedule;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
@@ -18,6 +20,8 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageMarket;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.ActivitySchedule;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.ScheduledBrain;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.WorkerBrains;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,21 +30,20 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.entity.schedule.Schedule;
-import net.minecraft.world.entity.schedule.ScheduleBuilder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -49,9 +52,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the daily schedule of the workers (see {@link WorkerBrains}): a village with a market and the
@@ -59,7 +62,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * sign and to their beds.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class WorkerScheduleGameTests {
     private static final int ARENA = 32;
     private static final BlockPos HEART = new BlockPos(16, 1, 15);
@@ -140,9 +142,9 @@ public final class WorkerScheduleGameTests {
                 villagers.add(VillageFolk.spawn(level, heart.getBlockPos(), seat.profession())));
         VillagerProfession farmer = VillageFolk.professionOf(FARMER);
         List<Villager> farmers = villagers.stream()
-                .filter(villager -> villager.getVillagerData().getProfession() == farmer).toList();
+                .filter(villager -> villager.getVillagerData().profession().value() == farmer).toList();
         Villager builder = villagers.stream()
-                .filter(villager -> villager.getVillagerData().getProfession() == ModProfessions.BUILDER.get())
+                .filter(villager -> villager.getVillagerData().profession().value() == ModProfessions.BUILDER.get())
                 .findFirst().orElseThrow();
         helper.assertTrue(farmers.size() == 2, "Expected 2 farmers: " + villagers.size() + " villagers");
         heart.claimHomeBeds();
@@ -166,7 +168,7 @@ public final class WorkerScheduleGameTests {
             helper.assertTrue(worker.getBrain().getMemory(MemoryModuleType.MEETING_POINT).filter(marketSign::equals)
                     .isPresent(), "The meeting point must be the market sign");
         }
-        helper.assertTrue(builder.getBrain().getSchedule() == Schedule.VILLAGER_DEFAULT,
+        helper.assertTrue(((ScheduledBrain) builder.getBrain()).folkhold_world$schedule() == null,
                 "The builder must keep the vanilla schedule");
 
         Villager changed = farmers.get(1);
@@ -177,14 +179,16 @@ public final class WorkerScheduleGameTests {
         helper.assertTrue(changed.getBrain().getMemory(MemoryModuleType.JOB_SITE).isPresent(),
                 "The worker must keep its job site after a change of job");
         VillageFolk.assign(List.of(changed), List.of(ModProfessions.INHABITANT.get()));
-        helper.assertTrue(changed.getBrain().getSchedule() == Schedule.VILLAGER_DEFAULT,
+        helper.assertTrue(((ScheduledBrain) changed.getBrain()).folkhold_world$schedule() == null,
                 "An inhabitant with no job must have the vanilla schedule");
         helper.assertTrue(changed.getBrain().getMemory(MemoryModuleType.JOB_SITE).isEmpty(),
                 "An inhabitant with no job must lose the job sign");
         VillageFolk.assign(List.of(changed), List.of(farmer));
         assertWorker(helper, changed, "after the return to the job");
-        Villager loaded = EntityType.VILLAGER.create(level);
-        loaded.load(farmers.get(0).saveWithoutId(new CompoundTag()));
+        Villager loaded = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
+        TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        farmers.get(0).saveWithoutId(saved);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved.buildResult()));
         assertWorker(helper, loaded, "after a load");
         loaded.discard();
         heart.updateWorkers();
@@ -278,7 +282,7 @@ public final class WorkerScheduleGameTests {
         heart.updateWorkers();
         BoundingBox cottage = boxes.get(1);
         List<Villager> legacy = villagers.stream()
-                .filter(villager -> villager.getVillagerData().getProfession() == VillagerProfession.FARMER)
+                .filter(villager -> villager.getVillagerData().profession().is(VillagerProfession.FARMER))
                 .filter(villager -> VillageHomes.home(level, villager).filter(cottage::isInside).isPresent())
                 .toList();
         helper.assertTrue(!legacy.isEmpty(), "Expected workers of a legacy job slot in the cottage");
@@ -307,9 +311,9 @@ public final class WorkerScheduleGameTests {
                             "A worker of a legacy job slot must not claim a workstation: "
                                     + worker.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE) + ", "
                                     + worker.getBrain().getMemory(MemoryModuleType.JOB_SITE));
-                    helper.assertTrue(worker.getVillagerData().getProfession() == VillagerProfession.FARMER,
+                    helper.assertTrue(worker.getVillagerData().profession().is(VillagerProfession.FARMER),
                             "A worker of a legacy job slot must keep its profession: "
-                                    + worker.getVillagerData().getProfession());
+                                    + worker.getVillagerData().profession().value());
                 }))
                 .thenExecute(() -> {
                     legacy.forEach(worker -> assertWorker(helper, worker, "near a composter"));
@@ -325,15 +329,17 @@ public final class WorkerScheduleGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos composter = helper.absolutePos(ARENA_COMPOSTER);
         GlobalPos composterSite = GlobalPos.of(level.dimension(), composter);
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, () -> {
             villager.discard();
             helper.setBlock(ARENA_COMPOSTER, Blocks.AIR);
         });
         helper.setBlock(ARENA_COMPOSTER, Blocks.COMPOSTER);
-        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.FARMER).setLevel(1));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.FARMER))
+                .withLevel(1));
         villager.setVillagerXp(1);
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(ARENA_VILLAGER)));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(ARENA_VILLAGER)));
         level.addFreshEntity(villager);
         helper.assertFalse(VillageFolk.isVillageFolk(villager), "The villager must not belong to a village");
         helper.startSequence()
@@ -341,7 +347,7 @@ public final class WorkerScheduleGameTests {
                         .filter(composterSite::equals).isPresent(), "The vanilla villager must claim the composter: "
                         + villager.getBrain().getMemory(MemoryModuleType.JOB_SITE)))
                 .thenExecute(() -> helper.assertTrue(!hasFreeTicket(level, composter)
-                        && villager.getVillagerData().getProfession() == VillagerProfession.FARMER,
+                        && villager.getVillagerData().profession().is(VillagerProfession.FARMER),
                         "The vanilla villager must hold the ticket of the composter"))
                 .thenSucceed();
     }
@@ -424,17 +430,17 @@ public final class WorkerScheduleGameTests {
                 .thenExecute(() -> unreachable(helper, worker, Activity.WORK))
                 .thenIdle(BRAIN_TICKS)
                 .thenExecute(() -> {
-                    helper.assertTrue(worker.getVillagerData().getProfession() == farmer,
+                    helper.assertTrue(worker.getVillagerData().profession().value() == farmer,
                             "The worker must keep its profession after a long walk with no path to its job sign: "
-                                    + worker.getVillagerData().getProfession());
+                                    + worker.getVillagerData().profession().value());
                     helper.assertTrue(worker.getBrain().getMemory(MemoryModuleType.JOB_SITE)
                             .filter(places.job()::equals).isPresent(), "The worker must keep its job sign");
                     worker.getBrain().eraseMemory(MemoryModuleType.JOB_SITE);
                 })
                 .thenIdle(BRAIN_TICKS)
-                .thenExecute(() -> helper.assertTrue(worker.getVillagerData().getProfession() == farmer,
+                .thenExecute(() -> helper.assertTrue(worker.getVillagerData().profession().value() == farmer,
                         "The worker must keep its profession with no job site: "
-                                + worker.getVillagerData().getProfession()))
+                                + worker.getVillagerData().profession().value()))
                 .thenSucceed();
     }
 
@@ -455,7 +461,7 @@ public final class WorkerScheduleGameTests {
                         "The vanilla villager must lose its meeting point"))
                 .thenExecute(() -> villager.setVillagerXp(0))
                 .thenWaitUntil(() -> helper.assertTrue(
-                        villager.getVillagerData().getProfession() == VillagerProfession.NONE,
+                        villager.getVillagerData().profession().is(VillagerProfession.NONE),
                         "The vanilla villager with no experience must lose its profession with no job site"))
                 .thenSucceed();
     }
@@ -495,15 +501,16 @@ public final class WorkerScheduleGameTests {
      */
     private static Villager cellVillager(GameTestHelper helper, boolean village, int experience) {
         ServerLevel level = helper.getLevel();
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         if (village) {
             villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(HEART).asLong());
         }
-        villager.setVillagerData(villager.getVillagerData().setProfession(VillageFolk.professionOf(FARMER))
-                .setLevel(1));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(VillageFolk.professionOf(FARMER)))
+                .withLevel(1));
         villager.setVillagerXp(experience);
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(CELL)));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(CELL)));
         level.addFreshEntity(villager);
         villager.refreshBrain(level);
         return villager;
@@ -514,7 +521,8 @@ public final class WorkerScheduleGameTests {
      * limits of the vanilla walks to the places: the conditions of the vanilla erase of a place.
      */
     private static void unreachable(GameTestHelper helper, Villager villager, Activity activity) {
-        villager.getBrain().setSchedule(new ScheduleBuilder(new Schedule()).changeActivityAt(0, activity).build());
+        ((ScheduledBrain) villager.getBrain()).folkhold_world$setSchedule(
+                new ActivitySchedule(List.of(new ActivitySchedule.Change(0, activity))));
         villager.getBrain().setActiveActivityIfPossible(activity);
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.getBrain().setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
@@ -530,7 +538,8 @@ public final class WorkerScheduleGameTests {
     /** The villager has the worker schedule of its step. */
     private static void assertWorker(GameTestHelper helper, Villager villager, String when) {
         helper.assertTrue(WorkerBrains.isWorker(villager), "The villager must be a worker " + when);
-        helper.assertTrue(villager.getBrain().getSchedule() == WorkerBrains.scheduleOf(villager),
+        helper.assertTrue(((ScheduledBrain) villager.getBrain())
+                .folkhold_world$schedule() == WorkerBrains.scheduleOf(villager),
                 "The worker must have the worker schedule " + when);
     }
 
@@ -550,7 +559,7 @@ public final class WorkerScheduleGameTests {
                 .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
         List<VillageReference.Piece> pieces = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/"
+            Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/"
                     + names.get(i));
             StructureTemplate template = level.getStructureManager().get(id).orElseThrow();
             BlockPos origin = helper.absolutePos(origins.get(i));
@@ -559,7 +568,8 @@ public final class WorkerScheduleGameTests {
             pieces.add(new VillageReference.Piece(id, origin, Rotation.NONE));
         }
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.setRepairReference(new VillageReference(pieces));
         Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();

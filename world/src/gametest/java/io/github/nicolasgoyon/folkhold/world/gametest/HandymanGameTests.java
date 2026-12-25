@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BrazierBlock;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
@@ -13,15 +15,12 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the handymen of the faction villages and the braziers (see {@code Handymen} and
@@ -29,7 +28,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * stays in the arena. Each test keeps a fixed day time during its run.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class HandymanGameTests {
     /** The size of the template {@code arena_huge}, in blocks. */
     private static final int HUGE = 56;
@@ -87,7 +85,7 @@ public final class HandymanGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(burn(helper, braziers, true),
                         "The heart must light the braziers at night: " + states(helper, braziers)))
                 .thenExecute(() -> {
-                    handyman.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(START)));
+                    handyman.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(START)));
                     recordChanges(helper, braziers, handyman, changes);
                     time[0] = MORNING;
                 })
@@ -172,7 +170,8 @@ public final class HandymanGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos heartPos = helper.absolutePos(HEART);
         VillageHearts.register(level, heartPos);
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
         helper.assertTrue(heart.getLayout().braziers().size() == braziers.size(),
                 "The heart must find the braziers: " + heart.getLayout().braziers());
@@ -183,7 +182,7 @@ public final class HandymanGameTests {
         Villager villager = VillageFolk.spawn(helper.getLevel(), helper.absolutePos(HEART),
                 ModProfessions.HANDYMAN.get());
         helper.assertTrue(villager != null, "The handyman must spawn");
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(START)));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(START)));
         return villager;
     }
 

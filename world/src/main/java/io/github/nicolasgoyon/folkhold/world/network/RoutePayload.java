@@ -9,7 +9,7 @@ import javax.annotation.Nullable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the route of the caravans between two villages of the journal (see
@@ -30,7 +30,7 @@ public record RoutePayload(String fromId, String toId, Status status, boolean de
         implements CustomPacketPayload {
 
     public static final Type<RoutePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "route"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "route"));
 
     /** The state of a route. */
     public enum Status {

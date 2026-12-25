@@ -39,8 +39,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
@@ -199,8 +198,8 @@ public final class RingWall {
         /** Reads the plans from NBT data (see {@link #save}). The pieces load at the first read with a level. */
         public void load(CompoundTag tag) {
             clear();
-            saved = tag.getList("Pieces", Tag.TAG_COMPOUND);
-            for (int index : tag.getIntArray("Started")) {
+            saved = tag.getListOrEmpty("Pieces");
+            for (int index : tag.getIntArray("Started").orElse(new int[0])) {
                 started.add(index);
             }
         }
@@ -226,7 +225,7 @@ public final class RingWall {
             Optional<PoolElementStructurePiece> plaza) {
         /** The site of the village structure at a heart, or empty with no structure start. */
         static Optional<Site> find(ServerLevel level, BlockPos heart) {
-            Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+            Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                     .getOptional(Settlements.VILLAGE_STRUCTURE);
             if (structure.isEmpty() || !(structure.get() instanceof FortifiedVillageStructure village)) {
                 return Optional.empty();
@@ -418,7 +417,7 @@ public final class RingWall {
             return false;
         }
         List<StructurePiece> ring = new ArrayList<>(planned.get().ring().pieces());
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(Settlements.VILLAGE_STRUCTURE);
         if (site.plaza().isPresent() && structure.isPresent()
                 && structure.get() instanceof FortifiedVillageStructure village) {
@@ -442,12 +441,12 @@ public final class RingWall {
      * @return true when the ring cannot go there
      */
     static boolean isBlocked(ServerLevel level, WallLayout.Box box, ChunkPos start) {
-        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        Structure village = structures.get(Settlements.VILLAGE_STRUCTURE);
-        Structure district = structures.get(VillageRings.STRUCTURE);
+        Registry<Structure> structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+        Structure village = structures.getValue(Settlements.VILLAGE_STRUCTURE);
+        Structure district = structures.getValue(VillageRings.STRUCTURE);
         Set<Long> anchors = new HashSet<>();
         for (RingDistricts.District cell : RingDistricts.all()) {
-            anchors.add(ChunkPos.asLong(cell.anchorX(start.x), cell.anchorZ(start.z)));
+            anchors.add(ChunkPos.pack(cell.anchorX(start.x()), cell.anchorZ(start.z())));
         }
         WallLayout.Box reach = box.grow(READY_MARGIN);
         for (int x = reach.minX() >> 4; x <= reach.maxX() >> 4; x++) {
@@ -457,7 +456,7 @@ public final class RingWall {
                 for (Map.Entry<Structure, LongSet> entry : references.entrySet()) {
                     Structure structure = entry.getKey();
                     boolean other = structure == village ? entry.getValue().longStream().anyMatch(ref -> ref != start
-                            .toLong()) : structure == district ? entry.getValue().longStream()
+                            .pack()) : structure == district ? entry.getValue().longStream()
                                     .anyMatch(ref -> !anchors.contains(ref))
                                     : structures.wrapAsHolder(structure).is(StructureTags.VILLAGE);
                     if (other) {
@@ -536,7 +535,7 @@ public final class RingWall {
             if (isStreet(piece)) {
                 street(level, (PoolElementStructurePiece) piece, height, target);
             } else if (piece instanceof PoolElementStructurePiece pool) {
-                Optional<ResourceLocation> id = VillageReference.templateOf(level, pool.getElement());
+                Optional<Identifier> id = VillageReference.templateOf(level, pool.getElement());
                 Optional<StructureTemplate> template = id.flatMap(level.getStructureManager()::get);
                 if (id.isEmpty() || template.isEmpty()) {
                     continue;

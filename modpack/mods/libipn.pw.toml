@@ -1,0 +1,13 @@
+name = "libIPN"
+filename = "libIPN-neoforge-26.1.2-6.10.0.jar"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/onSQdWhM/versions/S32O6sW3/libIPN-neoforge-26.1.2-6.10.0.jar"
+hash-format = "sha512"
+hash = "53dcab40c298f639e8334450c2eaf6076571dc78604cbda53e779667907f9be99c94a7ffb52e72dd022b3d70bfc19536cba30c57b2ee98a6201bb0d490090731"
+
+[update]
+[update.modrinth]
+mod-id = "onSQdWhM"
+version = "S32O6sW3"

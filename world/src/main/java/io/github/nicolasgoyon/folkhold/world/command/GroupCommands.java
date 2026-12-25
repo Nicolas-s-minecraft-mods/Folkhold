@@ -81,7 +81,7 @@ public final class GroupCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("caravan")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list").executes(GroupCommands::list))
                         .then(Commands.literal("info").then(groupArgument().executes(GroupCommands::info)))
                         .then(Commands.literal("spawn")
@@ -92,7 +92,7 @@ public final class GroupCommands {
                         .then(Commands.literal("tp").then(groupArgument().executes(GroupCommands::teleport)))
                         .then(Commands.literal("remove").then(groupArgument().executes(GroupCommands::remove))))
                 .then(Commands.literal("quest")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list")
                                 .executes(context -> listQuests(context, context.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())

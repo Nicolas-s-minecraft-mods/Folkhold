@@ -122,7 +122,7 @@ Run these commands in the container.
 ### 1. Prepare a Prism Launcher instance (one time)
 
 1. In Prism Launcher, click **Add Instance**.
-2. Select **Minecraft 1.21.1** and the loader **NeoForge 21.1.259** (the value of `neo_version` in `gradle.properties`).
+2. Select **Minecraft 26.1.2** and the loader **NeoForge 26.1.2.130** (the value of `neo_version` in `gradle.properties`).
 3. Name the instance `Folkhold-dev`.
 4. Start the instance one time, then close the game. Prism creates the game folder.
 
@@ -418,7 +418,7 @@ To add a language, add `site/lang/<language>.json` with all the keys of `en_us.j
 
 - "Run workflow" on the workflow **Build** has the input `release`. With this input, the run uses the version of the release and also makes the Maven files of the mods (artifact `folkhold-maven`). The run publishes nothing: use it to test a release build.
 - The shared steps of the workflows are composite actions in `.github/actions/`:
-  - `setup-gradle`: JDK 21 and Gradle.
+  - `setup-gradle`: JDK 25 and Gradle.
   - `setup-packwiz`: Go and packwiz.
   - `version`: the version of a build or of a release.
 - The workflow **Generated files** runs the tests of the scripts of `scripts/` and checks the output of the scripts of `tools/`.
@@ -456,4 +456,4 @@ If you use VS Code dev containers, also remove the container and the image `vsc-
 
 ## Without a container (alternative)
 
-If you prefer to run the game client from the IDE (`./gradlew :dev:runClient`), you need a JDK 21 on the host. IntelliJ IDEA can download one (File, Project Structure, SDK, Download JDK) into `~/.jdks`. Gradle then uses `~/.gradle` on the host (several GB). To clean up, delete these two folders.
+If you prefer to run the game client from the IDE (`./gradlew :dev:runClient`), you need a JDK 25 on the host. IntelliJ IDEA can download one (File, Project Structure, SDK, Download JDK) into `~/.jdks`. Gradle then uses `~/.gradle` on the host (several GB). To clean up, delete these two folders.

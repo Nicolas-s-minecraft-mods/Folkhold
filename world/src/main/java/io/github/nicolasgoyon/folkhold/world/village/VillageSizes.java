@@ -16,13 +16,13 @@ import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The size of the village structure of each tier (see {@link VillageSizeTable}), from the data file
@@ -46,8 +46,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * the plots are inside the first wall, in the max radius.
  */
 public final class VillageSizes extends SimplePreparableReloadListener<VillageSizeTable> {
-    public static final ResourceLocation FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/village_sizes.json");
+    public static final Identifier FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/village_sizes.json");
 
     /** Volatile: the threads of the world generation read the table. */
     private static volatile VillageSizeTable current = VillageSizeTable.DEFAULT;
@@ -85,8 +85,9 @@ public final class VillageSizes extends SimplePreparableReloadListener<VillageSi
      * Adds the listener. {@code FolkholdWorld} adds {@link LevelTables} before this listener, thus
      * {@link #apply} runs after the apply of the level table and checks the tiers of the new level table.
      */
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new VillageSizes());
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_sizes"),
+                new VillageSizes());
     }
 
     /** Reads the file. The prepare step runs in parallel with the other listeners: it does not read the level table. */

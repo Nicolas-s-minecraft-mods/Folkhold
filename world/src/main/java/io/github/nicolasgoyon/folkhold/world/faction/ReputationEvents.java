@@ -47,7 +47,7 @@ public final class ReputationEvents {
                     .filter(VillageHeartBlockEntity.class::isInstance)
                     .map(VillageHeartBlockEntity.class::cast)
                     .filter(heart -> heart.getFactionId() != null)
-                    .ifPresent(heart -> Reputations.apply(player.server, player, heart.getFactionId(),
+                    .ifPresent(heart -> Reputations.apply(player.level().getServer(), player, heart.getFactionId(),
                             heart.getVillageId().toString(), WorldConfig.REPUTATION_KILL_MONSTER.get()));
         }
     }
@@ -75,7 +75,7 @@ public final class ReputationEvents {
         if (villagePos != null && victim.level() instanceof ServerLevel level
                 && level.getBlockEntity(villagePos) instanceof VillageHeartBlockEntity heart
                 && heart.getFactionId() != null) {
-            Reputations.apply(player.server, player, heart.getFactionId(), heart.getVillageId().toString(), delta);
+            Reputations.apply(player.level().getServer(), player, heart.getFactionId(), heart.getVillageId().toString(), delta);
         }
     }
 
@@ -84,7 +84,7 @@ public final class ReputationEvents {
         if (factionId == null) {
             return;
         }
-        Reputations.apply(player.server, player, factionId, villageId(unit), delta);
+        Reputations.apply(player.level().getServer(), player, factionId, villageId(unit), delta);
     }
 
     @Nullable

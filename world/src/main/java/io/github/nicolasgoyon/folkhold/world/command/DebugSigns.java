@@ -17,7 +17,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -73,8 +73,8 @@ public final class DebugSigns {
     }
 
     /** One column of the row: a building sign kind, or a job with an optional emblem. */
-    record Column(String label, @Nullable BuildingSignKind kind, String job, @Nullable ResourceLocation emblem,
-            @Nullable ResourceLocation icon) {
+    record Column(String label, @Nullable BuildingSignKind kind, String job, @Nullable Identifier emblem,
+            @Nullable Identifier icon) {
     }
 
     /** The columns of the row: the building signs, then the jobs in the order of their ids, then the extra emblems. */
@@ -84,12 +84,12 @@ public final class DebugSigns {
             columns.add(new Column(kind.serializedName(), kind, "", null, null));
         }
         for (Job job : new TreeMap<>(EconomyData.jobs()).values()) {
-            ResourceLocation icon = job.recipe().outputs().isEmpty() ? null
-                    : ResourceLocation.tryParse(job.recipe().outputs().get(0).item());
-            columns.add(new Column(ResourceLocation.parse(job.id()).getPath(), null, job.id(), null, icon));
+            Identifier icon = job.recipe().outputs().isEmpty() ? null
+                    : Identifier.tryParse(job.recipe().outputs().get(0).item());
+            columns.add(new Column(Identifier.parse(job.id()).getPath(), null, job.id(), null, icon));
         }
         for (String emblem : EXTRA_EMBLEMS) {
-            ResourceLocation id = ResourceLocation.parse(emblem);
+            Identifier id = Identifier.parse(emblem);
             columns.add(new Column(id.getPath(), null, "forager", id, null));
         }
         return columns;

@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.level.Tier;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -15,7 +17,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -27,15 +28,12 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game measure of the home beds of the plan at the natural sites of 2 seeds, on the vanilla Overworld noise (see
  * {@link PlotTerrainGameTests} for the method). The tests place no block and generate no chunk.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PlanBedsGameTests {
     /** The seeds of the measure: the seed of the village measure, and the seed {@code sqnew} of the surveys. */
     private static final List<Long> SEEDS = List.of(783L, (long) "sqnew".hashCode());
@@ -161,13 +159,13 @@ public final class PlanBedsGameTests {
             this.level = level;
             this.seed = seed;
             this.registries = level.registryAccess();
-            this.structure = (FortifiedVillageStructure) registries.registryOrThrow(Registries.STRUCTURE)
-                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
-            Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                    .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+            this.structure = (FortifiedVillageStructure) registries.lookupOrThrow(Registries.STRUCTURE)
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+            Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                    .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
             this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                    registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                            .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                    registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                            .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
             this.random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), seed);
         }
 

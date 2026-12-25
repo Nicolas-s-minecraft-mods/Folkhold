@@ -39,10 +39,9 @@ import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
 
 /**
  * The content of the village heart screen, for one player.
@@ -96,7 +95,7 @@ public final class VillageInfo {
      * @return the payload
      */
     public static VillageHeartPayload build(VillageHeartBlockEntity heart, ServerPlayer player) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<FactionSpec> faction = FactionVisuals.faction(server, heart.getFactionId());
         Optional<Settlement> settlement = Settlements.of(server, heart);
         String name = heart.getVillageName();
@@ -331,10 +330,10 @@ public final class VillageInfo {
     }
 
     private static Component itemName(String id) {
-        ResourceLocation location = ResourceLocation.tryParse(id);
+        Identifier location = Identifier.tryParse(id);
         return location == null ? Component.literal(id)
                 : BuiltInRegistries.ITEM.getOptional(location)
-                        .<Component>map(Item::getDescription)
+                        .<Component>map(item -> Component.translatable(item.getDescriptionId()))
                         .orElse(Component.literal(id));
     }
 

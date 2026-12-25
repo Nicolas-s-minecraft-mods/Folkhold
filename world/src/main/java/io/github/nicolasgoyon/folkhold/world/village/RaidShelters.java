@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +13,7 @@ import net.minecraft.world.entity.ai.behavior.Behavior;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.schedule.Activity;
 
@@ -131,6 +132,11 @@ public final class RaidShelters {
         @Override
         public Behavior.Status getStatus() {
             return behavior.getStatus();
+        }
+
+        @Override
+        public Set<MemoryModuleType<?>> getRequiredMemories() {
+            return behavior.getRequiredMemories();
         }
 
         @Override

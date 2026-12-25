@@ -53,8 +53,8 @@ public final class VillageRingStructure extends Structure {
         if (!VillageRings.enabled()) {
             return Optional.empty();
         }
-        Optional<Holder.Reference<StructureSet>> set = context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)
-                .getHolder(villages);
+        Optional<Holder.Reference<StructureSet>> set = context.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET)
+                .get(villages);
         if (set.isEmpty() || set.get().value().structures().isEmpty()
                 || !(set.get().value().structures().get(0).structure().value()
                         instanceof FortifiedVillageStructure village)) {
@@ -65,10 +65,10 @@ public final class VillageRingStructure extends Structure {
         ChunkPos anchor = context.chunkPos();
         List<StructurePiece> pieces = new ArrayList<>();
         for (RingDistricts.District district : RingDistricts.all()) {
-            ChunkPos start = new ChunkPos(anchor.x - RingDistricts.CELL * district.i(),
-                    anchor.z - RingDistricts.CELL * district.j());
+            ChunkPos start = new ChunkPos(anchor.x() - RingDistricts.CELL * district.i(),
+                    anchor.z() - RingDistricts.CELL * district.j());
             // A held village gets no new district: its saved first wall is not the first wall of its layout.
-            if (set.get().value().placement().isStructureChunk(state, start.x, start.z)
+            if (set.get().value().placement().isStructureChunk(state, start.x(), start.z())
                     && !RingDistrictHolds.isHeld(start)) {
                 pieces.addAll(VillageRings.districts(village, set.get(), context, start)
                         .getOrDefault(district, List.of()));

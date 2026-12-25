@@ -3,6 +3,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import java.util.ArrayList;
@@ -15,10 +17,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.LightLayer;
@@ -32,8 +33,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the pieces of the cave village ({@code village/cave/}, written by
@@ -45,11 +44,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * cobbled deepslate there.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CaveTemplateGameTests {
     /** The processor list of the cave pieces. */
     private static final ResourceKey<StructureProcessorList> ROCK = ResourceKey.create(Registries.PROCESSOR_LIST,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/rock"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/rock"));
     /** The origin of the street in the test area: the block of rock goes 2 blocks around it. */
     private static final BlockPos STREET = new BlockPos(4, 2, 4);
     /** The minimum number of beds of a house-workshop. */
@@ -207,8 +205,8 @@ public final class CaveTemplateGameTests {
         List<String> problems = new ArrayList<>();
         int rooms = 0;
         for (String id : EconomyData.jobs().keySet()) {
-            String job = ResourceLocation.parse(id).getPath();
-            ResourceLocation building = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+            String job = Identifier.parse(id).getPath();
+            Identifier building = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                     "village/job_" + job);
             if (level.getStructureManager().get(building).isEmpty()) {
                 // A job of the tests has no building of all the cultures.
@@ -224,7 +222,7 @@ public final class CaveTemplateGameTests {
             List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
             if (signs.size() != 1 || signs.get(0).nbt() == null
-                    || !job.equals(signs.get(0).nbt().getString(JobSignBlockEntity.JOB))) {
+                    || !job.equals(signs.get(0).nbt().getStringOr(JobSignBlockEntity.JOB, ""))) {
                 problems.add(job + ": " + signs.size() + " job signs");
             }
             int houseSigns = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(),
@@ -246,8 +244,8 @@ public final class CaveTemplateGameTests {
     }
 
     /** The id of a cave piece. */
-    private static ResourceLocation cave(String name) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/" + name);
+    private static Identifier cave(String name) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/" + name);
     }
 
     private static StructureTemplate template(GameTestHelper helper, String name) {
@@ -289,7 +287,7 @@ public final class CaveTemplateGameTests {
         ServerLevel level = helper.getLevel();
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE)
                 .setKnownShape(true);
-        level.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST).getOrThrow(ROCK).list()
+        level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST).getOrThrow(ROCK).value().list()
                 .forEach(settings::addProcessor);
         BlockPos origin = helper.absolutePos(relative);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);

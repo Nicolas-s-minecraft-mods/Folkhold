@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupSimulation;
@@ -19,12 +21,9 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the routes between the settlements. The heights come from the chunk generator of the test
@@ -35,7 +34,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * the worker thread use a real-time limit (see {@link TestSupport#thenWaitForWorker}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RouteGameTests {
     /** Block X of the test settlements, far from the test area, so they claim no territory near the tests. */
     private static final int FAR_X = 21_000_000;

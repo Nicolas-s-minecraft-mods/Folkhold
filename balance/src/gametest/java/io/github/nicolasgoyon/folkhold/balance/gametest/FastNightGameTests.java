@@ -2,9 +2,9 @@ package io.github.nicolasgoyon.folkhold.balance.gametest;
 
 import io.github.nicolasgoyon.folkhold.balance.FolkholdBalance;
 import io.github.nicolasgoyon.folkhold.balance.sleep.SleepTicks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
@@ -15,11 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.level.gamerules.GameRules;
 
 /**
  * In-game tests of the fast night (see {@link SleepTicks}).
@@ -29,7 +27,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * levels. The extra ticks change the full level: each test goes in its own batch.
  */
 @GameTestHolder(FolkholdBalance.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class FastNightGameTests {
     /** The game ticks of each part of the test. */
     private static final int GAME_TICKS = 600;
@@ -72,14 +69,15 @@ public final class FastNightGameTests {
     public static void fastNightCooksAsANormalNightOfTheSameGameTime(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         MinecraftServer server = level.getServer();
-        GameRules.BooleanValue daylight = level.getGameRules().getRule(GameRules.RULE_DAYLIGHT);
-        boolean oldDaylight = daylight.get();
-        long oldDayTime = level.getDayTime();
+        GameRules rules = level.getGameRules();
+        boolean oldDaylight = rules.get(GameRules.ADVANCE_TIME);
+        long oldDayTime = level.getOverworldClockTime();
         atTestEnd(helper, () -> {
-            daylight.set(oldDaylight, server);
-            level.setDayTime(oldDayTime);
+            rules.set(GameRules.ADVANCE_TIME, oldDaylight, server);
+            level.dimensionType().defaultClock()
+                    .ifPresent(clock -> level.clockManager().setTotalTicks(clock, oldDayTime));
         });
-        daylight.set(true, server);
+        rules.set(GameRules.ADVANCE_TIME, true, server);
 
         BlockPos normalPos = helper.absolutePos(NORMAL_FURNACE);
         BlockPos fastPos = helper.absolutePos(FAST_FURNACE);
@@ -91,9 +89,7 @@ public final class FastNightGameTests {
                         deadline[0] = now + READY_SECONDS * NANOS_PER_SECOND;
                     }
                     boolean ready = ticksBlockEntities(level, normalPos) && ticksBlockEntities(level, fastPos);
-                    if (!ready && now - deadline[0] < 0) {
-                        throw new GameTestAssertException("Waiting for the chunk of the furnaces");
-                    }
+                    helper.assertTrue(ready || now - deadline[0] >= 0, "Waiting for the chunk of the furnaces");
                 })
                 .thenExecute(() -> {
                     helper.assertTrue(ticksBlockEntities(level, normalPos) && ticksBlockEntities(level, fastPos),
@@ -135,7 +131,7 @@ public final class FastNightGameTests {
             state.normalCooked = normal.getItem(RESULT_SLOT).getCount();
             state.fast = furnace(helper, FAST_FURNACE);
             state.fastStart = level.getGameTime();
-            state.dayTimeStart = level.getDayTime();
+            state.dayTimeStart = level.getOverworldClockTime();
             return;
         }
         // The normal tick of this server tick.
@@ -147,6 +143,8 @@ public final class FastNightGameTests {
             int requested = Math.min(left, Math.max(19, (left + 39) / 40));
             int extra = SleepTicks.limit(requested);
             for (int i = 0; i < extra; i++) {
+                // An extra tick of the server: the clocks (the day time), then the levels.
+                server.clockManager().tick();
                 for (ServerLevel each : server.getAllLevels()) {
                     long start = System.nanoTime();
                     each.tick(() -> true);
@@ -160,7 +158,7 @@ public final class FastNightGameTests {
             return;
         }
         state.done = true;
-        long dayTicks = level.getDayTime() - state.dayTimeStart;
+        long dayTicks = level.getOverworldClockTime() - state.dayTimeStart;
         int fastCooked = state.fast.getItem(RESULT_SLOT).getCount();
         helper.assertTrue(gameTicks == GAME_TICKS, "The fast night must have " + GAME_TICKS
                 + " game ticks, not " + gameTicks);
@@ -182,14 +180,14 @@ public final class FastNightGameTests {
      * {@link FullChunkStatus#BLOCK_TICKING} and when the entities of its chunk are loaded.
      */
     private static boolean ticksBlockEntities(ServerLevel level, BlockPos pos) {
-        return level.shouldTickBlocksAt(pos) && level.areEntitiesLoaded(ChunkPos.asLong(pos))
+        return level.shouldTickBlocksAt(pos) && level.areEntitiesLoaded(ChunkPos.pack(pos))
                 && level.getChunkAt(pos).getFullStatus().isOrAfter(FullChunkStatus.BLOCK_TICKING);
     }
 
     /** Places a lit furnace with 64 raw iron and 8 coal: enough for all the game ticks of the test. */
     private static AbstractFurnaceBlockEntity furnace(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, Blocks.FURNACE);
-        AbstractFurnaceBlockEntity furnace = (AbstractFurnaceBlockEntity) helper.getBlockEntity(pos);
+        AbstractFurnaceBlockEntity furnace = (AbstractFurnaceBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(pos));
         furnace.setItem(INPUT_SLOT, new ItemStack(Items.RAW_IRON, 64));
         furnace.setItem(FUEL_SLOT, new ItemStack(Items.COAL, 8));
         return furnace;

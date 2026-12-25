@@ -1,0 +1,8 @@
+name = "Immersive Weathering"
+filename = "immersive_weathering-2.0.0.jar"
+side = "both"
+
+[download]
+url = "https://github.com/Nicolas-s-minecraft-mods/Immersive-Weathering-Port-1.21.1/releases/download/v2.0.0/immersive_weathering-2.0.0.jar"
+hash-format = "sha256"
+hash = "aaf0c09bd9e6284834987619bd018b13740b5576e1c5eb6cb3888c6351f380d8"

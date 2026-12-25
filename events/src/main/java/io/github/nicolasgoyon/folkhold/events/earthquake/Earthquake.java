@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.events.earthquake;
 
+import io.github.nicolasgoyon.folkhold.core.sound.PlayerSounds;
 import io.github.nicolasgoyon.folkhold.events.block.BlockClass;
 import io.github.nicolasgoyon.folkhold.events.block.EventBlockTags;
 import io.github.nicolasgoyon.folkhold.events.common.BlockChanges;
@@ -233,7 +234,7 @@ public final class Earthquake implements WorldEvent {
 
     private void announce() {
         for (ServerPlayer player : nearPlayers()) {
-            player.displayClientMessage(Component.translatable("folkhold_events.earthquake.announce"), true);
+            player.sendOverlayMessage(Component.translatable("folkhold_events.earthquake.announce"));
         }
         if (settings.announceTicks() > 0) {
             sendShake(ANNOUNCE_SHAKE, settings.announceTicks());
@@ -291,8 +292,7 @@ public final class Earthquake implements WorldEvent {
     private void rumble() {
         for (ServerPlayer player : nearPlayers()) {
             float volume = 0.4F + 1.2F * closeness(player);
-            player.playNotifySound(ModSounds.EARTHQUAKE_RUMBLE.get(), SoundSource.AMBIENT, volume,
-                    0.8F + 0.2F * random.nextFloat());
+            PlayerSounds.play(player, ModSounds.EARTHQUAKE_RUMBLE.get(), SoundSource.AMBIENT, volume, 0.8F + 0.2F * random.nextFloat());
         }
     }
 
@@ -363,7 +363,7 @@ public final class Earthquake implements WorldEvent {
             return;
         }
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-        int bottom = Math.max(level.getMinBuildHeight(), top - EventsConfig.EARTHQUAKE_SCAN_DEPTH.get() + 1);
+        int bottom = Math.max(level.getMinY(), top - EventsConfig.EARTHQUAKE_SCAN_DEPTH.get() + 1);
         for (int y = top; y >= bottom; y--) {
             BlockPos pos = new BlockPos(x, y, z);
             BlockState state = level.getBlockState(pos);
@@ -422,7 +422,7 @@ public final class Earthquake implements WorldEvent {
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
         int y = surface;
         int thickness = 0;
-        while (thickness <= maxDepth && y > level.getMinBuildHeight()
+        while (thickness <= maxDepth && y > level.getMinY()
                 && !FallingBlock.isFree(level.getBlockState(new BlockPos(x, y, z)))) {
             thickness++;
             y--;

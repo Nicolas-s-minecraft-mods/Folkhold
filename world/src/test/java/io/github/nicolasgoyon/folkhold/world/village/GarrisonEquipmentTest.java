@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
@@ -157,14 +157,14 @@ class GarrisonEquipmentTest {
             for (Map<EquipmentSlot, Piece> variant : sets.variants("sunreach", set, GarrisonRole.ARCHER)) {
                 Piece weapon = variant.get(EquipmentSlot.MAINHAND);
                 assertEquals("minecraft:trident", weapon.item(), set);
-                assertTrue(weapon.enchantments().getOrDefault(ResourceLocation.withDefaultNamespace("loyalty"), 0) > 0,
+                assertTrue(weapon.enchantments().getOrDefault(Identifier.withDefaultNamespace("loyalty"), 0) > 0,
                         "The trident of an archer comes back: " + set);
             }
             assertTrue(sets.pieces("sunreach", set, GarrisonRole.GUARD, id).get(EquipmentSlot.OFFHAND) == null,
                     "A spear needs both hands: no shield " + set);
             for (GarrisonRole role : List.of(GarrisonRole.GUARD, GarrisonRole.CAPTAIN, GarrisonRole.RIDER)) {
                 assertTrue(sets.pieces("sunreach", set, role, id).get(EquipmentSlot.MAINHAND).enchantments()
-                        .getOrDefault(ResourceLocation.withDefaultNamespace("loyalty"), 0) > 0,
+                        .getOrDefault(Identifier.withDefaultNamespace("loyalty"), 0) > 0,
                         "The spear comes back after a throw: " + set + " " + role);
             }
         }
@@ -199,7 +199,7 @@ class GarrisonEquipmentTest {
 
         Map<EquipmentSlot, Piece> guard = sets.pieces("elite", GarrisonRole.GUARD);
         assertEquals(new Piece("minecraft:diamond_helmet",
-                Map.of(ResourceLocation.withDefaultNamespace("protection"), 2), null), guard.get(EquipmentSlot.HEAD));
+                Map.of(Identifier.withDefaultNamespace("protection"), 2), null), guard.get(EquipmentSlot.HEAD));
         assertEquals(Piece.of(GarrisonEquipment.TABARD), guard.get(EquipmentSlot.CHEST));
         assertEquals(2, guard.size());
         Map<EquipmentSlot, Piece> hamletArcher = GarrisonEquipment.DEFAULT.pieces(GarrisonEquipment.DEFAULT_SET,
@@ -215,7 +215,7 @@ class GarrisonEquipmentTest {
                 {"elite": {"healer": {"mainhand": {"item": "minecraft:potion", "potion": "minecraft:healing"}}}}
                 """);
 
-        Piece healing = Piece.withPotion(Items.POTION, ResourceLocation.withDefaultNamespace("healing"));
+        Piece healing = Piece.withPotion(Items.POTION, Identifier.withDefaultNamespace("healing"));
         assertEquals(healing, sets.pieces("elite", GarrisonRole.HEALER).get(EquipmentSlot.MAINHAND));
         assertEquals(healing, GarrisonEquipment.DEFAULT.pieces(GarrisonEquipment.DEFAULT_SET, GarrisonRole.HEALER)
                 .get(EquipmentSlot.MAINHAND));

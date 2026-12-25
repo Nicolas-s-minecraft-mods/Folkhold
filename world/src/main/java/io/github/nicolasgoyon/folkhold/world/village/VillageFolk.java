@@ -26,10 +26,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -103,8 +104,8 @@ public final class VillageFolk {
      */
     public static List<Villager> of(ServerLevel level, BlockPos heartPos, VillagerProfession profession, AABB area) {
         return level.getEntitiesOfClass(Villager.class, area,
-                villager -> villager.getVillagerData().getProfession() == profession
-                        && villager.getPersistentData().getLong(Merchants.VILLAGE_TAG) == heartPos.asLong()
+                villager -> villager.getVillagerData().profession().value() == profession
+                        && villager.getPersistentData().getLongOr(Merchants.VILLAGE_TAG, 0L) == heartPos.asLong()
                         && isVillageFolk(villager));
     }
 
@@ -129,7 +130,7 @@ public final class VillageFolk {
 
     private static List<Villager> inhabitants(ServerLevel level, BlockPos heartPos, AABB area) {
         return level.getEntitiesOfClass(Villager.class, area,
-                villager -> villager.getPersistentData().getLong(Merchants.VILLAGE_TAG) == heartPos.asLong()
+                villager -> villager.getPersistentData().getLongOr(Merchants.VILLAGE_TAG, 0L) == heartPos.asLong()
                         && isVillageFolk(villager));
     }
 
@@ -337,14 +338,14 @@ public final class VillageFolk {
         List<VillagerProfession> missing = new ArrayList<>(wanted);
         List<Villager> others = new ArrayList<>();
         for (Villager inhabitant : inhabitants) {
-            if (!missing.remove(inhabitant.getVillagerData().getProfession())) {
+            if (!missing.remove(inhabitant.getVillagerData().profession().value())) {
                 others.add(inhabitant);
             }
         }
         for (Villager inhabitant : others) {
             if (!missing.isEmpty()) {
                 setProfession(inhabitant, missing.remove(0));
-            } else if (inhabitant.getVillagerData().getProfession() == ModProfessions.MERCHANT.get()) {
+            } else if (inhabitant.getVillagerData().profession().value() == ModProfessions.MERCHANT.get()) {
                 setProfession(inhabitant, ModProfessions.INHABITANT.get());
             }
         }
@@ -352,7 +353,8 @@ public final class VillageFolk {
     }
 
     private static void setProfession(Villager villager, VillagerProfession profession) {
-        villager.setVillagerData(villager.getVillagerData().setProfession(profession).setLevel(1));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(profession)).withLevel(1));
         villager.setVillagerXp(1);
         villager.setOffers(new MerchantOffers());
         if (villager.level() instanceof ServerLevel level) {
@@ -384,13 +386,13 @@ public final class VillageFolk {
      */
     @Nullable
     public static Villager spawn(ServerLevel level, BlockPos heartPos, VillagerProfession profession) {
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         if (villager == null) {
             return null;
         }
         BlockPos pos = Garrison.groundSpawnPos(level, heartPos);
-        villager.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
-        EventHooks.finalizeMobSpawn(villager, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+        villager.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
+        EventHooks.finalizeMobSpawn(villager, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
         // The tag comes before the profession: the refresh of the brain gives the worker schedule to a villager of a
         // village (see WorkerBrains).
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());
@@ -405,7 +407,7 @@ public final class VillageFolk {
                 || !(villager.level() instanceof ServerLevel level)) {
             return;
         }
-        BlockPos heartPos = BlockPos.of(villager.getPersistentData().getLong(Merchants.VILLAGE_TAG));
+        BlockPos heartPos = BlockPos.of(villager.getPersistentData().getLongOr(Merchants.VILLAGE_TAG, 0L));
         if (ReadyChunks.isReady(level, heartPos)
                 && level.getBlockEntity(heartPos) instanceof VillageHeartBlockEntity heart) {
             Settlements.of(level.getServer(), heart).ifPresent(settlement -> {
@@ -421,16 +423,15 @@ public final class VillageFolk {
      */
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof Villager villager)
-                || !isVillageFolk(villager) || !(player.level() instanceof ServerLevel level)
-                || Merchants.isTrader(level, villager)) {
+                || !isVillageFolk(villager) || Merchants.isTrader(player.level(), villager)) {
             return;
         }
         ItemStack stack = player.getItemInHand(event.getHand());
         if (stack.is(Items.NAME_TAG) || stack.is(Items.LEAD)) {
             return;
         }
-        player.displayClientMessage(Component.translatable("message.folkhold_world.inhabitant_no_trade",
-                villager.getDisplayName()), true);
+        player.sendOverlayMessage(Component.translatable("message.folkhold_world.inhabitant_no_trade",
+                villager.getDisplayName()));
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }

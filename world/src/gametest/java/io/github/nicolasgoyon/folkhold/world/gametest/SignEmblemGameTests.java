@@ -7,16 +7,17 @@ import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignFrame;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignSize;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,15 +25,12 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the sign emblems: the emblem of a job sign follows its job (the model data of the client model), a
  * saved sign with no form and no frame loads as a sign on the ground, and the pieces of a culture have its frame.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class SignEmblemGameTests {
     private static final BlockPos SIGN = new BlockPos(1, 1, 1);
 
@@ -46,16 +44,16 @@ public final class SignEmblemGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void theEmblemFollowsTheJob(GameTestHelper helper) {
         helper.setBlock(SIGN, ModBlocks.JOB_SIGN.get().defaultBlockState());
-        JobSignBlockEntity sign = helper.getBlockEntity(SIGN);
+        JobSignBlockEntity sign = (JobSignBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(SIGN));
         helper.assertTrue(sign.emblem().isEmpty(), "A sign with no job has no emblem: " + sign.emblem());
-        sign.setJob("folkhold_world:baker", ResourceLocation.withDefaultNamespace("bread"));
+        sign.setJob("folkhold_world:baker", Identifier.withDefaultNamespace("bread"));
         expect(helper, sign, "folkhold_blocks:baker");
-        sign.setJob("blacksmith", ResourceLocation.withDefaultNamespace("anvil"));
+        sign.setJob("blacksmith", Identifier.withDefaultNamespace("anvil"));
         expect(helper, sign, "folkhold_blocks:blacksmith");
-        sign.setEmblem(ResourceLocation.fromNamespaceAndPath("folkhold_blocks", "herbalist"));
+        sign.setEmblem(Identifier.fromNamespaceAndPath("folkhold_blocks", "herbalist"));
         expect(helper, sign, "folkhold_blocks:herbalist");
         CompoundTag saved = sign.saveWithoutMetadata(helper.getLevel().registryAccess());
-        helper.assertTrue("folkhold_blocks:herbalist".equals(saved.getString(JobSignBlockEntity.EMBLEM_KEY)),
+        helper.assertTrue("folkhold_blocks:herbalist".equals(saved.getStringOr(JobSignBlockEntity.EMBLEM_KEY, "")),
                 "The data keeps the emblem: " + saved);
         sign.setEmblem(null);
         expect(helper, sign, "folkhold_blocks:blacksmith");
@@ -138,7 +136,7 @@ public final class SignEmblemGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void largeFacadesHaveLargeSigns(GameTestHelper helper) {
         for (String path : List.of("catalogue/ashmark/tavern/tavern_tall", "catalogue/ashmark/church/church_tower")) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
+            Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
             StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
             boolean large = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(),
                     path.contains("tavern") ? ModBlocks.buildingSign(BuildingSignKind.TAVERN)
@@ -150,7 +148,7 @@ public final class SignEmblemGameTests {
                 SignFrame.ASHMARK, SignForm.BOARD);
         for (String path : List.of("catalogue/ashmark/stables/stables_yard",
                 "catalogue/sunreach/stables/stables_court")) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
+            Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
             StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
             boolean large = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(),
                     ModBlocks.JOB_SIGN.get()).stream()
@@ -201,7 +199,7 @@ public final class SignEmblemGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void jobSignsHangOverTheStreet(GameTestHelper helper) {
         for (String job : List.of("baker", "farmer", "butcher", "mason", "carpenter", "blacksmith")) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/job_" + job);
+            Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/job_" + job);
             StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
             List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
@@ -221,7 +219,7 @@ public final class SignEmblemGameTests {
     }
 
     private static void frame(GameTestHelper helper, String path, Block block, SignFrame frame, SignForm form) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
         StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
         List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
                 new StructurePlaceSettings(), block);
@@ -233,7 +231,7 @@ public final class SignEmblemGameTests {
     }
 
     private static void expect(GameTestHelper helper, JobSignBlockEntity sign, String emblem) {
-        ResourceLocation id = ResourceLocation.parse(emblem);
+        Identifier id = Identifier.parse(emblem);
         helper.assertTrue(sign.emblem().filter(id::equals).isPresent(), "Emblem " + sign.emblem() + ", not " + id);
         helper.assertTrue(id.equals(sign.getModelData().get(JobSignBlockEntity.EMBLEM)),
                 "Model data " + sign.getModelData().get(JobSignBlockEntity.EMBLEM) + ", not " + id);

@@ -216,7 +216,7 @@ public final class GroundTraps {
         int outer = walls;
         Long2BooleanMap inside = new Long2BooleanOpenHashMap();
         return (x, z) -> x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ()
-                && inside.computeIfAbsent(ChunkPos.asLong(x, z),
+                && inside.computeIfAbsent(ChunkPos.pack(x, z),
                         key -> outer == 0 || rings.region(new BlockPos(x, heart.getY(), z)) < outer);
     }
 
@@ -293,7 +293,7 @@ public final class GroundTraps {
             this.zones = zones;
             this.gates = gates;
             this.dry = dry;
-            this.minY = level.getMinBuildHeight();
+            this.minY = level.getMinY();
             index.defaultReturnValue(-1);
         }
 

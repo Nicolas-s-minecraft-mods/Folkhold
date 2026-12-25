@@ -94,15 +94,15 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
     /** Loads a segment of palisade. */
     public PalisadePiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(ModStructures.PALISADE.get(), tag);
-        this.startX = tag.getInt("X");
-        this.startZ = tag.getInt("Z");
-        this.stepX = tag.getInt("StepX");
-        this.stepZ = tag.getInt("StepZ");
-        this.bases = tag.getIntArray("Bases");
+        this.startX = tag.getIntOr("X", 0);
+        this.startZ = tag.getIntOr("Z", 0);
+        this.stepX = tag.getIntOr("StepX", 0);
+        this.stepZ = tag.getIntOr("StepZ", 0);
+        this.bases = tag.getIntArray("Bases").orElse(new int[0]);
         // The data of a segment with no number of logs is a full palisade.
-        this.logs = tag.contains("Logs") ? tag.getInt("Logs") : PalisadeHeights.LOGS;
+        this.logs = tag.contains("Logs") ? tag.getIntOr("Logs", 0) : PalisadeHeights.LOGS;
         this.blocks = PalisadeBlocks.load(context.registryAccess().lookupOrThrow(Registries.BLOCK),
-                tag.getCompound("Blocks"));
+                tag.getCompoundOrEmpty("Blocks"));
     }
 
     private static BoundingBox boundingBox(int startX, int startZ, int stepX, int stepZ, int[] bases, int logs) {
@@ -265,7 +265,14 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

@@ -1,18 +1,17 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the templates of the homes of the villages: the pieces of the pools {@code homes},
@@ -20,7 +19,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * of these pieces is {@link VillageTemplateGameTests#eachVillagePlanHasNoWarning}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class HomeTemplateGameTests {
     /** The pools of the homes in the folder of a style and a variant. */
     private static final List<String> HOME_POOLS = List.of("homes", "houses", VillagePieces.CLIFF_HOUSES);
@@ -45,8 +43,8 @@ public final class HomeTemplateGameTests {
     public static void eachHomeWorkBlockAndBedCanBeReached(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         List<String> problems = new ArrayList<>();
-        Set<ResourceLocation> pieces = homePieces(level, problems);
-        for (ResourceLocation id : pieces) {
+        Set<Identifier> pieces = homePieces(level, problems);
+        for (Identifier id : pieces) {
             Optional<StructureTemplate> template = level.getStructureManager().get(id);
             if (template.isEmpty()) {
                 problems.add("no template " + id);
@@ -68,8 +66,8 @@ public final class HomeTemplateGameTests {
      * The templates of the pieces of the pools {@link #HOME_POOLS} of each variant of the village structure (see
      * {@link VillagePieces}).
      */
-    private static Set<ResourceLocation> homePieces(ServerLevel level, List<String> problems) {
-        Set<ResourceLocation> pieces = new TreeSet<>();
+    private static Set<Identifier> homePieces(ServerLevel level, List<String> problems) {
+        Set<Identifier> pieces = new TreeSet<>();
         VillagePieces.all(level, problems).values().stream()
                 .filter(piece -> HOME_POOLS.stream().anyMatch(piece::inPool))
                 .forEach(piece -> pieces.add(piece.template()));

@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestNeed;
@@ -24,7 +26,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -33,12 +34,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the types of the quests of the board: the hunts and the share of each type. */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class QuestTypeGameTests {
     private static final int FAR_X = 29_000_000;
     /** The design share: in a sample of the offers of villages of several levels, no type has more. */
@@ -123,7 +121,7 @@ public final class QuestTypeGameTests {
 
     private static void kill(GameTestHelper helper, ServerPlayer player, EntityType<? extends LivingEntity> type) {
         LivingEntity entity = helper.spawn(type, new BlockPos(4, 2, 4));
-        entity.hurt(player.damageSources().playerAttack(player), 10_000f);
+        entity.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 10_000f);
         helper.assertTrue(entity.isDeadOrDying(), "The " + type + " must die");
     }
 

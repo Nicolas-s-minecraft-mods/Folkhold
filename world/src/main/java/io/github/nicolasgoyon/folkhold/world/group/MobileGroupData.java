@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.group;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupState;
@@ -17,12 +18,13 @@ import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The mobile groups of a world (caravans, traveling merchants) and the routes between the settlements. Saved in
@@ -36,6 +38,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class MobileGroupData extends SavedData {
     private static final String FILE_ID = "folkhold_groups";
+    private static final SavedDataType<MobileGroupData> TYPE =
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, MobileGroupData::new, MobileGroupData::load, MobileGroupData::save);
     /**
      * The version of the saved format. {@code load} reads the tag of an earlier version (a tag with no version is
      * version 0) and the data saves with the current version. A tag of a later version loads with a warning.
@@ -65,8 +69,7 @@ public final class MobileGroupData extends SavedData {
     }
 
     public static MobileGroupData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(MobileGroupData::new, MobileGroupData::load, null), FILE_ID);
+        return TagSavedData.get(server, TYPE);
     }
 
     /**
@@ -150,7 +153,7 @@ public final class MobileGroupData extends SavedData {
      *       of half their distance: a new bridge or a new tunnel there can give a route.</li>
      * </ul>
      *
-     * @param chunks the keys of the chunks ({@link ChunkPos#toLong()})
+     * @param chunks the keys of the chunks ({@link ChunkPos#pack()})
      * @return the number of forgotten routes
      */
     public int forgetRoutesNear(Set<Long> chunks) {
@@ -210,7 +213,6 @@ public final class MobileGroupData extends SavedData {
         }
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("Version", VERSION);
         ListTag list = new ListTag();
@@ -241,15 +243,15 @@ public final class MobileGroupData extends SavedData {
 
     private static void loadEntries(ListTag routeList, Map<String, RouteEntry> entries) {
         for (int i = 0; i < routeList.size(); i++) {
-            CompoundTag routeTag = routeList.getCompound(i);
-            int[] ends = routeTag.getIntArray("Ends");
+            CompoundTag routeTag = routeList.getCompoundOrEmpty(i);
+            int[] ends = routeTag.getIntArray("Ends").orElse(new int[0]);
             if (ends.length != 4) {
                 continue;
             }
             Optional<Route> route = routeTag.contains("Points")
-                    ? loadRoute(routeTag.getIntArray("Points"), routeTag.getByteArray("Surfaces"))
+                    ? loadRoute(routeTag.getIntArray("Points").orElse(new int[0]), routeTag.getByteArray("Surfaces").orElse(new byte[0]))
                     : Optional.empty();
-            RouteEntry entry = new RouteEntry(routeTag.getString("From"), routeTag.getString("To"), ends[0], ends[1],
+            RouteEntry entry = new RouteEntry(routeTag.getStringOr("From", ""), routeTag.getStringOr("To", ""), ends[0], ends[1],
                     ends[2], ends[3], route);
             entries.put(Route.pairKey(entry.fromId(), entry.toId()), entry);
         }
@@ -264,20 +266,20 @@ public final class MobileGroupData extends SavedData {
      */
     public static MobileGroupData load(CompoundTag tag, HolderLookup.Provider registries) {
         MobileGroupData data = new MobileGroupData();
-        int version = tag.getInt("Version");
+        int version = tag.getIntOr("Version", 0);
         if (version > VERSION) {
             FolkholdWorld.LOGGER.warn("{} has the format version {}, this version of the mod reads version {}",
                     FILE_ID, version, VERSION);
         }
-        ListTag list = tag.getList("Groups", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("Groups");
         for (int i = 0; i < list.size(); i++) {
-            MobileGroup group = loadGroup(list.getCompound(i));
+            MobileGroup group = loadGroup(list.getCompoundOrEmpty(i));
             if (group != null && data.groups.byId(group.id()).isEmpty()) {
                 data.groups.add(group);
             }
         }
-        loadEntries(tag.getList("Routes", Tag.TAG_COMPOUND), data.routes);
-        loadEntries(tag.getList("DetailedRoutes", Tag.TAG_COMPOUND), data.detailedRoutes);
+        loadEntries(tag.getListOrEmpty("Routes"), data.routes);
+        loadEntries(tag.getListOrEmpty("DetailedRoutes"), data.detailedRoutes);
         return data;
     }
 
@@ -308,7 +310,7 @@ public final class MobileGroupData extends SavedData {
         ListTag members = new ListTag();
         for (GroupMember member : group.members()) {
             CompoundTag entry = new CompoundTag();
-            entry.putUUID("Id", member.id());
+            entry.store("Id", UUIDUtil.CODEC, member.id());
             entry.putString("Role", member.role().serializedName());
             entry.putFloat("Health", member.health());
             members.add(entry);
@@ -366,42 +368,42 @@ public final class MobileGroupData extends SavedData {
      */
     @Nullable
     public static MobileGroup loadGroup(CompoundTag tag) {
-        Optional<Route> route = loadRoute(tag.getIntArray("Route"), tag.getByteArray("RouteSurfaces"));
+        Optional<Route> route = loadRoute(tag.getIntArray("Route").orElse(new int[0]), tag.getByteArray("RouteSurfaces").orElse(new byte[0]));
         if (route.isEmpty()) {
             return null;
         }
-        Optional<GroupKind> kind = GroupKind.fromSerializedName(tag.getString("Kind"));
+        Optional<GroupKind> kind = GroupKind.fromSerializedName(tag.getStringOr("Kind", ""));
         if (kind.isEmpty()) {
             FolkholdWorld.LOGGER.warn("Unknown kind '{}' for the group {}: the group is dropped",
-                    tag.getString("Kind"), tag.getString("Id"));
+                    tag.getStringOr("Kind", ""), tag.getStringOr("Id", ""));
             return null;
         }
-        MobileGroup group = new MobileGroup(tag.getString("Id"), kind.get(), tag.getString("Faction"),
-                tag.getString("Origin"), tag.getString("Destination"), route.get());
-        group.setProgress(tag.getDouble("Progress"));
-        group.setState(GroupState.fromSerializedName(tag.getString("State")).orElseGet(() -> {
+        MobileGroup group = new MobileGroup(tag.getStringOr("Id", ""), kind.get(), tag.getStringOr("Faction", ""),
+                tag.getStringOr("Origin", ""), tag.getStringOr("Destination", ""), route.get());
+        group.setProgress(tag.getDoubleOr("Progress", 0.0));
+        group.setState(GroupState.fromSerializedName(tag.getStringOr("State", "")).orElseGet(() -> {
             FolkholdWorld.LOGGER.warn("Unknown state '{}' for the group {}: the group travels",
-                    tag.getString("State"), group.id());
+                    tag.getStringOr("State", ""), group.id());
             return GroupState.TRAVELING;
         }));
-        group.setDepartureTick(tag.getLong("DepartureTick"));
-        group.setPayment(tag.getLong("Payment"));
-        group.setRouteReady(!tag.contains("RouteReady") || tag.getBoolean("RouteReady"));
-        CompoundTag cargo = tag.getCompound("Cargo");
-        for (String item : cargo.getAllKeys()) {
-            group.cargo().set(item, cargo.getInt(item));
+        group.setDepartureTick(tag.getLongOr("DepartureTick", 0L));
+        group.setPayment(tag.getLongOr("Payment", 0L));
+        group.setRouteReady(!tag.contains("RouteReady") || tag.getBooleanOr("RouteReady", false));
+        CompoundTag cargo = tag.getCompoundOrEmpty("Cargo");
+        for (String item : cargo.keySet()) {
+            group.cargo().set(item, cargo.getIntOr(item, 0));
         }
-        ListTag members = tag.getList("Members", Tag.TAG_COMPOUND);
+        ListTag members = tag.getListOrEmpty("Members");
         for (int i = 0; i < members.size(); i++) {
-            CompoundTag entry = members.getCompound(i);
-            Optional<MemberRole> role = MemberRole.fromSerializedName(entry.getString("Role"));
+            CompoundTag entry = members.getCompoundOrEmpty(i);
+            Optional<MemberRole> role = MemberRole.fromSerializedName(entry.getStringOr("Role", ""));
             if (role.isEmpty()) {
                 FolkholdWorld.LOGGER.warn("Unknown role '{}' in the group {}: the member is dropped",
-                        entry.getString("Role"), group.id());
+                        entry.getStringOr("Role", ""), group.id());
                 continue;
             }
-            if (entry.hasUUID("Id") && group.member(entry.getUUID("Id")).isEmpty()) {
-                group.addMember(new GroupMember(entry.getUUID("Id"), role.get(), entry.getFloat("Health")));
+            if (entry.read("Id", UUIDUtil.CODEC).isPresent() && group.member(entry.read("Id", UUIDUtil.CODEC).orElseThrow()).isEmpty()) {
+                group.addMember(new GroupMember(entry.read("Id", UUIDUtil.CODEC).orElseThrow(), role.get(), entry.getFloatOr("Health", 0.0F)));
             }
         }
         return group;

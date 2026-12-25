@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Client to server: the journal asks for the route of the caravans between two villages of the journal of the
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 public record RouteRequestPayload(String fromId, String toId, boolean recalculate) implements CustomPacketPayload {
 
     public static final Type<RouteRequestPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "route_request"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "route_request"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RouteRequestPayload> STREAM_CODEC =
             StreamCodec.composite(ByteBufCodecs.STRING_UTF8, RouteRequestPayload::fromId, ByteBufCodecs.STRING_UTF8,

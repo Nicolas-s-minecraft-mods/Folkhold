@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.CaveSite;
 import io.github.nicolasgoyon.folkhold.core.sim.village.HeightGrid;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite;
@@ -17,7 +19,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
@@ -29,8 +30,6 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game measure of the sites of the cave villages (see {@link CaveSite}) on the vanilla Overworld terrain. The test
@@ -50,7 +49,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>The test is optional: each search reads about 11 chunks of the terrain, and the measure takes about 40 seconds.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CaveSiteGameTests {
     /** The seed of the measured world. */
     private static final long SEED = 20261026L;
@@ -83,12 +81,12 @@ public final class CaveSiteGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                        .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                        .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
         RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
         int seaLevel = generator.getSeaLevel();
         int mountains = 0;
@@ -153,7 +151,7 @@ public final class CaveSiteGameTests {
                 }
                 CaveSite.Site cave = site.get();
                 found.append(String.format(" [%s %d %d %s floor %d roof %d depth %d site %s]", biome.unwrapKey()
-                        .map(key -> key.location().getPath()).orElse("?"), cave.x(), cave.z(), cave.into(),
+                        .map(key -> key.identifier().getPath()).orElse("?"), cave.x(), cave.z(), cave.into(),
                         cave.floor(), cave.roof(), cave.depth(), result));
             }
         }

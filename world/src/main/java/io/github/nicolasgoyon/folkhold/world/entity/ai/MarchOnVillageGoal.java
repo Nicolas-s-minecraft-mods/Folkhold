@@ -514,18 +514,17 @@ public class MarchOnVillageGoal extends Goal {
         if (!raider.hasActiveRaid() || raid == null || raid.isOver()) {
             return Optional.empty();
         }
-        return VillageRaids.heartOf(raid, raider.level());
+        return VillageRaids.heartOf(raid, (ServerLevel) raider.level());
     }
 
     /** The raiders near the raider with no raid join the raid, as in the vanilla march. */
     private void recruitNearby(Raid raid) {
-        if (!raid.isActive()) {
+        if (!raid.isActive() || !(raider.level() instanceof ServerLevel level)) {
             return;
         }
-        for (Raider other : raider.level().getEntitiesOfClass(Raider.class,
-                raider.getBoundingBox().inflate(RECRUIT_RADIUS),
-                other -> !other.hasActiveRaid() && Raids.canJoinRaid(other, raid))) {
-            raid.joinRaid(raid.getGroupsSpawned(), other, null, true);
+        for (Raider other : level.getEntitiesOfClass(Raider.class, raider.getBoundingBox().inflate(RECRUIT_RADIUS),
+                other -> !other.hasActiveRaid() && Raids.canJoinRaid(other))) {
+            raid.joinRaid(level, raid.getGroupsSpawned(), other, null, true);
         }
     }
 }

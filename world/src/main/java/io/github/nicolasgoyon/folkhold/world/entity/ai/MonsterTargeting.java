@@ -7,7 +7,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.NeutralMob;
@@ -30,7 +30,7 @@ public final class MonsterTargeting {
 
     /** Entity types that do not attack faction units first. */
     public static final TagKey<EntityType<?>> IGNORES_GUARDS = TagKey.create(Registries.ENTITY_TYPE,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "ignores_guards"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "ignores_guards"));
 
     /** Priority of the new target goal. Zombies use 2 for players and 3 for villagers and iron golems. */
     private static final int TARGET_PRIORITY = 3;
@@ -85,7 +85,7 @@ public final class MonsterTargeting {
             return;
         }
         if (!(event.getEntity() instanceof PathfinderMob mob) || !(mob instanceof Enemy)
-                || mob instanceof NeutralMob || mob.getType().is(IGNORES_GUARDS)) {
+                || mob instanceof NeutralMob || mob.is(IGNORES_GUARDS)) {
             return;
         }
         if (!WorldConfig.SPEC.isLoaded() || !WorldConfig.MONSTERS_ATTACK_GUARDS.get()) {

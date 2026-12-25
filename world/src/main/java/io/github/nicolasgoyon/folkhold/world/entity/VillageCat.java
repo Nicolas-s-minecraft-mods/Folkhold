@@ -3,20 +3,20 @@ package io.github.nicolasgoyon.folkhold.world.entity;
 import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -100,27 +100,27 @@ public class VillageCat extends Cat {
     @Override
     @Nullable
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-            MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+            EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         setPersistenceRequired();
         return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         if (anchorPos != null) {
-            tag.put(ANCHOR_TAG, NbtUtils.writeBlockPos(anchorPos));
+            tag.store(ANCHOR_TAG, BlockPos.CODEC, anchorPos);
         }
         if (villagePos != null) {
-            tag.put(VILLAGE_TAG, NbtUtils.writeBlockPos(villagePos));
+            tag.store(VILLAGE_TAG, BlockPos.CODEC, villagePos);
         }
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        anchorPos = NbtUtils.readBlockPos(tag, ANCHOR_TAG).orElse(null);
-        villagePos = NbtUtils.readBlockPos(tag, VILLAGE_TAG).orElse(null);
+        anchorPos = tag.read(ANCHOR_TAG, BlockPos.CODEC).orElse(null);
+        villagePos = tag.read(VILLAGE_TAG, BlockPos.CODEC).orElse(null);
     }
 
     /**

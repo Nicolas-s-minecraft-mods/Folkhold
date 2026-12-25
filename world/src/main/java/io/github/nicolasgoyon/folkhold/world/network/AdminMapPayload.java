@@ -7,7 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the client opens the map of the admin screen, or updates the open map. The server sends the
@@ -25,7 +25,7 @@ public record AdminMapPayload(int minX, int minZ, int maxX, int maxZ) implements
     public static final AdminMapPayload EMPTY = new AdminMapPayload(1, 1, 0, 0);
 
     public static final Type<AdminMapPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_map"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_map"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, AdminMapPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, AdminMapPayload::minX,

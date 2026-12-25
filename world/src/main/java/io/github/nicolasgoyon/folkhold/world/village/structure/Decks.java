@@ -98,7 +98,7 @@ final class Decks {
      */
     static void flight(WorldGenLevel level, BoundingBox box, int x, int z, int deckY, int count, int stepX, int stepZ,
             BlockState stairs) {
-        Direction up = Direction.fromDelta(-stepX, 0, -stepZ);
+        Direction up = Direction.getNearest(-stepX, 0, -stepZ, null);
         for (int i = 0; i < count; i++) {
             BlockPos pos = new BlockPos(x + stepX * i, deckY - i, z + stepZ * i);
             if (!box.isInside(pos) || !canReplace(level.getBlockState(pos))) {

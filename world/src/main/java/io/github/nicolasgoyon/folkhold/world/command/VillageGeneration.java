@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.command;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.registry.ModTickets;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
@@ -16,11 +17,10 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
@@ -77,8 +77,6 @@ public final class VillageGeneration {
     static final int PROGRESS_TICKS = 100;
     /** The distance of the ticket: 0 gives the full status to the chunk of the ticket only. */
     private static final int TICKET_DISTANCE = 0;
-    private static final TicketType<Long> TICKET = TicketType.create("folkhold_world_village_generate",
-            Long::compare);
 
     /** The generation that runs, or null. */
     @Nullable
@@ -182,8 +180,8 @@ public final class VillageGeneration {
         this.style = style;
         this.progress = progress;
         this.ended = ended;
-        this.ringStructure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(VillageRings.STRUCTURE);
-        this.candidates = VillageCommands.candidates(new ChunkPos(origin)).iterator();
+        this.ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(VillageRings.STRUCTURE);
+        this.candidates = VillageCommands.candidates(ChunkPos.containing(origin)).iterator();
         // With no structures in the world settings, the world generation places no pieces: this class does it.
         this.structures = level.structureManager().shouldGenerateStructures();
     }
@@ -318,7 +316,7 @@ public final class VillageGeneration {
             found.get().districts().forEach((district, pieces) -> {
                 if (!pieces.isEmpty()) {
                     starts.add(new Placed(ringStructure, new StructureStart(ringStructure, new ChunkPos(
-                            district.anchorX(startChunk.x), district.anchorZ(startChunk.z)), 0,
+                            district.anchorX(startChunk.x()), district.anchorZ(startChunk.z())), 0,
                             new PiecesContainer(pieces))));
                 }
             });
@@ -326,9 +324,9 @@ public final class VillageGeneration {
         Set<ChunkPos> all = new LinkedHashSet<>();
         for (Placed placed : starts) {
             ChunkPos pos = placed.start().getChunkPos();
-            ChunkAccess first = chunk(pos.x, pos.z);
+            ChunkAccess first = chunk(pos.x(), pos.z());
             first.setStartForStructure(placed.structure(), placed.start());
-            first.setUnsaved(true);
+            first.markUnsaved();
             BoundingBox area = placed.start().getBoundingBox();
             for (int x = area.minX() >> 4; x <= area.maxX() >> 4; x++) {
                 for (int z = area.minZ() >> 4; z <= area.maxZ() >> 4; z++) {
@@ -354,14 +352,14 @@ public final class VillageGeneration {
     private void prepareChunks(long startNanos) {
         while (next < chunks.size()) {
             ChunkPos pos = chunks.get(next++);
-            ChunkAccess chunk = chunk(pos.x, pos.z);
+            ChunkAccess chunk = chunk(pos.x(), pos.z());
             if (chunk.getPersistedStatus().isOrAfter(ChunkStatus.STRUCTURE_REFERENCES)) {
                 for (Placed placed : starts) {
                     if (placed.isIn(pos)) {
-                        chunk.addReferenceForStructure(placed.structure(), placed.start().getChunkPos().toLong());
+                        chunk.addReferenceForStructure(placed.structure(), placed.start().getChunkPos().pack());
                     }
                 }
-                chunk.setUnsaved(true);
+                chunk.markUnsaved();
             }
             if (chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES) || !structures) {
                 manual.add(pos);
@@ -371,7 +369,7 @@ public final class VillageGeneration {
             }
         }
         for (ChunkPos pos : chunks) {
-            level.getChunkSource().addRegionTicket(TICKET, pos, TICKET_DISTANCE, startChunk.toLong());
+            level.getChunkSource().addTicketWithRadius(ModTickets.VILLAGE_GENERATE.get(), pos, TICKET_DISTANCE);
         }
         tickets = true;
         deadline = Util.getMillis() + TIMEOUT_SECONDS * 1000L;
@@ -383,7 +381,7 @@ public final class VillageGeneration {
     private void waitForChunks() {
         int ready = 0;
         for (ChunkPos pos : chunks) {
-            if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
+            if (level.getChunkSource().getChunkNow(pos.x(), pos.z()) != null) {
                 ready++;
             }
         }
@@ -403,8 +401,8 @@ public final class VillageGeneration {
     private void placePieces(long startNanos) {
         while (next < manual.size()) {
             ChunkPos pos = manual.get(next++);
-            BoundingBox area = new BoundingBox(pos.getMinBlockX(), level.getMinBuildHeight(), pos.getMinBlockZ(),
-                    pos.getMaxBlockX(), level.getMaxBuildHeight(), pos.getMaxBlockZ());
+            BoundingBox area = new BoundingBox(pos.getMinBlockX(), level.getMinY(), pos.getMinBlockZ(),
+                    pos.getMaxBlockX(), (level.getMaxY() + 1), pos.getMaxBlockZ());
             for (Placed placed : starts) {
                 if (placed.isIn(pos)) {
                     placed.start().placeInChunk(level, level.structureManager(),
@@ -433,7 +431,7 @@ public final class VillageGeneration {
     private void release() {
         if (tickets) {
             for (ChunkPos pos : chunks) {
-                level.getChunkSource().removeRegionTicket(TICKET, pos, TICKET_DISTANCE, startChunk.toLong());
+                level.getChunkSource().removeTicketWithRadius(ModTickets.VILLAGE_GENERATE.get(), pos, TICKET_DISTANCE);
             }
             tickets = false;
         }

@@ -1,21 +1,26 @@
 package io.github.nicolasgoyon.folkhold.world.faction;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.PlayerReputation;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * Reputation of each player, by player UUID. Saved in the Overworld data ({@code folkhold_reputation.dat}).
  */
 public final class ReputationData extends SavedData {
     private static final String FILE_ID = "folkhold_reputation";
+    private static final SavedDataType<ReputationData> TYPE =
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, ReputationData::new, ReputationData::load, ReputationData::save);
     /** Grows at each change of the data. The caches of the units compare it to the version of their value. */
     private static long version;
 
@@ -25,8 +30,7 @@ public final class ReputationData extends SavedData {
     }
 
     public static ReputationData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(ReputationData::new, ReputationData::load, null), FILE_ID);
+        return TagSavedData.get(server, TYPE);
     }
 
     /**
@@ -53,12 +57,11 @@ public final class ReputationData extends SavedData {
         return players.computeIfAbsent(player, id -> new PlayerReputation());
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Map.Entry<UUID, PlayerReputation> entry : players.entrySet()) {
             CompoundTag playerTag = new CompoundTag();
-            playerTag.putUUID("Player", entry.getKey());
+            playerTag.store("Player", UUIDUtil.CODEC, entry.getKey());
             CompoundTag factions = new CompoundTag();
             entry.getValue().factionValues().forEach(factions::putInt);
             playerTag.put("Factions", factions);
@@ -73,22 +76,22 @@ public final class ReputationData extends SavedData {
 
     private static ReputationData load(CompoundTag tag, HolderLookup.Provider registries) {
         ReputationData data = new ReputationData();
-        ListTag list = tag.getList("Players", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("Players");
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag playerTag = list.getCompound(i);
-            if (!playerTag.hasUUID("Player")) {
+            CompoundTag playerTag = list.getCompoundOrEmpty(i);
+            if (!playerTag.read("Player", UUIDUtil.CODEC).isPresent()) {
                 continue;
             }
             PlayerReputation reputation = new PlayerReputation();
-            CompoundTag factions = playerTag.getCompound("Factions");
-            for (String key : factions.getAllKeys()) {
-                reputation.setFaction(key, factions.getInt(key));
+            CompoundTag factions = playerTag.getCompoundOrEmpty("Factions");
+            for (String key : factions.keySet()) {
+                reputation.setFaction(key, factions.getIntOr(key, 0));
             }
-            CompoundTag villages = playerTag.getCompound("Villages");
-            for (String key : villages.getAllKeys()) {
-                reputation.setVillage(key, villages.getInt(key));
+            CompoundTag villages = playerTag.getCompoundOrEmpty("Villages");
+            for (String key : villages.keySet()) {
+                reputation.setVillage(key, villages.getIntOr(key, 0));
             }
-            data.players.put(playerTag.getUUID("Player"), reputation);
+            data.players.put(playerTag.read("Player", UUIDUtil.CODEC).orElseThrow(), reputation);
         }
         return data;
     }

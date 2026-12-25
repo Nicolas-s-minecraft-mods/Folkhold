@@ -14,14 +14,14 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.neoforged.neoforge.event.EventHooks;
 
 /**
@@ -264,25 +264,25 @@ public final class Garrison {
     @Nullable
     private static FactionUnit spawnUnit(ServerLevel level, BlockPos heartPos, @Nullable String factionId,
             GarrisonRole role, @Nullable BlockPos post) {
-        FactionUnit unit = role.entityType().create(level);
+        FactionUnit unit = role.entityType().create(level, EntitySpawnReason.STRUCTURE);
         if (unit == null) {
             return null;
         }
         unit.setFactionId(factionId);
         if (post != null) {
-            unit.moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+            unit.snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
             unit.setHomePos(post);
             unit.setPostPos(post);
             unit.setVillagePos(heartPos);
-            EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(post), MobSpawnType.STRUCTURE, null);
+            EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(post), EntitySpawnReason.STRUCTURE, null);
             level.addFreshEntity(unit);
             return unit;
         }
         BlockPos pos = groundSpawnPos(level, heartPos);
-        unit.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+        unit.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
         unit.setHomePos(pos);
         unit.setVillagePos(heartPos);
-        EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null);
+        EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
         level.addFreshEntity(unit);
         return unit;
     }
@@ -298,8 +298,8 @@ public final class Garrison {
      */
     public static BlockPos groundSpawnPos(ServerLevel level, BlockPos heartPos) {
         for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
-            float angle = level.random.nextFloat() * (float) (Math.PI * 2.0);
-            int distance = Mth.nextInt(level.random, SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE);
+            float angle = level.getRandom().nextFloat() * (float) (Math.PI * 2.0);
+            int distance = Mth.nextInt(level.getRandom(), SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE);
             int dx = Math.round(Mth.cos(angle) * distance);
             int dz = Math.round(Mth.sin(angle) * distance);
             for (int dy = SPAWN_MAX_HEIGHT; dy >= -SPAWN_MAX_HEIGHT; dy--) {
@@ -326,16 +326,16 @@ public final class Garrison {
         ListTag list = new ListTag();
         for (Entry entry : entries) {
             CompoundTag tag = new CompoundTag();
-            tag.putUUID("Id", entry.unitId);
+            tag.store("Id", UUIDUtil.CODEC, entry.unitId);
             tag.putString("Role", entry.role.serializedName());
             tag.putBoolean("Dead", entry.dead);
             tag.putLong("DeadSince", entry.deadSince);
             tag.putLong("LastSeen", entry.lastSeen);
             if (entry.lastPos != null) {
-                tag.put("LastPos", NbtUtils.writeBlockPos(entry.lastPos));
+                tag.store("LastPos", BlockPos.CODEC, entry.lastPos);
             }
             if (entry.post != null) {
-                tag.put("Post", NbtUtils.writeBlockPos(entry.post));
+                tag.store("Post", BlockPos.CODEC, entry.post);
             }
             list.add(tag);
         }
@@ -345,22 +345,22 @@ public final class Garrison {
     public void load(ListTag list) {
         entries.clear();
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.getCompound(i);
-            Optional<GarrisonRole> role = GarrisonRole.fromSerializedName(tag.getString("Role"));
+            CompoundTag tag = list.getCompoundOrEmpty(i);
+            Optional<GarrisonRole> role = GarrisonRole.fromSerializedName(tag.getStringOr("Role", ""));
             if (role.isEmpty()) {
                 FolkholdWorld.LOGGER.warn("Unknown garrison role '{}': the unit is not in the garrison",
-                        tag.getString("Role"));
+                        tag.getStringOr("Role", ""));
                 continue;
             }
-            if (!tag.hasUUID("Id")) {
+            if (!tag.read("Id", UUIDUtil.CODEC).isPresent()) {
                 continue;
             }
-            Entry entry = new Entry(tag.getUUID("Id"), role.get());
-            entry.dead = tag.getBoolean("Dead");
-            entry.deadSince = tag.getLong("DeadSince");
-            entry.lastSeen = tag.getLong("LastSeen");
-            entry.lastPos = NbtUtils.readBlockPos(tag, "LastPos").orElse(null);
-            entry.post = NbtUtils.readBlockPos(tag, "Post").orElse(null);
+            Entry entry = new Entry(tag.read("Id", UUIDUtil.CODEC).orElseThrow(), role.get());
+            entry.dead = tag.getBooleanOr("Dead", false);
+            entry.deadSince = tag.getLongOr("DeadSince", 0L);
+            entry.lastSeen = tag.getLongOr("LastSeen", 0L);
+            entry.lastPos = tag.read("LastPos", BlockPos.CODEC).orElse(null);
+            entry.post = tag.read("Post", BlockPos.CODEC).orElse(null);
             entries.add(entry);
         }
     }

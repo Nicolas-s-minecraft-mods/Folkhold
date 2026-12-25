@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.folkhold.world.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
@@ -19,10 +18,10 @@ import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
@@ -57,7 +56,7 @@ public final class BuildingCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("buildings")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list")
                                 .executes(BuildingCommands::listTypes)
                                 .then(Commands.argument("type", StringArgumentType.word())
@@ -66,7 +65,7 @@ public final class BuildingCommands {
                                         .executes(BuildingCommands::listType)))
                         .then(Commands.literal("reload").executes(BuildingCommands::reload))
                         .then(Commands.literal("place")
-                                .then(Commands.argument("id", ResourceLocationArgument.id())
+                                .then(Commands.argument("id", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 BuildingCatalogue.all().keySet(), builder))
                                         .executes(BuildingCommands::place)))
@@ -75,7 +74,7 @@ public final class BuildingCommands {
                                         .executes(BuildingCommands::stub)))
                         .then(Commands.literal("validate")
                                 .executes(BuildingCommands::validateAll)
-                                .then(Commands.argument("id", ResourceLocationArgument.id())
+                                .then(Commands.argument("id", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 BuildingCatalogue.all().keySet(), builder))
                                         .executes(BuildingCommands::validateOne)))));
@@ -114,7 +113,7 @@ public final class BuildingCommands {
 
     private static int validateOne(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "id");
+        Identifier id = IdentifierArgument.getId(context, "id");
         if (!BuildingCatalogue.known(id)) {
             source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));
             return 0;
@@ -133,14 +132,14 @@ public final class BuildingCommands {
 
     private static int place(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "id");
+        Identifier id = IdentifierArgument.getId(context, "id");
         BuildingMeta meta = BuildingCatalogue.all().get(id);
         if (meta == null) {
             source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));
             return 0;
         }
         ServerLevel level = source.getLevel();
-        ResourceLocation template = BuildingCatalogue.template(meta.structure());
+        Identifier template = BuildingCatalogue.template(meta.structure());
         Optional<StructureTemplate> found = level.getStructureManager().get(template);
         if (found.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "no_template", template.toString()));

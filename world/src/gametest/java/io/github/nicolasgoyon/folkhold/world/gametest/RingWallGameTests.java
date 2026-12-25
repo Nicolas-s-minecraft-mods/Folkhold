@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -30,11 +32,10 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -49,12 +50,9 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** The builders build a new ring when a village gets to the town tier (see {@link RingWall}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RingWallGameTests {
     /**
      * The start chunk of the village is this number of chunks east and south of the chunk (0, 0) (see
@@ -85,7 +83,7 @@ public final class RingWallGameTests {
     public static void townBuildsANewRing(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -107,7 +105,7 @@ public final class RingWallGameTests {
         VillageReference core = VillageReference.of(level, hamlet.pieces()).orElseThrow();
         heart.setRepairReference(new VillageReference(core.pieces(), core.palisades(), core.area(),
                 core.plots().stream().filter(VillagePlots.Plot::built).toList(), land.homes().unwrapKey()
-                        .map(ResourceKey::location), core.piers(), core.streetColumns(), core.streets(), core.paths(),
+                        .map(ResourceKey::identifier), core.piers(), core.streetColumns(), core.streets(), core.paths(),
                 core.gateFronts()));
         heart.ringWall().clear();
         heart.ringWall().setSite(new RingWall.Site(land, start, hamlet.center(), Optional.of(hamlet.village().get(0))));
@@ -178,9 +176,9 @@ public final class RingWallGameTests {
             helper.assertFalse(level.getBlockState(above).isAir(), "The ring must have no gap at " + cell);
         }
         BoundingBox walk = BoundingBox.fromCorners(
-                new BlockPos(ring.outline().minX() - WALK_MARGIN, level.getMinBuildHeight(),
+                new BlockPos(ring.outline().minX() - WALK_MARGIN, level.getMinY(),
                         ring.outline().minZ() - WALK_MARGIN),
-                new BlockPos(ring.outline().maxX() + WALK_MARGIN, level.getMaxBuildHeight(),
+                new BlockPos(ring.outline().maxX() + WALK_MARGIN, (level.getMaxY() + 1),
                         ring.outline().maxZ() + WALK_MARGIN));
         for (BlockPos gate : FortifiedVillageGameTests.blocksIn(level, walk,
                 state -> state.getBlock() instanceof FenceGateBlock)) {
@@ -192,7 +190,7 @@ public final class RingWallGameTests {
             WallLayout.Cell middle = ring.cell(gate.edge(), ring.along(gate));
             int x = middle.x() - 3 * gate.side().insideX();
             int z = middle.z() - 3 * gate.side().insideZ();
-            helper.assertTrue(reached.contains(ChunkPos.asLong(x, z)),
+            helper.assertTrue(reached.contains(ChunkPos.pack(x, z)),
                     "A walk from the heart must go out of the ring gate " + gate + " to " + x + ", " + z);
         }
         int towers = 0;
@@ -212,7 +210,7 @@ public final class RingWallGameTests {
             WallLayout.Cell foot = ring.cell(edge, along + STAIR_FOOT);
             int x = foot.x() + side.insideX();
             int z = foot.z() + side.insideZ();
-            helper.assertTrue(reached.contains(ChunkPos.asLong(x, z)), "A walk from the heart must go to the stair"
+            helper.assertTrue(reached.contains(ChunkPos.pack(x, z)), "A walk from the heart must go to the stair"
                     + " of the tower at " + piece.origin() + ": " + x + ", " + z);
         }
         helper.assertTrue(towers > ring.gates().size(), "The ring has the towers of its gates and the spare towers: "
@@ -236,7 +234,7 @@ public final class RingWallGameTests {
             WallLayout.Cell middle = first.cell(gate.edge(), first.along(gate));
             int x = middle.x() - 3 * gate.side().insideX();
             int z = middle.z() - 3 * gate.side().insideZ();
-            helper.assertTrue(reached.contains(ChunkPos.asLong(x, z)),
+            helper.assertTrue(reached.contains(ChunkPos.pack(x, z)),
                     "A walk from the heart must go out of the gate " + gate + " of the first wall");
         }
         // A raider far outside marches to the approach of a gate of the outer ring.
@@ -284,8 +282,8 @@ public final class RingWallGameTests {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
             }
         }
     }

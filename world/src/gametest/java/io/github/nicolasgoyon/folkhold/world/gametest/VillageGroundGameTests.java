@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.mojang.datafixers.util.Pair;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
@@ -17,7 +19,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -38,8 +39,6 @@ import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game measure of the ground around the paths of the faction villages on the vanilla Overworld noise (issue #799).
@@ -74,7 +73,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * for all the villages. The test runs only with the environment variable {@link PlotTerrainGameTests#MEASURE_VARIABLE}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageGroundGameTests {
     /** The seed of the playtest world of the owner (issue #799). */
     static final long SEED = -6649279558474420555L;
@@ -116,17 +114,17 @@ public final class VillageGroundGameTests {
         WorldOptions options = NoiseLevels.options(helper.getLevel().getServer(), SEED, true);
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
-            Holder<Structure> village = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                    .getHolderOrThrow(Settlements.VILLAGE_STRUCTURE);
+            Holder<Structure> village = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
             Map<String, Integer> all = new HashMap<>();
             List<ChunkPos> found = new ArrayList<>();
             for (BlockPos from : SEARCHES) {
                 Pair<BlockPos, Holder<Structure>> near = level.getChunkSource().getGenerator()
                         .findNearestMapStructure(level, HolderSet.direct(village), from, SEARCH_RADIUS, false);
-                if (near == null || found.contains(new ChunkPos(near.getFirst()))) {
+                if (near == null || found.contains(ChunkPos.containing(near.getFirst()))) {
                     continue;
                 }
-                ChunkPos start = new ChunkPos(near.getFirst());
+                ChunkPos start = ChunkPos.containing(near.getFirst());
                 found.add(start);
                 Map<String, Integer> counts = scan(level, village.value(), start);
                 counts.forEach((key, value) -> all.merge(key, value,
@@ -161,9 +159,9 @@ public final class VillageGroundGameTests {
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
             FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                    .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-            Structure ringStructure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                    .getOrThrow(VillageRings.STRUCTURE);
+                    .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+            Structure ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                    .getOrThrow(VillageRings.STRUCTURE).value();
             ChunkGenerator generator = level.getChunkSource().getGenerator();
             Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                     generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
@@ -179,7 +177,7 @@ public final class VillageGroundGameTests {
             planned.districts().forEach((district, pieces) -> {
                 if (!pieces.isEmpty()) {
                     starts.add(Pair.of(ringStructure, new StructureStart(ringStructure, new ChunkPos(
-                            district.anchorX(HOLES_START.x), district.anchorZ(HOLES_START.z)), 0,
+                            district.anchorX(HOLES_START.x()), district.anchorZ(HOLES_START.z())), 0,
                             new PiecesContainer(pieces))));
                 }
             });
@@ -194,7 +192,7 @@ public final class VillageGroundGameTests {
                 Map<Long, ChunkAccess> chunks = new HashMap<>();
                 for (int cx = (box.minX() >> 4) - 1; cx <= (box.maxX() >> 4) + 1; cx++) {
                     for (int cz = (box.minZ() >> 4) - 1; cz <= (box.maxZ() >> 4) + 1; cz++) {
-                        chunks.put(ChunkPos.asLong(cx, cz), NoiseLevels.features(level, new ChunkPos(cx, cz)));
+                        chunks.put(ChunkPos.pack(cx, cz), NoiseLevels.features(level, new ChunkPos(cx, cz)));
                     }
                 }
                 StringBuilder grid = new StringBuilder();
@@ -240,15 +238,15 @@ public final class VillageGroundGameTests {
         for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
             for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                 ChunkAccess chunk = NoiseLevels.features(level, new ChunkPos(cx, cz));
-                chunks.put(ChunkPos.asLong(cx, cz), chunk);
+                chunks.put(ChunkPos.pack(cx, cz), chunk);
                 for (StructureStart other : chunk.getAllStarts().values()) {
                     other.getPieces().forEach(piece -> pieces.add(piece.getBoundingBox()));
                 }
                 // The pieces of the structures that start out of the scan and reach into it.
                 chunk.getAllReferences().forEach((structure, starts) -> starts.forEach(packed -> {
-                    ChunkPos from = new ChunkPos(packed);
-                    if (from.x < box.minX() >> 4 || from.x > box.maxX() >> 4 || from.z < box.minZ() >> 4
-                            || from.z > box.maxZ() >> 4) {
+                    ChunkPos from = ChunkPos.unpack(packed);
+                    if (from.x() < box.minX() >> 4 || from.x() > box.maxX() >> 4 || from.z() < box.minZ() >> 4
+                            || from.z() > box.maxZ() >> 4) {
                         StructureStart other = NoiseLevels.starts(level, from).getStartForStructure(structure);
                         if (other != null) {
                             other.getPieces().forEach(piece -> pieces.add(piece.getBoundingBox()));
@@ -283,7 +281,7 @@ public final class VillageGroundGameTests {
                     sample(counts, "loose block", topPos + " " + state);
                 }
                 if (state.is(BlockTags.STAIRS) && isOnStreet(start, topPos)
-                        && block(chunks, x, top - 1, z).getCollisionShape(chunks.get(ChunkPos.asLong(x >> 4, z >> 4)),
+                        && block(chunks, x, top - 1, z).getCollisionShape(chunks.get(ChunkPos.pack(x >> 4, z >> 4)),
                                 topPos.below()).isEmpty()) {
                     counts.merge("stair in the air", 1, Integer::sum);
                     sample(counts, "stair in the air", topPos + " " + state + " in " + pieceNames(start, x, top, z));
@@ -454,7 +452,7 @@ public final class VillageGroundGameTests {
             if (piece instanceof PieceBeardifierModifier modifier) {
                 if (modifier.getTerrainAdjustment() != TerrainAdjustment.NONE) {
                     near.add(piece.getClass().getSimpleName() + " floor "
-                            + (modifier.getBeardifierBox().minY() + modifier.getGroundLevelDelta()) + " "
+                            + (modifier.getBeardifierBox().minY() + modifier.getBeardifierGroundLevelDelta()) + " "
                             + modifier.getBeardifierBox());
                 }
             } else if (piece instanceof PoolElementStructurePiece pool) {
@@ -533,7 +531,7 @@ public final class VillageGroundGameTests {
             int highest = 0;
             for (int[] corner : new int[][] {{box.minX(), box.minZ()}, {box.maxX(), box.minZ()},
                 {box.minX(), box.maxZ()}, {box.maxX(), box.maxZ()}}) {
-                ChunkAccess chunk = chunks.get(ChunkPos.asLong(corner[0] >> 4, corner[1] >> 4));
+                ChunkAccess chunk = chunks.get(ChunkPos.pack(corner[0] >> 4, corner[1] >> 4));
                 if (chunk == null) {
                     continue;
                 }
@@ -563,7 +561,8 @@ public final class VillageGroundGameTests {
 
     /** True for a block of the ground: dirt, grass, sand, gravel, clay, mud or stone. */
     private static boolean isTerrain(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD)
+        return state.is(BlockTags.SUBSTRATE_OVERWORLD) || state.is(BlockTags.SAND)
+                || state.is(BlockTags.BASE_STONE_OVERWORLD)
                 || state.is(Blocks.GRAVEL) || state.is(Blocks.CLAY) || state.is(BlockTags.TERRACOTTA);
     }
 
@@ -609,12 +608,12 @@ public final class VillageGroundGameTests {
 
     /** The Y of the top block of a column that is not air and not a plant, or MIN_VALUE out of the chunks. */
     private static int top(Map<Long, ChunkAccess> chunks, ServerLevel level, int x, int z) {
-        ChunkAccess chunk = chunks.get(ChunkPos.asLong(x >> 4, z >> 4));
+        ChunkAccess chunk = chunks.get(ChunkPos.pack(x >> 4, z >> 4));
         if (chunk == null) {
             return Integer.MIN_VALUE;
         }
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, level.getMaxBuildHeight() - 1, z);
-        for (; pos.getY() > level.getMinBuildHeight(); pos.move(Direction.DOWN)) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, (level.getMaxY() + 1) - 1, z);
+        for (; pos.getY() > level.getMinY(); pos.move(Direction.DOWN)) {
             BlockState state = chunk.getBlockState(pos);
             if (!state.isAir() && (!state.getCollisionShape(chunk, pos).isEmpty() || !state.getFluidState().isEmpty())
                     && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS)) {
@@ -625,6 +624,6 @@ public final class VillageGroundGameTests {
     }
 
     private static BlockState block(Map<Long, ChunkAccess> chunks, int x, int y, int z) {
-        return chunks.get(ChunkPos.asLong(x >> 4, z >> 4)).getBlockState(new BlockPos(x, y, z));
+        return chunks.get(ChunkPos.pack(x >> 4, z >> 4)).getBlockState(new BlockPos(x, y, z));
     }
 }

@@ -15,11 +15,12 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The map of the admin screen: a map frame of Cartofold with the layer {@link AdminMap#LAYER}. The frame shows the
@@ -81,7 +82,7 @@ public class AdminMapScreen extends UiScreen {
     }
 
     private static void send(String action, String id) {
-        PacketDistributor.sendToServer(new AdminActionPayload(action, id, 0));
+        ClientPacketDistributor.sendToServer(new AdminActionPayload(action, id, 0));
     }
 
     @Override
@@ -138,7 +139,7 @@ public class AdminMapScreen extends UiScreen {
     }
 
     /** A click on a marker of the admin layer selects it. */
-    private void select(ResourceLocation layer, String marker) {
+    private void select(Identifier layer, String marker) {
         if (layer.equals(AdminMap.LAYER) && Kind.of(marker).isPresent() && !marker.equals(lastSelected)) {
             lastSelected = marker;
             if (frame != null) {
@@ -189,7 +190,7 @@ public class AdminMapScreen extends UiScreen {
     }
 
     @Override
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
         UiRect text = side.top(Math.max(0, side.height() - UiTheme.CONTROL * 2 - UiTheme.GAP * 2));
         Optional<Kind> kind = selectedKind();
         Component line = kind.isEmpty() ? Component.translatable(KEY + "select")
@@ -198,17 +199,17 @@ public class AdminMapScreen extends UiScreen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         // The frames of Cartofold have no keys: the screen moves and zooms the focused frame.
         if (frame != null && getFocused() == frame) {
-            Optional<MapFrame.View> view = JournalMapViews.onKey(frame.view(), keyCode);
+            Optional<MapFrame.View> view = JournalMapViews.onKey(frame.view(), event.key());
             if (view.isPresent()) {
                 frame.view(view.get());
                 lastView = view.get();
                 return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

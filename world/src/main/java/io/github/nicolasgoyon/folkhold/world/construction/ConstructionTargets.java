@@ -20,7 +20,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -78,26 +77,26 @@ public final class ConstructionTargets {
     public static List<TemplateBlock> templateBlocks(Level level, StructureTemplate template) {
         HolderLookup<Block> blockLookup = level.holderLookup(Registries.BLOCK);
         CompoundTag saved = template.save(new CompoundTag());
-        ListTag paletteTag = saved.contains("palettes", Tag.TAG_LIST)
-                ? saved.getList("palettes", Tag.TAG_LIST).getList(0) : saved.getList("palette", Tag.TAG_COMPOUND);
+        ListTag paletteTag = saved.contains("palettes")
+                ? saved.getListOrEmpty("palettes").getListOrEmpty(0) : saved.getListOrEmpty("palette");
         List<BlockState> palette = new ArrayList<>();
         for (int i = 0; i < paletteTag.size(); i++) {
-            palette.add(NbtUtils.readBlockState(blockLookup, paletteTag.getCompound(i)));
+            palette.add(NbtUtils.readBlockState(blockLookup, paletteTag.getCompoundOrEmpty(i)));
         }
         List<TemplateBlock> blocks = new ArrayList<>();
-        ListTag blockList = saved.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blockList = saved.getListOrEmpty("blocks");
         for (int i = 0; i < blockList.size(); i++) {
-            CompoundTag entry = blockList.getCompound(i);
-            ListTag local = entry.getList("pos", Tag.TAG_INT);
-            BlockState state = palette.get(entry.getInt("state"));
-            Optional<CompoundTag> nbt = entry.contains("nbt", Tag.TAG_COMPOUND)
-                    ? Optional.of(entry.getCompound("nbt")) : Optional.empty();
+            CompoundTag entry = blockList.getCompoundOrEmpty(i);
+            ListTag local = entry.getListOrEmpty("pos");
+            BlockState state = palette.get(entry.getIntOr("state", 0));
+            Optional<CompoundTag> nbt = entry.contains("nbt")
+                    ? Optional.of(entry.getCompoundOrEmpty("nbt")) : Optional.empty();
             if (state.is(Blocks.JIGSAW)) {
                 state = jigsawFinalState(blockLookup, nbt);
                 nbt = Optional.empty();
             }
             if (!state.is(Blocks.STRUCTURE_VOID)) {
-                blocks.add(new TemplateBlock(new BlockPos(local.getInt(0), local.getInt(1), local.getInt(2)), state,
+                blocks.add(new TemplateBlock(new BlockPos(local.getIntOr(0, 0), local.getIntOr(1, 0), local.getIntOr(2, 0)), state,
                         nbt));
             }
         }
@@ -164,7 +163,7 @@ public final class ConstructionTargets {
 
     /** The state of a jigsaw block after the generation: its final state, or air. */
     private static BlockState jigsawFinalState(HolderLookup<Block> blockLookup, Optional<CompoundTag> nbt) {
-        String text = nbt.map(tag -> tag.getString("final_state")).orElse("minecraft:air");
+        String text = nbt.map(tag -> tag.getStringOr("final_state", "")).orElse("minecraft:air");
         try {
             return BlockStateParser.parseForBlock(blockLookup, text, true).blockState();
         } catch (CommandSyntaxException e) {

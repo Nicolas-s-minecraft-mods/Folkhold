@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
@@ -23,15 +23,15 @@ import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
  *                     {@link io.github.nicolasgoyon.folkhold.world.construction.ConstructionPlacement#BUILDERS}: the
  *                     builders of the nearest village build the structure
  */
-public record ConstructionPlacePayload(ResourceLocation template, BlockPos origin, Rotation rotation, Mirror mirror,
+public record ConstructionPlacePayload(Identifier template, BlockPos origin, Rotation rotation, Mirror mirror,
         int stepsPerTick) implements CustomPacketPayload {
 
     public static final Type<ConstructionPlacePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_place"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_place"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ConstructionPlacePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    ResourceLocation.STREAM_CODEC, ConstructionPlacePayload::template,
+                    Identifier.STREAM_CODEC, ConstructionPlacePayload::template,
                     BlockPos.STREAM_CODEC, ConstructionPlacePayload::origin,
                     NeoForgeStreamCodecs.enumCodec(Rotation.class), ConstructionPlacePayload::rotation,
                     NeoForgeStreamCodecs.enumCodec(Mirror.class), ConstructionPlacePayload::mirror,

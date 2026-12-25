@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.village.StreetBlocks;
@@ -11,29 +13,25 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the repairs of the streets of a village (see {@link StreetBlocks}). See {@link TestSupport} for the
  * templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StreetRepairGameTests {
     private static final int SIZE = 16;
     private static final BlockPos HEART = new BlockPos(2, 1, 2);
     private static final BlockPos PATH = new BlockPos(6, 1, 6);
     private static final BlockPos GRAVEL = new BlockPos(7, 1, 6);
     private static final BlockPos LIGHT = new BlockPos(8, 1, 6);
-    private static final ResourceLocation PIECE = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier PIECE = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/house_cottage");
 
     private StreetRepairGameTests() {
@@ -48,7 +46,8 @@ public final class StreetRepairGameTests {
         ServerLevel level = helper.getLevel();
         TestSupport.buildFloor(helper, SIZE);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         helper.setBlock(PATH, Blocks.DIRT_PATH);
         helper.setBlock(GRAVEL, Blocks.GRAVEL);
         helper.setBlock(LIGHT, Blocks.OAK_FENCE);

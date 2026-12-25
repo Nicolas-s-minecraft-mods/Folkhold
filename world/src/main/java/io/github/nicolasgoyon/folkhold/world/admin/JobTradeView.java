@@ -180,7 +180,7 @@ public final class JobTradeView {
     /** The label of a trade: the direction, the count, the item, the level and the mark of {@code enchant}. */
     private static Component tradeLabel(JobTrade trade, int count, Item item) {
         Component label = Component.translatable(KEY + (trade.direction() == JobTrade.Direction.SELL ? "sell" : "buy"),
-                count, item.getDescription(), trade.level());
+                count, Component.translatable(item.getDescriptionId()), trade.level());
         return trade.enchant() ? label.copy().append(Component.translatable(KEY + "enchant_mark")) : label;
     }
 

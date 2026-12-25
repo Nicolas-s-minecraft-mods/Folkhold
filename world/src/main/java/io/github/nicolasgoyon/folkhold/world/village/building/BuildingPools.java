@@ -11,13 +11,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
@@ -57,16 +57,16 @@ public final class BuildingPools {
 
     private final Map<String, List<StructurePoolElement>> lists;
     private final Map<StructurePoolElement, BuildingMeta> metas;
-    private final Map<ResourceLocation, StructurePoolElement> byId;
+    private final Map<Identifier, StructurePoolElement> byId;
 
     private BuildingPools(Map<String, List<StructurePoolElement>> lists, Map<StructurePoolElement, BuildingMeta> metas,
-            Map<ResourceLocation, StructurePoolElement> byId) {
+            Map<Identifier, StructurePoolElement> byId) {
         this.lists = lists;
         this.metas = metas;
         this.byId = byId;
     }
 
-    private record Key(ResourceLocation homes, Map<ResourceLocation, BuildingMeta> catalogue) {
+    private record Key(Identifier homes, Map<Identifier, BuildingMeta> catalogue) {
         @Override
         public boolean equals(Object other) {
             return other instanceof Key key && key.homes.equals(homes) && key.catalogue == catalogue;
@@ -91,7 +91,7 @@ public final class BuildingPools {
          *
          * @param homes the id of a pool of the variant, for example its pool of homes
          */
-        public static Optional<Variant> of(ResourceLocation homes) {
+        public static Optional<Variant> of(Identifier homes) {
             String[] parts = homes.getPath().split("/");
             if (parts.length < 2 || !parts[0].equals("village")) {
                 return Optional.empty();
@@ -115,26 +115,26 @@ public final class BuildingPools {
      * @param homes      the id of the pool of the homes of the variant
      * @return the lists, or empty for a variant with no catalogue lists
      */
-    public static Optional<BuildingPools> of(RegistryAccess registries, ResourceLocation homes) {
-        Map<ResourceLocation, BuildingMeta> catalogue = BuildingCatalogue.all();
+    public static Optional<BuildingPools> of(RegistryAccess registries, Identifier homes) {
+        Map<Identifier, BuildingMeta> catalogue = BuildingCatalogue.all();
         if (CACHE.size() > 256) {
             CACHE.clear();
         }
         return CACHE.computeIfAbsent(new Key(homes, catalogue), key -> build(registries, homes, catalogue));
     }
 
-    private static Optional<BuildingPools> build(RegistryAccess registries, ResourceLocation homes,
-            Map<ResourceLocation, BuildingMeta> catalogue) {
+    private static Optional<BuildingPools> build(RegistryAccess registries, Identifier homes,
+            Map<Identifier, BuildingMeta> catalogue) {
         Optional<Variant> variant = Variant.of(homes);
         Optional<Holder.Reference<StructureProcessorList>> processors = registries
-                .registryOrThrow(Registries.PROCESSOR_LIST)
-                .getHolder(ResourceKey.create(Registries.PROCESSOR_LIST, VillagePlots.sibling(homes, FOUNDATION)));
+                .lookupOrThrow(Registries.PROCESSOR_LIST)
+                .get(ResourceKey.create(Registries.PROCESSOR_LIST, VillagePlots.sibling(homes, FOUNDATION)));
         if (variant.isEmpty() || processors.isEmpty()) {
             return Optional.empty();
         }
         Map<String, List<StructurePoolElement>> lists = new LinkedHashMap<>();
         Map<StructurePoolElement, BuildingMeta> metas = new HashMap<>();
-        Map<ResourceLocation, StructurePoolElement> byId = new HashMap<>();
+        Map<Identifier, StructurePoolElement> byId = new HashMap<>();
         for (BuildingMeta meta : catalogue.values()) {
             if (!meta.hasStyle(variant.get().style())) {
                 continue;
@@ -170,7 +170,7 @@ public final class BuildingPools {
      */
     private static StructurePoolElement element(BuildingMeta meta, Variant variant,
             Holder<StructureProcessorList> processors) {
-        ResourceLocation template = BuildingCatalogue.template(meta.structure(variant.variant()));
+        Identifier template = BuildingCatalogue.template(meta.structure(variant.variant()));
         Holder<StructureProcessorList> list = processors;
         if (variant.variant().isPresent() && !meta.variants().containsKey(variant.variant().get())
                 && meta.palette().isPresent()) {
@@ -205,7 +205,7 @@ public final class BuildingPools {
      * @param id the id of the building
      * @return the element, or empty for a building with no entrance, of another style or not in the catalogue
      */
-    public Optional<StructurePoolElement> building(ResourceLocation id) {
+    public Optional<StructurePoolElement> building(Identifier id) {
         return Optional.ofNullable(byId.get(id));
     }
 

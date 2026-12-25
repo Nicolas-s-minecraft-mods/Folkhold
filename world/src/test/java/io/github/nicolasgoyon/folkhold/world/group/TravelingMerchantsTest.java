@@ -11,12 +11,13 @@ import io.github.nicolasgoyon.folkhold.core.sim.group.Route;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.world.config.TestConfig;
 import io.github.nicolasgoyon.folkhold.world.group.TravelingMerchants.RareItem;
+import io.github.nicolasgoyon.folkhold.world.testing.TestComponents;
 import java.util.HashSet;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
@@ -27,6 +28,7 @@ class TravelingMerchantsTest {
     @BeforeAll
     static void loadConfig() {
         TestConfig.loadWorldConfig();
+        TestComponents.bind();
     }
 
     /** A traveling merchant with a full cargo of its rare items. */
@@ -46,7 +48,7 @@ class TravelingMerchantsTest {
     @Test
     void eachMerchantHasSixRareItems() {
         for (RareItem rare : TravelingMerchants.RARE_ITEMS) {
-            assertTrue(BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(rare.item())),
+            assertTrue(BuiltInRegistries.ITEM.containsKey(Identifier.parse(rare.item())),
                     "The rare item must exist: " + rare.item());
             assertTrue(rare.price() > 0 && rare.max() > 0, "A rare item needs a price and a maximum");
         }

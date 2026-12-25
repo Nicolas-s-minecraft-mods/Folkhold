@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
@@ -16,16 +18,15 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
@@ -34,8 +35,6 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for a low building next to a slope at the height of its roof, as the low cottage of the village of the
@@ -45,7 +44,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * and touches the corner of the eave on a diagonal.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class HighGroundGameTests {
     /** The Y of the eave: a row of stairs on the walls of the building. */
     private static final int EAVE_Y = 5;
@@ -139,8 +137,8 @@ public final class HighGroundGameTests {
         Villager villager = helper.spawn(EntityType.VILLAGER, ON_EAVE);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
-        claimBed(level, villager, bed);
-        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EAVE_TICKS, STILL_SLOWNESS));
+        claimBed(helper, level, villager, bed);
+        villager.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EAVE_TICKS, STILL_SLOWNESS));
         float health = villager.getHealth();
         Map<BlockPos, Long> noWay = new HashMap<>();
         Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
@@ -179,8 +177,8 @@ public final class HighGroundGameTests {
         Villager villager = helper.spawn(EntityType.VILLAGER, ON_EAVE);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
-        claimBed(level, villager, bed);
-        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EAVE_TICKS, STILL_SLOWNESS));
+        claimBed(helper, level, villager, bed);
+        villager.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EAVE_TICKS, STILL_SLOWNESS));
         Map<BlockPos, Long> noWay = new HashMap<>();
         Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
         int floorFeet = helper.absolutePos(new BlockPos(0, 1, 0)).getY();
@@ -296,11 +294,11 @@ public final class HighGroundGameTests {
                 .setValue(BedBlock.PART, BedPart.HEAD));
     }
 
-    private static void claimBed(ServerLevel level, Villager villager, BlockPos bed) {
+    private static void claimBed(GameTestHelper helper, ServerLevel level, Villager villager, BlockPos bed) {
         BlockPos taken = level.getPoiManager()
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
-                .orElseThrow(() -> new GameTestAssertException("The bed at " + bed.toShortString()
-                        + " must have a free ticket"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The bed at "
+                        + bed.toShortString() + " must have a free ticket")));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
     }
 
@@ -320,6 +318,6 @@ public final class HighGroundGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

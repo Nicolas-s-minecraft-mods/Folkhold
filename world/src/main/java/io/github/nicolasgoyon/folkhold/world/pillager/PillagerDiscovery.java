@@ -17,11 +17,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -158,7 +158,7 @@ public final class PillagerDiscovery {
             List<Structure> camps = set.value().structures().stream().map(StructureSet.StructureSelectionEntry::structure)
                     .filter(structure -> structure.is(PillagerTerritories.SITES)).map(Holder::value).toList();
             if (!camps.isEmpty()) {
-                String id = set.unwrapKey().map(key -> key.location().toString()).orElse("set");
+                String id = set.unwrapKey().map(key -> key.identifier().toString()).orElse("set");
                 sites.add(new Site(id, placement, camps));
             }
         }
@@ -169,9 +169,9 @@ public final class PillagerDiscovery {
     private static List<RegionPos> regionsAround(Site site, BlockPos center, int radius) {
         int spacing = site.placement().spacing();
         int radiusChunks = radius >> 4;
-        ChunkPos chunk = new ChunkPos(center);
-        RegionPos min = RegionPos.ofChunk(chunk.x - radiusChunks, chunk.z - radiusChunks, spacing);
-        RegionPos max = RegionPos.ofChunk(chunk.x + radiusChunks, chunk.z + radiusChunks, spacing);
+        ChunkPos chunk = ChunkPos.containing(center);
+        RegionPos min = RegionPos.ofChunk(chunk.x() - radiusChunks, chunk.z() - radiusChunks, spacing);
+        RegionPos max = RegionPos.ofChunk(chunk.x() + radiusChunks, chunk.z() + radiusChunks, spacing);
         List<RegionPos> regions = new ArrayList<>();
         for (int x = min.x(); x <= max.x(); x++) {
             for (int z = min.z(); z <= max.z(); z++) {
@@ -213,7 +213,7 @@ public final class PillagerDiscovery {
         }
         ChunkPos candidate = candidate(structures, site, pos);
         StructureCheck check = StartCheck.of(level);
-        if (!site.placement().isStructureChunk(structures, candidate.x, candidate.z)
+        if (!site.placement().isStructureChunk(structures, candidate.x(), candidate.z())
                 || site.structures().stream().allMatch(structure -> StartCheck.isKnown(check, structure, candidate))) {
             finish(level, structures, region, candidate);
             return;
@@ -266,14 +266,14 @@ public final class PillagerDiscovery {
             ChunkPos candidate) {
         PillagerData data = PillagerData.get(level.getServer());
         data.markRegionChecked(region.key());
-        if (!region.site().placement().isStructureChunk(structures, candidate.x, candidate.z)) {
+        if (!region.site().placement().isStructureChunk(structures, candidate.x(), candidate.z())) {
             return;
         }
         for (Structure structure : region.site().structures()) {
             StructureCheckResult result = level.structureManager().checkStructurePresence(candidate, structure,
                     region.site().placement(), false);
             if (result != StructureCheckResult.START_NOT_PRESENT) {
-                PillagerCamp camp = new PillagerCamp(PillagerCamp.id(candidate.x, candidate.z),
+                PillagerCamp camp = new PillagerCamp(PillagerCamp.id(candidate.x(), candidate.z()),
                         candidate.getMiddleBlockX(), Settlements.seaLevel(level), candidate.getMiddleBlockZ(),
                         WorldConfig.PILLAGER_TERRITORY_RADIUS.get());
                 if (data.addCamp(camp)) {

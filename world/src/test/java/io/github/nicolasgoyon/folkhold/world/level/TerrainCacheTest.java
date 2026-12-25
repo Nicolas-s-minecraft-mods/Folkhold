@@ -118,7 +118,7 @@ class TerrainCacheTest {
                     int z = chunk.getMinBlockZ() + dz;
                     PlotTerrain.Column column = cache.column(x, z);
                     assertSameColumn(end, endRandom, x, z, column);
-                    land += column.surface() > HEIGHT.getMinBuildHeight() ? 1 : 0;
+                    land += column.surface() > HEIGHT.getMinY() ? 1 : 0;
                 }
             }
         }
@@ -135,7 +135,7 @@ class TerrainCacheTest {
     private static void assertSameColumn(NoiseBasedChunkGenerator generator, RandomState random, int x, int z,
             PlotTerrain.Column column) {
         PlotTerrain.Column expected = TerrainColumns.column(generator.getBaseColumn(x, z, HEIGHT, random),
-                HEIGHT.getMinBuildHeight(), HEIGHT.getMaxBuildHeight());
+                HEIGHT.getMinY(), (HEIGHT.getMaxY() + 1));
         assertEquals(expected, column, "Column at " + x + ", " + z);
         assertEquals(generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, HEIGHT, random),
                 column.surface(), "Surface at " + x + ", " + z);

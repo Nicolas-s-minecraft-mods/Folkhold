@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 /** The save and the load of the settlement data ({@link SettlementData}). */
@@ -42,9 +41,9 @@ class SettlementDataTest {
         fallen.setLastFallPenalty(500L);
         data.registry().add(fallen);
         CompoundTag tag = data.save(new CompoundTag(), null);
-        ListTag list = tag.getList("Settlements", Tag.TAG_COMPOUND);
-        list.getCompound(0).remove("LastFallPenalty");
-        assertFalse(list.getCompound(0).contains("LastFallPenalty"));
+        ListTag list = tag.getListOrEmpty("Settlements");
+        list.getCompoundOrEmpty(0).remove("LastFallPenalty");
+        assertFalse(list.getCompoundOrEmpty(0).contains("LastFallPenalty"));
 
         SettlementData loaded = SettlementData.load(tag, null);
 
@@ -121,11 +120,11 @@ class SettlementDataTest {
         data.registry().add(settlement("old"));
 
         CompoundTag tag = data.save(new CompoundTag(), null);
-        ListTag saved = tag.getList("Settlements", Tag.TAG_COMPOUND);
+        ListTag saved = tag.getListOrEmpty("Settlements");
         for (int i = 0; i < saved.size(); i++) {
-            CompoundTag entry = saved.getCompound(i);
-            assertEquals(entry.getString("Id").equals("scanned"), entry.contains("JobSkills"),
-                    "Only a settlement with a skill saves the key: " + entry.getString("Id"));
+            CompoundTag entry = saved.getCompoundOrEmpty(i);
+            assertEquals(entry.getStringOr("Id", "").equals("scanned"), entry.contains("JobSkills"),
+                    "Only a settlement with a skill saves the key: " + entry.getStringOr("Id", ""));
         }
         SettlementData loaded = SettlementData.load(tag, null);
 

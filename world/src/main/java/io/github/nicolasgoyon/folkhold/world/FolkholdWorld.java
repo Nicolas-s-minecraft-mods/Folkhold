@@ -59,6 +59,7 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.registry.ModSounds;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructurePlacements;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
+import io.github.nicolasgoyon.folkhold.world.registry.ModTickets;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementDiscovery;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementLevels;
@@ -113,6 +114,7 @@ public final class FolkholdWorld {
         ModBlockEntities.register(modEventBus);
         ModEntities.register(modEventBus);
         ModProfessions.register(modEventBus);
+        ModTickets.register(modEventBus);
         ModPoiTypes.register(modEventBus);
         AnimatedVillagers.init();
         ModItems.register(modEventBus);
@@ -127,6 +129,7 @@ public final class FolkholdWorld {
         NeoForge.EVENT_BUS.addListener(VehicleRides::onMount);
         NeoForge.EVENT_BUS.addListener(VillageRaids::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(VillageRaids::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(RaidHelpers::onDamageStart);
         NeoForge.EVENT_BUS.addListener(RaidHelpers::onDamage);
         NeoForge.EVENT_BUS.addListener(RaidHelpers::onDeath);
         NeoForge.EVENT_BUS.addListener(RaidHelpers::onServerTick);

@@ -22,7 +22,7 @@ abstract class RaidsMixin {
     private void folkhold_world$recordStart(ServerPlayer player, BlockPos pos, CallbackInfoReturnable<Raid> info) {
         Raid raid = info.getReturnValue();
         if (raid != null) {
-            VillageRaids.recordStart(raid, pos);
+            VillageRaids.recordStart(player.level(), raid, pos);
         }
     }
 }

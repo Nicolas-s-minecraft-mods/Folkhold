@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -12,14 +14,11 @@ import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the garrison of a village. See {@link TestSupport} for the templates and the helpers.
@@ -28,7 +27,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * calls it when a player is near.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GarrisonGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
 
@@ -46,7 +44,8 @@ public final class GarrisonGameTests {
     private static VillageHeartBlockEntity placeHeart(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         setLevel(helper, heart, 1);
         RaidBalanceGameTests.joinFaction(helper, heart, Cultures.ASHMARK.id());
         return heart;
@@ -115,7 +114,7 @@ public final class GarrisonGameTests {
 
         List<FactionUnit> units = heart.getUnits();
         helper.assertTrue(!units.isEmpty(), "The garrison must have units");
-        units.get(0).kill();
+        units.get(0).kill(helper.getLevel());
         int aliveAfterDeath = heart.getGarrison().aliveCount();
 
         heart.ensureGarrison(now + 1);
@@ -145,7 +144,7 @@ public final class GarrisonGameTests {
             int expected = fullGarrisonSize(heart);
             long now = helper.getLevel().getGameTime();
             heart.ensureGarrison(now);
-            heart.getUnits().get(0).kill();
+            heart.getUnits().get(0).kill(helper.getLevel());
             heart.ensureGarrison(now + 1);
             heart.ensureGarrison(now + 399);
             int aliveBeforeDelay = heart.getGarrison().aliveCount();
@@ -207,14 +206,14 @@ public final class GarrisonGameTests {
         heart.ensureGarrison(now);
         FactionUnit guard = units(heart, GarrisonRole.GUARD).get(0);
         GarrisonEquipment.Piece hamletWeapon = weapon(guard, "hamlet");
-        boolean hamletEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.get(
-                ResourceLocation.parse(hamletWeapon.item())));
+        boolean hamletEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.getValue(
+                Identifier.parse(hamletWeapon.item())));
 
         setLevel(helper, heart, 17);
         heart.ensureGarrison(now + 1);
         GarrisonEquipment.Piece capitalWeapon = weapon(guard, "capital");
-        boolean capitalEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.get(
-                ResourceLocation.parse(capitalWeapon.item())));
+        boolean capitalEquipped = guard.getMainHandItem().is(BuiltInRegistries.ITEM.getValue(
+                Identifier.parse(capitalWeapon.item())));
         boolean enchanted = guard.getItemBySlot(EquipmentSlot.HEAD).isEnchanted();
         String set = guard.getEquipmentSet();
         removeVillage(helper, heart);
@@ -251,7 +250,7 @@ public final class GarrisonGameTests {
         int guardsAfterLevelDown = units(heart, GarrisonRole.GUARD).size();
         List<FactionUnit> guards = units(heart, GarrisonRole.GUARD);
         for (int i = 0; i < guards.size() - 1; i++) {
-            guards.get(i).kill();
+            guards.get(i).kill(helper.getLevel());
         }
         heart.ensureGarrison(now + 2);
         int entriesAfterDeaths = entries(heart, GarrisonRole.GUARD).size();

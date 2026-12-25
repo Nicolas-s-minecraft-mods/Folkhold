@@ -23,14 +23,14 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,7 +38,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The ghost of a structure template on the client: an operator places a structure before its construction (see
@@ -92,7 +92,7 @@ public final class ConstructionGhost {
 
     /** A ghost: the blocks of its template, and its position in the level. */
     static final class Ghost {
-        final ResourceLocation template;
+        final Identifier template;
         final Vec3i size;
         final List<BlockPos> locals;
         final List<BlockState> states;
@@ -130,7 +130,7 @@ public final class ConstructionGhost {
         /** True if the ghost changed after the last check. */
         boolean checkDue;
 
-        Ghost(ResourceLocation template, Vec3i size, List<BlockPos> locals, List<BlockState> states,
+        Ghost(Identifier template, Vec3i size, List<BlockPos> locals, List<BlockState> states,
                 int stepsPerTick, ClientLevel level, BlockPos anchor) {
             this.template = template;
             this.size = size;
@@ -278,7 +278,7 @@ public final class ConstructionGhost {
         if (clicks(ConstructionKeys.BUILD) > 0) {
             current.phase = Phase.WAITING;
             current.locked = true;
-            PacketDistributor.sendToServer(new ConstructionPlacePayload(current.template, current.origin,
+            ClientPacketDistributor.sendToServer(new ConstructionPlacePayload(current.template, current.origin,
                     current.rotation, current.mirror, current.stepsPerTick));
         }
     }
@@ -394,7 +394,7 @@ public final class ConstructionGhost {
     }
 
     /** The panel above the hotbar: the template, the phase, the turn, the mirror and the keys. */
-    public static void renderHud(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Ghost current = ghost;
         Minecraft minecraft = Minecraft.getInstance();
         if (current == null || minecraft.options.hideGui || minecraft.screen != null) {

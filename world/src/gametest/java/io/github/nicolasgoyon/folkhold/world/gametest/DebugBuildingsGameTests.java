@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.command.DebugBuildings;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
@@ -11,12 +13,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -24,15 +25,12 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game test of the debug grid of the buildings (see {@link DebugBuildings}): a small grid of 2 rows, far from the
  * areas of the other tests.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class DebugBuildingsGameTests {
     /** The north-west corner of the grid: far from the spawn and from the areas of the other tests. */
     private static final BlockPos ORIGIN = new BlockPos(-384_000, -60, 384_000);
@@ -52,7 +50,7 @@ public final class DebugBuildingsGameTests {
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "debug_buildings")
     public static void debugGridPlacesTheBuildingsAndTheirSteps(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        List<Map<Integer, ResourceLocation>> rows = DebugBuildings.styleRows(level.getStructureManager()
+        List<Map<Integer, Identifier>> rows = DebugBuildings.styleRows(level.getStructureManager()
                 .listTemplates(), DebugBuildings.folder("base", DebugBuildings.DEFAULT_VARIANT)).stream()
                 .filter(row -> BUILDINGS.contains(DebugBuildings.buildingOf(name(row.get(0))))).toList();
         helper.assertTrue(rows.size() == BUILDINGS.size(), "The style base must have the rows " + BUILDINGS + ": "
@@ -187,7 +185,7 @@ public final class DebugBuildingsGameTests {
         return values;
     }
 
-    private static String name(ResourceLocation id) {
+    private static String name(Identifier id) {
         String path = id.getPath();
         return path.substring(path.lastIndexOf('/') + 1);
     }

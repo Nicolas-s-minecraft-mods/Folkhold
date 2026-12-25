@@ -30,8 +30,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -200,7 +200,7 @@ public final class Economies {
      * @return the jobs
      */
     public static List<Job> eligibleJobs(Holder<Biome> biome, int level, @Nullable String culture) {
-        String biomeId = biome.unwrapKey().map(key -> key.location().toString()).orElse("");
+        String biomeId = biome.unwrapKey().map(key -> key.identifier().toString()).orElse("");
         List<Job> result = new ArrayList<>();
         for (Job job : EconomyData.jobs().values()) {
             if (job.minLevel() <= level && matchesBiome(job, biomeId, Optional.of(biome))) {
@@ -330,7 +330,7 @@ public final class Economies {
         }
         for (String entry : job.biomes()) {
             if (entry.startsWith("#")) {
-                ResourceLocation tag = ResourceLocation.tryParse(entry.substring(1));
+                Identifier tag = Identifier.tryParse(entry.substring(1));
                 if (tag != null && biome.isPresent() && biome.get().is(TagKey.create(Registries.BIOME, tag))) {
                     return true;
                 }
@@ -342,12 +342,12 @@ public final class Economies {
     }
 
     private static Optional<Holder.Reference<Biome>> biomeHolder(MinecraftServer server, String biomeId) {
-        ResourceLocation id = ResourceLocation.tryParse(biomeId);
+        Identifier id = Identifier.tryParse(biomeId);
         if (id == null || biomeId.isEmpty()) {
             return Optional.empty();
         }
-        return server.registryAccess().registryOrThrow(Registries.BIOME)
-                .getHolder(ResourceKey.create(Registries.BIOME, id));
+        return server.registryAccess().lookupOrThrow(Registries.BIOME)
+                .get(ResourceKey.create(Registries.BIOME, id));
     }
 
     /**
@@ -361,7 +361,7 @@ public final class Economies {
      */
     public static String biomeAt(ServerLevel level, int x, int y, int z) {
         return level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z))
-                .unwrapKey().map(key -> key.location().toString()).orElse("");
+                .unwrapKey().map(key -> key.identifier().toString()).orElse("");
     }
 
 }

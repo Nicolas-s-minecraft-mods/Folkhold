@@ -3,6 +3,10 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestGenerator;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.gametest.TestFunction;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -19,13 +23,9 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -40,8 +40,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the templates of the job buildings ({@code village/job_<id>}, written by
@@ -51,7 +49,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * the templates is {@link VillageTemplateGameTests#eachVillagePlanHasNoWarning}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class JobBuildingTemplateGameTests {
     private static final int ARENA = 32;
     /** The minimum number of beds of a house-workshop: each bed gives a place to an inhabitant. */
@@ -138,7 +135,7 @@ public final class JobBuildingTemplateGameTests {
         for (String variant : VARIANTS) {
             checkTemplate(templates, piece("maritime/" + variant, "house_fishing_hut"), "fisher", problems);
             for (String style : STYLES) {
-                ResourceLocation forge = piece(style + variant, "house_forge");
+                Identifier forge = piece(style + variant, "house_forge");
                 if (templates.get(forge).map(template -> template.filterBlocks(BlockPos.ZERO,
                         new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get()).size()).orElse(-1) != 0) {
                     problems.add(forge + " must exist with no job sign");
@@ -163,7 +160,7 @@ public final class JobBuildingTemplateGameTests {
         for (String style : STYLES) {
             for (String variant : VARIANTS) {
                 for (String job : JOBS) {
-                    ResourceLocation id = piece(style + variant, "job_" + job);
+                    Identifier id = piece(style + variant, "job_" + job);
                     Optional<StructureTemplate> template = templates.get(id);
                     if (template.isPresent()) {
                         pieces++;
@@ -186,7 +183,7 @@ public final class JobBuildingTemplateGameTests {
      * The template is a home with 1 job sign with the job and an icon, 1 house sign, {@link #HOME_BEDS} beds or more,
      * and no entities.
      */
-    private static void checkTemplate(StructureTemplateManager templates, ResourceLocation id, String job,
+    private static void checkTemplate(StructureTemplateManager templates, Identifier id, String job,
             List<String> problems) {
         Optional<StructureTemplate> template = templates.get(id);
         if (template.isEmpty()) {
@@ -196,12 +193,12 @@ public final class JobBuildingTemplateGameTests {
         List<StructureTemplate.StructureBlockInfo> signs = template.get().filterBlocks(BlockPos.ZERO,
                 new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
         boolean valid = signs.size() == 1 && signs.get(0).nbt() != null
-                && job.equals(signs.get(0).nbt().getString(JobSignBlockEntity.JOB))
-                && !signs.get(0).nbt().getString(JobSignBlockEntity.ICON).isEmpty();
+                && job.equals(signs.get(0).nbt().getStringOr(JobSignBlockEntity.JOB, ""))
+                && !signs.get(0).nbt().getStringOr(JobSignBlockEntity.ICON, "").isEmpty();
         if (!valid) {
             problems.add(id + " has " + signs.size() + " job signs");
         }
-        if (!template.get().save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND).isEmpty()) {
+        if (!template.get().save(new CompoundTag()).getListOrEmpty("entities").isEmpty()) {
             problems.add(id + " has entities");
         }
         int houseSigns = template.get().filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(),
@@ -232,7 +229,7 @@ public final class JobBuildingTemplateGameTests {
         for (String job : JOBS) {
             Vec3i size = grouped.contains(job) ? jobs.size() : JOB_BUILDING;
             for (String variant : VARIANTS) {
-                ResourceLocation id = piece(style + variant, "job_" + job);
+                Identifier id = piece(style + variant, "job_" + job);
                 templates.get(id).filter(template -> !template.getSize().equals(size)).ifPresent(template ->
                         problems.add(id + " must have the size " + size + ": " + template.getSize()));
             }
@@ -367,10 +364,12 @@ public final class JobBuildingTemplateGameTests {
             // The first forge also has a job sign, next to the west porch post.
             BlockPos sign = ORIGINS.get(0).offset(1, 1, 0);
             helper.setBlock(sign, ModBlocks.JOB_SIGN.get());
-            JobSignBlockEntity jobSign = helper.getBlockEntity(sign);
-            jobSign.setJob("blacksmith", ResourceLocation.withDefaultNamespace("anvil"));
+            JobSignBlockEntity jobSign = (JobSignBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(sign));
+            jobSign.setJob("blacksmith", Identifier.withDefaultNamespace("anvil"));
             helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-            VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+            VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(HEART));
             heart.ensureSettlement();
             heart.setRepairReference(new VillageReference(pieces));
             helper.assertTrue(heart.getLayout().scan(level, heart.getBlockPos()), "The scan area must be ready");
@@ -436,7 +435,8 @@ public final class JobBuildingTemplateGameTests {
             }
             checkFences(helper, boxes);
             helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-            VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+            VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(heartPos));
             heart.ensureSettlement();
             heart.setRepairReference(new VillageReference(pieces));
             helper.assertTrue(heart.getLayout().scan(level, heart.getBlockPos()), "The scan area must be ready");
@@ -487,8 +487,8 @@ public final class JobBuildingTemplateGameTests {
         helper.assertTrue(wrong.isEmpty(), "Fences or walls with a wrong shape: " + wrong);
     }
 
-    private static ResourceLocation piece(String folder, String name) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
+    private static Identifier piece(String folder, String name) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
     }
 
     /** The placed template has one job sign, with the job id and an icon item that exists. */

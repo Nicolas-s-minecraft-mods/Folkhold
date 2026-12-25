@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -13,28 +15,24 @@ import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the garrison advantages of the cultures (see {@code docs/design.md}, section "Garrison"). See
  * {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CultureGarrisonGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
     /** The level of a town: the garrison has guards, archers, a captain, a healer, a golem and a rider. */
@@ -70,8 +68,8 @@ public final class CultureGarrisonGameTests {
         TestSupport.buildFloor(helper);
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(2, 1, 2));
         ItemStack trident = new ItemStack(Items.TRIDENT);
-        trident.enchant(helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(Enchantments.LOYALTY), 3);
+        trident.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.LOYALTY), 3);
         guard.setItemSlot(EquipmentSlot.MAINHAND, trident.copy());
         guard.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(10, 1, 10));
@@ -139,13 +137,13 @@ public final class CultureGarrisonGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(heart[0].getAlertState() == AlertState.CALM, "The village must be calm");
                     helper.assertTrue(heart[0].getUnits().stream()
-                            .noneMatch(unit -> unit.hasEffect(MobEffects.DAMAGE_RESISTANCE)),
+                            .noneMatch(unit -> unit.hasEffect(MobEffects.RESISTANCE)),
                             "A calm unit must have no Resistance");
                     heart[0].reportThreat(null);
                 })
                 .thenExecuteAfter(1, () -> {
                     List<FactionUnit> units = heart[0].getUnits();
-                    long resistant = units.stream().filter(unit -> unit.hasEffect(MobEffects.DAMAGE_RESISTANCE))
+                    long resistant = units.stream().filter(unit -> unit.hasEffect(MobEffects.RESISTANCE))
                             .count();
                     AlertState state = heart[0].getAlertState();
                     removeVillage(helper, heart[0]);
@@ -173,7 +171,7 @@ public final class CultureGarrisonGameTests {
         GameTestSequence sequence = helper.startSequence().thenExecute(() -> {
             TestSupport.buildFloor(helper);
             helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-            heart[0] = helper.getBlockEntity(HEART);
+            heart[0] = (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
             TestSupport.setLevel(helper, heart[0], TOWN);
             RaidBalanceGameTests.joinFaction(helper, heart[0], culture);
         });

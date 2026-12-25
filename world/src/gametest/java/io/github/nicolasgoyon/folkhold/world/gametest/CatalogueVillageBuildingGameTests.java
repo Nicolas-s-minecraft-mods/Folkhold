@@ -4,6 +4,8 @@ import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
@@ -16,9 +18,8 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -26,15 +27,12 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the village buildings of the catalogue with no job (folder {@code catalogue/} of the building files, see {@code tools/structures/village.py}). Each test reads the
  * template of the base variant and of each biome variant of each file of the type.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CatalogueVillageBuildingGameTests {
     /** The start of the ids of the catalogue buildings of the mod. */
     private static final String CATALOGUE = "catalogue/";
@@ -183,7 +181,7 @@ public final class CatalogueVillageBuildingGameTests {
 
     /** A check of one template. */
     private interface TemplateCheck {
-        void check(ResourceLocation id, StructureTemplate template);
+        void check(Identifier id, StructureTemplate template);
     }
 
     /** The building files of the mod of a type in the folder of the catalogue. */
@@ -203,10 +201,10 @@ public final class CatalogueVillageBuildingGameTests {
         StructureTemplateManager templates = helper.getLevel().getStructureManager();
         int checked = 0;
         for (BuildingMeta meta : files(type)) {
-            List<ResourceLocation> ids = new ArrayList<>();
+            List<Identifier> ids = new ArrayList<>();
             ids.add(meta.structure());
             ids.addAll(meta.variants().values());
-            for (ResourceLocation id : ids) {
+            for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 helper.assertTrue(template.isPresent(), "No template " + id);
                 check.check(id, template.orElseThrow());

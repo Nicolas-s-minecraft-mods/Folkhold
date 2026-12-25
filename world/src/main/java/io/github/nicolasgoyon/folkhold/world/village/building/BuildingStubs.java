@@ -14,7 +14,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 
 /**
  * The metadata stub of a structure file of the player folder: the command {@code /folkhold buildings stub <name>}.
@@ -88,14 +87,14 @@ public final class BuildingStubs {
 
     /** The number of bed heads of a structure. */
     static int beds(CompoundTag tag) {
-        ListTag palette = tag.contains("palettes", Tag.TAG_LIST) ? tag.getList("palettes", Tag.TAG_LIST).getList(0)
-                : tag.getList("palette", Tag.TAG_COMPOUND);
-        ListTag blocks = tag.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag palette = tag.contains("palettes") ? tag.getListOrEmpty("palettes").getListOrEmpty(0)
+                : tag.getListOrEmpty("palette");
+        ListTag blocks = tag.getListOrEmpty("blocks");
         int beds = 0;
         for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag state = palette.getCompound(blocks.getCompound(i).getInt("state"));
-            if (state.getString("Name").endsWith("_bed")
-                    && state.getCompound("Properties").getString("part").equals("head")) {
+            CompoundTag state = palette.getCompoundOrEmpty(blocks.getCompoundOrEmpty(i).getIntOr("state", 0));
+            if (state.getStringOr("Name", "").endsWith("_bed")
+                    && state.getCompoundOrEmpty("Properties").getStringOr("part", "").equals("head")) {
                 beds++;
             }
         }

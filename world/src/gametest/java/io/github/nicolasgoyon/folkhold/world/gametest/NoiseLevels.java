@@ -3,14 +3,12 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.Executor;
-import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -21,10 +19,10 @@ import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelStorageSource;
-import net.minecraft.world.level.storage.PrimaryLevelData;
 
 /**
  * A level of the vanilla Overworld noise for the GameTests: the GameTest world is flat, and it has no other
@@ -37,26 +35,26 @@ import net.minecraft.world.level.storage.PrimaryLevelData;
 final class NoiseLevels {
     /** The dimension of the level. */
     static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION,
-            ResourceLocation.fromNamespaceAndPath("folkhold_measure", "noise"));
+            Identifier.fromNamespaceAndPath("folkhold_measure", "noise"));
 
     private NoiseLevels() {
     }
 
     /** A new level of the Overworld noise. */
     static ServerLevel create(MinecraftServer server) throws ReflectiveOperationException {
-        Holder<NoiseGeneratorSettings> settings = server.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        Holder<NoiseGeneratorSettings> settings = server.registryAccess().lookupOrThrow(Registries.NOISE_SETTINGS)
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                server.registryAccess().registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                        .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
-        LevelStem stem = new LevelStem(server.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE)
-                .getHolderOrThrow(BuiltinDimensionTypes.OVERWORLD), generator);
+                server.registryAccess().lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                        .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+        LevelStem stem = new LevelStem(server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE)
+                .getOrThrow(BuiltinDimensionTypes.OVERWORLD), generator);
         Executor executor = (Executor) field(MinecraftServer.class, "executor").get(server);
         LevelStorageSource.LevelStorageAccess storage = (LevelStorageSource.LevelStorageAccess)
                 field(MinecraftServer.class, "storageSource").get(server);
         DerivedLevelData data = new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData());
-        return new ServerLevel(server, executor, storage, data, DIMENSION, stem, new NoProgress(), false,
-                BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed()), List.of(), false, null);
+        return new ServerLevel(server, executor, storage, data, DIMENSION, stem, false,
+                BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()), List.of(), false);
     }
 
     /**
@@ -74,21 +72,21 @@ final class NoiseLevels {
      * an optional measure, and set the last options again at its end.
      */
     static WorldOptions options(MinecraftServer server, WorldOptions next) throws ReflectiveOperationException {
-        PrimaryLevelData data = (PrimaryLevelData) server.getWorldData();
-        Field options = field(PrimaryLevelData.class, "worldOptions");
-        WorldOptions last = (WorldOptions) options.get(data);
-        options.set(data, next);
+        WorldGenSettings settings = server.getWorldGenSettings();
+        Field options = field(WorldGenSettings.class, "options");
+        WorldOptions last = (WorldOptions) options.get(settings);
+        options.set(settings, next);
         return last;
     }
 
     /** Generates a chunk up to its structure starts. */
     static net.minecraft.world.level.chunk.ChunkAccess starts(ServerLevel level, ChunkPos chunk) {
-        return level.getChunkSource().getChunk(chunk.x, chunk.z, ChunkStatus.STRUCTURE_STARTS, true);
+        return level.getChunkSource().getChunk(chunk.x(), chunk.z(), ChunkStatus.STRUCTURE_STARTS, true);
     }
 
     /** Generates a chunk up to its features: its blocks and the pieces of the structures. */
     static net.minecraft.world.level.chunk.ChunkAccess features(ServerLevel level, ChunkPos chunk) {
-        return level.getChunkSource().getChunk(chunk.x, chunk.z, ChunkStatus.FEATURES, true);
+        return level.getChunkSource().getChunk(chunk.x(), chunk.z(), ChunkStatus.FEATURES, true);
     }
 
     /**
@@ -109,24 +107,5 @@ final class NoiseLevels {
         Field field = type.getDeclaredField(name);
         field.setAccessible(true);
         return field;
-    }
-
-    /** A progress listener that does nothing. */
-    private static final class NoProgress implements ChunkProgressListener {
-        @Override
-        public void updateSpawnPos(ChunkPos center) {
-        }
-
-        @Override
-        public void onStatusChange(ChunkPos chunkPos, @Nullable ChunkStatus chunkStatus) {
-        }
-
-        @Override
-        public void start() {
-        }
-
-        @Override
-        public void stop() {
-        }
     }
 }

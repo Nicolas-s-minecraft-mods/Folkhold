@@ -75,7 +75,7 @@ public final class JobTradeOffers {
 
     /** The week of the game time of a level (see {@link JobTradeRules#week}). */
     public static long week(ServerLevel level) {
-        return JobTradeRules.week(Math.max(0, level.getDayTime()) / DAY_TICKS);
+        return JobTradeRules.week(Math.max(0, level.getOverworldClockTime()) / DAY_TICKS);
     }
 
     /** The job trade of an offer, or empty for an other offer. */

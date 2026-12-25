@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -16,15 +18,14 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.entity.schedule.Activity;
@@ -35,12 +36,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the shelter of the villagers of a faction village in a raid (see {@link RaidShelters}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RaidShelterGameTests {
     private static final int ARENA = 56;
     private static final BlockPos HEART = new BlockPos(22, 1, 10);
@@ -112,7 +110,7 @@ public final class RaidShelterGameTests {
                 "A villager must have no bed of its own");
         for (int i = 0; i < villagers.size(); i++) {
             BlockPos far = helper.absolutePos(FAR.west(i));
-            villagers.get(i).moveTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
+            villagers.get(i).snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
             helper.assertTrue(nearestBed(beds, villagers.get(i)) > FAR_DISTANCE,
                     "A villager must start far from the beds");
         }
@@ -181,7 +179,7 @@ public final class RaidShelterGameTests {
     }
 
     private static String describe(GameTestHelper helper, Villager villager) {
-        return villager.getVillagerData().getProfession() + " at " + helper.relativePos(villager.blockPosition())
+        return villager.getVillagerData().profession().value() + " at " + helper.relativePos(villager.blockPosition())
                 + ", activity " + villager.getBrain().getActiveNonCoreActivity().orElse(null) + ", hiding place "
                 + villager.getBrain().getMemory(MemoryModuleType.HIDING_PLACE)
                         .map(place -> helper.relativePos(place.pos()) + " " + helper.getLevel().getBlockState(place.pos()))
@@ -198,7 +196,7 @@ public final class RaidShelterGameTests {
                 .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
         List<VillageReference.Piece> pieces = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/"
+            Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/"
                     + names.get(i));
             StructureTemplate template = level.getStructureManager().get(id).orElseThrow();
             BlockPos origin = helper.absolutePos(origins.get(i));
@@ -207,7 +205,8 @@ public final class RaidShelterGameTests {
             pieces.add(new VillageReference.Piece(id, origin, Rotation.NONE));
         }
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.setRepairReference(new VillageReference(pieces));
         Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();

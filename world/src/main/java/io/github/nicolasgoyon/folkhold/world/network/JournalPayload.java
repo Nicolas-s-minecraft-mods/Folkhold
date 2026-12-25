@@ -10,7 +10,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the journal of the player, with the villages and the factions that the player discovered (see
@@ -76,7 +76,7 @@ public record JournalPayload(List<Village> villages, List<Faction> factions, lon
     }
 
     public static final Type<JournalPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "journal"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "journal"));
 
     /**
      * A village of the journal.

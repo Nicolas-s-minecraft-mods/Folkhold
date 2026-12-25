@@ -10,15 +10,15 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import org.junit.jupiter.api.Test;
 
 /** The saved data of a construction site of the builders. */
 class BuilderSiteTest {
-    private static final ResourceLocation COTTAGE =
-            ResourceLocation.fromNamespaceAndPath("folkhold_world", "village/house_cottage");
+    private static final Identifier COTTAGE =
+            Identifier.fromNamespaceAndPath("folkhold_world", "village/house_cottage");
 
     private static BuilderSite site() {
         return new BuilderSite(7, COTTAGE, new BlockPos(10, 64, -20), Rotation.CLOCKWISE_90, Mirror.FRONT_BACK,
@@ -64,7 +64,7 @@ class BuilderSiteTest {
     @Test
     void repairSiteKeepsItsPiecesAndPositions() {
         VillageReference reference = new VillageReference(List.of(
-                new VillageReference.Piece(ResourceLocation.fromNamespaceAndPath("folkhold_world", "village/center"),
+                new VillageReference.Piece(Identifier.fromNamespaceAndPath("folkhold_world", "village/center"),
                         new BlockPos(-20, 60, -20), Rotation.NONE),
                 new VillageReference.Piece(COTTAGE, new BlockPos(-5, 64, -12), Rotation.CLOCKWISE_180)));
         Set<BlockPos> positions = Set.of(new BlockPos(-12, 64, -19), new BlockPos(-12, 65, -19));
@@ -86,7 +86,7 @@ class BuilderSiteTest {
         VillageReference reference = new VillageReference(List.of(new VillageReference.Piece(COTTAGE,
                 BlockPos.ZERO, Rotation.NONE)));
         CompoundTag tag = BuilderSite.repair(4, BlockPos.ZERO, reference, Set.of(new BlockPos(1, 2, 3))).save();
-        tag.getCompound("Repair").putLongArray("Positions", new long[0]);
+        tag.getCompoundOrEmpty("Repair").putLongArray("Positions", new long[0]);
 
         assertTrue(BuilderSite.load(tag).isEmpty());
     }

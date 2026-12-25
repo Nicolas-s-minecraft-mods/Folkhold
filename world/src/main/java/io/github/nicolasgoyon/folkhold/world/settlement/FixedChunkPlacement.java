@@ -28,8 +28,8 @@ public final class FixedChunkPlacement extends StructurePlacement {
         P5<RecordCodecBuilder.Mu<FixedChunkPlacement>, Vec3i, FrequencyReductionMethod, Float, Integer,
                 Optional<ExclusionZone>> base = placementCodec(instance);
         P2<RecordCodecBuilder.Mu<FixedChunkPlacement>, Integer, Integer> chunk = instance.group(
-                Codec.INT.fieldOf("chunk_x").forGetter(placement -> placement.chunk.x),
-                Codec.INT.fieldOf("chunk_z").forGetter(placement -> placement.chunk.z));
+                Codec.INT.fieldOf("chunk_x").forGetter(placement -> placement.chunk.x()),
+                Codec.INT.fieldOf("chunk_z").forGetter(placement -> placement.chunk.z()));
         return new P7<>(base.t1(), base.t2(), base.t3(), base.t4(), base.t5(), chunk.t1(), chunk.t2())
                 .apply(instance, FixedChunkPlacement::new);
     });
@@ -62,7 +62,7 @@ public final class FixedChunkPlacement extends StructurePlacement {
 
     @Override
     protected boolean isPlacementChunk(ChunkGeneratorStructureState structureState, int x, int z) {
-        return x == chunk.x && z == chunk.z;
+        return x == chunk.x() && z == chunk.z();
     }
 
     @Override

@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupState;
@@ -37,7 +39,6 @@ import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -45,7 +46,9 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -53,15 +56,13 @@ import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 /**
  * In-game tests for the escort quests. The tests call the escort checks directly with a chosen game time. See
  * {@link TestSupport} for the templates.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class EscortGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 3);
     private static final BlockPos START = new BlockPos(1, 1, 10);
@@ -76,7 +77,8 @@ public final class EscortGameTests {
     private static Settlement village(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         settlement.setProgress(1, 0);
@@ -250,7 +252,7 @@ public final class EscortGameTests {
         Escorts.track(level, caravan, List.of(raider));
         Escorts.update(server, now);
         Component during = boardRow(player, origin, quest);
-        raider.kill();
+        raider.kill(helper.getLevel());
         Escorts.update(server, now + 20);
         Component after = boardRow(player, origin, quest);
         raider.discard();
@@ -367,7 +369,7 @@ public final class EscortGameTests {
         List<Mob> high = Escorts.spawnAmbush(level, caravan, highest, 7);
 
         boolean attack = !low.isEmpty() && low.stream().allMatch(mob -> mob.getTarget() == merchant
-                && mob.getPersistentData().getBoolean(Escorts.AMBUSH_TAG) && mob.getType() == EntityType.PILLAGER
+                && mob.getPersistentData().getBooleanOr(Escorts.AMBUSH_TAG, false) && mob.getType() == EntityType.PILLAGER
                 && mob instanceof Raider raider && !raider.canJoinRaid());
         int count = low.size();
         boolean ravager = high.stream().anyMatch(mob -> mob.getType() == EntityType.RAVAGER);
@@ -592,7 +594,7 @@ public final class EscortGameTests {
         Escorts.track(level, caravan, List.of(dead));
         Escorts.update(server, now + delay + 20);
         GroupState waitsAgain = caravan.state();
-        dead.kill();
+        dead.kill(helper.getLevel());
         Escorts.update(server, now + delay + 40);
         GroupState afterDeath = caravan.state();
         dead.discard();
@@ -631,16 +633,18 @@ public final class EscortGameTests {
 
         Mob raider = spawnRaider(level, start.offset(3, 0, 0));
         Escorts.track(level, caravan, List.of(raider));
-        String tag = raider.getPersistentData().getString(Escorts.ATTACK_TAG);
+        String tag = raider.getPersistentData().getStringOr(Escorts.ATTACK_TAG, "");
         Escorts.update(server, now);
         GroupState waits = caravan.state();
         // The unload of the raider ends the attack, as a restart of the server.
-        CompoundTag saved = new CompoundTag();
-        raider.save(saved);
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        raider.save(output);
+        CompoundTag saved = output.buildResult();
         raider.discard();
         Escorts.update(server, now + 20);
         GroupState unloaded = caravan.state();
-        Mob loaded = (Mob) EntityType.loadEntityRecursive(saved, level, entity -> entity);
+        Mob loaded = (Mob) EntityType.loadEntityRecursive(saved, level, EntitySpawnReason.LOAD,
+                entity -> entity);
         level.addFreshEntity(loaded);
         Escorts.update(server, now + 40);
         GroupState waitsAgain = caravan.state();
@@ -649,10 +653,10 @@ public final class EscortGameTests {
         Escorts.update(server, now + 60);
 
         // A raider that loads far from the merchant: above it, out of the distance of the attack.
-        Mob far = EntityType.PILLAGER.create(level);
+        Mob far = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         far.setNoAi(true);
         far.setNoGravity(true);
-        far.moveTo(merchant.getX(), merchant.getY() + distance + 8, merchant.getZ(), 0.0F, 0.0F);
+        far.snapTo(merchant.getX(), merchant.getY() + distance + 8, merchant.getZ(), 0.0F, 0.0F);
         far.getPersistentData().putString(Escorts.ATTACK_TAG, caravan.id());
         level.addFreshEntity(far);
         Escorts.update(server, now + 80);
@@ -685,8 +689,8 @@ public final class EscortGameTests {
     }
 
     private static Mob spawnRaider(ServerLevel level, BlockPos pos) {
-        Mob raider = EntityType.PILLAGER.create(level);
-        raider.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
+        Mob raider = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
+        raider.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
         raider.setNoAi(true);
         level.addFreshEntity(raider);
         return raider;

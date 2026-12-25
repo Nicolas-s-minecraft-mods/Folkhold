@@ -45,7 +45,7 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -276,7 +276,7 @@ public final class FortifiedVillageStructure extends Structure {
         int radius = Math.min(firstRadius(VillageSizes.forLevel(level)), maxDistanceFromCenter);
         int limit = maxDistanceFromCenter - radius;
         HeartSearch.Key key = new HeartSearch.Key(context.chunkGenerator(), context.randomState(), context.seed(),
-                context.chunkPos().toLong(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
+                context.chunkPos().pack(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
         HeartSite.Offset offset = HeartSearch.offset(key, () -> search(context, start, shift, limit, radius));
         if (offset.equals(HeartSite.Offset.ZERO)) {
             return start;
@@ -1047,7 +1047,7 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the style
      */
     public static StreetStyle styleOf(Variant variant) {
-        List<String> folders = variant.homes().unwrapKey().map(key -> List.of(key.location().getPath().split("/")))
+        List<String> folders = variant.homes().unwrapKey().map(key -> List.of(key.identifier().getPath().split("/")))
                 .orElse(List.of());
         return StreetStyle.ALL.stream().filter(style -> folders.contains(style.name())).findFirst()
                 .orElse(StreetStyle.BASE);
@@ -1056,7 +1056,7 @@ public final class FortifiedVillageStructure extends Structure {
     /** Sets the random of the context to its start value: the random of the structure at the chunk of the context. */
     private static void restartRandom(GenerationContext context) {
         ChunkPos chunk = context.chunkPos();
-        context.random().setLargeFeatureSeed(context.seed(), chunk.x, chunk.z);
+        context.random().setLargeFeatureSeed(context.seed(), chunk.x(), chunk.z());
     }
 
     /** The biome at a position, as the game checks the biome of a structure. */
@@ -1130,7 +1130,7 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the variant
      */
     public Variant variantOf(ServerLevel level, List<StructurePiece> pieces) {
-        Optional<ResourceLocation> start = pieces.stream().findFirst()
+        Optional<Identifier> start = pieces.stream().findFirst()
                 .filter(PoolElementStructurePiece.class::isInstance)
                 .map(PoolElementStructurePiece.class::cast)
                 .flatMap(piece -> VillageReference.templateOf(level, piece.getElement()));

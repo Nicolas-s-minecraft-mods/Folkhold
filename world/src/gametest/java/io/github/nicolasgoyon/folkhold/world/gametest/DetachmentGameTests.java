@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.SettlementState;
@@ -19,24 +21,24 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the detachments of the vanilla villages (see {@link VillageDetachments}). A test village is a
@@ -44,7 +46,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * and the bell is outside their village radius.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class DetachmentGameTests {
     private static final BlockPos BELL = new BlockPos(8, 1, 8);
     /**
@@ -185,7 +186,7 @@ public final class DetachmentGameTests {
                 VillageDetachments.scanAround(level, bell, SCAN, now);
                 List<FactionUnit> guards = guards(level, bell);
                 helper.assertTrue(guards.size() == 2, "The detachment must have 2 guards, not " + guards.size());
-                guards.get(0).kill();
+                guards.get(0).kill(helper.getLevel());
                 FactionUnit fighter = guards.get(1);
                 long afterDelay = now + WorldConfig.GARRISON_REFILL_DELAY_SECONDS.get() * 20L + 100;
 
@@ -229,9 +230,12 @@ public final class DetachmentGameTests {
                 List<FactionUnit> guards = guards(level, bell);
                 helper.assertTrue(guards.size() == 2, "The detachment must have 2 guards, not " + guards.size());
                 FactionUnit guard = guards.get(0);
-                helper.assertTrue(guard.save(saved), "The guard must save");
+                TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
+                        level.registryAccess());
+                helper.assertTrue(guard.save(output), "The guard must save");
+                saved.merge(output.buildResult());
                 guard.discard();
-                helper.assertTrue(level.addFreshEntity(load(level, saved)),
+                helper.assertTrue(level.addFreshEntity(load(helper, level, saved)),
                         "A guard of the detachment must join the level");
                 helper.setBlock(BELL, Blocks.AIR);
             } catch (RuntimeException e) {
@@ -246,7 +250,7 @@ public final class DetachmentGameTests {
                     helper.assertTrue(DetachmentData.get(server).get(bell).isEmpty(),
                             "The detachment of the bell must leave");
                     helper.assertTrue(guards(level, bell).isEmpty(), "The guards must go away with the bell");
-                    helper.assertFalse(level.addFreshEntity(load(level, saved)),
+                    helper.assertFalse(level.addFreshEntity(load(helper, level, saved)),
                             "A guard of a detachment that left must not join the level");
                 } finally {
                     cleanUp(helper, bell, settlements);
@@ -257,10 +261,10 @@ public final class DetachmentGameTests {
     }
 
     /** An entity from its saved data. */
-    private static Entity load(ServerLevel level, CompoundTag saved) {
-        Entity entity = EntityType.loadEntityRecursive(saved, level, loaded -> loaded);
+    private static Entity load(GameTestHelper helper, ServerLevel level, CompoundTag saved) {
+        Entity entity = EntityType.loadEntityRecursive(saved, level, EntitySpawnReason.LOAD, loaded -> loaded);
         if (entity == null) {
-            throw new GameTestAssertException("The saved guard must load");
+            throw helper.assertionException(Component.literal("The saved guard must load"));
         }
         return entity;
     }

@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.economy;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -21,13 +20,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The jobs and the item values of the economy, from the data packs.
@@ -68,22 +69,23 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  *
  * <p>A file that is not valid is ignored, with an error in the log.
  */
-public final class EconomyData extends SimpleJsonResourceReloadListener {
+public final class EconomyData extends SimpleJsonResourceReloadListener<JsonElement> {
     public static final String JOBS_DIRECTORY = "folkhold/jobs";
-    public static final ResourceLocation ITEMS_FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/items.json");
+    public static final Identifier ITEMS_FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/items.json");
 
     /** Volatile: the threads of the world generation read the jobs, the item values and the professions. */
     private static volatile Map<String, Job> jobs = Map.of();
     private static volatile ItemCatalog catalog = ItemCatalog.EMPTY;
-    private static volatile Map<String, ResourceLocation> professions = Map.of();
+    private static volatile Map<String, Identifier> professions = Map.of();
 
     public EconomyData() {
-        super(new Gson(), JOBS_DIRECTORY);
+        super(ExtraCodecs.JSON, FileToIdConverter.json(JOBS_DIRECTORY));
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new EconomyData());
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "economy_data"),
+                new EconomyData());
     }
 
     /** The jobs, by id. */
@@ -102,7 +104,7 @@ public final class EconomyData extends SimpleJsonResourceReloadListener {
      * @param jobId the job id
      * @return the profession id, or empty if the job file gives no profession
      */
-    public static Optional<ResourceLocation> profession(String jobId) {
+    public static Optional<Identifier> profession(String jobId) {
         return Optional.ofNullable(professions.get(jobId));
     }
 
@@ -112,16 +114,16 @@ public final class EconomyData extends SimpleJsonResourceReloadListener {
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+    protected void apply(Map<Identifier, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
         Map<String, Job> loaded = new LinkedHashMap<>();
-        Map<String, ResourceLocation> loadedProfessions = new LinkedHashMap<>();
-        for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
+        Map<String, Identifier> loadedProfessions = new LinkedHashMap<>();
+        for (Map.Entry<Identifier, JsonElement> entry : files.entrySet()) {
             String id = entry.getKey().toString();
             try {
                 JsonObject json = entry.getValue().getAsJsonObject();
                 loaded.put(id, parseJob(id, json));
                 if (json.has("profession")) {
-                    loadedProfessions.put(id, ResourceLocation.parse(GsonHelper.getAsString(json, "profession")));
+                    loadedProfessions.put(id, Identifier.parse(GsonHelper.getAsString(json, "profession")));
                 }
             } catch (RuntimeException e) {
                 FolkholdWorld.LOGGER.error("The job {} is not valid", id, e);
@@ -255,7 +257,7 @@ public final class EconomyData extends SimpleJsonResourceReloadListener {
 
     /** True for an item of the item registry, except air. */
     private static boolean isKnownItem(String item) {
-        ResourceLocation key = ResourceLocation.tryParse(item);
+        Identifier key = Identifier.tryParse(item);
         return key != null && !key.equals(BuiltInRegistries.ITEM.getDefaultKey())
                 && BuiltInRegistries.ITEM.containsKey(key);
     }

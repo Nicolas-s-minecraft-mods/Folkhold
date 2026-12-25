@@ -4,6 +4,8 @@ import com.google.gson.JsonParser;
 import io.github.nicolasgoyon.folkhold.blocks.block.BrazierBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.QuestBoardBlock;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
@@ -44,15 +46,14 @@ import java.util.stream.Collectors;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -84,17 +85,15 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /**
  * In-game tests for the repairs of the faction villages (see {@link VillageRepairs}). The repair tests use the
  * template {@code village/center}: the reference of the village is this template at its position in the test.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageRepairGameTests {
-    private static final ResourceLocation CENTER = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier CENTER = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/center");
     /** A part of the north palisade, in the coordinates of the template: 3 logs above the base of the wall. */
     private static final List<BlockPos> WALL = List.of(new BlockPos(8, 4, 1), new BlockPos(8, 5, 1),
@@ -247,8 +246,8 @@ public final class VillageRepairGameTests {
                  "ignored_properties": ["facing"]}
                 """).getAsJsonObject());
         helper.assertTrue(groups.groups().size() == 2, "The file must keep the 2 groups: " + groups);
-        helper.assertTrue(groups.skipped().equals(List.of(ResourceLocation.parse("no_such_mod:mossy_stone"),
-                ResourceLocation.parse("no_such_mod:block"))), "The file must skip the unknown blocks: "
+        helper.assertTrue(groups.skipped().equals(List.of(Identifier.parse("no_such_mod:mossy_stone"),
+                Identifier.parse("no_such_mod:block"))), "The file must skip the unknown blocks: "
                 + groups.skipped());
         helper.assertTrue(groups.areEquivalent(Blocks.ANDESITE.defaultBlockState(), Blocks.STONE.defaultBlockState()),
                 "Andesite and stone must stay in one group");
@@ -266,12 +265,12 @@ public final class VillageRepairGameTests {
         // skipped blocks shows that the file names them.
         for (String soil : List.of("permafrost", "grassy_permafrost", "sandy_dirt", "silt", "earthen_clay", "loam",
                 "loamy_farmland")) {
-            helper.assertTrue(RepairEquivalents.get().skipped().contains(ResourceLocation.fromNamespaceAndPath(
+            helper.assertTrue(RepairEquivalents.get().skipped().contains(Identifier.fromNamespaceAndPath(
                     "immersive_weathering", soil)), "The shipped file must name the soil " + soil
                     + " of Immersive Weathering");
         }
-        List<ResourceLocation> known = RepairEquivalents.get().skipped().stream()
-                .filter(id -> id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE)
+        List<Identifier> known = RepairEquivalents.get().skipped().stream()
+                .filter(id -> id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE)
                         || id.getNamespace().startsWith("folkhold"))
                 .toList();
         helper.assertTrue(known.isEmpty(), "The shipped file must name only known blocks of Minecraft: " + known);
@@ -422,7 +421,7 @@ public final class VillageRepairGameTests {
 
         NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snapshot, Blocks.AIR.defaultBlockState(), player));
         boolean kept = VillageRepairData.get(level).keeps(heart, pos);
-        NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, Blocks.STONE.defaultBlockState(), player));
+        NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, Blocks.STONE.defaultBlockState(), player));
         boolean keptAfterBreak = VillageRepairData.get(level).keeps(heart, pos);
         helper.setBlock(heartRelative, Blocks.AIR);
 
@@ -613,11 +612,12 @@ public final class VillageRepairGameTests {
     /** The position of the origin of the template {@code village/center} in the test: from its village heart. */
     static BlockPos templateOrigin(GameTestHelper helper, BlockPos heartPos) {
         StructureTemplate template = helper.getLevel().getStructureManager().get(CENTER)
-                .orElseThrow(() -> new GameTestAssertException("No template " + CENTER));
+                .orElseThrow(() -> helper.assertionException(Component.literal("No template " + CENTER)));
         Optional<BlockPos> local = ConstructionTargets.templateBlocks(helper.getLevel(), template).stream()
                 .filter(block -> block.state().is(ModBlocks.VILLAGE_HEART.get()))
                 .map(ConstructionTargets.TemplateBlock::pos).findFirst();
-        return heartPos.subtract(local.orElseThrow(() -> new GameTestAssertException("No heart in " + CENTER)));
+        return heartPos.subtract(local.orElseThrow(() -> helper.assertionException(Component.literal("No heart in "
+                + CENTER))));
     }
 
     private static void assertDamaged(GameTestHelper helper, boolean damaged, BlockState actual, BlockState expected,

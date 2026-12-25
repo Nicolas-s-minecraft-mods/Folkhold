@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.ArcherEntity;
@@ -10,13 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -27,8 +28,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Firing positions of an archer on a tower of the palisade: a measure over a set of target positions around the
@@ -38,7 +37,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * template is to the west and to the north. The east side and the south side are the inside of the village.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class ArcherTowerGameTests {
     /** The size of the arena {@code arena_large}, in blocks. */
     private static final int ARENA = 32;
@@ -411,7 +409,7 @@ public final class ArcherTowerGameTests {
         TestSupport.buildFloor(helper, ARENA);
         ServerLevel level = helper.getLevel();
         StructureTemplate tower = level.getStructureManager()
-                .get(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/tower")).orElseThrow();
+                .get(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/tower")).orElseThrow();
         BlockPos origin = helper.absolutePos(ORIGIN);
         BlockPos corner = origin.offset(tower.getSize()).offset(-1, -1, -1);
         TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosed(origin, corner).forEach(pos ->

@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
@@ -31,14 +33,14 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -51,15 +53,12 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the stay of a caravan at the trade place of its destination: the caravan yard of the market, or
  * the plaza of a hamlet. During the stay, the merchant sells the goods of the stock that no worker sells.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CaravanMarketGameTests {
     private static final int SIZE = 32;
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
@@ -67,9 +66,9 @@ public final class CaravanMarketGameTests {
     private static final BlockPos MARKET_ORIGIN = new BlockPos(14, 1, 18);
     /** The route of the caravans: to the north of the market. */
     private static final BlockPos START = new BlockPos(2, 1, 15);
-    private static final ResourceLocation MARKET = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier MARKET = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/market");
-    private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier HOMES = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
     private static final String BAKER = "folkhold_world:baker";
     /** The foot of the first bed of the village of the market test: the beds stand in a row to the east. */
@@ -87,7 +86,8 @@ public final class CaravanMarketGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         TestSupport.buildFloor(helper, SIZE);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         TestSupport.atTestEnd(helper, () -> {
@@ -204,8 +204,8 @@ public final class CaravanMarketGameTests {
                     CaravanMerchant stayer = (CaravanMerchant) merchant;
                     helper.assertTrue(destination.id().equals(stayer.staySettlement()),
                             "The merchant must stay at the destination");
-                    helper.assertTrue(stayer.getRestrictCenter().equals(yard),
-                            "The merchant must stay at the yard, found " + stayer.getRestrictCenter());
+                    helper.assertTrue(stayer.getHomePosition().equals(yard),
+                            "The merchant must stay at the yard, found " + stayer.getHomePosition());
                 })
                 .thenWaitUntil(() -> helper.assertTrue(merchant.blockPosition().distSqr(yard)
                                 <= CaravanStays.YARD_RADIUS * CaravanStays.YARD_RADIUS,
@@ -240,9 +240,9 @@ public final class CaravanMarketGameTests {
                 })
                 .thenExecute(() -> helper.assertTrue(merchant instanceof CaravanMerchant stayer
                                 && destination.id().equals(stayer.staySettlement())
-                                && stayer.getRestrictCenter().equals(heartPos),
+                                && stayer.getHomePosition().equals(heartPos),
                         "The merchant must stay at the plaza"))
-                .thenWaitUntil(() -> helper.assertTrue(((CaravanMerchant) merchant).isWithinRestriction(),
+                .thenWaitUntil(() -> helper.assertTrue(((CaravanMerchant) merchant).isWithinHome(),
                         "The merchant must stop near the heart, found " + merchant.blockPosition()))
                 .thenSucceed();
     }
@@ -264,7 +264,7 @@ public final class CaravanMarketGameTests {
         long original = data.treasury(faction);
         TestSupport.atTestEnd(helper, () -> data.addTreasury(faction, original - data.treasury(faction)));
         data.addTreasury(faction, TREASURY - original);
-        CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level);
+        CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level, EntitySpawnReason.EVENT);
         helper.assertTrue(merchant != null, "The merchant must exist");
         merchant.stay(settlement.id(), CaravanStays.stopOf(level, heart));
         ServerPlayer player = TestSupport.mockPlayer(helper);
@@ -301,15 +301,15 @@ public final class CaravanMarketGameTests {
                 helper.setBlock(pos, Blocks.BARRIER);
             }
         }
-        CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level);
+        CaravanMerchant merchant = ModEntities.CARAVAN_MERCHANT.get().create(level, EntitySpawnReason.EVENT);
         helper.assertTrue(merchant != null, "The merchant must exist");
         BlockPos start = helper.absolutePos(cage);
-        merchant.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0.0F, 0.0F);
+        merchant.snapTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0.0F, 0.0F);
         merchant.stay(settlement.id(), CaravanStays.stopOf(level, heart));
         level.addFreshEntity(merchant);
         TestSupport.atTestEnd(helper, merchant::discard);
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(merchant.isWithinRestriction(),
+                .thenWaitUntil(() -> helper.assertTrue(merchant.isWithinHome(),
                         "The merchant must move near the heart, found " + merchant.blockPosition()))
                 .thenExecute(() -> helper.assertTrue(merchant.isAlive() && !merchant.isInWall()
                                 && !merchant.blockPosition().equals(heart.getBlockPos()),

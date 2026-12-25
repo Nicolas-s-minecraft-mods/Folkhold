@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerCamp;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerData;
@@ -9,19 +11,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The waves of a raid at a faction village come from the side of the nearest pillager camp (see {@link RaidSpawns}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RaidSideGameTests {
     /** The size of the template {@code arena_large}. */
     private static final int SIZE = 32;
@@ -45,8 +43,9 @@ public final class RaidSideGameTests {
     @GameTest(template = "arena_large", timeoutTicks = TestSupport.WORKER_TICKS, batch = "raid_side")
     public static void wavesComeFromTheSideOfTheCamp(GameTestHelper helper) {
         TestSupport.sweep(helper);
-        // Flat grass on stone, with no roof over the arena (as the scene of RaidGameTests).
-        int top = (int) helper.getBounds().maxY - helper.absolutePos(BlockPos.ZERO).getY();
+        // Flat grass on stone, with no roof over the arena (as the scene of RaidGameTests). The barrier ceiling is one
+        // block above the top of the structure.
+        int top = (int) helper.getBounds().maxY - helper.absolutePos(BlockPos.ZERO).getY() + 1;
         for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, -2, 0), new BlockPos(SIZE - 1, top, SIZE - 1))) {
             helper.setBlock(pos, pos.getY() < 0 ? Blocks.STONE.defaultBlockState()
                     : pos.getY() == 0 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState());

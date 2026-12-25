@@ -26,74 +26,74 @@ public final class ModBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(FolkholdBlocks.MOD_ID);
 
     /** Hard to break, as obsidian: the player must want to destroy the village. */
-    public static final DeferredBlock<VillageHeartBlock> VILLAGE_HEART = BLOCKS.register("village_heart",
-            () -> new VillageHeartBlock(BlockBehaviour.Properties.of()
+    public static final DeferredBlock<VillageHeartBlock> VILLAGE_HEART = BLOCKS.registerBlock("village_heart", VillageHeartBlock::new,
+            () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
                     .strength(50.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.STONE)
-                    .lightLevel(state -> 7)));
+                    .lightLevel(state -> 7));
 
     /** Marker of an archer post in the village structure. The archer stands on top of it. */
     public static final DeferredBlock<FeatureBlock> WATCH_POST = BLOCKS.registerBlock("watch_post",
-            FeatureBlock::new, BlockBehaviour.Properties.of()
+            FeatureBlock::new, () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
                     .strength(2.0F, 3.0F)
                     .sound(SoundType.WOOD));
 
     /** Chest of the village bank. It resists explosions, as obsidian. */
-    public static final DeferredBlock<BankChestBlock> BANK_CHEST = BLOCKS.register("bank_chest",
-            () -> new BankChestBlock(BlockBehaviour.Properties.of()
+    public static final DeferredBlock<BankChestBlock> BANK_CHEST = BLOCKS.registerBlock("bank_chest", BankChestBlock::new,
+            () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .strength(10.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
-                    .sound(SoundType.METAL)));
+                    .sound(SoundType.METAL));
 
     /** Wall of the village bank. It resists explosions, as obsidian. */
     public static final DeferredBlock<FeatureBlock> BANK_WALL = BLOCKS.registerBlock("bank_wall",
-            FeatureBlock::new, BlockBehaviour.Properties.of()
+            FeatureBlock::new, () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
                     .strength(4.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.STONE));
 
     /** The quest board of a faction village. */
-    public static final DeferredBlock<QuestBoardBlock> QUEST_BOARD = BLOCKS.register("quest_board",
-            () -> new QuestBoardBlock(BlockBehaviour.Properties.of()
+    public static final DeferredBlock<QuestBoardBlock> QUEST_BOARD = BLOCKS.registerBlock("quest_board", QuestBoardBlock::new,
+            () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F, 3.0F)
                     .sound(SoundType.WOOD)
                     .pushReaction(PushReaction.BLOCK)
-                    .noOcclusion()));
+                    .noOcclusion());
 
     /** A brazier of the village. It does not burn the entities. */
-    public static final DeferredBlock<BrazierBlock> BRAZIER = BLOCKS.register("brazier",
-            () -> new BrazierBlock(BlockBehaviour.Properties.of()
+    public static final DeferredBlock<BrazierBlock> BRAZIER = BLOCKS.registerBlock("brazier", BrazierBlock::new,
+            () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
                     .strength(2.0F, 6.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.STONE)
                     .lightLevel(BrazierBlock::lightLevel)
-                    .noOcclusion()));
+                    .noOcclusion());
 
     /** The building signs, one block for each kind. */
     public static final Map<BuildingSignKind, DeferredBlock<BuildingSignBlock>> BUILDING_SIGNS = buildingSigns();
 
     /** The sign of the building of a job. Its block entity keeps the job id and the icon item. */
-    public static final DeferredBlock<JobSignBlock> JOB_SIGN = BLOCKS.register("job_sign",
-            () -> new JobSignBlock(BlockBehaviour.Properties.of()
+    public static final DeferredBlock<JobSignBlock> JOB_SIGN = BLOCKS.registerBlock("job_sign", JobSignBlock::new,
+            () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F, 3.0F)
                     .sound(SoundType.WOOD)
                     .lightLevel(BuildingSignBlock::lightLevel)
-                    .noOcclusion()));
+                    .noOcclusion());
 
     /**
      * The stabilizer: reinforced foundations of stone and copper. The events mod protects the blocks near it from the
      * natural events (tag {@code folkhold_events:stabilizer}). It has the strength of a copper block.
      */
     public static final DeferredBlock<Block> STABILIZER = BLOCKS.registerSimpleBlock("stabilizer",
-            BlockBehaviour.Properties.of()
+            () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_ORANGE)
                     .strength(3.0F, 6.0F)
                     .requiresCorrectToolForDrops()
@@ -105,12 +105,12 @@ public final class ModBlocks {
     private static Map<BuildingSignKind, DeferredBlock<BuildingSignBlock>> buildingSigns() {
         Map<BuildingSignKind, DeferredBlock<BuildingSignBlock>> signs = new EnumMap<>(BuildingSignKind.class);
         for (BuildingSignKind kind : BuildingSignKind.values()) {
-            signs.put(kind, BLOCKS.register(kind.blockId(), () -> new BuildingSignBlock(BlockBehaviour.Properties.of()
+            signs.put(kind, BLOCKS.registerBlock(kind.blockId(), BuildingSignBlock::new, () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F, 3.0F)
                     .sound(SoundType.WOOD)
                     .lightLevel(BuildingSignBlock::lightLevel)
-                    .noOcclusion())));
+                    .noOcclusion()));
         }
         return Collections.unmodifiableMap(signs);
     }

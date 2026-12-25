@@ -37,7 +37,7 @@ import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -480,10 +480,10 @@ public final class VillageWall {
      * box of the ring in the cell of the district. A ring that does not go into the cell gets no piece.
      */
     private static List<LavaCoverPiece> covers(List<Wall> rings, RingDistricts.District district, ChunkPos start) {
-        int minX = SectionPos.sectionToBlockCoord(district.anchorX(start.x) - RingDistricts.CELL / 2);
-        int minZ = SectionPos.sectionToBlockCoord(district.anchorZ(start.z) - RingDistricts.CELL / 2);
-        int maxX = SectionPos.sectionToBlockCoord(district.anchorX(start.x) + RingDistricts.CELL / 2) - 1;
-        int maxZ = SectionPos.sectionToBlockCoord(district.anchorZ(start.z) + RingDistricts.CELL / 2) - 1;
+        int minX = SectionPos.sectionToBlockCoord(district.anchorX(start.x()) - RingDistricts.CELL / 2);
+        int minZ = SectionPos.sectionToBlockCoord(district.anchorZ(start.z()) - RingDistricts.CELL / 2);
+        int maxX = SectionPos.sectionToBlockCoord(district.anchorX(start.x()) + RingDistricts.CELL / 2) - 1;
+        int maxZ = SectionPos.sectionToBlockCoord(district.anchorZ(start.z()) + RingDistricts.CELL / 2) - 1;
         List<LavaCoverPiece> covers = new ArrayList<>();
         for (Wall ring : rings) {
             BoundingBox box = LavaCoverPiece.of(ring.layout(), ring.allPieces()).getBoundingBox();
@@ -500,7 +500,7 @@ public final class VillageWall {
     private static List<StructurePiece> districtOf(Map<RingDistricts.District, List<StructurePiece>> districts,
             StructurePiece piece, ChunkPos start) {
         BlockPos middle = piece.getBoundingBox().getCenter();
-        return districts.computeIfAbsent(RingDistricts.of(start.x, start.z, middle.getX(), middle.getZ()),
+        return districts.computeIfAbsent(RingDistricts.of(start.x(), start.z(), middle.getX(), middle.getZ()),
                 key -> new ArrayList<>());
     }
 
@@ -508,8 +508,8 @@ public final class VillageWall {
     private static List<Segment> cut(WallLayout layout, Segment run, ChunkPos start) {
         Cell first = layout.cell(run.edge(), run.from());
         Cell last = layout.cell(run.edge(), run.to());
-        List<Integer> cuts = first.x() != last.x() ? RingDistricts.cuts(start.x, first.x(), last.x())
-                : RingDistricts.cuts(start.z, first.z(), last.z());
+        List<Integer> cuts = first.x() != last.x() ? RingDistricts.cuts(start.x(), first.x(), last.x())
+                : RingDistricts.cuts(start.z(), first.z(), last.z());
         List<Segment> parts = new ArrayList<>();
         int from = run.from();
         for (int cut : cuts) {
@@ -944,8 +944,8 @@ public final class VillageWall {
      * @return the box, from the lowest Y to the highest Y of the integers
      */
     static BoundingBox range(ChunkPos start) {
-        return new BoundingBox((start.x - CHUNK_RANGE) << 4, Integer.MIN_VALUE / 2, (start.z - CHUNK_RANGE) << 4,
-                ((start.x + CHUNK_RANGE) << 4) + 15, Integer.MAX_VALUE / 2, ((start.z + CHUNK_RANGE) << 4) + 15);
+        return new BoundingBox((start.x() - CHUNK_RANGE) << 4, Integer.MIN_VALUE / 2, (start.z() - CHUNK_RANGE) << 4,
+                ((start.x() + CHUNK_RANGE) << 4) + 15, Integer.MAX_VALUE / 2, ((start.z() + CHUNK_RANGE) << 4) + 15);
     }
 
     /**
@@ -1086,7 +1086,7 @@ public final class VillageWall {
 
     /** A structure piece of a template, on the terrain (projection {@code rigid}), with the processors of the wall. */
     private static PoolElementStructurePiece template(StructureTemplateManager templates, WallSettings settings,
-            ResourceLocation id, BlockPos origin, Rotation rotation) {
+            Identifier id, BlockPos origin, Rotation rotation) {
         StructurePoolElement element = StructurePoolElement.single(id.toString(), settings.processors())
                 .apply(StructureTemplatePool.Projection.RIGID);
         return new PoolElementStructurePiece(templates, element, origin, GROUND_LEVEL_DELTA, rotation,

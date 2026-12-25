@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -10,24 +12,20 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSpawnProtection;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the village heart. See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
 
@@ -111,10 +109,12 @@ public final class VillageGameTests {
         }
         attacker.setHealth(500.0F);
 
-        helper.runAfterDelay(5, () -> attacked.hurt(helper.getLevel().damageSources().mobAttack(attacker), 1.0F));
+        helper.runAfterDelay(5, () -> attacked.hurtServer(helper.getLevel(), helper.getLevel().damageSources()
+                .mobAttack(attacker), 1.0F));
 
         TestSupport.succeedWhenAndRemove(helper, () -> {
-            VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+            VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(HEART));
             helper.assertTrue(heart.getAlertState() == AlertState.ALERT,
                     "The village must be in alert, not " + heart.getAlertState());
             helper.assertTrue(other.getTarget() == attacker, "The other guard must target the attacker");
@@ -140,7 +140,8 @@ public final class VillageGameTests {
     public static void targetIsSharedWithTheFarUnits(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         GuardEntity near = TestSupport.spawnGuard(helper, new BlockPos(2, 1, 2));
         GuardEntity far = TestSupport.spawnGuard(helper, new BlockPos(13, 1, 13));
         near.setVillagePos(helper.absolutePos(HEART));

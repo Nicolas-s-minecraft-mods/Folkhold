@@ -1,23 +1,23 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.mojang.datafixers.util.Pair;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.structure.StreetStepsPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePathPiece;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectList;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -40,8 +40,6 @@ import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game measure of the terrain under the streets of the faction villages: the effect of the boxes of the pieces
@@ -69,10 +67,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * for all the villages. The test runs only with the environment variable {@link PlotTerrainGameTests#MEASURE_VARIABLE}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StreetBeardGameTests {
     /** The beard of a box changes the terrain up to this number of blocks from the box. */
     private static final int REACH = 12;
+    /** The beard of vanilla reaches this distance around its pieces and junctions, in blocks. */
+    private static final int BEARD_MARGIN = 24;
 
     private StreetBeardGameTests() {
     }
@@ -87,18 +86,18 @@ public final class StreetBeardGameTests {
         WorldOptions options = NoiseLevels.options(helper.getLevel().getServer(), VillageGroundGameTests.SEED, true);
         ServerLevel level = NoiseLevels.create(helper.getLevel().getServer());
         try {
-            Holder<Structure> village = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                    .getHolderOrThrow(Settlements.VILLAGE_STRUCTURE);
+            Holder<Structure> village = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
             Map<String, Integer> all = new TreeMap<>();
             List<ChunkPos> found = new ArrayList<>();
             for (BlockPos from : VillageGroundGameTests.SEARCHES) {
                 Pair<BlockPos, Holder<Structure>> near = level.getChunkSource().getGenerator()
                         .findNearestMapStructure(level, HolderSet.direct(village), from,
                                 VillageGroundGameTests.SEARCH_RADIUS, false);
-                if (near == null || found.contains(new ChunkPos(near.getFirst()))) {
+                if (near == null || found.contains(ChunkPos.containing(near.getFirst()))) {
                     continue;
                 }
-                ChunkPos start = new ChunkPos(near.getFirst());
+                ChunkPos start = ChunkPos.containing(near.getFirst());
                 found.add(start);
                 Map<String, Integer> counts = scan(level, village.value(), start);
                 counts.forEach((key, value) -> all.merge(key, value, Integer::sum));
@@ -173,6 +172,10 @@ public final class StreetBeardGameTests {
         return piece instanceof StreetStepsPiece || piece instanceof VillagePathPiece;
     }
 
+    private static BoundingBox include(@Nullable BoundingBox box, BoundingBox added) {
+        return box == null ? added : BoundingBox.encapsulating(box, added);
+    }
+
     /**
      * Fills a new chunk with the noise of the terrain. The beard has the boxes and the junctions of the structures
      * near the chunk, as {@link Beardifier#forStructuresInChunk}. With {@code streets} false, it has no box of the
@@ -181,10 +184,11 @@ public final class StreetBeardGameTests {
     private static ChunkAccess fill(ServerLevel level, ChunkPos pos, boolean streets)
             throws ReflectiveOperationException {
         NoiseBasedChunkGenerator generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
-        ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level,
-                level.registryAccess().registryOrThrow(Registries.BIOME), null);
-        ObjectList<Beardifier.Rigid> rigids = new ObjectArrayList<>();
-        ObjectList<JigsawJunction> junctions = new ObjectArrayList<>();
+        ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
+        List<Beardifier.Rigid> rigids = new ArrayList<>();
+        List<JigsawJunction> junctions = new ArrayList<>();
+        // The box of the pieces and the junctions of the beard, as in vanilla.
+        BoundingBox affected = null;
         int minX = pos.getMinBlockX();
         int minZ = pos.getMinBlockZ();
         for (StructureStart start : level.structureManager().startsForStructure(pos,
@@ -197,12 +201,14 @@ public final class StreetBeardGameTests {
                 if (piece instanceof PieceBeardifierModifier modifier) {
                     if (modifier.getTerrainAdjustment() != TerrainAdjustment.NONE) {
                         rigids.add(new Beardifier.Rigid(modifier.getBeardifierBox(), modifier.getTerrainAdjustment(),
-                                modifier.getGroundLevelDelta()));
+                                modifier.getBeardifierGroundLevelDelta()));
+                        affected = include(affected, modifier.getBeardifierBox());
                     }
                 } else if (piece instanceof PoolElementStructurePiece pool) {
                     if (pool.getElement().getProjection() == StructureTemplatePool.Projection.RIGID) {
                         rigids.add(new Beardifier.Rigid(pool.getBoundingBox(), adaptation,
                                 pool.getGroundLevelDelta()));
+                        affected = include(affected, pool.getBoundingBox());
                     }
                     for (JigsawJunction junction : pool.getJunctions()) {
                         int x = junction.getSourceX();
@@ -210,14 +216,18 @@ public final class StreetBeardGameTests {
                         if (x > minX - REACH && z > minZ - REACH && x < minX + 15 + REACH
                                 && z < minZ + 15 + REACH) {
                             junctions.add(junction);
+                            affected = include(affected, new BoundingBox(new BlockPos(x, junction.getSourceGroundY(),
+                                    z)));
                         }
                     }
                 } else {
                     rigids.add(new Beardifier.Rigid(piece.getBoundingBox(), adaptation, 0));
+                    affected = include(affected, piece.getBoundingBox());
                 }
             }
         }
-        Beardifier beard = new Beardifier(rigids.iterator(), junctions.iterator());
+        Beardifier beard = new Beardifier(List.copyOf(rigids), List.copyOf(junctions),
+                affected == null ? null : affected.inflatedBy(BEARD_MARGIN));
         if (streets) {
             check(level, pos, beard);
         }
@@ -236,7 +246,7 @@ public final class StreetBeardGameTests {
      */
     private static void check(ServerLevel level, ChunkPos pos, Beardifier beard) {
         Beardifier game = Beardifier.forStructuresInChunk(level.structureManager(), pos);
-        for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y += 3) {
+        for (int y = level.getMinY(); y < (level.getMaxY() + 1); y += 3) {
             for (int i = 0; i < 16; i += 5) {
                 DensityFunction.SinglePointContext point = new DensityFunction.SinglePointContext(
                         pos.getMinBlockX() + i, y, pos.getMinBlockZ() + 15 - i);
@@ -261,7 +271,7 @@ public final class StreetBeardGameTests {
                     local.merge("top changed", 1, Integer::sum);
                     local.merge("top changed by " + (topWith - topWithout), 1, Integer::sum);
                 }
-                for (int y = level.getMinBuildHeight(); y < level.getMaxBuildHeight(); y++) {
+                for (int y = level.getMinY(); y < (level.getMaxY() + 1); y++) {
                     boolean solidWith = isStone(with.getBlockState(cursor.set(x, y, z)));
                     boolean solidWithout = isStone(without.getBlockState(cursor));
                     if (solidWith == solidWithout) {
@@ -306,8 +316,8 @@ public final class StreetBeardGameTests {
 
     /** The Y of the highest block of stone of a column, or MIN_VALUE for a column with no stone. */
     private static int top(ServerLevel level, ChunkAccess chunk, int x, int z) {
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, level.getMaxBuildHeight() - 1, z);
-        for (; cursor.getY() >= level.getMinBuildHeight(); cursor.move(0, -1, 0)) {
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(x, (level.getMaxY() + 1) - 1, z);
+        for (; cursor.getY() >= level.getMinY(); cursor.move(0, -1, 0)) {
             if (isStone(chunk.getBlockState(cursor))) {
                 return cursor.getY();
             }

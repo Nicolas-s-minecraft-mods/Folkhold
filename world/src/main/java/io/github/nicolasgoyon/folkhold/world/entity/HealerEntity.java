@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -28,6 +27,8 @@ import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Healer: the field medic of a garrison. It does not attack.
@@ -196,7 +197,7 @@ public class HealerEntity extends FactionUnit {
                 unit.addEffect(new MobEffectInstance(MobEffects.REGENERATION, ticks, regeneration - 1));
             }
             if (resistance > 0) {
-                unit.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, resistance - 1));
+                unit.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, ticks, resistance - 1));
             }
         }
         supply = getSupply() - 1;
@@ -235,7 +236,7 @@ public class HealerEntity extends FactionUnit {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt(SUPPLY_TAG, getSupply());
         tag.putLong(LAST_HEAL_TAG, lastHeal);
@@ -244,13 +245,11 @@ public class HealerEntity extends FactionUnit {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(SUPPLY_TAG)) {
-            supply = tag.getInt(SUPPLY_TAG);
-        }
-        lastHeal = tag.getLong(LAST_HEAL_TAG);
-        lastBuff = tag.getLong(LAST_BUFF_TAG);
-        lastRefill = tag.contains(LAST_REFILL_TAG) ? tag.getLong(LAST_REFILL_TAG) : -1;
+        supply = tag.getIntOr(SUPPLY_TAG, supply);
+        lastHeal = tag.getLongOr(LAST_HEAL_TAG, 0L);
+        lastBuff = tag.getLongOr(LAST_BUFF_TAG, 0L);
+        lastRefill = tag.getLongOr(LAST_REFILL_TAG, -1L);
     }
 }

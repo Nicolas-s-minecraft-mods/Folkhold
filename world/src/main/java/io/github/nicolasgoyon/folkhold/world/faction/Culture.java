@@ -4,8 +4,8 @@ import io.github.nicolasgoyon.folkhold.core.sim.faction.CultureInfo;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.biome.Biome;
@@ -35,7 +35,7 @@ public record Culture(String id, int color, DyeColor bannerBase, List<BannerLaye
      * the regions of these biomes (see {@link CultureMap}).
      */
     public TagKey<Biome> affinity() {
-        return TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+        return TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                 "culture/" + id));
     }
 

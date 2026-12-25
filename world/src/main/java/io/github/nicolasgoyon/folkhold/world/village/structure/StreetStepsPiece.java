@@ -90,17 +90,17 @@ public final class StreetStepsPiece extends StructurePiece implements PieceBeard
     /** Loads the stairs of a street piece. */
     public StreetStepsPiece(CompoundTag tag) {
         super(ModStructures.STREET_STEPS.get(), tag);
-        this.startX = tag.getInt("X");
-        this.startZ = tag.getInt("Z");
-        this.stepX = tag.getInt("StepX");
-        this.stepZ = tag.getInt("StepZ");
-        this.length = tag.getInt("Length");
-        byte[] flags = tag.getByteArray("Skip");
+        this.startX = tag.getIntOr("X", 0);
+        this.startZ = tag.getIntOr("Z", 0);
+        this.stepX = tag.getIntOr("StepX", 0);
+        this.stepZ = tag.getIntOr("StepZ", 0);
+        this.length = tag.getIntOr("Length", 0);
+        byte[] flags = tag.getByteArray("Skip").orElse(new byte[0]);
         this.skip = new boolean[length];
         for (int row = 0; row < length && row < flags.length; row++) {
             skip[row] = flags[row] != 0;
         }
-        this.stairs = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag.getCompound("Stairs"));
+        this.stairs = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty("Stairs"));
     }
 
     /**
@@ -201,7 +201,7 @@ public final class StreetStepsPiece extends StructurePiece implements PieceBeard
                 if (!VillagePathPiece.isStreet(other) && !TerrainPiece.isTerrain(other)) {
                     continue;
                 }
-                Direction facing = Direction.fromDelta(stepX * step, 0, stepZ * step);
+                Direction facing = Direction.getNearest(stepX * step, 0, stepZ * step, null);
                 VillagePathPiece.placeStair(level, pos, x, tops[row + 1], z, stairs, facing);
             }
         }
@@ -218,8 +218,15 @@ public final class StreetStepsPiece extends StructurePiece implements PieceBeard
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 
     /**

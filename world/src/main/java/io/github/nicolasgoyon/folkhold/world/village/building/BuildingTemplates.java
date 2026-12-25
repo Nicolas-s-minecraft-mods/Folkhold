@@ -28,7 +28,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.util.datafix.DataFixers;
@@ -113,19 +113,19 @@ public final class BuildingTemplates {
     public static List<BuildingCatalogue.Problem> prepare(MinecraftServer server, Path folder) {
         StructureTemplateManager templates = server.getStructureManager();
         HolderGetter<Block> blocks = server.registryAccess().lookupOrThrow(Registries.BLOCK);
-        Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
-        Map<ResourceLocation, BuildingMeta> local = loadFolder(folder, templates, blocks, problems);
-        Map<ResourceLocation, ResourceLocation> prepared = new LinkedHashMap<>();
-        Map<ResourceLocation, BuildingMeta> changed = new LinkedHashMap<>();
+        Map<Identifier, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
+        Map<Identifier, BuildingMeta> local = loadFolder(folder, templates, blocks, problems);
+        Map<Identifier, Identifier> prepared = new LinkedHashMap<>();
+        Map<Identifier, BuildingMeta> changed = new LinkedHashMap<>();
         for (BuildingMeta meta : BuildingCatalogue.packs().values()) {
             if (meta.source().equals(SCRIPT_SOURCE)) {
                 continue;
             }
             BuildingMeta current = meta;
-            List<ResourceLocation> ids = new ArrayList<>();
+            List<Identifier> ids = new ArrayList<>();
             ids.add(meta.structure());
             ids.addAll(meta.variants().values());
-            for (ResourceLocation id : ids) {
+            for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 if (template.isEmpty()) {
                     continue;
@@ -134,7 +134,7 @@ public final class BuildingTemplates {
                 Optional<BuildingMeta> ready = prepareTag(current, tag, problem -> report(problems, problem));
                 if (ready.isPresent()) {
                     current = ready.get();
-                    ResourceLocation target = ResourceLocation.fromNamespaceAndPath(LOCAL, PACK + id.getNamespace()
+                    Identifier target = Identifier.fromNamespaceAndPath(LOCAL, PACK + id.getNamespace()
                             + "/" + id.getPath());
                     templates.getOrCreate(target).load(blocks, tag);
                     prepared.put(id, target);
@@ -161,9 +161,9 @@ public final class BuildingTemplates {
      * @param problems  receives the problems of each file, by id
      * @return the buildings that load, by id
      */
-    static Map<ResourceLocation, BuildingMeta> loadFolder(Path folder, StructureTemplateManager templates,
-            HolderGetter<Block> blocks, Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems) {
-        Map<ResourceLocation, BuildingMeta> loaded = new LinkedHashMap<>();
+    static Map<Identifier, BuildingMeta> loadFolder(Path folder, StructureTemplateManager templates,
+            HolderGetter<Block> blocks, Map<Identifier, List<BuildingCatalogue.Problem>> problems) {
+        Map<Identifier, BuildingMeta> loaded = new LinkedHashMap<>();
         if (!Files.isDirectory(folder)) {
             return loaded;
         }
@@ -177,11 +177,11 @@ public final class BuildingTemplates {
         for (Path file : files) {
             String relative = folder.relativize(file).toString().replace('\\', '/');
             String name = relative.substring(0, relative.length() - JSON.length());
-            ResourceLocation id = ResourceLocation.tryBuild(LOCAL, name.toLowerCase(Locale.ROOT));
+            Identifier id = Identifier.tryBuild(LOCAL, name.toLowerCase(Locale.ROOT));
             if (id == null || !name.equals(id.getPath())) {
                 FolkholdWorld.LOGGER.error("[Folkhold] building file {}: the name must have only the characters a-z,"
                         + " 0-9, _, -, . and /", file);
-                report(problems, new BuildingCatalogue.Problem(ResourceLocation.fromNamespaceAndPath(LOCAL,
+                report(problems, new BuildingCatalogue.Problem(Identifier.fromNamespaceAndPath(LOCAL,
                         "invalid_name"), true, "the name of the file " + relative + " is not valid"));
                 continue;
             }
@@ -383,7 +383,7 @@ public final class BuildingTemplates {
         });
     }
 
-    private static void report(Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems,
+    private static void report(Map<Identifier, List<BuildingCatalogue.Problem>> problems,
             BuildingCatalogue.Problem problem) {
         BuildingCatalogue.log(problem);
         problems.computeIfAbsent(problem.id(), key -> new ArrayList<>()).add(problem);

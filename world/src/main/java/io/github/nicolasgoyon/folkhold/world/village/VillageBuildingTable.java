@@ -14,13 +14,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The buildings that a village needs for its level (see {@link VillageBuildings}), from the data file
@@ -51,8 +51,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * the tiers do not read them.
  */
 public final class VillageBuildingTable extends SimplePreparableReloadListener<VillageBuildingTable.Table> {
-    public static final ResourceLocation FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/village_buildings.json");
+    public static final Identifier FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/village_buildings.json");
 
     /**
      * The content of the file.
@@ -107,7 +107,7 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
      * @param plaza     true for the building of the plaza
      * @param minVersion the first plan version of the row
      */
-    public record PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings,
+    public record PlanRow(String kind, int minLevel, int maxLevel, List<List<Identifier>> buildings,
             String plot, boolean plaza, int minVersion) {
         public PlanRow {
             Objects.requireNonNull(kind, "kind");
@@ -120,17 +120,17 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
         }
 
         /** A row with no plot class. */
-        public PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings) {
+        public PlanRow(String kind, int minLevel, int maxLevel, List<List<Identifier>> buildings) {
             this(kind, minLevel, maxLevel, buildings, "");
         }
 
         /** A row that is not the building of the plaza. */
-        public PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings, String plot) {
+        public PlanRow(String kind, int minLevel, int maxLevel, List<List<Identifier>> buildings, String plot) {
             this(kind, minLevel, maxLevel, buildings, plot, false);
         }
 
         /** A row of all the plan versions. */
-        public PlanRow(String kind, int minLevel, int maxLevel, List<List<ResourceLocation>> buildings, String plot,
+        public PlanRow(String kind, int minLevel, int maxLevel, List<List<Identifier>> buildings, String plot,
                 boolean plaza) {
             this(kind, minLevel, maxLevel, buildings, plot, plaza, 1);
         }
@@ -174,8 +174,9 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
         return current.plan();
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new VillageBuildingTable());
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_building_table"),
+                new VillageBuildingTable());
     }
 
     @Override
@@ -259,9 +260,9 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
         List<PlanRow> rows = new ArrayList<>();
         for (JsonElement element : GsonHelper.getAsJsonArray(json, "plan")) {
             JsonObject row = element.getAsJsonObject();
-            List<List<ResourceLocation>> groups = new ArrayList<>();
+            List<List<Identifier>> groups = new ArrayList<>();
             for (JsonElement entry : GsonHelper.getAsJsonArray(row, "buildings")) {
-                List<ResourceLocation> group = new ArrayList<>();
+                List<Identifier> group = new ArrayList<>();
                 if (entry.isJsonArray()) {
                     entry.getAsJsonArray().forEach(id -> group.add(id(id)));
                 } else {
@@ -277,8 +278,8 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
         return List.copyOf(rows);
     }
 
-    private static ResourceLocation id(JsonElement element) {
-        return ResourceLocation.parse(GsonHelper.convertToString(element, "building"));
+    private static Identifier id(JsonElement element) {
+        return Identifier.parse(GsonHelper.convertToString(element, "building"));
     }
 
     private static List<Requirement> requirements(JsonArray array) {

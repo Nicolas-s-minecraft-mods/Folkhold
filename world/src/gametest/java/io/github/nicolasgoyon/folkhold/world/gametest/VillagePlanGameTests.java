@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.level.LevelTable;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
@@ -34,10 +36,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -50,8 +51,6 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the villages from the plan of their tier: for each start level and style, the layout of a village
@@ -60,7 +59,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * of the terrain from the chunk generator, and the signs from the templates of the pieces.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillagePlanGameTests {
     /** The first start chunk of the villages: far from the areas of the other tests. */
     private static final int FIRST_CHUNK = 20000;
@@ -144,7 +142,7 @@ public final class VillagePlanGameTests {
             int row) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         FortifiedVillageStructure.Variant variant = variantOf.apply(structure);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         List<String> problems = new ArrayList<>();
@@ -225,8 +223,8 @@ public final class VillagePlanGameTests {
         }
         for (StructurePiece piece : layout.pieces()) {
             BoundingBox box = piece.getBoundingBox();
-            if ((box.minX() >> 4) < chunk.x - CHUNK_RANGE || (box.maxX() >> 4) > chunk.x + CHUNK_RANGE
-                    || (box.minZ() >> 4) < chunk.z - CHUNK_RANGE || (box.maxZ() >> 4) > chunk.z + CHUNK_RANGE) {
+            if ((box.minX() >> 4) < chunk.x() - CHUNK_RANGE || (box.maxX() >> 4) > chunk.x() + CHUNK_RANGE
+                    || (box.minZ() >> 4) < chunk.z() - CHUNK_RANGE || (box.maxZ() >> 4) > chunk.z() + CHUNK_RANGE) {
                 problems.add(name + ": the piece " + box + " is out of the range of the start chunk " + chunk);
             }
         }
@@ -338,7 +336,7 @@ public final class VillagePlanGameTests {
     private static void checkVariety(ServerLevel level, FortifiedVillageStructure.Variant variant, Set<String> placed,
             List<String> eligible, List<String> problems) {
         Set<String> kinds = new HashSet<>(VillageBuildings.kinds(VillageBuildingTable.get(), Integer.MAX_VALUE));
-        ResourceLocation homes = variant.homes().unwrapKey().orElseThrow().location();
+        Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
         ResourceKey<StructureTemplatePool> houses = ResourceKey.create(Registries.TEMPLATE_POOL,
                 VillagePlots.sibling(homes, "houses"));
         // A plan of the version CATALOGUE takes the houses from the catalogue when the catalogue has them.
@@ -346,8 +344,8 @@ public final class VillagePlanGameTests {
                 ? BuildingPools.of(level.registryAccess(), homes) : Optional.empty();
         List<StructurePoolElement> elements = catalogue.filter(pools -> pools.has("houses"))
                 .map(pools -> pools.shuffled("houses", RandomSource.create(0L)))
-                .orElseGet(() -> level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
-                        .getShuffledTemplates(RandomSource.create(0L)));
+                .orElseGet(() -> level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
+                        .value().getShuffledTemplates(RandomSource.create(0L)));
         for (var element : elements) {
             VillageReference.templateOf(level, element).ifPresent(id -> {
                 TemplateSigns signs = level.getStructureManager().get(id).map(template -> TemplateSigns.of(id, template))

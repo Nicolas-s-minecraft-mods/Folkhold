@@ -46,7 +46,7 @@ public final class Deliveries {
      * @return the result: done when the quest is complete
      */
     public static QuestBoards.Outcome deliver(ServerPlayer player, String questId, Settlement here) {
-        Optional<Quest> found = QuestData.get(player.server).quests().byId(questId)
+        Optional<Quest> found = QuestData.get(player.level().getServer()).quests().byId(questId)
                 .filter(quest -> canDeliverAt(quest, here) && player.getUUID().equals(quest.playerId()));
         Optional<Item> item = found.flatMap(quest -> ItemIds.item(quest.target()));
         if (found.isEmpty() || item.isEmpty() || !here.isActive()) {
@@ -60,8 +60,8 @@ public final class Deliveries {
         remove(player.getInventory(), item.get(), quest.count());
         int capacity = LevelTables.get().traits(here.level()).stockCapacity();
         here.economy().stock().add(quest.target(), quest.count(), capacity);
-        SettlementData.get(player.server).setDirty();
-        return QuestBoards.complete(player.server, quest)
+        SettlementData.get(player.level().getServer()).setDirty();
+        return QuestBoards.complete(player.level().getServer(), quest)
                 .map(message -> new QuestBoards.Outcome(true, message))
                 .orElse(QuestBoards.Outcome.of(false, "quest_gone"));
     }

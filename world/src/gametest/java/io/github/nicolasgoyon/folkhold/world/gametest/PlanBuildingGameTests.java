@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
@@ -13,14 +15,11 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the rows {@code plan} of the building table in the village plan (see
@@ -28,7 +27,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * and the market hall of the catalogue in the villages of the base variant.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PlanBuildingGameTests {
     /** The top level of the hamlet tier. */
     private static final int HAMLET_LEVEL = 4;
@@ -71,10 +69,10 @@ public final class PlanBuildingGameTests {
         Map<String, Integer> types = types(level, layout);
         helper.assertTrue(types.getOrDefault(CHURCH, 0) == 1 && types.getOrDefault(TAVERN, 0) == 1,
                 "A village has one chapel and one tavern: " + types);
-        List<ResourceLocation> markets = ids(level, layout, MARKET);
+        List<Identifier> markets = ids(level, layout, MARKET);
         helper.assertTrue(markets.size() == 1 && !markets.get(0).getPath().startsWith(CATALOGUE),
                 "A village has the open market square: " + markets);
-        List<ResourceLocation> churches = ids(level, layout, CHURCH);
+        List<Identifier> churches = ids(level, layout, CHURCH);
         helper.assertTrue(churches.stream().allMatch(id -> id.getPath().contains("/chapel_")),
                 "The church of a village is a chapel: " + churches);
         helper.succeed();
@@ -92,14 +90,14 @@ public final class PlanBuildingGameTests {
         Map<String, Integer> types = types(level, layout);
         helper.assertTrue(types.getOrDefault(CHURCH, 0) == 1 && types.getOrDefault(TAVERN, 0) == 1,
                 "A town has one church and one tavern: " + types);
-        List<ResourceLocation> markets = ids(level, layout, MARKET);
+        List<Identifier> markets = ids(level, layout, MARKET);
         helper.assertTrue(markets.size() == 1 && markets.get(0).getPath().startsWith(CATALOGUE),
                 "A town has one market hall: " + markets);
 
         FortifiedVillageStructure.Layout old = BuildingPlanGameTests.atVersion(PlanVersion.CATALOGUE,
                 () -> layout(helper, DISTANCE, TOWN_LEVEL));
         Map<String, Integer> oldTypes = types(level, old);
-        List<ResourceLocation> oldMarkets = ids(level, old, MARKET);
+        List<Identifier> oldMarkets = ids(level, old, MARKET);
         helper.assertTrue(oldTypes.getOrDefault(CHURCH, 0) == 0 && oldTypes.getOrDefault(TAVERN, 0) == 0
                 && oldMarkets.stream().noneMatch(id -> id.getPath().startsWith(CATALOGUE)),
                 "A town of the plan version " + PlanVersion.CATALOGUE + " has no building of the plan rows: "
@@ -116,8 +114,8 @@ public final class PlanBuildingGameTests {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure.Layout layout = layout(helper, PLACED_DISTANCE, TOWN_LEVEL);
         helper.assertTrue(layout.problems().isEmpty(), "Problems of the town: " + layout.problems());
-        List<ResourceLocation> core = BuildingPlanGameTests.buildings(level, layout.village());
-        Map<ResourceLocation, BuildingMeta> files = files();
+        List<Identifier> core = BuildingPlanGameTests.buildings(level, layout.village());
+        Map<Identifier, BuildingMeta> files = files();
         Map<String, Integer> types = new HashMap<>();
         core.stream().map(files::get).filter(meta -> meta != null)
                 .forEach(meta -> types.merge(meta.type(), 1, Integer::sum));
@@ -132,8 +130,8 @@ public final class PlanBuildingGameTests {
     }
 
     private static FortifiedVillageStructure structure(ServerLevel level) {
-        return (FortifiedVillageStructure) level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+        return (FortifiedVillageStructure) level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
     }
 
     /** The layout of a village of the base variant on land, at a start level. */
@@ -150,8 +148,8 @@ public final class PlanBuildingGameTests {
     }
 
     /** The building file of each template of the catalogue. */
-    private static Map<ResourceLocation, BuildingMeta> files() {
-        Map<ResourceLocation, BuildingMeta> files = new HashMap<>();
+    private static Map<Identifier, BuildingMeta> files() {
+        Map<Identifier, BuildingMeta> files = new HashMap<>();
         BuildingCatalogue.all().values().forEach(meta -> {
             files.put(meta.structure(), meta);
             meta.variants().values().forEach(template -> files.put(template, meta));
@@ -161,7 +159,7 @@ public final class PlanBuildingGameTests {
 
     /** The number of buildings of each catalogue type in a layout, the bands included. */
     private static Map<String, Integer> types(ServerLevel level, FortifiedVillageStructure.Layout layout) {
-        Map<ResourceLocation, BuildingMeta> files = files();
+        Map<Identifier, BuildingMeta> files = files();
         Map<String, Integer> types = new HashMap<>();
         BuildingPlanGameTests.buildings(level, layout.buildings()).stream().map(files::get)
                 .filter(meta -> meta != null).forEach(meta -> types.merge(meta.type(), 1, Integer::sum));
@@ -169,9 +167,9 @@ public final class PlanBuildingGameTests {
     }
 
     /** The ids of the buildings of a catalogue type in a layout, the bands included. */
-    private static List<ResourceLocation> ids(ServerLevel level, FortifiedVillageStructure.Layout layout,
+    private static List<Identifier> ids(ServerLevel level, FortifiedVillageStructure.Layout layout,
             String type) {
-        Map<ResourceLocation, BuildingMeta> files = files();
+        Map<Identifier, BuildingMeta> files = files();
         return BuildingPlanGameTests.buildings(level, layout.buildings()).stream().map(files::get)
                 .filter(meta -> meta != null && meta.type().equals(type)).map(BuildingMeta::id).toList();
     }

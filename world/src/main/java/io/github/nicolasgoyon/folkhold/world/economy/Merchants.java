@@ -42,9 +42,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.npc.AbstractVillager;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -187,7 +187,7 @@ public final class Merchants {
      */
     public static boolean isTrader(ServerLevel level, Villager villager) {
         return settlementOf(level, villager)
-                .filter(settlement -> !tradedJobs(settlement, villager.getVillagerData().getProfession()).isEmpty())
+                .filter(settlement -> !tradedJobs(settlement, villager.getVillagerData().profession().value()).isEmpty())
                 .isPresent();
     }
 
@@ -195,7 +195,7 @@ public final class Merchants {
     @Nullable
     public static VillageHeartBlockEntity heartOf(ServerLevel level, AbstractVillager villager) {
         if (villager.getPersistentData().contains(VILLAGE_TAG)) {
-            BlockPos pos = BlockPos.of(villager.getPersistentData().getLong(VILLAGE_TAG));
+            BlockPos pos = BlockPos.of(villager.getPersistentData().getLongOr(VILLAGE_TAG, 0L));
             if (ReadyChunks.isReady(level, pos) && level.getBlockEntity(pos) instanceof VillageHeartBlockEntity heart) {
                 return heart;
             }
@@ -218,14 +218,15 @@ public final class Merchants {
      */
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof Villager villager)
-                || !(player.level() instanceof ServerLevel level) || !isTrader(level, villager)) {
+                || !isTrader(player.level(), villager)) {
             return;
         }
+        ServerLevel level = player.level();
         VillageHeartBlockEntity heart = heartOf(level, villager);
         Settlement settlement = settlementOf(level, villager).orElseThrow();
         if (!canTrade(level.getServer(), player, heart)) {
-            player.displayClientMessage(Component.translatable("message.folkhold_world.merchant_refuses",
-                    villager.getDisplayName()), true);
+            player.sendOverlayMessage(Component.translatable("message.folkhold_world.merchant_refuses",
+                    villager.getDisplayName()));
             villager.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
@@ -298,7 +299,7 @@ public final class Merchants {
         String start = DaySchedule.clock(marketStart);
         String end = DaySchedule.clock(marketEnd);
         String key = refusalKey(refusal);
-        player.displayClientMessage(Component.translatable(key, villager.getDisplayName(), where, start, end), true);
+        player.sendOverlayMessage(Component.translatable(key, villager.getDisplayName(), where, start, end));
         Notices.warn(player, key, Component.translatable(key + ".title", where),
                 Component.translatable(MESSAGE + "market_hours", where, start, end));
         villager.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
@@ -470,7 +471,7 @@ public final class Merchants {
      */
     public static MerchantOffers workerOffers(ServerLevel level, Settlement settlement, ReputationTier tier,
             Villager villager, int extra) {
-        MerchantOffers offers = offers(level.getServer(), settlement, tier, villager.getVillagerData().getProfession(),
+        MerchantOffers offers = offers(level.getServer(), settlement, tier, villager.getVillagerData().profession().value(),
                 extra);
         if (!JobTradeOffers.enabled()) {
             return offers;
@@ -644,7 +645,7 @@ public final class Merchants {
             }
         }
         if (changed) {
-            int level = merchant instanceof Villager villager ? villager.getVillagerData().getLevel() : 1;
+            int level = merchant instanceof Villager villager ? villager.getVillagerData().level() : 1;
             player.sendMerchantOffers(menu.containerId, offers, level, merchant.getVillagerXp(),
                     merchant.showProgressBar(), merchant.canRestock());
             menu.slotsChanged(player.getInventory());

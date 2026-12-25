@@ -13,14 +13,15 @@ import java.util.OptionalDouble;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.Block;
@@ -52,7 +53,7 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 public final class RaidSpawns {
     /** The blocks of natural ground where raiders can spawn. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "raid_spawn_ground"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "raid_spawn_ground"));
     /** A position this many blocks lower than the terrain around it is in a hole. */
     public static final int HOLLOW_DEPTH = 3;
     /** The number of random positions that the method tries. */
@@ -270,11 +271,11 @@ public final class RaidSpawns {
      * @return true if the path reaches the target
      */
     public static boolean canWalk(ServerLevel level, BlockPos from, BlockPos to) {
-        Pillager walker = EntityType.PILLAGER.create(level);
+        Pillager walker = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         if (walker == null) {
             return false;
         }
-        walker.moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, 0.0F, 0.0F);
+        walker.snapTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, 0.0F, 0.0F);
         walker.setOnGround(true);
         WalkNodeEvaluator evaluator = new WalkNodeEvaluator();
         evaluator.setCanPassDoors(true);

@@ -15,7 +15,7 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
 
 /**
@@ -89,7 +89,7 @@ final class HandymanWorker {
         Brain<Villager> brain = villager.getBrain();
         return villager.isAlive() && !villager.isBaby() && !villager.isSleeping() && !villager.isPassenger()
                 && !villager.isLeashed()
-                && villager.getVillagerData().getProfession() == ModProfessions.HANDYMAN.get()
+                && villager.getVillagerData().profession().value() == ModProfessions.HANDYMAN.get()
                 && !brain.isActive(Activity.REST) && !brain.isActive(Activity.PANIC)
                 && !brain.isActive(Activity.HIDE) && !brain.isActive(Activity.RAID)
                 && !brain.isActive(Activity.PRE_RAID);

@@ -30,8 +30,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -376,7 +376,7 @@ public final class CaveVillage {
     private static List<StructurePiece> entrance(GenerationContext context, Start start) {
         Frame frame = start.cave().orElseThrow();
         StructureTemplateManager templates = context.structureTemplateManager();
-        ResourceLocation homes = start.variant().homes().unwrapKey().orElseThrow().location();
+        Identifier homes = start.variant().homes().unwrapKey().orElseThrow().identifier();
         Optional<StructurePoolElement> gate = first(context, VillagePlots.sibling(homes, GATES));
         Optional<StructurePoolElement> tunnel = first(context, VillagePlots.sibling(homes, TUNNELS_POOL));
         if (gate.isEmpty() || tunnel.isEmpty()) {
@@ -387,7 +387,7 @@ public final class CaveVillage {
         Dir into = frame.site().into();
         Rotation turn = turn(into);
         BlockPos foot = frame.foot().below();
-        Direction forward = Direction.fromDelta(into.dx(), 0, into.dz());
+        Direction forward = Direction.getNearest(into.dx(), 0, into.dz(), null);
         List<StructurePiece> pieces = new ArrayList<>();
         pieces.add(new CavePiece(templates, gate.get(), foot.subtract(new BlockPos(GATE_MIDDLE, 0, 0).rotate(turn)),
                 turn));
@@ -454,8 +454,8 @@ public final class CaveVillage {
     }
 
     /** The first element of a pool of the registries of a context. */
-    private static Optional<StructurePoolElement> first(GenerationContext context, ResourceLocation id) {
-        return context.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
-                .getHolder(ResourceKey.create(Registries.TEMPLATE_POOL, id)).flatMap(CaveVillage::first);
+    private static Optional<StructurePoolElement> first(GenerationContext context, Identifier id) {
+        return context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
+                .get(ResourceKey.create(Registries.TEMPLATE_POOL, id)).flatMap(CaveVillage::first);
     }
 }

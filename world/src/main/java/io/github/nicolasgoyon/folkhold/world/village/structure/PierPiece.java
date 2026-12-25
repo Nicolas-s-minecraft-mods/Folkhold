@@ -108,16 +108,16 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
     /** Loads a pier. A pier of an earlier save has no steps and no open end. */
     public PierPiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(ModStructures.PIER.get(), tag);
-        this.startX = tag.getInt("X");
-        this.startZ = tag.getInt("Z");
-        this.stepX = tag.getInt("StepX");
-        this.stepZ = tag.getInt("StepZ");
-        this.length = tag.getInt("Length");
-        this.deckY = tag.getInt("DeckY");
+        this.startX = tag.getIntOr("X", 0);
+        this.startZ = tag.getIntOr("Z", 0);
+        this.stepX = tag.getIntOr("StepX", 0);
+        this.stepZ = tag.getIntOr("StepZ", 0);
+        this.length = tag.getIntOr("Length", 0);
+        this.deckY = tag.getIntOr("DeckY", 0);
         this.blocks = PierBlocks.load(context.registryAccess().lookupOrThrow(Registries.BLOCK),
-                tag.getCompound("Blocks"));
-        this.lowestStep = tag.contains("LowestStep") ? tag.getInt("LowestStep") : NO_STEPS;
-        this.openEnd = tag.getBoolean("OpenEnd");
+                tag.getCompoundOrEmpty("Blocks"));
+        this.lowestStep = tag.contains("LowestStep") ? tag.getIntOr("LowestStep", 0) : NO_STEPS;
+        this.openEnd = tag.getBooleanOr("OpenEnd", false);
     }
 
     private static BoundingBox boundingBox(int startX, int startZ, int stepX, int stepZ, int length, int deckY,
@@ -198,7 +198,7 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
             int x = startX + stepX * row + acrossX * (HALF_WIDTH + 1);
             int z = startZ + stepZ * row + acrossZ * (HALF_WIDTH + 1);
             if (MooredBoats.waterTop(level, x, deckY, z).isPresent()) {
-                MooredBoats.moor(level, box, x, deckY, z, Direction.fromDelta(stepX, 0, stepZ), blocks.deck());
+                MooredBoats.moor(level, box, x, deckY, z, Direction.getNearest(stepX, 0, stepZ, null), blocks.deck());
                 return;
             }
         }
@@ -266,7 +266,14 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

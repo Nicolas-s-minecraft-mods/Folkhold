@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -19,16 +21,16 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -42,12 +44,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** The animals in the pens of the job buildings (see {@link VillagePens}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillagePenGameTests {
     private static final int HUGE = 56;
     /** The origin of the building of a test, in the arena. */
@@ -105,7 +104,7 @@ public final class VillagePenGameTests {
         pens.check(level, signs, 600L + 10 * 20);
         helper.assertTrue(cows(level, area).size() == count, "A cow must come back after the delay: "
                 + cows(level, area).size());
-        helper.assertTrue(cows(level, area).stream().allMatch(Animal::hasRestriction),
+        helper.assertTrue(cows(level, area).stream().allMatch(Animal::hasHome),
                 "The cows of the village must have the pen as their walk area");
 
         // The state of the pens goes through the saved data: a loaded state adds no cow.
@@ -165,7 +164,8 @@ public final class VillagePenGameTests {
         MinecraftServer server = level.getServer();
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(GENERATED_ORIGIN)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(GENERATED_ORIGIN))
+                        .withPermission(LevelBasedPermissionSet.GAMEMASTER).withSuppressedOutput();
         Set<String> before = new HashSet<>();
         SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
         long[] dayTime = {NOON};
@@ -190,8 +190,8 @@ public final class VillagePenGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                            .get(Settlements.VILLAGE_STRUCTURE);
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                            .getValue(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());
                     StructureStart start = level.structureManager().getStructureAt(center, structure);
@@ -282,7 +282,7 @@ public final class VillagePenGameTests {
     /** Places the job building of a job from a folder of the pieces. Returns its box. */
     private static BoundingBox place(GameTestHelper helper, String folder, String job) {
         ServerLevel level = helper.getLevel();
-        StructureTemplate template = level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(
+        StructureTemplate template = level.getStructureManager().get(Identifier.fromNamespaceAndPath(
                 FolkholdWorld.MOD_ID, "village/" + folder + "job_" + job)).orElseThrow();
         StructurePlaceSettings settings = new StructurePlaceSettings()
                 .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);

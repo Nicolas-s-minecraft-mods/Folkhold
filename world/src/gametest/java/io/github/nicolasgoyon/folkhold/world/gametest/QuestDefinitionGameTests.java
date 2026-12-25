@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestDefinition;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
@@ -22,20 +24,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the quest definitions of the data packs ({@link QuestDefinitions}). A test that changes the
  * definitions does all its work in one tick and puts the definitions of the mod back at the end.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class QuestDefinitionGameTests {
     private static final int FAR_X = 26_000_000;
     private static final String JOB_INPUTS = "folkhold_world:job_input_delivery";
@@ -78,8 +76,8 @@ public final class QuestDefinitionGameTests {
 
     /** The definitions of the mod plus the definitions of a test data pack: a file of the same id replaces. */
     private static Map<String, QuestDefinition> withPack(Map<String, String> files) {
-        Map<ResourceLocation, JsonElement> json = new LinkedHashMap<>();
-        files.forEach((id, text) -> json.put(ResourceLocation.parse(id), JsonParser.parseString(text)));
+        Map<Identifier, JsonElement> json = new LinkedHashMap<>();
+        files.forEach((id, text) -> json.put(Identifier.parse(id), JsonParser.parseString(text)));
         Map<String, QuestDefinition> result = new LinkedHashMap<>(QuestDefinitions.all());
         result.putAll(QuestDefinitions.load(json));
         return result;
@@ -184,11 +182,11 @@ public final class QuestDefinitionGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "quest_definitions_error")
     public static void fileThatIsNotValidDoesNotStopTheOthers(GameTestHelper helper) {
-        Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
-        files.put(ResourceLocation.parse("folkhold_test:broken"), JsonParser.parseString("{\"kind\": \"delivery\"}"));
-        files.put(ResourceLocation.parse("folkhold_test:good"),
+        Map<Identifier, JsonElement> files = new LinkedHashMap<>();
+        files.put(Identifier.parse("folkhold_test:broken"), JsonParser.parseString("{\"kind\": \"delivery\"}"));
+        files.put(Identifier.parse("folkhold_test:good"),
                 JsonParser.parseString("{\"kind\": \"escort\", \"need\": \"caravan\"}"));
-        files.put(ResourceLocation.parse("folkhold_test:array"), JsonParser.parseString("[]"));
+        files.put(Identifier.parse("folkhold_test:array"), JsonParser.parseString("[]"));
 
         Map<String, QuestDefinition> loaded = QuestDefinitions.load(files);
 

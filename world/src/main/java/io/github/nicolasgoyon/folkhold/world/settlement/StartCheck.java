@@ -51,7 +51,7 @@ public final class StartCheck {
      */
     public static boolean isKnown(StructureCheck check, Structure structure, ChunkPos chunk) {
         Long2BooleanMap results = ((StructureCheckAccessor) check).folkhold_world$featureChecks().get(structure);
-        return results != null && results.containsKey(chunk.toLong());
+        return results != null && results.containsKey(chunk.pack());
     }
 
     /**
@@ -96,7 +96,7 @@ public final class StartCheck {
     @Nullable
     public static Boolean knownResult(StructureCheck check, Structure structure, ChunkPos chunk) {
         Long2BooleanMap results = ((StructureCheckAccessor) check).folkhold_world$featureChecks().get(structure);
-        return (results != null && results.containsKey(chunk.toLong())) ? results.get(chunk.toLong()) : null;
+        return (results != null && results.containsKey(chunk.pack())) ? results.get(chunk.pack()) : null;
     }
 
     /** The context of the generation of a structure in a chunk, with the values of the structure check. */
@@ -126,6 +126,6 @@ public final class StartCheck {
     public static void store(StructureCheck check, Structure structure, ChunkPos chunk, boolean canStart) {
         ((StructureCheckAccessor) check).folkhold_world$featureChecks()
                 .computeIfAbsent(structure, key -> new Long2BooleanOpenHashMap())
-                .putIfAbsent(chunk.toLong(), canStart);
+                .putIfAbsent(chunk.pack(), canStart);
     }
 }

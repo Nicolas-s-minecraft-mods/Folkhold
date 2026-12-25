@@ -7,7 +7,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the result of an admin action. The admin screen shows it in its status line. If the screen is
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 public record AdminResultPayload(Component message, boolean success) implements CustomPacketPayload {
 
     public static final Type<AdminResultPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_result"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_result"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, AdminResultPayload> STREAM_CODEC =
             StreamCodec.composite(

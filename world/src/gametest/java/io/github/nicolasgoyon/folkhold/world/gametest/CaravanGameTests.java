@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupState;
@@ -25,16 +27,13 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the units of a caravan: the merchant walks on the route, the mules follow the merchant, the
@@ -42,7 +41,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@link TestSupport} for the templates.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CaravanGameTests {
     private static final BlockPos START = new BlockPos(1, 1, 8);
     private static final int ROUTE_LENGTH = 14;
@@ -171,7 +169,8 @@ public final class CaravanGameTests {
         MobileGroup group = caravan(helper, GroupState.TRAVELING, Map.of("minecraft:bread", 8));
         BlockPos heartPos = new BlockPos(13, 1, 13);
         helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(heartPos));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement destination = Settlements.of(server, heart).orElseThrow();
@@ -255,7 +254,8 @@ public final class CaravanGameTests {
         gate(helper, new BlockPos(20, 1, 6), Direction.NORTH, false);
         BlockPos heartPos = new BlockPos(20, 1, 16);
         helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(heartPos));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement destination = Settlements.of(server, heart).orElseThrow();

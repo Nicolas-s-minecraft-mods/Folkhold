@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.RingDistricts;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
@@ -17,8 +19,8 @@ import java.util.OptionalInt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -32,8 +34,6 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The holes under the streets and next to the paths of a village: a path fills the holes under its rows and the open
@@ -41,7 +41,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@link TerrainPiece}), and the streets of the ring bands have paths.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StreetHoleGameTests {
     /** The Y of the top block of the ground of the arena: the level of the path. */
     private static final int GROUND = 2;
@@ -100,8 +99,8 @@ public final class StreetHoleGameTests {
         for (int x = SIDE_X; x <= SIDE_X + 1; x++) {
             BlockPos fill = new BlockPos(x, GROUND - 1, 2);
             // The top block of the fill is the block of the edge of the path: dirt or grass.
-            helper.assertBlockState(fill, state -> state.is(BlockTags.DIRT), () -> "The open hole must have a fill at "
-                    + fill);
+            helper.assertBlockState(fill, state -> state.is(BlockTags.SUBSTRATE_OVERWORLD), state -> Component.literal(
+                    "The open hole must have a fill at " + fill));
             helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, GROUND, 2));
         }
         for (int z : new int[] {5, 8, 11}) {
@@ -151,7 +150,7 @@ public final class StreetHoleGameTests {
     public static void aBandStreetAndAPathAcrossTheBandFillTheHoles(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(-DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -278,7 +277,7 @@ public final class StreetHoleGameTests {
     private static void place(ServerLevel level, StructurePiece piece) {
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 
     /** Places some pieces in the level, chunk by chunk, as a structure start of the village. */
@@ -288,8 +287,8 @@ public final class StreetHoleGameTests {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
             }
         }
     }

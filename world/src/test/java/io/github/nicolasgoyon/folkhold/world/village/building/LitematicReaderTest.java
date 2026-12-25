@@ -8,7 +8,6 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 class LitematicReaderTest {
@@ -97,11 +96,11 @@ class LitematicReaderTest {
     void regionsGoIntoOneBox() {
         CompoundTag structure = LitematicReader.read(file());
 
-        assertEquals(3955, structure.getInt("DataVersion"));
+        assertEquals(3955, structure.getIntOr("DataVersion", 0));
         // A: x 0..2, y 0..1, z 0..3. B: x 4..5, y 1..3, z 1..3. The box: 6 x 4 x 4.
         assertEquals(List.of(6, 4, 4), List.of(TemplateTags.size(structure).getX(), TemplateTags.size(structure)
                 .getY(), TemplateTags.size(structure).getZ()));
-        assertEquals(3 * 2 * 4 + 2 * 3 * 3, structure.getList("blocks", Tag.TAG_COMPOUND).size());
+        assertEquals(3 * 2 * 4 + 2 * 3 * 3, structure.getListOrEmpty("blocks").size());
         for (int y = 0; y < 2; y++) {
             for (int z = 0; z < 4; z++) {
                 for (int x = 0; x < 3; x++) {
@@ -118,13 +117,13 @@ class LitematicReaderTest {
                 }
             }
         }
-        ListTag blocks = structure.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocks = structure.getListOrEmpty("blocks");
         long chests = 0;
         for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag block = blocks.getCompound(i);
-            if (block.getCompound("nbt").getString("id").equals("minecraft:chest")) {
-                ListTag pos = block.getList("pos", Tag.TAG_INT);
-                assertEquals(List.of(1, 0, 1), List.of(pos.getInt(0), pos.getInt(1), pos.getInt(2)));
+            CompoundTag block = blocks.getCompoundOrEmpty(i);
+            if (block.getCompoundOrEmpty("nbt").getStringOr("id", "").equals("minecraft:chest")) {
+                ListTag pos = block.getListOrEmpty("pos");
+                assertEquals(List.of(1, 0, 1), List.of(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0)));
                 chests++;
             }
         }
@@ -147,10 +146,10 @@ class LitematicReaderTest {
     void badFilesGiveAnError() {
         assertThrows(BuildingFiles.BuildingFileException.class, () -> LitematicReader.read(new CompoundTag()));
         CompoundTag shortStates = file();
-        shortStates.getCompound("Regions").getCompound("A").putLongArray("BlockStates", new long[] {0L});
+        shortStates.getCompoundOrEmpty("Regions").getCompoundOrEmpty("A").putLongArray("BlockStates", new long[] {0L});
         assertThrows(BuildingFiles.BuildingFileException.class, () -> LitematicReader.read(shortStates));
         CompoundTag large = file();
-        large.getCompound("Regions").getCompound("A").put("Size", xyz(100, 2, 4));
+        large.getCompoundOrEmpty("Regions").getCompoundOrEmpty("A").put("Size", xyz(100, 2, 4));
         assertThrows(BuildingFiles.BuildingFileException.class, () -> LitematicReader.read(large));
     }
 }

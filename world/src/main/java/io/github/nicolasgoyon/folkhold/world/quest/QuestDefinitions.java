@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.quest;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -23,12 +22,14 @@ import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The quest definitions of the data packs (see {@link QuestDefinition}).
@@ -63,7 +64,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * {@code goods_share} and {@code special}, the reward is the emeralds and the reputation (see {@link RewardRule}). An
  * item id that the game does not know is an error.
  */
-public final class QuestDefinitions extends SimpleJsonResourceReloadListener {
+public final class QuestDefinitions extends SimpleJsonResourceReloadListener<JsonElement> {
     public static final String DIRECTORY = "folkhold/quest";
     private static final Set<String> FIELDS = Set.of("kind", "need", "enabled", "conditions", "reward", "offer",
             "start_items", "penalty", "texts");
@@ -82,11 +83,12 @@ public final class QuestDefinitions extends SimpleJsonResourceReloadListener {
     private static volatile Map<String, QuestDefinition> definitions = Map.of();
 
     public QuestDefinitions() {
-        super(new Gson(), DIRECTORY);
+        super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY));
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new QuestDefinitions());
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_definitions"),
+                new QuestDefinitions());
     }
 
     /** All the definitions, by id. */
@@ -116,7 +118,7 @@ public final class QuestDefinitions extends SimpleJsonResourceReloadListener {
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+    protected void apply(Map<Identifier, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
         replaceAll(load(files));
         FolkholdWorld.LOGGER.info("Loaded {} quest definitions", definitions.size());
     }
@@ -127,7 +129,7 @@ public final class QuestDefinitions extends SimpleJsonResourceReloadListener {
      * @param files the content of each file, by id
      * @return the valid definitions, by id, in the order of the ids
      */
-    public static Map<String, QuestDefinition> load(Map<ResourceLocation, JsonElement> files) {
+    public static Map<String, QuestDefinition> load(Map<Identifier, JsonElement> files) {
         Map<String, QuestDefinition> loaded = new LinkedHashMap<>();
         files.keySet().stream().sorted().forEach(location -> {
             String id = location.toString();

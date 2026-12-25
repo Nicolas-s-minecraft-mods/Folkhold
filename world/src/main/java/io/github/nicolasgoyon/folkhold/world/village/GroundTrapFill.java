@@ -930,7 +930,8 @@ public final class GroundTrapFill {
     /** The block of a cover: the floor block of the entry when it is natural ground, else dirt. */
     private static BlockState ground(Level level, BlockPos floor) {
         BlockState state = level.getBlockState(floor);
-        if (state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD)
+        if (state.is(BlockTags.SUBSTRATE_OVERWORLD) || state.is(BlockTags.SAND)
+                || state.is(BlockTags.BASE_STONE_OVERWORLD)
                 || state.is(BlockTags.TERRACOTTA) || state.is(Blocks.GRAVEL) || state.is(Blocks.SNOW_BLOCK)
                 || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE)) {
             return state.getBlock().defaultBlockState();

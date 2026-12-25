@@ -14,7 +14,6 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 
 /**
  * Changes of a structure tag: the NBT of a vanilla structure file, with {@code size}, {@code palette}, {@code blocks}
@@ -70,13 +69,13 @@ public final class TemplateTags {
 
     /** The size of a structure. */
     public static Vec3i size(CompoundTag tag) {
-        ListTag size = tag.getList("size", Tag.TAG_INT);
-        return new Vec3i(size.getInt(0), size.getInt(1), size.getInt(2));
+        ListTag size = tag.getListOrEmpty("size");
+        return new Vec3i(size.getIntOr(0, 0), size.getIntOr(1, 0), size.getIntOr(2, 0));
     }
 
     /** True if a structure has a palette that this class can change. */
     public static boolean hasPalette(CompoundTag tag) {
-        return tag.contains("palette", Tag.TAG_LIST) || tag.contains("palettes", Tag.TAG_LIST);
+        return tag.contains("palette") || tag.contains("palettes");
     }
 
     /**
@@ -89,16 +88,16 @@ public final class TemplateTags {
         List<String> warnings = new ArrayList<>();
         Map<String, Integer> removed = new TreeMap<>();
         for (CompoundTag block : blocks(tag)) {
-            String name = palette(tag).getCompound(block.getInt("state")).getString("Name");
+            String name = palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "");
             boolean connector = name.equals(JIGSAW)
-                    && block.getCompound("nbt").getString("name").equals(BuildingChecks.HOUSE_FRONT.toString());
+                    && block.getCompoundOrEmpty("nbt").getStringOr("name", "").equals(BuildingChecks.HOUSE_FRONT.toString());
             if (FORBIDDEN.contains(name) && !isMarker(tag, block) && !connector) {
                 setBlock(tag, pos(block), state(AIR, Map.of()), null);
                 removed.merge(name, 1, Integer::sum);
             }
         }
         removed.forEach((name, count) -> warnings.add("removed " + count + " forbidden blocks " + name));
-        ListTag entities = tag.getList("entities", Tag.TAG_COMPOUND);
+        ListTag entities = tag.getListOrEmpty("entities");
         if (!entities.isEmpty()) {
             warnings.add("removed " + entities.size() + " entities");
             tag.put("entities", new ListTag());
@@ -118,7 +117,7 @@ public final class TemplateTags {
         Map<String, BlockPos> markers = new LinkedHashMap<>();
         for (CompoundTag block : blocks(tag)) {
             if (isMarker(tag, block)) {
-                String text = block.getCompound("nbt").getString("metadata").trim();
+                String text = block.getCompoundOrEmpty("nbt").getStringOr("metadata", "").trim();
                 markers.putIfAbsent(text.substring(MARKER.length()), pos(block));
                 setBlock(tag, pos(block), state(AIR, Map.of()), null);
             }
@@ -134,8 +133,8 @@ public final class TemplateTags {
      */
     public static boolean hasConnector(CompoundTag tag, String name) {
         for (CompoundTag block : blocks(tag)) {
-            if (palette(tag).getCompound(block.getInt("state")).getString("Name").equals(JIGSAW)
-                    && block.getCompound("nbt").getString("name").equals(name)) {
+            if (palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "").equals(JIGSAW)
+                    && block.getCompoundOrEmpty("nbt").getStringOr("name", "").equals(name)) {
                 return true;
             }
         }
@@ -174,7 +173,7 @@ public final class TemplateTags {
     public static CompoundTag blockState(CompoundTag tag, BlockPos pos) {
         for (CompoundTag block : blocks(tag)) {
             if (pos(block).equals(pos)) {
-                return palette(tag).getCompound(block.getInt("state")).copy();
+                return palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).copy();
             }
         }
         return state(AIR, Map.of());
@@ -188,7 +187,7 @@ public final class TemplateTags {
      * @param name the block id
      */
     public static boolean isBlock(CompoundTag tag, BlockPos pos, String name) {
-        return blockState(tag, pos).getString("Name").equals(name);
+        return blockState(tag, pos).getStringOr("Name", "").equals(name);
     }
 
     /**
@@ -201,7 +200,7 @@ public final class TemplateTags {
     public static List<BlockPos> find(CompoundTag tag, String name) {
         List<BlockPos> found = new ArrayList<>();
         for (CompoundTag block : blocks(tag)) {
-            if (palette(tag).getCompound(block.getInt("state")).getString("Name").equals(name)) {
+            if (palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "").equals(name)) {
                 found.add(pos(block));
             }
         }
@@ -221,7 +220,7 @@ public final class TemplateTags {
         ListTag palette = palette(tag);
         int index = -1;
         for (int i = 0; i < palette.size(); i++) {
-            if (palette.getCompound(i).equals(state)) {
+            if (palette.getCompoundOrEmpty(i).equals(state)) {
                 index = i;
                 break;
             }
@@ -229,16 +228,16 @@ public final class TemplateTags {
         if (index < 0) {
             palette.add(state.copy());
             index = palette.size() - 1;
-            ListTag palettes = tag.getList("palettes", Tag.TAG_LIST);
+            ListTag palettes = tag.getListOrEmpty("palettes");
             for (int i = 1; i < palettes.size(); i++) {
-                palettes.getList(i).add(state.copy());
+                palettes.getListOrEmpty(i).add(state.copy());
             }
         }
-        ListTag blocks = tag.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocks = tag.getListOrEmpty("blocks");
         CompoundTag entry = null;
         for (int i = 0; i < blocks.size(); i++) {
-            if (pos(blocks.getCompound(i)).equals(pos)) {
-                entry = blocks.getCompound(i);
+            if (pos(blocks.getCompoundOrEmpty(i)).equals(pos)) {
+                entry = blocks.getCompoundOrEmpty(i);
                 break;
             }
         }
@@ -272,11 +271,11 @@ public final class TemplateTags {
     public static void setProperty(CompoundTag tag, BlockPos pos, String key, String value) {
         for (CompoundTag block : blocks(tag)) {
             if (pos(block).equals(pos)) {
-                CompoundTag state = palette(tag).getCompound(block.getInt("state")).copy();
-                CompoundTag properties = state.getCompound("Properties");
+                CompoundTag state = palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).copy();
+                CompoundTag properties = state.getCompoundOrEmpty("Properties");
                 properties.putString(key, value);
                 state.put("Properties", properties);
-                setBlock(tag, pos, state, block.contains("nbt") ? block.getCompound("nbt") : null);
+                setBlock(tag, pos, state, block.contains("nbt") ? block.getCompoundOrEmpty("nbt") : null);
                 return;
             }
         }
@@ -302,11 +301,11 @@ public final class TemplateTags {
 
     /** The text of a block state, as in a command: {@code name[key=value,...]}. */
     public static String stateString(CompoundTag state) {
-        StringBuilder text = new StringBuilder(state.getString("Name"));
-        CompoundTag properties = state.getCompound("Properties");
+        StringBuilder text = new StringBuilder(state.getStringOr("Name", ""));
+        CompoundTag properties = state.getCompoundOrEmpty("Properties");
         if (!properties.isEmpty()) {
-            List<String> values = properties.getAllKeys().stream().sorted()
-                    .map(key -> key + "=" + properties.getString(key)).toList();
+            List<String> values = properties.keySet().stream().sorted()
+                    .map(key -> key + "=" + properties.getStringOr(key, "")).toList();
             text.append('[').append(String.join(",", values)).append(']');
         }
         return text.toString();
@@ -329,34 +328,34 @@ public final class TemplateTags {
     }
 
     private static boolean isMarker(CompoundTag tag, CompoundTag block) {
-        if (!palette(tag).getCompound(block.getInt("state")).getString("Name").equals(STRUCTURE_BLOCK)) {
+        if (!palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "").equals(STRUCTURE_BLOCK)) {
             return false;
         }
-        CompoundTag nbt = block.getCompound("nbt");
-        return nbt.getString("mode").equals("DATA") && nbt.getString("metadata").trim().startsWith(MARKER);
+        CompoundTag nbt = block.getCompoundOrEmpty("nbt");
+        return nbt.getStringOr("mode", "").equals("DATA") && nbt.getStringOr("metadata", "").trim().startsWith(MARKER);
     }
 
     private static List<CompoundTag> blocks(CompoundTag tag) {
-        ListTag blocks = tag.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocks = tag.getListOrEmpty("blocks");
         List<CompoundTag> list = new ArrayList<>();
         for (int i = 0; i < blocks.size(); i++) {
-            list.add(blocks.getCompound(i));
+            list.add(blocks.getCompoundOrEmpty(i));
         }
         return list;
     }
 
     private static ListTag palette(CompoundTag tag) {
-        if (tag.contains("palettes", Tag.TAG_LIST)) {
-            return tag.getList("palettes", Tag.TAG_LIST).getList(0);
+        if (tag.contains("palettes")) {
+            return tag.getListOrEmpty("palettes").getListOrEmpty(0);
         }
-        if (!tag.contains("palette", Tag.TAG_LIST)) {
+        if (!tag.contains("palette")) {
             tag.put("palette", new ListTag());
         }
-        return tag.getList("palette", Tag.TAG_COMPOUND);
+        return tag.getListOrEmpty("palette");
     }
 
     private static BlockPos pos(CompoundTag block) {
-        ListTag pos = block.getList("pos", Tag.TAG_INT);
-        return new BlockPos(pos.getInt(0), pos.getInt(1), pos.getInt(2));
+        ListTag pos = block.getListOrEmpty("pos");
+        return new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0));
     }
 }

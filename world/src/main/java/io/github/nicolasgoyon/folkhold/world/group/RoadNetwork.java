@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.group;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.group.Route;
 import io.github.nicolasgoyon.folkhold.core.sim.group.RouteFinder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -15,7 +16,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -28,8 +29,10 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -52,14 +55,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class RoadNetwork extends SavedData {
     /** The blocks of a road floor. A data pack can change the tag. */
     public static final TagKey<Block> ROAD = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "road"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "road"));
     /** The free space above a road floor, in blocks. */
     static final int HEADROOM = 2;
     /** The routes near the changed chunks become old once in this time, in ticks: 30 seconds. */
     static final int FORGET_INTERVAL = 600;
     private static final String FILE_ID = "folkhold_world_roads";
-    private static final SavedData.Factory<RoadNetwork> FACTORY =
-            new SavedData.Factory<>(RoadNetwork::new, RoadNetwork::load, null);
+    private static final SavedDataType<RoadNetwork> TYPE =
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, RoadNetwork::new, RoadNetwork::load, RoadNetwork::save);
     private static final short NONE = Short.MIN_VALUE;
     private static final int COLUMNS = 16 * 16;
 
@@ -80,7 +83,7 @@ public final class RoadNetwork extends SavedData {
 
     /** The road network of the Overworld. Makes it when the level has none. */
     public static RoadNetwork get(ServerLevel overworld) {
-        return overworld.getDataStorage().computeIfAbsent(FACTORY, FILE_ID);
+        return TagSavedData.get(overworld.getServer(), TYPE);
     }
 
     /**
@@ -91,7 +94,7 @@ public final class RoadNetwork extends SavedData {
      * @return the Y of the road block
      */
     public int roadAt(int x, int z) {
-        short[] heights = chunks.get(ChunkPos.asLong(SectionPos.blockToSectionCoord(x),
+        short[] heights = chunks.get(ChunkPos.pack(SectionPos.blockToSectionCoord(x),
                 SectionPos.blockToSectionCoord(z)));
         if (heights == null) {
             return RouteFinder.NO_ROAD;
@@ -118,7 +121,7 @@ public final class RoadNetwork extends SavedData {
                 chunkX <= SectionPos.blockToSectionCoord(x + radius); chunkX++) {
             for (int chunkZ = SectionPos.blockToSectionCoord(z - radius);
                     chunkZ <= SectionPos.blockToSectionCoord(z + radius); chunkZ++) {
-                short[] heights = chunks.get(ChunkPos.asLong(chunkX, chunkZ));
+                short[] heights = chunks.get(ChunkPos.pack(chunkX, chunkZ));
                 if (heights == null) {
                     continue;
                 }
@@ -157,7 +160,7 @@ public final class RoadNetwork extends SavedData {
      * @return true if the roads of the chunk changed
      */
     public boolean scan(LevelChunk chunk) {
-        return replace(chunk.getPos().toLong(), scanChunk(chunk));
+        return replace(chunk.getPos().pack(), scanChunk(chunk));
     }
 
     /**
@@ -169,9 +172,9 @@ public final class RoadNetwork extends SavedData {
      * @return true if the road of the column changed
      */
     public boolean scanColumn(Level level, int x, int z) {
-        long key = ChunkPos.asLong(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
+        long key = ChunkPos.pack(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
         short[] old = chunks.get(key);
-        short y = (short) roadFloor(level, x, z, level.getMinBuildHeight(),
+        short y = (short) roadFloor(level, x, z, level.getMinY(),
                 level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z));
         int index = index(x, z);
         if ((old == null ? NONE : old[index]) == y) {
@@ -327,7 +330,7 @@ public final class RoadNetwork extends SavedData {
     /**
      * Gives the changed chunks since the last call, and forgets them.
      *
-     * @return the keys of the chunks ({@link ChunkPos#toLong()})
+     * @return the keys of the chunks ({@link ChunkPos#pack()})
      */
     Set<Long> takeChanged() {
         Set<Long> taken = Set.copyOf(changed);
@@ -337,9 +340,8 @@ public final class RoadNetwork extends SavedData {
 
     /** A chunk of the Overworld loads: the mod reads its roads. */
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD
-                && event.getChunk() instanceof LevelChunk chunk) {
-            get(level).scan(chunk);
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            get(level).scan(event.getChunk());
         }
     }
 
@@ -349,8 +351,8 @@ public final class RoadNetwork extends SavedData {
      */
     public static void onChunkUnload(ChunkEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD
-                && event.getChunk() instanceof LevelChunk chunk && ((RoadChunk) chunk).folkhold_world$blocksChanged()) {
-            get(level).scan(chunk);
+                && ((RoadChunk) event.getChunk()).folkhold_world$blocksChanged()) {
+            get(level).scan(event.getChunk());
         }
     }
 
@@ -360,7 +362,7 @@ public final class RoadNetwork extends SavedData {
     }
 
     /** A player breaks a block: the mod reads its column again at the next tick. */
-    public static void onBlockBroken(BlockEvent.BreakEvent event) {
+    public static void onBlockBroken(BreakBlockEvent event) {
         queue(event);
     }
 
@@ -402,7 +404,6 @@ public final class RoadNetwork extends SavedData {
         }
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Map.Entry<Long, short[]> entry : chunks.entrySet()) {
@@ -438,16 +439,16 @@ public final class RoadNetwork extends SavedData {
      */
     public static RoadNetwork load(CompoundTag tag, HolderLookup.Provider registries) {
         RoadNetwork network = new RoadNetwork();
-        for (Tag element : tag.getList("Chunks", Tag.TAG_COMPOUND)) {
+        for (Tag element : tag.getListOrEmpty("Chunks")) {
             CompoundTag chunk = (CompoundTag) element;
             short[] heights = empty();
-            for (int column : chunk.getIntArray("Columns")) {
+            for (int column : chunk.getIntArray("Columns").orElse(new int[0])) {
                 int index = column >>> 16;
                 if (index < COLUMNS) {
                     heights[index] = (short) (column & 0xFFFF);
                 }
             }
-            network.chunks.put(chunk.getLong("Pos"), heights);
+            network.chunks.put(chunk.getLongOr("Pos", 0L), heights);
         }
         return network;
     }

@@ -38,6 +38,19 @@ public final class CavePiece extends PoolElementStructurePiece implements PieceB
                 element.getBoundingBox(templates, origin, rotation), LiquidSettings.IGNORE_WATERLOGGING);
     }
 
+    /** The ground level of the pool element, as for a vanilla jigsaw piece. */
+    @Override
+    public int getBeardifierGroundLevelDelta() {
+        return super.getGroundLevelDelta();
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return super.getGroundLevelDelta();
+    }
+
     /** Loads a piece. */
     public CavePiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(context, tag);

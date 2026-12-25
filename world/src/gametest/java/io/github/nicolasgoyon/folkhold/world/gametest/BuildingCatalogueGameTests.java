@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
@@ -27,10 +29,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -50,14 +51,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the catalogue of the building files (see {@link BuildingCatalogue}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class BuildingCatalogueGameTests {
     /** The pools of the buildings on the plots, as {@code tools/structures/village.py} names them. */
     private static final Set<String> BUILDING_POOLS = Set.of("houses", "homes", "bank", "jobs", "jobs_step2",
@@ -90,17 +88,17 @@ public final class BuildingCatalogueGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
     public static void eachTemplateOfTheBuildingPoolsHasAFile(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Map<ResourceLocation, BuildingMeta> buildings = BuildingCatalogue.all();
-        Set<ResourceLocation> covered = new HashSet<>();
+        Map<Identifier, BuildingMeta> buildings = BuildingCatalogue.all();
+        Set<Identifier> covered = new HashSet<>();
         for (BuildingMeta meta : buildings.values()) {
             covered.add(meta.structure());
             covered.addAll(meta.variants().values());
         }
         List<String> missing = new ArrayList<>();
         int templates = 0;
-        var pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        var pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         for (ResourceKey<StructureTemplatePool> key : pools.registryKeySet()) {
-            ResourceLocation id = key.location();
+            Identifier id = key.identifier();
             String path = id.getPath();
             String name = path.substring(path.lastIndexOf('/') + 1);
             if (!id.getNamespace().equals(FolkholdWorld.MOD_ID) || !path.startsWith("village/")
@@ -108,7 +106,8 @@ public final class BuildingCatalogueGameTests {
                     || !BUILDING_POOLS.contains(name)) {
                 continue;
             }
-            for (StructurePoolElement element : pools.getOrThrow(key).getShuffledTemplates(RandomSource.create(0L))) {
+            for (StructurePoolElement element : pools.getOrThrow(key).value()
+                    .getShuffledTemplates(RandomSource.create(0L))) {
                 var template = VillageReference.templateOf(level, element);
                 if (template.isEmpty()) {
                     continue;
@@ -154,9 +153,9 @@ public final class BuildingCatalogueGameTests {
                         && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values().stream().sorted().toList());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 Optional<StructureTemplate> template = level.getStructureManager().get(id);
                 if (template.isEmpty()) {
                     problems.add("no template " + id);
@@ -190,9 +189,9 @@ public final class BuildingCatalogueGameTests {
                         && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values().stream().sorted().toList());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 Optional<StructureTemplate> template = level.getStructureManager().get(id);
                 if (template.isEmpty()) {
                     problems.add("no template " + id);
@@ -229,9 +228,9 @@ public final class BuildingCatalogueGameTests {
                         && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values().stream().sorted().toList());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 if (level.getStructureManager().get(id).isEmpty()) {
                     problems.add("no template " + id);
                     continue;
@@ -284,9 +283,9 @@ public final class BuildingCatalogueGameTests {
                         && meta.pools().values().stream().anyMatch(weight -> weight > 0))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values().stream().sorted().toList());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 Optional<StructureTemplate> template = level.getStructureManager().get(id);
                 if (template.isEmpty()) {
                     problems.add("no template " + id);

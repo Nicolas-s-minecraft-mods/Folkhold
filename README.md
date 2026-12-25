@@ -11,9 +11,9 @@ The reputation of the player decides how each village receives them.
 [![Release workflow](https://img.shields.io/github/actions/workflow/status/Nicolas-s-minecraft-mods/Folkhold/release.yml?label=release&logo=github)](https://github.com/Nicolas-s-minecraft-mods/Folkhold/actions/workflows/release.yml)
 [![Latest version](https://img.shields.io/endpoint?url=https%3A%2F%2Fnicolas-s-minecraft-mods.github.io%2FFolkhold%2Fversion.json)](https://github.com/Nicolas-s-minecraft-mods/Folkhold/releases)
 
-[![Minecraft 1.21.1](https://img.shields.io/badge/Minecraft-1.21.1-62B47A)](https://www.minecraft.net)
+[![Minecraft 26.1.2](https://img.shields.io/badge/Minecraft-26.1.2-62B47A)](https://www.minecraft.net)
 [![NeoForge 21.1](https://img.shields.io/badge/NeoForge-21.1-D7742F)](https://neoforged.net)
-[![Java 21](https://img.shields.io/badge/Java-21-ED8B00)](https://adoptium.net)
+[![Java 25](https://img.shields.io/badge/Java-25-ED8B00)](https://adoptium.net)
 [![Languages: English, French](https://img.shields.io/badge/languages-English%20%7C%20French-4C7EBF)](CONTRIBUTING.md#translations)
 [![Code license: MIT](https://img.shields.io/badge/code-MIT-2EA44F)](LICENSE)
 [![Assets license: CC BY 4.0](https://img.shields.io/badge/assets-CC%20BY%204.0-8A8A8A)](docs/ASSETS_LICENSES.md)
@@ -51,7 +51,7 @@ The modpack is the simple way to play. It contains the Folkhold mods and a selec
 
 For another launcher that reads Modrinth packs, for example the [Modrinth App](https://modrinth.com/app), use [folkhold.mrpack](https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold.mrpack). This link always gives the latest release, but the installed modpack does not update itself.
 
-To use the mods without the modpack, put `folkhold_core`, `folkhold_blocks` and `folkhold_world` from the release in the `mods` folder of a Minecraft 1.21.1 instance. The instance needs NeoForge 21.1.259 or later, [GeckoLib](https://modrinth.com/mod/geckolib) 4.9.3 or later and [Cartofold](https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases) 0.54.0 or later. The client also needs [Confee](https://www.curseforge.com/minecraft/mc-mods/confee) 0.2.0 or later. `folkhold_events` and `folkhold_balance` are optional.
+To use the mods without the modpack, put `folkhold_core`, `folkhold_blocks` and `folkhold_world` from the release in the `mods` folder of a Minecraft 26.1.2 instance. The instance needs NeoForge 26.1.2.130 or later, [GeckoLib](https://modrinth.com/mod/geckolib) 5.5.3 or later and [Cartofold](https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases) 1.0.0 or later. The client also needs [Confee](https://www.curseforge.com/minecraft/mc-mods/confee) 0.3.0 or later. `folkhold_events` and `folkhold_balance` are optional.
 
 ## Modules
 

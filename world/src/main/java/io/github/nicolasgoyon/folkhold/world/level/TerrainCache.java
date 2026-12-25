@@ -127,8 +127,8 @@ public final class TerrainCache {
             return column;
         }
         if (noise == null) {
-            column = TerrainColumns.column(generator.getBaseColumn(x, z, height, random), height.getMinBuildHeight(),
-                    height.getMaxBuildHeight());
+            column = TerrainColumns.column(generator.getBaseColumn(x, z, height, random), height.getMinY(),
+                    (height.getMaxY() + 1));
         } else {
             int width = settings(noise).getCellWidth();
             int cellX = Math.floorDiv(x, width) * width;
@@ -194,7 +194,7 @@ public final class TerrainCache {
         int cellHeight = settings.getCellHeight();
         int firstCellY = Math.floorDiv(settings.minY(), cellHeight);
         BlockState fill = generator.generatorSettings().value().defaultBlock();
-        int minY = height.getMinBuildHeight();
+        int minY = height.getMinY();
         int surface = minY;
         boolean lava = false;
         boolean surfaceFound = false;

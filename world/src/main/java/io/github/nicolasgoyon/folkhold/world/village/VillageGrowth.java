@@ -28,7 +28,7 @@ import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Mirror;
@@ -150,8 +150,8 @@ public final class VillageGrowth {
      * @param homes the id of the pool of the homes of the variant
      * @return the ids of the pools
      */
-    public static List<ResourceLocation> pools(ResourceLocation homes) {
-        List<ResourceLocation> pools = new ArrayList<>(List.of(VillagePlots.sibling(homes, VillagePlots.JOBS)));
+    public static List<Identifier> pools(Identifier homes) {
+        List<Identifier> pools = new ArrayList<>(List.of(VillagePlots.sibling(homes, VillagePlots.JOBS)));
         HOME_STEPS.forEach(step -> pools.add(stepPool(homes, step)));
         pools.addAll(List.of(VillagePlots.sibling(homes, HOUSES), VillagePlots.sibling(homes, MARKET),
                 VillagePlots.sibling(homes, FIELDS), VillagePlots.sibling(homes, MILLS)));
@@ -166,7 +166,7 @@ public final class VillageGrowth {
      * @param step  the step, from {@link #HOME_STEPS}
      * @return the id of the pool {@code jobs_step<step>}
      */
-    public static ResourceLocation stepPool(ResourceLocation homes, int step) {
+    public static Identifier stepPool(Identifier homes, int step) {
         return VillagePlots.sibling(homes, VillagePlots.JOBS + STEP_SUFFIX + step);
     }
 
@@ -290,7 +290,7 @@ public final class VillageGrowth {
             VillageReference reference) {
         BlockPos heartPos = heart.getBlockPos();
         int maxStep = HomeSteps.maxStep(LevelTables.get(), settlement.level());
-        record Candidate(VillageReference.Piece piece, int step, ResourceLocation next) {
+        record Candidate(VillageReference.Piece piece, int step, Identifier next) {
         }
         List<Candidate> candidates = new ArrayList<>();
         for (VillageReference.Piece piece : reference.pieces()) {
@@ -298,7 +298,7 @@ public final class VillageGrowth {
             if (step == 0 || !HomeSteps.grows(true, false, step, maxStep)) {
                 continue;
             }
-            ResourceLocation next = nextStep(piece.template(), step);
+            Identifier next = nextStep(piece.template(), step);
             if (level.getStructureManager().get(next).isPresent()) {
                 candidates.add(new Candidate(piece, step, next));
             }
@@ -331,7 +331,7 @@ public final class VillageGrowth {
      * @param template the template of the piece
      * @return the step, or 0
      */
-    public static int homeStep(ResourceLocation template) {
+    public static int homeStep(Identifier template) {
         String path = template.getPath();
         String name = path.substring(path.lastIndexOf('/') + 1);
         if (!name.startsWith(JOB_PREFIX)) {
@@ -349,10 +349,10 @@ public final class VillageGrowth {
     }
 
     /** The template of the next step of a home of a step. */
-    private static ResourceLocation nextStep(ResourceLocation template, int step) {
+    private static Identifier nextStep(Identifier template, int step) {
         String path = template.getPath();
         String first = step == HomeSteps.FIRST ? path : path.substring(0, path.lastIndexOf(STEP_SUFFIX));
-        return ResourceLocation.fromNamespaceAndPath(template.getNamespace(), first + STEP_SUFFIX + (step + 1));
+        return Identifier.fromNamespaceAndPath(template.getNamespace(), first + STEP_SUFFIX + (step + 1));
     }
 
     /**
@@ -416,7 +416,7 @@ public final class VillageGrowth {
             VillageReference reference, List<VillagePlots.Plot> plots, List<String> posts) {
         List<Job> eligible = new ArrayList<>(Economies.eligibleJobs(level.getServer(), settlement));
         long seed = JobAssignment.postSeed(Settlements.seed(settlement.id()), posts.size());
-        ResourceLocation homes = reference.homes().orElseThrow();
+        Identifier homes = reference.homes().orElseThrow();
         boolean complete = true;
         for (int i = 0; i < WORKSHOP_JOBS; i++) {
             Optional<String> job = JobAssignment.next(posts, eligible, Merchants::trades, seed);
@@ -443,14 +443,14 @@ public final class VillageGrowth {
      * @param jobId the job id
      * @return the piece {@code job_<path of the job id>}, or empty when the variant has no such piece
      */
-    static Optional<StructurePoolElement> workshop(ServerLevel level, ResourceLocation homes, String jobId) {
-        ResourceLocation job = ResourceLocation.tryParse(jobId);
+    static Optional<StructurePoolElement> workshop(ServerLevel level, Identifier homes, String jobId) {
+        Identifier job = Identifier.tryParse(jobId);
         if (job == null) {
             return Optional.empty();
         }
         String suffix = "/" + JOB_PREFIX + job.getPath();
         return pool(level, VillagePlots.sibling(homes, VillagePlots.JOBS))
-                .flatMap(pool -> pool.getShuffledTemplates(level.random).stream()
+                .flatMap(pool -> pool.getShuffledTemplates(level.getRandom()).stream()
                 .filter(element -> VillageReference.templateOf(level, element)
                         .filter(template -> template.getPath().endsWith(suffix)).isPresent())
                 .findFirst());
@@ -470,7 +470,7 @@ public final class VillageGrowth {
     private static Attempt start(ServerLevel level, VillageHeartBlockEntity heart, VillageReference reference,
             List<VillagePlots.Plot> plots, StructurePoolElement element) {
         BlockPos heartPos = heart.getBlockPos();
-        Optional<ResourceLocation> template = VillageReference.templateOf(level, element);
+        Optional<Identifier> template = VillageReference.templateOf(level, element);
         if (template.isEmpty()) {
             return Attempt.NONE;
         }
@@ -528,8 +528,8 @@ public final class VillageGrowth {
                 heartPos, null));
     }
 
-    private static Optional<StructureTemplatePool> pool(ServerLevel level, ResourceLocation id) {
-        return level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).getOptional(id);
+    private static Optional<StructureTemplatePool> pool(ServerLevel level, Identifier id) {
+        return level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).getOptional(id);
     }
 
     /**
@@ -541,15 +541,15 @@ public final class VillageGrowth {
      * @return the piece, or empty when the variant has no piece for the step. A home is a house-workshop: its piece
      *     comes from {@link #workshop}, and this method gives no piece for it.
      */
-    static Optional<StructurePoolElement> piece(ServerLevel level, VillageBuildings.Step step, ResourceLocation homes) {
+    static Optional<StructurePoolElement> piece(ServerLevel level, VillageBuildings.Step step, Identifier homes) {
         return switch (step.type()) {
             case FIRST_POST, HOME -> Optional.empty();
             case MARKET -> pool(level, VillagePlots.sibling(homes, MARKET))
-                    .map(pool -> pool.getRandomTemplate(level.random));
+                    .map(pool -> pool.getRandomTemplate(level.getRandom()));
             case BUILDING -> {
                 String suffix = "/" + BUILDING_PREFIX + step.kind();
                 yield pool(level, VillagePlots.sibling(homes, HOUSES))
-                        .flatMap(pool -> pool.getShuffledTemplates(level.random).stream()
+                        .flatMap(pool -> pool.getShuffledTemplates(level.getRandom()).stream()
                         .filter(element -> VillageReference.templateOf(level, element)
                                 .filter(template -> template.getPath().endsWith(suffix)).isPresent())
                         .findFirst());

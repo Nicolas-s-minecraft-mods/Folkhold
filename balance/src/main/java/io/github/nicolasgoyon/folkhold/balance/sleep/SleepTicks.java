@@ -2,10 +2,14 @@ package io.github.nicolasgoyon.folkhold.balance.sleep;
 
 import io.github.nicolasgoyon.folkhold.balance.FolkholdBalance;
 import io.github.nicolasgoyon.folkhold.balance.config.BalanceConfig;
+import java.util.Optional;
+import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.clock.ClockTimeMarkers;
+import net.minecraft.world.clock.WorldClock;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -57,15 +61,16 @@ public final class SleepTicks {
 
     /**
      * Ends a fast night that reached its limit: all the players wake. With {@link NightLimitAction#SKIP} and the game
-     * rule {@code doDaylightCycle}, the day time of the overworld first jumps to the morning, with no simulation.
+     * rule {@code advance_time}, the day time of the overworld first jumps to the morning, with no simulation.
      */
     private static void endNight(MinecraftServer server, NightLimitAction action, long elapsedNanos) {
         ServerLevel overworld = server.overworld();
-        long dayTime = overworld.getDayTime() % DAY_TICKS;
-        boolean skip = action == NightLimitAction.SKIP && dayTime != 0L
-                && overworld.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT);
+        long dayTime = overworld.getOverworldClockTime() % DAY_TICKS;
+        Optional<Holder<WorldClock>> clock = overworld.dimensionType().defaultClock();
+        boolean skip = action == NightLimitAction.SKIP && dayTime != 0L && clock.isPresent()
+                && overworld.getGameRules().get(GameRules.ADVANCE_TIME);
         if (skip) {
-            overworld.setDayTime(overworld.getDayTime() + DAY_TICKS - dayTime);
+            overworld.clockManager().moveToTimeMarker(clock.get(), ClockTimeMarkers.WAKE_UP_FROM_SLEEP);
         }
         FolkholdBalance.LOGGER.info("The fast night reached its limit after {} s: {}.", elapsedNanos / NANOS_PER_SECOND,
                 skip ? "the day time jumps to the morning with no simulation, and the players wake"

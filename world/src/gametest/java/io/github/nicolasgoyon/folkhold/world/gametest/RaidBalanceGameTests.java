@@ -2,6 +2,10 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.google.common.base.Splitter;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestGenerator;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.gametest.TestFunction;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PalisadeHeights;
@@ -19,7 +23,7 @@ import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -30,27 +34,22 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.gametest.framework.StructureUtils;
-import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.level.ChunkPos;
@@ -59,8 +58,6 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The harness of the raid balance: a vanilla raid of a given level against a faction village of a given level. The
@@ -118,7 +115,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * releases the tickets of the chunks and removes the raiders and the units of the trial.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RaidBalanceGameTests {
     /** The real-time limit of a trial, in seconds. */
     static final long TRIAL_SECONDS = 600;
@@ -175,12 +171,10 @@ public final class RaidBalanceGameTests {
     /** The size of a chunk, in blocks. */
     private static final int CHUNK = 16;
     /**
-     * The ticket that keeps the chunks of a trial loaded and ticking. The key is the absolute position of the heart: two
-     * tests that share a chunk have two different tickets, and the release of one test does not remove the ticket of
-     * the other test.
+     * The number of running trials that keep each chunk, by packed chunk position. The chunk has one ticket of
+     * {@link TestTickets#raidTrial} for all its trials: the ticket goes away with the last trial of the chunk.
      */
-    private static final TicketType<BlockPos> TRIAL_TICKET =
-            TicketType.create("folkhold_raid_trial", Comparator.comparingLong(BlockPos::asLong));
+    private static final Map<Long, Integer> TRIAL_CHUNKS = new HashMap<>();
     /** The distance of a ticket that makes its chunk entity ticking, as a forced chunk. */
     private static final int TICKET_DISTANCE = 2;
 
@@ -448,9 +442,10 @@ public final class RaidBalanceGameTests {
                     chunkWait[1] = System.nanoTime() - chunkWait[0];
                     TestSupport.buildFloor(helper, HUGE);
                     // The raiders come from outside the test area: no barriers around it.
-                    StructureUtils.removeBarriers(helper.getBounds(), level);
+                    helper.testInfo.getTestInstanceBlockEntity().removeBarriers();
                     helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-                    VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+                    VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(HEART));
                     TestSupport.setLevel(helper, heart, villageLevel);
                     String regionCulture = regionCulture(helper, heart);
                     joinFaction(helper, heart, culture);
@@ -548,7 +543,8 @@ public final class RaidBalanceGameTests {
         FactionSpec faction = FactionData.get(server).factions().stream()
                 .filter(spec -> spec.cultureId().equals(culture))
                 .findFirst()
-                .orElseThrow(() -> new GameTestAssertException("No faction of the culture " + culture));
+                .orElseThrow(() -> helper.assertionException(Component.literal("No faction of the culture "
+                        + culture)));
         Settlement settlement = Settlements.of(server, heart).orElseThrow();
         settlement.setFactionId(faction.id());
         heart.adoptSettlement(UUID.fromString(settlement.id()), faction.id(), settlement.name());
@@ -662,9 +658,9 @@ public final class RaidBalanceGameTests {
 
     /**
      * Keeps the chunks near the heart loaded and ticking, or stops it. The trial adds a ticket of
-     * {@link #TRIAL_TICKET} to each chunk, not a forced chunk: the GameTest runner forces the chunks of the next test,
-     * and a forced chunk has no owner. Thus the release of the tickets at the end of a test does not unload the
-     * chunks of the next test.
+     * {@link TestTickets#raidTrial} to each chunk, not a forced chunk: the GameTest runner forces the chunks of the
+     * next test, and a forced chunk has no owner. Thus the release of the tickets at the end of a test does not unload
+     * the chunks of the next test.
      */
     private static void forceChunks(GameTestHelper helper, boolean forced) {
         BlockPos heart = helper.absolutePos(HEART);
@@ -674,9 +670,12 @@ public final class RaidBalanceGameTests {
             for (int z = (heart.getZ() - radius) >> 4; z <= (heart.getZ() + radius) >> 4; z++) {
                 ChunkPos chunk = new ChunkPos(x, z);
                 if (forced) {
-                    chunks.addRegionTicket(TRIAL_TICKET, chunk, TICKET_DISTANCE, heart);
-                } else {
-                    chunks.removeRegionTicket(TRIAL_TICKET, chunk, TICKET_DISTANCE, heart);
+                    if (TRIAL_CHUNKS.merge(chunk.pack(), 1, Integer::sum) == 1) {
+                        chunks.addTicketWithRadius(TestTickets.raidTrial(), chunk, TICKET_DISTANCE);
+                    }
+                } else if (TRIAL_CHUNKS.computeIfPresent(chunk.pack(), (_, count) -> count > 1 ? count - 1 : null)
+                        == null) {
+                    chunks.removeTicketWithRadius(TestTickets.raidTrial(), chunk, TICKET_DISTANCE);
                 }
             }
         }
@@ -733,9 +732,9 @@ public final class RaidBalanceGameTests {
             raid.setRaidOmenLevel(raidLevel);
             garrison = fullSize(heart);
             // The raid starts at noon, also after a long setup.
-            level.setDayTime(TestSupport.NOON);
+            TestSupport.setDayTime(level, TestSupport.NOON);
             startTick = level.getGameTime();
-            startDayTime = level.getDayTime();
+            startDayTime = level.getOverworldClockTime();
             chunksAtStart = tickingChunks(level, heart.getBlockPos());
             inhabitants = VillageFolk.inhabitants(level, heart.getBlockPos()).size();
             startNanos = System.nanoTime();
@@ -787,7 +786,7 @@ public final class RaidBalanceGameTests {
             }
             endTick = tick;
             endNanos = now;
-            endDayTime = heart.getLevel().getDayTime();
+            endDayTime = heart.getLevel().getOverworldClockTime();
             return true;
         }
 

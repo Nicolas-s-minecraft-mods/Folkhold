@@ -96,14 +96,14 @@ public final class PortPiece extends StructurePiece implements PieceBeardifierMo
     /** Loads a port. */
     public PortPiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(ModStructures.PORT.get(), tag);
-        this.middleX = tag.getInt("X");
-        this.middleZ = tag.getInt("Z");
-        this.outX = tag.getInt("OutX");
-        this.outZ = tag.getInt("OutZ");
-        this.deckY = tag.getInt("DeckY");
-        this.lowestStep = tag.getInt("LowestStep");
+        this.middleX = tag.getIntOr("X", 0);
+        this.middleZ = tag.getIntOr("Z", 0);
+        this.outX = tag.getIntOr("OutX", 0);
+        this.outZ = tag.getIntOr("OutZ", 0);
+        this.deckY = tag.getIntOr("DeckY", 0);
+        this.lowestStep = tag.getIntOr("LowestStep", 0);
         this.blocks = PierBlocks.load(context.registryAccess().lookupOrThrow(Registries.BLOCK),
-                tag.getCompound("Blocks"));
+                tag.getCompoundOrEmpty("Blocks"));
     }
 
     /**
@@ -207,7 +207,7 @@ public final class PortPiece extends StructurePiece implements PieceBeardifierMo
         }
         // The moored boat: on the water at the last row, on the side of the lantern, out of the rail.
         BlockPos boat = at(first + JETTY_LENGTH - 1, offset - BOAT_SIDE);
-        MooredBoats.moor(level, box, boat.getX(), deckY, boat.getZ(), Direction.fromDelta(outX, 0, outZ),
+        MooredBoats.moor(level, box, boat.getX(), deckY, boat.getZ(), Direction.getNearest(outX, 0, outZ, null),
                 blocks.deck());
     }
 
@@ -247,7 +247,14 @@ public final class PortPiece extends StructurePiece implements PieceBeardifierMo
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
@@ -17,14 +19,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -38,8 +39,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the cliff houses: the pieces of the pool {@code cliff_houses} of each style and each biome
@@ -48,7 +47,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * reach test of their beds is {@link HomeTemplateGameTests#eachHomeWorkBlockAndBedCanBeReached}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CliffHouseTemplateGameTests {
     /** The cliff houses of each variant, by template name, with their number of storeys. */
     static final Map<String, Integer> CLIFF_HOUSES = Map.of("cliff_house_2", 2, "cliff_house_3", 3);
@@ -61,11 +59,11 @@ public final class CliffHouseTemplateGameTests {
     /** The width of the body of the house, from x = 0: the stair of the upper doors is east of it. */
     private static final int BODY = 7;
     /** The cliff house of the walk test: 3 storeys, in the base variant of all the cultures. */
-    private static final ResourceLocation WALK_HOUSE = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier WALK_HOUSE = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/cliff_house_3");
     /** The processor list of the houses of the base variant: the foundation under the house. */
     private static final ResourceKey<StructureProcessorList> FOUNDATION = ResourceKey.create(
-            Registries.PROCESSOR_LIST, ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+            Registries.PROCESSOR_LIST, Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                     "village/foundation"));
     /** The size of the floor of the walk test. */
     private static final int WALK_FLOOR = 32;
@@ -104,12 +102,12 @@ public final class CliffHouseTemplateGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "home_templates")
     public static void eachCliffHouseHasADoorOnEachStorey(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<String> problems = new ArrayList<>();
         int pieces = 0;
         for (String style : JobBuildingTemplateGameTests.STYLES) {
             for (String variant : JobBuildingTemplateGameTests.VARIANTS) {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+                Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                         "village/" + style + variant + VillagePieces.CLIFF_HOUSES);
                 Optional<StructureTemplatePool> pool = pools.getOptional(id);
                 if (pool.isEmpty()) {
@@ -118,7 +116,7 @@ public final class CliffHouseTemplateGameTests {
                 }
                 Set<String> names = new TreeSet<>();
                 for (StructurePoolElement element : pool.get().getShuffledTemplates(RandomSource.create(0L))) {
-                    Optional<ResourceLocation> template = VillageReference.templateOf(level, element);
+                    Optional<Identifier> template = VillageReference.templateOf(level, element);
                     if (template.isEmpty()) {
                         problems.add(id + " has an element with no template");
                         continue;
@@ -134,7 +132,7 @@ public final class CliffHouseTemplateGameTests {
                     pieces++;
                     check(level, template.get(), storeys, problems);
                     if (CULTURE_STYLES.contains(style)) {
-                        ResourceLocation plain = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+                        Identifier plain = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
                                 "village/" + variant + name);
                         if (blocks(level, template.get()).equals(blocks(level, plain))) {
                             problems.add(template.get() + " has the style of all the cultures");
@@ -190,7 +188,7 @@ public final class CliffHouseTemplateGameTests {
         }
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE)
                 .setKnownShape(true);
-        level.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST).getOrThrow(FOUNDATION).list()
+        level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST).getOrThrow(FOUNDATION).value().list()
                 .forEach(settings::addProcessor);
         BlockPos origin = helper.absolutePos(WALK_ORIGIN);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
@@ -242,7 +240,7 @@ public final class CliffHouseTemplateGameTests {
     }
 
     /** The blocks of a template by position, as the builders place them, or an empty map with no template. */
-    private static Map<BlockPos, BlockState> blocks(ServerLevel level, ResourceLocation id) {
+    private static Map<BlockPos, BlockState> blocks(ServerLevel level, Identifier id) {
         Map<BlockPos, BlockState> blocks = new HashMap<>();
         level.getStructureManager().get(id).ifPresent(template -> ConstructionTargets.templateBlocks(level, template)
                 .forEach(block -> blocks.put(block.pos(), block.state())));
@@ -250,7 +248,7 @@ public final class CliffHouseTemplateGameTests {
     }
 
     /** Checks one cliff house: see {@link #eachCliffHouseHasADoorOnEachStorey}. */
-    private static void check(ServerLevel level, ResourceLocation id, int storeys, List<String> problems) {
+    private static void check(ServerLevel level, Identifier id, int storeys, List<String> problems) {
         Optional<StructureTemplate> found = level.getStructureManager().get(id);
         if (found.isEmpty()) {
             problems.add("no template " + id);

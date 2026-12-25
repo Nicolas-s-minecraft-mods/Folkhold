@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -50,7 +50,7 @@ public final class BuilderSites {
      * @param operator the player that gets the end of the construction, or null
      * @return the site
      */
-    public static BuilderSite start(ServerLevel level, ResourceLocation template, BlockPos origin, Rotation rotation,
+    public static BuilderSite start(ServerLevel level, Identifier template, BlockPos origin, Rotation rotation,
             Mirror mirror, BlockPos heart, @Nullable UUID operator) {
         return BuilderSiteData.get(level).add(template, origin, rotation, mirror, heart, operator);
     }

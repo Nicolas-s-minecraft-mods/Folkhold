@@ -10,7 +10,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -37,21 +37,20 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 public final class PillagerTerritories {
     /** The structures that are pillager camps. */
     public static final TagKey<Structure> SITES = TagKey.create(Registries.STRUCTURE,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "pillager_sites"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "pillager_sites"));
 
     private PillagerTerritories() {
     }
 
     /** A chunk of the Overworld loads: the mod records the pillager camps that start in it. */
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD
-                && event.getChunk() instanceof LevelChunk chunk) {
-            scan(level, chunk);
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
+            scan(level, event.getChunk());
         }
     }
 
     private static void scan(ServerLevel level, LevelChunk chunk) {
-        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Registry<Structure> structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
             StructureStart start = entry.getValue();
             if (!start.isValid() || !structures.wrapAsHolder(entry.getKey()).is(SITES)) {
@@ -59,7 +58,7 @@ public final class PillagerTerritories {
             }
             ChunkPos startChunk = start.getChunkPos();
             BoundingBox box = start.getBoundingBox();
-            PillagerCamp camp = new PillagerCamp(PillagerCamp.id(startChunk.x, startChunk.z), box.getCenter().getX(),
+            PillagerCamp camp = new PillagerCamp(PillagerCamp.id(startChunk.x(), startChunk.z()), box.getCenter().getX(),
                     box.minY(), box.getCenter().getZ(), WorldConfig.PILLAGER_TERRITORY_RADIUS.get());
             if (PillagerData.get(level.getServer()).setCamp(camp)) {
                 FolkholdWorld.LOGGER.debug("Pillager camp {} at {} {} {}", camp.id(), camp.x(), camp.y(), camp.z());

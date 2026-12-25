@@ -30,7 +30,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -84,10 +84,10 @@ public final class ConstructionPlacement {
             status(player, Component.translatable(KEY + "not_operator"), false);
             return;
         }
-        List<ResourceLocation> templates = player.serverLevel().getStructureManager().listTemplates()
+        List<Identifier> templates = player.level().getStructureManager().listTemplates()
                 .distinct()
-                .sorted(Comparator.comparing((ResourceLocation id) -> !id.getNamespace().equals(FolkholdWorld.MOD_ID))
-                        .thenComparing(ResourceLocation::toString))
+                .sorted(Comparator.comparing((Identifier id) -> !id.getNamespace().equals(FolkholdWorld.MOD_ID))
+                        .thenComparing(Identifier::toString))
                 .toList();
         ModNetwork.send(player, new ConstructionTemplatesPayload(templates));
     }
@@ -98,8 +98,8 @@ public final class ConstructionPlacement {
      * @param player the player
      * @param id     the id of the template
      */
-    public static void sendPreview(ServerPlayer player, ResourceLocation id) {
-        ServerLevel level = player.serverLevel();
+    public static void sendPreview(ServerPlayer player, Identifier id) {
+        ServerLevel level = player.level();
         Optional<StructureTemplate> template = checkedTemplate(player, id);
         if (template.isPresent()) {
             ModNetwork.send(player, preview(level, id, template.get()));
@@ -115,7 +115,7 @@ public final class ConstructionPlacement {
      * @param template the template
      * @return the payload
      */
-    public static ConstructionPreviewPayload preview(ServerLevel level, ResourceLocation id,
+    public static ConstructionPreviewPayload preview(ServerLevel level, Identifier id,
             StructureTemplate template) {
         Map<BlockState, Integer> palette = new LinkedHashMap<>();
         List<Entry> blocks = new ArrayList<>();
@@ -141,7 +141,7 @@ public final class ConstructionPlacement {
         if (template.isEmpty()) {
             return false;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         BoundingBox box = GhostPlacement.box(template.get().getSize(), request.rotation(), request.mirror(),
                 request.origin());
         double dx = (box.minX() + box.maxX() + 1) / 2.0 - player.getX();
@@ -268,7 +268,7 @@ public final class ConstructionPlacement {
      * @param operator the player that gets the end of the construction, or null
      * @return the answer for the operator
      */
-    public static BuildersAnswer startBuilders(ServerLevel level, ResourceLocation template, BlockPos origin,
+    public static BuildersAnswer startBuilders(ServerLevel level, Identifier template, BlockPos origin,
             Rotation rotation, Mirror mirror, BoundingBox box, @Nullable UUID operator) {
         if (WorldConfig.BUILDERS.get() <= 0) {
             return new BuildersAnswer(Optional.empty(), Component.translatable(KEY + "no_builders"));
@@ -295,19 +295,19 @@ public final class ConstructionPlacement {
 
     /** True if the player can use the construction tool. */
     public static boolean allowed(ServerPlayer player) {
-        return player.hasPermissions(AdminActions.PERMISSION_LEVEL);
+        return player.permissions().hasPermission(AdminActions.PERMISSION);
     }
 
     /**
      * The template of a request, after the checks of the permission and of the size. A failed check sends an error to
      * the player.
      */
-    private static Optional<StructureTemplate> checkedTemplate(ServerPlayer player, ResourceLocation id) {
+    private static Optional<StructureTemplate> checkedTemplate(ServerPlayer player, Identifier id) {
         if (!allowed(player)) {
             status(player, Component.translatable(KEY + "not_operator"), false);
             return Optional.empty();
         }
-        Optional<StructureTemplate> template = player.serverLevel().getStructureManager().get(id);
+        Optional<StructureTemplate> template = player.level().getStructureManager().get(id);
         Vec3i size = template.map(StructureTemplate::getSize).orElse(Vec3i.ZERO);
         long volume = (long) size.getX() * size.getY() * size.getZ();
         if (volume <= 0) {

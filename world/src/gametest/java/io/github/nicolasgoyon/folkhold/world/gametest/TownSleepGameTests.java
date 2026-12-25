@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -18,13 +20,13 @@ import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -33,15 +35,12 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game test of the sleep of the villagers of a town. The homes of the ring band of a town are behind the inner
  * wall: a villager of the core walks to a gate of the wall, opens it at night and closes it after it.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TownSleepGameTests {
     /** The position of the source of the command: far from the areas of the other tests. */
     private static final BlockPos ORIGIN = new BlockPos(-40000, 0, -40000);
@@ -76,7 +75,8 @@ public final class TownSleepGameTests {
         MinecraftServer server = level.getServer();
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                        .withSuppressedOutput();
         Set<String> before = new HashSet<>();
         SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
         long[] dayTime = {NOON};
@@ -118,8 +118,8 @@ public final class TownSleepGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                            .get(Settlements.VILLAGE_STRUCTURE);
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                            .getValue(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());
                     StructureStart start = level.structureManager().getStructureAt(center, structure);
@@ -167,7 +167,7 @@ public final class TownSleepGameTests {
                                                     .orElse("none") + diagnostics.describe(level, villager, time))
                                     .toList());
                 })
-                .thenWaitUntil(() -> helper.assertTrue(level.isNight(), "Waiting for the night"))
+                .thenWaitUntil(() -> helper.assertTrue(level.isDarkOutside(), "Waiting for the night"))
                 .thenIdle(GATE_CHECK_TICKS)
                 .thenExecute(() -> {
                     List<String> open = new ArrayList<>();

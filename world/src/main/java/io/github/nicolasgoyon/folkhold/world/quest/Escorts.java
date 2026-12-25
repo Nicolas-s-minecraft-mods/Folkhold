@@ -44,11 +44,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -214,7 +214,7 @@ public final class Escorts {
         if (quest.kind() != QuestKind.ESCORT) {
             return;
         }
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         caravan(server, quest).ifPresent(group -> {
             if (group.state() == GroupState.WAITING) {
                 group.setState(GroupState.TRAVELING);
@@ -484,12 +484,12 @@ public final class Escorts {
             BlockPos pos = Math.abs(near.getY() - spawn.get().getY()) <= 1
                     && AmbushSpawns.check(level, near, type == EntityType.RAVAGER) == AmbushSpawns.Check.GOOD
                     ? near : spawn.get();
-            Mob mob = type.create(level);
+            Mob mob = type.create(level, EntitySpawnReason.EVENT);
             if (mob == null) {
                 continue;
             }
-            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
-            EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+            mob.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
+            EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.EVENT, null);
             if (mob instanceof Raider raider) {
                 raider.setCanJoinRaid(false);
                 raider.setPatrolLeader(false);
@@ -612,7 +612,7 @@ public final class Escorts {
                 || level != level.getServer().overworld()) {
             return;
         }
-        String groupId = raider.getPersistentData().getString(ATTACK_TAG);
+        String groupId = raider.getPersistentData().getStringOr(ATTACK_TAG, "");
         if (groupId.isEmpty() || active(level.getServer()).stream().noneMatch(quest -> quest.target().equals(groupId))) {
             return;
         }

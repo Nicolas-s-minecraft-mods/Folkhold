@@ -3,6 +3,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.blocks.block.BrazierBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -21,15 +23,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -45,15 +47,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the village structure. The templates are the pieces of the village: the center piece
  * ({@code folkhold_world:village/center}) and the houses ({@code folkhold_world:village/house_*}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageStructureGameTests {
     private static final int TOWERS = 4;
     private static final int GATE_BLOCKS = 6;
@@ -117,7 +116,7 @@ public final class VillageStructureGameTests {
         DyeColor expected = FactionVisuals.faction(helper.getLevel().getServer(), heart.getFactionId())
                 .flatMap(faction -> Cultures.byId(faction.cultureId()))
                 .map(Culture::bannerBase)
-                .orElseThrow(() -> new GameTestAssertException("The village has no faction culture"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The village has no faction culture")));
         boolean painted = banners.stream().allMatch(pos -> helper.getLevel().getBlockState(pos).getBlock()
                 instanceof AbstractBannerBlock banner && banner.getColor() == expected);
 
@@ -184,11 +183,11 @@ public final class VillageStructureGameTests {
         VillageFolk.inhabitants(level, heart.getBlockPos()).forEach(Entity::discard);
         List<BlockPos> gates = heart.getLayout().gates();
         BlockPos gate = gates.stream().filter(pos -> !gates.contains(pos.below())).findFirst()
-                .orElseThrow(() -> new GameTestAssertException("The village must have a gate"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The village must have a gate")));
         heart.applyDayNight(false);
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         helper.assertTrue(villager != null, "The villager must exist");
-        villager.moveTo(Vec3.atBottomCenterOf(gate));
+        villager.snapTo(Vec3.atBottomCenterOf(gate));
         villager.setNoAi(true);
         level.addFreshEntity(villager);
         TestSupport.atTestEnd(helper, villager::discard);
@@ -254,7 +253,7 @@ public final class VillageStructureGameTests {
         BlockPos first = heart.getLayout().validPosts().get(0);
         for (ArcherEntity archer : archers) {
             archer.setPostPos(first);
-            archer.moveTo(first.getX() + 0.5, first.getY(), first.getZ() + 0.5);
+            archer.snapTo(first.getX() + 0.5, first.getY(), first.getZ() + 0.5);
         }
 
         heart.assignAlertPosts();
@@ -282,7 +281,7 @@ public final class VillageStructureGameTests {
                 .filter(ArcherEntity.class::isInstance).map(ArcherEntity.class::cast).toList();
         List<BlockPos> before = archers.stream().map(FactionUnit::getPostPos).toList();
 
-        heart.rotateArchers(helper.getLevel().random, 1.0);
+        heart.rotateArchers(helper.getLevel().getRandom(), 1.0);
 
         List<BlockPos> after = archers.stream().map(FactionUnit::getPostPos).toList();
         boolean moved = true;
@@ -366,7 +365,7 @@ public final class VillageStructureGameTests {
         BlockPos start = archer.getPostPos();
         // The rotation occurs when the archer stands on its post (after the first ticks).
         helper.runAfterDelay(10, () -> {
-            heart.rotateArchers(helper.getLevel().random, 1.0);
+            heart.rotateArchers(helper.getLevel().getRandom(), 1.0);
             if (archer.getPostPos() == null || archer.getPostPos().equals(start)) {
                 helper.fail("The archer must get another tower");
             }

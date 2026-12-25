@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.SettlementState;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -13,7 +15,6 @@ import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -24,14 +25,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the destruction of a village. See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RuinsGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
 
@@ -46,7 +44,8 @@ public final class RuinsGameTests {
     private static Village village(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         CaptainEntity captain = TestSupport.spawnUnit(helper, ModEntities.CAPTAIN.get(), new BlockPos(4, 1, 4));
@@ -63,7 +62,7 @@ public final class RuinsGameTests {
     public static void captainThenHeartMakesRuins(GameTestHelper helper) {
         Village village = village(helper);
 
-        village.captain().kill();
+        village.captain().kill(helper.getLevel());
         boolean activeAfterCaptain = village.settlement().isActive();
         helper.setBlock(HEART, Blocks.AIR);
 
@@ -80,7 +79,7 @@ public final class RuinsGameTests {
 
         helper.setBlock(HEART, Blocks.AIR);
         boolean activeAfterHeart = village.settlement().isActive();
-        village.captain().kill();
+        village.captain().kill(helper.getLevel());
 
         helper.assertTrue(activeAfterHeart, "The village must stay active while its captain lives");
         helper.assertTrue(village.settlement().state() == SettlementState.RUINS, "The village must be ruins");
@@ -89,7 +88,7 @@ public final class RuinsGameTests {
 
     /** Counts the items of the bank chest of the test. */
     private static int count(GameTestHelper helper, Item item) {
-        BankChestBlockEntity chest = helper.getBlockEntity(CHEST);
+        BankChestBlockEntity chest = (BankChestBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(CHEST));
         int total = 0;
         for (int slot = 0; slot < chest.container().getContainerSize(); slot++) {
             ItemStack stack = chest.container().getItem(slot);
@@ -129,7 +128,7 @@ public final class RuinsGameTests {
 
     /** The captain dies, then the heart breaks: the village becomes ruins. */
     private static void ruin(GameTestHelper helper, Village village) {
-        village.captain().kill();
+        village.captain().kill(helper.getLevel());
         helper.setBlock(HEART, Blocks.AIR);
     }
 
@@ -163,7 +162,7 @@ public final class RuinsGameTests {
         player.setPos(chestPos.getX() + 0.5, chestPos.getY(), chestPos.getZ() + 1.5);
         BankChests.onConfirm(player, chestPos);
         boolean opened = player.containerMenu instanceof ChestMenu;
-        BankChestBlockEntity chest = helper.getBlockEntity(CHEST);
+        BankChestBlockEntity chest = (BankChestBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(CHEST));
         int taken = chest.container().removeItemType(Items.BREAD, 4).getCount();
 
         ruin(helper, village);
@@ -210,7 +209,7 @@ public final class RuinsGameTests {
         long treasury = data.treasury(village.settlement().factionId());
 
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        BankChests.onClose(helper.getBlockEntity(CHEST), player);
+        BankChests.onClose((BankChestBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(CHEST)), player);
         int afterClose = count(helper, Items.BREAD);
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.setBlock(CHEST, Blocks.AIR);

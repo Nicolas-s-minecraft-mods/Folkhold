@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.MobileGroup;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
@@ -22,20 +24,17 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 
 /**
  * In-game tests for the commands of the caravans and the quests, and for the overview of the admin screen. See
  * {@link TestSupport} for the templates.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GroupCommandGameTests {
     private static final int FAR_X = 25_000_000;
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
@@ -44,7 +43,8 @@ public final class GroupCommandGameTests {
     }
 
     private static void run(MinecraftServer server, String command) {
-        CommandSourceStack source = server.createCommandSourceStack().withPermission(4).withSuppressedOutput();
+        CommandSourceStack source = server.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER)
+                .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, command);
     }
 
@@ -102,7 +102,8 @@ public final class GroupCommandGameTests {
         TestSupport.retireEarlierSettlements(helper);
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement village = Settlements.of(server, heart).orElseThrow();
         village.economy().setPopulation(10);
@@ -117,7 +118,7 @@ public final class GroupCommandGameTests {
         player.teleportTo(pos.getX(), pos.getY(), pos.getZ());
         long treasury = SettlementData.get(server).treasury(village.factionId());
 
-        run(server, "folkhold quest give " + player.getGameProfile().getName() + " delivery");
+        run(server, "folkhold quest give " + player.getGameProfile().name() + " delivery");
         List<Quest> active = QuestData.get(server).quests().active(player.getUUID());
         Quest quest = active.isEmpty() ? null : active.get(0);
         if (quest != null) {

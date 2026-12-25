@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.HomeNeed;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -23,24 +25,23 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * In-game tests for the market of a village (see {@link VillageMarket}): from the level 5, the growth builds one market
@@ -49,7 +50,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class MarketGrowthGameTests {
     private static final int SIZE = 32;
     /** The size of the arena of the construction of the market. */
@@ -63,19 +63,19 @@ public final class MarketGrowthGameTests {
     private static final BlockPos CONNECTOR = new BlockPos(16, 1, 16);
     /** The connector of the second plot, farther from the heart. */
     private static final BlockPos SECOND_CONNECTOR = new BlockPos(36, 1, 16);
-    private static final ResourceLocation HOUSE_FRONT =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "house_front");
-    private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier HOUSE_FRONT =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "house_front");
+    private static final Identifier HOMES = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
-    private static final ResourceLocation MARKET = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier MARKET = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/market");
     /** The path of the template of a house-workshop starts with this text: each new home is a house-workshop. */
     private static final String WORKSHOP_PREFIX = "village/job_";
-    private static final ResourceLocation FARM = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier FARM = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/job_farmer");
     /** The origin of the house-workshop of the farmer: out of the space of the plots. */
     private static final BlockPos FARM_ORIGIN = new BlockPos(1, 1, 22);
-    private static final ResourceLocation PLAZA = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier PLAZA = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/plaza");
 
     private MarketGrowthGameTests() {
@@ -104,7 +104,7 @@ public final class MarketGrowthGameTests {
         settlement.setProgress(5, 0);
         settlement.economy().setPopulation(20);
         // The construction is longer than a day: the test stops the cycle of the day, else the builders stop at night.
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_DAYLIGHT, false);
+        TestSupport.setGameRuleForTest(helper, GameRules.ADVANCE_TIME, false);
         TestSupport.setDayTimeForTest(helper, TestSupport.NOON);
 
         Optional<BuilderSite> site = VillageGrowth.check(level, heart);
@@ -169,7 +169,7 @@ public final class MarketGrowthGameTests {
         ServerLevel level = helper.getLevel();
         BuilderSites.stop(level);
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_BUILDER_TICKS, 1);
-        TestSupport.setGameRuleForTest(helper, GameRules.RULE_DAYLIGHT, false);
+        TestSupport.setGameRuleForTest(helper, GameRules.ADVANCE_TIME, false);
         TestSupport.setDayTimeForTest(helper, TestSupport.NOON);
         VillageHeartBlockEntity heart = village(helper, HUGE, twoPlots(helper));
         BlockPos heartPos = heart.getBlockPos();
@@ -244,7 +244,7 @@ public final class MarketGrowthGameTests {
         VillageReference reference = heart.repairReference(level).orElseThrow();
         CompoundTag tag = heart.saveWithoutMetadata(level.registryAccess());
         heart.setMarketPlot(null);
-        heart.loadWithComponents(tag, level.registryAccess());
+        heart.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
         heart.setRepairReference(reference);
         heart.requestScan();
         heart.ensureGarrison(level.getGameTime());
@@ -491,7 +491,8 @@ public final class MarketGrowthGameTests {
         // market.
         helper.setBlock(HEART.north(2), ModBlocks.buildingSign(BuildingSignKind.BARRACKS));
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.setRepairReference(new VillageReference(List.of(new VillageReference.Piece(FARM, farmOrigin,
                 Rotation.NONE)), List.of(), Optional.empty(), plots, Optional.of(HOMES)));

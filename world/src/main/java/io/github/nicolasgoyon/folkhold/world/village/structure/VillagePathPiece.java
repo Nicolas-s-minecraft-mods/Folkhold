@@ -209,20 +209,20 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
     /** Loads a path. */
     public VillagePathPiece(CompoundTag tag) {
         super(ModStructures.VILLAGE_PATH.get(), tag);
-        this.startX = tag.getInt("X");
-        this.startZ = tag.getInt("Z");
-        this.stepX = tag.getInt("StepX");
-        this.stepZ = tag.getInt("StepZ");
-        this.length = tag.getInt("Length");
-        this.levels = tag.getIntArray("Levels");
-        this.edges = tag.getBoolean("Edges");
+        this.startX = tag.getIntOr("X", 0);
+        this.startZ = tag.getIntOr("Z", 0);
+        this.stepX = tag.getIntOr("StepX", 0);
+        this.stepZ = tag.getIntOr("StepZ", 0);
+        this.length = tag.getIntOr("Length", 0);
+        this.levels = tag.getIntArray("Levels").orElse(new int[0]);
+        this.edges = tag.getBooleanOr("Edges", false);
         this.stairs = tag.contains("Stairs") ? Optional.of(NbtUtils.readBlockState(BuiltInRegistries.BLOCK
-                .asLookup(), tag.getCompound("Stairs"))) : Optional.empty();
-        this.margin = tag.getInt("Margin");
-        this.street = tag.getBoolean("Street");
-        this.sides = tag.getInt("Sides");
+                , tag.getCompoundOrEmpty("Stairs"))) : Optional.empty();
+        this.margin = tag.getIntOr("Margin", 0);
+        this.street = tag.getBooleanOr("Street", false);
+        this.sides = tag.getIntOr("Sides", 0);
         List<BoundingBox> boxes = new ArrayList<>();
-        for (Tag box : tag.getList("Buildings", Tag.TAG_INT_ARRAY)) {
+        for (Tag box : tag.getListOrEmpty("Buildings")) {
             int[] corners = ((IntArrayTag) box).getAsIntArray();
             if (corners.length == 6) {
                 boxes.add(new BoundingBox(corners[0], corners[1], corners[2], corners[3], corners[4], corners[5]));
@@ -431,7 +431,7 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
             if (steps[row] == StreetSteps.NONE) {
                 continue;
             }
-            Direction facing = Direction.fromDelta(stepX * steps[row], 0, stepZ * steps[row]);
+            Direction facing = Direction.getNearest(stepX * steps[row], 0, stepZ * steps[row], null);
             for (int side = -HALF_WIDTH; side <= HALF_WIDTH; side++) {
                 int x = startX + stepX * row + acrossX * side;
                 int z = startZ + stepZ * row + acrossZ * side;
@@ -676,7 +676,14 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

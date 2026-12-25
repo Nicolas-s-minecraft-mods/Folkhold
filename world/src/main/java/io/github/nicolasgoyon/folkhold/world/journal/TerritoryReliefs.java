@@ -111,7 +111,7 @@ public final class TerritoryReliefs {
         waiting = new HashSet<>();
         waiting.add(player.getUUID());
         WAITING.put(area, waiting);
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         RouteFinder.HeightSource terrain = CaravanRoutes.terrain(server.overworld());
         boolean started = CaravanRoutes.runOnWorker(server, () -> calculateSafely(terrain, area),
                 relief -> finish(server, area, relief));

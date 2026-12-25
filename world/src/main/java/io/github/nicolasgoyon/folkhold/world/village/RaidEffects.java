@@ -158,7 +158,7 @@ public final class RaidEffects {
             Reputations.apply(server, helper, settlement.factionId(), settlement.id(), change);
         }
         FolkholdWorld.LOGGER.info("Raid {} at {}: {}{}, experience -{}, stocks -{}, {} helpers with reputation {}",
-                raid.getId(), settlement.name(), holds ? "holds" : "falls", cooldown ? " (cooldown)" : "", experience,
+                VillageRaids.raidId(level, raid), settlement.name(), holds ? "holds" : "falls", cooldown ? " (cooldown)" : "", experience,
                 stocks, helpers.size(), change);
     }
 }

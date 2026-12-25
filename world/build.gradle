@@ -14,7 +14,7 @@ apply from: rootProject.file('gradle/confee.gradle')
 dependencies {
     api project(':core')
     api project(':blocks')
-    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     // Required: the survey maps of Cartofold, with the moves and the updates at the cartography table.
     implementation "io.github.nicolasgoyon.cartofold:cartofold:${cartofold_version}"
 }
@@ -49,6 +49,12 @@ tasks.named('compileJava') {
 }
 
 neoForge {
+    // GeckoLib adds the GeoRenderState interface to the vanilla render states. The compiler must see the same interface.
+    // The file is a copy of META-INF/interface_injections.json in the GeckoLib jar.
+    interfaceInjectionData {
+        from(file('interfaces/geckolib.json'))
+    }
+
     mods {
         folkhold_core {
             sourceSet(project(':core').sourceSets.main)

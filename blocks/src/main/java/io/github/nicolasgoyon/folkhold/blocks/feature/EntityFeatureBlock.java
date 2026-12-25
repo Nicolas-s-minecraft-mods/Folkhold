@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -46,11 +45,11 @@ public abstract class EntityFeatureBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hitResult) {
-        ItemInteractionResult result = BlockFeatures.of(this).useItemOn(stack, state, level, pos, player, hand,
+        InteractionResult result = BlockFeatures.of(this).useItemOn(stack, state, level, pos, player, hand,
                 hitResult);
-        return result != ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION ? result
+        return result != InteractionResult.TRY_WITH_EMPTY_HAND ? result
                 : super.useItemOn(stack, state, level, pos, player, hand, hitResult);
     }
 
@@ -71,12 +70,6 @@ public abstract class EntityFeatureBlock extends BaseEntityBlock {
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         BlockFeatures.of(this).onPlace(state, level, pos, oldState, movedByPiston);
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        BlockFeatures.of(this).onRemove(state, level, pos, newState, movedByPiston);
-        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

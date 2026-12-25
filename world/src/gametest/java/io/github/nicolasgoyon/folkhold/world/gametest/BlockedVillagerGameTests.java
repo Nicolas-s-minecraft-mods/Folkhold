@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
@@ -10,26 +12,24 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the blocked villagers of a village (see {@link BlockedVillagers}). The tests give the game times of
  * the updates: they do not wait for the delays.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class BlockedVillagerGameTests {
     private static final BlockPos HEART = new BlockPos(12, 1, 12);
     /** The pit: a square of 2 x 2 blocks in walls of stone, 3 blocks high, with this lower corner. */
@@ -105,7 +105,7 @@ public final class BlockedVillagerGameTests {
                     blocked.update(heartPos, villagers, start);
                     blocked.update(heartPos, villagers, start + BlockedVillagers.STILL_TICKS);
                     helper.assertTrue(blocked.isBlocked(penned.getUUID()), "The villager in the pit must be blocked");
-                    penned.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(FREE)));
+                    penned.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(FREE)));
                     blocked.update(heartPos, villagers, start + BlockedVillagers.STILL_TICKS + 1);
                     helper.assertTrue(blocked.count() == 0, "A villager out of its cube must not be blocked: "
                             + blocked.blocked());
@@ -164,13 +164,14 @@ public final class BlockedVillagerGameTests {
         helper.setBlock(WORK, Blocks.COMPOSTER);
         helper.setBlock(LONG_HEART, ModBlocks.VILLAGE_HEART.get());
         TestSupport.atTestEnd(helper, () -> helper.setBlock(LONG_HEART, Blocks.AIR));
-        VillageHeartBlockEntity heart = helper.getBlockEntity(LONG_HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(LONG_HEART));
         Villager home = villager(helper, heart, HOME);
         Villager worker = villager(helper, heart, WORK.east());
         ServerLevel level = helper.getLevel();
         home.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(),
                 helper.absolutePos(HOME.offset(2, 0, 1))));
-        level.setDayTime(DUSK);
+        TestSupport.setDayTime(level, DUSK);
         BlockedVillagers blocked = heart.blockedVillagers();
         BlockPos heartPos = heart.getBlockPos();
         List<Villager> villagers = List.of(home, worker);
@@ -204,18 +205,19 @@ public final class BlockedVillagerGameTests {
         }
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
         TestSupport.atTestEnd(helper, () -> helper.setBlock(HEART, Blocks.AIR));
-        return helper.getBlockEntity(HEART);
+        return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
     }
 
     /** Creates an adult villager of the village of a heart, at a relative position. */
     private static Villager villager(GameTestHelper helper, VillageHeartBlockEntity heart, BlockPos pos) {
         ServerLevel level = helper.getLevel();
-        Villager villager = EntityType.VILLAGER.create(level);
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heart.getBlockPos().asLong());
-        villager.setVillagerData(villager.getVillagerData().setProfession(ModProfessions.INHABITANT.get())
-                .setLevel(1));
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
+        villager.setVillagerData(villager.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.INHABITANT.get()))
+                .withLevel(1));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(pos)));
         level.addFreshEntity(villager);
         villager.refreshBrain(level);
         return villager;

@@ -4,10 +4,10 @@ import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.sensing.GolemSensor;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
@@ -29,7 +29,7 @@ public final class VanillaGolems {
     }
 
     public static void onPositionCheck(MobSpawnEvent.PositionCheck event) {
-        if (event.getSpawnType() != MobSpawnType.MOB_SUMMONED || event.getEntity().getType() != EntityType.IRON_GOLEM) {
+        if (event.getSpawnType() != EntitySpawnReason.MOB_SUMMONED || event.getEntity().getType() != EntityType.IRON_GOLEM) {
             return;
         }
         ServerLevel level = event.getLevel().getLevel();

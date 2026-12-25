@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Side;
@@ -13,20 +15,17 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the exits of the water gates: the pier ({@link PierPiece}), the bridge between 2 walls and the port
@@ -34,7 +33,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * over it.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PierGameTests {
     private static final int LENGTH = 8;
     private static final int DECK_Y = 3;
@@ -75,7 +73,7 @@ public final class PierGameTests {
         PierPiece pier = new PierPiece(start.getX(), start.getZ(), 0, 1, LENGTH, start.getY(), BLOCKS);
 
         pier.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                pier.getBoundingBox(), new ChunkPos(start), start);
+                pier.getBoundingBox(), ChunkPos.containing(start), start);
 
         for (int row = 0; row < LENGTH; row++) {
             boolean postRow = row % PierPiece.POST_SPACING == 0 || row == LENGTH - 1;
@@ -265,7 +263,7 @@ public final class PierGameTests {
         List<Boat> boats = boats(helper);
         TestSupport.atTestEnd(helper, () -> boats.forEach(Boat::discard));
         helper.assertTrue(boats.stream().anyMatch(boat -> boat.blockPosition().equals(absolute)
-                && boat.getVariant() == Boat.Type.SPRUCE), "A spruce boat must float at " + pos.toShortString()
+                && boat.getType() == EntityType.SPRUCE_BOAT), "A spruce boat must float at " + pos.toShortString()
                 + ": " + boats.stream().map(boat -> boat.blockPosition().toShortString()).toList());
     }
 
@@ -274,6 +272,6 @@ public final class PierGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

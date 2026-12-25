@@ -29,8 +29,7 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.schedule.Schedule;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -92,7 +91,7 @@ public final class VillageWorkers {
             List<VillageFolk.Seat> seats, List<BlockPos> beds, List<JobPosts.Post> posts) {
         boolean marketDay = Settlements.of(level.getServer(), heart)
                 .filter(settlement -> VillageSchedule.isMarketDay(level, settlement)).isPresent();
-        Key inputs = new Key(VillageSchedule.schedule().phaseAt(level.getDayTime(), marketDay), List.copyOf(posts),
+        Key inputs = new Key(VillageSchedule.schedule().phaseAt(level.getOverworldClockTime(), marketDay), List.copyOf(posts),
                 List.copyOf(seats),
                 Collections.unmodifiableList(new ArrayList<>(beds)), List.copyOf(heart.getLayout().markets()),
                 List.copyOf(heart.getLayout().bells()));
@@ -224,8 +223,8 @@ public final class VillageWorkers {
     private int apply(ServerLevel level, Villager villager, boolean marketDay, Map<BlockPos, Boolean> present) {
         int changes = 0;
         Brain<Villager> brain = villager.getBrain();
-        Schedule schedule = WorkerBrains.scheduleOf(villager, marketDay);
-        if (brain.getSchedule() != schedule) {
+        ActivitySchedule schedule = WorkerBrains.scheduleOf(villager, marketDay);
+        if (((ScheduledBrain) brain).folkhold_world$schedule() != schedule) {
             WorkerBrains.setSchedule(villager, brain, schedule);
             changes++;
         }

@@ -6,6 +6,8 @@ import io.github.nicolasgoyon.cartofold.api.LayerUpdate;
 import io.github.nicolasgoyon.cartofold.api.MapMarker;
 import io.github.nicolasgoyon.cartofold.api.MarkerShapes;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.territory.TerritoryClaims.Claimant;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -26,15 +28,12 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 
 /**
@@ -42,7 +41,6 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
  * cartography table. See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CartofoldGameTests {
     private CartofoldGameTests() {
     }
@@ -51,7 +49,7 @@ public final class CartofoldGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "cartofold")
     public static void cartofoldIsLoaded(GameTestHelper helper) {
         helper.assertTrue(ModList.get().isLoaded("cartofold"), "Cartofold is loaded");
-        ResourceLocation surveyMap = ResourceLocation.fromNamespaceAndPath("cartofold", "survey_map");
+        Identifier surveyMap = Identifier.fromNamespaceAndPath("cartofold", "survey_map");
         helper.assertTrue(BuiltInRegistries.ITEM.containsKey(surveyMap), "The survey map is registered");
         helper.succeed();
     }
@@ -65,7 +63,8 @@ public final class CartofoldGameTests {
         TestSupport.buildFloor(helper);
         BlockPos heartPos = new BlockPos(8, 1, 8);
         helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(heartPos));
         heart.ensureSettlement();
         MinecraftServer server = helper.getLevel().getServer();
         Settlement settlement = Settlements.of(server, heart).orElseThrow();

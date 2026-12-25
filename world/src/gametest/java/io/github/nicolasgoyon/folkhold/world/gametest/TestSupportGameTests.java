@@ -1,6 +1,9 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestGenerator;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.gametest.TestFunction;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.SettlementState;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -10,18 +13,15 @@ import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of {@link TestSupport} in a batch with more than one test.
@@ -31,7 +31,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * villagers and the settlements of the other tests of the batch.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class TestSupportGameTests {
     private static final String BATCH = "test_support_batch";
     /** The number of copies of the test in the batch. */
@@ -68,7 +67,8 @@ public final class TestSupportGameTests {
         MinecraftServer server = level.getServer();
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(server, heart).orElseThrow();
         helper.setBlock(HIGH_VILLAGER.below(), Blocks.STONE);
@@ -94,8 +94,8 @@ public final class TestSupportGameTests {
 
     /** Adds a villager with no AI changes to the level, at an absolute position. */
     private static Villager villager(ServerLevel level, BlockPos pos) {
-        Villager villager = EntityType.VILLAGER.create(level);
-        villager.moveTo(Vec3.atBottomCenterOf(pos));
+        Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
+        villager.snapTo(Vec3.atBottomCenterOf(pos));
         level.addFreshEntity(villager);
         return villager;
     }

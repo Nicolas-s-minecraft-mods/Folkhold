@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupState;
@@ -23,16 +25,13 @@ import io.github.nicolasgoyon.folkhold.world.quest.Escorts;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the encounters between the caravans and the abstract patrols of the pillager camps. See
@@ -42,7 +41,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * removes the camp, the caravan and the entities at the end. Each test has its own batch.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PatrolEncounterGameTests {
     private static final BlockPos MIDDLE = new BlockPos(8, 1, 8);
     private static final int TERRITORY_RADIUS = 3;
@@ -219,7 +217,7 @@ public final class PatrolEncounterGameTests {
         PatrolEncounters.checkMaterialized(level);
 
         List<Mob> ambush = level.getEntitiesOfClass(Mob.class, new AABB(helper.absolutePos(MIDDLE)).inflate(64),
-                mob -> mob.getPersistentData().getBoolean(Escorts.AMBUSH_TAG));
+                mob -> mob.getPersistentData().getBooleanOr(Escorts.AMBUSH_TAG, false));
         ambush.forEach(Entity::discard);
         helper.assertTrue(ambush.isEmpty(), "No ambush must spawn after the patrol: " + ambush.size());
         helper.assertTrue(PatrolEntities.entities(patrol.id()).size() == entities.size(),

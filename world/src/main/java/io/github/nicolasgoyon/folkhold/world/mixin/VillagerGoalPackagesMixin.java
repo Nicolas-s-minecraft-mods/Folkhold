@@ -15,7 +15,7 @@ import net.minecraft.world.entity.ai.behavior.OneShot;
 import net.minecraft.world.entity.ai.behavior.VillagerGoalPackages;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -38,8 +38,8 @@ abstract class VillagerGoalPackagesMixin {
             + "Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
     private static final String ACQUIRE = "Lnet/minecraft/world/entity/ai/behavior/AcquirePoi;create("
             + "Ljava/util/function/Predicate;Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;"
-            + "Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;ZLjava/util/Optional;)"
-            + "Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
+            + "Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;ZLjava/util/Optional;"
+            + "Ljava/util/function/BiPredicate;)Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
     private static final String RESET = "Lnet/minecraft/world/entity/ai/behavior/ResetProfession;create()"
             + "Lnet/minecraft/world/entity/ai/behavior/BehaviorControl;";
     private static final String RAID_STATUS = "Lnet/minecraft/world/entity/ai/behavior/SetRaidStatus;create()"

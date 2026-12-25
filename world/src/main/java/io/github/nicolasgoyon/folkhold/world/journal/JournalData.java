@@ -1,24 +1,28 @@
 package io.github.nicolasgoyon.folkhold.world.journal;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The villages that each player discovered and visited (see {@link Journals}). Saved in the Overworld.
  */
 public final class JournalData extends SavedData {
     private static final String FILE_ID = "folkhold_world_journal";
-    private static final SavedData.Factory<JournalData> FACTORY =
-            new SavedData.Factory<>(JournalData::new, JournalData::load, null);
+    private static final SavedDataType<JournalData> TYPE =
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, JournalData::new, JournalData::load, JournalData::save);
 
     /** For each player, the villages of the journal by settlement id, in the order of the discovery. */
     private final Map<UUID, Map<String, Visit>> players = new HashMap<>();
@@ -41,7 +45,7 @@ public final class JournalData extends SavedData {
 
     /** The journal data of the server. Makes it when the world has none. */
     public static JournalData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, FILE_ID);
+        return TagSavedData.get(server, TYPE);
     }
 
     /**
@@ -102,7 +106,6 @@ public final class JournalData extends SavedData {
         }
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Map.Entry<UUID, Map<String, Visit>> player : players.entrySet()) {
@@ -115,7 +118,7 @@ public final class JournalData extends SavedData {
                 villages.add(village);
             }
             CompoundTag entry = new CompoundTag();
-            entry.putUUID("Player", player.getKey());
+            entry.store("Player", UUIDUtil.CODEC, player.getKey());
             entry.put("Villages", villages);
             list.add(entry);
         }
@@ -125,15 +128,15 @@ public final class JournalData extends SavedData {
 
     private static JournalData load(CompoundTag tag, HolderLookup.Provider registries) {
         JournalData data = new JournalData();
-        for (Tag element : tag.getList("Players", Tag.TAG_COMPOUND)) {
+        for (Tag element : tag.getListOrEmpty("Players")) {
             CompoundTag entry = (CompoundTag) element;
             Map<String, Visit> visits = new LinkedHashMap<>();
-            for (Tag village : entry.getList("Villages", Tag.TAG_COMPOUND)) {
+            for (Tag village : entry.getListOrEmpty("Villages")) {
                 CompoundTag compound = (CompoundTag) village;
-                visits.put(compound.getString("Id"), new Visit(compound.getLong("Discovered"),
-                        compound.getLong("LastVisit")));
+                visits.put(compound.getStringOr("Id", ""), new Visit(compound.getLongOr("Discovered", 0L),
+                        compound.getLongOr("LastVisit", 0L)));
             }
-            data.players.put(entry.getUUID("Player"), visits);
+            data.players.put(entry.read("Player", UUIDUtil.CODEC).orElseThrow(), visits);
         }
         return data;
     }

@@ -4,16 +4,16 @@ import io.github.nicolasgoyon.folkhold.core.FolkholdCore;
 import io.github.nicolasgoyon.folkhold.core.changelog.Changelog;
 import io.github.nicolasgoyon.folkhold.core.changelog.WhatsNew;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.jarcontents.JarContents;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -41,12 +41,13 @@ public final class FolkholdCoreClient {
 
     /** The changelog in the jar. A missing or bad file gives an empty changelog and, for a bad file, a warning. */
     private static Changelog load(ModContainer modContainer) {
-        try (Reader reader = Files.newBufferedReader(
-                modContainer.getModInfo().getOwningFile().getFile().findResource(Changelog.RESOURCE.split("/")),
-                StandardCharsets.UTF_8)) {
-            return Changelog.parse(reader);
-        } catch (NoSuchFileException e) {
+        JarContents contents = modContainer.getModInfo().getOwningFile().getFile().getContents();
+        if (!contents.containsFile(Changelog.RESOURCE)) {
             FolkholdCore.LOGGER.debug("No changelog in the jar: {}", Changelog.RESOURCE);
+            return Changelog.EMPTY;
+        }
+        try (Reader reader = new InputStreamReader(contents.openFile(Changelog.RESOURCE), StandardCharsets.UTF_8)) {
+            return Changelog.parse(reader);
         } catch (IOException | RuntimeException e) {
             FolkholdCore.LOGGER.warn("Cannot read the changelog {}: {}", Changelog.RESOURCE, e.getMessage());
         }

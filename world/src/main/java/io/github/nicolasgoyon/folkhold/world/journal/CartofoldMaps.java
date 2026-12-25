@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -71,9 +71,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * </ul>
  */
 public final class CartofoldMaps {
-    public static final ResourceLocation TERRITORIES = id("territories");
-    public static final ResourceLocation VILLAGES = id("villages");
-    public static final ResourceLocation ROUTE = id("route");
+    public static final Identifier TERRITORIES = id("territories");
+    public static final Identifier VILLAGES = id("villages");
+    public static final Identifier ROUTE = id("route");
     /** The color of a coarse route, as ARGB. */
     static final int COARSE_COLOR = 0xFF8C8C8C;
     /** The width of the lines of a route. */
@@ -88,7 +88,7 @@ public final class CartofoldMaps {
         VISITED, DISCOVERED, RUINS;
 
         /** The icon of the marker. */
-        ResourceLocation shape() {
+        Identifier shape() {
             return switch (this) {
                 case VISITED -> MarkerShapes.SQUARE;
                 case DISCOVERED -> MarkerShapes.RING;
@@ -117,7 +117,7 @@ public final class CartofoldMaps {
     /** The chunks of the territory of each settlement. All the players use the same chunks. */
     private static final Map<String, Chunks> CHUNKS = new HashMap<>();
     /** The layers that each player has, with the data that gave each layer. */
-    private static final Map<UUID, Map<ResourceLocation, Sent>> SENT = new HashMap<>();
+    private static final Map<UUID, Map<Identifier, Sent>> SENT = new HashMap<>();
 
     private record Sent(Object source, LayerContent content) {
     }
@@ -125,11 +125,11 @@ public final class CartofoldMaps {
     private CartofoldMaps() {
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
     }
 
-    private static LayerInfo info(ResourceLocation id, int order) {
+    private static LayerInfo info(Identifier id, int order) {
         return LayerInfo.of(id, Component.translatable("folkhold_world.layer." + id.getPath()), order, false);
     }
 
@@ -156,8 +156,8 @@ public final class CartofoldMaps {
      * @param map    the discovered territories of the player
      */
     static void update(ServerPlayer player, TerritoryMapPayload map) {
-        List<Claimant> claimants = SettlementData.get(player.server).claimants();
-        PillagerData pillagers = PillagerData.get(player.server);
+        List<Claimant> claimants = SettlementData.get(player.level().getServer()).claimants();
+        PillagerData pillagers = PillagerData.get(player.level().getServer());
         List<PillagerCamp> discovered = pillagers.discovered(player.getUUID());
         List<PillagerCamp> camps = List.copyOf(pillagers.camps());
         send(player, TERRITORIES, List.of(map, claimants, discovered, camps),
@@ -190,14 +190,14 @@ public final class CartofoldMaps {
      * @param layer  the identifier of the layer
      * @return the last content that the server sent, or empty
      */
-    public static Optional<LayerContent> sent(ServerPlayer player, ResourceLocation layer) {
+    public static Optional<LayerContent> sent(ServerPlayer player, Identifier layer) {
         return Optional.ofNullable(SENT.getOrDefault(player.getUUID(), Map.of()).get(layer)).map(Sent::content);
     }
 
     /** Makes and sends a layer when its data is not the data of the last layer that the player got. */
-    private static void send(ServerPlayer player, ResourceLocation layer, Object source,
+    private static void send(ServerPlayer player, Identifier layer, Object source,
             Supplier<LayerContent> content) {
-        Map<ResourceLocation, Sent> layers = SENT.computeIfAbsent(player.getUUID(), key -> new HashMap<>());
+        Map<Identifier, Sent> layers = SENT.computeIfAbsent(player.getUUID(), key -> new HashMap<>());
         Sent last = layers.get(layer);
         if (last == null || !last.source().equals(source)) {
             LayerContent next = content.get();
@@ -348,10 +348,10 @@ public final class CartofoldMaps {
 
     /** The villages of the journal of a player. */
     private static List<Mark> marks(ServerPlayer player) {
-        SettlementData settlements = SettlementData.get(player.server);
-        FactionData factions = FactionData.get(player.server);
+        SettlementData settlements = SettlementData.get(player.level().getServer());
+        FactionData factions = FactionData.get(player.level().getServer());
         List<Mark> marks = new ArrayList<>();
-        for (Map.Entry<String, JournalData.Visit> entry : JournalData.get(player.server).visits(player.getUUID())
+        for (Map.Entry<String, JournalData.Visit> entry : JournalData.get(player.level().getServer()).visits(player.getUUID())
                 .entrySet()) {
             Optional<Settlement> found = settlements.registry().byId(entry.getKey());
             if (found.isEmpty()) {

@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.journal;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.group.Route;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.network.RoutePayload.Relief;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,6 +16,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The last route and the relief that the journal showed for each pair of villages (see {@link RouteViews}). The
@@ -21,8 +24,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class RouteViewData extends SavedData {
     private static final String FILE_ID = "folkhold_world_route_views";
-    private static final SavedData.Factory<RouteViewData> FACTORY =
-            new SavedData.Factory<>(RouteViewData::new, RouteViewData::load, null);
+    private static final SavedDataType<RouteViewData> TYPE =
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, RouteViewData::new, RouteViewData::load, RouteViewData::save);
 
     /** The routes by pair key ({@link Route#pairKey}). */
     private final Map<String, Snapshot> routes = new HashMap<>();
@@ -54,7 +57,7 @@ public final class RouteViewData extends SavedData {
 
     /** The data of the server. Makes it when the world has none. */
     public static RouteViewData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, FILE_ID);
+        return TagSavedData.get(server, TYPE);
     }
 
     /** The last route of a pair of villages. */
@@ -112,7 +115,6 @@ public final class RouteViewData extends SavedData {
         }
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Map.Entry<String, Snapshot> entry : routes.entrySet()) {
@@ -165,10 +167,10 @@ public final class RouteViewData extends SavedData {
 
     @Nullable
     private static Relief loadRelief(CompoundTag tag) {
-        int width = tag.getInt("Width");
-        int height = tag.getInt("Height");
-        int[] floor = tag.getIntArray("Floor");
-        byte[] water = tag.getByteArray("Water");
+        int width = tag.getIntOr("Width", 0);
+        int height = tag.getIntOr("Height", 0);
+        int[] floor = tag.getIntArray("Floor").orElse(new int[0]);
+        byte[] water = tag.getByteArray("Water").orElse(new byte[0]);
         if (width < 1 || height < 1 || floor.length != width * height || water.length != width * height) {
             return null;
         }
@@ -176,16 +178,16 @@ public final class RouteViewData extends SavedData {
         for (int k = 0; k < floor.length; k++) {
             floors[k] = (short) floor[k];
         }
-        return new Relief(tag.getInt("MinX"), tag.getInt("MinZ"), Math.max(1, tag.getInt("Cell")), width, height,
+        return new Relief(tag.getIntOr("MinX", 0), tag.getIntOr("MinZ", 0), Math.max(1, tag.getIntOr("Cell", 0)), width, height,
                 floors, water);
     }
 
     private static RouteViewData load(CompoundTag tag, HolderLookup.Provider registries) {
         RouteViewData data = new RouteViewData();
-        for (Tag element : tag.getList("Routes", Tag.TAG_COMPOUND)) {
+        for (Tag element : tag.getListOrEmpty("Routes")) {
             CompoundTag route = (CompoundTag) element;
-            int[] coordinates = route.getIntArray("Points");
-            byte[] codes = route.getByteArray("Surfaces");
+            int[] coordinates = route.getIntArray("Points").orElse(new int[0]);
+            byte[] codes = route.getByteArray("Surfaces").orElse(new byte[0]);
             if (coordinates.length < 4 || coordinates.length % 2 != 0 || codes.length != coordinates.length / 2 - 1) {
                 continue;
             }
@@ -197,12 +199,12 @@ public final class RouteViewData extends SavedData {
             for (byte code : codes) {
                 surfaces.add(Route.Surface.fromCode(code));
             }
-            Snapshot snapshot = new Snapshot(route.getString("From"), route.getString("To"),
-                    route.getBoolean("Detailed"), new Route(points, surfaces));
+            Snapshot snapshot = new Snapshot(route.getStringOr("From", ""), route.getStringOr("To", ""),
+                    route.getBooleanOr("Detailed", false), new Route(points, surfaces));
             String key = Route.pairKey(snapshot.fromId(), snapshot.toId());
             data.routes.put(key, snapshot);
             if (route.contains("Relief")) {
-                Relief relief = loadRelief(route.getCompound("Relief"));
+                Relief relief = loadRelief(route.getCompoundOrEmpty("Relief"));
                 if (relief != null) {
                     data.reliefs.put(key, relief);
                 }

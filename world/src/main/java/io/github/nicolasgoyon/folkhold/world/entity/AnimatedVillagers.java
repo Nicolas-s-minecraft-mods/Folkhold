@@ -1,18 +1,17 @@
 package io.github.nicolasgoyon.folkhold.world.entity;
 
+import com.geckolib.animatable.GeoReplacedEntity;
+import com.geckolib.animatable.SingletonGeoAnimatable;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.constant.DefaultAnimations;
+import com.geckolib.util.GeckoLibUtil;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
-import software.bernie.geckolib.animatable.GeoReplacedEntity;
-import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.constant.DefaultAnimations;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 
 /**
  * The animations of the villagers with an animated model: the builders and the handymen. These villagers stay
@@ -59,7 +58,7 @@ public final class AnimatedVillagers implements GeoReplacedEntity {
 
     /** True if a villager has the animated model: a builder or a handyman. */
     public static boolean isAnimated(Villager villager) {
-        VillagerProfession profession = villager.getVillagerData().getProfession();
+        VillagerProfession profession = villager.getVillagerData().profession().value();
         return !villager.isBaby()
                 && (profession == ModProfessions.BUILDER.get() || profession == ModProfessions.HANDYMAN.get());
     }
@@ -83,14 +82,9 @@ public final class AnimatedVillagers implements GeoReplacedEntity {
     }
 
     @Override
-    public EntityType<?> getReplacingEntityType() {
-        return EntityType.VILLAGER;
-    }
-
-    @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(DefaultAnimations.genericWalkIdleController(this));
-        controllers.add(new AnimationController<>(this, ACTION_CONTROLLER, 2, state -> PlayState.STOP)
+        controllers.add(DefaultAnimations.genericWalkIdleController());
+        controllers.add(new AnimationController<>(ACTION_CONTROLLER, 2, state -> PlayState.STOP)
                 .triggerableAnim(PLACE, PLACE_ANIMATION)
                 .triggerableAnim(USE, USE_ANIMATION));
     }

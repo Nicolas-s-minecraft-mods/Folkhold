@@ -3,6 +3,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionGolemEntity;
@@ -20,19 +22,18 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.monster.Husk;
-import net.minecraft.world.entity.monster.Vindicator;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.monster.illager.Vindicator;
+import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -42,8 +43,6 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the guard. See {@link TestSupport} for the templates and the helpers.
@@ -52,7 +51,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * and a guard can see the monsters of a near test.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GuardGameTests {
     /** The test of a monster far from the villages removes the hearts of earlier tests this far, in blocks. */
     private static final double FAR_HEARTS_RADIUS = 512.0;
@@ -71,7 +69,7 @@ public final class GuardGameTests {
                 GarrisonEquipment.culture(guard), guard.getEquipmentSet(), GarrisonRole.GUARD, guard.getUUID());
         GarrisonEquipment.Piece weapon = pieces.get(EquipmentSlot.MAINHAND);
         helper.assertTrue(guard.getItemBySlot(EquipmentSlot.MAINHAND)
-                        .is(BuiltInRegistries.ITEM.get(ResourceLocation.parse(weapon.item()))),
+                        .is(BuiltInRegistries.ITEM.getValue(Identifier.parse(weapon.item()))),
                 "The guard must hold the weapon of its equipment set " + guard.getEquipmentSet());
         helper.assertTrue(guard.getItemBySlot(EquipmentSlot.OFFHAND).is(Items.SHIELD)
                         == pieces.containsKey(EquipmentSlot.OFFHAND),
@@ -135,7 +133,8 @@ public final class GuardGameTests {
         attacker.setHealth(500.0F);
 
         // Wait some ticks before the attack. HurtByTargetGoal ignores an attack at tick 0 of the guard.
-        helper.runAfterDelay(5, () -> attacked.hurt(helper.getLevel().damageSources().mobAttack(attacker), 1.0F));
+        helper.runAfterDelay(5, () -> attacked.hurtServer(helper.getLevel(), helper.getLevel().damageSources()
+                .mobAttack(attacker), 1.0F));
 
         TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(other.getTarget() == attacker,
                 "The second guard must target the attacker of the first guard. First guard target: "
@@ -373,7 +372,7 @@ public final class GuardGameTests {
         guard.setNightPos(watch);
         Vec3 inside = Vec3.atBottomCenterOf(watch.south(2));
         Vec3 outside = Vec3.atBottomCenterOf(watch.north(2));
-        long dayTime = helper.getLevel().getDayTime();
+        long dayTime = helper.getLevel().getOverworldClockTime();
         boolean[] night = new boolean[2];
         // The level updates the sky darkness on its next tick: the checks come one tick after the time change.
         helper.startSequence()
@@ -447,9 +446,9 @@ public final class GuardGameTests {
 
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
-                    guard.doHurtTarget(guarded);
-                    golem.doHurtTarget(near);
-                    vindicator.doHurtTarget(victim);
+                    guard.doHurtTarget(helper.getLevel(), guarded);
+                    golem.doHurtTarget(helper.getLevel(), near);
+                    vindicator.doHurtTarget(helper.getLevel(), victim);
                 })
                 .thenExecuteAfter(5, () -> {
                     helper.assertTrue(guarded.getHealth() == guarded.getMaxHealth(),

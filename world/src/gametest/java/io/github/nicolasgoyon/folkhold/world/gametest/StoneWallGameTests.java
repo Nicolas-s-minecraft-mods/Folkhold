@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -26,12 +28,11 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -39,12 +40,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** The builders change the first wall of a village into a stone wall at the village tier (see {@link StoneWall}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StoneWallGameTests {
     private static final int SIZE = 32;
     private static final BlockPos HEART = new BlockPos(16, 1, 24);
@@ -75,7 +73,7 @@ public final class StoneWallGameTests {
         // The test is about the parts of the wall: the materials are free.
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, true);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         WallSettings wall = structure.wall();
         WallSettings.StoneWall stone = wall.stone().orElseThrow();
         VillageReference.Piece tower = place(helper, wall.tower(), TOWER);
@@ -85,7 +83,8 @@ public final class StoneWallGameTests {
                 helper.absolutePos(new BlockPos(SIZE - 1, 16, SIZE - 1)));
 
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         BlockPos heartPos = heart.getBlockPos();
         heart.ensureSettlement();
         VillageHearts.register(level, heartPos);
@@ -202,7 +201,7 @@ public final class StoneWallGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, false);
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_REPAIRS, false);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         WallSettings wall = structure.wall();
         WallSettings.StoneWall stone = wall.stone().orElseThrow();
         VillageReference.Palisade segment = palisade(helper, wall);
@@ -210,7 +209,8 @@ public final class StoneWallGameTests {
                 helper.absolutePos(new BlockPos(SIZE - 1, 16, SIZE - 1)));
 
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         BlockPos heartPos = heart.getBlockPos();
         heart.ensureSettlement();
         VillageHearts.register(level, heartPos);
@@ -279,7 +279,7 @@ public final class StoneWallGameTests {
     }
 
     /** Places a template of the wall at a position of the test, and gives its piece. */
-    private static VillageReference.Piece place(GameTestHelper helper, ResourceLocation id,
+    private static VillageReference.Piece place(GameTestHelper helper, Identifier id,
             BlockPos relative) {
         ServerLevel level = helper.getLevel();
         StructureTemplate template = level.getStructureManager().get(id).orElseThrow();

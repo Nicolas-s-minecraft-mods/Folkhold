@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.PlayerReputation;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
@@ -18,7 +20,6 @@ import io.github.nicolasgoyon.folkhold.world.village.AlertState;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,15 +29,14 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * In-game tests for the village bank. See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class BankGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
     private static final BlockPos CHEST = new BlockPos(3, 1, 3);
@@ -77,7 +77,8 @@ public final class BankGameTests {
         TestSupport.removeEarlierBankChests(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
         helper.setBlock(CHEST, ModBlocks.BANK_CHEST.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.getLayout().scan(helper.getLevel(), helper.absolutePos(HEART));
         // The heart registers itself at its next tick. The test needs it now.
@@ -96,7 +97,8 @@ public final class BankGameTests {
         player.setGameMode(GameType.SURVIVAL);
         BlockPos chestPos = helper.absolutePos(CHEST);
         player.setPos(chestPos.getX() + 0.5, chestPos.getY(), chestPos.getZ() + 1.5);
-        return new Scene(heart, settlement, helper.getBlockEntity(CHEST), player, treasury);
+        return new Scene(heart, settlement, (BankChestBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(CHEST)), player, treasury);
     }
 
     /** A confirmed opening is a pillage: very negative reputation, alert, and the chest shows the stocks. */
@@ -336,10 +338,10 @@ public final class BankGameTests {
         ServerPlayer player = TestSupport.mockPlayer(helper);
         BlockPos pos = helper.absolutePos(new BlockPos(12, 1, 12));
 
-        Explosion byPlayer = helper.getLevel().explode(player, pos.getX(), pos.getY(), pos.getZ(), 0.5F,
-                Level.ExplosionInteraction.NONE);
-        Explosion bySomething = helper.getLevel().explode(null, pos.getX(), pos.getY(), pos.getZ(), 0.5F,
-                Level.ExplosionInteraction.NONE);
+        Explosion byPlayer = new ServerExplosion(helper.getLevel(), player, null, null, Vec3.atCenterOf(pos), 0.5F,
+                false, Explosion.BlockInteraction.KEEP);
+        Explosion bySomething = new ServerExplosion(helper.getLevel(), null, null, null, Vec3.atCenterOf(pos), 0.5F,
+                false, Explosion.BlockInteraction.KEEP);
         ServerPlayer cause = BankChests.causeOf(byPlayer);
         ServerPlayer noCause = BankChests.causeOf(bySomething);
         helper.getLevel().getServer().getPlayerList().remove(player);

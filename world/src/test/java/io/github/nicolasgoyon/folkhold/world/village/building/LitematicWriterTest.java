@@ -12,7 +12,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -37,7 +36,7 @@ class LitematicWriterTest {
     @Test
     void readerGetsTheBlocksOfTheWriter() throws IOException {
         CompoundTag root = read();
-        assertEquals("Writer test", root.getCompound("Metadata").getString("Name"));
+        assertEquals("Writer test", root.getCompoundOrEmpty("Metadata").getStringOr("Name", ""));
         CompoundTag structure = LitematicReader.read(root);
 
         assertEquals(List.of(5, 3, 4), List.of(TemplateTags.size(structure).getX(), TemplateTags.size(structure)
@@ -61,13 +60,13 @@ class LitematicWriterTest {
                 }
             }
         }
-        ListTag blocks = structure.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocks = structure.getListOrEmpty("blocks");
         int chests = 0;
         for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag block = blocks.getCompound(i);
-            if (block.getCompound("nbt").getString("id").equals("minecraft:chest")) {
-                ListTag pos = block.getList("pos", Tag.TAG_INT);
-                assertEquals(List.of(1, 0, 1), List.of(pos.getInt(0), pos.getInt(1), pos.getInt(2)));
+            CompoundTag block = blocks.getCompoundOrEmpty(i);
+            if (block.getCompoundOrEmpty("nbt").getStringOr("id", "").equals("minecraft:chest")) {
+                ListTag pos = block.getListOrEmpty("pos");
+                assertEquals(List.of(1, 0, 1), List.of(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0)));
                 chests++;
             }
         }

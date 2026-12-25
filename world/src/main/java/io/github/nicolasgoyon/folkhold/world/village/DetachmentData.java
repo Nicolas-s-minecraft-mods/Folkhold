@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
@@ -9,10 +11,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * The detachments of the vanilla villages, by position of the bell (see {@link VillageDetachments}). Saved in the
@@ -20,6 +21,8 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class DetachmentData extends SavedData {
     private static final String FILE_ID = "folkhold_detachments";
+    private static final SavedDataType<DetachmentData> TYPE =
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, DetachmentData::new, DetachmentData::load, DetachmentData::save);
 
     private final Map<BlockPos, Detachment> detachments = new HashMap<>();
 
@@ -63,8 +66,7 @@ public final class DetachmentData extends SavedData {
     }
 
     public static DetachmentData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(DetachmentData::new, DetachmentData::load, null), FILE_ID);
+        return TagSavedData.get(server, TYPE);
     }
 
     /** The detachment of the village of a bell, if it has one. */
@@ -89,12 +91,11 @@ public final class DetachmentData extends SavedData {
         detachments.remove(bell);
     }
 
-    @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
         for (Detachment detachment : detachments.values()) {
             CompoundTag entry = new CompoundTag();
-            entry.put("Bell", NbtUtils.writeBlockPos(detachment.bell()));
+            entry.store("Bell", BlockPos.CODEC, detachment.bell());
             entry.putString("Faction", detachment.factionId());
             entry.put("Guards", detachment.garrison().save());
             list.add(entry);
@@ -105,15 +106,15 @@ public final class DetachmentData extends SavedData {
 
     private static DetachmentData load(CompoundTag tag, HolderLookup.Provider registries) {
         DetachmentData data = new DetachmentData();
-        ListTag list = tag.getList("Detachments", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("Detachments");
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            Optional<BlockPos> bell = NbtUtils.readBlockPos(entry, "Bell");
-            if (bell.isEmpty() || !entry.contains("Faction", Tag.TAG_STRING)) {
+            CompoundTag entry = list.getCompoundOrEmpty(i);
+            Optional<BlockPos> bell = entry.read("Bell", BlockPos.CODEC);
+            if (bell.isEmpty() || !entry.contains("Faction")) {
                 continue;
             }
-            Detachment detachment = data.create(bell.get(), entry.getString("Faction"));
-            detachment.garrison().load(entry.getList("Guards", Tag.TAG_COMPOUND));
+            Detachment detachment = data.create(bell.get(), entry.getStringOr("Faction", ""));
+            detachment.garrison().load(entry.getListOrEmpty("Guards"));
         }
         return data;
     }

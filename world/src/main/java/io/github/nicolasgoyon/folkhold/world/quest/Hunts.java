@@ -41,7 +41,7 @@ public final class Hunts {
                 || entity.getType().getCategory() != MobCategory.MONSTER) {
             return;
         }
-        recordKill(player.server, player, entity.getX(), entity.getZ());
+        recordKill(player.level().getServer(), player, entity.getX(), entity.getZ());
     }
 
     /**

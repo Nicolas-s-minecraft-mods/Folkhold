@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.level.Experience;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
@@ -18,7 +20,6 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
@@ -30,8 +31,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the effects of the end of a raid at a faction village ({@link RaidEffects}). Each test makes a
@@ -42,7 +41,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * raid changes the values.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RaidEffectGameTests {
     private static final int LEVEL = 5;
     private static final int EXPERIENCE = 30;
@@ -113,7 +111,7 @@ public final class RaidEffectGameTests {
                     boolean fallen = RaidHelpers.updateFall(level, raid[0]);
                     VillageHearts.register(level, heartPos);
                     helper.assertFalse(fallen, "A heart that is not in the registry must not be a broken heart");
-                    pillager.hurt(level.damageSources().playerAttack(scene.helper()), 1000.0F);
+                    pillager.hurtServer(helper.getLevel(), level.damageSources().playerAttack(scene.helper()), 1000.0F);
                     RaidRewardGameTests.tickToEnd(helper, raid[0]);
                     helper.assertTrue(raid[0].isVictory(), "The raid must end in a victory");
                 })
@@ -154,7 +152,8 @@ public final class RaidEffectGameTests {
                     VillageHearts.register(level, otherPos);
                     VillageHearts.unregister(level, heartPos);
                     try {
-                        VillageHeartBlockEntity other = helper.getBlockEntity(OTHER_HEART);
+                        VillageHeartBlockEntity other = (VillageHeartBlockEntity) helper.getLevel()
+                                .getBlockEntity(helper.absolutePos(OTHER_HEART));
                         helper.assertTrue(other.getGarrison().aliveCount() == 0,
                                 "The other heart must have no garrison");
                         helper.assertTrue(VillageRaids.heartOf(raid[0], level).equals(Optional.of(otherPos)),
@@ -195,14 +194,14 @@ public final class RaidEffectGameTests {
         BlockPos center = RaidRewardGameTests.placeVillageBed(helper);
         Raid[] raid = new Raid[1];
         waitForGarrison(helper, scene, center)
-                .thenExecute(() -> scene.heart().getUnits().forEach(LivingEntity::kill))
+                .thenExecute(() -> scene.heart().getUnits().forEach(unit -> unit.kill(helper.getLevel())))
                 .thenWaitUntil(() -> helper.assertTrue(scene.heart().getGarrison().aliveCount() == 0,
                         "Waiting for the death of the garrison"))
                 .thenExecute(() -> {
                     raid[0] = RaidRewardGameTests.raidAt(level, center);
                     Raider pillager = RaidRewardGameTests.join(helper, raid[0], EntityType.PILLAGER);
                     helper.assertTrue(RaidHelpers.updateFall(level, raid[0]), "The village must fall at the start");
-                    pillager.hurt(level.damageSources().playerAttack(scene.helper()), 1000.0F);
+                    pillager.hurtServer(helper.getLevel(), level.damageSources().playerAttack(scene.helper()), 1000.0F);
                     RaidRewardGameTests.tickToEnd(helper, raid[0]);
                     helper.assertTrue(raid[0].isVictory(), "The raid must end in a victory");
                 })
@@ -351,7 +350,8 @@ public final class RaidEffectGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.LEVEL_CAPTAIN_DEATH_LOSS, 0);
         MinecraftServer server = helper.getLevel().getServer();
         helper.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(heartPos);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(heartPos));
         TestSupport.setLevel(helper, heart, LEVEL);
         Settlement settlement = Settlements.of(server, heart).orElseThrow();
         SettlementLevels.setProgress(server, settlement, LEVEL, EXPERIENCE);
@@ -387,7 +387,7 @@ public final class RaidEffectGameTests {
     /** A raider joins the raid, the helper kills it, and the raid ticks until its end. */
     private static void killAndEnd(GameTestHelper helper, Scene scene, Raid raid) {
         Raider pillager = RaidRewardGameTests.join(helper, raid, EntityType.PILLAGER);
-        pillager.hurt(helper.getLevel().damageSources().playerAttack(scene.helper()), 1000.0F);
+        pillager.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(scene.helper()), 1000.0F);
         helper.assertTrue(RaidHelpers.helps(helper.getLevel(), raid, scene.helper().getUUID()), "The helper must help");
         RaidRewardGameTests.tickToEnd(helper, raid);
     }

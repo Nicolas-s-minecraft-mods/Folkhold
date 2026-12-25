@@ -6,7 +6,7 @@ FROM golang:1.27-bookworm AS packwiz
 ARG PACKWIZ_VERSION=ef87d964f8cbd52b3b13ea42453ef322290e2b9e
 RUN CGO_ENABLED=0 go install github.com/packwiz/packwiz@${PACKWIZ_VERSION}
 
-FROM eclipse-temurin:21-jdk-noble
+FROM eclipse-temurin:25-jdk-noble
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip curl ca-certificates python3 python3-pip \

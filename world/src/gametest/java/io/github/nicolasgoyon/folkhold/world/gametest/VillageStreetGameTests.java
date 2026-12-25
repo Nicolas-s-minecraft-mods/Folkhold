@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
@@ -13,7 +15,6 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -26,15 +27,12 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the streets of a village (see {@link VillagePlan}): the side streets and the homes with a setback,
  * on the flat terrain of the GameTest world.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageStreetGameTests {
     /** The top level of the village tier: the largest plan with all its plots inside the first wall. */
     private static final int VILLAGE_LEVEL = 8;
@@ -56,7 +54,7 @@ public final class VillageStreetGameTests {
     public static void eachBuildingIsReachableFromThePlaza(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -123,13 +121,13 @@ public final class VillageStreetGameTests {
             checked++;
             BlockPos front = door.get();
             for (BlockPos pos = plot.connector(); !pos.equals(front); pos = pos.relative(plot.facing())) {
-                if (!reached.contains(ChunkPos.asLong(pos.getX(), pos.getZ()))) {
+                if (!reached.contains(ChunkPos.pack(pos.getX(), pos.getZ()))) {
                     problems.add("the walk does not get to " + pos + " in front of the building at " + front);
                 }
             }
             boolean doorway = level.getBlockState(front.atY(plot.connector().getY() + 1)).getBlock()
                     instanceof DoorBlock;
-            if (!reached.contains(ChunkPos.asLong(front.getX(), front.getZ())) && !doorway) {
+            if (!reached.contains(ChunkPos.pack(front.getX(), front.getZ())) && !doorway) {
                 String template = rigid.stream().filter(piece -> piece.getBoundingBox().isInside(front.getX(),
                         piece.getBoundingBox().minY(), front.getZ())).findFirst()
                         .map(piece -> piece.getElement().toString() + " " + piece.getRotation()).orElse("");
@@ -149,8 +147,8 @@ public final class VillageStreetGameTests {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
             }
         }
     }

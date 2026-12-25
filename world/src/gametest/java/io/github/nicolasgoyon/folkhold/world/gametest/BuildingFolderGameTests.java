@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.command.DebugBuildings;
@@ -23,30 +25,26 @@ import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the player folder of the buildings (see {@link BuildingTemplates}). The tests use a test folder in
  * the folder of the server, then read the real player folder again.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class BuildingFolderGameTests {
-    private static final ResourceLocation COTTAGE = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier COTTAGE = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/house_cottage");
-    private static final ResourceLocation HUT = ResourceLocation.fromNamespaceAndPath(BuildingTemplates.LOCAL,
+    private static final Identifier HUT = Identifier.fromNamespaceAndPath(BuildingTemplates.LOCAL,
             "test_hut");
 
     private BuildingFolderGameTests() {
@@ -64,7 +62,7 @@ public final class BuildingFolderGameTests {
         Path folder = server.getServerDirectory().resolve("folkhold-building-test");
         BlockPos entrance;
         List<BuildingCatalogue.Problem> problems;
-        List<ResourceLocation> buildings;
+        List<Identifier> buildings;
         try {
             delete(folder);
             Files.createDirectories(folder);
@@ -106,7 +104,7 @@ public final class BuildingFolderGameTests {
             helper.assertTrue(hut.entrance().equals(Optional.of(new BuildingMeta.Entrance(entrance,
                     Direction.NORTH))), "The entrance must come from the marker: " + hut.entrance());
             for (String bad : List.of("bad_type", "broken", "lonely")) {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(BuildingTemplates.LOCAL, bad);
+                Identifier id = Identifier.fromNamespaceAndPath(BuildingTemplates.LOCAL, bad);
                 helper.assertTrue(!BuildingCatalogue.local().containsKey(id), "A bad file must not load: " + id);
                 helper.assertTrue(problems.stream().anyMatch(problem -> problem.id().equals(id) && problem.error()),
                         "A bad file must give an error: " + id + " " + problems);
@@ -135,12 +133,12 @@ public final class BuildingFolderGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "building_pack")
     public static void packBuildingIsPreparedAndGoesIntoTheGridAndTheVillage(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/catalogue_test_hut");
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/catalogue_test_hut");
         BuildingMeta meta = BuildingCatalogue.all().get(id);
         helper.assertTrue(meta != null, "The test building must load");
         helper.assertTrue(meta.entrance().equals(Optional.of(new BuildingMeta.Entrance(new BlockPos(3, 1, 0),
                 Direction.NORTH))), "The entrance must come from the marker: " + meta.entrance());
-        ResourceLocation prepared = BuildingCatalogue.template(meta.structure());
+        Identifier prepared = BuildingCatalogue.template(meta.structure());
         helper.assertTrue(prepared.getNamespace().equals(BuildingTemplates.LOCAL), "The template must be prepared: "
                 + prepared);
         CompoundTag tag = server.getStructureManager().get(prepared).orElseThrow().save(new CompoundTag());
@@ -161,14 +159,14 @@ public final class BuildingFolderGameTests {
         helper.assertTrue(grid.rows().equals(List.of(Map.of(0, prepared)))
                 && grid.labels().get(prepared).equals("test/catalogue_test_hut"), "The grid must show the test"
                         + " building: " + grid);
-        Map<ResourceLocation, BuildingMeta> catalogue = BuildingCatalogue.all();
-        Map<ResourceLocation, BuildingMeta> test = new LinkedHashMap<>(catalogue);
+        Map<Identifier, BuildingMeta> catalogue = BuildingCatalogue.all();
+        Map<Identifier, BuildingMeta> test = new LinkedHashMap<>(catalogue);
         test.put(id, new BuildingMeta(id, meta.type(), meta.job(), meta.tier(), meta.steps(), List.of("base"),
                 meta.structure(), meta.variants(), meta.width(), meta.depth(), meta.height(), meta.entrance(),
                 meta.groundY(), meta.palette(), meta.paletteKeep(), meta.foundation(), meta.sign(), meta.beds(),
                 meta.workBlocks(), Map.of("houses", 1000), meta.author(), meta.source(), meta.license()));
-        List<ResourceLocation> buildings;
-        Map<ResourceLocation, BuildingMeta> packs = BuildingCatalogue.packs();
+        List<Identifier> buildings;
+        Map<Identifier, BuildingMeta> packs = BuildingCatalogue.packs();
         try {
             BuildingCatalogue.replaceLocal(BuildingCatalogue.local(), Map.of(id, test.get(id)),
                     Map.of(meta.structure(), prepared), Map.of());
@@ -190,7 +188,7 @@ public final class BuildingFolderGameTests {
     public static void spongeSchematicLoadsAndPlaces(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         Path folder = server.getServerDirectory().resolve("folkhold-building-schem-test");
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(BuildingTemplates.LOCAL, "stone_box");
+        Identifier id = Identifier.fromNamespaceAndPath(BuildingTemplates.LOCAL, "stone_box");
         List<BuildingCatalogue.Problem> problems;
         try {
             delete(folder);
@@ -208,8 +206,8 @@ public final class BuildingFolderGameTests {
             blocks.put("BlockEntities", new ListTag());
             CompoundTag schematic = new CompoundTag();
             schematic.putInt("Version", 3);
-            schematic.putInt("DataVersion", SharedConstants.getCurrentVersion().getDataVersion()
-                    .getVersion());
+            schematic.putInt("DataVersion", SharedConstants.getCurrentVersion().dataVersion()
+                    .version());
             schematic.putShort("Width", (short) 3);
             schematic.putShort("Height", (short) 3);
             schematic.putShort("Length", (short) 3);
@@ -254,7 +252,7 @@ public final class BuildingFolderGameTests {
     public static void litematicaFileLoadsAndPlaces(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         Path folder = server.getServerDirectory().resolve("folkhold-building-litematic-test");
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(BuildingTemplates.LOCAL, "stone_cube");
+        Identifier id = Identifier.fromNamespaceAndPath(BuildingTemplates.LOCAL, "stone_cube");
         List<BuildingCatalogue.Problem> problems;
         try {
             delete(folder);
@@ -276,7 +274,7 @@ public final class BuildingFolderGameTests {
             CompoundTag regions = new CompoundTag();
             regions.put("cube", region);
             CompoundTag root = new CompoundTag();
-            root.putInt("MinecraftDataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+            root.putInt("MinecraftDataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
             root.put("Regions", regions);
             try (OutputStream out = Files.newOutputStream(folder.resolve("stone_cube.litematic"))) {
                 NbtIo.writeCompressed(root, out);

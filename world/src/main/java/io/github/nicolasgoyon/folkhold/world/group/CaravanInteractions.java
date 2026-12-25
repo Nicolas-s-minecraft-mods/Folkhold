@@ -31,7 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -78,9 +78,10 @@ public final class CaravanInteractions {
 
     /** A player interacts with a caravan merchant or a caravan mule. */
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        ServerLevel level = player.level();
         Entity target = event.getTarget();
         Optional<MobileGroup> group = groupOf(level.getServer(), target);
         if (group.isEmpty()) {
@@ -92,8 +93,8 @@ public final class CaravanInteractions {
         if (target instanceof CaravanMerchant merchant) {
             ReputationTier tier = Reputations.tier(level.getServer(), player, group.get().factionId());
             if (tier.isHostile()) {
-                player.displayClientMessage(Component.translatable("message.folkhold_world.merchant_refuses",
-                        merchant.getDisplayName()), true);
+                player.sendOverlayMessage(Component.translatable("message.folkhold_world.merchant_refuses",
+                        merchant.getDisplayName()));
                 merchant.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);
@@ -122,7 +123,7 @@ public final class CaravanInteractions {
     /** A player interacts with a merchant during its stay: the offers come from the stock of the destination. */
     private static void stayInteract(PlayerInteractEvent.EntityInteract event, ServerPlayer player,
             CaravanMerchant merchant) {
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = player.level().getServer();
         Optional<Settlement> settlement = staySettlement(server, merchant);
         if (settlement.isEmpty()) {
             merchant.setOffers(new MerchantOffers());
@@ -131,8 +132,8 @@ public final class CaravanInteractions {
         ReputationTier tier = Reputations.effective(server, player, settlement.get().factionId(),
                 settlement.get().id()).map(ReputationTier::of).orElse(ReputationTier.NEUTRAL);
         if (tier.isHostile()) {
-            player.displayClientMessage(Component.translatable("message.folkhold_world.merchant_refuses",
-                    merchant.getDisplayName()), true);
+            player.sendOverlayMessage(Component.translatable("message.folkhold_world.merchant_refuses",
+                    merchant.getDisplayName()));
             merchant.playSound(SoundEvents.VILLAGER_NO, 1.0F, 1.0F);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
@@ -184,10 +185,10 @@ public final class CaravanInteractions {
 
     /** A player who hurts a member of a caravan raids the caravan. */
     public static void onDamage(LivingDamageEvent.Post event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
-                || !(player.level() instanceof ServerLevel level)) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        ServerLevel level = player.level();
         groupOf(level.getServer(), event.getEntity()).ifPresent(group -> raid(level, player, group));
     }
 

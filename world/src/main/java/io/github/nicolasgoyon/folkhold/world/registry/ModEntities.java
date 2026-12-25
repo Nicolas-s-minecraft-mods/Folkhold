@@ -11,9 +11,11 @@ import io.github.nicolasgoyon.folkhold.world.entity.HealerEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.RiderEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.VillageCat;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -28,25 +30,25 @@ public final class ModEntities {
             () -> EntityType.Builder.of(GuardEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F)
                     .clientTrackingRange(10)
-                    .build("guard"));
+                    .build(key("guard")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ArcherEntity>> ARCHER = ENTITY_TYPES.register("archer",
             () -> EntityType.Builder.of(ArcherEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F)
                     .clientTrackingRange(10)
-                    .build("archer"));
+                    .build(key("archer")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<CaptainEntity>> CAPTAIN = ENTITY_TYPES.register("captain",
             () -> EntityType.Builder.of(CaptainEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F)
                     .clientTrackingRange(10)
-                    .build("captain"));
+                    .build(key("captain")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<HealerEntity>> HEALER = ENTITY_TYPES.register("healer",
             () -> EntityType.Builder.of(HealerEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F)
                     .clientTrackingRange(10)
-                    .build("healer"));
+                    .build(key("healer")));
 
     /** The faction golem has the size of the vanilla iron golem. */
     public static final DeferredHolder<EntityType<?>, EntityType<FactionGolemEntity>> FACTION_GOLEM =
@@ -54,7 +56,7 @@ public final class ModEntities {
                             FactionGolemEntity::new, MobCategory.MISC)
                     .sized(1.4F, 2.7F)
                     .clientTrackingRange(10)
-                    .build("faction_golem"));
+                    .build(key("faction_golem")));
 
     /** On a horse, the rider sits with its hips on the saddle, as a vanilla zombie or skeleton. */
     public static final DeferredHolder<EntityType<?>, EntityType<RiderEntity>> RIDER = ENTITY_TYPES.register("rider",
@@ -62,7 +64,7 @@ public final class ModEntities {
                     .sized(0.6F, 1.95F)
                     .ridingOffset(-0.7F)
                     .clientTrackingRange(10)
-                    .build("rider"));
+                    .build(key("rider")));
 
     /** The horse of a rider has the size and the saddle position of the vanilla horse. */
     public static final DeferredHolder<EntityType<?>, EntityType<FactionHorseEntity>> FACTION_HORSE =
@@ -72,23 +74,27 @@ public final class ModEntities {
                     .eyeHeight(1.52F)
                     .passengerAttachments(1.44375F)
                     .clientTrackingRange(10)
-                    .build("faction_horse"));
+                    .build(key("faction_horse")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<VillageCat>> VILLAGE_CAT =
             ENTITY_TYPES.register("village_cat", () -> EntityType.Builder.<VillageCat>of(VillageCat::new,
                             MobCategory.CREATURE)
                     .sized(0.6F, 0.7F)
                     .clientTrackingRange(8)
-                    .build("village_cat"));
+                    .build(key("village_cat")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<CaravanMerchant>> CARAVAN_MERCHANT =
             ENTITY_TYPES.register("caravan_merchant", () -> EntityType.Builder.<CaravanMerchant>of(
                             CaravanMerchant::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F)
                     .clientTrackingRange(10)
-                    .build("caravan_merchant"));
+                    .build(key("caravan_merchant")));
 
     private ModEntities() {
+    }
+
+    private static ResourceKey<EntityType<?>> key(String name) {
+        return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, name));
     }
 
     public static void register(IEventBus modEventBus) {

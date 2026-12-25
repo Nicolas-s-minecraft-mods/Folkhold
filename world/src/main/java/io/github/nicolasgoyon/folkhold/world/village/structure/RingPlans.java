@@ -195,7 +195,7 @@ public final class RingPlans {
         return (x, z) -> {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x,
                     level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
-            while (pos.getY() > level.getMinBuildHeight()) {
+            while (pos.getY() > level.getMinY()) {
                 BlockState state = level.getBlockState(pos);
                 boolean natural = state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)
                         || (state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty());

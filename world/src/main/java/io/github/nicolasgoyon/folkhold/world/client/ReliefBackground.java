@@ -5,7 +5,7 @@ import io.github.nicolasgoyon.cartofold.view.MapProjection;
 import io.github.nicolasgoyon.folkhold.world.network.RoutePayload;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * The background of the map frames of the journal: the relief that the server calculates (see
@@ -49,7 +49,7 @@ final class ReliefBackground {
      * @param map      the projection of the frame, with the north at the top
      * @param relief   the relief
      */
-    static void draw(GuiGraphics graphics, MapProjection map, RoutePayload.Relief relief) {
+    static void draw(GuiGraphicsExtractor graphics, MapProjection map, RoutePayload.Relief relief) {
         int low = Integer.MAX_VALUE;
         int high = Integer.MIN_VALUE;
         for (int j = 0; j < relief.height(); j++) {

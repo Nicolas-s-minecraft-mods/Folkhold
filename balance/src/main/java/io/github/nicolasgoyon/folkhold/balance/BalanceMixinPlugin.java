@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.balance;
 
 import java.util.List;
 import java.util.Set;
-import net.neoforged.fml.loading.LoadingModList;
+import net.neoforged.fml.loading.FMLLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -51,7 +51,7 @@ public final class BalanceMixinPlugin implements IMixinConfigPlugin {
 
     /** True if the mod list of the loader has Slumber. */
     private static boolean hasSlumber() {
-        LoadingModList mods = LoadingModList.get();
-        return mods != null && mods.getModFileById(SLUMBER_ID) != null;
+        FMLLoader loader = FMLLoader.getCurrentOrNull();
+        return loader != null && loader.getLoadingModList().getModFileById(SLUMBER_ID) != null;
     }
 }

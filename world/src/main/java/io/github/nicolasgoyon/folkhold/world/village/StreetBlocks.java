@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -105,7 +105,7 @@ public final class StreetBlocks {
             return DEFAULT_BRIDGE;
         }
         VillageReference.Palisade palisade = reference.palisades().get(0);
-        ResourceLocation log = BuiltInRegistries.BLOCK.getKey(palisade.log().getBlock());
+        Identifier log = BuiltInRegistries.BLOCK.getKey(palisade.log().getBlock());
         if (log.getPath().endsWith(LOG)) {
             String path = log.getPath().substring(0, log.getPath().length() - LOG.length()) + PLANKS;
             Optional<Block> planks = BuiltInRegistries.BLOCK.getOptional(log.withPath(path));

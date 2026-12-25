@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the territories that the player discovered (see
@@ -28,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
 public record TerritoryMapPayload(List<Village> villages, boolean pillagers) implements CustomPacketPayload {
 
     public static final Type<TerritoryMapPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory_map"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory_map"));
 
     /** The claim of a settlement: id, position, level and claim radius. */
     public static final StreamCodec<FriendlyByteBuf, Claimant> CLAIMANT_CODEC = StreamCodec.composite(

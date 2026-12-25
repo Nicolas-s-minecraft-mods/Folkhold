@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -16,24 +18,21 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.SpawnUtil;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.monster.Husk;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.Path;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the faction golem. See {@link TestSupport} for the templates and the helpers.
@@ -41,7 +40,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>Tests with golems and monsters use separate batches: a golem can see the monsters of a near test.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class FactionGolemGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
     /** A golem at its post is at this distance from the post or nearer, in blocks. */
@@ -99,7 +97,7 @@ public final class FactionGolemGameTests {
         float health = husk.getHealth();
         double speed = husk.getDeltaMovement().y;
 
-        boolean hit = golem.doHurtTarget(husk);
+        boolean hit = golem.doHurtTarget(helper.getLevel(), husk);
 
         float healthAfter = husk.getHealth();
         double thrown = husk.getDeltaMovement().y - speed;
@@ -274,7 +272,7 @@ public final class FactionGolemGameTests {
                                     && golem.isInChaseArea(husk.blockPosition()),
                             "The golem and the near husk must be in the chase area of the golem");
                     near[0] = husk;
-                    golem.hurt(helper.getLevel().damageSources().mobAttack(husk), 1.0F);
+                    golem.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(husk), 1.0F);
                 })
                 .thenIdle(20)
                 .thenExecute(() -> {
@@ -309,7 +307,7 @@ public final class FactionGolemGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(golem.getTarget() == null, "The golem must give up the chase"))
                 .thenExecute(() -> {
                     assertGaveUp(helper, scene);
-                    golem.hurt(helper.getLevel().damageSources().mobAttack(scene.far()), 1.0F);
+                    golem.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(scene.far()), 1.0F);
                     helper.assertTrue(golem.getLastHurtByMob() == scene.far(),
                             "The far husk must be the attacker of the golem");
                     helper.assertTrue(golem.isGivingUp(),
@@ -334,7 +332,8 @@ public final class FactionGolemGameTests {
     public static void golemsComeFromTheVillageTier(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         long now = helper.getLevel().getGameTime();
         TestSupport.setLevel(helper, heart, 8);
         heart.ensureGarrison(now);
@@ -408,7 +407,7 @@ public final class FactionGolemGameTests {
                             + gate + " from " + golem.blockPosition());
                     // The test spawns the husk at the absolute position of the gate: the relative positions of
                     // the helper and the positions of the template blocks do not always agree.
-                    husk[0] = EntityType.HUSK.spawn(helper.getLevel(), gate, MobSpawnType.COMMAND);
+                    husk[0] = EntityType.HUSK.spawn(helper.getLevel(), gate, EntitySpawnReason.COMMAND);
                     helper.assertTrue(husk[0] != null, "The husk must spawn at the gate");
                     // The husk stays at the gate. The gate is one block from the edge of the template, and the
                     // entities tick only in the chunks of the test area. A husk that walks out of the gate can go
@@ -437,19 +436,20 @@ public final class FactionGolemGameTests {
     public static void golemVillageHasNoVanillaIronGolem(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         // The test registers the heart: the calls of the test come before the first tick of the heart.
         VillageHearts.register(helper.getLevel(), heart.getBlockPos());
         Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(3, 1, 3));
         BlockPos call = helper.absolutePos(new BlockPos(12, 1, 12));
 
         TestSupport.setLevel(helper, heart, 13);
-        Optional<IronGolem> city = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, MobSpawnType.MOB_SUMMONED,
-                helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER);
+        Optional<IronGolem> city = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED,
+                helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, true);
         boolean sawGolem = villager.getBrain().hasMemoryValue(MemoryModuleType.GOLEM_DETECTED_RECENTLY);
         TestSupport.setLevel(helper, heart, 1);
-        Optional<IronGolem> hamlet = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, MobSpawnType.MOB_SUMMONED,
-                helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER);
+        Optional<IronGolem> hamlet = SpawnUtil.trySpawnMob(EntityType.IRON_GOLEM, EntitySpawnReason.MOB_SUMMONED,
+                helper.getLevel(), call, 1, 0, 0, SpawnUtil.Strategy.ON_TOP_OF_COLLIDER, true);
         city.ifPresent(Entity::discard);
         hamlet.ifPresent(Entity::discard);
         villager.discard();

@@ -21,10 +21,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
@@ -88,7 +87,7 @@ public final class VillageLayout {
     static final int VERSION = 15;
     /** The blocks of a market post: the market sign of a market square stands in front of one. */
     public static final TagKey<Block> MARKET_POSTS = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "market_posts"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "market_posts"));
     /** Number of horizontal directions of the view score. */
     public static final int VIEW_DIRECTIONS = 16;
     /** A post with a lower view score is not valid: no archer goes there. */
@@ -433,7 +432,7 @@ public final class VillageLayout {
         ListTag signs = new ListTag();
         for (JobSign sign : jobSigns) {
             CompoundTag signTag = new CompoundTag();
-            signTag.put("Pos", NbtUtils.writeBlockPos(sign.pos()));
+            signTag.store("Pos", BlockPos.CODEC, sign.pos());
             signTag.putString("Job", sign.jobId());
             signs.add(signTag);
         }
@@ -442,10 +441,10 @@ public final class VillageLayout {
     }
 
     public void load(CompoundTag tag) {
-        scanned = tag.getBoolean("Scanned") && tag.getInt("Version") == VERSION;
+        scanned = tag.getBooleanOr("Scanned", false) && tag.getIntOr("Version", 0) == VERSION;
         loadPositions(tag, "Posts", posts);
         views.clear();
-        for (int view : tag.getIntArray("Views")) {
+        for (int view : tag.getIntArray("Views").orElse(new int[0])) {
             views.add(view);
         }
         loadPositions(tag, "Gates", gates);
@@ -457,32 +456,32 @@ public final class VillageLayout {
         loadPositions(tag, "Beds", beds);
         loadPositions(tag, "Markets", markets);
         buildings.clear();
-        CompoundTag kinds = tag.getCompound("Buildings");
-        for (String kind : kinds.getAllKeys()) {
-            buildings.put(kind, kinds.getInt(kind));
+        CompoundTag kinds = tag.getCompoundOrEmpty("Buildings");
+        for (String kind : kinds.keySet()) {
+            buildings.put(kind, kinds.getIntOr(kind, 0));
         }
         jobSigns.clear();
-        ListTag signs = tag.getList("JobSigns", Tag.TAG_COMPOUND);
+        ListTag signs = tag.getListOrEmpty("JobSigns");
         for (int i = 0; i < signs.size(); i++) {
-            CompoundTag signTag = signs.getCompound(i);
-            NbtUtils.readBlockPos(signTag, "Pos")
-                    .ifPresent(pos -> jobSigns.add(new JobSign(pos, signTag.getString("Job"))));
+            CompoundTag signTag = signs.getCompoundOrEmpty(i);
+            signTag.read("Pos", BlockPos.CODEC)
+                    .ifPresent(pos -> jobSigns.add(new JobSign(pos, signTag.getStringOr("Job", ""))));
         }
     }
 
     private static ListTag savePositions(List<BlockPos> positions) {
         ListTag list = new ListTag();
         for (BlockPos pos : positions) {
-            list.add(NbtUtils.writeBlockPos(pos));
+            list.add(new IntArrayTag(new int[] {pos.getX(), pos.getY(), pos.getZ()}));
         }
         return list;
     }
 
     private static void loadPositions(CompoundTag tag, String key, List<BlockPos> target) {
         target.clear();
-        ListTag list = tag.getList(key, Tag.TAG_INT_ARRAY);
+        ListTag list = tag.getListOrEmpty(key);
         for (int i = 0; i < list.size(); i++) {
-            int[] xyz = list.getIntArray(i);
+            int[] xyz = list.getIntArray(i).orElse(new int[0]);
             if (xyz.length == 3) {
                 target.add(new BlockPos(xyz[0], xyz[1], xyz[2]));
             }

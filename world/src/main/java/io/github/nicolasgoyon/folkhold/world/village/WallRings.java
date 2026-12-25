@@ -53,7 +53,7 @@ public final class WallRings {
     public WallRings(Walls walls, LongSet gates, BlockPos heart) {
         this.walls = walls;
         this.heart = heart;
-        gates.forEach((long gate) -> gateColumns.add(ChunkPos.asLong(BlockPos.getX(gate), BlockPos.getZ(gate))));
+        gates.forEach((long gate) -> gateColumns.add(ChunkPos.pack(BlockPos.getX(gate), BlockPos.getZ(gate))));
     }
 
     /**
@@ -103,7 +103,7 @@ public final class WallRings {
             for (double offsetZ : new double[] {-REACH, REACH}) {
                 int cellX = Mth.floor(x + offsetX);
                 int cellZ = Mth.floor(z + offsetZ);
-                if (walls.isWall(cellX, cellZ) || gateColumns.contains(ChunkPos.asLong(cellX, cellZ))) {
+                if (walls.isWall(cellX, cellZ) || gateColumns.contains(ChunkPos.pack(cellX, cellZ))) {
                     return true;
                 }
             }

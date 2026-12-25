@@ -1,23 +1,23 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.ActivitySchedule;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.IdleVillagers;
+import io.github.nicolasgoyon.folkhold.world.village.schedule.ScheduledBrain;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.entity.schedule.Schedule;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the idle villagers of a faction village (see {@link IdleVillagers}): an inhabitant with no job has
@@ -25,7 +25,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * {@code arena_huge}: the bed is at about 50 blocks from the villager.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class IdleVillagerGameTests {
     private static final int ARENA_SIZE = 56;
     private static final BlockPos START = new BlockPos(4, 1, 4);
@@ -60,12 +59,12 @@ public final class IdleVillagerGameTests {
             villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             int walks = IdleVillagers.update(helper.getLevel(), List.of(villager));
             Brain<Villager> brain = villager.getBrain();
-            Schedule schedule = brain.getSchedule();
+            ActivitySchedule schedule = ((ScheduledBrain) brain).folkhold_world$schedule();
             helper.assertTrue(schedule == IdleVillagers.inhabitantSchedule(),
                     "An inhabitant with no job must get the inhabitant schedule");
-            helper.assertTrue(schedule.getActivityAt(MEETING_TIME) == Activity.IDLE,
-                    "The inhabitant must have no meeting at the bell: " + schedule.getActivityAt(MEETING_TIME));
-            helper.assertTrue(schedule.getActivityAt(NIGHT_TIME) == Activity.REST, "The inhabitant must rest at night");
+            helper.assertTrue(schedule.activityAt(MEETING_TIME) == Activity.IDLE,
+                    "The inhabitant must have no meeting at the bell: " + schedule.activityAt(MEETING_TIME));
+            helper.assertTrue(schedule.activityAt(NIGHT_TIME) == Activity.REST, "The inhabitant must rest at night");
             helper.assertTrue(walks == 1 && brain.getMemory(MemoryModuleType.WALK_TARGET)
                     .filter(target -> target.getTarget().currentBlockPosition().equals(home)).isPresent(),
                     "The idle inhabitant far from its home must get a walk target to its home");
@@ -99,9 +98,9 @@ public final class IdleVillagerGameTests {
         helper.runAfterDelay(5, () -> {
             villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(helper.getLevel().dimension(), home));
             villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-            villager.getBrain().setSchedule(IdleVillagers.inhabitantSchedule());
+            ((ScheduledBrain) villager.getBrain()).folkhold_world$setSchedule(IdleVillagers.inhabitantSchedule());
             int walks = IdleVillagers.update(helper.getLevel(), List.of(villager));
-            boolean vanilla = villager.getBrain().getSchedule() == Schedule.VILLAGER_DEFAULT;
+            boolean vanilla = ((ScheduledBrain) villager.getBrain()).folkhold_world$schedule() == null;
             villager.discard();
             helper.assertTrue(vanilla, "With the option off, the inhabitant must keep the vanilla schedule");
             helper.assertTrue(walks == 0, "With the option off, no villager must walk home");

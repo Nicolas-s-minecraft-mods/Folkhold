@@ -3,7 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.client;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiRect;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 
@@ -96,7 +96,7 @@ final class HudLayout {
     }
 
     /** The positions of the panels now, from the state of the 3 panels. */
-    static Layout current(Minecraft minecraft, GuiGraphics graphics, LocalPlayer player) {
+    static Layout current(Minecraft minecraft, GuiGraphicsExtractor graphics, LocalPlayer player) {
         int width = graphics.guiWidth();
         return of(width, graphics.guiHeight(), effectsHeight(player), TerritoryHud.size(minecraft.font, player),
                 TerritoryTitleHud.size(minecraft.font), QuestHud.size(minecraft.font, player, width));

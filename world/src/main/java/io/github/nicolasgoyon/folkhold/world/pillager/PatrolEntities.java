@@ -272,7 +272,7 @@ public final class PatrolEntities {
 
     /** The id of the patrol of an entity, or null. */
     static String patrolId(Entity entity) {
-        return entity.getPersistentData().contains(PATROL_TAG) ? entity.getPersistentData().getString(PATROL_TAG)
+        return entity.getPersistentData().contains(PATROL_TAG) ? entity.getPersistentData().getStringOr(PATROL_TAG, "")
                 : null;
     }
 

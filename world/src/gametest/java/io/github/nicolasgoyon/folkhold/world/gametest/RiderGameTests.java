@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -17,7 +19,6 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -25,7 +26,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -35,8 +36,6 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the rider and its horse. See {@link TestSupport} for the templates and the helpers.
@@ -44,7 +43,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>Tests with riders and monsters use separate batches: a rider can see the monsters of a near test.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RiderGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
     /** The middle of the night, as a day time. */
@@ -162,7 +160,7 @@ public final class RiderGameTests {
                 .thenExecute(() -> {
                     FactionHorseEntity horse = rider.getHorse();
                     firstHorse[0] = horse.getUUID();
-                    horse.kill();
+                    horse.kill(helper.getLevel());
                     helper.assertTrue(!rider.isPassenger(), "The rider must get off its dead horse");
                     helper.assertTrue(rider.getHorseId() == null, "The rider must know that its horse is dead");
                     husk[0] = helper.spawn(EntityType.HUSK, new BlockPos(10, 1, 10));
@@ -200,9 +198,9 @@ public final class RiderGameTests {
                     Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(12, 1, 12));
                     husk.setNoAi(true);
                     float health = horse.getHealth();
-                    horse.hurt(helper.getLevel().damageSources().mobAttack(guard), 4.0F);
+                    horse.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(guard), 4.0F);
                     float afterGuard = horse.getHealth();
-                    horse.hurt(helper.getLevel().damageSources().mobAttack(husk), 1.0F);
+                    horse.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(husk), 1.0F);
                     boolean answers = rider.getLastHurtByMob() == husk;
                     rider.discard();
                     long now = helper.getLevel().getGameTime();
@@ -225,7 +223,8 @@ public final class RiderGameTests {
     public static void ridersComeFromTheVillageTier(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         long now = helper.getLevel().getGameTime();
         int[] levels = {8, 9, 13, 17};
         int[] riders = new int[levels.length];
@@ -284,7 +283,7 @@ public final class RiderGameTests {
                     helper.assertTrue(path != null && path.canReach(), "The horse must find a path through the "
                             + "closed gates to the gate " + gate[0] + " from " + horse.blockPosition());
                     heart.applyDayNight(false);
-                    horse.moveTo(gate[0].getX() + 0.5, gate[0].getY(), gate[0].getZ() + 0.5);
+                    horse.snapTo(gate[0].getX() + 0.5, gate[0].getY(), gate[0].getZ() + 0.5);
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {

@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.structure.GroundFillPiece;
@@ -10,9 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -21,15 +22,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the fill of the gaps under the surface near a tower or a gate of a village
  * ({@link GroundFillPiece}). The tests build columns of terrain with gaps of air on the floor of the arena.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GroundFillGameTests {
     /** The Y of the floor of stone under the gaps. */
     private static final int FLOOR = 1;
@@ -179,15 +177,15 @@ public final class GroundFillGameTests {
 
     /**
      * A block of the tag {@code folkhold_world:stone_like_ground} is rock, also when it is in the tag
-     * {@code minecraft:dirt}. The test uses mud: the GameTests of the core mod add it to the tag with a data pack, in
-     * the place of the permafrost of Immersive Weathering. A gap under a surface of mud gets mud, as a gap under stone.
-     * A gap under grass gets dirt. The tag loads with no Immersive Weathering: its optional entry does not stop the
-     * load, and the stones of the overworld are in the tag.
+     * {@code minecraft:substrate_overworld}. The test uses mud: the GameTests of the core mod add it to the tag with a
+     * data pack, in the place of the permafrost of Immersive Weathering. A gap under a surface of mud gets mud, as a
+     * gap under stone. A gap under grass gets dirt. The tag loads with no Immersive Weathering: its optional entry
+     * does not stop the load, and the stones of the overworld are in the tag.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_ground_fill")
     public static void groundFillUsesStoneLikeGroundAsRock(GameTestHelper helper) {
         helper.assertFalse(BuiltInRegistries.BLOCK.containsKey(
-                ResourceLocation.fromNamespaceAndPath("immersive_weathering", "permafrost")),
+                Identifier.fromNamespaceAndPath("immersive_weathering", "permafrost")),
                 "The GameTests must run with no Immersive Weathering");
         for (BlockState stone : List.of(Blocks.STONE.defaultBlockState(), Blocks.DEEPSLATE.defaultBlockState(),
                 Blocks.GRANITE.defaultBlockState())) {
@@ -196,7 +194,8 @@ public final class GroundFillGameTests {
             helper.assertFalse(TerrainPiece.isSoil(stone), "Stone must not be soil: " + stone);
         }
         BlockState mud = Blocks.MUD.defaultBlockState();
-        helper.assertTrue(mud.is(BlockTags.DIRT), "Mud must be in the tag minecraft:dirt");
+        helper.assertTrue(mud.is(BlockTags.SUBSTRATE_OVERWORLD),
+                "Mud must be in the tag minecraft:substrate_overworld");
         helper.assertTrue(mud.is(TerrainPiece.STONE_LIKE_GROUND), "The test data pack must add mud to the tag");
         helper.assertFalse(TerrainPiece.isSoil(mud), "A block of the tag must not be soil");
         helper.assertTrue(TerrainPiece.isTerrain(mud), "A block of the tag must be terrain");
@@ -330,7 +329,7 @@ public final class GroundFillGameTests {
      */
     private static List<BlockPos> lostLowGround(GameTestHelper helper, BlockPos street, BoundingBox walk) {
         ServerLevel level = helper.getLevel();
-        long goal = ChunkPos.asLong(street.getX(), street.getZ());
+        long goal = ChunkPos.pack(street.getX(), street.getZ());
         List<BlockPos> lost = new ArrayList<>();
         for (int x = 1; x <= 14; x++) {
             for (int z = 1; z < STREET_Z; z++) {
@@ -352,6 +351,6 @@ public final class GroundFillGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

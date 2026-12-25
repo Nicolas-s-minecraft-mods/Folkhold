@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Client to server: the player confirmed the pillage of a bank chest.
@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 public record BankPillageConfirmPayload(BlockPos pos) implements CustomPacketPayload {
 
     public static final Type<BankPillageConfirmPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "bank_pillage_confirm"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "bank_pillage_confirm"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BankPillageConfirmPayload> STREAM_CODEC =
             StreamCodec.composite(BlockPos.STREAM_CODEC, BankPillageConfirmPayload::pos, BankPillageConfirmPayload::new);

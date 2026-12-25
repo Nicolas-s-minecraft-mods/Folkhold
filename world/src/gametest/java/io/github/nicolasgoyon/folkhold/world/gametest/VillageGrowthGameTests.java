@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobAssignment;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
@@ -45,12 +47,11 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -74,8 +75,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSetting
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the growth of a village: its builders build a house-workshop or a building of the level on a free
@@ -85,7 +84,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageGrowthGameTests {
     private static final int SIZE = 32;
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
@@ -93,28 +91,28 @@ public final class VillageGrowthGameTests {
     private static final BlockPos CONNECTOR = new BlockPos(16, 1, 16);
     /** The foot of the first bed of the staff (see {@link #staffBeds}): the beds stand in a row to the east. */
     private static final BlockPos STAFF_BEDS = new BlockPos(1, 1, 1);
-    private static final ResourceLocation HOUSE_FRONT =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "house_front");
-    private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier HOUSE_FRONT =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "house_front");
+    private static final Identifier HOMES = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
     /** The pool of the homes of the test variant (GameTest data): its pool of jobs has no piece of a valid job. */
-    private static final ResourceLocation TEST_HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier TEST_HOMES = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/test/homes");
-    private static final ResourceLocation STOREHOUSE = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier STOREHOUSE = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/house_storehouse");
-    private static final ResourceLocation FARM = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier FARM = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/job_farmer");
     /** The origin of the house-workshop of the farmer: out of the space of the plot. */
     private static final BlockPos FARM_ORIGIN = new BlockPos(1, 1, 22);
     private static final String FARMER = FolkholdWorld.MOD_ID + ":farmer";
     /** The house-workshop of the baker: a home that grows in place. */
-    private static final ResourceLocation BAKERY = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier BAKERY = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/job_baker");
-    private static final ResourceLocation BAKERY_STEP2 = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier BAKERY_STEP2 = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/job_baker_step2");
     /** The job of the job slots of a legacy village. */
     private static final String LEGACY_JOB = FolkholdWorld.MOD_ID + ":miner";
-    private static final ResourceLocation BARRACKS = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier BARRACKS = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/house_barracks");
     /** The folder of the pools and the pieces of the Sunreach style. */
     private static final String SUNREACH = "village/sunreach/";
@@ -585,8 +583,8 @@ public final class VillageGrowthGameTests {
     public static void sunreachVillageGrowsSunreachHouseWorkshops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         // The style with no variants: the biome and the culture of the GameTest world do not select another style.
         FortifiedVillageStructure sunreach = new FortifiedVillageStructure(new Structure.StructureSettings(
                 structure.biomes(), structure.spawnOverrides(), structure.step(), structure.terrainAdaptation()),
@@ -597,7 +595,8 @@ public final class VillageGrowthGameTests {
         int workshops = 0;
         for (int i = 0; i < SUNREACH_CANDIDATES; i++) {
             ChunkPos chunk = new ChunkPos(SUNREACH_FIRST_CHUNK + i * SUNREACH_STEP, SUNREACH_FIRST_CHUNK);
-            StructureStart start = sunreach.generate(level.registryAccess(), generator, generator.getBiomeSource(),
+            StructureStart start = sunreach.generate(Holder.direct(sunreach), level.dimension(),
+                    level.registryAccess(), generator, generator.getBiomeSource(),
                     level.getChunkSource().randomState(), level.getServer().getStructureManager(), level.getSeed(),
                     chunk, 0, level, biome -> true);
             helper.assertTrue(start.isValid(), "The village must start in " + chunk);
@@ -623,9 +622,9 @@ public final class VillageGrowthGameTests {
     public static void wallKeepsTheSpaceOfASunreachHouseWorkshop(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StructureTemplateManager templates = level.getStructureManager();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         BlockPos corner = new BlockPos(WALL_TEST_X, 0, WALL_TEST_Z);
         BlockPos origin = corner.atY(generator.getBaseHeight(corner.getX(), corner.getZ(),
@@ -638,7 +637,7 @@ public final class VillageGrowthGameTests {
                 piece(templates, street, streetOrigin)));
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), templates, level.getSeed(),
-                new ChunkPos(origin), level, biome -> true);
+                ChunkPos.containing(origin), level, biome -> true);
         // The spaces of the free plots, with the method of the generation.
         List<BoundingBox> reserved = FortifiedVillageStructure.reservedSpaces(level.registryAccess(), templates,
                 poolHolder(pools, SUNREACH + "homes"), village);
@@ -661,7 +660,7 @@ public final class VillageGrowthGameTests {
     public static void growthBuildingDoesNotStandOnAStreetEnd(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StructureTemplateManager templates = level.getStructureManager();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         BlockPos origin = new BlockPos(WALL_TEST_X, 64, WALL_TEST_Z + 4 * 16);
         PoolElementStructurePiece plaza = piece(templates, element(level, pools, SUNREACH + "plaza",
                 SUNREACH + "plaza"), origin);
@@ -694,13 +693,13 @@ public final class VillageGrowthGameTests {
     public static void eachVariantHasAPoolOfHouseWorkshops(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<Holder<StructureTemplatePool>> homes = new ArrayList<>(List.of(structure.homes()));
         structure.variants().forEach(variant -> homes.add(variant.homes()));
         List<String> missing = new ArrayList<>();
         for (Holder<StructureTemplatePool> pool : homes) {
-            ResourceLocation id = pool.unwrapKey().orElseThrow().location();
+            Identifier id = pool.unwrapKey().orElseThrow().identifier();
             Optional<StructureTemplatePool> jobs = pools.getOptional(VillagePlots.sibling(id, VillagePlots.JOBS));
             if (jobs.isEmpty() || jobs.get().getShuffledTemplates(RandomSource.create(0L)).isEmpty()
                     || VillagePlots.homePools(level.registryAccess(), pool).size() != 2) {
@@ -733,7 +732,7 @@ public final class VillageGrowthGameTests {
      */
     private static int grow(ServerLevel level, List<StructurePiece> pieces, List<String> problems) {
         StructureTemplateManager templates = level.getStructureManager();
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<StructurePoolElement> homes = poolHolder(pools, SUNREACH + "homes").value()
                 .getShuffledTemplates(RandomSource.create(0L));
         List<StructurePoolElement> jobs = poolHolder(pools, SUNREACH + "jobs").value()
@@ -761,7 +760,7 @@ public final class VillageGrowthGameTests {
                 continue;
             }
             StructurePoolElement job = jobs.get(workshops % jobs.size());
-            ResourceLocation template = VillageReference.templateOf(level, job).orElseThrow();
+            Identifier template = VillageReference.templateOf(level, job).orElseThrow();
             VillagePlots.Placement placement = VillagePlots.place(templates, job, plot, ground).orElseThrow();
             BoundingBox box = placement.box();
             if (!VillageGrowth.hasRoom(templates, village, box)) {
@@ -794,7 +793,7 @@ public final class VillageGrowthGameTests {
             if (piece instanceof PoolElementStructurePiece pool
                     && pool.getElement().getProjection() == StructureTemplatePool.Projection.RIGID
                     && pool.getBoundingBox().intersects(box)) {
-                found.add(VillageReference.templateOf(level, pool.getElement()).map(ResourceLocation::getPath)
+                found.add(VillageReference.templateOf(level, pool.getElement()).map(Identifier::getPath)
                         .orElse("piece") + " " + pool.getBoundingBox());
             }
         }
@@ -809,7 +808,7 @@ public final class VillageGrowthGameTests {
     /** The element of a pool with a template. */
     private static StructurePoolElement element(ServerLevel level, Registry<StructureTemplatePool> pools, String pool,
             String template) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, template);
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, template);
         return poolHolder(pools, pool).value().getShuffledTemplates(RandomSource.create(0L)).stream()
                 .filter(element -> VillageReference.templateOf(level, element).filter(id::equals).isPresent())
                 .findFirst().orElseThrow();
@@ -823,8 +822,8 @@ public final class VillageGrowthGameTests {
     }
 
     private static Holder<StructureTemplatePool> poolHolder(Registry<StructureTemplatePool> pools, String path) {
-        return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
-                ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
+        return pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL,
+                Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path)));
     }
 
     private record Village(VillageHeartBlockEntity heart, Settlement settlement, List<BoundingBox> boxes) {
@@ -842,7 +841,7 @@ public final class VillageGrowthGameTests {
      * @param farm   true for the house-workshop of the farmer as a piece of the village structure
      * @param legacy true for a legacy village with the job slots of its level
      */
-    private static Village village(GameTestHelper helper, ResourceLocation homes, boolean farm,
+    private static Village village(GameTestHelper helper, Identifier homes, boolean farm,
             List<VillagePlots.Plot> plots, int level, int population, boolean legacy) {
         ServerLevel serverLevel = helper.getLevel();
         // The growth of the villages is off by default: the tests of the growth turn it on.
@@ -861,7 +860,8 @@ public final class VillageGrowthGameTests {
             pieces.add(new VillageReference.Piece(FARM, origin, Rotation.NONE));
         }
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         heart.setRepairReference(new VillageReference(pieces, List.of(), Optional.empty(), plots,
                 Optional.of(homes)));
@@ -938,15 +938,15 @@ public final class VillageGrowthGameTests {
     }
 
     /** The job id of the template of a house-workshop: {@code village/job_<id>} gives {@code folkhold_world:<id>}. */
-    private static String jobOf(ResourceLocation template) {
+    private static String jobOf(Identifier template) {
         String path = template.getPath();
         return FolkholdWorld.MOD_ID + ":" + path.substring(path.lastIndexOf("/job_") + "/job_".length());
     }
 
     /** The template of the house-workshop of a job in the base variant. */
-    private static ResourceLocation workshop(String jobId) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
-                "village/job_" + ResourceLocation.parse(jobId).getPath());
+    private static Identifier workshop(String jobId) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+                "village/job_" + Identifier.parse(jobId).getPath());
     }
 
     /** Removes the sites, the villagers, the pieces and the heart: other tests near this test must not find them. */

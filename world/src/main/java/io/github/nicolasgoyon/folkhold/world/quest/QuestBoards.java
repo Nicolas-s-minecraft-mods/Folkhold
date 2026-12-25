@@ -41,7 +41,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -134,10 +134,9 @@ public final class QuestBoards {
 
     /** Opens the quest screen of the village near a quest board. */
     public static void openAt(ServerPlayer player, BlockPos pos) {
-        Optional<Settlement> village = villageAt(player.serverLevel(), pos);
+        Optional<Settlement> village = villageAt(player.level(), pos);
         if (village.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.folkhold_world.quest_board_no_village"),
-                    true);
+            player.sendOverlayMessage(Component.translatable("message.folkhold_world.quest_board_no_village"));
             return;
         }
         open(player, village.get());
@@ -157,7 +156,7 @@ public final class QuestBoards {
      * @param settlementId the id of the village
      */
     public static void request(ServerPlayer player, String settlementId) {
-        SettlementData.get(player.server).registry().byId(settlementId)
+        SettlementData.get(player.level().getServer()).registry().byId(settlementId)
                 .filter(Settlement::isActive)
                 .filter(village -> canAct(player, village))
                 .ifPresent(village -> open(player, village));
@@ -173,13 +172,13 @@ public final class QuestBoards {
         if (!inVillage(player, village)) {
             return false;
         }
-        return !Reputations.effective(player.server, player, village.factionId(), village.id())
+        return !Reputations.effective(player.level().getServer(), player, village.factionId(), village.id())
                 .map(ReputationTier::of).map(ReputationTier::isHostile).orElse(false);
     }
 
     /** True if the player is in the area of the village, or in the village radius plus the reach of a click. */
     private static boolean inVillage(ServerPlayer player, Settlement village) {
-        if (village.hasHeart() && VillageHearts.findAt(player.serverLevel(), player.blockPosition())
+        if (village.hasHeart() && VillageHearts.findAt(player.level(), player.blockPosition())
                 .filter(heart -> heart.getX() == village.x() && heart.getY() == village.heartY()
                         && heart.getZ() == village.z())
                 .isPresent()) {
@@ -196,15 +195,15 @@ public final class QuestBoards {
             return;
         }
         Optional<Settlement> village = captain.getVillageHeart()
-                .flatMap(heart -> Settlements.of(player.server, heart)).filter(Settlement::isActive);
+                .flatMap(heart -> Settlements.of(player.level().getServer(), heart)).filter(Settlement::isActive);
         if (village.isEmpty()) {
             return;
         }
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
         if (captain.isHostileTo(player)) {
-            player.displayClientMessage(Component.translatable("message.folkhold_world.captain_refuses",
-                    captain.getDisplayName()), true);
+            player.sendOverlayMessage(Component.translatable("message.folkhold_world.captain_refuses",
+                    captain.getDisplayName()));
             return;
         }
         open(player, village.get());
@@ -213,7 +212,7 @@ public final class QuestBoards {
     /** A player who joins gets the rewards of the quests that completed while the player was away, and the HUD. */
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            for (QuestData.Reward reward : QuestData.get(player.server).takePendingRewards(player.getUUID())) {
+            for (QuestData.Reward reward : QuestData.get(player.level().getServer()).takePendingRewards(player.getUUID())) {
                 Notices.send(player, pay(player, reward), null, Notices.Tone.GOOD);
             }
             sendLog(player);
@@ -229,7 +228,7 @@ public final class QuestBoards {
      * @param payload the action
      */
     public static void handle(ServerPlayer player, QuestActionPayload payload) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         if (payload.settlementId().isEmpty()) {
             abandonFromJournal(player, payload);
             return;
@@ -256,7 +255,7 @@ public final class QuestBoards {
                     outcome.map(result -> board.withStatus(result.message(), result.done())).orElse(board));
         }
         if (!shown) {
-            outcome.ifPresent(result -> player.displayClientMessage(result.message(), false));
+            outcome.ifPresent(result -> player.sendSystemMessage(result.message()));
         }
         sendLog(player);
     }
@@ -271,15 +270,15 @@ public final class QuestBoards {
             return;
         }
         Outcome outcome = abandon(player, payload.questId());
-        QuestData.get(player.server).setDirty();
-        player.displayClientMessage(outcome.message(), false);
+        QuestData.get(player.level().getServer()).setDirty();
+        player.sendSystemMessage(outcome.message());
         Journals.request(player);
         sendLog(player);
     }
 
     /** A player accepts an offer of the quest screen of a village. The offer must come from this village. */
     private static Outcome acceptAt(ServerPlayer player, String questId, Settlement village) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<Quest> quest = QuestData.get(server).quests().byId(questId)
                 .filter(found -> found.settlementId().equals(village.id()));
         if (quest.isEmpty()) {
@@ -297,7 +296,7 @@ public final class QuestBoards {
 
     /** A player abandons an active quest. */
     private static Outcome abandon(ServerPlayer player, String questId) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         QuestData data = QuestData.get(server);
         Optional<Quest> quest = data.quests().byId(questId);
         if (quest.isEmpty() || !data.quests().abandon(questId, player.getUUID())) {
@@ -316,7 +315,7 @@ public final class QuestBoards {
      * @return the result
      */
     public static Quests.AcceptResult accept(ServerPlayer player, String questId) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         QuestData data = QuestData.get(server);
         Optional<Quest> quest = data.quests().byId(questId);
         ReputationTier tier = quest.map(found -> tier(server, player, found)).orElse(ReputationTier.NEUTRAL);
@@ -343,7 +342,7 @@ public final class QuestBoards {
      * @return true if the player has the quest now
      */
     public static boolean give(ServerPlayer player, String questId) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         QuestData data = QuestData.get(server);
         Optional<Quest> quest = data.quests().byId(questId);
         Quests.AcceptResult result = data.quests().accept(questId, player.getUUID(), ReputationTier.ALLY,
@@ -351,8 +350,8 @@ public final class QuestBoards {
         if (result != Quests.AcceptResult.ACCEPTED) {
             return false;
         }
-        player.displayClientMessage(Component.translatable("message.folkhold_world.quest_accepted",
-                name(server, quest.get())), false);
+        player.sendSystemMessage(Component.translatable("message.folkhold_world.quest_accepted",
+                name(server, quest.get())));
         ACCEPT_LISTENERS.forEach(listener -> listener.accept(player, quest.get()));
         data.setDirty();
         sendLog(player);
@@ -416,7 +415,7 @@ public final class QuestBoards {
      * @return the message of the reward
      */
     private static Component pay(ServerPlayer player, QuestData.Reward reward) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         SettlementData settlements = SettlementData.get(server);
         long emeralds = Math.min(reward.emeralds(), settlements.treasury(reward.factionId()));
         settlements.addTreasury(reward.factionId(), -emeralds);
@@ -513,7 +512,7 @@ public final class QuestBoards {
      * @return the payload
      */
     public static QuestLogPayload log(ServerPlayer player) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         long now = server.overworld().getGameTime();
         List<QuestLogPayload.Entry> entries = new ArrayList<>();
         for (Quest quest : QuestData.get(server).quests().active(player.getUUID())) {
@@ -558,7 +557,7 @@ public final class QuestBoards {
      * </ul>
      */
     public static QuestBoardPayload board(ServerPlayer player, Settlement settlement) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Quests quests = QuestData.get(server).quests();
         long now = server.overworld().getGameTime();
         ReputationTier playerTier = Reputations.effective(server, player, settlement.factionId(), settlement.id())
@@ -589,7 +588,7 @@ public final class QuestBoards {
      * @return the quests
      */
     public static List<JournalPayload.Quest> journal(ServerPlayer player, List<String> visited) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Quests quests = QuestData.get(server).quests();
         SettlementData settlements = SettlementData.get(server);
         long now = server.overworld().getGameTime();
@@ -765,7 +764,7 @@ public final class QuestBoards {
     }
 
     private static Component itemName(String id) {
-        ResourceLocation location = ResourceLocation.tryParse(id);
+        Identifier location = Identifier.tryParse(id);
         Optional<Item> item = location == null ? Optional.empty() : BuiltInRegistries.ITEM.getOptional(location);
         return item.map(found -> new ItemStack(found).getHoverName()).orElse(Component.literal(id));
     }

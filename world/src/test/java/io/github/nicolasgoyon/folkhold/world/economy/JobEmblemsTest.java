@@ -27,9 +27,10 @@ class JobEmblemsTest {
 
     @Test
     void eachJobFileHasAnEmblem() throws IOException, URISyntaxException {
-        URL url = Objects.requireNonNull(JobEmblemsTest.class.getResource(JOBS), JOBS);
+        // The class loader finds files, not folders: the folder of a known job file is the folder of the jobs.
+        URL url = Objects.requireNonNull(JobEmblemsTest.class.getResource(JOBS + "baker.json"), JOBS);
         List<String> jobs;
-        try (Stream<Path> stream = Files.list(Path.of(url.toURI()))) {
+        try (Stream<Path> stream = Files.list(Path.of(url.toURI()).getParent())) {
             jobs = stream.map(path -> path.getFileName().toString()).filter(name -> name.endsWith(".json"))
                     .map(name -> name.substring(0, name.length() - ".json".length())).sorted().toList();
         }

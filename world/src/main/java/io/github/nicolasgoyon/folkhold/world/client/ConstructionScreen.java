@@ -18,10 +18,10 @@ import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The construction menu of an operator: the structure templates of the server, with a text filter, and the speed of
@@ -45,11 +45,11 @@ public final class ConstructionScreen extends UiScreen {
 
     private static String lastFilter = "";
     @Nullable
-    private static ResourceLocation lastSelected;
+    private static Identifier lastSelected;
     private static int lastSpeed = DEFAULT_SPEED;
 
-    private List<ResourceLocation> templates;
-    private List<ResourceLocation> visible = List.of();
+    private List<Identifier> templates;
+    private List<Identifier> visible = List.of();
     @Nullable
     private TemplateList list;
     @Nullable
@@ -58,7 +58,7 @@ public final class ConstructionScreen extends UiScreen {
     private UiRect countArea = new UiRect(0, 0, 0, 0);
     private UiRect speedLabelArea = new UiRect(0, 0, 0, 0);
 
-    private ConstructionScreen(List<ResourceLocation> templates) {
+    private ConstructionScreen(List<Identifier> templates) {
         super(Component.translatable(KEY + "title"));
         this.templates = templates;
     }
@@ -178,7 +178,7 @@ public final class ConstructionScreen extends UiScreen {
     }
 
     @Override
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
         UiText.drawRight(graphics, font, Component.translatable(KEY + "count", visible.size()), countArea.right(),
                 UiText.textY(countArea), countArea.width(), UiTheme.TEXT_MUTED);
         UiText.draw(graphics, font, Component.translatable(KEY + "speed"), speedLabelArea.x(),
@@ -203,27 +203,27 @@ public final class ConstructionScreen extends UiScreen {
     }
 
     private void place(UiButton button) {
-        ResourceLocation selected = lastSelected;
+        Identifier selected = lastSelected;
         if (selected == null) {
             return;
         }
         button.setPending(true);
-        PacketDistributor.sendToServer(new ConstructionPreviewRequestPayload(selected));
+        ClientPacketDistributor.sendToServer(new ConstructionPreviewRequestPayload(selected));
     }
 
     /** The list of the templates: the path, and the namespace at the right. */
-    private final class TemplateList extends UiList<ResourceLocation> {
+    private final class TemplateList extends UiList<Identifier> {
         TemplateList(UiRect rect) {
             super(rect);
         }
 
         @Override
-        protected int rowHeight(ResourceLocation item, int index) {
+        protected int rowHeight(Identifier item, int index) {
             return LIST_ROW;
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, ResourceLocation item, int index, UiRect rect,
+        protected void renderRow(GuiGraphicsExtractor graphics, Identifier item, int index, UiRect rect,
                 boolean hovered, boolean selected, int mouseX, int mouseY) {
             if (selected) {
                 UiDraw.fill(graphics, rect, UiTheme.WOOD_RAISED);
@@ -242,13 +242,13 @@ public final class ConstructionScreen extends UiScreen {
         }
 
         @Override
-        protected void onSelect(ResourceLocation item, int index) {
+        protected void onSelect(Identifier item, int index) {
             lastSelected = item;
             updatePlaceButton();
         }
 
         @Override
-        protected Component narration(ResourceLocation item) {
+        protected Component narration(Identifier item) {
             return Component.literal(item.toString());
         }
     }

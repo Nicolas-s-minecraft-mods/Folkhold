@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class VillageBuildingTableTest {
@@ -151,8 +151,8 @@ class VillageBuildingTableTest {
                 .getAsJsonObject());
 
         assertEquals(2, rows.size());
-        assertEquals(List.of(List.of(ResourceLocation.parse("a:b")),
-                List.of(ResourceLocation.parse("a:c"), ResourceLocation.parse("a:d"))), rows.get(0).buildings());
+        assertEquals(List.of(List.of(Identifier.parse("a:b")),
+                List.of(Identifier.parse("a:c"), Identifier.parse("a:d"))), rows.get(0).buildings());
         assertTrue(rows.get(0).applies(5) && rows.get(0).applies(8) && !rows.get(0).applies(9));
         assertTrue(rows.get(1).applies(20) && !rows.get(1).applies(8));
     }

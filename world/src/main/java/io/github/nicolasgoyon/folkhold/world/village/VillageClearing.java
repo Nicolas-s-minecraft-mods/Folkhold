@@ -23,7 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -131,7 +131,7 @@ public final class VillageClearing {
      * of the ice spikes and of the icebergs. A data pack can add blocks.
      */
     public static final TagKey<Block> NATURAL_FEATURES = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_clearing_features"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_clearing_features"));
     /** The zone of a template piece goes this number of blocks around its box. */
     public static final int PIECE_MARGIN = 2;
     /** The zone of a street goes this number of blocks on each side of it. */
@@ -321,8 +321,8 @@ public final class VillageClearing {
     private static Long2ByteOpenHashMap trees(ServerLevel level, BoundingBox box, Kept kept, Zones zones,
             LongList features) {
         Long2ByteOpenHashMap trees = new Long2ByteOpenHashMap();
-        int minY = Math.max(box.minY(), level.getMinBuildHeight());
-        int maxY = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
+        int minY = Math.max(box.minY(), level.getMinY());
+        int maxY = Math.min(box.maxY(), (level.getMaxY() + 1) - 1);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int chunkX = SectionPos.blockToSectionCoord(box.minX());
                 chunkX <= SectionPos.blockToSectionCoord(box.maxX()); chunkX++) {
@@ -492,8 +492,8 @@ public final class VillageClearing {
         Map<BlockPos, BlockState> expected = VillageRepairs.expectedBlocks(level, reference);
         VillageRepairData data = VillageRepairData.get(level);
         BlockState snow = Blocks.SNOW_BLOCK.defaultBlockState();
-        int minY = Math.max(box.minY(), level.getMinBuildHeight());
-        int maxY = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
+        int minY = Math.max(box.minY(), level.getMinY());
+        int maxY = Math.min(box.maxY(), (level.getMaxY() + 1) - 1);
         int replaced = 0;
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), minY, box.minZ(), box.maxX(), maxY, box.maxZ())) {
             if (!level.getBlockState(pos).is(Blocks.POWDER_SNOW) || data.keeps(heart, pos)) {
@@ -552,7 +552,7 @@ public final class VillageClearing {
      * @param data       the repair data of the level
      * @param expected   the blocks of the structure pieces
      * @param pieceBoxes the boxes of the template pieces
-     * @param palisade   the columns of the palisade, as {@link ChunkPos#asLong} of their X and Z
+     * @param palisade   the columns of the palisade, as {@link ChunkPos#pack(int, int)} of their X and Z
      * @param piers      the boxes of the piers
      */
     private record Kept(BlockPos heart, VillageRepairData data, Map<BlockPos, BlockState> expected,
@@ -561,7 +561,7 @@ public final class VillageClearing {
         static Kept of(ServerLevel level, BlockPos heart, VillageReference reference) {
             Set<Long> palisade = new HashSet<>();
             for (BlockPos column : reference.palisadeBlocks().keySet()) {
-                palisade.add(ChunkPos.asLong(column.getX(), column.getZ()));
+                palisade.add(ChunkPos.pack(column.getX(), column.getZ()));
             }
             return new Kept(heart, VillageRepairData.get(level), VillageRepairs.expectedBlocks(level, reference),
                     VillageClearing.pieceBoxes(level, reference), palisade, reference.piers());
@@ -574,7 +574,7 @@ public final class VillageClearing {
 
         /** True if the clearing keeps the block of a tree at a position. */
         boolean keeps(BlockPos pos, BlockState state) {
-            if (palisade.contains(ChunkPos.asLong(pos.getX(), pos.getZ())) && !state.is(BlockTags.LEAVES)
+            if (palisade.contains(ChunkPos.pack(pos.getX(), pos.getZ())) && !state.is(BlockTags.LEAVES)
                     && !state.is(Blocks.VINE) && !isFeature(state)) {
                 return true;
             }
@@ -681,7 +681,7 @@ public final class VillageClearing {
                 return NO_GROUND;
             }
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int y = Math.min(box.maxY(), level.getMaxBuildHeight() - 1); y > limit; y--) {
+            for (int y = Math.min(box.maxY(), (level.getMaxY() + 1) - 1); y > limit; y--) {
                 if (isFeatureGround(level.getBlockState(pos.set(x, y, z)))) {
                     return y;
                 }

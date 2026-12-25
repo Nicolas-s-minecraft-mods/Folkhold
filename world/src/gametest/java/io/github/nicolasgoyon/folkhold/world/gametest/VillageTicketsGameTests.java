@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -17,15 +19,15 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -34,8 +36,6 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the chunk tickets of a village (see {@link VillageTickets}): the heart of a large village works
@@ -47,7 +47,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * out of the simulation distance of a player.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageTicketsGameTests {
     /** A far X: no other test and no player loads the chunks there. */
     private static final int FAR_X = 21_000_000;
@@ -120,7 +119,7 @@ public final class VillageTicketsGameTests {
             level.setBlock(top.below().relative(side), leaves, PLACE);
         }
         // The heart on a floor, in a forced chunk.
-        level.setChunkForced(heartChunk.x, heartChunk.z, true);
+        level.setChunkForced(heartChunk.x(), heartChunk.z(), true);
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
                 level.setBlock(heartPos.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), PLACE);
@@ -164,7 +163,7 @@ public final class VillageTicketsGameTests {
                     int unitCount = units.size();
                     units.forEach(Entity::discard);
                     level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-                    level.setChunkForced(heartChunk.x, heartChunk.z, false);
+                    level.setChunkForced(heartChunk.x(), heartChunk.z(), false);
 
                     // A failed wait does not stop the sequence: this check gives the cause of the failure.
                     helper.assertTrue(ready, "The tickets of the heart must load all the chunks of the village");
@@ -198,7 +197,7 @@ public final class VillageTicketsGameTests {
         helper.assertTrue(!ReadyChunks.isReady(level, bedFoot), "The test needs a far chunk that is not loaded");
 
         // The heart on a floor, in a forced chunk.
-        level.setChunkForced(heartChunk.x, heartChunk.z, true);
+        level.setChunkForced(heartChunk.x(), heartChunk.z(), true);
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
                 level.setBlock(heartPos.offset(dx, -1, dz), Blocks.STONE.defaultBlockState(), PLACE);
@@ -215,7 +214,7 @@ public final class VillageTicketsGameTests {
                 villager[0].discard();
             }
             level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            level.setChunkForced(heartChunk.x, heartChunk.z, false);
+            level.setChunkForced(heartChunk.x(), heartChunk.z(), false);
         });
 
         TestSupport.thenWaitForWorker(helper, helper.startSequence(), () -> {
@@ -239,28 +238,30 @@ public final class VillageTicketsGameTests {
                     level.setBlock(bedFoot, bed.setValue(BedBlock.PART, BedPart.FOOT), PLACE);
                     level.setBlock(bedHead, bed.setValue(BedBlock.PART, BedPart.HEAD), PLACE);
                     TestSupport.setDayTimeForTest(helper, MIDNIGHT);
-                    Villager inhabitant = EntityType.VILLAGER.create(level);
-                    inhabitant.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0.0F, 0.0F);
+                    Villager inhabitant = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
+                    inhabitant.snapTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0.0F, 0.0F);
                     inhabitant.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());
                     level.addFreshEntity(inhabitant);
                     villager[0] = inhabitant;
                     added[0] = level.getGameTime();
                     BlockPos taken = level.getPoiManager()
                             .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bedHead), bedHead, 1)
-                            .orElseThrow(() -> new GameTestAssertException("The bed at " + bedHead.toShortString()
-                                    + " must have a free ticket"));
+                            .orElseThrow(() -> helper.assertionException(Component.literal("The bed at "
+                                    + bedHead.toShortString() + " must have a free ticket")));
                     inhabitant.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
                 })
                 .thenWaitUntil(() -> {
                     if (villager[0] == null) {
-                        throw new GameTestAssertException("The test must add the villager in the far chunk");
+                        throw helper.assertionException(Component.literal(
+                                "The test must add the villager in the far chunk"));
                     }
                     long elapsed = level.getGameTime() - added[0];
                     if (elapsed % REFRESH_TICKS == 0) {
                         heart.holdArea(level);
                     }
                     if (!villager[0].isSleeping() && elapsed < SLEEP_TICKS) {
-                        throw new GameTestAssertException("Waiting for the sleep of the villager in the far chunk");
+                        throw helper.assertionException(Component.literal(
+                                "Waiting for the sleep of the villager in the far chunk"));
                     }
                 })
                 .thenExecute(() -> {
@@ -292,7 +293,7 @@ public final class VillageTicketsGameTests {
         VillageReference reference = new VillageReference(List.of(), List.of(), Optional.of(area), List.of(),
                 Optional.empty(), List.of(), List.of(), Map.of());
         helper.assertTrue(!ReadyChunks.isReady(level, far), "The test needs a far chunk that is not loaded");
-        level.setChunkForced(heartChunk.x, heartChunk.z, true);
+        level.setChunkForced(heartChunk.x(), heartChunk.z(), true);
         level.setBlock(heartPos.below(), Blocks.STONE.defaultBlockState(), PLACE);
         level.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get().defaultBlockState(), Block.UPDATE_ALL);
         VillageHeartBlockEntity heart = (VillageHeartBlockEntity) level.getBlockEntity(heartPos);
@@ -300,7 +301,7 @@ public final class VillageTicketsGameTests {
         TestSupport.setLevel(helper, heart, 1);
         TestSupport.atTestEnd(helper, () -> {
             level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            level.setChunkForced(heartChunk.x, heartChunk.z, false);
+            level.setChunkForced(heartChunk.x(), heartChunk.z(), false);
         });
         long[] loaded = {0L};
         boolean[] ticked = {false};
@@ -314,7 +315,8 @@ public final class VillageTicketsGameTests {
                     heart.holdArea(level);
                     ticked[0] |= level.isPositionEntityTicking(far);
                     if (level.getGameTime() - loaded[0] < LIMIT_TICKS) {
-                        throw new GameTestAssertException("Waiting: the far chunk must stay loaded with no ticks");
+                        throw helper.assertionException(Component.literal(
+                                "Waiting: the far chunk must stay loaded with no ticks"));
                     }
                 })
                 .thenExecute(() -> {

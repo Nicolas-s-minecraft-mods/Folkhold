@@ -75,7 +75,7 @@ public final class TerritoryMaps {
      * @return the payload
      */
     public static TerritoryMapPayload payload(ServerPlayer player) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         SettlementData settlements = SettlementData.get(server);
         FactionData factions = FactionData.get(server);
         Map<String, Claimant> claims = new HashMap<>();

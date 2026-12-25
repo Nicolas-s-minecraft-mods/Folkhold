@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.level.Tier;
 import io.github.nicolasgoyon.folkhold.core.sim.village.CliffSide;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanGround;
@@ -49,10 +51,9 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.ChunkPos;
@@ -71,8 +72,6 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game measure of the terrain of the plots (see {@link PlotTerrain}) on the vanilla Overworld terrain. The GameTest
@@ -88,7 +87,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * deep water of its plot.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PlotTerrainGameTests {
     /** The seed of the measured world. */
     private static final long SEED = 783L;
@@ -311,8 +309,8 @@ public final class PlotTerrainGameTests {
             return;
         }
         Measure measure = new Measure(helper.getLevel());
-        Holder<StructureSet> set = measure.registries.registryOrThrow(Registries.STRUCTURE_SET)
-                .getHolderOrThrow(SettlementDiscovery.VILLAGE_SET);
+        Holder<StructureSet> set = measure.registries.lookupOrThrow(Registries.STRUCTURE_SET)
+                .getOrThrow(SettlementDiscovery.VILLAGE_SET);
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(measure.random, SEED,
                 measure.generator.getBiomeSource(), Stream.of(set));
         Structure.GenerationContext anchor = measure.context(ChunkPos.ZERO);
@@ -585,7 +583,7 @@ public final class PlotTerrainGameTests {
             // The pieces of the core: the ring districts place the pieces of the bands.
             long cliffHouses = layout.village().stream()
                     .map(piece -> VillageReference.templateOf(helper.getLevel(), piece.getElement())
-                            .map(ResourceLocation::getPath).orElse(""))
+                            .map(Identifier::getPath).orElse(""))
                     .filter(path -> path.substring(path.lastIndexOf('/') + 1).startsWith("cliff_house_")).count();
             if (cliffHouses != cliffHomes) {
                 problems.add(name + ": " + cliffHouses + " cliff houses for " + cliffHomes
@@ -662,7 +660,7 @@ public final class PlotTerrainGameTests {
                         List<String> names = layout.pieces().stream()
                                 .filter(piece -> piece instanceof PoolElementStructurePiece)
                                 .map(piece -> VillageReference.templateOf(level,
-                                        ((PoolElementStructurePiece) piece).getElement()).map(ResourceLocation::getPath)
+                                        ((PoolElementStructurePiece) piece).getElement()).map(Identifier::getPath)
                                         .orElse(""))
                                 .map(path -> path.substring(path.lastIndexOf('/') + 1)).toList();
                         List<String> missed = new ArrayList<>();
@@ -874,8 +872,9 @@ public final class PlotTerrainGameTests {
         int range = 8;
         for (StructurePiece piece : after.pieces()) {
             BoundingBox box = piece.getBoundingBox();
-            helper.assertTrue((box.minX() >> 4) >= STEEP_START.x - range && (box.maxX() >> 4) <= STEEP_START.x + range
-                    && (box.minZ() >> 4) >= STEEP_START.z - range && (box.maxZ() >> 4) <= STEEP_START.z + range,
+            helper.assertTrue((box.minX() >> 4) >= STEEP_START.x() - range && (box.maxX() >> 4) <= STEEP_START.x()
+                    + range
+                    && (box.minZ() >> 4) >= STEEP_START.z() - range && (box.maxZ() >> 4) <= STEEP_START.z() + range,
                     "The piece " + box + " must be in the range of the start chunk " + STEEP_START);
         }
         helper.succeed();
@@ -998,7 +997,7 @@ public final class PlotTerrainGameTests {
             if (piece instanceof PalisadePiece palisade) {
                 int[] columns = palisade.bases();
                 for (int i = 0; i < columns.length; i++) {
-                    bases.put(ChunkPos.asLong(palisade.startX() + palisade.stepX() * i,
+                    bases.put(ChunkPos.pack(palisade.startX() + palisade.stepX() * i,
                             palisade.startZ() + palisade.stepZ() * i), columns[i]);
                 }
             }
@@ -1006,14 +1005,14 @@ public final class PlotTerrainGameTests {
         int[] levels = new int[layout.ringSize()];
         for (int i = 0; i < levels.length; i++) {
             WallLayout.Cell cell = layout.ringCell(i);
-            levels[i] = bases.getOrDefault(ChunkPos.asLong(cell.x(), cell.z()), height.applyAsInt(cell.x(), cell.z()));
+            levels[i] = bases.getOrDefault(ChunkPos.pack(cell.x(), cell.z()), height.applyAsInt(cell.x(), cell.z()));
         }
         int[] baseDrops = CliffSide.drops(layout, levels, height);
         Map<Long, Boolean> cliffs = new HashMap<>();
         int count = 0;
         for (int i = 0; i < baseDrops.length; i++) {
             WallLayout.Cell cell = layout.ringCell(i);
-            cliffs.put(ChunkPos.asLong(cell.x(), cell.z()), CliffSide.isCliff(baseDrops[i]));
+            cliffs.put(ChunkPos.pack(cell.x(), cell.z()), CliffSide.isCliff(baseDrops[i]));
             count += CliffSide.isCliff(baseDrops[i]) ? 1 : 0;
         }
         if (wall.gateLevels().isEmpty()) {
@@ -1044,7 +1043,7 @@ public final class PlotTerrainGameTests {
         for (StructurePiece piece : wall.pieces()) {
             if (piece instanceof PalisadePiece palisade) {
                 for (int i = 0; i < palisade.bases().length; i++) {
-                    long column = ChunkPos.asLong(palisade.startX() + palisade.stepX() * i,
+                    long column = ChunkPos.pack(palisade.startX() + palisade.stepX() * i,
                             palisade.startZ() + palisade.stepZ() * i);
                     boolean cliff = cliffs.getOrDefault(column, false);
                     if (palisade.logs() != CliffSide.logs(cliff)) {
@@ -1075,13 +1074,13 @@ public final class PlotTerrainGameTests {
         Measure(ServerLevel level) {
             this.level = level;
             this.registries = level.registryAccess();
-            this.structure = (FortifiedVillageStructure) registries.registryOrThrow(Registries.STRUCTURE)
-                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
-            Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                    .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+            this.structure = (FortifiedVillageStructure) registries.lookupOrThrow(Registries.STRUCTURE)
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+            Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                    .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
             this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                    registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                            .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                    registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                            .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
             this.random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
             this.cultures = new CultureMap(SEED, generator.getBiomeSource(), random.sampler());
         }
@@ -1258,8 +1257,8 @@ public final class PlotTerrainGameTests {
 
         /** The terrain of a box on the grid of {@link #FINE_STEP} blocks, with no cache. */
         private PlotTerrain.Result fine(Structure.GenerationContext context, BoundingBox box) {
-            int minY = context.heightAccessor().getMinBuildHeight();
-            int maxY = context.heightAccessor().getMaxBuildHeight();
+            int minY = context.heightAccessor().getMinY();
+            int maxY = (context.heightAccessor().getMaxY() + 1);
             List<PlotTerrain.Column> columns = new ArrayList<>();
             for (int x : fineAxis(box.minX(), box.maxX())) {
                 for (int z : fineAxis(box.minZ(), box.maxZ())) {

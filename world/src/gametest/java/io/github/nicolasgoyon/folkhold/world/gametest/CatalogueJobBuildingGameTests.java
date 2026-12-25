@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
@@ -12,17 +14,14 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the job buildings, the granaries and the barracks of the catalogue (folder {@code catalogue/} of
@@ -31,7 +30,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * of each biome variant of each file of the job or the type.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CatalogueJobBuildingGameTests {
     /** The start of the ids of the catalogue buildings of the mod. */
     private static final String CATALOGUE = "catalogue/";
@@ -88,7 +86,7 @@ public final class CatalogueJobBuildingGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
     public static void masonYardsHaveACraneAndCutBlocks(GameTestHelper helper) {
-        checkJob(helper, "mason", List.of(new Need("chain", block -> block == Blocks.CHAIN, 2),
+        checkJob(helper, "mason", List.of(new Need("chain", block -> block == Blocks.IRON_CHAIN, 2),
                 new Need("stonecutter", block -> block == Blocks.STONECUTTER, 1),
                 new Need("cut blocks", block -> block == Blocks.STONE_BRICKS || block == Blocks.CUT_SANDSTONE
                         || block == Blocks.MUD_BRICKS, 3),
@@ -124,7 +122,7 @@ public final class CatalogueJobBuildingGameTests {
     public static void granariesHaveAHoistBarrelsAndNoBed(GameTestHelper helper) {
         Block sign = ModBlocks.buildingSign(BuildingSignKind.STOREHOUSE);
         checkType(helper, "storehouse", 3 * 6, 0, List.of(new Need("storehouse sign", block -> block == sign, 1),
-                new Need("chain", block -> block == Blocks.CHAIN, 1),
+                new Need("chain", block -> block == Blocks.IRON_CHAIN, 1),
                 new Need("barrel", block -> block == Blocks.BARREL, 3)));
     }
 
@@ -181,10 +179,10 @@ public final class CatalogueJobBuildingGameTests {
                     || !meta.type().equals(type)) {
                 continue;
             }
-            List<ResourceLocation> ids = new ArrayList<>();
+            List<Identifier> ids = new ArrayList<>();
             ids.add(meta.structure());
             ids.addAll(meta.variants().values());
-            for (ResourceLocation id : ids) {
+            for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 helper.assertTrue(template.isPresent(), "No template " + id);
                 int found = count(template.orElseThrow(), block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
@@ -207,7 +205,7 @@ public final class CatalogueJobBuildingGameTests {
 
     /** A check of one template. */
     private interface TemplateCheck {
-        void check(ResourceLocation id, StructureTemplate template);
+        void check(Identifier id, StructureTemplate template);
     }
 
     /**
@@ -224,10 +222,10 @@ public final class CatalogueJobBuildingGameTests {
                     || !meta.job().equals(Optional.of(jobId))) {
                 continue;
             }
-            List<ResourceLocation> ids = new ArrayList<>();
+            List<Identifier> ids = new ArrayList<>();
             ids.add(meta.structure());
             ids.addAll(meta.variants().values());
-            for (ResourceLocation id : ids) {
+            for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 helper.assertTrue(template.isPresent(), "No template " + id);
                 check.check(id, template.orElseThrow());

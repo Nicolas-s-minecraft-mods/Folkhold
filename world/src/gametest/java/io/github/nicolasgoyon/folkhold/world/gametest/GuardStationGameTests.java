@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.GarrisonTraits;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
@@ -35,12 +37,12 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,8 +52,6 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the day stations of the guards (see {@code VillageHeartBlockEntity#assignStations}): by day, the
@@ -60,7 +60,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * guards. A culture can give extra guards (see {@code culture_garrison} in the level table).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GuardStationGameTests {
     /** The number of the guards with no post in a city of the level {@link #CITY_LEVEL} with no extra guards. */
     private static final int CITY_GUARDS = 6;
@@ -284,7 +283,8 @@ public final class GuardStationGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         TestSupport.setConfigForTest(helper, WorldConfig.ROUND_GUARD_SHARE, 0.0);
         CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(CITY_ORIGIN)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(CITY_ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                        .withSuppressedOutput();
         Set<String> before = new HashSet<>();
         SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
         VillageHeartBlockEntity[] heart = {null};
@@ -304,8 +304,8 @@ public final class GuardStationGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                            .get(Settlements.VILLAGE_STRUCTURE);
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                            .getValue(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());
                     StructureStart start = level.structureManager().getStructureAt(center, structure);
@@ -370,7 +370,8 @@ public final class GuardStationGameTests {
         MinecraftServer server = level.getServer();
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(TOWN_ORIGIN)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(TOWN_ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                        .withSuppressedOutput();
         Set<String> before = new HashSet<>();
         SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
         VillageHeartBlockEntity[] heart = {null};
@@ -408,8 +409,8 @@ public final class GuardStationGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                            .get(Settlements.VILLAGE_STRUCTURE);
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                            .getValue(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());
                     StructureStart start = level.structureManager().getStructureAt(center, structure);
@@ -550,7 +551,8 @@ public final class GuardStationGameTests {
                         && GarrisonRole.GUARD.count(garrison.forCulture(spec.cultureId()))
                                 == GarrisonRole.GUARD.count(garrison))
                 .findFirst()
-                .orElseThrow(() -> new GameTestAssertException("No faction of a culture with no extra guards"));
+                .orElseThrow(() -> helper.assertionException(Component.literal(
+                        "No faction of a culture with no extra guards")));
         Settlement settlement = Settlements.of(server, heart).orElseThrow();
         settlement.setFactionId(faction.id());
         heart.adoptSettlement(UUID.fromString(settlement.id()), faction.id(), settlement.name());

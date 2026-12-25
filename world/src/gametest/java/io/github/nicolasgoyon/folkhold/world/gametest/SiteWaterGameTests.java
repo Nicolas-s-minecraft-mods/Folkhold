@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
@@ -19,7 +21,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -33,8 +34,6 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the water rule of the heart (see {@link SiteWater} and {@link VillageSite}) on the vanilla Overworld
@@ -46,7 +45,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * environment variable {@link #MEASURE_VARIABLE}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class SiteWaterGameTests {
     /** The seed {@code vlqa} of the playtests: the hash of the text, as the game reads a seed that is not a number. */
     private static final long VLQA = "vlqa".hashCode();
@@ -232,8 +230,8 @@ public final class SiteWaterGameTests {
         ChunkPos heartChunk = new ChunkPos(x >> 4, z >> 4);
         for (int dx = -4; dx <= 4 && start.equals("none"); dx++) {
             for (int dz = -4; dz <= 4; dz++) {
-                Structure.GenerationContext context = terrain.context(new ChunkPos(heartChunk.x + dx,
-                        heartChunk.z + dz));
+                Structure.GenerationContext context = terrain.context(new ChunkPos(heartChunk.x() + dx,
+                        heartChunk.z() + dz));
                 Optional<FortifiedVillageStructure.Start> plain = withRule(false, () -> {
                     boolean search = HeartSearch.enabled();
                     HeartSearch.setEnabled(false);
@@ -471,13 +469,13 @@ public final class SiteWaterGameTests {
             this.level = level;
             this.seed = seed;
             this.registries = level.registryAccess();
-            this.structure = (FortifiedVillageStructure) registries.registryOrThrow(Registries.STRUCTURE)
-                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
-            Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                    .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+            this.structure = (FortifiedVillageStructure) registries.lookupOrThrow(Registries.STRUCTURE)
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+            Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                    .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
             this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                    registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                            .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                    registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                            .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
             this.random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), seed);
         }
 

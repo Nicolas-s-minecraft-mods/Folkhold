@@ -1,9 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -16,6 +19,19 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * chunk of the boat: a player can take it, and the repairs do not put it back.
  */
 final class MooredBoats {
+    /** The type of boat of each planks block. */
+    private static final Map<Block, EntityType<? extends AbstractBoat>> BOATS = Map.of(
+            Blocks.OAK_PLANKS, EntityType.OAK_BOAT,
+            Blocks.SPRUCE_PLANKS, EntityType.SPRUCE_BOAT,
+            Blocks.BIRCH_PLANKS, EntityType.BIRCH_BOAT,
+            Blocks.JUNGLE_PLANKS, EntityType.JUNGLE_BOAT,
+            Blocks.ACACIA_PLANKS, EntityType.ACACIA_BOAT,
+            Blocks.CHERRY_PLANKS, EntityType.CHERRY_BOAT,
+            Blocks.DARK_OAK_PLANKS, EntityType.DARK_OAK_BOAT,
+            Blocks.PALE_OAK_PLANKS, EntityType.PALE_OAK_BOAT,
+            Blocks.MANGROVE_PLANKS, EntityType.MANGROVE_BOAT,
+            Blocks.BAMBOO_PLANKS, EntityType.BAMBOO_RAFT);
+
     private MooredBoats() {
     }
 
@@ -64,20 +80,18 @@ final class MooredBoats {
         if (top.isEmpty()) {
             return false;
         }
-        Boat boat = new Boat(level.getLevel(), x + 0.5, top.get() + 1.0, z + 0.5);
-        boat.setVariant(type(deck.getBlock()));
+        AbstractBoat boat = type(deck.getBlock()).create(level.getLevel(), EntitySpawnReason.STRUCTURE);
+        if (boat == null) {
+            return false;
+        }
+        boat.setPos(x + 0.5, top.get() + 1.0, z + 0.5);
         boat.setYRot(facing.toYRot());
         boat.yRotO = boat.getYRot();
         return level.addFreshEntity(boat);
     }
 
     /** The type of boat of a deck block: the wood of the planks, or oak for another block. */
-    static Boat.Type type(Block deck) {
-        for (Boat.Type type : Boat.Type.values()) {
-            if (type.getPlanks() == deck) {
-                return type;
-            }
-        }
-        return Boat.Type.OAK;
+    static EntityType<? extends AbstractBoat> type(Block deck) {
+        return BOATS.getOrDefault(deck, EntityType.OAK_BOAT);
     }
 }
