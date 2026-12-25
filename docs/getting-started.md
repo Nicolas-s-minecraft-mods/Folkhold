@@ -81,7 +81,7 @@ The scripts check that Docker runs. On Windows, if the computer has Docker Deskt
 | `core/` | Mod `folkhold_core`: shared library. Pure-Java simulation code goes in `core/src/main/java/.../core/sim`. |
 | `blocks/` | Mod `folkhold_blocks`: library of the blocks, with the behavior of similar vanilla blocks and no game logic. No dependency. |
 | `world/` | Mod `folkhold_world`: factions, villages, economy, quests. Depends on `core` and `blocks`. |
-| `balance/` | Mod `folkhold_balance`: limit of the fast nights of Slumber. Planned: farms, villagers, chunk loading. No dependency. |
+| `balance/` | Mod `folkhold_balance`: no rule in this version. Planned: farms, villagers, chunk loading. No dependency. |
 | `events/` | Mod `folkhold_events`: earthquakes, collapses. Depends on `core`. |
 | `dev/` | No code. Loads all mods in one game instance (client, server, GameTest server). |
 | `modpack/` | packwiz modpack. |
@@ -312,6 +312,10 @@ scripts/fetch-cartofold.sh ~/cartofold    # downloads with GET and checks the sh
 To use the folder for each build, put `cartofoldDir=/home/dev/cartofold` (an absolute path) in `~/.gradle/gradle.properties`. After a change of `cartofold_version`, run the script again.
 
 The published POM of `folkhold_world` (GitHub Packages) has a runtime dependency on `io.github.nicolasgoyon.cartofold:cartofold`. A project that uses `folkhold_world` must declare the ivy repository of `gradle/repositories.gradle`, or the GitHub Packages repository of Cartofold (token with `read:packages`).
+
+## Nightwork dependency
+
+The world mod compiles against the API of Nightwork (`nightwork_version` in `gradle.properties`). Nightwork is optional in the game. Gradle downloads the jar of its GitHub Release with no token. When the HEAD request of Gradle fails, put the jar in `<folder>/v<version>/nightwork-<version>.jar` and use `-PnightworkDir=<folder>`. When you change the version, change `modpack/mods/nightwork.pw.toml` too.
 
 ## Confee dependency
 

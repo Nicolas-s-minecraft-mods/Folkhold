@@ -1,9 +1,3 @@
 {
-  "fml.menu.mods.info.description.folkhold_balance": "A limit for the fast nights of the optional mod Slumber.",
-  "folkhold_balance.configuration.title": "Folkhold Balance configuration",
-  "folkhold_balance.configuration.sleep": "Sleep (Slumber)",
-  "folkhold_balance.configuration.maxExtraTicks": "Maximum extra ticks in one server tick",
-  "folkhold_balance.configuration.extraTickBudget": "Time budget of the extra ticks (ms)",
-  "folkhold_balance.configuration.maxNightSeconds": "Maximum real time of a night (s)",
-  "folkhold_balance.configuration.nightLimitAction": "Action at the limit of a night"
+  "fml.menu.mods.info.description.folkhold_balance": "The base of the balance rules of Folkhold. This version has no rule."
 }

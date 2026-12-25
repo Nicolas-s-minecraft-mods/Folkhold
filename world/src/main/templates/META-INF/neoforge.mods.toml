@@ -61,6 +61,14 @@ versionRange = "[${cartofold_version},)"
 ordering = "NONE"
 side = "BOTH"
 
+# Nightwork: the abstract simulation gets the time of a fast night.
+[[dependencies.${mod_id}]]
+modId = "nightwork"
+type = "optional"
+versionRange = "[${nightwork_version},)"
+ordering = "NONE"
+side = "BOTH"
+
 # Confee: the config screen of the client options. Only the client uses it.
 [[dependencies.${mod_id}]]
 modId = "confee"
