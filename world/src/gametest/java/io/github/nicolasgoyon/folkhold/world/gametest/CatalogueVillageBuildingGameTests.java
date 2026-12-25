@@ -184,11 +184,14 @@ public final class CatalogueVillageBuildingGameTests {
         void check(Identifier id, StructureTemplate template);
     }
 
-    /** The building files of the mod of a type in the folder of the catalogue. */
+    /**
+     * The building files of the mod of a type in the folder of the catalogue, with no building of a fishing port (see
+     * {@link FishingPortGameTests}).
+     */
     private static List<BuildingMeta> files(String type) {
         return BuildingCatalogue.all().values().stream()
                 .filter(meta -> BuildingFiles.builtIn(meta.id()) && meta.id().getPath().startsWith(CATALOGUE)
-                        && meta.type().equals(type))
+                        && !FishingPortGameTests.isFishingPort(meta.id().getPath()) && meta.type().equals(type))
                 .toList();
     }
 

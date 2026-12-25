@@ -168,7 +168,7 @@ public final class CatalogueJobBuildingGameTests {
 
     /**
      * Checks the templates of the catalogue buildings of a type with no job: the number of beds and the needs. Then
-     * the test succeeds.
+     * the test succeeds. {@link FishingPortGameTests} checks the buildings of the fishing ports.
      */
     private static void checkType(GameTestHelper helper, String type, int leastTemplates, int beds, List<Need> needs) {
         List<String> problems = new ArrayList<>();
@@ -176,6 +176,7 @@ public final class CatalogueJobBuildingGameTests {
         StructureTemplateManager templates = helper.getLevel().getStructureManager();
         for (BuildingMeta meta : BuildingCatalogue.all().values()) {
             if (!BuildingFiles.builtIn(meta.id()) || !meta.id().getPath().startsWith(CATALOGUE)
+                    || FishingPortGameTests.isFishingPort(meta.id().getPath())
                     || !meta.type().equals(type)) {
                 continue;
             }
@@ -219,6 +220,7 @@ public final class CatalogueJobBuildingGameTests {
         int checked = 0;
         for (BuildingMeta meta : BuildingCatalogue.all().values()) {
             if (!BuildingFiles.builtIn(meta.id()) || !meta.id().getPath().startsWith(CATALOGUE)
+                    || FishingPortGameTests.isFishingPort(meta.id().getPath())
                     || !meta.job().equals(Optional.of(jobId))) {
                 continue;
             }

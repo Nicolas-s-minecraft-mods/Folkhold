@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
+import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
@@ -8,22 +10,29 @@ import io.github.nicolasgoyon.folkhold.world.faction.CultureMap;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
  * In-game tests of the fishing ports: the fishing hut, the fish market and the smokehouse of each culture in the
@@ -123,6 +132,51 @@ public final class FishingPortGameTests {
         helper.succeed();
     }
 
+    /**
+     * Each template of a fishing hut has 2 nets or more, a barrel, a smoker, 2 beds and the job sign. Each template of
+     * a fish market has the market sign, a barrel and no bed. Each template of a smokehouse has the storehouse
+     * sign, a smoker, a barrel, the fire of its chimney and no bed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "fishing_port_pools")
+    public static void eachBuildingHasItsSignature(GameTestHelper helper) {
+        Map<String, Map<Block, Integer>> needs = Map.of(
+                "fishing_hut", Map.of(Blocks.COBWEB, 2, Blocks.BARREL, 1, Blocks.SMOKER, 1,
+                        ModBlocks.JOB_SIGN.get(), 1),
+                "fish_market", Map.of(ModBlocks.buildingSign(BuildingSignKind.MARKET), 1, Blocks.BARREL, 1),
+                "smokehouse", Map.of(ModBlocks.buildingSign(BuildingSignKind.STOREHOUSE), 1, Blocks.SMOKER, 1,
+                        Blocks.BARREL, 1, Blocks.CAMPFIRE, 1));
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        for (String variant : VARIANTS) {
+            for (String culture : CULTURES) {
+                for (String building : BUILDINGS) {
+                    Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "catalogue/" + culture
+                            + "/fishing_port/" + variant + building + "_" + culture);
+                    StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
+                    needs.get(building).forEach((block, least) -> {
+                        int count = count(template, block);
+                        if (count < least) {
+                            problems.add(id + " has " + count + " " + block + ", expected " + least);
+                        }
+                    });
+                    int beds = BuildingCatalogue.all().get(id.withPath("catalogue/" + culture + "/fishing_port/"
+                            + building + "_" + culture)).beds();
+                    if (beds != (building.equals("fishing_hut") ? 2 : 0)) {
+                        problems.add(id + " has " + beds + " beds");
+                    }
+                    checked++;
+                }
+            }
+        }
+        helper.assertTrue(checked == 54, "Templates of the fishing ports: " + checked);
+        helper.assertTrue(problems.isEmpty(), "Problems of the buildings: " + problems);
+        helper.succeed();
+    }
+
+    private static int count(StructureTemplate template, Block block) {
+        return template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block).size();
+    }
+
     /** The buildings of the fishing ports in the maritime villages of all the levels at a start chunk. */
     private static Set<String> fishingPort(ServerLevel level, ChunkPos chunk) {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
@@ -143,7 +197,8 @@ public final class FishingPortGameTests {
         return placed;
     }
 
-    private static boolean isFishingPort(String path) {
+    /** True for the path of a building or of a template of a fishing port. */
+    static boolean isFishingPort(String path) {
         return path.contains("/fishing_port/");
     }
 
