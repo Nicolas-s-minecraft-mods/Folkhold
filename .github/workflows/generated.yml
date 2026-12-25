@@ -1,5 +1,6 @@
 # Checks the scripts. The tests of scripts/ run, and the generated files are up to date: the structures,
-# the block models and the textures come from the scripts of tools/. A change to a script or to a generated file must
+# the block models, the textures and the schematics come from the scripts of tools/, and modpack/index.toml lists
+# the files of the modpack. A change to a script or to a generated file must
 # come with the output of the scripts.
 # The generators of .nbt and .litematic files do not write a file when its uncompressed content does not change (nbt.write_nbt).
 # The texture generators of tools/textures do not write a PNG file when its decoded pixels do not change, and they
@@ -62,6 +63,14 @@ jobs:
           python3 tools/make_test_structure.py world/src/gametest/resources/data/folkhold_world/structure/arena.nbt --size 16 4 16
           python3 tools/make_test_structure.py world/src/gametest/resources/data/folkhold_world/structure/arena_large.nbt --size 32 4 32
           python3 tools/make_test_structure.py world/src/gametest/resources/data/folkhold_world/structure/arena_huge.nbt --size 56 4 56
+
+      - name: Set up packwiz
+        uses: ./.github/actions/setup-packwiz
+
+      # The index of the modpack lists the files of the schematics pack with their hashes.
+      - name: Refresh the index of the modpack
+        working-directory: modpack
+        run: packwiz refresh
 
       - name: Compare with the repository
         run: |

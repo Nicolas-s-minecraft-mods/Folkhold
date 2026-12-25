@@ -5,11 +5,14 @@ packwiz modpack for Minecraft 26.1.2 and NeoForge 26.1.2.130.
 - `pack.toml`: pack definition (Minecraft and NeoForge versions).
 - `index.toml`: list of files with their hashes. packwiz updates it (`packwiz refresh`).
 - `mods/*.pw.toml`: one metafile for each mod (download URL, hash, update source).
+- `schematics/Folkhold/`: the Litematica schematics pack. `tools/schematics/generate.py` writes it. The launcher installs it into the folder `schematics/Folkhold/` of the instance, and the Litematica menu (Alt+M, "Load Schematics") shows it. See [the design](../docs/research/schematics-pack.md).
 - `add-base-mods.sh`: adds the base mods of the design document (run one time).
 
 Use packwiz in the dev container. See [Getting started](../docs/getting-started.md#modpack).
 
 ## Rules
+
+- After a change to the files of the pack, run `packwiz refresh`. The workflow "Generated files" fails when `index.toml` does not match the files.
 
 - Each update goes through a branch, a test start of the game and a test world before the merge.
 - Pin the beta and unofficial mods (`packwiz pin <mod>`).
