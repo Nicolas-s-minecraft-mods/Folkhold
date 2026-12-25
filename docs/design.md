@@ -89,6 +89,8 @@ packwiz resolves most dependencies automatically (for example GlitchCore for Ser
 
 **Sleep** (Slumber 1.0.0): Slumber has no build for Minecraft 26.1.2. The pack does not include it: the vanilla night skip applies. With Slumber, the night does not jump to the morning. The game runs the ticks of the night: the furnaces smelt, the crops grow, the monsters move, and the villagers follow their daily schedule.
 
+Planned: a sleep mod of the project makes the clock fast and gives the missing ticks only to the furnaces, the crops and similar processes (design in `docs/research/sleep-mod.md`). The next points describe Slumber.
+
 - When all the players that are not spectators sleep, Slumber sets the game rule `playersSleepingPercentage` to 101 (no vanilla night skip). Then, at the end of each server tick, it runs extra ticks of all the levels (`ServerLevel.tick`), until the morning. It sets the game rule back at the morning.
 - The number of extra ticks in one server tick is `max(slumberTickMultiplier - 1, ceil(ticks to the morning / 40))`. Slumber has the 40 in its code: the night ends in about 40 server ticks. The game rule `slumberTickMultiplier` (default 20) is only a minimum. It applies only at the end of the night (the last `40 × (multiplier - 1)` ticks). It does not change the highest number of extra ticks.
 - Measure: a GameTest server with Folkhold and Slumber, and a mock player in a bed at the time 13000. The night of 11,004 game ticks takes 142 server ticks, with 276 game ticks at most in one server tick. A furnace smelts 55 raw iron, as in 11,004 normal ticks.
