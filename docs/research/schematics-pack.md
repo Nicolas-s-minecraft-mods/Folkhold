@@ -150,9 +150,9 @@ The pack looks for schematics made by people in these categories:
 - The modpack (`.mrpack`) contains the files. A new install and an update of the pack install the files.
 - An update of the pack replaces the files of the pack. A player who changes a schematic saves it with a different
   name, or in a different folder.
-- Each GitHub Release has the asset `folkhold-schematics-<version>.zip` with the folders `English/` and
-  `Français/`, for the players with no modpack. The player extracts the zip into the folder `schematics/` of the
-  instance.
+- Each GitHub Release has the asset `folkhold-schematics-<version>.zip` with the folder `Folkhold/` (`English/`,
+  `Français/` and `index.json`), for the players with no modpack. The workflow Release makes it from
+  `modpack/schematics/`. The player extracts the zip into the folder `schematics/` of the instance.
 - The site has a gallery of the schematics in English and in French: an image, the size and the tier of each
   schematic.
 
