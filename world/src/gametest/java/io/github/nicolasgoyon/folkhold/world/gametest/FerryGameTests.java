@@ -13,11 +13,15 @@ import io.github.nicolasgoyon.folkhold.world.faction.Reputations;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.ferry.Ferries;
-import io.github.nicolasgoyon.folkhold.world.village.structure.Decks;
+import io.github.nicolasgoyon.folkhold.world.village.ferry.FerryLanding;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PierBlocks;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PierPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PortPiece;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -27,9 +31,10 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 /**
  * In-game tests for the ferries of the villages ({@link Ferries}). The village is an island in a pool with a pier on
@@ -40,8 +45,15 @@ public final class FerryGameTests {
     private static final int SIZE = 32;
     private static final BlockPos HEART = new BlockPos(16, 3, 16);
     private static final int DECK_Y = 3;
+    private static final int WATER_TOP = 2;
+    /** The first and the last rows of the 2 piers. */
+    private static final int WEST_START = 11;
     private static final int WEST_END = 8;
+    private static final int EAST_START = 21;
     private static final int EAST_END = 24;
+    private static final PierBlocks BLOCKS = new PierBlocks(Blocks.SPRUCE_PLANKS.defaultBlockState(),
+            Blocks.SPRUCE_LOG.defaultBlockState(), Blocks.SPRUCE_FENCE.defaultBlockState(),
+            Blocks.SPRUCE_STAIRS.defaultBlockState());
 
     private FerryGameTests() {
     }
@@ -120,6 +132,31 @@ public final class FerryGameTests {
         helper.succeed();
     }
 
+    /** The ferry of a port stops at the end of a side jetty: the end of the jetty is free for the player. */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ferry_port", skyAccess = true)
+    public static void theFerryStopsAtASideJettyOfAPort(GameTestHelper helper) {
+        for (int x = 0; x < SIZE; x++) {
+            for (int z = 0; z < SIZE; z++) {
+                boolean land = x == 0 || z <= 2 || x == SIZE - 1 || z == SIZE - 1;
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                helper.setBlock(new BlockPos(x, 1, z), land ? Blocks.STONE : Blocks.WATER);
+                helper.setBlock(new BlockPos(x, 2, z), land ? Blocks.STONE : Blocks.WATER);
+            }
+        }
+        BlockPos gate = helper.absolutePos(new BlockPos(HEART.getX(), DECK_Y, 2));
+        PortPiece port = new PortPiece(gate.getX(), gate.getZ(), 0, 1, gate.getY(),
+                gate.getY() - DECK_Y + WATER_TOP - 1, BLOCKS);
+        place(helper, port);
+        FerryLanding landing = FerryLanding.of(helper.getLevel(), gate, port.getBoundingBox()).orElseThrow();
+        BlockPos deck = helper.absolutePos(new BlockPos(HEART.getX() - PortPiece.JETTY_OFFSET, DECK_Y,
+                2 + PortPiece.REACH));
+        helper.assertTrue(landing.deck().equals(deck), "The landing must be at the end of a side jetty: "
+                + landing.deck().subtract(deck));
+        helper.assertTrue(helper.getLevel().getBlockState(deck.above()).isAir()
+                && helper.getLevel().getBlockState(deck.above(2)).isAir(), "The end of the jetty must be free");
+        helper.succeed();
+    }
+
     /** With land across the water between the piers, the village has no ferry. */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "ferry_no_route", skyAccess = true)
     public static void thePiersNeedTheSameWater(GameTestHelper helper) {
@@ -157,13 +194,7 @@ public final class FerryGameTests {
                 helper.setBlock(new BlockPos(x, 2, z), edge || island ? Blocks.STONE : Blocks.WATER);
             }
         }
-        for (int x = WEST_END; x <= EAST_END; x++) {
-            if (x < 12 || x > 20) {
-                for (int z = HEART.getZ() - 1; z <= HEART.getZ() + 1; z++) {
-                    helper.setBlock(new BlockPos(x, DECK_Y, z), Blocks.SPRUCE_PLANKS);
-                }
-            }
-        }
+        piers(helper).forEach(pier -> place(helper, pier));
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
         BlockPos pos = helper.absolutePos(HEART);
         VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(pos);
@@ -174,7 +205,7 @@ public final class FerryGameTests {
 
     private static Optional<AbstractBoat> open(GameTestHelper helper) {
         Optional<AbstractBoat> boat = Ferries.open(helper.getLevel(), helper.absolutePos(HEART),
-                List.of(pier(helper, WEST_END, 11), pier(helper, 21, EAST_END)));
+                piers(helper).stream().map(StructurePiece::getBoundingBox).toList());
         TestSupport.atTestEnd(helper, () -> boat.ifPresent(ferry -> {
             ferry.getPassengers().forEach(Entity::discard);
             ferry.discard();
@@ -182,9 +213,21 @@ public final class FerryGameTests {
         return boat;
     }
 
-    private static BoundingBox pier(GameTestHelper helper, int minX, int maxX) {
-        return BoundingBox.fromCorners(helper.absolutePos(new BlockPos(minX, 0, HEART.getZ() - 1)),
-                helper.absolutePos(new BlockPos(maxX, DECK_Y + Decks.HEADROOM, HEART.getZ() + 1)));
+    /** The 2 piers of the village, with the steps down into the water on the side of the higher Z. */
+    private static List<PierPiece> piers(GameTestHelper helper) {
+        BlockPos west = helper.absolutePos(new BlockPos(WEST_START, DECK_Y, HEART.getZ()));
+        BlockPos east = helper.absolutePos(new BlockPos(EAST_START, DECK_Y, HEART.getZ()));
+        int lowestStep = west.getY() - DECK_Y + WATER_TOP - 1;
+        return List.of(new PierPiece(west.getX(), west.getZ(), -1, 0, WEST_START - WEST_END + 1, west.getY(), BLOCKS,
+                lowestStep, false), new PierPiece(east.getX(), east.getZ(), 1, 0, EAST_END - EAST_START + 1,
+                        east.getY(), BLOCKS, lowestStep, false));
+    }
+
+    private static void place(GameTestHelper helper, StructurePiece piece) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pivot = piece.getBoundingBox().getCenter();
+        piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 
     /** A survival player on the west pier with emeralds. */

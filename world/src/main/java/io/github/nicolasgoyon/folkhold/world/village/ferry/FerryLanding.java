@@ -35,7 +35,7 @@ public record FerryLanding(BlockPos deck, BlockPos berth, Direction out) {
      * @param pier  the box of the pier or of the port
      * @return the landing, or empty for a box with no deck or with no open water after its end (a bridge)
      */
-    static Optional<FerryLanding> of(ServerLevel level, BlockPos heart, BoundingBox pier) {
+    public static Optional<FerryLanding> of(ServerLevel level, BlockPos heart, BoundingBox pier) {
         int dx = pier.getCenter().getX() - heart.getX();
         int dz = pier.getCenter().getZ() - heart.getZ();
         boolean alongX = Math.abs(dx) >= Math.abs(dz);
