@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 /** A dialog with text fields, above the screen of the building workshop: the name or the origin of a building. */
@@ -81,12 +82,25 @@ final class WorkshopTextScreen extends UiOverlay {
             }
         }
         UiRect buttons = inner.bottomPart(UiTheme.CONTROL);
-        addRenderableWidget(UiButton.primary(buttons.rightPart(BUTTON), UiStrings.OK, button -> {
-            onClose();
-            apply.accept(List.copyOf(values));
-        }));
+        addRenderableWidget(UiButton.primary(buttons.rightPart(BUTTON), UiStrings.OK,
+                button -> confirm()));
         addRenderableWidget(UiButton.normal(buttons.beforeRight(BUTTON, UiTheme.GAP).rightPart(BUTTON),
                 CommonComponents.GUI_CANCEL, button -> onClose()));
+    }
+
+    private void confirm() {
+        onClose();
+        apply.accept(List.copyOf(values));
+    }
+
+    /** Enter in a field is the button OK. */
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.isConfirmation() && getFocused() instanceof UiTextField) {
+            confirm();
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override

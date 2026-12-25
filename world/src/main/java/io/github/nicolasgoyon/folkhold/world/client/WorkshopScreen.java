@@ -90,6 +90,16 @@ public class WorkshopScreen extends UiScreen {
         super(Component.translatable(KEY + "title"));
     }
 
+    @Override
+    protected int preferredWidth() {
+        return 580;
+    }
+
+    @Override
+    protected int preferredHeight() {
+        return 400;
+    }
+
     /** Opens the screen. It selects the plot where the player is. */
     static void open() {
         if (ClientWorkshop.entry(selected).isEmpty()) {
