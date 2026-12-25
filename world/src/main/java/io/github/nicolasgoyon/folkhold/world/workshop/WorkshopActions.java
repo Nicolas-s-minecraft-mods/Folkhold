@@ -10,6 +10,7 @@ import io.github.nicolasgoyon.folkhold.world.network.WorkshopEntryPayload;
 import io.github.nicolasgoyon.folkhold.world.network.WorkshopListPayload;
 import io.github.nicolasgoyon.folkhold.world.network.WorkshopResultPayload;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
 import io.github.nicolasgoyon.folkhold.world.village.building.TemplateTags;
@@ -316,7 +317,9 @@ public final class WorkshopActions {
 
     /** The id of a new building: the folder of its first style, the folder of its type, then its name. */
     static Identifier newId(Definition definition, String name) {
-        String style = definition.styles().isEmpty() ? Workshop.STYLES.get(0) : definition.styles().get(0);
+        String first = definition.styles().isEmpty() ? BuildingFiles.BASE : definition.styles().get(0);
+        // The folder of the base style has the name of its culture.
+        String style = first.equals(BuildingFiles.BASE) ? "ashmark" : first;
         return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, Workshop.NEW_FOLDER + style + "/"
                 + definition.type() + "/" + name);
     }
