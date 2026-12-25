@@ -122,12 +122,12 @@ Maintenance rules:
 
 ### Schematics pack
 
-The modpack has a pack of Litematica schematics for survival play (epic #1581, design in `docs/research/schematics-pack.md`). Status: planned.
+The modpack has a pack of Litematica schematics for survival play (epic #1581, design in `docs/research/schematics-pack.md`). Status: the starter bases are in the modpack.
 
 - The schematics are files of the modpack, in `modpack/schematics/Folkhold/`. The launcher installs them into the folder `schematics/Folkhold/` of the instance, and Forgematica reads this folder. There is no mod.
-- Python generators in `tools/schematics/` write the `.litematic` files. Each schematic has one file in `English/` and one file in `Français/`.
+- The buildings of the pack are schematics made by people, under `CC0-1.0` or `CC-BY-4.0`. Python generators in `tools/schematics/` write the starter bases. `tools/schematics/generate.py` writes all the `.litematic` files: each schematic has one file in `English/` and one file in `Français/`.
 - The categories: starter bases, houses, animal pens and stables, farm buildings, mines and quarries.
-- Each schematic has a material tier (`early`, `mid` or `late`) and follows the survival rules of the design: light, walk to the beds and the work blocks, support of the attached blocks.
+- Each schematic has a material tier (`early`, `mid` or `late`). A schematic of the generators also follows the survival rules of the design: light, walk to the beds and the work blocks, support of the attached blocks.
 
 ## General architecture
 
