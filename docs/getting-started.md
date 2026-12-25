@@ -355,7 +355,8 @@ After each green build of a push on `develop`, the site of the project contains 
 
 At each launch, packwiz-installer gets the latest build. It removes the jars of the earlier build. You do not import the instance again.
 
-- When `modpack/pack.toml` changes the version of Minecraft or of NeoForge, packwiz-installer asks if you want to update the versions of the instance. Accept the update.
+- When `modpack/pack.toml` changes the version of Minecraft or of NeoForge, packwiz-installer asks if you want to update the versions of the instance. Accept the update. The new versions apply at the next start.
+- After a change of the version of Minecraft, change LWJGL also. packwiz-installer does not change LWJGL, and a game with the wrong LWJGL does not start. In Prism Launcher, select **Edit**, **Version**, **LWJGL 3**, then **Change version**, and select the recommended version. If the game still does not start, import the instance again and copy the folder `saves` into it.
 - Use the dev instance for test worlds. A build of `develop` can change the data of a world.
 - `scripts/dev-instance.sh` makes the instance: `scripts/dev-instance.sh build/folkhold-dev-instance.zip <URL of pack.toml>`. `scripts/export-modpack.sh` writes the pack with a third argument: `scripts/export-modpack.sh build/folkhold-dev.mrpack <version> build/dev-pack`.
 

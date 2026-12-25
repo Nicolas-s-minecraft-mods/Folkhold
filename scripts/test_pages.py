@@ -210,6 +210,8 @@ class BuildTest(unittest.TestCase):
             self.assertIn('href="https://owner.github.io/repo/pack/folkhold-instance.zip"', page)
             self.assertIn('href="https://owner.github.io/repo/pack/folkhold.mrpack"', page)
             self.assertNotIn("https://example.test/f.mrpack", page)
+            # packwiz-installer does not change LWJGL: the modpack card gives the steps.
+            self.assertIn("<strong>LWJGL 3</strong>", page)
             self.assertIn("checksums.txt", page)
             self.assertIn("21.1.259", page)
         self.assertIn('<html lang="en">', english)

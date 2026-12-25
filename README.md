@@ -49,6 +49,8 @@ The modpack is the simple way to play. It contains the Folkhold mods and a selec
 3. Start the instance and create a new world. Make a backup of your worlds: an update can change them.
 4. Optional: pre-generate the area around the spawn with Chunky. The game then generates fewer chunks during the play, for example with an elytra or a boat on ice. Use the commands `/chunky spawn`, `/chunky radius 2000` and `/chunky start` (cheats must be on). A radius of 2000 blocks is about 62,500 chunks: the generation takes time, and the world uses more disk space. Chunky continues after a restart of the game.
 
+When a new version of Minecraft arrives, the instance asks you to update its versions. Accept the update, then change LWJGL also: packwiz-installer does not change LWJGL, and a game with the wrong LWJGL does not start. In Prism Launcher, select **Edit**, **Version**, **LWJGL 3**, then **Change version**, and select the recommended version.
+
 For another launcher that reads Modrinth packs, for example the [Modrinth App](https://modrinth.com/app), use [folkhold.mrpack](https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold.mrpack). This link always gives the latest release, but the installed modpack does not update itself.
 
 To use the mods without the modpack, put `folkhold_core`, `folkhold_blocks` and `folkhold_world` from the release in the `mods` folder of a Minecraft 26.1.2 instance. The instance needs NeoForge 26.1.2.130 or later, [GeckoLib](https://modrinth.com/mod/geckolib) 5.5.3 or later and [Cartofold](https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases) 1.0.0 or later. The client also needs [Confee](https://www.curseforge.com/minecraft/mc-mods/confee) 0.3.0 or later. `folkhold_events` and `folkhold_balance` are optional.
