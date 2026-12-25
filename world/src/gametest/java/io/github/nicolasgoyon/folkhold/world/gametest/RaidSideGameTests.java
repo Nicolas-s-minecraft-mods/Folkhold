@@ -43,8 +43,9 @@ public final class RaidSideGameTests {
     @GameTest(template = "arena_large", timeoutTicks = TestSupport.WORKER_TICKS, batch = "raid_side")
     public static void wavesComeFromTheSideOfTheCamp(GameTestHelper helper) {
         TestSupport.sweep(helper);
-        // Flat grass on stone, with no roof over the arena (as the scene of RaidGameTests).
-        int top = (int) helper.getBounds().maxY - helper.absolutePos(BlockPos.ZERO).getY();
+        // Flat grass on stone, with no roof over the arena (as the scene of RaidGameTests). The barrier ceiling is one
+        // block above the top of the structure.
+        int top = (int) helper.getBounds().maxY - helper.absolutePos(BlockPos.ZERO).getY() + 1;
         for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, -2, 0), new BlockPos(SIZE - 1, top, SIZE - 1))) {
             helper.setBlock(pos, pos.getY() < 0 ? Blocks.STONE.defaultBlockState()
                     : pos.getY() == 0 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState());
