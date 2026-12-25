@@ -441,6 +441,8 @@ public final class RaidBalanceGameTests {
                     }
                     chunkWait[1] = System.nanoTime() - chunkWait[0];
                     TestSupport.buildFloor(helper, HUGE);
+                    // The raiders come from outside the test area: no barriers around it.
+                    helper.testInfo.getTestInstanceBlockEntity().removeBarriers();
                     helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
                     VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
                             .getBlockEntity(helper.absolutePos(HEART));
