@@ -169,6 +169,11 @@ hash = "27758b6d43fd0fda4d3464e6c7aa186febe0f21b22905ae6e7fc4b25dc188d6b"
 metafile = true
 
 [[files]]
+file = "mods/schematicbrowser.pw.toml"
+hash = "77af2ca7dda0dccd9649f62b72597b4a2689fa306895c5940fe6fce33db77a06"
+metafile = true
+
+[[files]]
 file = "mods/serene-seasons.pw.toml"
 hash = "01406955dae6fdd643502d5c3e63f0b5f3042e3760b3c9d95297325bcb10bba3"
 metafile = true
@@ -207,3 +212,39 @@ metafile = true
 file = "mods/yungs-better-mineshafts.pw.toml"
 hash = "eea1c85fbdaf262f39b083ce70c207ceeb7ff55098c4db6b8d6b653c0d71309f"
 metafile = true
+
+[[files]]
+file = "schematics/Folkhold/English/1 - Starter bases/Day-one shelter.litematic"
+hash = "2d16e8fbee49b2989a4b0a0aafb272d15295343f9daed967b5e8e17b595acfff"
+
+[[files]]
+file = "schematics/Folkhold/English/1 - Starter bases/Small fenced compound.litematic"
+hash = "ff672d4c64da46d66ec800430140f7cfe7c14d592fbd6ab19d946f5442120b75"
+
+[[files]]
+file = "schematics/Folkhold/English/1 - Starter bases/Starter cottage (oak).litematic"
+hash = "5f55a810e77cfa0a34486f1dfbbb1807e04ebd819ea208383302946c3eb4167e"
+
+[[files]]
+file = "schematics/Folkhold/English/1 - Starter bases/Starter cottage (spruce).litematic"
+hash = "796c14b536da92e21c181af780e8eb9d6ad4a9021f8323c1d3d48170a2e71328"
+
+[[files]]
+file = "schematics/Folkhold/Français/1 - Bases de départ/Abri du premier jour.litematic"
+hash = "bf3216dd4992ee0307cbee73c48a6059d697fb9fdd7436da48639d43f56d6a44"
+
+[[files]]
+file = "schematics/Folkhold/Français/1 - Bases de départ/Chaumière de départ (chêne).litematic"
+hash = "b513b690c6c23b885d8edf4870802bd586892daf459c663e73b201b35f3d86ec"
+
+[[files]]
+file = "schematics/Folkhold/Français/1 - Bases de départ/Chaumière de départ (épicéa).litematic"
+hash = "3c114045f16d58b19d7db2d5e1ce2a51af621ffde1acf506d48e3bf7487b446d"
+
+[[files]]
+file = "schematics/Folkhold/Français/1 - Bases de départ/Petit enclos de départ.litematic"
+hash = "6e47e39abda9e74d59c218b5c3176e3d0632b20d2e5c16fe67b86703468d7604"
+
+[[files]]
+file = "schematics/Folkhold/index.json"
+hash = "960c160fe42834a0e9fa5688cdef7203304519985e861934cb94a24245235854"
