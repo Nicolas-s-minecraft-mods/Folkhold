@@ -71,6 +71,8 @@ public final class Ferries {
     static final double SPEED = 0.3;
     /** The ferry is present when a player is at this distance or less from one of its piers, in blocks. */
     private static final double PRESENCE = 96.0;
+    /** The search of the piers of a village starts when a player is at this distance or less from its heart. */
+    private static final double VILLAGE_DISTANCE = 256.0;
     /** The ferry goes to the other pier when a player waits at this distance or less from its end, in blocks. */
     private static final double CALL_DISTANCE = 6.0;
     /** The ferry is at a point of its route at this distance or less, in blocks. */
@@ -182,12 +184,18 @@ public final class Ferries {
         if (FERRIES.containsKey(heart) || NEXT_SEARCH.getOrDefault(heart, 0L) > level.getGameTime()) {
             return;
         }
+        if (level.players().stream().noneMatch(player -> !player.isSpectator()
+                && heart.distToCenterSqr(player.position()) <= VILLAGE_DISTANCE * VILLAGE_DISTANCE)) {
+            return;
+        }
         List<BoundingBox> piers = piers(level, heart);
-        if (piers.size() < 2 || piers.stream().noneMatch(pier -> isPlayerNear(level, pier.getCenter()))
-                || !isActive(level, heart)) {
+        if (piers.size() >= 2 && piers.stream().noneMatch(pier -> isPlayerNear(level, pier.getCenter()))) {
             return;
         }
         NEXT_SEARCH.put(heart, level.getGameTime() + SEARCH_TICKS);
+        if (piers.size() < 2 || !isActive(level, heart)) {
+            return;
+        }
         open(level, heart, piers);
     }
 
