@@ -1,0 +1,54 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:fisher",
+  "tier": 1,
+  "styles": [
+    "maritime"
+  ],
+  "culture": "valeholm",
+  "replaces": "folkhold_world:village/maritime/house_fishing_hut",
+  "structure": "folkhold_world:catalogue/valeholm/fishing_port/fishing_hut_valeholm",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/fishing_port/plains/fishing_hut_valeholm",
+    "birch": "folkhold_world:catalogue/valeholm/fishing_port/birch/fishing_hut_valeholm",
+    "savanna": "folkhold_world:catalogue/valeholm/fishing_port/savanna/fishing_hut_valeholm",
+    "desert": "folkhold_world:catalogue/valeholm/fishing_port/desert/fishing_hut_valeholm",
+    "swamp": "folkhold_world:catalogue/valeholm/fishing_port/swamp/fishing_hut_valeholm"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "houses": 3
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

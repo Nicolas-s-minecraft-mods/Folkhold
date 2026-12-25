@@ -7082,6 +7082,9 @@ class CataloguePiece:
     - styles: the styles of the villages of the building.
     - culture: the culture folder of the files.
     - type: the building type, or None for the type that the signs of the template give (see building_type).
+    - only: the culture of the villages of the building, or None for all the cultures with its styles. A building with a
+      culture is in the plan from the plan version FISHING_PORTS.
+    - replaces: the path of the building that this building takes the place of in the villages of its culture, or None.
     """
     kind: str
     build: Callable
@@ -7089,6 +7092,8 @@ class CataloguePiece:
     styles: tuple = (BASE_STYLE,)
     culture: str = BASE_CULTURE
     type: str | None = None
+    only: str | None = None
+    replaces: str | None = None
 
 
 # The catalogue buildings by name (see CataloguePiece).
@@ -7328,6 +7333,8 @@ def catalogue_files():
         meta.update({
             "tier": 1,
             "styles": list(piece.styles),
+            **({"culture": piece.only} if piece.only else {}),
+            **({"replaces": f"{NS}:{piece.replaces}"} if piece.replaces else {}),
             "structure": f"{NS}:{catalogue_path(piece, name)}",
             "variants": {v.name: f"{NS}:{catalogue_path(piece, name, v)}" for v in VARIANTS if not v.base},
             "footprint": [t.size[0], t.size[2]],
@@ -13903,6 +13910,347 @@ CATALOGUE.update({
     "barracks_hall": CataloguePiece("barracks", barracks_hall, {"houses": 1}, ("valeholm",), "valeholm",
                                     type="barracks"),
 })
+
+
+# The fishing ports of the maritime villages: a fishing hut, a fish market and a smokehouse for each culture, 9 x 9. In
+# the pool of the houses, each one takes the place of the piece with the same use of MARITIME (see CataloguePiece). The
+# nets dry on tall frames outside, next to the street. The hut has the job sign of the fisher.
+FISH_MARKET_SIGN = "market"
+DARK_BOARD_ROOF = ("minecraft:dark_oak_stairs", "minecraft:dark_oak_slab", "minecraft:dark_oak_planks")
+
+
+def street_door(t):
+    """The connector of a building of the port, in the middle of the street row."""
+    t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
+
+
+def hut_inside(t):
+    """The room of a fishing hut (x 2..6, z 5..7): 2 beds with their heads to the back wall, a smoker between them and
+    a barrel of fish."""
+    bed_at(t, 2, 1, 6, "cyan", "south")
+    bed_at(t, 6, 1, 6, "cyan", "south")
+    t.set(4, 1, 7, "minecraft:smoker", {"facing": "north", "lit": "false"})
+    t.set(2, 1, 5, *BARREL)
+
+
+def fish_stalls(t, wood, cloth):
+    """The stalls of a fish market: on each side, a counter with the catch (dried kelp and a cloth) along the aisle, and
+    a tank of water, a barrel and a smoker at the back."""
+    for x in (2, 6):
+        for z in (3, 4, 5):
+            t.set(x, 1, z, f"minecraft:{wood}_slab", {"type": "top", "waterlogged": "false"})
+        t.set(x, 2, 3, f"minecraft:{cloth}_carpet")
+        t.set(x, 2, 4, "minecraft:dried_kelp_block")
+        t.set(x, 2, 5, f"minecraft:{cloth}_carpet")
+        t.set(x, 1, 7, *BARREL)
+    for x in (1, 7):
+        t.set(x, 1, 6, "minecraft:water_cauldron", {"level": "3"})
+    t.set(4, 1, 7, "minecraft:smoker", {"facing": "north", "lit": "false"})
+
+
+def smoke_room(t, y_rack):
+    """The room of a smokehouse (x 2..6, z 5..7): 3 smokers at the back wall, racks of fish on chains over them, and 2
+    barrels in the front corners."""
+    for x in (2, 4, 6):
+        t.set(x, 1, 7, "minecraft:smoker", {"facing": "north", "lit": "true" if x == 4 else "false"})
+        t.set(x, y_rack, 7, "minecraft:dried_kelp_block")
+        t.set(x, y_rack + 1, 7, "minecraft:iron_chain", {"axis": "y", "waterlogged": "false"})
+    for x in (2, 6):
+        t.set(x, 1, 5, *BARREL)
+
+
+def fishing_hut_ashmark():
+    """The fishing hut of Ashmark: a timber frame house with white daub on a plinth of rubble, with a slate roof along the
+    street. A net dries on a frame on the west side of a yard of stone, and a rack of fish stands on the east side."""
+    rng = random.Random(2201)
+    t = open_ground(9, 10, 9)
+    floor_fill(t, 0, 0, 8, 3, 0, lambda p: rubble(rng, 0.4))
+    path_to_door(t, 4, 4, "minecraft:stone_bricks")
+    floor_fill(t, 1, 4, 7, 8, 0, "minecraft:spruce_planks")
+    frame_wall(t, 1, 7, 4, 8, 1, 4, (3, 5, 6), beam_y=4)
+    for x, z in ring(1, 4, 7, 8):
+        t.set(x, 1, z, rubble(rng, 0.4))
+    top = gable_roof(t, 3, 8, 0, 8, 4, SLATE_ROOF, rise=1, along="x")
+    for x in (1, 7):
+        gable_wall(t, 3, 8, x, 4, 1, lambda p: (DAUB, None), along="x")
+    wood_door(t, 4, 1, 4, "north", "dark_oak")
+    t.set(4, 3, 4, DARK_LOG, {"axis": "x"})
+    for x in (2, 6):
+        window(t, x, 2, 4, "north")
+    for x, out in ((1, "west"), (7, "east")):
+        window(t, x, 2, 6, out)
+    hut_inside(t)
+    t.set(4, top - 1, 6, *HANGING_LANTERN)
+    net_poles(t, [(0, 2), (3, 2)], 3, 4, "dark_oak")
+    fish_rack(t, 5, 8, 2, 1, "dark_oak")
+    t.set(8, 1, 3, *BARREL)
+    t.set(8, 2, 3, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    job_sign_on(t, 1, 1, 0, *FISHER)
+    street_door(t)
+    return t
+
+
+def fishing_hut_valeholm():
+    """The fishing hut of Valeholm: a cabin of dark logs under a steep roof of rough stone, with its gable and crossed
+    horns to the street. Nets dry on 2 tall frames at the street, one on each side of the door."""
+    rng = random.Random(2202)
+    t = open_ground(9, 14, 9)
+    floor_fill(t, 0, 0, 8, 3, 0, lambda p: "minecraft:coarse_dirt" if rng.random() < 0.5 else "minecraft:podzol")
+    path_to_door(t, 4, 4)
+    floor_fill(t, 1, 4, 7, 8, 0, "minecraft:spruce_planks")
+    walls(t, 1, 4, 7, 8, 1, 4, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
+          else rubble(rng, 0.5) if y == 1 else (DARK_STRIPPED, {"axis": "x" if z in (4, 8) else "z"}))
+    top = gable_roof(t, 0, 8, 3, 8, 4, DEEPSLATE_ROOF, rise=2, hollow_ridge=True)
+    solid_ridge(t, 4, top, 3, 8, DEEPSLATE_ROOF[2])
+    for z in (4, 8):
+        gable_wall(t, 0, 8, z, 4, 2, hollow_ridge=True, block=lambda p: ("minecraft:spruce_planks", None))
+    t.set(3, top, 3, "minecraft:spruce_stairs", stairs("west"))
+    t.set(5, top, 3, "minecraft:spruce_stairs", stairs("east"))
+    wood_door(t, 4, 1, 4, "north")
+    t.set(4, 3, 4, DARK_STRIPPED, {"axis": "x"})
+    t.set(4, 7, 4, "minecraft:glass_pane")
+    for x, out in ((1, "west"), (7, "east")):
+        window(t, x, 2, 6, out)
+    hut_inside(t)
+    t.set(4, top - 2, 6, *HANGING_LANTERN)
+    net_poles(t, [(0, 1), (2, 1)], 3, 5)
+    net_poles(t, [(6, 1), (8, 1)], 3, 5)
+    for x in (2, 6):
+        t.set(x, 3, 3, *wall_torch("north"))
+    t.set(8, 1, 3, *BARREL)
+    job_sign_on(t, 7, 1, 0, *FISHER)
+    street_door(t)
+    return t
+
+
+def fishing_hut_sunreach():
+    """The fishing hut of Sunreach: a white house with blue bands and a flat roof with a parapet. A small boat lies on the
+    sand of the yard on the east side, and a net dries on a frame on the west side."""
+    rng = random.Random(2203)
+    t = open_ground(9, 9, 9)
+    floor_fill(t, 0, 0, 8, 3, 0,
+               lambda p: "minecraft:smooth_sandstone" if rng.random() < 0.3 else "minecraft:sandstone")
+    path_to_door(t, 4, 4, "minecraft:cut_sandstone")
+    floor_fill(t, 1, 4, 7, 8, 0, "minecraft:birch_planks")
+    walls(t, 1, 4, 7, 8, 1, 4, lambda x, y, z, corner: "minecraft:light_blue_concrete" if y in (1, 4) and not corner
+          else "minecraft:white_concrete")
+    floor_fill(t, 1, 4, 7, 8, 5, "minecraft:white_concrete")
+    for x, z in ring(1, 4, 7, 8):
+        t.set(x, 6, z, "minecraft:diorite_wall")
+    wood_door(t, 4, 1, 4, "north", "birch")
+    for x in (2, 6):
+        window(t, x, 2, 4, "north")
+    for x, out in ((1, "west"), (7, "east")):
+        window(t, x, 2, 6, out)
+    for x in (3, 5):
+        t.set(x, 3, 3, *wall_torch("north"))
+    hut_inside(t)
+    t.set(4, 4, 6, *HANGING_LANTERN)
+    net_poles(t, [(0, 2), (3, 2)], 3, 4, "birch")
+    boat(t, 6, 0, 4, 1, "birch")
+    t.set(0, 1, 3, *BARREL)
+    job_sign_on(t, 1, 1, 0, *FISHER)
+    street_door(t)
+    return t
+
+
+def fish_market_ashmark():
+    """The fish market of Ashmark: a hall on dark oak posts with stone plinths, open on 3 sides, under a slate hip
+    roof."""
+    rng = random.Random(2204)
+    t = open_ground(9, 10, 9)
+    floor_fill(t, 0, 0, 8, 8, 0, lambda p: stone_mix(rng, 0.3))
+    for x in (1, 7):
+        for z in (2, 8):
+            hall_post(t, x, z, 4)
+        log_beam(t, x, 3, x, 7, 4, DARK_LOG)
+    log_beam(t, 2, 2, 6, 2, 4, DARK_LOG)
+    walls_back(t, lambda x, y: rubble(rng, 0.4) if y == 1 else DAUB, (DARK_LOG, {"axis": "x"}))
+    hip_roof(t, 0, 8, 1, 8, 5, SLATE_ROOF)
+    fish_stalls(t, "dark_oak", "light_gray")
+    for z in (3, 6):
+        t.set(4, 5, z, "minecraft:air")
+    log_beam(t, 2, 5, 6, 5, 4, DARK_LOG)
+    t.set(4, 3, 5, *HANGING_LANTERN)
+    for x in (3, 5):
+        t.set(x, 3, 2, *HANGING_LANTERN)
+    building_sign(t, 7, 1, 0, FISH_MARKET_SIGN)
+    street_door(t)
+    return t
+
+
+def walls_back(t, block, beam):
+    """The back wall of a hall (z 8, x 2..6): block(x, y) on the layers 1 to 3, and a beam at the layer 4."""
+    for x in range(2, 7):
+        for y in range(1, 4):
+            put(t, x, y, 8, block(x, y))
+        put(t, x, 4, 8, beam)
+
+
+def fish_market_valeholm():
+    """The fish market of Valeholm: an open hall of logs under a steep dark roof with its gable to the street. A net
+    hangs high in the gable."""
+    rng = random.Random(2205)
+    t = open_ground(9, 15, 9)
+    floor_fill(t, 0, 0, 8, 8, 0, lambda p: "minecraft:spruce_planks" if 1 <= p[0] <= 7 and p[1] > 1
+               else "minecraft:coarse_dirt" if rng.random() < 0.6 else "minecraft:podzol")
+    for x in (1, 7):
+        for z in (2, 8):
+            log_post(t, x, z, 1, 4, SPRUCE_LOG)
+        log_beam(t, x, 3, x, 7, 4, DARK_STRIPPED)
+    log_beam(t, 2, 2, 6, 2, 4, DARK_STRIPPED)
+    log_beam(t, 2, 5, 6, 5, 4, DARK_STRIPPED)
+    walls_back(t, lambda x, y: (DARK_STRIPPED, {"axis": "x"}), (DARK_STRIPPED, {"axis": "x"}))
+    top = gable_roof(t, 0, 8, 1, 8, 4, DARK_BOARD_ROOF, rise=2, hollow_ridge=True)
+    solid_ridge(t, 4, top, 1, 8, DARK_BOARD_ROOF[2])
+    gable_wall(t, 0, 8, 8, 4, 2, hollow_ridge=True, block=lambda p: ("minecraft:spruce_planks", None))
+    for x in (3, 5):
+        t.set(x, top, 1, "minecraft:dark_oak_stairs", stairs("west" if x == 3 else "east"))
+    for x in range(3, 6):
+        for y in (5, 6):
+            t.set(x, y, 2, "minecraft:cobweb")
+    fish_stalls(t, "spruce", "gray")
+    t.set(4, 3, 5, *HANGING_LANTERN)
+    for x in (3, 5):
+        t.set(x, 3, 2, *HANGING_LANTERN)
+    building_sign(t, 7, 1, 0, FISH_MARKET_SIGN)
+    street_door(t)
+    return t
+
+
+def fish_market_sunreach():
+    """The fish market of Sunreach: an arcade of sandstone with a flat roof and merlons, and an awning of blue and white
+    cloth along the street."""
+    t = open_ground(9, 9, 9)
+    floor_fill(t, 0, 0, 8, 8, 0, lambda p: "minecraft:cut_sandstone" if (p[0] + p[1]) % 2 else
+               "minecraft:smooth_sandstone")
+    for x in (1, 7):
+        for z in (2, 8):
+            for y in range(1, 5):
+                t.set(x, y, z, "minecraft:cut_sandstone" if y in (1, 4) else "minecraft:smooth_sandstone")
+        for z in range(3, 8):
+            t.set(x, 4, z, "minecraft:cut_sandstone")
+        t.set(x, 3, 3, "minecraft:smooth_sandstone_stairs", stairs("north", "top"))
+        t.set(x, 3, 7, "minecraft:smooth_sandstone_stairs", stairs("south", "top"))
+    for x in range(2, 7):
+        t.set(x, 4, 2, "minecraft:cut_sandstone")
+    t.set(2, 3, 2, "minecraft:smooth_sandstone_stairs", stairs("west", "top"))
+    t.set(6, 3, 2, "minecraft:smooth_sandstone_stairs", stairs("east", "top"))
+    walls_back(t, lambda x, y: "minecraft:light_blue_concrete" if y == 2 else "minecraft:white_concrete",
+               "minecraft:cut_sandstone")
+    floor_fill(t, 1, 2, 7, 8, 5, "minecraft:smooth_sandstone")
+    merlons(t, 1, 2, 7, 8, 6, "minecraft:cut_sandstone")
+    for x in range(1, 8):
+        t.set(x, 4, 1, "minecraft:light_blue_wool" if x % 2 else "minecraft:white_wool")
+    fish_stalls(t, "birch", "light_blue")
+    t.set(4, 4, 5, *HANGING_LANTERN)
+    for x in (3, 5):
+        t.set(x, 3, 1, *HANGING_LANTERN)
+    building_sign(t, 7, 1, 0, FISH_MARKET_SIGN)
+    street_door(t)
+    return t
+
+
+def smokehouse_ashmark():
+    """The smokehouse of Ashmark: a house of bricks with stone corners and a slate roof. A broad chimney goes up from the
+    smokers at the back wall. A rack of fish stands in the yard."""
+    rng = random.Random(2206)
+    t = open_ground(9, 14, 9)
+    floor_fill(t, 0, 0, 8, 3, 0, lambda p: rubble(rng, 0.4))
+    path_to_door(t, 4, 4, "minecraft:stone_bricks")
+    floor_fill(t, 1, 4, 7, 8, 0, "minecraft:stone_bricks")
+    walls(t, 1, 4, 7, 8, 1, 4, lambda x, y, z, corner: stone_mix(rng, 0.3) if corner or y == 1 else brick(rng))
+    gable_roof(t, 3, 8, 0, 8, 4, SLATE_ROOF, rise=1, along="x")
+    for x in (1, 7):
+        gable_wall(t, 3, 8, x, 4, 1, lambda p: (brick(rng), None), along="x")
+    stack(t, 3, 8, 5, 8, 1, 9, lambda p: stone_mix(rng, 0.2) if p[1] < 5 else brick(rng))
+    for x in (3, 5):
+        t.set(x, 10, 8, "minecraft:stone_brick_wall")
+    wood_door(t, 4, 1, 4, "north", "dark_oak")
+    for x in (2, 6):
+        t.set(x, 2, 4, "minecraft:iron_bars")
+    smoke_room(t, 3)
+    t.set(4, 5, 6, *HANGING_LANTERN)
+    fish_rack(t, 0, 3, 2, 1, "dark_oak")
+    firewood(t, 6, 3, 7, 3, 1, 2, "dark_oak")
+    t.set(6, 3, 3, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
+    building_sign(t, 7, 1, 0, STOREHOUSE)
+    street_door(t)
+    return t
+
+
+def smokehouse_valeholm():
+    """The smokehouse of Valeholm: a tall cabin of logs on a high plinth of rubble, with a steep hip roof. A chimney of
+    rubble goes out of the back of the roof. A rack of fish stands on each side of the path."""
+    rng = random.Random(2207)
+    t = open_ground(9, 16, 9)
+    floor_fill(t, 0, 0, 8, 3, 0, lambda p: "minecraft:coarse_dirt" if rng.random() < 0.5 else "minecraft:podzol")
+    path_to_door(t, 4, 4)
+    floor_fill(t, 1, 4, 7, 8, 0, "minecraft:cobblestone")
+    walls(t, 1, 4, 7, 8, 1, 5, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
+          else rubble(rng, 0.5) if y <= 2 else (STRIPPED, {"axis": "x" if z in (4, 8) else "z"}))
+    top = steep_hip_roof(t, 0, 8, 3, 8, 5, DEEPSLATE_ROOF) - 1
+    # The top ring goes 1 layer down onto the ring below it: thus the roof has no hole under it.
+    for x, z in ring(2, 5, 6, 6):
+        t.blocks[(x, top, z)] = t.blocks[(x, top + 1, z)]
+        t.set(x, top + 1, z, *AIR)
+    stack(t, 4, 7, 4, 7, top - 1, top + 1, lambda p: rubble(rng, 0.3))
+    wood_door(t, 4, 1, 4, "north")
+    t.set(4, 3, 4, STRIPPED, {"axis": "x"})
+    for x in (2, 6):
+        t.set(x, 3, 4, "minecraft:iron_bars")
+    smoke_room(t, 4)
+    for x in (3, 5):
+        t.set(x, 3, 5, *wall_torch("south"))
+        t.set(x, 3, 3, *wall_torch("north"))
+    fish_rack(t, 0, 2, 2)
+    fish_rack(t, 6, 8, 2)
+    building_sign(t, 7, 1, 0, STOREHOUSE)
+    street_door(t)
+    return t
+
+
+def smokehouse_sunreach():
+    """The smokehouse of Sunreach: a white room with a blue band, a dome of terracotta on its flat roof and the smoke at
+    the top of the dome. A rack of fish stands in the yard of sandstone."""
+    rng = random.Random(2208)
+    t = open_ground(9, 13, 9)
+    floor_fill(t, 0, 0, 8, 3, 0,
+               lambda p: "minecraft:smooth_sandstone" if rng.random() < 0.3 else "minecraft:sandstone")
+    path_to_door(t, 4, 4, "minecraft:cut_sandstone")
+    floor_fill(t, 1, 4, 7, 8, 0, "minecraft:cut_sandstone")
+    walls(t, 1, 4, 7, 8, 1, 5, lambda x, y, z, corner: "minecraft:cut_sandstone" if corner or y == 1
+          else "minecraft:light_blue_concrete" if y == 5 else "minecraft:white_concrete")
+    floor_fill(t, 2, 5, 6, 7, 5, "minecraft:smooth_sandstone")
+    floor_fill(t, 3, 5, 5, 7, 6, "minecraft:smooth_sandstone")
+    floor_fill(t, 3, 5, 5, 7, 7, "minecraft:smooth_sandstone")
+    top = dome(t, disc(4, 6, 2.3), 6, "minecraft:orange_terracotta", rises=(2,), cap="minecraft:cut_sandstone")
+    t.set(4, top + 1, 6, *LIT_CAMPFIRE)
+    wood_door(t, 4, 1, 4, "north", "birch")
+    for x in (2, 6):
+        t.set(x, 3, 4, "minecraft:iron_bars")
+    smoke_room(t, 3)
+    t.set(4, 4, 6, *HANGING_LANTERN)
+    for x in (3, 5):
+        t.set(x, 3, 3, *wall_torch("north"))
+    fish_rack(t, 5, 8, 2, 1, "birch")
+    t.set(0, 1, 3, *BARREL)
+    t.set(0, 2, 3, *BARREL)
+    t.set(1, 1, 3, *BARREL)
+    building_sign(t, 1, 1, 0, STOREHOUSE)
+    street_door(t)
+    return t
+
+
+# The buildings of the fishing ports, by the piece of MARITIME that they replace. The weights are the weights of
+# MARITIME_HOUSES.
+for _piece, _weight, _type, _builds in (
+        ("house_fishing_hut", 3, None, (fishing_hut_ashmark, fishing_hut_valeholm, fishing_hut_sunreach)),
+        ("house_fish_market", 1, None, (fish_market_ashmark, fish_market_valeholm, fish_market_sunreach)),
+        ("house_smokehouse", 1, "storehouse", (smokehouse_ashmark, smokehouse_valeholm, smokehouse_sunreach))):
+    for _culture, _build in zip(("ashmark", "valeholm", "sunreach"), _builds):
+        CATALOGUE[_build.__name__] = CataloguePiece("fishing_port", _build, {"houses": _weight}, ("maritime",),
+                                                    _culture, _type, _culture, f"village/maritime/{_piece}")
 
 
 def main():
