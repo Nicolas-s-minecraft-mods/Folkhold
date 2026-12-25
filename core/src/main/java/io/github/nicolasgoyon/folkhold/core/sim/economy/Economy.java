@@ -36,7 +36,7 @@ public final class Economy {
      * @param state         the economic state of the settlement
      * @param jobs          the jobs of the settlement, in the order of {@link EconomyState#jobs()}. A job id
      *                      with no definition is not in the list.
-     * @param maxPopulation the maximum population (from the level)
+     * @param maxPopulation the maximum population (from the level and from the places of the village)
      * @param stockCapacity the maximum quantity of each item (from the level)
      * @param settings      the economy settings
      * @param random        the random source of the output chances
