@@ -1,1 +1,2 @@
 key_key.invtweaks_sort_either.desc:key.keyboard.r
+key_key.schematicbrowser.open:key.keyboard.k

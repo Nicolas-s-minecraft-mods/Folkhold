@@ -60,6 +60,7 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Comfort | Default Options | `default-options` | 26.1.2.2 | Client only. Sets the default keys of the pack (`config/defaultoptions/keybindings.txt`), and keeps the keys that the player set. Requires Balm |
 | Building | Forgematica | `forgematica` | 0.5.1 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of Litematica: it shows a schematic as ghost blocks in the world. Requires MaFgLib. See "Schematics" below |
 | Library | MaFgLib | `mafglib` | 0.5.7 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of MaLiLib, required by Forgematica |
+| Building | Schematic Browser | `schematicbrowser` | 0.7.0 | Client only. MIT license. The key K opens a browser of public schematics: search, download, and placement in Forgematica. The jar of the GitHub Release of Nicolas-s-minecraft-mods/SchematicBrowser. See "Schematics" below |
 | Structures | YUNG's Better Mineshafts | `yungs-better-mineshafts` | 6.1.1 | LGPL-3.0 license. Replaces the vanilla abandoned mineshafts with larger networks of tunnels in 13 biome variants. Requires YUNG's API. See "Mineshafts" below |
 | Library | YUNG's API | `yungs-api` | 6.1.3 | LGPL-3.0 license. Required by YUNG's Better Mineshafts |
 
@@ -72,6 +73,8 @@ packwiz resolves most dependencies automatically (for example GlitchCore for Ser
 **Schematics** (Forgematica 0.5.1, MaFgLib 0.5.7):
 
 - Forgematica and MaFgLib run only on the client. The server does not need them. Forgematica requires MaFgLib 0.4 or later.
+- The pack sets the key K for Schematic Browser (`keybindings.txt`). Its own default is B, the key of the waypoints of Cartofold.
+- Schematic Browser uses the public API of MineMev. The player needs no account. The files go to the folder `schematics/minemev/` of the instance. The API gives no license for a schematic: a player can use a downloaded file, but the modpack does not distribute it.
 - Keys: the key M opens the map of the world of Cartofold. The pack sets Alt + M for the main menu of Litematica (`openGuiMainMenu`, M by default). The file `config/defaultoptions/extra/config/litematica.json` of Default Options gives this value at the first start. A player who has a `config/litematica.json` keeps it. The other hotkeys of Litematica keep their defaults (for example M + C for the config menu).
 - Shaders: the Forgematica page gives a problem for Minecraft 1.21.3 and later, thus also for 26.1.2. In these versions, its rendering does not work correctly with shaders, also with Iris.
 - The pack has no shader mod. A player who adds Iris and a shader pack must check the rendering of the schematics. If the rendering is not correct, disable the shaders to use Forgematica.
