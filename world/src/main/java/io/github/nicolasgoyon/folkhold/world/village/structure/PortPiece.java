@@ -34,7 +34,8 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *       {@link #JETTY_OFFSET} blocks on each side. A jetty is a deck of 3 blocks, {@link #JETTY_LENGTH} rows long, with
  *       rails and posts as a pier. At its end, a lantern stands on the rail on one side, and a mooring post on the other
  *       side. A moored boat floats on the water next to the last row, on the side of the lantern (see
- *       {@link MooredBoats}).</li>
+ *       {@link MooredBoats}). With the optional mod Small Ships, the middle jetty has a moored ship at its end in place
+ *       of its boat (see {@link PortShips}).</li>
  *   <li>Each jetty has a flight of steps on its side of the higher X or Z, from the deck down to one block under the
  *       top block of the water, at its end (see {@link PierPiece}).</li>
  *   <li>Lanterns stand on the corners of the quay, and barrels on the 2 ends of the quay.</li>
@@ -205,10 +206,16 @@ public final class PortPiece extends StructurePiece implements PieceBeardifierMo
             BlockPos top = at(first + topStep, offset + 2);
             Decks.flight(level, box, top.getX(), top.getZ(), deckY, steps, outX, outZ, blocks.stairs());
         }
+        // The ship at the end of the middle jetty. The chunk of the end of the jetty places it: the ship is less than 1
+        // chunk from this end.
+        BlockPos end = at(first + JETTY_LENGTH - 1, offset);
+        Direction out = Direction.getNearest(outX, 0, outZ, null);
+        if (offset == 0 && box.isInside(end) && PortShips.moor(level, end, out, PortShips::smallShip)) {
+            return;
+        }
         // The moored boat: on the water at the last row, on the side of the lantern, out of the rail.
         BlockPos boat = at(first + JETTY_LENGTH - 1, offset - BOAT_SIDE);
-        MooredBoats.moor(level, box, boat.getX(), deckY, boat.getZ(), Direction.getNearest(outX, 0, outZ, null),
-                blocks.deck());
+        MooredBoats.moor(level, box, boat.getX(), deckY, boat.getZ(), out, blocks.deck());
     }
 
     /**

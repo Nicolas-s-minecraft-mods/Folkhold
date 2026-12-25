@@ -87,6 +87,7 @@ import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
 import io.github.nicolasgoyon.folkhold.world.village.building.PaletteRules;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HeartSearch;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PortShips;
 import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
 import io.github.nicolasgoyon.folkhold.world.village.structure.SiteWater;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
@@ -127,6 +128,10 @@ public final class FolkholdWorld {
         modEventBus.addListener(TestWorldPack::onAddPackFinders);
         NeoForge.EVENT_BUS.addListener(MonsterTargeting::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(VehicleRides::onMount);
+        NeoForge.EVENT_BUS.addListener(PortShips::onMount);
+        NeoForge.EVENT_BUS.addListener(PortShips::onServerTick);
+        NeoForge.EVENT_BUS.addListener(PortShips::onAttack);
+        NeoForge.EVENT_BUS.addListener(PortShips::onEntityLeave);
         NeoForge.EVENT_BUS.addListener(VillageRaids::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(VillageRaids::onServerStopped);
         NeoForge.EVENT_BUS.addListener(RaidHelpers::onDamageStart);
