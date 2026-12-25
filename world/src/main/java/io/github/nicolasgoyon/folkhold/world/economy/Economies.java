@@ -117,12 +117,40 @@ public final class Economies {
         }
         LevelTraits traits = LevelTables.get().traits(settlement.level());
         EconomyState state = settlement.economy();
-        state.setPopulation(Math.max(2, (int) Math.round(traits.maxPopulation() * START_POPULATION)));
+        int start = Math.max(2, (int) Math.round(traits.maxPopulation() * START_POPULATION));
+        state.setPopulation(VillagePlaces.inhabitants(start, settlement.beds()));
         updateJobs(server, settlement);
         Economy.seedStock(state, jobs(settlement), 2 + settlement.level(), traits.stockCapacity());
         StartMaterials.addTo(server, settlement, traits.stockCapacity());
         state.setInitialized(true);
         SettlementData.get(server).setDirty();
+    }
+
+    /**
+     * The maximum population of a settlement: the maximum of its level, or the places of its village when they are
+     * fewer (see {@link VillagePlaces}). A settlement with no counted bed has the maximum of its level: its village
+     * is not in the world yet.
+     *
+     * @param settlement the settlement
+     * @return the maximum population
+     */
+    public static int maxPopulation(Settlement settlement) {
+        return VillagePlaces.inhabitants(LevelTables.get().traits(settlement.level()).maxPopulation(),
+                settlement.beds());
+    }
+
+    /**
+     * Populates a village that is complete in the world, at the first count of its beds: its population is the
+     * population of the simulation, with the places of the village as the maximum. The village comes first, then its
+     * inhabitants: a site that gives few homes gives a village with few inhabitants.
+     *
+     * @param settlement the settlement, with its beds
+     */
+    public static void populate(Settlement settlement) {
+        EconomyState state = settlement.economy();
+        if (state.isInitialized()) {
+            state.setPopulation(Math.min(state.population(), maxPopulation(settlement)));
+        }
     }
 
     /**
@@ -136,7 +164,7 @@ public final class Economies {
     public static CycleReport runCycle(MinecraftServer server, Settlement settlement, SplittableRandom random) {
         updateJobs(server, settlement);
         LevelTraits traits = LevelTables.get().traits(settlement.level());
-        CycleReport report = Economy.runCycle(settlement.economy(), activeJobs(settlement), traits.maxPopulation(),
+        CycleReport report = Economy.runCycle(settlement.economy(), activeJobs(settlement), maxPopulation(settlement),
                 traits.stockCapacity(), settings(), random);
         settlement.jobSkills().addCycle(activeSlots(settlement), WorldConfig.ECONOMY_SKILL_CYCLE_EXPERIENCE.get());
         SettlementData.get(server).setDirty();

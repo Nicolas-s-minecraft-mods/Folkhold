@@ -7,6 +7,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import io.github.nicolasgoyon.folkhold.world.economy.Economies;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
@@ -15,10 +16,12 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import java.util.List;
 import java.util.Optional;
+import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Rotation;
@@ -178,6 +181,43 @@ public final class VillagePlacesGameTests {
         helper.assertTrue(inhabitants == expected, "Expected " + expected + " inhabitants, found " + inhabitants);
         helper.assertTrue(withBed == expected, "Each inhabitant must have its own bed: " + withBed + " beds for "
                 + inhabitants + " inhabitants");
+        helper.succeed();
+    }
+
+    /**
+     * The village comes first, then its inhabitants. The first count of the beds sets the population: a village with
+     * fewer beds than the population of the simulation gets the population of its beds. A cycle of the economy does
+     * not take the population above the beds. After a new bed, the next cycle gives a new inhabitant.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "village_places_population")
+    public static void bedsOfTheVillageSetItsPopulation(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = heart(helper, List.of());
+        Settlement settlement = settlement(helper, heart);
+        MinecraftServer server = helper.getLevel().getServer();
+        settlement.economy().setInitialized(true);
+        settlement.economy().setPopulation(20);
+        TestSupport.placeBed(helper, new BlockPos(11, 1, 12), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(12, 1, 12), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(13, 1, 12), Direction.SOUTH);
+
+        long now = helper.getLevel().getGameTime();
+        heart.ensureGarrison(now);
+        int first = settlement.economy().population();
+        Economies.runCycle(server, settlement, new SplittableRandom(1));
+        int afterCycle = settlement.economy().population();
+
+        TestSupport.placeBed(helper, new BlockPos(11, 1, 9), Direction.SOUTH);
+        heart.requestScan();
+        heart.ensureGarrison(now + 1);
+        Economies.runCycle(server, settlement, new SplittableRandom(1));
+        int afterBed = settlement.economy().population();
+        clear(helper, heart);
+
+        helper.assertTrue(first == 3, "The 3 beds must set the population at the first count, found " + first);
+        helper.assertTrue(afterCycle == 3, "A cycle must not take the population above the beds, found "
+                + afterCycle);
+        helper.assertTrue(afterBed == 4, "The new bed must give one inhabitant at the next cycle, found "
+                + afterBed);
         helper.succeed();
     }
 
