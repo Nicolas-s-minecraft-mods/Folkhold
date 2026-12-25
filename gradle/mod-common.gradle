@@ -110,6 +110,7 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             geckolib_version       : geckolib_version,
             cartofold_version      : cartofold_version,
             confee_version         : confee_version,
+            nightwork_version      : nightwork_version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

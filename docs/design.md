@@ -93,7 +93,7 @@ packwiz resolves most dependencies automatically (for example GlitchCore for Ser
 - The furnaces, the campfires, the brewing stands, the crops and the young animals get the time of the night. The hoppers, the redstone and the items on the ground stay at the speed of the game, so that the automatic farms operate correctly.
 - Monsters come to a player who sleeps in a place that they can reach. A closed house gives protection.
 - A half oval with a small moon shows the position in the night.
-- When all the players sleep, the game runs at 30 ticks each second. The game time advances only by these ticks. Thus the abstract simulation, the storms and the earthquakes do not get the full night.
+- When all the players sleep, the game runs at 30 ticks each second. The game time advances only by these ticks. The world mod listens to `SleepTimeEvent.Advance` and brings the next abstract tick closer (`SimulationTicker.advance`). Thus the economy and the caravans of the map get the full night: about 4.5 abstract ticks. The storms and the earthquakes keep the game time.
 - Measure: a client with the full modpack and a closed house. A night takes 38.8 s, and a furnace smelts 55 raw iron.
 - The rules, the options and the connection with other mods are in [`docs/design.md` of Nightwork](https://github.com/Nicolas-s-minecraft-mods/Nightwork/blob/develop/docs/design.md).
 

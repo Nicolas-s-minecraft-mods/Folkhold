@@ -17,6 +17,8 @@ dependencies {
     implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     // Required: the survey maps of Cartofold, with the moves and the updates at the cartography table.
     implementation "io.github.nicolasgoyon.cartofold:cartofold:${cartofold_version}"
+    // Optional: the events of a fast night. The class NightworkTime loads only with Nightwork.
+    compileOnly "io.github.nicolasgoyon.nightwork:nightwork:${nightwork_version}"
 }
 
 // The Cartofold jar must be the jar of the modpack: its sha256 must be the hash of modpack/mods/cartofold.pw.toml.

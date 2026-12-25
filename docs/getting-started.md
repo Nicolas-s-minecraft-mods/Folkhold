@@ -313,6 +313,10 @@ To use the folder for each build, put `cartofoldDir=/home/dev/cartofold` (an abs
 
 The published POM of `folkhold_world` (GitHub Packages) has a runtime dependency on `io.github.nicolasgoyon.cartofold:cartofold`. A project that uses `folkhold_world` must declare the ivy repository of `gradle/repositories.gradle`, or the GitHub Packages repository of Cartofold (token with `read:packages`).
 
+## Nightwork dependency
+
+The world mod compiles against the API of Nightwork (`nightwork_version` in `gradle.properties`). Nightwork is optional in the game. Gradle downloads the jar of its GitHub Release with no token. When the HEAD request of Gradle fails, put the jar in `<folder>/v<version>/nightwork-<version>.jar` and use `-PnightworkDir=<folder>`. When you change the version, change `modpack/mods/nightwork.pw.toml` too.
+
 ## Confee dependency
 
 The world mod and the events mod require Confee on the client: Confee gives the config screen of their client options. Gradle downloads the NeoForge jar of the GitHub Release of Confee with no token (`gradle/repositories.gradle`). `confee_version` in `gradle.properties` is the version of the mod, and `confee_release` is the tag of the release. Confee is not on Modrinth and has no Maven repository. Before the compilation, the task `verifyConfee` (`gradle/confee.gradle`) compares the sha256 of the jar with the hash in `modpack/mods/confee.pw.toml`.
