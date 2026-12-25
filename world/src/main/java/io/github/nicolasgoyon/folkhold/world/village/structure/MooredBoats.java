@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * boat of the wood of the deck, on the water next to a deck. The piece places the boat once, at the generation of the
  * chunk of the boat: a player can take it, and the repairs do not put it back.
  */
-final class MooredBoats {
+public final class MooredBoats {
     /** The type of boat of each planks block. */
     private static final Map<Block, EntityType<? extends AbstractBoat>> BOATS = Map.of(
             Blocks.OAK_PLANKS, EntityType.OAK_BOAT,
@@ -45,7 +45,7 @@ final class MooredBoats {
      * @param z     the Z of the column
      * @return the Y of the top block of the water, or empty
      */
-    static Optional<Integer> waterTop(WorldGenLevel level, int x, int deckY, int z) {
+    public static Optional<Integer> waterTop(WorldGenLevel level, int x, int deckY, int z) {
         for (int y = deckY; y > deckY - Decks.MAX_DEPTH; y--) {
             BlockState state = level.getBlockState(new BlockPos(x, y, z));
             if (state.isAir()) {
@@ -91,7 +91,7 @@ final class MooredBoats {
     }
 
     /** The type of boat of a deck block: the wood of the planks, or oak for another block. */
-    static EntityType<? extends AbstractBoat> type(Block deck) {
+    public static EntityType<? extends AbstractBoat> type(Block deck) {
         return BOATS.getOrDefault(deck, EntityType.OAK_BOAT);
     }
 }
