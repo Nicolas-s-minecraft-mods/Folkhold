@@ -55,7 +55,8 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
  *       ({@code folkhold:sign}) when the metadata does not give them. The building gets the door connector at its
  *       entrance and its sign at the sign anchor when the template does not have them.</li>
  *   <li>A prepared template of a data pack gets the id {@code folkhold_local:pack/<namespace>/<path>} (see
- *       {@link BuildingCatalogue#template}). The template of the data pack does not change.</li>
+ *       {@link BuildingCatalogue#template}). The template of the data pack does not change. A template that needs no
+ *       change keeps its id.</li>
  *   <li>Each problem is one log line. A problem of a file of the player folder also shows in the chat of the command
  *       {@code /folkhold buildings reload}.</li>
  * </ul>
@@ -79,9 +80,9 @@ public final class BuildingTemplates {
     /** The extensions of the structure files of the player folder, in the order of the search. */
     private static final List<String> EXTENSIONS = List.of(NBT, SCHEM, LITEMATIC);
     /** The job sign block. */
-    private static final String JOB_SIGN = "folkhold_blocks:job_sign";
+    public static final String JOB_SIGN = "folkhold_blocks:job_sign";
     /** The start of the id of a building sign block. */
-    private static final String BUILDING_SIGN = "folkhold_blocks:building_sign_";
+    public static final String BUILDING_SIGN = "folkhold_blocks:building_sign_";
 
     private BuildingTemplates() {
     }
@@ -131,16 +132,21 @@ public final class BuildingTemplates {
                     continue;
                 }
                 CompoundTag tag = template.get().save(new CompoundTag());
+                CompoundTag source = tag.copy();
                 Optional<BuildingMeta> ready = prepareTag(current, tag, problem -> report(problems, problem));
                 if (ready.isPresent()) {
                     current = ready.get();
+                    if (tag.equals(source)) {
+                        // The template has its connector and its sign: the game places it with its own id.
+                        continue;
+                    }
                     Identifier target = Identifier.fromNamespaceAndPath(LOCAL, PACK + id.getNamespace()
                             + "/" + id.getPath());
                     templates.getOrCreate(target).load(blocks, tag);
                     prepared.put(id, target);
                 }
             }
-            if (current != meta) {
+            if (!current.equals(meta)) {
                 changed.put(meta.id(), current);
             }
         }
@@ -235,7 +241,7 @@ public final class BuildingTemplates {
      * @return the structure tag
      * @throws IOException for a file that the server cannot read
      */
-    static CompoundTag read(Path file) throws IOException {
+    public static CompoundTag read(Path file) throws IOException {
         if (!Files.isRegularFile(file)) {
             throw new BuildingFiles.BuildingFileException("no structure file " + file.getFileName());
         }
@@ -375,7 +381,7 @@ public final class BuildingTemplates {
     }
 
     /** The kind of the building sign of a type, or empty for a type with no building sign. */
-    static Optional<String> signKind(String type) {
+    public static Optional<String> signKind(String type) {
         return Optional.ofNullable(switch (type) {
             case "home" -> "house";
             case "storehouse", "barracks", "forge", "market", "bank", "mill", "tavern", "church", "stables", "town_hall" -> type;

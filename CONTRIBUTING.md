@@ -138,7 +138,9 @@ of another person enters the repository only with a license that allows the dist
   source and the license. This file goes into the root of the jar, outside the data pack.
 - A build of another person is inspiration only. Do not copy a build with no license.
 
-`python3 scripts/buildings.py check` checks these rules.
+`python3 scripts/buildings.py check` checks these rules. `python3 scripts/buildings.py import <zip>` imports an export of
+the building workshop, and writes the row and the line of a building of another person (see "Building workshop" in
+`docs/getting-started.md`).
 
 A schematic of another person in the schematics pack of the modpack follows the same license rules. See "Schematics
 of other authors" in `docs/research/schematics-pack.md`. The CI runs it on each pull request (workflow "Generated

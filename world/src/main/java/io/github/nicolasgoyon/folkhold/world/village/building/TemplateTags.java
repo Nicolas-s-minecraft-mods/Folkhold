@@ -1,12 +1,14 @@
 package io.github.nicolasgoyon.folkhold.world.village.building;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BiPredicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -257,6 +259,73 @@ public final class TemplateTags {
         } else {
             entry.put("nbt", nbt.copy());
         }
+    }
+
+    /**
+     * Removes the entries of some blocks: the structure keeps the blocks of the world at their positions.
+     *
+     * @param tag    the structure tag, changed in place
+     * @param remove the test of a block, with its position and its id
+     */
+    public static void removeBlocks(CompoundTag tag, BiPredicate<BlockPos, String> remove) {
+        ListTag palette = palette(tag);
+        ListTag kept = new ListTag();
+        for (CompoundTag block : blocks(tag)) {
+            if (!remove.test(pos(block), palette.getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name",
+                    ""))) {
+                kept.add(block);
+            }
+        }
+        tag.put("blocks", kept);
+    }
+
+    /**
+     * The entries of a structure in the order of the file: the position, the state and the data of each block.
+     *
+     * @param pos   the position
+     * @param state the block state, with {@code Name} and maybe {@code Properties}
+     * @param nbt   the data of the block entity, or null
+     */
+    public record Entry(BlockPos pos, CompoundTag state, @Nullable CompoundTag nbt) {
+    }
+
+    /** The entries of a structure, in the order of the file. */
+    public static List<Entry> entries(CompoundTag tag) {
+        ListTag palette = palette(tag);
+        return blocks(tag).stream().map(block -> new Entry(pos(block), palette.getCompoundOrEmpty(
+                block.getIntOr("state", 0)), block.contains("nbt") ? block.getCompoundOrEmpty("nbt") : null)).toList();
+    }
+
+    /**
+     * Replaces the state of each block of a structure. The blocks keep their positions and their data.
+     *
+     * @param tag    the structure tag, changed in place
+     * @param states the new state of each block, in the order of the file
+     */
+    public static void replaceStates(CompoundTag tag, List<CompoundTag> states) {
+        ListTag palette = new ListTag();
+        Map<CompoundTag, Integer> indexes = new HashMap<>();
+        List<CompoundTag> blocks = blocks(tag);
+        for (int i = 0; i < blocks.size(); i++) {
+            CompoundTag state = states.get(i);
+            Integer index = indexes.get(state);
+            if (index == null) {
+                index = palette.size();
+                indexes.put(state, index);
+                palette.add(state.copy());
+            }
+            blocks.get(i).putInt("state", index);
+        }
+        tag.remove("palettes");
+        tag.put("palette", palette);
+    }
+
+    /** The state text of each block of a structure (see {@link #stateString}), by position. */
+    public static Map<BlockPos, String> states(CompoundTag tag) {
+        List<String> palette = palette(tag).stream().map(state -> stateString((CompoundTag) state)).toList();
+        Map<BlockPos, String> states = new HashMap<>();
+        blocks(tag).forEach(block -> states.put(pos(block), palette.get(block.getIntOr("state", 0))));
+        return states;
     }
 
     /**

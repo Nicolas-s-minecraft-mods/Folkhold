@@ -94,6 +94,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds
 import io.github.nicolasgoyon.folkhold.world.village.structure.SiteWater;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
+import io.github.nicolasgoyon.folkhold.world.workshop.WorkshopJobs;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -274,6 +275,10 @@ public final class FolkholdWorld {
         NeoForge.EVENT_BUS.addListener(BuildingCatalogue::onServerStarted);
         NeoForge.EVENT_BUS.addListener(BuildingTemplates::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(BuildingTemplates::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(WorkshopJobs::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(WorkshopJobs::onServerTick);
+        NeoForge.EVENT_BUS.addListener(WorkshopJobs::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(WorkshopJobs::onLoggedIn);
         SimulationTicker.addSystem("economy", Economies::tick);
         SimulationTicker.addSystem("level", SettlementLevels::tick);
         SimulationTicker.addWorldSystem("mobile groups", MobileGroupSystem::tick);
