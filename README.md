@@ -53,6 +53,8 @@ When a new version of Minecraft arrives, the instance asks you to update its ver
 
 For another launcher that reads Modrinth packs, for example the [Modrinth App](https://modrinth.com/app), use [folkhold.mrpack](https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold.mrpack). This link always gives the latest release, but the installed modpack does not update itself.
 
+For the schematics with no modpack, download `folkhold-schematics-<version>.zip` from the release and extract it into the folder `schematics` of the instance. Litematica shows the folder `Folkhold` in its menu "Load Schematics".
+
 To use the mods without the modpack, put `folkhold_core`, `folkhold_blocks` and `folkhold_world` from the release in the `mods` folder of a Minecraft 26.1.2 instance. The instance needs NeoForge 26.1.2.130 or later, [GeckoLib](https://modrinth.com/mod/geckolib) 5.5.3 or later and [Cartofold](https://github.com/Nicolas-s-minecraft-mods/Cartofold/releases) 1.0.0 or later. The client also needs [Confee](https://www.curseforge.com/minecraft/mc-mods/confee) 0.3.0 or later. `folkhold_events` and `folkhold_balance` are optional.
 
 ## Modules

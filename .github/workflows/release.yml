@@ -3,9 +3,9 @@ name: Release
 # A merge of develop into main makes a release. The version comes from the bump markers of the commits (see
 # scripts/version.py). The workflow calls the workflow Build (workflow_call): it builds the mods and the modpack once,
 # and runs the tests. When all the jobs of the build pass, the workflow tags the commit of develop, creates a GitHub
-# Release with the jars and the modpack (.mrpack) of the build, then publishes the Maven files of the build to GitHub
-# Packages. The release comes first: a Maven version is immutable, so a failed release step can run again only when
-# the publication did not happen.
+# Release with the jars, the modpack (.mrpack) and the schematics pack (.zip) of the build, then publishes the Maven
+# files of the build to GitHub Packages. The release comes first: a Maven version is immutable, so a failed release
+# step can run again only when the publication did not happen.
 # The value of release_type in gradle.properties gives the release type: alpha, beta or release. An alpha or a beta is
 # a pre-release on GitHub, and CurseForge gets the same release type (scripts/version.py release-type).
 # When the tag of the version exists, the workflow does not build and makes no release. To run it again after a failure, use
@@ -102,6 +102,14 @@ jobs:
           name: folkhold-maven
           path: build/maven
 
+      # The schematics pack for the players with no modpack: the folder Folkhold goes into the folder schematics of
+      # the instance.
+      - name: Zip the schematics pack
+        shell: bash
+        run: |
+          mkdir -p build
+          (cd modpack/schematics && zip -q -r -X "../../build/folkhold-schematics-${VERSION}.zip" Folkhold)
+
       - name: Create the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -109,7 +117,7 @@ jobs:
         shell: bash
         run: |
           shopt -s nullglob
-          files=( */build/libs/folkhold_*-"${VERSION}".jar build/*.mrpack )
+          files=( */build/libs/folkhold_*-"${VERSION}".jar build/*.mrpack build/folkhold-schematics-*.zip )
           if [ "${#files[@]}" -eq 0 ]; then
             echo "No jar to release for the version ${VERSION}." >&2
             exit 1
