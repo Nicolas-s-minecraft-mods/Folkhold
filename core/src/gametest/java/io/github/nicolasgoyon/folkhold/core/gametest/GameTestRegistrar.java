@@ -149,8 +149,10 @@ public final class GameTestRegistrar {
     }
 
     /**
-     * Puts the ground of the flat world under the structure of a test: grass at y = -1 and dirt at y = -2. The
-     * structure of a test is 2 blocks above the flat ground. Without this ground, the floor of a test has air below it.
+     * Puts the ground of the flat world under the structure of a test: grass at y = -1 and dirt at y = -2, also one
+     * block out from the structure. The structure of a test is 2 blocks above the flat ground. Without this ground,
+     * the floor of a test has air below it. A ring of grass at y = -2, 2 blocks out from the structure, makes steps of
+     * one block from the flat ground: a mob from outside walks onto the floor of the test.
      */
     private static void placeGround(GameTestHelper helper) {
         AABB bounds = helper.getBounds();
@@ -162,10 +164,15 @@ public final class GameTestRegistrar {
         ServerLevel level = helper.getLevel();
         BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
         BlockState dirt = Blocks.DIRT.defaultBlockState();
-        for (int x = minX; x < maxX; x++) {
-            for (int z = minZ; z < maxZ; z++) {
-                level.setBlock(new BlockPos(x, y - 1, z), grass, Block.UPDATE_CLIENTS);
-                level.setBlock(new BlockPos(x, y - 2, z), dirt, Block.UPDATE_CLIENTS);
+        for (int x = minX - 2; x <= maxX + 1; x++) {
+            for (int z = minZ - 2; z <= maxZ + 1; z++) {
+                boolean ring = x < minX - 1 || x > maxX || z < minZ - 1 || z > maxZ;
+                if (ring) {
+                    level.setBlock(new BlockPos(x, y - 2, z), grass, Block.UPDATE_CLIENTS);
+                } else {
+                    level.setBlock(new BlockPos(x, y - 1, z), grass, Block.UPDATE_CLIENTS);
+                    level.setBlock(new BlockPos(x, y - 2, z), dirt, Block.UPDATE_CLIENTS);
+                }
             }
         }
     }
