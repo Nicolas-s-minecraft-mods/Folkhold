@@ -46,6 +46,9 @@ public final class FolkholdWorldClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, AnimatedVillagerRenderer::onRenderLiving);
         modEventBus.addListener(JournalKeys::register);
         modEventBus.addListener(ConstructionKeys::register);
+        modEventBus.addListener(ClientWorkshop::register);
+        NeoForge.EVENT_BUS.addListener(ClientWorkshop::onClientTick);
+        NeoForge.EVENT_BUS.addListener(ClientWorkshop::onRenderLevel);
         NeoForge.EVENT_BUS.addListener(JournalScreen::onClientTick);
         NeoForge.EVENT_BUS.addListener(ClientRouteView::onClientTick);
         NeoForge.EVENT_BUS.addListener(ClientRouteOverlay::onRenderLevel);
@@ -66,6 +69,8 @@ public final class FolkholdWorldClient {
         ClientRouteOverlay.clear();
         ConstructionScreen.clear();
         ConstructionGhost.clear();
+        ClientWorkshop.clear();
+        WorkshopScreen.clear();
     }
 
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
@@ -77,6 +82,8 @@ public final class FolkholdWorldClient {
                 QuestHud::render);
         event.registerAboveAll(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction_ghost"),
                 ConstructionGhost::renderHud);
+        event.registerAboveAll(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "building_workshop"),
+                ClientWorkshop::renderHud);
     }
 
     private static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {

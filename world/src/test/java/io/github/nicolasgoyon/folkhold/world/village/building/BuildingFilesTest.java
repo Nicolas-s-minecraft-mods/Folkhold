@@ -203,6 +203,7 @@ class BuildingFilesTest {
                     warnings::add);
             assertEquals(List.of(), warnings, id.toString());
             assertEquals(id, meta.structure(), id.toString());
+            assertEquals(meta, BuildingFiles.parse(id, BuildingWriter.write(meta), warnings::add), id.toString());
         }
     }
 

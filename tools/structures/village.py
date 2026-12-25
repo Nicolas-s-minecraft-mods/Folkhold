@@ -6888,6 +6888,22 @@ def structure():
     }
 
 
+def imported_files():
+    """The files on the disk that this script does not write: the building files with another source than this script
+    (the buildings that scripts/buildings.py imports), and their templates."""
+    paths = set()
+    for folder, _dirs, names in os.walk(BUILDINGS):
+        for name in names:
+            path = os.path.join(folder, name)
+            with open(path, encoding="utf-8") as file:
+                meta = json.load(file)
+            if meta["source"] != SOURCE:
+                paths.add(path)
+                for template in [meta["structure"], *meta.get("variants", {}).values()]:
+                    paths.add(os.path.join(DATA, "structure", *template.split(":", 1)[1].split("/")) + ".nbt")
+    return paths
+
+
 def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as out:
@@ -7303,8 +7319,9 @@ def check_catalogue_piece(name, t):
             raise SystemExit(f"{name}: blocks next to the entrance on the street row {blocked}")
 
 
-def write_catalogue():
-    """Writes the template of each catalogue building for each biome variant of the base style."""
+def write_catalogue(imported):
+    """Writes the template of each catalogue building for each biome variant of the base style. The files of imported
+    stay as they are (see imported_files)."""
     for name, piece in CATALOGUE.items():
         for v in VARIANTS:
             t = catalogue_template(piece, v)
@@ -7312,6 +7329,8 @@ def write_catalogue():
             check_sign_space(t, catalogue_path(piece, name, v))
             path = os.path.join(DATA, "structure", *catalogue_path(piece, name, v).split("/")) + ".nbt"
             os.makedirs(os.path.dirname(path), exist_ok=True)
+            if path in imported:
+                continue
             t.write(path)
             print("wrote", os.path.normpath(path))
 
@@ -13906,6 +13925,7 @@ CATALOGUE.update({
 
 
 def main():
+    imported = imported_files()
     check_home_steps()
     check_cliff_houses()
     check_stone_pieces()
@@ -13921,6 +13941,8 @@ def main():
             check_bed_heads(t, v.path(name))
             check_sign_space(t, v.path(name))
             check_bed_walls(t, v.path(name))
+            if path in imported:
+                continue
             t.write(path)
             print("wrote", os.path.normpath(path))
         for name, data in pools(v).items():
@@ -13928,9 +13950,10 @@ def main():
         for name, data in processor_lists(v).items():
             write_json(os.path.join(WORLDGEN, "processor_list", *v.path(name).split("/")) + ".json", data)
     write_json(os.path.join(WORLDGEN, "structure", "village.json"), structure())
-    write_catalogue()
+    write_catalogue(imported)
     for path, meta in {**building_files(), **catalogue_files()}.items():
-        write_json(path, meta)
+        if path not in imported:
+            write_json(path, meta)
     check_traps()
     write_json(os.path.join(PALETTES, "village.json"), palette_file())
     write_json(os.path.join(DATA, "tags", "worldgen", "biome", "has_village.json"),

@@ -3,11 +3,14 @@ package io.github.nicolasgoyon.folkhold.world.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingStubs;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
+import io.github.nicolasgoyon.folkhold.world.workshop.Workshop;
+import io.github.nicolasgoyon.folkhold.world.workshop.WorkshopActions;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -23,6 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -40,6 +44,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       at the level of the source. The front of the template faces the north.</li>
  *   <li>{@code /folkhold buildings stub <name>}: writes a metadata file {@code <name>.json} for the structure file
  *       {@code <name>.nbt} of the player folder (see {@link BuildingStubs}).</li>
+ *   <li>{@code /folkhold buildings workshop}: opens the screen of the building workshop, in a workshop world (see
+ *       {@link Workshop}).</li>
  *   <li>{@code /folkhold buildings validate [id]}: the problems of all the buildings or of one building (see
  *       {@link BuildingCatalogue#validate}). The chat shows at most {@value #MAX_LINES} lines. The log has all the
  *       lines.</li>
@@ -72,6 +78,7 @@ public final class BuildingCommands {
                         .then(Commands.literal("stub")
                                 .then(Commands.argument("name", StringArgumentType.string())
                                         .executes(BuildingCommands::stub)))
+                        .then(Commands.literal("workshop").executes(BuildingCommands::workshop))
                         .then(Commands.literal("validate")
                                 .executes(BuildingCommands::validateAll)
                                 .then(Commands.argument("id", IdentifierArgument.id())
@@ -102,6 +109,16 @@ public final class BuildingCommands {
                 meta.styles().isEmpty() ? "*" : String.join(", ", meta.styles())), false));
         more(source, buildings.size());
         return buildings.size();
+    }
+
+    private static int workshop(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        if (!WorkshopActions.isAllowed(player)) {
+            context.getSource().sendFailure(Component.translatable(KEY + "workshop.none"));
+            return 0;
+        }
+        WorkshopActions.sendList(player, true);
+        return 1;
     }
 
     private static int validateAll(CommandContext<CommandSourceStack> context) {

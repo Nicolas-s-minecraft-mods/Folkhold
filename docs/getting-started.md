@@ -213,6 +213,26 @@ To see the work of the builders while the chunks are not loaded, start a site wi
 
 To see the handyman of a faction village at work, stand near the plaza of the village. Run `/time set 11000`: the handyman lights the 4 braziers of the plaza before the night. Run `/time set 0`: in the morning, the handyman puts out the braziers.
 
+## Building workshop
+
+The building workshop is a flat world with all the buildings of the mod. Change a building there, or load a schematic in its place. Then export the changed buildings and import them into the repository.
+
+1. Create a world: tab "World", then hold **Alt** and click "World Type" until it shows "Folkhold workshop". Accept the message about the experimental settings. The game puts the buildings on their plots in about 30 seconds.
+2. Press **U** to open the list. Search a name, or filter by culture, type, job, tier or state. Select a building, then click "Go there".
+3. Change the building. The blue box is the plot: 40 x 40 blocks. The gold box is the building: it follows your blocks, thus a building can have another size. The green box is the entrance. Do not use light gray concrete at the ground level: the workshop does not export it.
+4. To use a schematic, put the file (`.litematic`, `.schem` or `.nbt`) in the folder `schematics/` of the game. The menu "Folders" opens it. Then select a building and click "Building", "Load a schematic...".
+5. The menu "Definition" changes the type, the job, the tier, the cultures, the author, the source and the license. "New building" makes an empty plot for a building that the mod does not have.
+6. Click "Export". The zip is in the folder `folkhold/exports/` of the game, and has the changed buildings only.
+
+Import the zip into the repository, then check the buildings:
+
+```bash
+python3 scripts/buildings.py import buildings-<date>.zip
+python3 scripts/buildings.py check
+```
+
+The import refuses a building with no author, no source or no allowed license. The structure script does not change the imported buildings. To give a building back to the script, get its files from the script again: remove its metadata file, then run the script.
+
 ## Translations
 
 The mods support English and French. Each text that the player sees needs one key in `en_us.json` and in `fr_fr.json`. `./gradlew build` fails when a key is missing in one file. See [CONTRIBUTING.md](../CONTRIBUTING.md#translations).
@@ -221,7 +241,7 @@ The site of the project also has one file for each language (see [Site of the pr
 
 ## Structures
 
-The structure files of the village (`world/src/main/resources/data/folkhold_world/structure/village/`) come from a script. The script also writes the data files of the village structure. These files are the structure (`worldgen/structure/village.json`), its template pools, its processor lists and the tag of its biomes. Do not edit these files by hand. Change the script, then run it in the container:
+The structure files of the village (`world/src/main/resources/data/folkhold_world/structure/village/`) come from a script. The script also writes the data files of the village structure. These files are the structure (`worldgen/structure/village.json`), its template pools, its processor lists and the tag of its biomes. Do not edit these files by hand. Change the script, then run it in the container. The buildings of the [building workshop](#building-workshop) are the exception: the script does not write their files.
 
 ```bash
 python3 tools/structures/village.py
