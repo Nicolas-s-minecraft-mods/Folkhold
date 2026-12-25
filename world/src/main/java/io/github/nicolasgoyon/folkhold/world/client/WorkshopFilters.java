@@ -41,7 +41,8 @@ record WorkshopFilters(@Nullable String culture, @Nullable String type, @Nullabl
      * @param text  the words that the player types. Each word must be in the names.
      */
     boolean accepts(WorkshopEntry entry, String names, String text) {
-        if ((culture != null && !entry.definition().styles().contains(culture))
+        if ((culture != null && !entry.definition().styles().contains(culture)
+                && !entry.definition().cultureStyle().equals(Optional.of(culture)))
                 || (type != null && !entry.definition().type().equals(type))
                 || (job != null && !entry.definition().job().equals(Optional.of(job)))
                 || (tier != 0 && entry.definition().tier() != tier) || !state.accepts(entry)) {

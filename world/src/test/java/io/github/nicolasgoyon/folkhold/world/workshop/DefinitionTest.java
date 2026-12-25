@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class DefinitionTest {
     private static Definition definition(String type, Optional<String> job, int tier) {
         return new Definition(Identifier.parse("folkhold_world:workshop/bakery"), type, job, tier,
-                List.of("base", "valeholm"), Map.of("jobs", 2), true, "Jane", "https://example.org/bakery", "CC0-1.0");
+                List.of("base", "valeholm"), Optional.of("sunreach"), Map.of("jobs", 2), true, "Jane", "https://example.org/bakery", "CC0-1.0");
     }
 
     @Test

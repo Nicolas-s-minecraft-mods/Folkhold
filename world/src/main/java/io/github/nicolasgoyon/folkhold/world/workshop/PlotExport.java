@@ -85,7 +85,8 @@ public record PlotExport(BuildingMeta meta, Map<Identifier, CompoundTag> structu
         int workBlocks = old.filter(value -> value.job().equals(definition.job())).map(BuildingMeta::workBlocks)
                 .orElse(0);
         BuildingMeta meta = new BuildingMeta(definition.id(), definition.type(), definition.job(), definition.tier(),
-                old.map(BuildingMeta::steps).orElse(Map.of()), definition.styles(), structure, variants,
+                old.map(BuildingMeta::steps).orElse(Map.of()), definition.styles(),
+                definition.culture(), old.flatMap(BuildingMeta::replaces), structure, variants,
                 box.getXSpan(), box.getZSpan(), box.getYSpan(), entrance, groundY,
                 definition.palette() ? Optional.of(PALETTE) : Optional.empty(), definition.palette() ? keep : List.of(),
                 old.map(BuildingMeta::foundation).orElse(BuildingMeta.Foundation.FILL), sign, beds, workBlocks,

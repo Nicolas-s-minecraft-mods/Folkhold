@@ -339,8 +339,8 @@ public final class WorkshopActions {
         }
         boolean same = old != null && old.type().equals(asked.type()) && old.tier() == asked.tier();
         Map<String, Integer> pools = same ? old.pools() : Definition.defaultPools(asked.type(), asked.tier());
-        return new Definition(id, asked.type(), asked.job(), asked.tier(), styles, pools, asked.palette(),
-                text(asked.author()), text(asked.source()), text(asked.license()));
+        return new Definition(id, asked.type(), asked.job(), asked.tier(), styles,
+                old == null ? Optional.empty() : old.culture(), pools, asked.palette(), text(asked.author()), text(asked.source()), text(asked.license()));
     }
 
     private static String text(String value) {

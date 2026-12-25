@@ -196,12 +196,19 @@ public class WorkshopScreen extends UiScreen {
         return names;
     }
 
+    /** The styles of a building, and its culture when the building is for one culture of these styles only. */
+    private static Component cultures(Definition definition) {
+        Component names = styleNames(definition.styles());
+        return definition.cultureStyle().map(culture -> (Component) names.copy().append(", ").append(styleName(culture)))
+                .orElse(names);
+    }
+
     /** The texts of a building that the search reads. */
     private static String searchable(WorkshopEntry entry) {
         Definition definition = entry.definition();
         return String.join(" ", definition.id().getPath(), Workshop.typeName(definition.type()).getString(),
                 definition.job().map(job -> Workshop.jobName(job).getString()).orElse(""),
-                styleNames(definition.styles()).getString());
+                cultures(definition).getString());
     }
 
     // ------------------------------------------------------------------ layout
@@ -495,7 +502,7 @@ public class WorkshopScreen extends UiScreen {
         rows.add(row("type", Workshop.typeName(definition.type())));
         definition.job().ifPresent(job -> rows.add(row("job", Workshop.jobName(job))));
         rows.add(row("tier", Component.literal(String.valueOf(definition.tier()))));
-        rows.add(row("culture", styleNames(definition.styles())));
+        rows.add(row("culture", cultures(definition)));
         rows.add(row("palette", yesNo(definition.palette())));
         rows.add(row("door", yesNo(entry.door().isPresent())));
         rows.add(UiRow.heading(Component.translatable(KEY + "row.origin")));
@@ -628,14 +635,14 @@ public class WorkshopScreen extends UiScreen {
     private static void define(WorkshopEntry entry, String type, Optional<String> job, int tier, List<String> styles,
             boolean palette) {
         Definition now = entry.definition();
-        ClientWorkshop.send("define", entry.index(), new Definition(now.id(), type, job, tier, styles, now.pools(),
+        ClientWorkshop.send("define", entry.index(), new Definition(now.id(), type, job, tier, styles, now.culture(), now.pools(),
                 palette, now.author(), now.source(), now.license()).save());
     }
 
     private static void origin(WorkshopEntry entry, String author, String source, String license) {
         Definition now = entry.definition();
         ClientWorkshop.send("define", entry.index(), new Definition(now.id(), now.type(), now.job(), now.tier(),
-                now.styles(), now.pools(), now.palette(), author, source, license).save());
+                now.styles(), now.culture(), now.pools(), now.palette(), author, source, license).save());
     }
 
     /** Asks for the name of a new building. The filters give its type, its job, its tier and its culture. */
@@ -648,7 +655,7 @@ public class WorkshopScreen extends UiScreen {
                                     : filters.type();
                     Definition definition = new Definition(Identifier.withDefaultNamespace("new"), type, job,
                             Math.max(1, filters.tier()), List.of(filters.culture() == null ? BuildingFiles.BASE
-                                    : filters.culture()), Map.of(), false, ClientWorkshop.author(), Definition.SOURCE,
+                                    : filters.culture()), Optional.empty(), Map.of(), false, ClientWorkshop.author(), Definition.SOURCE,
                             "CC-BY-4.0");
                     CompoundTag data = new CompoundTag();
                     data.putString("Name", values.get(0));

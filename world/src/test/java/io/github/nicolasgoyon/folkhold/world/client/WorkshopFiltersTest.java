@@ -19,7 +19,7 @@ class WorkshopFiltersTest {
 
     private static WorkshopEntry bakery(boolean created, boolean changed, List<Warning> warnings) {
         Definition definition = new Definition(Identifier.parse("folkhold_world:village/valeholm/job_baker_step2"),
-                Definition.JOB_POST, Optional.of("folkhold_world:baker"), 2, List.of("valeholm"), Map.of(), true,
+                Definition.JOB_POST, Optional.of("folkhold_world:baker"), 2, List.of("valeholm"), Optional.empty(), Map.of(), true,
                 "nicolas-goyon", Definition.SOURCE, "CC-BY-4.0");
         return new WorkshopEntry(0, definition, created, changed, Optional.empty(), OptionalInt.empty(), warnings);
     }
@@ -39,6 +39,17 @@ class WorkshopFiltersTest {
         assertFalse(accepts(WorkshopFilters.NONE.withJob("folkhold_world:mason")));
         assertTrue(accepts(WorkshopFilters.NONE.withTier(2)));
         assertFalse(accepts(WorkshopFilters.NONE.withTier(1)));
+    }
+
+    @Test
+    void cultureFilterFindsAStyleAndACulture() {
+        Definition market = new Definition(Identifier.parse("folkhold_world:market"), "market", Optional.empty(), 1,
+                List.of("maritime"), Optional.of("sunreach"), Map.of(), true, "", "", "");
+        WorkshopEntry entry = new WorkshopEntry(0, market, false, false, Optional.empty(), OptionalInt.empty(),
+                List.of());
+        assertTrue(WorkshopFilters.NONE.withCulture("maritime").accepts(entry, "", ""));
+        assertTrue(WorkshopFilters.NONE.withCulture("sunreach").accepts(entry, "", ""));
+        assertFalse(WorkshopFilters.NONE.withCulture("valeholm").accepts(entry, "", ""));
     }
 
     @Test

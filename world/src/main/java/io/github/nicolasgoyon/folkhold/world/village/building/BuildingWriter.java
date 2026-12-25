@@ -35,6 +35,8 @@ public final class BuildingWriter {
             meta.styles().forEach(styles::add);
             json.add("styles", styles);
         }
+        meta.culture().ifPresent(culture -> json.addProperty("culture", culture));
+        meta.replaces().ifPresent(id -> json.addProperty("replaces", id.toString()));
         json.addProperty("structure", meta.structure().toString());
         if (!meta.variants().isEmpty()) {
             JsonObject variants = new JsonObject();
