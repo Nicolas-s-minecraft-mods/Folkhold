@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -100,10 +101,11 @@ class ProjectsTest(unittest.TestCase):
                                 "neoforge.mods.toml")
             mods = set()
             with open(path, encoding="utf-8") as file:
-                for line in file:
-                    line = line.strip()
-                    if line.startswith("modId") and "${" not in line:
-                        mods.add(line.split('"')[1])
+                for dependency in file.read().split("[[dependencies.")[1:]:
+                    fields = dict(re.findall(r'^(modId|type) = "([^"]*)"$', dependency, re.MULTILINE))
+                    self.assertIn(fields["type"], ("required", "optional"), module)
+                    if fields["type"] == "required":
+                        mods.add(fields["modId"])
             mods -= {"neoforge", "minecraft"}
             self.assertEqual({slug.replace("-", "_") for slug in project["requires"]}, mods, module)
 
