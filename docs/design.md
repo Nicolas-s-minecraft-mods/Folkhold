@@ -61,7 +61,7 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Comfort | Default Options | `default-options` | 26.1.2.2 | Client only. Sets the default keys of the pack (`config/defaultoptions/keybindings.txt`), and keeps the keys that the player set. Requires Balm |
 | Building | Forgematica | `forgematica` | 0.5.1 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of Litematica: it shows a schematic as ghost blocks in the world. Requires MaFgLib. See "Schematics" below |
 | Library | MaFgLib | `mafglib` | 0.5.7 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of MaLiLib, required by Forgematica |
-| Building | Schematic Browser | `schematicbrowser` | 0.9.0 | Client only. MIT license. The key K opens a browser of public schematics: search, download, and placement in Forgematica. The jar of the GitHub Release of Nicolas-s-minecraft-mods/SchematicBrowser. See "Schematics" below |
+| Building | Schematic Browser | `schematicbrowser` | 0.10.0 | Client only. MIT license. The key K opens a browser of public schematics: search, download, and placement in Forgematica. The jar of the GitHub Release of Nicolas-s-minecraft-mods/SchematicBrowser. See "Schematics" below |
 | Structures | YUNG's Better Mineshafts | `yungs-better-mineshafts` | 6.1.1 | LGPL-3.0 license. Replaces the vanilla abandoned mineshafts with larger networks of tunnels in 13 biome variants. Requires YUNG's API. See "Mineshafts" below |
 | Library | YUNG's API | `yungs-api` | 6.1.3 | LGPL-3.0 license. Required by YUNG's Better Mineshafts |
 

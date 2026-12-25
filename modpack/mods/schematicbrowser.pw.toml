@@ -1,8 +1,8 @@
 name = "Schematic Browser"
-filename = "schematicbrowser-0.9.0.jar"
+filename = "schematicbrowser-0.10.0.jar"
 side = "client"
 
 [download]
-url = "https://github.com/Nicolas-s-minecraft-mods/SchematicBrowser/releases/download/v0.9.0/schematicbrowser-0.9.0.jar"
+url = "https://github.com/Nicolas-s-minecraft-mods/SchematicBrowser/releases/download/v0.10.0/schematicbrowser-0.10.0.jar"
 hash-format = "sha256"
-hash = "6df0872c45d2ef569f7df6d6d971a9c41b06a49100be1d69819100d2494c3df0"
+hash = "3008c0100b5a8574b2ab1949dec3b749c68ffc995abcc9a99fef3b250ab9764b"
