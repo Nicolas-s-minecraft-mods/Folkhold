@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 /**
  * The walls of a plan with a free outline: the palisade, the gates, the towers, the bridges and the piers (see
- * {@link WallSurface}). The generation of the game does not use these pieces.
+ * {@link WallSurface}).
  *
  * <ul>
  *   <li>The palisade is in straight segments of {@link PalisadePiece}, along X where 2 columns or more touch there, else

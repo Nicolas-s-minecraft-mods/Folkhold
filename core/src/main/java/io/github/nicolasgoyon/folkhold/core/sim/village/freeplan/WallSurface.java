@@ -1,8 +1,10 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,6 +28,8 @@ import java.util.TreeMap;
  *   <li>The outer wall has the towers of the garrison behind it (see {@link TowerFinder}). The ground of a tower is
  *       flat.</li>
  *   <li>A street through an inner wall has an opening, and a gate where a gate has space.</li>
+ *   <li>Where 2 walls have the same line, the outer one has the columns and the gates. A cell has one column at
+ *       most.</li>
  * </ul>
  */
 public final class WallSurface {
@@ -84,11 +88,16 @@ public final class WallSurface {
 
     /** The walls of a plan, the inner wall first. */
     static List<WallSurface> of(PlanDraft draft, List<Plot> built, StreetSurface surface, int towers) {
-        List<WallSurface> walls = new ArrayList<>();
-        for (Wall wall : draft.newWalls()) {
-            walls.add(new Builder(draft, surface, wall).build(built, towers));
+        Deque<WallSurface> walls = new ArrayDeque<>();
+        boolean[] taken = new boolean[draft.site.cells()];
+        for (Wall wall : draft.newWalls().reversed()) {
+            WallSurface next = new Builder(draft, surface, wall, taken).build(built, towers);
+            next.columns.keySet().forEach(cell -> taken[cell] = true);
+            next.gateways.forEach(gateway -> gateway.cells(draft.site.size()).forEach(cell -> taken[cell] = true));
+            next.towers.forEach(tower -> tower.cells(draft.site).forEach(cell -> taken[cell] = true));
+            walls.addFirst(next);
         }
-        return walls;
+        return List.copyOf(walls);
     }
 
     /** The gates of the wall. */
@@ -118,6 +127,8 @@ public final class WallSurface {
         private final StreetSurface surface;
         private final Wall wall;
         private final boolean outer;
+        /** The cells of the columns, of the gates and of the towers of the walls around this one. */
+        private final boolean[] taken;
         private final boolean[] inside;
         /** The cells of the gates. */
         private final boolean[] gate;
@@ -127,11 +138,12 @@ public final class WallSurface {
         private final int[] ground;
         private final List<Gateway> gateways = new ArrayList<>();
 
-        Builder(PlanDraft draft, StreetSurface surface, Wall wall) {
+        Builder(PlanDraft draft, StreetSurface surface, Wall wall, boolean[] taken) {
             this.draft = draft;
             this.site = draft.site;
             this.surface = surface;
             this.wall = wall;
+            this.taken = taken;
             this.outer = wall == draft.ground.outerWall();
             this.inside = new boolean[site.cells()];
             this.gate = new boolean[site.cells()];
@@ -205,11 +217,11 @@ public final class WallSurface {
             for (int depth = -1; depth <= 1; depth++) {
                 for (int along = -HALF; along <= HALF; along++) {
                     int i = shift(cell, out, depth, along);
-                    boolean taken = i < 0 || draft.occupied(i) || site.blocked(i) || gate[i];
-                    if (taken && !always) {
+                    boolean full = i < 0 || draft.occupied(i) || site.blocked(i) || gate[i] || taken[i];
+                    if (full && !always) {
                         return Integer.MAX_VALUE;
                     }
-                    changes += taken ? GATE_WIDTH : i >= 0 && inside[i] != depth <= 0 ? 1 : 0;
+                    changes += full ? GATE_WIDTH : i >= 0 && inside[i] != depth <= 0 ? 1 : 0;
                 }
             }
             return always ? changes : changes > GATE_WIDTH ? Integer.MAX_VALUE : changes;
@@ -269,7 +281,8 @@ public final class WallSurface {
         private SortedMap<Integer, Integer> columns() {
             SortedMap<Integer, Integer> bases = new TreeMap<>();
             for (int i = 0; i < inside.length; i++) {
-                if (inside[i] && !built[i] && !draft.standing(i) && !site.blocked(i) && (outer || !draft.open(i)) && palisade(i)) {
+                if (inside[i] && !built[i] && !taken[i] && !draft.standing(i) && !site.blocked(i)
+                        && (outer || !draft.open(i)) && palisade(i)) {
                     bases.put(i, base(i));
                 }
             }

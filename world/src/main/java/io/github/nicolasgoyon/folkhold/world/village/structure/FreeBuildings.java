@@ -22,8 +22,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 /**
- * The buildings of a plan with a free outline on their plots, with their streets (see {@link FreeStreetPiece}). The
- * generation of the game does not use these pieces.
+ * The buildings of a plan with a free outline on their plots, with their streets (see {@link FreeStreetPiece}).
  *
  * <ul>
  *   <li>A building of any size goes on a plot of its size or larger. Its connector

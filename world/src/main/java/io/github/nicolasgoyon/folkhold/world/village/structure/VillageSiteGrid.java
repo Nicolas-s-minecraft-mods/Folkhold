@@ -9,7 +9,7 @@ import java.util.function.IntBinaryOperator;
 
 /**
  * The ground of a village site for the plan with a free outline ({@link SiteGrid}), before the generation of the
- * chunks. The generation of the game does not use it.
+ * chunks.
  *
  * <p>The heights come from the grid columns of the {@link TerrainCache}, with an interpolation between them. The height
  * of a cell is the height of its surface, the surface of the water included. A cell has water when its floor is lower

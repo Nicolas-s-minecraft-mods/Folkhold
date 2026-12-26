@@ -97,6 +97,9 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         List<VillagePlots.Plot> plots, Optional<Identifier> homes, List<BoundingBox> piers,
         List<BlockPos> streetColumns, Map<BlockPos, BlockState> streets, List<BoundingBox> paths,
         List<BoundingBox> gateFronts) {
+    /** The front of a gate of a village with a free outline goes this number of blocks around the gate. */
+    private static final int FREE_GATE_FRONT = 6;
+
     /**
      * A structure piece of a village.
      *
@@ -437,6 +440,13 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         if (free) {
             // A natural barrier has no palisade. The gates and the buildings next to it are in the area.
             palisadeBoxes.addAll(templateBoxes);
+            for (int i = 0; i < templates.size(); i++) {
+                if (WallGates.isGate(templates.get(i).template())) {
+                    BoundingBox gate = templateBoxes.get(i);
+                    gateFronts.add(new BoundingBox(gate.minX() - FREE_GATE_FRONT, gate.minY(), gate.minZ() - FREE_GATE_FRONT,
+                            gate.maxX() + FREE_GATE_FRONT, gate.maxY(), gate.maxZ() + FREE_GATE_FRONT));
+                }
+            }
         }
         Optional<BoundingBox> area = BoundingBox.encapsulatingBoxes(palisadeBoxes)
                 .map(box -> new BoundingBox(box.minX(), templateBox.minY(), box.minZ(), box.maxX(),

@@ -110,6 +110,8 @@ public final class FortifiedVillageGameTests {
     private static final int TREES_FIRST_CHUNK = AREA_FIRST_CHUNK + 40;
     /** The first candidate chunk on the Z axis of the village of the test of the ice spikes. */
     private static final int SPIKES_FIRST_CHUNK = TREES_FIRST_CHUNK + 40;
+    /** The first candidate chunk of the tests of a village with a free outline: the other villages have another plan. */
+    private static final int FREE_FIRST_CHUNK = SPIKES_FIRST_CHUNK + 40;
     /** A test ice spike goes this number of blocks above the ground. */
     private static final int SPIKE_HEIGHT = 20;
     /** A test ice spike goes this number of blocks around its middle column. */
@@ -314,7 +316,9 @@ public final class FortifiedVillageGameTests {
                     + plaza + ", not " + found);
         });
 
-        Village village = generate(helper, level);
+        Village village = generate(helper, level, FREE_FIRST_CHUNK,
+                level.getChunkSource().getGenerator().getBiomeSource(), box -> {
+                });
         VillageReference reference = VillageReference.of(level, village.start().getPieces()).orElseThrow();
         helper.assertTrue(reference.pieces().stream().allMatch(piece -> ofVariant(piece.template(), "plains")),
                 "The pieces must be the pieces of the plains: "
@@ -410,7 +414,9 @@ public final class FortifiedVillageGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "fortified_village_heart")
     public static void heartScansTheStructureAndRepairsThePalisade(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Village village = generate(helper, level);
+        Village village = generate(helper, level, FREE_FIRST_CHUNK,
+                level.getChunkSource().getGenerator().getBiomeSource(), box -> {
+                });
         VillageReference reference = VillageReference.of(level, village.start().getPieces()).orElseThrow();
         helper.assertTrue(level.getBlockEntity(village.heart()) instanceof VillageHeartBlockEntity,
                 "The heart must have its block entity");
