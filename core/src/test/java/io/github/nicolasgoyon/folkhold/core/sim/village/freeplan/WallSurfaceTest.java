@@ -97,15 +97,38 @@ class WallSurfaceTest {
     void columnsHaveSmallSteps(String name) {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
-        for (WallSurface wall : plan.walls(plan.surface(), 0)) {
+        List<WallSurface> walls = plan.walls(plan.surface(), 0);
+        assertTrue(walls.getLast().columns().size() > 100);
+        for (WallSurface wall : walls) {
             Map<Integer, Integer> columns = wall.columns();
-            assertTrue(columns.size() > 100);
+            // An inner wall has no columns where the outer wall has the same line.
+            assertFalse(columns.isEmpty());
             columns.forEach((cell, height) -> {
                 assertTrue(height >= site.height(cell));
                 for (int step : new int[] {1, site.size() - 1, site.size(), site.size() + 1}) {
                     assertTrue(Math.abs(columns.getOrDefault(cell + step, height) - height) <= 1);
                 }
             });
+        }
+    }
+
+    /**
+     * A cell has a part of one wall at most, also where 2 walls have the same line. No column of an inner wall is in a
+     * gate or in a tower of the outer wall.
+     */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void wallsShareNoCell(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        Set<Integer> used = new HashSet<>();
+        for (WallSurface wall : plan.walls(plan.surface(), TOWERS)) {
+            Set<Integer> cells = new HashSet<>(wall.columns().keySet());
+            wall.gateways().forEach(gateway -> cells.addAll(row(site, gateway, 0)));
+            wall.towers().forEach(tower -> cells.addAll(tower.cells(site)));
+            for (int cell : cells) {
+                assertTrue(used.add(cell), () -> "2 walls at " + cell % site.size() + " " + cell / site.size());
+            }
         }
     }
 
