@@ -406,7 +406,7 @@ def place_gates(plan):
     else:
         chosen = _gates_by_angle(plan, candidates, good, gates)
     if water and piers and all(kind != "bridge" for _, _, kind, _ in chosen):
-        piers.sort(key=lambda p: (plan.cost[p[0]], p[0]))
+        piers.sort(key=lambda p: (plan.cost[p[0]], p[0], p[2]))
         chosen += [(0, g, kind, span) for g, kind, span in piers[:water["piers"]]]
     plan.gates = [g for _, g, _, _ in chosen]
     plan.gate_info = {g: {"kind": kind, "span": span} for _, g, kind, span in chosen}
