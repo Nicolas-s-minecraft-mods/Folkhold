@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Facing;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Tower;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
@@ -16,7 +18,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 /**
- * The walls of a plan with a free outline: the palisade, the gates, the bridges and the piers (see
+ * The walls of a plan with a free outline: the palisade, the gates, the towers, the bridges and the piers (see
  * {@link WallSurface}). The generation of the game does not use these pieces.
  *
  * <ul>
@@ -24,6 +26,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       along Z. A natural barrier has no segment.</li>
  *   <li>A gate is the gate template of the wall, with its first row out of the village. The processors of the wall make
  *       its foundation.</li>
+ *   <li>A tower is the tower template of the wall on its flat ground (see {@link FreeStreetPiece}).</li>
  *   <li>A bridge and a pier are a {@link PierPiece} at the level of the gate. A bridge goes to the last cell in front of
  *       the other bank. The deck starts after the outer row of the gate.</li>
  * </ul>
@@ -47,6 +50,10 @@ public final class FreeWalls {
         for (WallSurface.Gateway gateway : wall.gateways()) {
             pieces.add(gate(templates, site, gateway, settings));
             deck(site, gateway, settings.pier()).ifPresent(pieces::add);
+        }
+        for (Tower tower : wall.towers()) {
+            pieces.add(template(templates, settings, settings.tower(), new BlockPos(site.x(tower.cell()),
+                    tower.height() - 1, site.z(tower.cell())), tower.out()));
         }
         return pieces;
     }
@@ -84,7 +91,12 @@ public final class FreeWalls {
         // The X axis of the template goes to the right of the way out.
         BlockPos origin = new BlockPos(site.x(gateway.cell()) + out.dx() + half * out.dz(), gateway.height() - 1,
                 site.z(gateway.cell()) + out.dz() - half * out.dx());
-        StructurePoolElement element = StructurePoolElement.single(settings.gate().toString(), settings.processors())
+        return template(templates, settings, settings.gate(), origin, out);
+    }
+
+    private static StructurePiece template(StructureTemplateManager templates, WallSettings settings, Identifier id,
+            BlockPos origin, Facing out) {
+        StructurePoolElement element = StructurePoolElement.single(id.toString(), settings.processors())
                 .apply(StructureTemplatePool.Projection.RIGID);
         return new CavePiece(templates, element, origin, rotation(out));
     }

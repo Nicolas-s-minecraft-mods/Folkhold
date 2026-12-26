@@ -44,7 +44,7 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *   <li>A lamp is a lantern on 2 blocks of the post of the style. It stands on the ground of its column, out of the
  *       street. A column with no solid ground near the level of the plan gets no lamp.</li>
  *   <li>A cut is a column next to a building with high ground. The piece clears the terrain above its level and keeps
- *       the top block of the terrain.</li>
+ *       the top block of the terrain. The ground of a tower has the same use: it is flat.</li>
  * </ul>
  *
  * <p>The piece does not change deep water and the blocks of the other pieces. It has no terrain adaptation.
@@ -79,7 +79,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
         PATH,
         /** A lamp next to a street. */
         LAMP,
-        /** The end of the high ground next to a building. */
+        /** The end of the high ground next to a building, or the flat ground of a tower. */
         CUT
     }
 
@@ -152,7 +152,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
      * @param plan      the plan
      * @param surface   the surface of the streets
      * @param entries   the ways from the doors of the buildings to the streets
-     * @param walls     the walls: the ground in front of their gates is a path
+     * @param walls     the walls: the ground in front of their gates is a path, and the ground of their towers is flat
      * @param materials the blocks of the style
      * @return the pieces
      */
@@ -174,6 +174,8 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
         for (WallSurface wall : walls) {
             wall.fronts().forEach((cell, height) -> columns.putIfAbsent(cell, column(site, cell, height, Use.PATH)));
         }
+        walls.stream().flatMap(wall -> wall.towers().stream()).forEach(tower -> tower.cells(site.grid()).forEach(
+                cell -> columns.putIfAbsent(cell, column(site, cell, tower.height(), Use.CUT))));
         SortedMap<Integer, Integer> cuts = plan.cuts(entries);
         cuts.forEach((cell, height) -> columns.putIfAbsent(cell, column(site, cell, height, Use.CUT)));
         Map<Long, List<Column>> chunks = new TreeMap<>();

@@ -78,7 +78,7 @@ public final class FreeBuildingGameTests {
         StructurePoolElement large = FreeSites.element(level, LARGE);
         StructurePoolElement home = FreeSites.element(level, HOME);
         FreeBuildings.Result village = FreeBuildings.of(level.getServer().getStructureManager(), site, plan,
-                FreeSites.MATERIALS, building -> Optional.of(isLarge(building) ? large : home));
+                plan.walls(plan.surface(), 0), FreeSites.MATERIALS, building -> Optional.of(isLarge(building) ? large : home));
         helper.assertTrue(village.missing().isEmpty() && village.buildings().size() == plan.buildings().size()
                 && plan.buildings().stream().filter(FreeBuildingGameTests::isLarge).count() == 2
                 && plan.buildings().size() == 10, "Buildings: " + plan.buildings() + ", missing: " + village.missing());

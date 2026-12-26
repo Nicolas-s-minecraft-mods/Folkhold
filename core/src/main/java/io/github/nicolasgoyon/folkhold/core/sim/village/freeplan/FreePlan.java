@@ -166,12 +166,21 @@ public final class FreePlan {
     }
 
     /**
-     * The columns and the gates of the walls, the inner wall first.
+     * The columns, the gates and the towers of the walls, the inner wall first. Only the outer wall has towers.
      *
      * @param surface the surface of the streets of this plan
+     * @param towers  the number of towers of the garrison. The outer wall has a tower for each gate also when this number
+     *                is lower.
      */
-    public List<WallSurface> walls(StreetSurface surface) {
-        return WallSurface.of(draft, surface);
+    public List<WallSurface> walls(StreetSurface surface, int towers) {
+        return WallSurface.of(draft, draft.plots.subList(0, buildings.size()), surface, towers);
+    }
+
+    /** The spare plots that the towers of the walls do not cover. */
+    public List<Plot> sparePlots(List<WallSurface> walls) {
+        Set<Integer> towers = walls.stream().flatMap(wall -> wall.towers().stream())
+                .flatMap(tower -> tower.ground(draft.site).stream()).collect(Collectors.toSet());
+        return sparePlots().stream().filter(plot -> plot.cells(draft.site).stream().noneMatch(towers::contains)).toList();
     }
 
     /** The buildings, the large buildings first. */

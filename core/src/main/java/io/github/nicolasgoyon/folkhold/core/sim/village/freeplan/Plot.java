@@ -1,5 +1,8 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The plot of a building.
  *
@@ -40,5 +43,20 @@ public record Plot(String type, int x, int z, int sizeX, int sizeZ, Facing facin
         int gapX = Math.max(other.x - (x + sizeX), x - (other.x + other.sizeX));
         int gapZ = Math.max(other.z - (z + sizeZ), z - (other.z + other.sizeZ));
         return Math.max(0, Math.max(gapX, gapZ) + 1);
+    }
+
+    /** The cells of the plot and of the path of its entrance on a site. */
+    List<Integer> cells(SiteGrid site) {
+        List<Integer> cells = new ArrayList<>();
+        for (int cellZ = z; cellZ < z + sizeZ; cellZ++) {
+            for (int cellX = x; cellX < x + sizeX; cellX++) {
+                cells.add(cellZ * site.size() + cellX);
+            }
+        }
+        int out = facing.dz() * site.size() + facing.dx();
+        for (int k = 0; k < setback; k++) {
+            cells.add(entrance + out * k);
+        }
+        return cells;
     }
 }

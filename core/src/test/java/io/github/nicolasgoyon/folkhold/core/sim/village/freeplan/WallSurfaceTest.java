@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class WallSurfaceTest {
+    private static final int TOWERS = 6;
     private static final String SITES
             = "io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.TestSites#names";
 
@@ -40,7 +41,7 @@ class WallSurfaceTest {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
         StreetSurface surface = plan.surface();
-        List<WallSurface> walls = plan.walls(surface);
+        List<WallSurface> walls = plan.walls(surface, 0);
         assertEquals(plan.ground().walls().size(), walls.size());
         assertEquals(plan.ground().gates().stream().map(Gate::cell).toList(),
                 walls.getLast().gateways().stream().map(WallSurface.Gateway::cell).toList());
@@ -68,7 +69,7 @@ class WallSurfaceTest {
         SiteGrid site = TestSites.site(name);
         int size = site.size();
         FreePlan plan = plan(site, name);
-        WallSurface wall = plan.walls(plan.surface()).getLast();
+        WallSurface wall = plan.walls(plan.surface(), 0).getLast();
         Set<Integer> closed = new HashSet<>(wall.columns().keySet());
         wall.gateways().forEach(gateway -> closed.addAll(row(site, gateway, 0)));
         boolean[] seen = new boolean[site.cells()];
@@ -96,7 +97,7 @@ class WallSurfaceTest {
     void columnsHaveSmallSteps(String name) {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
-        for (WallSurface wall : plan.walls(plan.surface())) {
+        for (WallSurface wall : plan.walls(plan.surface(), 0)) {
             Map<Integer, Integer> columns = wall.columns();
             assertTrue(columns.size() > 100);
             columns.forEach((cell, height) -> {
@@ -114,7 +115,7 @@ class WallSurfaceTest {
     void frontsAreRamps(String name) {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
-        WallSurface wall = plan.walls(plan.surface()).getLast();
+        WallSurface wall = plan.walls(plan.surface(), 0).getLast();
         for (WallSurface.Gateway gateway : wall.gateways()) {
             if (!gateway.bridge() && !gateway.span().isEmpty()) {
                 continue;
@@ -134,6 +135,46 @@ class WallSurfaceTest {
             assertTrue(rows >= 2, () -> "No front of " + gateway);
             int last = row(site, gateway, first + rows - 1).get(WallSurface.GATE_WIDTH / 2);
             assertFalse(Math.abs(site.height(last) - height) > 1, () -> "A step in front of " + gateway);
+        }
+    }
+
+    /**
+     * Each gate has a tower near it, and the wall has more towers on its free ground. A tower is not on a building, a
+     * street or another tower, and its ground is almost flat.
+     */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void eachGateHasATower(String name) {
+        SiteGrid site = TestSites.site(name);
+        int size = site.size();
+        FreePlan plan = plan(site, name);
+        StreetSurface surface = plan.surface();
+        List<WallSurface> walls = plan.walls(surface, TOWERS);
+        WallSurface wall = walls.getLast();
+        List<Tower> towers = wall.towers();
+        assertEquals(TOWERS, towers.size());
+        assertTrue(walls.stream().limit(walls.size() - 1L).allMatch(inner -> inner.towers().isEmpty()));
+        Set<Integer> used = new HashSet<>(wall.columns().keySet());
+        wall.gateways().forEach(gateway -> {
+            for (int depth = -1; depth <= 1; depth++) {
+                used.addAll(row(site, gateway, depth));
+            }
+        });
+        plan.buildings().forEach(building -> used.addAll(building.plot().cells(site)));
+        plan.sparePlots(walls).forEach(plot -> used.addAll(plot.cells(site)));
+        for (Tower tower : towers) {
+            assertEquals(site.height(tower.landing(site)), tower.height());
+            assertFalse(used.contains(tower.landing(site)), () -> "No way to the stair of " + tower);
+            for (int cell : tower.cells(site)) {
+                assertTrue(used.add(cell) && !surface.street(cell) && plan.ground().outerWall().inside(cell),
+                        () -> "Not free: " + cell % size + " " + cell / size + " of " + tower);
+                assertTrue(Math.abs(site.height(cell) - tower.height()) <= TowerFinder.MAX_FILL);
+            }
+        }
+        for (WallSurface.Gateway gateway : wall.gateways()) {
+            assertTrue(towers.stream().map(tower -> tower.middle(site)).anyMatch(middle -> Math.hypot(
+                    middle % size - gateway.cell() % size, middle / size - gateway.cell() / size)
+                    <= TowerFinder.GATE_REACH), () -> "No tower near " + gateway);
         }
     }
 }

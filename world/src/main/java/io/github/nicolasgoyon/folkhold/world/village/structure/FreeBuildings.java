@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Entry;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.StreetSurface;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingChecks;
 import java.util.ArrayList;
@@ -69,12 +70,13 @@ public final class FreeBuildings {
      * @param templates the structure templates of the server
      * @param site      the site of the plan
      * @param plan      the plan
+     * @param walls     the walls of the plan (see {@link FreeWalls})
      * @param materials the blocks of the streets
      * @param elements  gives the building file of a building, or empty for none
      * @return the pieces
      */
     public static Result of(StructureTemplateManager templates, VillageSiteGrid site, FreePlan plan,
-            FreeStreetPiece.Materials materials, Function<Building, Optional<StructurePoolElement>> elements) {
+            List<WallSurface> walls, FreeStreetPiece.Materials materials, Function<Building, Optional<StructurePoolElement>> elements) {
         StreetSurface surface = plan.surface();
         List<PoolElementStructurePiece> pieces = new ArrayList<>();
         List<Entry> entries = new ArrayList<>();
@@ -96,12 +98,12 @@ public final class FreeBuildings {
             pieces.add(new CavePiece(templates, element.get(), placement.origin(), placement.rotation()));
         }
         List<FreePlotPiece> spare = new ArrayList<>();
-        for (Plot plot : plan.sparePlots()) {
+        for (Plot plot : plan.sparePlots(walls)) {
             Entry entry = plan.spareEntry(surface, plot);
             entries.add(entry);
             spare.add(new FreePlotPiece(area(plot, site, entry.height()), inward(plot), BuildingChecks.HOUSE_FRONT));
         }
-        return new Result(pieces, spare, FreeStreetPiece.of(site, plan, surface, entries, plan.walls(surface), materials), missing);
+        return new Result(pieces, spare, FreeStreetPiece.of(site, plan, surface, entries, walls, materials), missing);
     }
 
     private static VillagePlots.Area area(Plot plot, VillageSiteGrid site, int floor) {

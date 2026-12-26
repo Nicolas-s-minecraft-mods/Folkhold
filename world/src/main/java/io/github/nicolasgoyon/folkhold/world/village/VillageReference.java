@@ -64,7 +64,8 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
  *       reference. The logs above the logs of the segment ({@link PalisadeHeights#LOGS}, or
  *       {@link PalisadeHeights#LOW_LOGS} on the edge of a cliff) are not a part of it too.</li>
  *   <li>The area is the box of the village inside its palisade, the palisade included, from the lowest to the highest
- *       template piece. The area of a cave village is the box of its pieces (see {@link #caveArea}). Another village
+ *       template piece. The area of a cave village is the box of its pieces (see {@link #caveArea}). The area of a
+ *       village with a free outline goes around its palisade and its template pieces. Another village
  *       with no palisade pieces has no area. The pieces of the ring districts of a town, a
  *       city or a capital (see {@link VillageRings#generatedPieces}) are a part of the reference: the area goes to
  *       the outer ring, and the repairs keep the rings. A village with another first wall than the layout of the
@@ -396,6 +397,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         List<BoundingBox> paths = new ArrayList<>();
         List<BoundingBox> gateFronts = new ArrayList<>();
         List<VillagePlots.Plot> sparePlots = new ArrayList<>();
+        boolean free = false;
         for (StructurePiece piece : pieces) {
             if (piece instanceof PoolElementStructurePiece pool
                     && pool.getElement().getProjection() == StructureTemplatePool.Projection.RIGID) {
@@ -413,6 +415,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
                     }
                 }
             } else if (piece instanceof FreeStreetPiece streets) {
+                free = true;
                 streets.columns().stream().filter(column -> column.use() == FreeStreetPiece.Use.PATH)
                         .forEach(column -> streetColumns.add(new BlockPos(column.x(), 0, column.z())));
             } else if (piece instanceof FreePlotPiece spare) {
@@ -432,6 +435,10 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
             return Optional.empty();
         }
         BoundingBox templateBox = BoundingBox.encapsulatingBoxes(templateBoxes).orElseThrow();
+        if (free) {
+            // A natural barrier has no palisade. The gates and the buildings next to it are in the area.
+            palisadeBoxes.addAll(templateBoxes);
+        }
         Optional<BoundingBox> area = BoundingBox.encapsulatingBoxes(palisadeBoxes)
                 .map(box -> new BoundingBox(box.minX(), templateBox.minY(), box.minZ(), box.maxX(),
                         templateBox.maxY(), box.maxZ()));
