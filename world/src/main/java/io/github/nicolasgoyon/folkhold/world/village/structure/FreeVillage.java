@@ -1,0 +1,162 @@
+package io.github.nicolasgoyon.folkhold.world.village.structure;
+
+import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
+import io.github.nicolasgoyon.folkhold.core.sim.economy.JobAssignment;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
+import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSize;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
+import io.github.nicolasgoyon.folkhold.world.faction.CultureMap;
+import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
+import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
+import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
+import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure.GenerationContext;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+/**
+ * The layout of a village with a free outline (see {@link FreePlan}), from the plan version
+ * {@link PlanVersion#FREE_OUTLINE}.
+ *
+ * <ul>
+ *   <li>A cave village, a maritime village and a village with no catalogue of buildings keep the plan of street
+ *       pieces.</li>
+ *   <li>The plaza goes to the best flat ground near the middle of the start chunk (see {@link Plaza}).</li>
+ *   <li>All the walls and all the bands are in the pieces of the village structure: the village has no ring
+ *       district.</li>
+ * </ul>
+ */
+final class FreeVillage {
+    /** The radius of the ground that the search of the plaza reads, in blocks. */
+    private static final int PLAZA_RADIUS = 104;
+
+    private FreeVillage() {
+    }
+
+    /**
+     * True if the village of a start gets the layout with a free outline.
+     *
+     * @param context the context of the generation
+     * @param start   the start
+     */
+    static boolean applies(GenerationContext context, FortifiedVillageStructure.Start start) {
+        return VillagePlanVersion.atLeast(PlanVersion.FREE_OUTLINE) && start.cave().isEmpty() && !start.maritime()
+                && pools(context, start.variant(), start.center()).isPresent();
+    }
+
+    private static Optional<BuildingPools> pools(GenerationContext context, FortifiedVillageStructure.Variant variant,
+            BlockPos center) {
+        Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
+        String culture = new CultureMap(context.seed(), context.biomeSource(), context.randomState().sampler())
+                .cultureAt(center.getX(), center.getZ());
+        return BuildingPools.of(context.registryAccess(), homes, Optional.of(culture));
+    }
+
+    /**
+     * The middle of the plaza of a village, on its ground.
+     *
+     * @param terrain the terrain cache of the layout
+     * @param chunk   the start chunk
+     * @return the position
+     */
+    static BlockPos plaza(TerrainCache terrain, ChunkPos chunk) {
+        VillageSiteGrid site = VillageSiteGrid.read(terrain, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(),
+                PLAZA_RADIUS);
+        return center(site, Plaza.find(site.grid()));
+    }
+
+    /** The key of the plaza of a village in the cache of the hearts: no search of the heart has this shift. */
+    static HeartSearch.Key key(GenerationContext context) {
+        return new HeartSearch.Key(context.chunkGenerator(), context.randomState(), context.seed(),
+                context.chunkPos().pack(), PLAZA_RADIUS, 0, 0, 0);
+    }
+
+    private static BlockPos center(VillageSiteGrid site, Plaza plaza) {
+        return new BlockPos(site.minX() + plaza.centerX(), plaza.height(), site.minZ() + plaza.centerZ());
+    }
+
+    /**
+     * Makes the layout.
+     *
+     * @param context the context of the generation at the start chunk
+     * @param start   the start of the village
+     * @param level   the start level
+     * @return the layout
+     */
+    static FortifiedVillageStructure.Layout layout(GenerationContext context, FortifiedVillageStructure.Start start,
+            int level) {
+        StructureTemplateManager templates = context.structureTemplateManager();
+        FortifiedVillageStructure.Variant variant = start.variant();
+        VillageSize size = VillageSizes.forLevel(level);
+        long seed = VillagePlanPieces.seed(context.seed(), context.chunkPos());
+        List<String> jobs = jobs(FortifiedVillageStructure.posts(context, start.center(), level, seed));
+        int beds = VillageBeds.planBeds(LevelTables.get().traits(level).maxPopulation());
+        FreeNeeds needs = FreeNeeds.of(pools(context, variant, start.center()).orElseThrow(), level, size, jobs, beds,
+                RandomSource.create(seed));
+        VillageSiteGrid site = VillageSiteGrid.read(start.terrain(), context.chunkPos().getMiddleBlockX(),
+                context.chunkPos().getMiddleBlockZ(), VillageSiteGrid.MAX_RADIUS);
+        FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
+        List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size));
+        FreeStreetPiece.Materials materials = new FreeStreetPiece.Materials(variant.wall().streetStairs(),
+                variant.wall().pier().rail(), Blocks.LANTERN.defaultBlockState());
+        FreeBuildings.Result buildings = FreeBuildings.of(templates, site, plan, walls, materials, needs::element);
+
+        List<PoolElementStructurePiece> village = new ArrayList<>();
+        village.add(FreeBuildings.plaza(templates, site, plan, start.plaza().getElement()));
+        village.addAll(buildings.buildings());
+        List<StructurePiece> wallPieces = new ArrayList<>();
+        walls.forEach(wall -> wallPieces.addAll(FreeWalls.of(templates, site, wall, variant.wall())));
+        List<StructurePiece> ground = new ArrayList<>(buildings.streets());
+        ground.addAll(buildings.spare());
+        ground.add(new FreeOutlinePiece(site, plan.outline(walls.getLast()), new FreeOutlinePiece.Style(walls.size(),
+                needs.homeFootprint(), materials)));
+
+        List<String> problems = new ArrayList<>(needs.missing().stream().map(kind -> "no building of " + kind).toList());
+        buildings.missing().forEach(building -> problems.add("no building for the plot " + building.plot()));
+        int needed = needs.level().counts().values().stream().mapToInt(Integer::intValue).sum();
+        int missing = Math.max(0, needed - plan.buildings().size());
+        if (!problems.isEmpty() || missing > 0) {
+            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing plots of {} and"
+                    + " these problems: {}", level, context.chunkPos(), missing, needed, problems);
+        }
+        VillagePlan none = new VillagePlan(List.of(), List.of(), needed, missing, 0, Map.of(), 0,
+                VillagePlan.Rules.NONE);
+        return new FortifiedVillageStructure.Layout(level, size, FortifiedVillageStructure.styleOf(variant), none,
+                center(site, plan.ground().plaza()), village,
+                buildings.spare().stream().map(StructurePiece::getBoundingBox).toList(), wallPieces,
+                buildings.buildings().size(), buildings.spare().size(), jobs, problems, null, List.of(), List.of(),
+                ground);
+    }
+
+    /** The jobs of the job posts, a different job for each post. */
+    private static List<String> jobs(VillagePlanPieces.Posts posts) {
+        List<String> jobs = new ArrayList<>();
+        List<Job> eligible = new ArrayList<>(posts.eligible());
+        while (jobs.size() < posts.count()) {
+            Optional<String> job = JobAssignment.next(jobs, eligible, Merchants::trades,
+                    JobAssignment.postSeed(posts.seed(), jobs.size()));
+            if (job.isEmpty()) {
+                break;
+            }
+            jobs.add(job.get());
+            eligible.removeIf(candidate -> candidate.id().equals(job.get()));
+        }
+        return jobs;
+    }
+}

@@ -124,6 +124,11 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
                 builder.shares(size.rings()), 0, 0), builder.files, builder.missing);
     }
 
+    /** The footprint of the common home. */
+    public Footprint homeFootprint() {
+        return catalogue.type(HOME).footprint();
+    }
+
     /**
      * The building file of a building of the plan. A plot of a home with the small footprint gets a small home.
      *

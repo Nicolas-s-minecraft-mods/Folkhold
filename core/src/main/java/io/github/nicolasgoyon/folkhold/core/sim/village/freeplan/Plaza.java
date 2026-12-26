@@ -71,7 +71,7 @@ public record Plaza(int x, int z, int height) {
      * @param site the site
      * @return the plaza
      */
-    static Plaza find(SiteGrid site) {
+    public static Plaza find(SiteGrid site) {
         if (site.size() < SIZE) {
             throw new IllegalArgumentException("The site is smaller than the plaza: " + site.size());
         }

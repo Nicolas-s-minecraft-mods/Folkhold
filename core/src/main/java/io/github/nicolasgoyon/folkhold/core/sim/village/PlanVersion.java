@@ -151,8 +151,10 @@ public final class PlanVersion {
     public static final int FISHING_PORTS = 29;
     /** The version of the hearts that hold the natural sand and gravel with no support. */
     public static final int HANGING_GROUND = 30;
+    /** The version of the villages with a free outline. */
+    public static final int FREE_OUTLINE = 31;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = HANGING_GROUND;
+    public static final int LATEST = FREE_OUTLINE;
 
     private PlanVersion() {
     }
