@@ -6,7 +6,7 @@ Example:
 
 Each site is a gray PNG file: the value of a pixel is the height of the cell above the lowest cell. The alpha channel
 gives the ground: 255 for ground, 254 for water and 253 for a crevasse. `plans.json` gives the plan of each site with
-the draft rules: the ground, then the streets and the plots of the large buildings. `catalogue.json` is the file of the
+the draft rules. `long_homes` is the plan of a site with homes of 12 x 20. `catalogue.json` is the file of the
 building types. The tests of the Java plan compare their plan with it.
 """
 import argparse
@@ -29,18 +29,12 @@ CATALOGUE = os.path.join(HERE, "catalogue.json")
 KINDS = {"main": 1, "band": 2, "lane": 3}
 
 
-def make_plan(preset, seed, level):
-    """The plan of a site, and its streets and plots before the step of the small buildings."""
+def make_plan(preset, seed, level, home=None):
     rules = planner.load_rules(os.path.join(HERE, "rules", "draft.json"))
     data = planner.load_buildings(CATALOGUE)
-    before = {}
-
-    def keep(step, plan):
-        if step == "streets":
-            before.update(network(plan))
-
-    plan = planner.plan_village(terrain.generate(preset, seed, SIZE), rules, data, level, keep)
-    return plan, before
+    if home:
+        data["types"][data["filler"]]["footprint"] = home
+    return planner.plan_village(terrain.generate(preset, seed, SIZE), rules, data, level)
 
 
 def pixels(site):
@@ -75,21 +69,23 @@ def ground(plan):
 
 
 def network(plan):
-    """The streets and the plots of a plan at this step. The checksum is over one byte for the kind of each cell."""
+    """The streets and the plots. The checksum is over one byte for the kind of each cell. A spare plot has no tier."""
     n = plan.site.size
     return {
         "streets": {"cells": len(plan.streets),
                     "crc": zlib.crc32(bytes(KINDS.get(plan.street_kinds.get(i), 0) for i in range(n * n)))},
         "inner_gates": list(plan.inner_gates),
-        "plots": ["%(type)s %(x)d %(y)d %(w)d %(h)d %(facing)s %(entrance)d %(setback)d" % b for b in plan.buildings],
+        "plots": ["%(type)s %(x)d %(y)d %(w)d %(h)d %(facing)s %(entrance)d %(setback)d" % b
+                  + ("" if b["spare"] else " %d" % b["tier"]) for b in plan.buildings],
     }
 
 
 def plans():
     result = {}
     for preset, seed, level in SITES:
-        plan, before = make_plan(preset, seed, level)
-        result["%s-%d" % (preset, seed)] = dict(level=level, large=before, **ground(plan))
+        plan = make_plan(preset, seed, level)
+        result["%s-%d" % (preset, seed)] = dict(level=level, network=network(plan), **ground(plan))
+    result["mountain-1"]["long_homes"] = network(make_plan("mountain", 1, "town", [12, 20]))
     return result
 
 

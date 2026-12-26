@@ -88,6 +88,16 @@ final class TestSites {
         return new Catalogue(types, data.get("filler").getAsString());
     }
 
+    /** The building types of the prototype with another footprint of the home. */
+    static Catalogue catalogue(BuildingType.Footprint home) {
+        Catalogue catalogue = catalogue();
+        String name = catalogue.home().name();
+        return new Catalogue(catalogue.types().stream().map(type -> type.name().equals(name)
+                ? new BuildingType(name, home, type.smallFootprint(), type.priority(), type.maxSlope(), type.prefer(),
+                        type.distances(), type.avoid(), type.withoutWater(), type.tiers())
+                : type).toList(), name);
+    }
+
     private static BuildingType type(String name, JsonObject type) {
         JsonObject rules = type.getAsJsonObject("rules");
         BuildingType.Distances distances = new BuildingType.Distances(number(rules, "min_plaza_distance", 0),
@@ -101,7 +111,10 @@ final class TestSites {
                 Optional.ofNullable(type.get("small_footprint")).map(TestSites::footprint),
                 type.get("priority").getAsInt(), type.get("max_slope").getAsInt(),
                 BuildingType.Preference.valueOf(type.get("prefer").getAsString().toUpperCase(Locale.ROOT)), distances,
-                BuildingType.Avoid.NONE, withoutWater);
+                BuildingType.Avoid.NONE, withoutWater,
+                type.getAsJsonArray("tiers").asList().stream().map(JsonElement::getAsJsonObject)
+                        .map(tier -> new BuildingType.Tier(tier.get("beds").getAsInt(), tier.get("jobs").getAsInt()))
+                        .toList());
     }
 
     private static int number(JsonObject rules, String name, int other) {
@@ -121,7 +134,8 @@ final class TestSites {
         List<Double> shares = level.has("ring_share")
                 ? level.getAsJsonArray("ring_share").asList().stream().map(JsonElement::getAsDouble).toList()
                 : List.of();
-        return new VillageLevel(counts, level.get("cover").getAsDouble(), shares);
+        return new VillageLevel(counts, level.get("cover").getAsDouble(), shares,
+                level.get("beds").getAsInt(), level.get("jobs").getAsInt());
     }
 
     /** A dry site with a height for each X and Z. */
