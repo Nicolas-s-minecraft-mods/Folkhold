@@ -60,15 +60,85 @@ public final class VillagePlots {
      * @param facing    the direction from the street to the plot
      * @param target    the name of the connector of a house for this plot
      * @param built     true if the generation put a building on the plot
+     * @param area      the area of the plot of a plan with a free outline: a building stays in it. Empty for a plot of a
+     *                  street piece
      */
-    public record Plot(BlockPos connector, Direction facing, Identifier target, boolean built) {
+    public record Plot(BlockPos connector, Direction facing, Identifier target, boolean built, Optional<Area> area) {
         public Plot {
             connector = connector.immutable();
+        }
+
+        /** A plot of a street piece. */
+        public Plot(BlockPos connector, Direction facing, Identifier target, boolean built) {
+            this(connector, facing, target, built, Optional.empty());
+        }
+
+        /** A plot with an area and no building. Its connector is in front of the middle of the entrance side. */
+        public static Plot free(Area area, Direction facing, Identifier target) {
+            return new Plot(area.front(facing, area.side(facing) / 2), facing, target, false, Optional.of(area));
         }
 
         /** The position in front of the connector of the plot: the connector of the house goes there. */
         public BlockPos front() {
             return connector.relative(facing);
+        }
+    }
+
+    /**
+     * The area of a plot of a plan with a free outline.
+     *
+     * @param minX  the smallest X
+     * @param minZ  the smallest Z
+     * @param maxX  the largest X
+     * @param maxZ  the largest Z
+     * @param floor the Y of the first free block above the ground of the plot
+     */
+    public record Area(int minX, int minZ, int maxX, int maxZ, int floor) {
+        /** The number of blocks of the entrance side, for the direction from the street to the plot. */
+        int side(Direction facing) {
+            return facing.getAxis() == Direction.Axis.Z ? maxX - minX + 1 : maxZ - minZ + 1;
+        }
+
+        /**
+         * The position in front of a door on the entrance side.
+         *
+         * @param facing the direction from the street to the plot
+         * @param door   the number of blocks between the door and the smallest X or Z of the side
+         */
+        public BlockPos front(Direction facing, int door) {
+            return switch (facing) {
+                case EAST -> new BlockPos(minX - 1, floor, minZ + door);
+                case WEST -> new BlockPos(maxX + 1, floor, minZ + door);
+                case SOUTH -> new BlockPos(minX + door, floor, minZ - 1);
+                case NORTH -> new BlockPos(minX + door, floor, maxZ + 1);
+                default -> throw new IllegalArgumentException("Not a horizontal direction: " + facing);
+            };
+        }
+
+        /**
+         * The place of the door of a building in the middle of the entrance side.
+         *
+         * @param templates the structure templates of the server
+         * @param element   the building
+         * @param facing    the direction from the street to the plot
+         * @param target    the name of the connector of the building
+         * @return the number of blocks between the door and the smallest X or Z of the side. Empty for a building with no
+         *         connector, or for a building that is larger than the area
+         */
+        public Optional<Integer> door(StructureTemplateManager templates, StructurePoolElement element,
+                Direction facing, Identifier target) {
+            // The connector of the building goes at (0, 0): the box then gives the blocks on each side of the door.
+            Optional<BoundingBox> box = place(templates, element,
+                    new Plot(BlockPos.ZERO.relative(facing.getOpposite()), facing, target, false), 0)
+                    .map(Placement::box);
+            int sizeX = maxX - minX + 1;
+            int sizeZ = maxZ - minZ + 1;
+            if (box.isEmpty() || box.get().getXSpan() > sizeX || box.get().getZSpan() > sizeZ) {
+                return Optional.empty();
+            }
+            return Optional.of(facing.getAxis() == Direction.Axis.Z
+                    ? (sizeX - box.get().getXSpan()) / 2 - box.get().minX()
+                    : (sizeZ - box.get().getZSpan()) / 2 - box.get().minZ());
         }
     }
 
@@ -118,7 +188,8 @@ public final class VillagePlots {
 
     /**
      * Places a pool element on a plot: the connector of the element with the target name of the plot goes in front of
-     * the connector of the plot, and faces it.
+     * the connector of the plot, and faces it. On a plot with an area, the element goes in the middle of the entrance
+     * side, on the floor of the area.
      *
      * @param templates the structure templates of the server
      * @param element   the pool element
@@ -131,6 +202,12 @@ public final class VillagePlots {
             int ground) {
         if (element == EmptyPoolElement.INSTANCE) {
             return Optional.empty();
+        }
+        if (plot.area().isPresent()) {
+            Area area = plot.area().get();
+            return area.door(templates, element, plot.facing(), plot.target()).flatMap(door -> place(templates, element,
+                    new Plot(area.front(plot.facing(), door), plot.facing(), plot.target(), plot.built()),
+                    area.floor()));
         }
         for (Rotation rotation : Rotation.values()) {
             for (StructureTemplate.StructureBlockInfo info : connectors(templates, element, BlockPos.ZERO, rotation)) {

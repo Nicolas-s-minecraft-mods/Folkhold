@@ -2,7 +2,6 @@ package io.github.nicolasgoyon.folkhold.world.village.structure;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Building;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Entry;
-import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Facing;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.StreetSurface;
@@ -12,9 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
@@ -32,6 +29,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   <li>The processor {@link FoundationProcessor} of the building makes a base down to the ground on the low side of a
  *       slope. On the high side, the building clears its box and the ground next to it goes down in steps (see
  *       {@link FreePlan#cuts}).</li>
+ *   <li>A spare plot is a terrace for the growth of the village (see {@link FreePlotPiece}).</li>
  *   <li>A building has no terrain adaptation (see {@link CavePiece}).</li>
  * </ul>
  */
@@ -43,13 +41,15 @@ public final class FreeBuildings {
      * The pieces of a plan.
      *
      * @param buildings the buildings, in the order of the plan
+     * @param spare     the terraces of the spare plots
      * @param streets   the streets, the paths of the doors and the lamps
      * @param missing   the buildings of the plan with no piece: no building file, or no file that fits the plot
      */
-    public record Result(List<PoolElementStructurePiece> buildings, List<FreeStreetPiece> streets,
-            List<Building> missing) {
+    public record Result(List<PoolElementStructurePiece> buildings, List<FreePlotPiece> spare,
+            List<FreeStreetPiece> streets, List<Building> missing) {
         public Result {
             buildings = List.copyOf(buildings);
+            spare = List.copyOf(spare);
             streets = List.copyOf(streets);
             missing = List.copyOf(missing);
         }
@@ -57,6 +57,7 @@ public final class FreeBuildings {
         /** All the pieces in the order of the generation: the ground first, then the buildings. */
         public List<StructurePiece> pieces() {
             List<StructurePiece> pieces = new ArrayList<>(streets);
+            pieces.addAll(spare);
             pieces.addAll(buildings);
             return pieces;
         }
@@ -80,51 +81,37 @@ public final class FreeBuildings {
         List<Building> missing = new ArrayList<>();
         for (Building building : plan.buildings()) {
             Optional<StructurePoolElement> element = elements.apply(building);
-            Optional<Integer> door = element.flatMap(value -> door(templates, value, building.plot()));
+            Plot plot = building.plot();
+            Optional<Integer> door = element.flatMap(value -> area(plot, site, 0).door(templates, value, inward(plot),
+                    BuildingChecks.HOUSE_FRONT));
             if (door.isEmpty()) {
                 missing.add(building);
                 continue;
             }
-            Entry entry = plan.entry(surface, building.plot(), door.get());
-            VillagePlots.Placement placement = VillagePlots.place(templates, element.get(),
-                    connector(building.plot(), site, door.get()), entry.height()).orElseThrow();
+            Entry entry = plan.entry(surface, plot, door.get());
+            VillagePlots.Placement placement = VillagePlots.place(templates, element.get(), VillagePlots.Plot.free(
+                    area(plot, site, entry.height()), inward(plot), BuildingChecks.HOUSE_FRONT), entry.height())
+                    .orElseThrow();
             entries.add(entry);
             pieces.add(new CavePiece(templates, element.get(), placement.origin(), placement.rotation()));
         }
-        return new Result(pieces, FreeStreetPiece.of(site, plan, surface, entries, plan.walls(surface), materials), missing);
-    }
-
-    /**
-     * The position of the door of a building on the entrance side of a plot: the number of blocks from the smallest X or
-     * Z of the plot. Empty for a building with no connector, or for a building that is larger than the plot.
-     */
-    private static Optional<Integer> door(StructureTemplateManager templates, StructurePoolElement element, Plot plot) {
-        // The connector of the building goes at (0, 0): the box then gives the blocks on each side of the door.
-        Direction out = FreeStreetPiece.direction(plot.facing());
-        Optional<BoundingBox> box = VillagePlots.place(templates, element, new VillagePlots.Plot(
-                BlockPos.ZERO.relative(out), out.getOpposite(), BuildingChecks.HOUSE_FRONT, false), 0)
-                .map(VillagePlots.Placement::box);
-        if (box.isEmpty() || box.get().getXSpan() > plot.sizeX() || box.get().getZSpan() > plot.sizeZ()) {
-            return Optional.empty();
+        List<FreePlotPiece> spare = new ArrayList<>();
+        for (Plot plot : plan.sparePlots()) {
+            Entry entry = plan.spareEntry(surface, plot);
+            entries.add(entry);
+            spare.add(new FreePlotPiece(area(plot, site, entry.height()), inward(plot), BuildingChecks.HOUSE_FRONT));
         }
-        return Optional.of(plot.facing().dx() == 0 ? (plot.sizeX() - box.get().getXSpan()) / 2 - box.get().minX()
-                : (plot.sizeZ() - box.get().getZSpan()) / 2 - box.get().minZ());
+        return new Result(pieces, spare, FreeStreetPiece.of(site, plan, surface, entries, plan.walls(surface), materials), missing);
     }
 
-    /** The connector of a plot on the world grid: the cell in front of the door. */
-    private static VillagePlots.Plot connector(Plot plot, VillageSiteGrid site, int door) {
-        Facing facing = plot.facing();
-        int x = switch (facing) {
-            case EAST -> plot.x() + plot.sizeX();
-            case WEST -> plot.x() - 1;
-            case NORTH, SOUTH -> plot.x() + door;
-        };
-        int z = switch (facing) {
-            case SOUTH -> plot.z() + plot.sizeZ();
-            case NORTH -> plot.z() - 1;
-            case EAST, WEST -> plot.z() + door;
-        };
-        return new VillagePlots.Plot(new BlockPos(site.minX() + x, 0, site.minZ() + z),
-                FreeStreetPiece.direction(facing).getOpposite(), BuildingChecks.HOUSE_FRONT, false);
+    private static VillagePlots.Area area(Plot plot, VillageSiteGrid site, int floor) {
+        int minX = site.minX() + plot.x();
+        int minZ = site.minZ() + plot.z();
+        return new VillagePlots.Area(minX, minZ, minX + plot.sizeX() - 1, minZ + plot.sizeZ() - 1, floor);
+    }
+
+    /** The direction from the street to a plot. */
+    private static Direction inward(Plot plot) {
+        return FreeStreetPiece.direction(plot.facing()).getOpposite();
     }
 }

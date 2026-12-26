@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.CavePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.CaveSealPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FoundationProcessor;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreePlotPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.GroundFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
@@ -69,6 +70,10 @@ public final class ModStructures {
     /** The streets of a plan with a free outline in one chunk ({@link FreeStreetPiece}). */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> FREE_STREET =
             PIECES.register("free_street", () -> (StructurePieceType.ContextlessType) FreeStreetPiece::new);
+
+    /** A spare plot of a plan with a free outline ({@link FreePlotPiece}). */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> FREE_PLOT =
+            PIECES.register("free_plot", () -> (StructurePieceType.ContextlessType) FreePlotPiece::new);
 
     /** A piece with no blocks that changes the shape of the terrain ({@link TerrainPiece}). */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> TERRAIN =

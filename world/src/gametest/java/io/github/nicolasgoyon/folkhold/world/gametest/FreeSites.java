@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.BuildingType;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.SiteGrid;
+import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
@@ -13,6 +14,10 @@ import java.util.function.IntUnaryOperator;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -23,6 +28,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.pathfinder.Path;
 
 /** The sites, the building types and the villagers of the tests of a plan with a free outline. */
@@ -78,6 +86,15 @@ final class FreeSites {
         return new BuildingType(name, new BuildingType.Footprint(width, depth), Optional.empty(), priority, 3,
                 BuildingType.Preference.PLAZA, BuildingType.Distances.FREE, BuildingType.Avoid.NONE, Optional.empty(),
                 List.of(new BuildingType.Tier(2, 0)));
+    }
+
+    /** The element of a building file, with the foundation of the base style. */
+    static StructurePoolElement element(ServerLevel level, Identifier template) {
+        Holder<StructureProcessorList> foundation = level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST)
+                .getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST,
+                        Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/foundation")));
+        return StructurePoolElement.single(template.toString(), foundation)
+                .apply(StructureTemplatePool.Projection.RIGID);
     }
 
     /** Puts all the blocks of a piece in the level, chunk by chunk as the generation does. */
