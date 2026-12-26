@@ -65,7 +65,7 @@ All the types need a street access. The town level asks for 24 homes, 3 apartmen
 Each step is one function. Each rule is data in a rules file, and a person can turn it on or off (`--on RULE`,
 `--off RULE`). The rules with the mark (draft) are on only in the draft rule set.
 
-1. **Plaza.** The plaza (13 x 13) goes on flat ground. A search tests positions on a grid of 8 cells, 48 cells or less
+1. **Plaza.** The plaza goes on flat ground. It has 13 x 13 cells, and 15 x 15 cells with the draft rules: the size of the plaza template of the game. A search tests positions on a grid of 8 cells, 48 cells or less
    from the middle. It keeps the position with the most ground 12 blocks or less above or below it.
 2. **Region.** A flood from the plaza crosses steps of 1 block or less, and cells 12 blocks or less above or below the
    plaza. The cost of a cell is the length of the path plus 2 for each block of climb. The cells with the lowest cost

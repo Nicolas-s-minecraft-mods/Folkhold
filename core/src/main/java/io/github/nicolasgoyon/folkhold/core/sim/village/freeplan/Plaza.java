@@ -11,7 +11,7 @@ import java.util.Arrays;
  */
 public record Plaza(int x, int z, int height) {
     /** The number of cells of a side. */
-    public static final int SIZE = 13;
+    public static final int SIZE = 15;
     /** The largest height difference in the plaza, in blocks. */
     static final int MAX_RANGE = 2;
     /** The largest distance of the plaza from the middle of the site, in cells. */

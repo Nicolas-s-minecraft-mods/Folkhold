@@ -26,7 +26,7 @@ final class TowerFinder {
     /** The largest distance between a tower and the line of the wall, in cells. */
     static final int WALL_REACH = 4;
     /** The largest distance between the middle of a gate and the middle of its tower, in cells. */
-    static final int GATE_REACH = 24;
+    static final int GATE_REACH = 32;
     /** The largest change of the ground of a tower, in blocks. */
     static final int MAX_FILL = 2;
     /** The free cells between a plot and a tower. */

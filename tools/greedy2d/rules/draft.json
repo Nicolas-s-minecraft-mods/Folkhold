@@ -3,6 +3,7 @@
   "extends": "baseline",
   "description": "The draft of the village plan: plots of the large buildings before the lanes, a street in each band, bridge gates and pier gates, joined lanes and building tiers.",
   "rules": {
+    "plaza_flat": {"enabled": true, "size": 15, "max_range": 2},
     "ring_street": {"enabled": false},
     "plaza_frontage": {"enabled": true},
     "gate_spread": {"enabled": true},

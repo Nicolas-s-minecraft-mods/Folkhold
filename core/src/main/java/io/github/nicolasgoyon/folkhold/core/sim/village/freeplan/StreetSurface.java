@@ -9,7 +9,8 @@ import java.util.Optional;
  * The surface of the streets of a plan: the height of each street cell, the stairs and the lamps.
  *
  * <ul>
- *   <li>A cell on a center line has the height of the ground. A cell on a side has the height of the center line next to
+ *   <li>The plaza is flat. A street goes up or down to it with steps of 1 block.</li>
+ *   <li>Each other cell on a center line has the height of the ground. A cell on a side has the height of the center line next to
  *       it. Thus a villager walks on each street with steps of 1 block or less.</li>
  *   <li>A cell with a street cell 1 block higher next to it gets a stair that faces the higher cell. The stair goes along
  *       the street where this is possible.</li>
@@ -38,7 +39,7 @@ public final class StreetSurface {
         Arrays.fill(heights, NONE);
         for (Street street : draft.streets) {
             for (int cell : street.path()) {
-                heights[cell] = site.height(cell);
+                heights[cell] = nearPlaza(draft, cell);
             }
         }
         for (Street street : draft.streets) {
@@ -46,12 +47,19 @@ public final class StreetSurface {
                 for (int side = 0; side < Cells.SIDES; side++) {
                     int j = site.neighbor(cell, side);
                     if (j >= 0 && draft.street(j) && heights[j] == NONE) {
-                        heights[j] = site.height(cell);
+                        heights[j] = heights[cell];
                     }
                 }
             }
         }
         return new StreetSurface(site, heights, lamps(draft));
+    }
+
+    /** The height of the ground of a cell, with 1 block of difference from the plaza at most for each cell away from it. */
+    private static int nearPlaza(PlanDraft draft, int cell) {
+        Plaza plaza = draft.ground.plaza();
+        int distance = plaza.distance(cell % draft.site.size(), cell / draft.site.size());
+        return Math.clamp(draft.site.height(cell), plaza.height() - distance, plaza.height() + distance);
     }
 
     private static List<Integer> lamps(PlanDraft draft) {

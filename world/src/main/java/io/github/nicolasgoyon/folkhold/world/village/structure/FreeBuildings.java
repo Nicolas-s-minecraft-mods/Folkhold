@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.village.structure;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Building;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Entry;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.StreetSurface;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
@@ -12,7 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
@@ -104,6 +107,23 @@ public final class FreeBuildings {
             spare.add(new FreePlotPiece(area(plot, site, entry.height()), inward(plot), BuildingChecks.HOUSE_FRONT));
         }
         return new Result(pieces, spare, FreeStreetPiece.of(site, plan, surface, entries, walls, materials), missing);
+    }
+
+    /**
+     * Makes the piece of the plaza, with the heart of the village in its middle. Its floor is at the height of the plaza
+     * of the plan.
+     *
+     * @param templates the structure templates of the server
+     * @param site      the site of the plan
+     * @param plan      the plan
+     * @param plaza     the plaza of the style
+     * @return the piece
+     */
+    public static PoolElementStructurePiece plaza(StructureTemplateManager templates, VillageSiteGrid site, FreePlan plan,
+            StructurePoolElement plaza) {
+        Plaza place = plan.ground().plaza();
+        return new CavePiece(templates, plaza, new BlockPos(site.minX() + place.x(), place.height() - 1,
+                site.minZ() + place.z()), Rotation.NONE);
     }
 
     private static VillagePlots.Area area(Plot plot, VillageSiteGrid site, int floor) {
