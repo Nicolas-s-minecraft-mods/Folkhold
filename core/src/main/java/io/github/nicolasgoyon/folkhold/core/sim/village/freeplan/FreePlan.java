@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The plan of a village with a free outline: its ground, its streets and the plots of its large buildings. The study
+ * The plan of a village with a free outline: its ground, its streets and its buildings. The study
  * {@code docs/research/greedy-2d-prototype.md} gives the rules and their measures.
  *
  * <p>The same site, catalogue and level give the same plan. The generation of the game does not use this plan.
@@ -14,11 +14,13 @@ import java.util.Optional;
 public final class FreePlan {
     private final PlanDraft draft;
     private final Map<String, Integer> counts;
+    private final List<Building> buildings;
     private final List<Integer> innerGates;
 
-    private FreePlan(PlanDraft draft, Map<String, Integer> counts) {
+    private FreePlan(PlanDraft draft, Map<String, Integer> counts, List<Building> buildings) {
         this.draft = draft;
         this.counts = Map.copyOf(counts);
+        this.buildings = buildings;
         this.innerGates = List.copyOf(draft.innerGates());
     }
 
@@ -42,7 +44,12 @@ public final class FreePlan {
         new LargePlots(draft).reserve(counts);
         streets.layBandStreets();
         streets.layLanes();
-        return new FreePlan(draft, counts);
+        BuildingPlacer placer = new BuildingPlacer(draft);
+        placer.place(counts);
+        List<Plot> plots = List.copyOf(draft.plots);
+        placer.addSparePlots();
+        LanePruner.prune(draft);
+        return new FreePlan(draft, counts, new TierPlanner(draft, plots).assign(level.beds(), level.jobs()));
     }
 
     /** The number of buildings of each type on a site. A type that needs water changes on a site with no water. */
@@ -85,9 +92,19 @@ public final class FreePlan {
         return Optional.ofNullable(draft.kind(cell));
     }
 
-    /** The plots of the buildings. */
-    public List<Plot> plots() {
-        return List.copyOf(draft.plots);
+    /** The heights of the streets, their stairs and their lamps. */
+    public StreetSurface surface() {
+        return StreetSurface.of(draft);
+    }
+
+    /** The buildings, the large buildings first. */
+    public List<Building> buildings() {
+        return buildings;
+    }
+
+    /** The plots with no building, for later homes. */
+    public List<Plot> sparePlots() {
+        return List.copyOf(draft.plots.subList(buildings.size(), draft.plots.size()));
     }
 
     /** The cells of the gates of the inner walls, one for each street that crosses a wall. */

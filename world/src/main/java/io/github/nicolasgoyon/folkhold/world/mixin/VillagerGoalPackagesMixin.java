@@ -26,8 +26,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  * site and a market sign as its meeting point. A villager of a faction village does not claim a vanilla workstation
  * and keeps its profession with no job site. A worker keeps its job site and its meeting point after a long walk with
  * no path to the place (see {@link WorkerBrains}). A villager of a faction village with no bed does not walk to the
- * nearest bed at night. In a raid at a faction village, a villager of the village stays in
- * its shelter (see {@link RaidShelters}).
+ * nearest bed at night, and a villager with a bed walks to it from each distance. In a raid at a faction village, a
+ * villager of the village stays in its shelter (see {@link RaidShelters}).
  */
 @Mixin(VillagerGoalPackages.class)
 // Mixin calls the injected methods.
@@ -98,6 +98,14 @@ abstract class VillagerGoalPackagesMixin {
             int closeEnough, int tooFar, int unreachableTicks, Operation<OneShot<Villager>> original) {
         return WorkerBrains.keepPlace(original.call(place, speed, closeEnough, tooFar, unreachableTicks), place,
                 unreachableTicks);
+    }
+
+    /** The walk to the bed in the rest package: the only call of {@code SetWalkTargetFromBlockMemory}. */
+    @WrapOperation(method = "getRestPackage", at = @At(value = "INVOKE", target = WALK))
+    private static OneShot<Villager> folkhold_world$walkToAFarBed(MemoryModuleType<GlobalPos> place, float speed,
+            int closeEnough, int tooFar, int unreachableTicks, Operation<OneShot<Villager>> original) {
+        return WorkerBrains.fromEachDistance(original.call(place, speed, closeEnough, tooFar, unreachableTicks),
+                original.call(place, speed, closeEnough, Integer.MAX_VALUE, unreachableTicks));
     }
 
     /** The walk to the nearest bed in the rest package: the only call of {@code SetClosestHomeAsWalkTarget}. */

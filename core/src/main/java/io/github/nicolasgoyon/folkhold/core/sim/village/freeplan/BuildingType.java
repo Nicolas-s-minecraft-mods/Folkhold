@@ -16,9 +16,10 @@ import java.util.Set;
  * @param distances      the limits of the distances
  * @param avoid          the types that stay away from this type
  * @param withoutWater   the change of the type on a site with no water, empty for a type that needs no water
+ * @param tiers          the values of each tier, the tier 1 first
  */
 public record BuildingType(String name, Footprint footprint, Optional<Footprint> smallFootprint, int priority,
-        int maxSlope, Preference prefer, Distances distances, Avoid avoid, Optional<Replacement> withoutWater) {
+        int maxSlope, Preference prefer, Distances distances, Avoid avoid, Optional<Replacement> withoutWater, List<Tier> tiers) {
     /** The value of a distance with no limit. */
     public static final int NO_LIMIT = Integer.MAX_VALUE;
 
@@ -89,6 +90,23 @@ public record BuildingType(String name, Footprint footprint, Optional<Footprint>
      * @param type the name of the type that takes the place, empty for no building
      */
     public record Replacement(Optional<String> type) {
+    }
+
+    /**
+     * The values of a building at a tier.
+     *
+     * @param beds the beds
+     * @param jobs the jobs
+     */
+    public record Tier(int beds, int jobs) {
+    }
+
+    /** Checks and copies the tiers. */
+    public BuildingType {
+        tiers = List.copyOf(tiers);
+        if (tiers.isEmpty()) {
+            throw new IllegalArgumentException("The type " + name + " has no tier");
+        }
     }
 
     /** All the footprints, the large footprint first. */

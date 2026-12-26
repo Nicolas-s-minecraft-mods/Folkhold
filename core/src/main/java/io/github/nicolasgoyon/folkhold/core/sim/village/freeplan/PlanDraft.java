@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
@@ -80,14 +81,18 @@ final class PlanDraft {
         return i -> outer.inside(i) && !site.blocked(i) && !outer.line(i) && !plaza[i] && !near[i];
     }
 
-    /** Adds a center line and makes the street 3 cells wide. The street does not go on a plot. */
+    /**
+     * Adds a center line and makes the street 3 cells wide. The street does not go on a plot, and not on a side cell
+     * with a step of more than {@link Region#MAX_STEP} blocks. Thus a lane that ends on a side cell has a walk to the
+     * center line.
+     */
     void addStreet(Street street) {
         streets.add(street);
         for (int cell : street.path()) {
             pave(cell, street.kind(), true);
             for (int side = 0; side < Cells.SIDES; side++) {
                 int j = site.neighbor(cell, side);
-                if (j >= 0) {
+                if (j >= 0 && site.step(cell, j) <= Region.MAX_STEP) {
                     pave(j, street.kind(), false);
                 }
             }
@@ -100,6 +105,13 @@ final class PlanDraft {
                 && (center || !outer.line(cell))) {
             kinds[cell] = kind;
         }
+    }
+
+    /** Puts other streets in the place of all the streets. */
+    void replaceStreets(List<Street> other) {
+        streets.clear();
+        Arrays.fill(kinds, null);
+        other.forEach(this::addStreet);
     }
 
     /** Takes the cells of a plot and of the path of its entrance. */

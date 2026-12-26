@@ -45,6 +45,7 @@ import io.github.nicolasgoyon.folkhold.world.village.Garrison;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.Handymen;
+import io.github.nicolasgoyon.folkhold.world.village.HangingGround;
 import io.github.nicolasgoyon.folkhold.world.village.RaidShelters;
 import io.github.nicolasgoyon.folkhold.world.village.RingWall;
 import io.github.nicolasgoyon.folkhold.world.village.RoundGuards;
@@ -832,8 +833,10 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * applies only in a world of the plan version {@link PlanVersion#COVER_COLUMNS} or later. The solid rule of the
      * fill (a block with no support below it does not fall) applies only in a world of the plan version
      * {@link PlanVersion#SOLID_COVERS} or later. The exit rule of the fill (the dry rule of the check and the stairs out
-     * of the low places) applies only in a world of the plan version {@link PlanVersion#GROUND_EXITS} or later. A
-     * village with no template piece, for example a palisade of a test, gets no fill.
+     * of the low places) applies only in a world of the plan version {@link PlanVersion#GROUND_EXITS} or later. In a
+     * world of the plan version {@link PlanVersion#HANGING_GROUND} or later, the heart first holds the natural sand and
+     * gravel with no support (see {@link HangingGround}). A village with no template piece, for example a palisade of a
+     * test, gets no fill.
      *
      * @param serverLevel the level of the heart
      */
@@ -868,6 +871,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         if (!groundFilled) {
             if (VillagePlanVersion.atLeast(PlanVersion.GROUND_TRAPS) && !reference.get().pieces().isEmpty()) {
+                int held = VillagePlanVersion.atLeast(PlanVersion.HANGING_GROUND)
+                        ? HangingGround.hold(serverLevel, worldPosition, reference.get()) : 0;
+                FolkholdWorld.LOGGER.debug("Village {}: {} blocks of hanging ground held", worldPosition, held);
                 GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get(),
                         VillagePlanVersion.atLeast(PlanVersion.WATER_CURRENTS),
                         VillagePlanVersion.atLeast(PlanVersion.PLAZA_WATER),

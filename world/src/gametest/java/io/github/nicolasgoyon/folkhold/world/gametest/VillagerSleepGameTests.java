@@ -46,6 +46,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.behavior.BehaviorControl;
+import net.minecraft.world.entity.ai.behavior.VillagerGoalPackages;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
@@ -119,6 +121,8 @@ public final class VillagerSleepGameTests {
     private static final double SLEEP_MIN_HEIGHT = 0.4;
     /** {@code SleepInBed} wakes a villager at this distance from the middle of its bed or more, in blocks. */
     private static final double SLEEP_MAX_DISTANCE = 1.14;
+    /** The distance of the bed of the far bed test, in blocks. */
+    private static final int FAR_BED = 200;
     /** The size of the arena of the deep room test, in blocks. */
     private static final int DEEP_ARENA = 32;
     /** A population target that is more than the places of each test village: all the beds get a villager. */
@@ -205,6 +209,45 @@ public final class VillagerSleepGameTests {
                 .isPresent(), "The villager at the foot of its bed must sleep in it: " + near.getSleepingPos());
         helper.assertFalse(far.isSleeping(), "A villager 5 blocks from its bed must not lie down");
         helper.succeed();
+    }
+
+    /**
+     * The bed of a villager is {@value #FAR_BED} blocks away, more than the limit of the vanilla walk to the bed (150
+     * blocks). The walk of the rest package gives a villager of a faction village the bed as its walk target (see
+     * {@link WorkerBrains#fromEachDistance}). A villager with no village does not walk to the bed itself.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, batch = "villager_sleep_far_bed")
+    public static void villagerWalksToAFarBed(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        ServerLevel level = helper.getLevel();
+        Villager folk = helper.spawn(EntityType.VILLAGER, new BlockPos(3, 1, 3));
+        Villager vanilla = helper.spawn(EntityType.VILLAGER, new BlockPos(6, 1, 6));
+        TestSupport.atTestEnd(helper, () -> {
+            folk.discard();
+            vanilla.discard();
+        });
+        folk.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
+        BlockPos bed = helper.absolutePos(new BlockPos(3, 1, 3)).east(FAR_BED);
+        // The walk to the bed is the first behavior of the package.
+        BehaviorControl<? super Villager> walk = VillagerGoalPackages.getRestPackage(0.5F).getFirst().getSecond();
+        for (Villager villager : List.of(folk, vanilla)) {
+            Brain<Villager> brain = villager.getBrain();
+            brain.removeAllBehaviors();
+            brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+            brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+            brain.setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), bed));
+            walk.tryStart(level, villager, level.getGameTime());
+        }
+        helper.assertTrue(walkTarget(folk).filter(bed::equals).isPresent(), "A villager of a village must walk to its "
+                + "far bed: " + walkTarget(folk));
+        helper.assertFalse(walkTarget(vanilla).filter(bed::equals).isPresent(), "A villager with no village must keep "
+                + "the limit of the vanilla walk");
+        helper.succeed();
+    }
+
+    private static Optional<BlockPos> walkTarget(Villager villager) {
+        return villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET)
+                .map(target -> target.getTarget().currentBlockPosition());
     }
 
     /**

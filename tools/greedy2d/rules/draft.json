@@ -13,6 +13,7 @@
     "building_slope": {"enabled": true, "long_side": 12, "long_step": 4},
     "small_footprints": {"enabled": true},
     "joined_lanes": {"enabled": true},
+    "side_slope": {"enabled": true},
     "fill_band": {"enabled": true, "cover": 0.3},
     "tiers": {"enabled": true}
   }
