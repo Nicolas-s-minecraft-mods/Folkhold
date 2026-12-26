@@ -315,7 +315,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         Path path;
         boolean failed = folk && failedLongSearch(allowed);
         if (failed && reusesPath(allowed)) {
-            path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
+            path = searchPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
         } else if (failed) {
             path = failedPath == null ? null : failedPath.copy();
         } else if (folk && followRange < PATH_RANGE) {
@@ -336,7 +336,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             if (!reusesPath(allowed)) {
                 searches++;
             }
-            path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
+            path = searchPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
         }
         if (folk) {
             path = offWallTop(beforeTrap(level, path));
@@ -621,7 +621,7 @@ public final class FolkNavigation extends GroundPathNavigation {
      */
     @Nullable
     private Path searchAroundTraps(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy) {
-        Path found = super.createPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+        Path found = searchPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
         Path cut = beforeTrap(level, found);
         Evaluator evaluator = (Evaluator) nodeEvaluator;
         if (cut == found || !found.canReach() || evaluator.wallTopSteps) {
@@ -632,7 +632,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         path = null;
         evaluator.noFalls = true;
         try {
-            Path around = super.createPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+            Path around = searchPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
             return around != null && around.canReach() ? around : cut;
         } finally {
             evaluator.noFalls = false;
@@ -923,12 +923,33 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
-     * True if the vanilla navigation gives the current path again with no search: the path is not done, and its
-     * target is one of the targets.
+     * True if the navigation gives the current path again with no search (see {@link #searchPath}): the path is not
+     * done, and its target is one of the targets.
      */
     private boolean reusesPath(Set<BlockPos> targets) {
         BlockPos current = getTargetPos();
-        return path != null && !path.isDone() && current != null && targets.contains(current);
+        return path != null && !path.isDone() && current != null && targets.contains(current)
+                && targets.contains(path.getTarget());
+    }
+
+    /**
+     * The vanilla search of a path. The vanilla navigation gives the current path again when the target of the last
+     * search is one of the targets. The last search can have another target than the current path: for example, one
+     * request makes 2 searches, and the villager is on a random walk. The current path then goes to another place.
+     * Thus the search uses the current path only when this path goes to one of the targets.
+     */
+    @Nullable
+    private Path searchPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy,
+            float followRange) {
+        Path current = path;
+        if (current != null && !targets.contains(current.getTarget())) {
+            path = null;
+        }
+        try {
+            return super.createPath(targets, regionOffset, offsetUpward, accuracy, followRange);
+        } finally {
+            path = current;
+        }
     }
 
     /**

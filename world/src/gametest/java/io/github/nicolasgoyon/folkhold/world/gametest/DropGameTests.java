@@ -238,6 +238,35 @@ public final class DropGameTests {
     }
 
     /**
+     * A villager of the village on one side of a trench is on a walk along the trench. A search to the bottom of the
+     * trench finds no way. It does not give the current path as a path to the bottom: this path goes to another place.
+     * A second search gives the same result.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 100, batch = "drops_current_path", skyAccess = true)
+    public static void searchWithNoWayDoesNotGiveTheCurrentPath(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = trenchScene(helper);
+        BlockPos start = new BlockPos(TRENCH_TARGET.getX(), GROUND, TRENCH_Z - 4);
+        Villager folk = villager(helper, heart, start, ModProfessions.INHABITANT.get());
+        folk.getBrain().removeAllBehaviors();
+        BlockPos bottom = helper.absolutePos(new BlockPos(TRENCH_TARGET.getX(), 1, TRENCH_Z + TRENCH_WIDTH - 1));
+        BlockPos walk = helper.absolutePos(start.west(8));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(folk.onGround(), "The villager must stand on the ground"))
+                .thenExecute(() -> {
+                    Path current = folk.getNavigation().createPath(walk, 0);
+                    helper.assertTrue(current != null && current.canReach(), "The villager must find its walk");
+                    folk.getNavigation().moveTo(current, 0.5);
+                    for (int search = 1; search <= 2; search++) {
+                        Path path = folk.getNavigation().createPath(bottom, 0);
+                        helper.assertTrue(path == null || !path.canReach(), "The search " + search + " must find no "
+                                + "path into the trench: " + path + " " + nodes(path));
+                    }
+                    helper.assertTrue(folk.getNavigation().getPath() == current, "The searches must keep the walk");
+                })
+                .thenSucceed();
+    }
+
+    /**
      * A trench is between a villager of the village and its walk target. The shortest walk falls into the trench and
      * goes up steps to a bridge, far from the fall: the trench is a trap at the fall, and the villager does not go
      * there. A longer walk goes around the end of the trench. The villager takes the longer walk and gets to its
