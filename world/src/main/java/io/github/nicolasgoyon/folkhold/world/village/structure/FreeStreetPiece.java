@@ -32,8 +32,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
- * The streets of a plan with a free outline in one chunk (see {@link StreetSurface}). The generation of the game does
- * not use this piece.
+ * The streets of a plan with a free outline in one chunk (see {@link StreetSurface}).
  *
  * <ul>
  *   <li>Each column of a street has a level: the Y of its top block. The piece clears the terrain above it, fills a hole

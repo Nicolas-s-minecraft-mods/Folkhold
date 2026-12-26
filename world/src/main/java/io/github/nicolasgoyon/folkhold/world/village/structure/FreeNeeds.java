@@ -30,8 +30,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 
 /**
- * The buildings that a village with a free outline needs at a level, with their building files. The generation of the
- * game does not use it.
+ * The buildings that a village with a free outline needs at a level, with their building files.
  *
  * <ul>
  *   <li>The buildings of the level ({@link VillageBuildingTable#get()}), the bank and the rows of the plan

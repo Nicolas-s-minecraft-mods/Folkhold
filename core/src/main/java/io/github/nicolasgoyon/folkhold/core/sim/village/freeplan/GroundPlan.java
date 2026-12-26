@@ -6,7 +6,7 @@ import java.util.List;
  * The ground of a village on a site: its plaza, its walls and its gates. The shape follows the terrain. The study
  * {@code docs/research/greedy-2d-prototype.md} gives the rules and their measures.
  *
- * <p>The same site and the same size give the same plan. The generation of the game does not use this plan.
+ * <p>The same site and the same size give the same plan.
  *
  * @param plaza the plaza
  * @param walls the walls, the inner wall first
