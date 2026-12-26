@@ -56,6 +56,11 @@ public final class TownSleepGameTests {
     private static final int NIGHT_TICKS = 2400;
     /** The test waits this number of ticks after the first night tick of the level, for the night check of the heart. */
     private static final int GATE_CHECK_TICKS = 100;
+    /**
+     * A gate that is open at the check of the gates closes in this number of ticks. An archer on its way to the next
+     * post, or a cat on a stroll, can walk through a gate at the time of the check, and the gate closes after it.
+     */
+    private static final int GATE_CLOSE_TICKS = 200;
     /** The message of an open gate gives the entities at this distance from the gate or nearer, in blocks. */
     private static final double NEAR_GATE = 4.0;
 
@@ -67,7 +72,8 @@ public final class TownSleepGameTests {
      * a villager. The test checks that the beds of the homes and the places of the staff give a place to each
      * inhabitant. Then the night starts at the day time 12000, and the day time goes on at 1 tick for each tick.
      * Each villager with a bed sleeps in it after {@value #NIGHT_TICKS} ticks or less. In the night, each fence
-     * gate of the gates of the village is closed: the villagers close the gates that they open.
+     * gate of the gates of the village closes: a mob that walks through a gate closes it after it. No gate stays open
+     * for the {@value #GATE_CLOSE_TICKS} ticks of the check.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "villager_sleep_town")
     public static void villagersOfATownGetToTheirBedsBehindTheInnerWall(GameTestHelper helper) {
@@ -94,6 +100,9 @@ public final class TownSleepGameTests {
         // The heart checks its villagers only when a player is near it: the test does the checks of the heart.
         long[] lastCheck = {0L};
         SleepDiagnostics diagnostics = new SleepDiagnostics();
+        // The gates that are open since the start of the check of the gates.
+        Set<BlockPos> gates = new HashSet<>();
+        int[] gateTicks = {0};
         helper.onEachTick(() -> {
             if (night[0]) {
                 diagnostics.track(VillageFolk.inhabitants(level, heart[0].getBlockPos()), level.getGameTime());
@@ -169,18 +178,18 @@ public final class TownSleepGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(level.isDarkOutside(), "Waiting for the night"))
                 .thenIdle(GATE_CHECK_TICKS)
+                .thenExecute(() -> gates.addAll(heart[0].getLayout().gates()))
+                .thenWaitUntil(() -> {
+                    gateTicks[0]++;
+                    gates.removeIf(gate -> !isOpenGate(level, gate));
+                    helper.assertTrue(gates.isEmpty() || gateTicks[0] > GATE_CLOSE_TICKS, "Waiting for the gates");
+                })
                 .thenExecute(() -> {
-                    List<String> open = new ArrayList<>();
-                    for (BlockPos gate : heart[0].getLayout().gates()) {
-                        BlockState state = level.getBlockState(gate);
-                        if (state.getBlock() instanceof FenceGateBlock && state.getValue(FenceGateBlock.OPEN)) {
-                            open.add(gate.toShortString() + " near " + level.getEntitiesOfClass(Entity.class,
-                                    new AABB(gate).inflate(NEAR_GATE)).stream()
-                                    .map(TownSleepGameTests::describe)
-                                    .toList());
-                        }
-                    }
-                    helper.assertTrue(open.isEmpty(), "Each gate must be closed at night: open " + open);
+                    List<String> open = gates.stream().map(gate -> gate.toShortString() + " near "
+                            + level.getEntitiesOfClass(Entity.class, new AABB(gate).inflate(NEAR_GATE)).stream()
+                                    .map(TownSleepGameTests::describe).toList()).toList();
+                    helper.assertTrue(open.isEmpty(), "Each gate must close at night: open for " + gateTicks[0]
+                            + " ticks " + open);
                 })
                 .thenSucceed();
     }
@@ -196,6 +205,12 @@ public final class TownSleepGameTests {
                     + unit.getTarget() + ")";
         }
         return text;
+    }
+
+    /** True if a position has an open fence gate. */
+    private static boolean isOpenGate(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof FenceGateBlock && state.getValue(FenceGateBlock.OPEN);
     }
 
     /** The villagers with a bed that do not sleep. */
