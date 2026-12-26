@@ -11,7 +11,7 @@ import java.util.Set;
  * <ul>
  *   <li>The door can be out of the middle of its side. The path then goes along the side, from the cell in front of the
  *       door to the entrance of the plot. It stops at the first cell of a street or of the plaza.</li>
- *   <li>The path and the floor of the building have the height of the street at the end of the path.</li>
+ *   <li>The path and the floor of the building have the height of the street or of the plaza at the end of the path.</li>
  * </ul>
  *
  * @param plot   the plot
@@ -54,7 +54,7 @@ public record Entry(Plot plot, int height, List<Integer> path) {
                 return new Entry(plot, surface.height(cell), path);
             }
             if (draft.plaza(cell)) {
-                return new Entry(plot, draft.site.height(cell), path);
+                return new Entry(plot, draft.ground.plaza().height(), path);
             }
             path.add(cell);
         }
