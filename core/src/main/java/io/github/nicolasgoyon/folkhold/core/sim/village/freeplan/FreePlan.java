@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -113,6 +114,23 @@ public final class FreePlan {
      */
     public Entry entry(StreetSurface surface, Plot plot, int door) {
         return Entry.of(draft, surface, plot, door);
+    }
+
+    /**
+     * The way of a spare plot: the whole entrance side has a path, thus a later building can have its door at each place
+     * of this side.
+     *
+     * @param surface the surface of the streets of this plan
+     * @param plot    a spare plot of this plan
+     * @return the way, with the height of the entrance in the middle of the side
+     */
+    public Entry spareEntry(StreetSurface surface, Plot plot) {
+        int last = (plot.facing().dx() == 0 ? plot.sizeX() : plot.sizeZ()) - 1;
+        Set<Integer> path = new LinkedHashSet<>();
+        for (int door = 0; door <= last; door++) {
+            path.addAll(entry(surface, plot, door).path());
+        }
+        return new Entry(plot, entry(surface, plot, (last + 1) / 2).height(), List.copyOf(path));
     }
 
     /**

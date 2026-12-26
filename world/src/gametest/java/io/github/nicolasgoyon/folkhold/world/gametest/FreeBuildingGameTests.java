@@ -19,12 +19,10 @@ import java.util.Optional;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
@@ -34,8 +32,6 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
-import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
 import net.minecraft.world.level.pathfinder.Path;
 
 /**
@@ -79,8 +75,8 @@ public final class FreeBuildingGameTests {
                 new VillageLevel(Map.of("home", 8, "large", 2), 0.3, List.of(), 0, 0));
         level.getServer().getStructureManager().getOrCreate(LARGE).load(
                 level.registryAccess().lookupOrThrow(Registries.BLOCK), largeHome());
-        StructurePoolElement large = element(level, LARGE);
-        StructurePoolElement home = element(level, HOME);
+        StructurePoolElement large = FreeSites.element(level, LARGE);
+        StructurePoolElement home = FreeSites.element(level, HOME);
         FreeBuildings.Result village = FreeBuildings.of(level.getServer().getStructureManager(), site, plan,
                 FreeSites.MATERIALS, building -> Optional.of(isLarge(building) ? large : home));
         helper.assertTrue(village.missing().isEmpty() && village.buildings().size() == plan.buildings().size()
@@ -155,14 +151,6 @@ public final class FreeBuildingGameTests {
 
     private static boolean isLarge(Building building) {
         return building.plot().type().equals("large");
-    }
-
-    private static StructurePoolElement element(ServerLevel level, Identifier template) {
-        Holder<StructureProcessorList> foundation = level.registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST)
-                .getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST,
-                        Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/foundation")));
-        return StructurePoolElement.single(template.toString(), foundation)
-                .apply(StructureTemplatePool.Projection.RIGID);
     }
 
     /** A box of planks with a porch of 1 block, a door and 4 beds at the back. */

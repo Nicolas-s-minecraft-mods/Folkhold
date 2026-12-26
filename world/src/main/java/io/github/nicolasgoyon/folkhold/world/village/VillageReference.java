@@ -6,6 +6,8 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreePlotPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PierPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PortPiece;
@@ -68,7 +70,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
  *       the outer ring, and the repairs keep the rings. A village with another first wall than the layout of the
  *       current version keeps only the districts on closed walls (see {@link RingDistrictHolds}).</li>
  *   <li>The plots are the places for a house along the streets, with and without a house (see
- *       {@link VillagePlots}).</li>
+ *       {@link VillagePlots}). A spare plot of a plan with a free outline is a piece (see {@link FreePlotPiece}).</li>
  *   <li>The homes are the pool of the homes that the builders build on the free plots (see {@link VillageGrowth}).</li>
  *   <li>The piers are the boxes of the piers, the bridges and the ports at the water gates (see {@link PierPiece}
  *       and {@link PortPiece}): the decks, the rails, the steps and the posts down to the floor of the water.</li>
@@ -393,6 +395,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         Set<BlockPos> streetColumns = new LinkedHashSet<>();
         List<BoundingBox> paths = new ArrayList<>();
         List<BoundingBox> gateFronts = new ArrayList<>();
+        List<VillagePlots.Plot> sparePlots = new ArrayList<>();
         for (StructurePiece piece : pieces) {
             if (piece instanceof PoolElementStructurePiece pool
                     && pool.getElement().getProjection() == StructureTemplatePool.Projection.RIGID) {
@@ -409,6 +412,11 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
                         streetColumns.add(new BlockPos(x, 0, z));
                     }
                 }
+            } else if (piece instanceof FreeStreetPiece streets) {
+                streets.columns().stream().filter(column -> column.use() == FreeStreetPiece.Use.PATH)
+                        .forEach(column -> streetColumns.add(new BlockPos(column.x(), 0, column.z())));
+            } else if (piece instanceof FreePlotPiece spare) {
+                sparePlots.add(spare.plot());
             } else if (piece instanceof PalisadePiece palisade) {
                 palisades.add(Palisade.of(palisade));
                 palisadeBoxes.add(palisade.getBoundingBox());
@@ -427,8 +435,9 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         Optional<BoundingBox> area = BoundingBox.encapsulatingBoxes(palisadeBoxes)
                 .map(box -> new BoundingBox(box.minX(), templateBox.minY(), box.minZ(), box.maxX(),
                         templateBox.maxY(), box.maxZ()));
-        return Optional.of(new VillageReference(templates, palisades, area,
-                VillagePlots.of(level.getStructureManager(), pieces), Optional.empty(), piers,
+        List<VillagePlots.Plot> plots = new ArrayList<>(VillagePlots.of(level.getStructureManager(), pieces));
+        plots.addAll(sparePlots);
+        return Optional.of(new VillageReference(templates, palisades, area, plots, Optional.empty(), piers,
                 List.copyOf(streetColumns), Map.of(), paths, gateFronts));
     }
 
@@ -497,6 +506,8 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
             plotTag.putString("Facing", plot.facing().getSerializedName());
             plotTag.putString("Target", plot.target().toString());
             plotTag.putBoolean("Built", plot.built());
+            plot.area().ifPresent(space -> plotTag.putIntArray("Area", new int[] {space.minX(), space.minZ(),
+                space.maxX(), space.maxZ(), space.floor()}));
             plotList.add(plotTag);
         }
         tag.put("Plots", plotList);
@@ -571,7 +582,8 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
             Identifier target = Identifier.tryParse(plotTag.getStringOr("Target", ""));
             if (facing != null && target != null) {
                 plots.add(new VillagePlots.Plot(BlockPos.of(plotTag.getLongOr("Connector", 0L)), facing, target,
-                        plotTag.getBooleanOr("Built", false)));
+                        plotTag.getBooleanOr("Built", false),
+                        plotArea(plotTag.getIntArray("Area").orElse(new int[0]))));
             }
         }
         Optional<Identifier> homes = tag.contains("Homes")
@@ -590,6 +602,12 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         }
         return pieces.isEmpty() ? Optional.empty()
                 : Optional.of(new VillageReference(pieces, palisades, area, plots, homes, piers, List.of(), streets));
+    }
+
+    private static Optional<VillagePlots.Area> plotArea(int[] values) {
+        return values.length == 5
+                ? Optional.of(new VillagePlots.Area(values[0], values[1], values[2], values[3], values[4]))
+                : Optional.empty();
     }
 
     private static Optional<Rotation> rotation(String name) {
