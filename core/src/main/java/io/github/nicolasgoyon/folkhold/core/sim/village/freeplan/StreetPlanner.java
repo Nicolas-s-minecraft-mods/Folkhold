@@ -44,37 +44,71 @@ final class StreetPlanner {
     }
 
     /**
+     * Lays the main streets of a band: a street from the gates of the village to each new gate, then a street from each
+     * other gate of the village.
+     *
+     * @param exits the cells in front of the gates of the village
+     */
+    void layGateStreets(int[] exits) {
+        Wall outer = draft.ground.outerWall();
+        for (Gate gate : draft.ground.gates()) {
+            int goal = gate.cell();
+            lay(search.path(exits, i -> i == goal, i -> bandGround(outer, i) || i == goal));
+        }
+        for (int exit : exits) {
+            if (!draft.street(exit)) {
+                lay(search.path(new int[] {exit}, draft::street, i -> bandGround(outer, i)));
+            }
+        }
+    }
+
+    private boolean bandGround(Wall outer, int cell) {
+        return outer.inside(cell) && !outer.line(cell) && !site.blocked(cell) && !draft.occupied(cell);
+    }
+
+    private void lay(List<Integer> path) {
+        if (!path.isEmpty()) {
+            draft.addStreet(new Street(Street.Kind.MAIN, path));
+        }
+    }
+
+    /**
      * Lays the streets that connect the main streets in each band between 2 walls. The best line of a street has the
      * depth of a home and 4 cells between it and the inner wall. The street goes around a cliff and does not stop.
      */
     void layBandStreets() {
+        for (int k = 1; k < draft.ground.walls().size(); k++) {
+            layBandStreet(k);
+        }
+    }
+
+    /** Lays the street of the band between a wall and the wall in it. The inner wall has the number 0. */
+    void layBandStreet(int k) {
         int offset = draft.catalogue.home().footprint().depth() + 4;
         IntPredicate ground = draft.laneGround();
         List<Wall> walls = draft.ground.walls();
-        for (int k = 1; k < walls.size(); k++) {
-            Wall inner = walls.get(k - 1);
-            Wall outer = walls.get(k);
-            int[] distance = Cells.squareDistance(site, draft.cells(inner::line),
-                    i -> outer.inside(i) && !inner.inside(i));
-            IntPredicate band = i -> distance[i] > 0 && distance[i] != Cells.FAR && ground.test(i);
-            List<Integer> anchors = draft.streets.stream().filter(street -> street.kind() == Street.Kind.MAIN)
-                    .map(street -> street.path().stream().filter(band::test)
-                            .min(Comparator.<Integer>comparingInt(i -> Math.abs(distance[i] - offset))
-                                    .thenComparing(Comparator.naturalOrder())).orElse(null))
-                    .filter(Objects::nonNull).distinct()
-                    .sorted(Comparator.<Integer>comparingDouble(this::angle).thenComparing(Comparator.naturalOrder()))
-                    .toList();
-            for (int a = 0; a < anchors.size() && anchors.size() > 1; a++) {
-                int from = anchors.get(a);
-                int to = anchors.get((a + 1) % anchors.size());
-                double start = angle(from) - SECTOR_MARGIN;
-                double width = turn(angle(to) - angle(from)) + 2.0 * SECTOR_MARGIN;
-                List<Integer> path = search.path(new int[] {from}, i -> i == to,
-                        i -> band.test(i) && turn(angle(i) - start) <= width, i -> 0.0,
-                        i -> OFF_LINE * Math.abs(distance[i] - offset));
-                if (!path.isEmpty()) {
-                    draft.addStreet(new Street(Street.Kind.BAND, path));
-                }
+        Wall inner = walls.get(k - 1);
+        Wall outer = walls.get(k);
+        int[] distance = Cells.squareDistance(site, draft.cells(inner::line),
+                i -> outer.inside(i) && !inner.inside(i));
+        IntPredicate band = i -> distance[i] > 0 && distance[i] != Cells.FAR && ground.test(i);
+        List<Integer> anchors = draft.streets.stream().filter(street -> street.kind() == Street.Kind.MAIN)
+                .map(street -> street.path().stream().filter(band::test)
+                        .min(Comparator.<Integer>comparingInt(i -> Math.abs(distance[i] - offset))
+                                .thenComparing(Comparator.naturalOrder())).orElse(null))
+                .filter(Objects::nonNull).distinct()
+                .sorted(Comparator.<Integer>comparingDouble(this::angle).thenComparing(Comparator.naturalOrder()))
+                .toList();
+        for (int a = 0; a < anchors.size() && anchors.size() > 1; a++) {
+            int from = anchors.get(a);
+            int to = anchors.get((a + 1) % anchors.size());
+            double start = angle(from) - SECTOR_MARGIN;
+            double width = turn(angle(to) - angle(from)) + 2.0 * SECTOR_MARGIN;
+            List<Integer> path = search.path(new int[] {from}, i -> i == to,
+                    i -> band.test(i) && turn(angle(i) - start) <= width, i -> 0.0,
+                    i -> OFF_LINE * Math.abs(distance[i] - offset));
+            if (!path.isEmpty()) {
+                draft.addStreet(new Street(Street.Kind.BAND, path));
             }
         }
     }

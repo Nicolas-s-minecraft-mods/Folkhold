@@ -47,9 +47,13 @@ final class BuildingPlacer {
         return found;
     }
 
-    /** Adds plots of homes for a later growth, until the plots cover {@link #SPARE_COVER} of the walled area. */
-    void addSparePlots() {
-        double limit = SPARE_COVER * draft.cells(draft.ground.outerWall()::inside).length;
+    /**
+     * Adds plots of homes for a later growth, until the plots cover {@link #SPARE_COVER} of an area.
+     *
+     * @param cells the number of cells of the area
+     */
+    void addSparePlots(int cells) {
+        double limit = SPARE_COVER * cells;
         int area = draft.plots.stream().mapToInt(plot -> plot.sizeX() * plot.sizeZ()).sum();
         for (Placer.Candidate candidate : candidates(draft.catalogue.home())) {
             if (area >= limit) {

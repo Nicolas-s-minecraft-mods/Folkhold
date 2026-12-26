@@ -54,6 +54,7 @@ final class TowerFinder {
         this.free = new boolean[site.cells()];
         for (int i = 0; i < free.length; i++) {
             free[i] = wall.inside(i) && !wall.line(i) && !site.blocked(i) && !near[i] && !draft.open(i) && !gates[i]
+                    && !draft.standing(i)
                     && !draft.innerLine(i);
         }
         lamps.forEach(lamp -> free[lamp] = false);

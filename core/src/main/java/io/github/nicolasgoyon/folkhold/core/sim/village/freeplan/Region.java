@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.Arrays;
 import java.util.PriorityQueue;
+import java.util.function.IntPredicate;
 
 /**
  * The ground that a village can reach from its plaza, the nearest good ground first.
@@ -35,16 +36,28 @@ final class Region {
     }
 
     Region(SiteGrid site, Plaza plaza) {
+        this(site, plaza.cells(site), plaza.height(), i -> false);
+    }
+
+    /**
+     * The ground around some cells.
+     *
+     * @param site    the site
+     * @param sources the cells with no cost
+     * @param height  the height of the plaza
+     * @param closed  the cells that the flood does not enter
+     */
+    Region(SiteGrid site, int[] sources, int height, IntPredicate closed) {
         this.site = site;
         this.cost = new double[site.cells()];
         this.ranked = new int[site.cells()];
-        flood(plaza);
+        flood(sources, height, closed);
     }
 
-    private void flood(Plaza plaza) {
+    private void flood(int[] sources, int height, IntPredicate closed) {
         Arrays.fill(cost, Double.POSITIVE_INFINITY);
         PriorityQueue<Node> queue = new PriorityQueue<>();
-        for (int cell : plaza.cells(site)) {
+        for (int cell : sources) {
             cost[cell] = 0.0;
             queue.add(new Node(0.0, cell));
         }
@@ -66,8 +79,8 @@ final class Region {
                     }
                     int j = z * size + x;
                     boolean diagonal = dx != 0 && dz != 0;
-                    if (done[j] || site.blocked(j) || site.step(i, j) > MAX_STEP
-                            || Math.abs(site.height(j) - plaza.height()) > MAX_RISE
+                    if (done[j] || site.blocked(j) || closed.test(j) || site.step(i, j) > MAX_STEP
+                            || Math.abs(site.height(j) - height) > MAX_RISE
                             || (diagonal && !corner(i, i + dx, j) && !corner(i, i + dz * size, j))) {
                         continue;
                     }
@@ -89,6 +102,15 @@ final class Region {
     /** The cost of the path from the plaza to a cell, infinite for a cell with no path. */
     double cost(int cell) {
         return cost[cell];
+    }
+
+    /** The number of cells with a cost of {@code limit} or less. */
+    int within(double limit) {
+        int cells = 0;
+        while (cells < count && cost[ranked[cells]] <= limit) {
+            cells++;
+        }
+        return cells;
     }
 
     /** The cell at a rank: the rank 0 has the lowest cost. */

@@ -57,6 +57,21 @@ public final class WallSurface {
         public Gateway {
             span = List.copyOf(span);
         }
+
+        /** The cells of the 3 rows of the gate on a site with a number of cells of a side. */
+        List<Integer> cells(int size) {
+            List<Integer> cells = new ArrayList<>();
+            for (int depth = -1; depth <= 1; depth++) {
+                for (int along = -HALF; along <= HALF; along++) {
+                    int x = cell % size + out.dx() * depth + out.dz() * along;
+                    int z = cell / size + out.dz() * depth + out.dx() * along;
+                    if (x >= 0 && z >= 0 && x < size && z < size) {
+                        cells.add(z * size + x);
+                    }
+                }
+            }
+            return cells;
+        }
     }
 
     private WallSurface(List<Gateway> gateways, SortedMap<Integer, Integer> columns,
@@ -70,7 +85,7 @@ public final class WallSurface {
     /** The walls of a plan, the inner wall first. */
     static List<WallSurface> of(PlanDraft draft, List<Plot> built, StreetSurface surface, int towers) {
         List<WallSurface> walls = new ArrayList<>();
-        for (Wall wall : draft.ground.walls()) {
+        for (Wall wall : draft.newWalls()) {
             walls.add(new Builder(draft, surface, wall).build(built, towers));
         }
         return walls;
@@ -254,7 +269,7 @@ public final class WallSurface {
         private SortedMap<Integer, Integer> columns() {
             SortedMap<Integer, Integer> bases = new TreeMap<>();
             for (int i = 0; i < inside.length; i++) {
-                if (inside[i] && !built[i] && !site.blocked(i) && (outer || !draft.open(i)) && palisade(i)) {
+                if (inside[i] && !built[i] && !draft.standing(i) && !site.blocked(i) && (outer || !draft.open(i)) && palisade(i)) {
                     bases.put(i, base(i));
                 }
             }
