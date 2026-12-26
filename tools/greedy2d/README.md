@@ -36,9 +36,10 @@ the code.
 | Field of a type | Meaning |
 |---|---|
 | `footprint` | width along the entrance side x depth, in blocks |
+| `small_footprint` | the footprint that takes the place when no plot is free for `footprint` |
 | `entrance` | the side with the entrance (`front`: the middle of the side that faces the street) |
 | `priority` | the planner places the types in this order, low first |
-| `max_slope` | the largest height difference in blocks inside the footprint |
+| `max_slope` | the largest height difference in blocks inside the footprint. The rule `building_slope` can give a higher limit to a long building |
 | `prefer` | the order of the candidates: `plaza`, `gate`, `water`, `edge` (far from the plaza first) |
 | `rules` | `street_access`, `max_plaza_distance`, `min_plaza_distance`, `max_gate_distance`, `max_water_distance`, `avoid` (types and a distance in cells) |
 | `without_water` | the type that replaces this type on a site with no water near the village (`null`: no building) |
