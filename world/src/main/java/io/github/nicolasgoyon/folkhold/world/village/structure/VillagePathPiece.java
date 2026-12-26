@@ -567,7 +567,7 @@ public final class VillagePathPiece extends StructurePiece implements PieceBeard
      * @param edge   true for a block of an edge: its top block is the surface block of the terrain
      * @param lights true to keep the street lights above the row: a light post that stands on the row
      */
-    private static void placeRow(PathBlocks level, BlockPos.MutableBlockPos pos, int x, int z, int top,
+    static void placeRow(PathBlocks level, BlockPos.MutableBlockPos pos, int x, int z, int top,
             boolean edge, boolean lights) {
         if (!level.get(pos.set(x, top + 1, z)).getFluidState().isEmpty()) {
             return;

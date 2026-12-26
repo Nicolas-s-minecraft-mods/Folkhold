@@ -204,6 +204,7 @@ Other tests with the baseline rules and the seeds 1, 2 and 3:
 | `water_gates` | A side along a river or a crevasse can have a bridge gate, when the other bank is 24 cells or less away. A village at the sea with no bridge gets a pier. |
 | `gate_spread` | Each new gate goes where it makes the mean walk to a gate the shortest. |
 | `joined_lanes` | The prune keeps each junction between 2 lanes. |
+| `side_slope` | A street gets no side cell with a step of 2 blocks or more. A lane can end on a side cell, thus this cell needs a walk to the center line. |
 | `plaza_frontage` | A building can have its entrance on the plaza. |
 | `lanes`, `access_depth: auto` | The space between 2 lanes comes from the depth of the home. |
 | `fill_band` | The ground that stays free gets spare plots, until the plots cover 30 % of the walled area. |
@@ -224,7 +225,7 @@ not a way out in the walk to a gate. Command: `python3 tools/greedy2d/compare.py
 | slope | baseline | 35.7 | 4.3 | 3.3 | 0 | 40.5 | 38.1 | 56.5 | 3.3 | 0.18 |
 | slope | draft | 39 | 1 | 0 | 1 | 42.9 | 42.2 | 61.1 | 1 | 0.26 |
 | mountain | baseline | 37.3 | 2.7 | 1.7 | 0 | 55.1 | 43 | 74.1 | 4.3 | 0.09 |
-| mountain | draft | 39 | 1 | 0 | 7.3 | 63.1 | 52.7 | 83.5 | 1 | 0.18 |
+| mountain | draft | 39 | 1 | 0 | 7.3 | 62.7 | 52.9 | 83.5 | 1 | 0.18 |
 | river | baseline | 39 | 1 | 0.7 | 0 | 49.2 | 56.7 | 86.5 | 5.7 | 0.23 |
 | river | draft | 40 | 0 | 0 | 3 | 38.3 | 42.6 | 64.7 | 1 | 0.25 |
 | coast | baseline | 37 | 3 | 2.3 | 0 | 47.6 | 43.7 | 67.6 | 3 | 0.18 |
@@ -232,7 +233,7 @@ not a way out in the walk to a gate. Command: `python3 tools/greedy2d/compare.py
 | crevasse | baseline | 37 | 3 | 2 | 0 | 41.7 | 51.2 | 82.7 | 3 | 0.19 |
 | crevasse | draft | 39 | 1 | 0 | 3 | 38.5 | 42.9 | 58.5 | 1 | 0.26 |
 | all | baseline | 37 | 3 | 2.2 | 0 | 45.6 | 45.2 | 70.6 | 3.7 | 0.18 |
-| all | draft | 39.2 | 0.8 | 0 | 2.8 | 43.8 | 45.2 | 65.7 | 1 | 0.24 |
+| all | draft | 39.2 | 0.8 | 0 | 2.8 | 43.8 | 45.3 | 65.7 | 1 | 0.24 |
 
 - No large building is missing in the 18 towns. With the baseline rules, 24 of 36 barracks and 12 of 36 pens are
   missing. The mill is the only type that is missing with the draft rules: the water is too far from the village, or the
@@ -241,9 +242,9 @@ not a way out in the walk to a gate. Command: `python3 tools/greedy2d/compare.py
   average.
 - On the river sites, the walk to a gate goes from 56.7 to 42.6 cells. On the crevasse sites, it goes from 51.2 to 42.9
   cells.
-- On the flat, slope, mountain and coast sites, the mean walk to a gate is 2.5 to 9.7 cells longer. The cause
+- On the flat, slope, mountain and coast sites, the mean walk to a gate is 2.5 to 9.9 cells longer. The cause
   is not measured.
-- On the mountain sites, the walk to the plaza is 7.9 cells longer.
+- On the mountain sites, the walk to the plaza is 7.6 cells longer.
 
 ### Result with the footprints of the game
 
@@ -259,9 +260,9 @@ One rule off, with these types. Mean values of 8 towns: the flat, mountain, rive
 | Rules | Built | Missing | Large missing | Walk to plaza | Walk to gate | Street parts |
 |---|---|---|---|---|---|---|
 | baseline | 35.5 | 2.5 | 2.1 | 49.3 | 45.2 | 4.6 |
-| draft, `large_plots` off | 36.5 | 1.5 | 0.9 | 49.6 | 42.1 | 1 |
-| draft, `band_street` off | 37.5 | 0.5 | 0 | 55.9 | 47.3 | 1 |
-| draft | 37.5 | 0.5 | 0 | 56.6 | 46 | 1 |
+| draft, `large_plots` off | 36.4 | 1.6 | 1 | 50.2 | 41.7 | 1 |
+| draft, `band_street` off | 37.5 | 0.5 | 0 | 56.8 | 47.4 | 1 |
+| draft | 37.5 | 0.5 | 0 | 57.5 | 46.2 | 1 |
 
 - The step of the large plots gives a place to each large building. The large buildings take the ground near the
   plaza, so the walk of the homes to the plaza is 7 cells longer.
