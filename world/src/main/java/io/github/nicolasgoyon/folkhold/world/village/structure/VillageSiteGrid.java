@@ -4,6 +4,8 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.HeightGrid;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlotTerrain;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.SiteGrid;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
+import java.util.function.BiPredicate;
+import java.util.function.IntBinaryOperator;
 
 /**
  * The ground of a village site for the plan with a free outline ({@link SiteGrid}), before the generation of the
@@ -57,6 +59,27 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
             }
         }
         return new VillageSiteGrid(new SiteGrid(size, heights, water, lava), minX, minZ);
+    }
+
+    /**
+     * Reads the ground of the world, for the plan of a village that stands.
+     *
+     * @param minX   the smallest X
+     * @param minZ   the smallest Z
+     * @param size   the number of blocks of a side
+     * @param height the Y of the top block of the terrain at a position (X, Z), water included
+     * @param water  true for a position (X, Z) with water at the top
+     * @return the grid
+     */
+    static VillageSiteGrid of(int minX, int minZ, int size, IntBinaryOperator height,
+            BiPredicate<Integer, Integer> water) {
+        int[] heights = new int[size * size];
+        boolean[] wet = new boolean[size * size];
+        for (int i = 0; i < heights.length; i++) {
+            heights[i] = height.applyAsInt(minX + i % size, minZ + i / size) + 1;
+            wet[i] = water.test(minX + i % size, minZ + i / size);
+        }
+        return new VillageSiteGrid(new SiteGrid(size, heights, wet, new boolean[size * size]), minX, minZ);
     }
 
     /** The coordinate of the nearest grid column. */

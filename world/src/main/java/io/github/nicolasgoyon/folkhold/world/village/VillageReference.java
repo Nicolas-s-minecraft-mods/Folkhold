@@ -416,8 +416,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
                 }
             } else if (piece instanceof FreeStreetPiece streets) {
                 free = true;
-                streets.columns().stream().filter(column -> column.use() == FreeStreetPiece.Use.PATH)
-                        .forEach(column -> streetColumns.add(new BlockPos(column.x(), 0, column.z())));
+                streetColumns.addAll(streets.streetColumns());
             } else if (piece instanceof FreePlotPiece spare) {
                 sparePlots.add(spare.plot());
             } else if (piece instanceof PalisadePiece palisade) {
