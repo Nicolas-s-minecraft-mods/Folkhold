@@ -1,12 +1,15 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Entry;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Facing;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.StreetSurface;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SortedMap;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,6 +42,8 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *   <li>A column with a stair gets the stair of the style on its path, facing the higher column next to it.</li>
  *   <li>A lamp is a lantern on 2 blocks of the post of the style. It stands on the ground of its column, out of the
  *       street. A column with no solid ground near the level of the plan gets no lamp.</li>
+ *   <li>A cut is a column next to a building with high ground. The piece clears the terrain above its level and keeps
+ *       the top block of the terrain.</li>
  * </ul>
  *
  * <p>The piece does not change deep water and the blocks of the other pieces. It has no terrain adaptation.
@@ -52,6 +57,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
     private static final int KIND_LAMP = 1;
     /** The kind of a stair is this value plus the 2D value of its direction. */
     private static final int KIND_STAIR = 2;
+    private static final int KIND_CUT = 6;
 
     private final List<Column> columns;
     private final Materials materials;
@@ -66,24 +72,51 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
     public record Materials(BlockState stairs, BlockState post, BlockState lantern) {
     }
 
+    /** The use of a column. */
+    public enum Use {
+        /** A street, or the path of a door. */
+        PATH,
+        /** A lamp next to a street. */
+        LAMP,
+        /** The end of the high ground next to a building. */
+        CUT
+    }
+
     /**
-     * A column of a street, or the column of a lamp.
+     * A column of the ground of the village.
      *
      * @param x     the X in the world
      * @param z     the Z in the world
      * @param level the Y of the top block of the ground
      * @param stair the direction of the stair, empty for no stair
-     * @param lamp  true for the column of a lamp
+     * @param use   the use of the column
      */
-    public record Column(int x, int z, int level, Optional<Direction> stair, boolean lamp) {
+    public record Column(int x, int z, int level, Optional<Direction> stair, Use use) {
+        /** True for the column of a lamp. */
+        public boolean lamp() {
+            return use == Use.LAMP;
+        }
+
+        /** True for a column next to a building with high ground. */
+        public boolean cut() {
+            return use == Use.CUT;
+        }
+
         private int kind() {
-            return lamp ? KIND_LAMP : stair.map(side -> KIND_STAIR + side.get2DDataValue()).orElse(KIND_PATH);
+            return switch (use) {
+                case LAMP -> KIND_LAMP;
+                case CUT -> KIND_CUT;
+                case PATH -> stair.map(side -> KIND_STAIR + side.get2DDataValue()).orElse(KIND_PATH);
+            };
         }
 
         private static Column of(int x, int z, int level, int kind) {
-            Optional<Direction> stair = kind < KIND_STAIR ? Optional.empty()
-                    : Optional.of(Direction.from2DDataValue(kind - KIND_STAIR));
-            return new Column(x, z, level, stair, kind == KIND_LAMP);
+            return switch (kind) {
+                case KIND_PATH -> new Column(x, z, level, Optional.empty(), Use.PATH);
+                case KIND_LAMP -> new Column(x, z, level, Optional.empty(), Use.LAMP);
+                case KIND_CUT -> new Column(x, z, level, Optional.empty(), Use.CUT);
+                default -> new Column(x, z, level, Optional.of(Direction.from2DDataValue(kind - KIND_STAIR)), Use.PATH);
+            };
         }
     }
 
@@ -112,33 +145,53 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
     }
 
     /**
-     * The pieces of the streets of a plan, one for each chunk with a street or a lamp.
+     * The pieces of the streets of a plan, one for each chunk with a column.
      *
      * @param site      the site of the plan
+     * @param plan      the plan
      * @param surface   the surface of the streets
+     * @param entries   the ways from the doors of the buildings to the streets
      * @param materials the blocks of the style
      * @return the pieces
      */
-    public static List<FreeStreetPiece> of(VillageSiteGrid site, StreetSurface surface, Materials materials) {
-        Map<Long, List<Column>> chunks = new TreeMap<>();
+    public static List<FreeStreetPiece> of(VillageSiteGrid site, FreePlan plan, StreetSurface surface,
+            List<Entry> entries, Materials materials) {
+        // The height of a cell is the Y of the first free block above the ground.
+        Map<Integer, Column> columns = new TreeMap<>();
         for (int cell = 0; cell < site.grid().cells(); cell++) {
             if (surface.street(cell)) {
-                // The height of a cell is the Y of the first free block above the ground.
-                add(chunks, new Column(site.x(cell), site.z(cell), surface.height(cell) - 1,
-                        surface.stair(cell).map(FreeStreetPiece::direction), false));
+                columns.put(cell, new Column(site.x(cell), site.z(cell), surface.height(cell) - 1,
+                        surface.stair(cell).map(FreeStreetPiece::direction), Use.PATH));
             }
         }
-        for (int cell : surface.lamps()) {
-            add(chunks, new Column(site.x(cell), site.z(cell), site.grid().height(cell) - 1, Optional.empty(), true));
+        for (Entry entry : entries) {
+            for (int cell : entry.path()) {
+                columns.putIfAbsent(cell, column(site, cell, entry.height(), Use.PATH));
+            }
         }
-        return chunks.values().stream().map(columns -> new FreeStreetPiece(columns, materials)).toList();
+        SortedMap<Integer, Integer> cuts = plan.cuts(entries);
+        cuts.forEach((cell, height) -> columns.putIfAbsent(cell, column(site, cell, height, Use.CUT)));
+        Map<Long, List<Column>> chunks = new TreeMap<>();
+        columns.values().forEach(column -> add(chunks, column));
+        for (int cell : surface.lamps()) {
+            // A lamp does not stand on the path of a door.
+            if (!columns.containsKey(cell) || cuts.containsKey(cell)) {
+                add(chunks, column(site, cell, cuts.getOrDefault(cell, site.grid().height(cell)), Use.LAMP));
+            }
+        }
+        return chunks.values().stream().map(list -> new FreeStreetPiece(list, materials)).toList();
+    }
+
+    private static Column column(VillageSiteGrid site, int cell, int height, Use use) {
+        return new Column(site.x(cell), site.z(cell), height - 1, Optional.empty(), use);
     }
 
     private static void add(Map<Long, List<Column>> chunks, Column column) {
         chunks.computeIfAbsent(ChunkPos.pack(column.x() >> 4, column.z() >> 4), key -> new ArrayList<>()).add(column);
     }
 
-    private static Direction direction(Facing side) {
+    /** The direction of a side of the grid. */
+    static Direction direction(Facing side) {
         return switch (side) {
             case EAST -> Direction.EAST;
             case NORTH -> Direction.NORTH;
@@ -188,8 +241,10 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
                 && column.z() >= box.minZ() && column.z() <= box.maxZ()).toList();
         for (Column column : inBox) {
             if (!column.lamp()) {
-                VillagePathPiece.placeRow(blocks, pos, column.x(), column.z(), column.level(), false, false);
-                mix(blocks, pos.set(column.x(), column.level(), column.z()));
+                VillagePathPiece.placeRow(blocks, pos, column.x(), column.z(), column.level(), column.cut(), false);
+                if (!column.cut()) {
+                    mix(blocks, pos.set(column.x(), column.level(), column.z()));
+                }
             }
         }
         for (Column column : inBox) {

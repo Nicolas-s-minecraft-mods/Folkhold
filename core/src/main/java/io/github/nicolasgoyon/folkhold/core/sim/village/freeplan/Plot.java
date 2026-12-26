@@ -28,6 +28,13 @@ public record Plot(String type, int x, int z, int sizeX, int sizeZ, Facing facin
         return cellX >= x - margin && cellX < x + sizeX + margin && cellZ >= z - margin && cellZ < z + sizeZ + margin;
     }
 
+    /** The distance of a cell from the plot on the 2 axes, 0 in the plot. */
+    int distance(int cellX, int cellZ) {
+        int gapX = Math.max(x - cellX, cellX - (x + sizeX - 1));
+        int gapZ = Math.max(z - cellZ, cellZ - (z + sizeZ - 1));
+        return Math.max(0, Math.max(gapX, gapZ));
+    }
+
     /** The distance between the nearest cells of 2 plots: 1 when they touch, 0 when they overlap. */
     int distance(Plot other) {
         int gapX = Math.max(other.x - (x + sizeX), x - (other.x + other.sizeX));

@@ -15,9 +15,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
- * A pool element with no terrain adaptation: a piece of a cave village (see {@link CaveVillage}), or a cliff house on a
- * cliff plot (see {@link VillagePlanPieces}). The village structure has the terrain adaptation {@code beard_thin}: it
- * shapes the terrain around its pieces before the generation of the blocks. The rock around a cave piece and behind a
+ * A pool element with no terrain adaptation: a piece of a cave village (see {@link CaveVillage}), a cliff house on a
+ * cliff plot (see {@link VillagePlanPieces}) or a building of a plan with a free outline (see {@link FreeBuildings}).
+ * The village structure has the terrain adaptation {@code beard_thin}: it shapes the terrain around its pieces before the generation of the blocks. The rock around a cave piece and behind a
  * cliff house must stay, thus the piece tells the game to change no terrain for it, and its junctions add no terrain
  * too.
  *

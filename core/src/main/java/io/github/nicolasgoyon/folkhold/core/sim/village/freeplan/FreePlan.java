@@ -4,6 +4,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * The plan of a village with a free outline: its ground, its streets and its buildings. The study
@@ -12,6 +16,8 @@ import java.util.Optional;
  * <p>The same site, catalogue and level give the same plan. The generation of the game does not use this plan.
  */
 public final class FreePlan {
+    /** The band around a building with no high ground, in cells. */
+    public static final int CUT_MARGIN = 2;
     private final PlanDraft draft;
     private final Map<String, Integer> counts;
     private final List<Building> buildings;
@@ -95,6 +101,50 @@ public final class FreePlan {
     /** The heights of the streets, their stairs and their lamps. */
     public StreetSurface surface() {
         return StreetSurface.of(draft);
+    }
+
+    /**
+     * The way from the door of a building to the streets.
+     *
+     * @param surface the surface of the streets of this plan
+     * @param plot    a plot of this plan
+     * @param door    the number of cells between the door and the smallest X or Z of the entrance side
+     * @return the way, with the height of the floor
+     */
+    public Entry entry(StreetSurface surface, Plot plot, int door) {
+        return Entry.of(draft, surface, plot, door);
+    }
+
+    /**
+     * The cells next to the buildings where the ground is too high. The ground goes up 1 block at most for each cell away
+     * from the floor of a building, in a band of {@link #CUT_MARGIN} cells. Thus a villager cannot walk onto a low roof.
+     * The streets, the plots, the paths, the water and the lines of the walls do not change.
+     *
+     * @param entries the ways of the buildings
+     * @return the highest height of each of these cells
+     */
+    public SortedMap<Integer, Integer> cuts(List<Entry> entries) {
+        SiteGrid site = draft.site;
+        Set<Integer> paths = entries.stream().flatMap(entry -> entry.path().stream()).collect(Collectors.toSet());
+        SortedMap<Integer, Integer> limits = new TreeMap<>();
+        for (Entry entry : entries) {
+            Plot plot = entry.plot();
+            for (int z = plot.z() - CUT_MARGIN; z < plot.z() + plot.sizeZ() + CUT_MARGIN; z++) {
+                for (int x = plot.x() - CUT_MARGIN; x < plot.x() + plot.sizeX() + CUT_MARGIN; x++) {
+                    int cell = z * site.size() + x;
+                    if (x < 0 || z < 0 || x >= site.size() || z >= site.size() || draft.open(cell)
+                            || draft.occupied(cell) || site.blocked(cell) || paths.contains(cell)
+                            || draft.ground.walls().stream().anyMatch(wall -> wall.line(cell))) {
+                        continue;
+                    }
+                    int limit = entry.height() + plot.distance(x, z);
+                    if (site.height(cell) > limit) {
+                        limits.merge(cell, limit, Math::min);
+                    }
+                }
+            }
+        }
+        return limits;
     }
 
     /** The buildings, the large buildings first. */
