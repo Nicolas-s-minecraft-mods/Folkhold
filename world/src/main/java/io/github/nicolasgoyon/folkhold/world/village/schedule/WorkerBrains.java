@@ -317,6 +317,20 @@ public final class WorkerBrains {
     }
 
     /**
+     * The walk of a villager to its bed. The vanilla walk has a limit of distance: above the limit, the villager walks
+     * to a random position toward the bed. In a wide town, the way to the bed can go away from the bed first, for
+     * example to a gate. Then the villager crosses the limit again and again, and it walks to and fro all night. Thus a
+     * villager of a faction village walks to its bed from each distance.
+     *
+     * @param vanilla the vanilla walk
+     * @param noLimit the vanilla walk with no limit of distance
+     * @return the walk with no limit for a villager of a faction village, else the vanilla walk
+     */
+    public static OneShot<Villager> fromEachDistance(OneShot<Villager> vanilla, OneShot<Villager> noLimit) {
+        return new FromEachDistance(vanilla, noLimit);
+    }
+
+    /**
      * The validator of the memory {@code JOB_SITE} of the core package of a villager: the job site of the profession,
      * or a job sign. A job sign does not match the job site of the profession, so the vanilla rules that share or
      * release a job site ignore it.
@@ -372,6 +386,32 @@ public final class WorkerBrains {
         @Override
         public String debugString() {
             return behavior.debugString();
+        }
+    }
+
+    /** The walk to the bed (see {@link #fromEachDistance}). */
+    private static final class FromEachDistance extends OneShot<Villager> {
+        private final OneShot<Villager> vanilla;
+        private final OneShot<Villager> noLimit;
+
+        FromEachDistance(OneShot<Villager> vanilla, OneShot<Villager> noLimit) {
+            this.vanilla = vanilla;
+            this.noLimit = noLimit;
+        }
+
+        @Override
+        public Set<MemoryModuleType<?>> getRequiredMemories() {
+            return vanilla.getRequiredMemories();
+        }
+
+        @Override
+        public boolean trigger(ServerLevel level, Villager villager, long gameTime) {
+            return (VillageFolk.isVillageFolk(villager) ? noLimit : vanilla).trigger(level, villager, gameTime);
+        }
+
+        @Override
+        public String debugString() {
+            return vanilla.debugString();
         }
     }
 
