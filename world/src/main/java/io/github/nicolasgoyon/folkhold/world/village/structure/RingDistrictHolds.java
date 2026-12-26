@@ -47,12 +47,18 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       {@link io.github.nicolasgoyon.folkhold.world.village.RingWall}). The blocks of the districts that the world
  *       placed stay in the world.</li>
  *   <li>A village stays held: the check does not remove it from the list.</li>
+ *   <li>A village of the command {@code /folkhold village generate} is held as a complete village (see
+ *       {@link #holdComplete}). The command places all its ring districts, for its own level and style. The layout of
+ *       its start chunk can have another level and another style: the check does not apply to it. Its reference keeps
+ *       all the pieces of its districts.</li>
  * </ul>
  */
 public final class RingDistrictHolds {
     private static final String FILE_ID = "folkhold_ring_holds";
     /** The start chunks of the held villages. Written on the server thread, read by the threads of the generation. */
     private static final Set<Long> HELD = ConcurrentHashMap.newKeySet();
+    /** The start chunks of the held villages that have all their ring districts. Server thread only. */
+    private static final Set<Long> COMPLETE = new HashSet<>();
     /** The start chunks that the check read in this server run. Server thread only. */
     private static final Set<Long> CHECKED = new HashSet<>();
     private static volatile Holds data;
@@ -71,6 +77,8 @@ public final class RingDistrictHolds {
             data = TagSavedData.get(level, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, Holds::new, Holds::load, Holds::save));
             HELD.clear();
             HELD.addAll(data.starts);
+            COMPLETE.clear();
+            COMPLETE.addAll(data.complete);
             CHECKED.clear();
         }
     }
@@ -78,6 +86,7 @@ public final class RingDistrictHolds {
     /** Clears the list. */
     public static void onServerStopped(ServerStoppedEvent event) {
         HELD.clear();
+        COMPLETE.clear();
         CHECKED.clear();
         data = null;
     }
@@ -95,13 +104,38 @@ public final class RingDistrictHolds {
         }
     }
 
+    /**
+     * Holds a village that has all its ring districts: no other ring district of the village generates, and the
+     * reference of the village keeps the pieces of its districts with no check of its walls.
+     *
+     * @param start the start chunk of the village
+     */
+    public static void holdComplete(ChunkPos start) {
+        hold(start);
+        COMPLETE.add(start.pack());
+        Holds saved = data;
+        if (saved != null && saved.complete.add(start.pack())) {
+            saved.setDirty();
+        }
+    }
+
+    /** True if a held village has all its ring districts (see {@link #holdComplete}). */
+    public static boolean isComplete(ChunkPos start) {
+        return COMPLETE.contains(start.pack());
+    }
+
     /** Removes a village from the list, for the tests. */
     public static void release(ChunkPos start) {
         HELD.remove(start.pack());
+        COMPLETE.remove(start.pack());
         CHECKED.remove(start.pack());
         Holds saved = data;
-        if (saved != null && saved.starts.remove(start.pack())) {
-            saved.setDirty();
+        if (saved != null) {
+            boolean held = saved.starts.remove(start.pack());
+            boolean complete = saved.complete.remove(start.pack());
+            if (held || complete) {
+                saved.setDirty();
+            }
         }
     }
 
@@ -123,7 +157,7 @@ public final class RingDistrictHolds {
             hold(start);
         }
         List<StructurePiece> rings = VillageRings.generatedPieces(level, start);
-        if (rings.isEmpty() || !isHeld(start) || onClosedWalls(level, village, rings)) {
+        if (rings.isEmpty() || !isHeld(start) || isComplete(start) || onClosedWalls(level, village, rings)) {
             return rings;
         }
         FolkholdWorld.LOGGER.warn("The ring districts of the village in the start chunk {} are not closed walls: the"
@@ -207,17 +241,22 @@ public final class RingDistrictHolds {
     /** The list of the held villages in the overworld data ({@code folkhold_ring_holds.dat}). */
     private static final class Holds extends SavedData {
         private final Set<Long> starts = new HashSet<>();
+        private final Set<Long> complete = new HashSet<>();
 
         static Holds load(CompoundTag tag, HolderLookup.Provider registries) {
             Holds holds = new Holds();
             for (long start : tag.getLongArray("Held").orElse(new long[0])) {
                 holds.starts.add(start);
             }
+            for (long start : tag.getLongArray("Complete").orElse(new long[0])) {
+                holds.complete.add(start);
+            }
             return holds;
         }
 
         CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putLongArray("Held", starts.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("Complete", complete.stream().mapToLong(Long::longValue).toArray());
             return tag;
         }
     }
