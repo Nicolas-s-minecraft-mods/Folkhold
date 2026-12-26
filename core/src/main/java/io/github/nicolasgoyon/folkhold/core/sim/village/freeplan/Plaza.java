@@ -42,6 +42,13 @@ public record Plaza(int x, int z, int height) {
         return z + SIZE / 2;
     }
 
+    /** The distance of a cell from the plaza on the 2 axes, 0 in the plaza. */
+    int distance(int cellX, int cellZ) {
+        int gapX = Math.max(x - cellX, cellX - (x + SIZE - 1));
+        int gapZ = Math.max(z - cellZ, cellZ - (z + SIZE - 1));
+        return Math.max(0, Math.max(gapX, gapZ));
+    }
+
     /** The cells of the plaza on a site, row by row. */
     int[] cells(SiteGrid site) {
         int[] cells = new int[SIZE * SIZE];
@@ -60,6 +67,9 @@ public record Plaza(int x, int z, int height) {
      * @return the plaza
      */
     static Plaza find(SiteGrid site) {
+        if (site.size() < SIZE) {
+            throw new IllegalArgumentException("The site is smaller than the plaza: " + site.size());
+        }
         int middle = site.size() / 2;
         Candidate best = null;
         int steps = SEARCH_RADIUS / SEARCH_STEP;

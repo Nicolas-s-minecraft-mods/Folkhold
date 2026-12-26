@@ -89,17 +89,17 @@ public final class SiteGrid {
      * The neighbor of a cell.
      *
      * @param cell the cell
-     * @param side the side: 0 for west, 1 for east, 2 for north, 3 for south
+     * @param side the side: 0 for east, 1 for west, 2 for south, 3 for north
      * @return the neighbor, or -1 out of the grid
      */
     int neighbor(int cell, int side) {
         int x = cell % size;
         int z = cell / size;
         return switch (side) {
-            case 0 -> x > 0 ? cell - 1 : -1;
-            case 1 -> x < size - 1 ? cell + 1 : -1;
-            case 2 -> z > 0 ? cell - size : -1;
-            default -> z < size - 1 ? cell + size : -1;
+            case 0 -> x < size - 1 ? cell + 1 : -1;
+            case 1 -> x > 0 ? cell - 1 : -1;
+            case 2 -> z < size - 1 ? cell + size : -1;
+            default -> z > 0 ? cell - size : -1;
         };
     }
 }

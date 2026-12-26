@@ -43,11 +43,12 @@ public record GroundPlan(Plaza plaza, List<Wall> walls, List<Gate> gates) {
      * @return the plan
      */
     public static GroundPlan of(SiteGrid site, Size size) {
-        if (site.size() < Plaza.SIZE) {
-            throw new IllegalArgumentException("The site is smaller than the plaza: " + site.size());
-        }
         Plaza plaza = Plaza.find(site);
-        Region region = new Region(site, plaza);
+        return of(site, plaza, new Region(site, plaza), size);
+    }
+
+    /** Plans the walls and the gates of a village with a plaza. */
+    static GroundPlan of(SiteGrid site, Plaza plaza, Region region, Size size) {
         int[] cells = new int[size.shares().size() + 1];
         for (int k = 0; k < cells.length; k++) {
             double share = k < cells.length - 1 ? size.shares().get(k) : 1.0;

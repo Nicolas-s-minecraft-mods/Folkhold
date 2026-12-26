@@ -121,7 +121,7 @@ python3 tools/greedy2d/fixture.py core/src/test/resources/freeplan
 ```
 
 `fixture.py` writes the test sites of the Java plan (`core`, package `sim.village.freeplan`) and the plan of the
-prototype for each site. The JUnit test `GroundPlanTest` compares the two plans cell by cell. After a change of the
+prototype for each site. The JUnit tests `GroundPlanTest` and `FreePlanTest` compare the two plans cell by cell. After a change of the
 draft rules, write the files again and change the Java plan in the same pull request.
 
 ## Measures

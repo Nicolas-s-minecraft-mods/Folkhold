@@ -10,8 +10,12 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.IntBinaryOperator;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
@@ -34,7 +38,16 @@ final class TestSites {
 
     /** The plans of the prototype, by the name of the site. */
     static JsonObject plans() {
-        try (InputStream in = open("plans.json"); Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+        return json("plans.json");
+    }
+
+    /** The building types and the levels of the prototype. */
+    static JsonObject buildings() {
+        return json("catalogue.json");
+    }
+
+    private static JsonObject json(String file) {
+        try (InputStream in = open(file); Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -65,6 +78,50 @@ final class TestSites {
     static GroundPlan.Size size(JsonObject plan) {
         List<Double> shares = plan.getAsJsonArray("shares").asList().stream().map(JsonElement::getAsDouble).toList();
         return new GroundPlan.Size(plan.get("area").getAsInt(), shares);
+    }
+
+    /** The building types of the prototype. */
+    static Catalogue catalogue() {
+        JsonObject data = buildings();
+        List<BuildingType> types = data.getAsJsonObject("types").entrySet().stream()
+                .map(type -> type(type.getKey(), type.getValue().getAsJsonObject())).toList();
+        return new Catalogue(types, data.get("filler").getAsString());
+    }
+
+    private static BuildingType type(String name, JsonObject type) {
+        JsonObject rules = type.getAsJsonObject("rules");
+        BuildingType.Distances distances = new BuildingType.Distances(number(rules, "min_plaza_distance", 0),
+                number(rules, "max_plaza_distance", BuildingType.NO_LIMIT),
+                number(rules, "max_gate_distance", BuildingType.NO_LIMIT),
+                number(rules, "max_water_distance", BuildingType.NO_LIMIT));
+        Optional<BuildingType.Replacement> withoutWater = Optional.ofNullable(type.get("without_water"))
+                .map(other -> new BuildingType.Replacement(
+                        other.isJsonNull() ? Optional.empty() : Optional.of(other.getAsString())));
+        return new BuildingType(name, footprint(type.get("footprint")),
+                Optional.ofNullable(type.get("small_footprint")).map(TestSites::footprint),
+                type.get("priority").getAsInt(), type.get("max_slope").getAsInt(),
+                BuildingType.Preference.valueOf(type.get("prefer").getAsString().toUpperCase(Locale.ROOT)), distances,
+                BuildingType.Avoid.NONE, withoutWater);
+    }
+
+    private static int number(JsonObject rules, String name, int other) {
+        return rules.has(name) ? rules.get(name).getAsInt() : other;
+    }
+
+    private static BuildingType.Footprint footprint(JsonElement size) {
+        return new BuildingType.Footprint(size.getAsJsonArray().get(0).getAsInt(),
+                size.getAsJsonArray().get(1).getAsInt());
+    }
+
+    /** The needs of a level of the prototype. */
+    static VillageLevel level(String name) {
+        JsonObject level = buildings().getAsJsonObject("levels").getAsJsonObject(name);
+        Map<String, Integer> counts = new HashMap<>();
+        level.getAsJsonObject("counts").entrySet().forEach(e -> counts.put(e.getKey(), e.getValue().getAsInt()));
+        List<Double> shares = level.has("ring_share")
+                ? level.getAsJsonArray("ring_share").asList().stream().map(JsonElement::getAsDouble).toList()
+                : List.of();
+        return new VillageLevel(counts, level.get("cover").getAsDouble(), shares);
     }
 
     /** A dry site with a height for each X and Z. */
