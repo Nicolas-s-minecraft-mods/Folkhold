@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.core.gametest;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import io.github.nicolasgoyon.folkhold.core.FolkholdCore;
 import java.lang.annotation.ElementType;
@@ -85,11 +86,13 @@ public final class GameTestRegistrar {
         SETUPS.put(batch, setup);
     }
 
-    /** The environment of a batch with a setup. */
-    private record Setup(Supplier<Runnable> action) implements TestEnvironmentDefinition<Runnable> {
+    /** The environment of a batch with a setup. The server sends the environments to the clients. */
+    private record Setup(String batch) implements TestEnvironmentDefinition<Runnable> {
+        private static final MapCodec<Setup> CODEC = Codec.STRING.fieldOf("batch").xmap(Setup::new, Setup::batch);
+
         @Override
         public Runnable setup(ServerLevel level) {
-            return action.get();
+            return SETUPS.get(batch).get();
         }
 
         @Override
@@ -99,13 +102,12 @@ public final class GameTestRegistrar {
 
         @Override
         public MapCodec<Setup> codec() {
-            return MapCodec.unit(this);
+            return CODEC;
         }
     }
 
     private static TestEnvironmentDefinition<?> environment(String batch) {
-        Supplier<Runnable> setup = SETUPS.get(batch);
-        return setup == null ? new TestEnvironmentDefinition.AllOf(List.of()) : new Setup(setup);
+        return SETUPS.containsKey(batch) ? new Setup(batch) : new TestEnvironmentDefinition.AllOf(List.of());
     }
 
     /** Registers the test functions. */
@@ -114,6 +116,8 @@ public final class GameTestRegistrar {
         if (!GameTestHooks.isGametestEnabled()) {
             return;
         }
+        event.register(Registries.TEST_ENVIRONMENT_DEFINITION_TYPE, registry -> registry.register(
+                Identifier.fromNamespaceAndPath(FolkholdCore.MOD_ID, "batch_setup"), Setup.CODEC));
         event.register(Registries.TEST_FUNCTION, registry -> {
             for (Entry entry : tests()) {
                 // The registry refuses a value two times. A generator can give the same function to two tests (a
