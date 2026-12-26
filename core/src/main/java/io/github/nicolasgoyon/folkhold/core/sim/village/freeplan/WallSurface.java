@@ -1,0 +1,306 @@
+package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.PriorityQueue;
+import java.util.SortedMap;
+import java.util.TreeMap;
+
+/**
+ * The columns of the palisade of a wall and its gates.
+ *
+ * <ul>
+ *   <li>A gate is {@link #GATE_WIDTH} cells wide and 3 cells deep: the line, one row in the village and one row out of
+ *       it. The line of the wall is straight there: the rows of the gate move the cells of the outline.</li>
+ *   <li>A cell of the line with walkable ground out of it has a column. A cell with a natural barrier on all its open
+ *       sides has none. The columns touch on a side or on a corner, thus nothing walks between them.</li>
+ *   <li>The base of a column is the ground. It is 1 block or less under the ground in a band of {@link #NEAR} cells. A mob
+ *       on this ground cannot jump onto the palisade. The bases of 2 columns that touch have a difference of 1 block or
+ *       less.</li>
+ *   <li>The front of a gate, or the bank at the end of its bridge, is a ramp from the floor of the gate to the ground,
+ *       {@link #FRONT} rows long at most.</li>
+ *   <li>A street through an inner wall has an opening, and a gate where a gate has space.</li>
+ * </ul>
+ */
+public final class WallSurface {
+    /** The width of a gate with its 2 posts, in cells. */
+    public static final int GATE_WIDTH = 5;
+    /** The band around the line with the ground that a column obeys, in cells. */
+    static final int NEAR = 2;
+    /** The longest ramp in front of a gate, in cells. */
+    static final int FRONT = 8;
+    /** The shortest ramp in front of a gate, in cells. */
+    private static final int SHORT_FRONT = 2;
+    private static final int HALF = GATE_WIDTH / 2;
+
+    private final List<Gateway> gateways;
+    private final SortedMap<Integer, Integer> columns;
+    private final SortedMap<Integer, Integer> fronts;
+
+    /**
+     * A gate on the straight line of a wall.
+     *
+     * @param cell   the cell of the middle of the gate
+     * @param out    the side out of the village
+     * @param height the height of its floor, in the unit of the heights of the site
+     * @param span   the cells of the bridge or of the pier in front of it, empty for none
+     * @param bridge true for a bridge to the other bank
+     */
+    public record Gateway(int cell, Facing out, int height, List<Integer> span, boolean bridge) {
+        public Gateway {
+            span = List.copyOf(span);
+        }
+    }
+
+    private WallSurface(List<Gateway> gateways, SortedMap<Integer, Integer> columns,
+            SortedMap<Integer, Integer> fronts) {
+        this.gateways = List.copyOf(gateways);
+        this.columns = Collections.unmodifiableSortedMap(columns);
+        this.fronts = Collections.unmodifiableSortedMap(fronts);
+    }
+
+    /** The walls of a plan, the inner wall first. */
+    static List<WallSurface> of(PlanDraft draft, StreetSurface surface) {
+        List<WallSurface> walls = new ArrayList<>();
+        for (Wall wall : draft.ground.walls()) {
+            walls.add(new Builder(draft, surface, wall).build());
+        }
+        return walls;
+    }
+
+    /** The gates of the wall. */
+    public List<Gateway> gateways() {
+        return gateways;
+    }
+
+    /** The height of the ground at the base of each column of the palisade, by cell. */
+    public SortedMap<Integer, Integer> columns() {
+        return columns;
+    }
+
+    /** The height of the ground in front of the gates, by cell. */
+    public SortedMap<Integer, Integer> fronts() {
+        return fronts;
+    }
+
+    /** The work on one wall. */
+    private static final class Builder {
+        private final PlanDraft draft;
+        private final SiteGrid site;
+        private final StreetSurface surface;
+        private final Wall wall;
+        private final boolean outer;
+        private final boolean[] inside;
+        /** The cells of the gates. */
+        private final boolean[] gate;
+        /** The cells of the opening and of the posts of the gates. */
+        private final boolean[] built;
+        private final List<Gateway> gateways = new ArrayList<>();
+
+        Builder(PlanDraft draft, StreetSurface surface, Wall wall) {
+            this.draft = draft;
+            this.site = draft.site;
+            this.surface = surface;
+            this.wall = wall;
+            this.outer = wall == draft.ground.outerWall();
+            this.inside = new boolean[site.cells()];
+            this.gate = new boolean[site.cells()];
+            this.built = new boolean[site.cells()];
+            for (int i = 0; i < inside.length; i++) {
+                inside[i] = wall.inside(i);
+            }
+        }
+
+        WallSurface build() {
+            if (outer) {
+                for (Gate planned : draft.ground.gates()) {
+                    outerGate(planned);
+                }
+            } else {
+                for (int cell : draft.innerGates()) {
+                    if (wall.line(cell)) {
+                        side(cell, false).ifPresent(out -> open(new Gateway(cell, out, surface.height(cell), List.of(),
+                                false)));
+                    }
+                }
+            }
+            return new WallSurface(gateways, columns(), fronts());
+        }
+
+        private void outerGate(Gate planned) {
+            int cell = planned.cell();
+            Facing out = planned.kind() == Gate.Kind.LAND ? side(cell, true).orElseThrow()
+                    : toward(cell, planned.span().getFirst());
+            open(new Gateway(cell, out, surface.height(cell), planned.span(), planned.kind() == Gate.Kind.BRIDGE));
+        }
+
+        private Facing toward(int cell, int next) {
+            for (Facing side : Facing.values()) {
+                if (next - cell == side.dz() * site.size() + side.dx()) {
+                    return side;
+                }
+            }
+            throw new IllegalArgumentException("The cells " + cell + " and " + next + " do not touch");
+        }
+
+        /**
+         * The side of a gate that changes the outline the least. An inner gate must also be free: no plot and no other
+         * gate in its rows, and the street goes through it.
+         */
+        private Optional<Facing> side(int cell, boolean always) {
+            Facing best = null;
+            int least = Integer.MAX_VALUE;
+            for (Facing out : Facing.values()) {
+                int front = shift(cell, out, 1, 0);
+                if (front < 0 || wall.inside(front)) {
+                    continue;
+                }
+                int changes = changes(cell, out, always);
+                if (changes < least) {
+                    least = changes;
+                    best = out;
+                }
+            }
+            return Optional.ofNullable(best);
+        }
+
+        /** The number of cells that a gate moves, {@link Integer#MAX_VALUE} for a gate with no space. */
+        private int changes(int cell, Facing out, boolean always) {
+            int changes = 0;
+            for (int depth = -1; depth <= 1; depth++) {
+                for (int along = -HALF; along <= HALF; along++) {
+                    int i = shift(cell, out, depth, along);
+                    boolean taken = i < 0 || draft.occupied(i) || site.blocked(i) || gate[i];
+                    if (taken && !always) {
+                        return Integer.MAX_VALUE;
+                    }
+                    changes += taken ? GATE_WIDTH : i >= 0 && inside[i] != depth <= 0 ? 1 : 0;
+                }
+            }
+            return always ? changes : changes > GATE_WIDTH ? Integer.MAX_VALUE : changes;
+        }
+
+        private void open(Gateway gateway) {
+            gateways.add(gateway);
+            for (int depth = -1; depth <= 1; depth++) {
+                for (int along = -HALF; along <= HALF; along++) {
+                    int i = shift(gateway.cell(), gateway.out(), depth, along);
+                    if (i >= 0) {
+                        inside[i] = depth <= 0;
+                        gate[i] = true;
+                        built[i] |= depth == 0 || Math.abs(along) < HALF;
+                    }
+                }
+            }
+        }
+
+        /** The cell at a number of rows out of a cell and at a number of cells along the wall, -1 out of the site. */
+        private int shift(int cell, Facing out, int depth, int along) {
+            int x = cell % site.size() + out.dx() * depth + out.dz() * along;
+            int z = cell / site.size() + out.dz() * depth + out.dx() * along;
+            return x < 0 || z < 0 || x >= site.size() || z >= site.size() ? -1 : z * site.size() + x;
+        }
+
+        /** The ramps from the floor of the gates of the outer wall to the ground. */
+        private SortedMap<Integer, Integer> fronts() {
+            SortedMap<Integer, Integer> fronts = new TreeMap<>();
+            for (Gateway gateway : outer ? gateways : List.<Gateway>of()) {
+                if (!gateway.span().isEmpty() && !gateway.bridge()) {
+                    continue;
+                }
+                int first = gateway.bridge() ? gateway.span().size() + 1 : 2;
+                int height = gateway.height();
+                for (int row = 0; row < FRONT; row++) {
+                    int middle = shift(gateway.cell(), gateway.out(), first + row, 0);
+                    if (middle < 0 || site.blocked(middle)) {
+                        break;
+                    }
+                    int ground = site.height(middle);
+                    if (row >= SHORT_FRONT && ground == height) {
+                        break;
+                    }
+                    height += Integer.signum(ground - height);
+                    for (int along = 1 - HALF; along < HALF; along++) {
+                        int i = shift(gateway.cell(), gateway.out(), first + row, along);
+                        if (i >= 0 && !site.water(i) && !inside[i]) {
+                            fronts.put(i, height);
+                        }
+                    }
+                }
+            }
+            return fronts;
+        }
+
+        private SortedMap<Integer, Integer> columns() {
+            SortedMap<Integer, Integer> bases = new TreeMap<>();
+            for (int i = 0; i < inside.length; i++) {
+                if (inside[i] && !built[i] && !site.blocked(i) && (outer || !draft.open(i)) && palisade(i)) {
+                    bases.put(i, base(i));
+                }
+            }
+            // The columns next to a gate go up to its floor.
+            Map<Integer, Integer> fixed = new TreeMap<>(bases);
+            for (Gateway gateway : gateways) {
+                for (int along : new int[] {-HALF, HALF}) {
+                    int i = shift(gateway.cell(), gateway.out(), 0, along);
+                    if (i >= 0) {
+                        fixed.put(i, gateway.height());
+                    }
+                }
+            }
+            smooth(fixed);
+            bases.replaceAll((cell, base) -> fixed.get(cell));
+            return bases;
+        }
+
+        /** True if a cell of the outline has walkable ground out of it, also when another side is a natural barrier. */
+        private boolean palisade(int cell) {
+            for (int side = 0; side < Cells.SIDES; side++) {
+                int j = site.neighbor(cell, side);
+                if (j < 0 || (!inside[j] && !site.blocked(j) && site.step(cell, j) < SiteGrid.CLIFF_DROP)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private int base(int cell) {
+            int base = site.height(cell);
+            int x = cell % site.size();
+            int z = cell / site.size();
+            for (int dz = -NEAR; dz <= NEAR; dz++) {
+                for (int dx = -NEAR; dx <= NEAR; dx++) {
+                    if (x + dx >= 0 && z + dz >= 0 && x + dx < site.size() && z + dz < site.size()) {
+                        base = Math.max(base, site.height((z + dz) * site.size() + x + dx) - 1);
+                    }
+                }
+            }
+            return base;
+        }
+
+        /** Moves the bases up until 2 columns that touch have a difference of 1 block or less. No base goes down. */
+        private void smooth(Map<Integer, Integer> bases) {
+            PriorityQueue<int[]> queue = new PriorityQueue<>(Comparator.comparingInt((int[] entry) -> -entry[1])
+                    .thenComparingInt(entry -> entry[0]));
+            bases.forEach((cell, base) -> queue.add(new int[] {cell, base}));
+            while (!queue.isEmpty()) {
+                int[] entry = queue.remove();
+                int x = entry[0] % site.size();
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int next = entry[0] + dz * site.size() + dx;
+                        Integer base = x + dx < 0 || x + dx >= site.size() ? null : bases.get(next);
+                        if (base != null && base < entry[1] - 1) {
+                            bases.put(next, entry[1] - 1);
+                            queue.add(new int[] {next, entry[1] - 1});
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

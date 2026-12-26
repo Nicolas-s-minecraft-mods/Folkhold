@@ -4,6 +4,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Entry;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Facing;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.StreetSurface;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import java.util.ArrayList;
 import java.util.List;
@@ -151,11 +152,12 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
      * @param plan      the plan
      * @param surface   the surface of the streets
      * @param entries   the ways from the doors of the buildings to the streets
+     * @param walls     the walls: the ground in front of their gates is a path
      * @param materials the blocks of the style
      * @return the pieces
      */
     public static List<FreeStreetPiece> of(VillageSiteGrid site, FreePlan plan, StreetSurface surface,
-            List<Entry> entries, Materials materials) {
+            List<Entry> entries, List<WallSurface> walls, Materials materials) {
         // The height of a cell is the Y of the first free block above the ground.
         Map<Integer, Column> columns = new TreeMap<>();
         for (int cell = 0; cell < site.grid().cells(); cell++) {
@@ -168,6 +170,9 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             for (int cell : entry.path()) {
                 columns.putIfAbsent(cell, column(site, cell, entry.height(), Use.PATH));
             }
+        }
+        for (WallSurface wall : walls) {
+            wall.fronts().forEach((cell, height) -> columns.putIfAbsent(cell, column(site, cell, height, Use.PATH)));
         }
         SortedMap<Integer, Integer> cuts = plan.cuts(entries);
         cuts.forEach((cell, height) -> columns.putIfAbsent(cell, column(site, cell, height, Use.CUT)));

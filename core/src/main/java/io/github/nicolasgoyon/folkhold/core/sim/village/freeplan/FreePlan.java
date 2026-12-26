@@ -147,6 +147,15 @@ public final class FreePlan {
         return limits;
     }
 
+    /**
+     * The columns and the gates of the walls, the inner wall first.
+     *
+     * @param surface the surface of the streets of this plan
+     */
+    public List<WallSurface> walls(StreetSurface surface) {
+        return WallSurface.of(draft, surface);
+    }
+
     /** The buildings, the large buildings first. */
     public List<Building> buildings() {
         return buildings;

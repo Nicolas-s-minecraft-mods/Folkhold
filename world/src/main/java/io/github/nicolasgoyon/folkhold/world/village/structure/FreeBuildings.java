@@ -91,7 +91,7 @@ public final class FreeBuildings {
             entries.add(entry);
             pieces.add(new CavePiece(templates, element.get(), placement.origin(), placement.rotation()));
         }
-        return new Result(pieces, FreeStreetPiece.of(site, plan, surface, entries, materials), missing);
+        return new Result(pieces, FreeStreetPiece.of(site, plan, surface, entries, plan.walls(surface), materials), missing);
     }
 
     /**

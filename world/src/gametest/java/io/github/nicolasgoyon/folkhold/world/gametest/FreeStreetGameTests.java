@@ -53,7 +53,7 @@ public final class FreeStreetGameTests {
                 FreeSites.type("hall", 13, 13, 1)), "home"),
                 new VillageLevel(Map.of("home", 8, "hall", 1), 0.3, List.of(), 0, 0));
         StreetSurface surface = plan.surface();
-        List<FreeStreetPiece> pieces = FreeStreetPiece.of(site, plan, surface, List.of(), FreeSites.MATERIALS);
+        List<FreeStreetPiece> pieces = FreeStreetPiece.of(site, plan, surface, List.of(), List.of(), FreeSites.MATERIALS);
         List<String> problems = new ArrayList<>();
         for (FreeStreetPiece piece : pieces) {
             FreeSites.build(level, piece);
