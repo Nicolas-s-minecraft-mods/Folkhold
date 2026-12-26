@@ -22,7 +22,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -71,6 +70,17 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
      * @param lantern the light of a lamp
      */
     public record Materials(BlockState stairs, BlockState post, BlockState lantern) {
+        /** Reads the blocks of a piece. */
+        static Materials load(CompoundTag tag) {
+            return new Materials(state(tag, "Stairs"), state(tag, "Post"), state(tag, "Lantern"));
+        }
+
+        /** Writes the blocks of a piece. */
+        void save(CompoundTag tag) {
+            tag.put("Stairs", NbtUtils.writeBlockState(stairs));
+            tag.put("Post", NbtUtils.writeBlockState(post));
+            tag.put("Lantern", NbtUtils.writeBlockState(lantern));
+        }
     }
 
     /** The use of a column. */
@@ -142,7 +152,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             loaded.add(Column.of(values[i], values[i + 1], values[i + 2], values[i + 3]));
         }
         this.columns = List.copyOf(loaded);
-        this.materials = new Materials(state(tag, "Stairs"), state(tag, "Post"), state(tag, "Lantern"));
+        this.materials = Materials.load(tag);
     }
 
     /**
@@ -218,6 +228,12 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
         }).toList()).orElseThrow(() -> new IllegalArgumentException("A street needs at least one column"));
     }
 
+    /** The positions of the columns of the streets and of the paths, at the Y 0. */
+    public List<BlockPos> streetColumns() {
+        return columns.stream().filter(column -> column.use() == Use.PATH)
+                .map(column -> new BlockPos(column.x(), 0, column.z())).toList();
+    }
+
     /** The columns of the piece. */
     public List<Column> columns() {
         return columns;
@@ -234,15 +250,22 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             values[next++] = column.kind();
         }
         tag.putIntArray("Columns", values);
-        tag.put("Stairs", NbtUtils.writeBlockState(materials.stairs()));
-        tag.put("Post", NbtUtils.writeBlockState(materials.post()));
-        tag.put("Lantern", NbtUtils.writeBlockState(materials.lantern()));
+        materials.save(tag);
     }
 
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
-        VillagePathPiece.PathBlocks blocks = VillagePathPiece.of(level);
+        place(VillagePathPiece.of(level), box);
+    }
+
+    /**
+     * Puts the blocks of the piece in a box (see the rules of the class).
+     *
+     * @param blocks the blocks of the level, or a record of the changes of the builders
+     * @param box    the box
+     */
+    public void place(VillagePathPiece.PathBlocks blocks, BoundingBox box) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         List<Column> inBox = columns.stream().filter(column -> column.x() >= box.minX() && column.x() <= box.maxX()
                 && column.z() >= box.minZ() && column.z() <= box.maxZ()).toList();
@@ -258,7 +281,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             column.stair().ifPresent(side -> VillagePathPiece.placeStair(blocks, pos, column.x(), column.level(),
                     column.z(), materials.stairs(), side));
             if (column.lamp()) {
-                placeLamp(level, pos, column);
+                placeLamp(blocks, pos, column);
             }
         }
     }
@@ -274,23 +297,19 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
         }
     }
 
-    private void placeLamp(WorldGenLevel level, BlockPos.MutableBlockPos pos, Column column) {
+    private void placeLamp(VillagePathPiece.PathBlocks blocks, BlockPos.MutableBlockPos pos, Column column) {
         for (int ground = column.level() + LAMP_SEARCH; ground >= column.level() - LAMP_SEARCH; ground--) {
-            BlockState state = level.getBlockState(pos.set(column.x(), ground, column.z()));
+            BlockState state = blocks.get(pos.set(column.x(), ground, column.z()));
             if (state.isAir() || TerrainPiece.isPlant(state)) {
                 continue;
             }
             if (TerrainPiece.isTerrain(state) && state.getFluidState().isEmpty() && ground < column.level() + LAMP_SEARCH) {
-                set(level, pos.set(column.x(), ground + 1, column.z()), materials.post());
-                set(level, pos.set(column.x(), ground + 2, column.z()), materials.post());
-                set(level, pos.set(column.x(), ground + 3, column.z()), materials.lantern());
+                blocks.set(pos.set(column.x(), ground + 1, column.z()).immutable(), materials.post());
+                blocks.set(pos.set(column.x(), ground + 2, column.z()).immutable(), materials.post());
+                blocks.set(pos.set(column.x(), ground + 3, column.z()).immutable(), materials.lantern());
             }
             return;
         }
-    }
-
-    private static void set(WorldGenLevel level, BlockPos pos, BlockState state) {
-        level.setBlock(pos, state, Block.UPDATE_CLIENTS);
     }
 
     @Override

@@ -69,7 +69,16 @@ public final class FreePlotPiece extends StructurePiece implements PieceBeardifi
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
-        VillagePathPiece.PathBlocks blocks = VillagePathPiece.of(level);
+        place(VillagePathPiece.of(level), box);
+    }
+
+    /**
+     * Makes the ground flat in a box.
+     *
+     * @param blocks the blocks of the level, or a record of the changes of the builders
+     * @param box    the box
+     */
+    public void place(VillagePathPiece.PathBlocks blocks, BoundingBox box) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = Math.max(box.minX(), area.minX()); x <= Math.min(box.maxX(), area.maxX()); x++) {
             for (int z = Math.max(box.minZ(), area.minZ()); z <= Math.min(box.maxZ(), area.maxZ()); z++) {
