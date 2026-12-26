@@ -50,6 +50,10 @@ public final class TerrainCache {
     @Nullable
     private final NoiseBasedChunkGenerator noise;
     private final Long2ObjectMap<PlotTerrain.Column> columns = new Long2ObjectOpenHashMap<>();
+    /** The columns of {@link #ground}. */
+    private final Long2ObjectMap<PlotTerrain.Column> grounds = new Long2ObjectOpenHashMap<>();
+    @Nullable
+    private GroundNoise groundNoise;
     private int chunks;
 
     private TerrainCache(ChunkGenerator generator, RandomState random, LevelHeightAccessor height, boolean chunked) {
@@ -141,6 +145,34 @@ public final class TerrainCache {
         }
         columns.put(key, column);
         return column;
+    }
+
+    /**
+     * The ground of a grid column: the column with the fluid of the sea level. A hole in the land, for example the
+     * entrance of a cave, has the fluid of its aquifer. This read is faster than {@link #column} for a large area. A
+     * generator with no noise gives {@link #column}.
+     *
+     * @param x the X of the column, a multiple of {@link #GRID}
+     * @param z the Z of the column, a multiple of {@link #GRID}
+     * @return the column
+     */
+    public PlotTerrain.Column ground(int x, int z) {
+        if (noise == null || GRID % settings(noise).getCellWidth() != 0) {
+            return column(x, z);
+        }
+        if (groundNoise == null) {
+            groundNoise = new GroundNoise(noise, random, settings(noise), height.getMinY());
+        }
+        long key = BlockPos.asLong(x, 0, z);
+        PlotTerrain.Column ground = grounds.get(key);
+        if (ground == null) {
+            ground = groundNoise.column(x, z);
+            if (ground.depth() > 0 && groundNoise.land(x, z, ground.surface())) {
+                ground = column(x, z);
+            }
+            grounds.put(key, ground);
+        }
+        return ground;
     }
 
     /**

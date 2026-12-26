@@ -9,7 +9,7 @@ import java.util.function.IntPredicate;
  *
  * <p>A flood goes from the plaza with steps of {@link #MAX_STEP} blocks or less. It stays {@link #MAX_RISE} blocks or
  * less above or below the plaza. The cost of a cell is the length of the path from the plaza, plus {@link #RISE_COST}
- * for each block of climb.
+ * for each block of climb. The flood of a new village stays in the reach of the site ({@link SiteGrid#inReach}).
  */
 final class Region {
     /** The largest step between 2 cells, in blocks. */
@@ -36,7 +36,7 @@ final class Region {
     }
 
     Region(SiteGrid site, Plaza plaza) {
-        this(site, plaza.cells(site), plaza.height(), i -> false);
+        this(site, plaza.cells(site), plaza.height(), i -> !site.inReach(i));
     }
 
     /**

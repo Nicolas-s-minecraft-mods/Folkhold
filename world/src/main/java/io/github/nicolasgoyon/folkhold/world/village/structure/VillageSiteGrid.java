@@ -28,7 +28,14 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
     public static final int MAX_RADIUS = 128;
 
     /**
-     * Reads the ground around a position.
+     * The distance between the ground of a village and the sides of the grid, in blocks. The walls, the towers and the
+     * bridges are in the grid.
+     */
+    static final int SIDE_MARGIN = 12;
+
+    /**
+     * Reads the ground around a position. A village on this ground stays in a circle, {@link #SIDE_MARGIN} blocks or more
+     * from the sides of the grid.
      *
      * @param terrain the terrain cache of the layout
      * @param x       the X of the middle
@@ -49,16 +56,17 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
         for (int i = 0; i < heights.length; i++) {
             int blockX = minX + i % size;
             int blockZ = minZ + i / size;
-            heights[i] = HeightGrid.interpolate(blockX, blockZ, TerrainCache.GRID, terrain::surface);
+            heights[i] = HeightGrid.interpolate(blockX, blockZ, TerrainCache.GRID,
+                    (cornerX, cornerZ) -> terrain.ground(cornerX, cornerZ).surface());
             int floor = HeightGrid.interpolate(blockX, blockZ, TerrainCache.GRID,
-                    (cornerX, cornerZ) -> terrain.column(cornerX, cornerZ).floor());
+                    (cornerX, cornerZ) -> terrain.ground(cornerX, cornerZ).floor());
             if (floor < heights[i]) {
-                PlotTerrain.Column nearest = terrain.column(nearest(blockX), nearest(blockZ));
+                PlotTerrain.Column nearest = terrain.ground(nearest(blockX), nearest(blockZ));
                 lava[i] = nearest.lava();
                 water[i] = !nearest.lava();
             }
         }
-        return new VillageSiteGrid(new SiteGrid(size, heights, water, lava), minX, minZ);
+        return new VillageSiteGrid(new SiteGrid(size, heights, water, lava).within(radius - SIDE_MARGIN), minX, minZ);
     }
 
     /**
