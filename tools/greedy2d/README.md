@@ -116,6 +116,14 @@ python3 tools/greedy2d/compare.py --rules baseline draft draft-band_street --see
 `draft-band_street` is the rule set `draft` with the rule `band_street` off. The options `--data` and `--footprint` are
 those of `run.py`. The 54 runs of this example take about 1 minute with 4 processors.
 
+```sh
+python3 tools/greedy2d/fixture.py core/src/test/resources/freeplan
+```
+
+`fixture.py` writes the test sites of the Java plan (`core`, package `sim.village.freeplan`) and the plan of the
+prototype for each site. The JUnit test `GroundPlanTest` compares the two plans cell by cell. After a change of the
+draft rules, write the files again and change the Java plan in the same pull request.
+
 ## Measures
 
 `measures.py` gives the measures of a plan in `measures.json`:

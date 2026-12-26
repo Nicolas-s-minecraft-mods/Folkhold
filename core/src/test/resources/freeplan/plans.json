@@ -1,0 +1,429 @@
+{
+ "coast-1": {
+  "area": 14745,
+  "gates": [
+   {
+    "cell": 34163,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 34277,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 8754,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 45261,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 16712,
+    "kind": "pier",
+    "span": [
+     16472,
+     16232,
+     15992,
+     15752,
+     15512,
+     15272,
+     15032,
+     14792,
+     14552,
+     14312
+    ]
+   }
+  ],
+  "level": "town",
+  "plaza": {
+   "height": 11,
+   "x": 122,
+   "z": 106
+  },
+  "shares": [
+   0.45
+  ],
+  "walls": [
+   {
+    "inside": {
+     "cells": 7103,
+     "crc": 230132569
+    },
+    "natural": {
+     "cells": 0,
+     "crc": 1000798312
+    },
+    "palisade": {
+     "cells": 293,
+     "crc": 1049501039
+    }
+   },
+   {
+    "inside": {
+     "cells": 16459,
+     "crc": 316553749
+    },
+    "natural": {
+     "cells": 108,
+     "crc": 2970388826
+    },
+    "palisade": {
+     "cells": 348,
+     "crc": 3210486695
+    }
+   }
+  ]
+ },
+ "crevasse-3": {
+  "area": 20582,
+  "gates": [
+   {
+    "cell": 33208,
+    "kind": "bridge",
+    "span": [
+     33448,
+     33688,
+     33928,
+     34168,
+     34408,
+     34648,
+     34888,
+     35128,
+     35368
+    ]
+   },
+   {
+    "cell": 5925,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 33560,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 12525,
+    "kind": "land",
+    "span": []
+   }
+  ],
+  "level": "city",
+  "plaza": {
+   "height": 24,
+   "x": 114,
+   "z": 98
+  },
+  "shares": [
+   0.3,
+   0.62
+  ],
+  "walls": [
+   {
+    "inside": {
+     "cells": 6274,
+     "crc": 1941700487
+    },
+    "natural": {
+     "cells": 5,
+     "crc": 346341638
+    },
+    "palisade": {
+     "cells": 259,
+     "crc": 4067340649
+    }
+   },
+   {
+    "inside": {
+     "cells": 13216,
+     "crc": 636716972
+    },
+    "natural": {
+     "cells": 108,
+     "crc": 1903085995
+    },
+    "palisade": {
+     "cells": 293,
+     "crc": 3353167398
+    }
+   },
+   {
+    "inside": {
+     "cells": 21260,
+     "crc": 27073328
+    },
+    "natural": {
+     "cells": 154,
+     "crc": 3390951677
+    },
+    "palisade": {
+     "cells": 376,
+     "crc": 4217076576
+    }
+   }
+  ]
+ },
+ "flat-1": {
+  "area": 9009,
+  "gates": [
+   {
+    "cell": 40218,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 17617,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 24409,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 33431,
+    "kind": "land",
+    "span": []
+   }
+  ],
+  "level": "village",
+  "plaza": {
+   "height": 1,
+   "x": 114,
+   "z": 114
+  },
+  "shares": [],
+  "walls": [
+   {
+    "inside": {
+     "cells": 9019,
+     "crc": 3527935139
+    },
+    "natural": {
+     "cells": 0,
+     "crc": 1000798312
+    },
+    "palisade": {
+     "cells": 326,
+     "crc": 2742458733
+    }
+   }
+  ]
+ },
+ "mountain-1": {
+  "area": 14745,
+  "gates": [
+   {
+    "cell": 24605,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 40056,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 21850,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 9660,
+    "kind": "land",
+    "span": []
+   }
+  ],
+  "level": "town",
+  "plaza": {
+   "height": 59,
+   "x": 74,
+   "z": 106
+  },
+  "shares": [
+   0.45
+  ],
+  "walls": [
+   {
+    "inside": {
+     "cells": 14264,
+     "crc": 2714760585
+    },
+    "natural": {
+     "cells": 152,
+     "crc": 3509022698
+    },
+    "palisade": {
+     "cells": 395,
+     "crc": 118398995
+    }
+   },
+   {
+    "inside": {
+     "cells": 19830,
+     "crc": 517097493
+    },
+    "natural": {
+     "cells": 224,
+     "crc": 2067244103
+    },
+    "palisade": {
+     "cells": 548,
+     "crc": 2737791691
+    }
+   }
+  ]
+ },
+ "river-1": {
+  "area": 14745,
+  "gates": [
+   {
+    "cell": 25839,
+    "kind": "bridge",
+    "span": [
+     25840,
+     25841,
+     25842,
+     25843,
+     25844,
+     25845,
+     25846,
+     25847
+    ]
+   },
+   {
+    "cell": 20916,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 8016,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 37040,
+    "kind": "bridge",
+    "span": [
+     37280,
+     37520,
+     37760,
+     38000,
+     38240,
+     38480,
+     38720,
+     38960
+    ]
+   }
+  ],
+  "level": "town",
+  "plaza": {
+   "height": 5,
+   "x": 106,
+   "z": 114
+  },
+  "shares": [
+   0.45
+  ],
+  "walls": [
+   {
+    "inside": {
+     "cells": 6706,
+     "crc": 1892232097
+    },
+    "natural": {
+     "cells": 78,
+     "crc": 4136280604
+    },
+    "palisade": {
+     "cells": 200,
+     "crc": 3224637206
+    }
+   },
+   {
+    "inside": {
+     "cells": 15105,
+     "crc": 513914205
+    },
+    "natural": {
+     "cells": 204,
+     "crc": 2777747759
+    },
+    "palisade": {
+     "cells": 231,
+     "crc": 1197824466
+    }
+   }
+  ]
+ },
+ "slope-1": {
+  "area": 14745,
+  "gates": [
+   {
+    "cell": 42862,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 15686,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 21781,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 35338,
+    "kind": "land",
+    "span": []
+   }
+  ],
+  "level": "town",
+  "plaza": {
+   "height": 17,
+   "x": 114,
+   "z": 114
+  },
+  "shares": [
+   0.45
+  ],
+  "walls": [
+   {
+    "inside": {
+     "cells": 6635,
+     "crc": 1061787735
+    },
+    "natural": {
+     "cells": 0,
+     "crc": 1000798312
+    },
+    "palisade": {
+     "cells": 280,
+     "crc": 2236362520
+    }
+   },
+   {
+    "inside": {
+     "cells": 14726,
+     "crc": 178073042
+    },
+    "natural": {
+     "cells": 0,
+     "crc": 1000798312
+    },
+    "palisade": {
+     "cells": 416,
+     "crc": 3105804143
+    }
+   }
+  ]
+ }
+}

@@ -719,6 +719,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
     - Shift of the heart: a steep start can move its plaza to flatter ground before the plan. See "Heart of a steep start" in "Villages".
     - Study of the generation methods (state of the art, fit with the constraints of the plan, ranked proposals): [Village generation study](research/village-generation.md).
     - 2D prototype of the greedy plan, out of the game (`tools/greedy2d`): rules that work, rules that fail, and the draft rule set of the plan with the large buildings, the bridges and the building tiers: [Greedy 2D prototype](research/greedy-2d-prototype.md).
+    - Java plan of the free outline (`core`, package `sim.village.freeplan`): `GroundPlan` gives the plaza, the walls and the gates of a village from a grid of heights, with the draft rules of the prototype. The JUnit test `GroundPlanTest` compares it with the prototype cell by cell on 6 sites. The generation of the game does not use this plan: `VillagePlan` gives the villages of a world.
     - A village that exists keeps its saved pieces and its plan: only a new village start uses the ground. The rings are not in a release yet. In a world of a `develop` build with the rings, a ring district that is not generated yet reads the new layout of its village. Its ring can be out of line with the saved first wall.
 
   | Tier | Plots | Core plots | Band plots | Spare share | Maximum radius | Core radius | Rings | Minimum territory radius |
