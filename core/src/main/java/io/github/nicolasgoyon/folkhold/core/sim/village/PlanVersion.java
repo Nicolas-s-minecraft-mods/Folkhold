@@ -74,6 +74,8 @@ import java.util.OptionalInt;
  *       for example a bank next to a wide pond. A dry trap next to a template piece gets a stair out at its far end.</li>
  *   <li>{@link #FISHING_PORTS}: a maritime village gets the buildings of the fishing port of its culture in place of
  *       the maritime pieces of the same use (the fishing hut, the fish market and the storehouse).</li>
+ *   <li>{@link #HANGING_GROUND}: before the fill, the heart holds the natural sand and gravel with no support below:
+ *       the lowest block of the column becomes a block that does not fall.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -147,8 +149,10 @@ public final class PlanVersion {
     public static final int GROUND_EXITS = 28;
     /** The version of the fishing port of the culture in a maritime village. */
     public static final int FISHING_PORTS = 29;
+    /** The version of the hearts that hold the natural sand and gravel with no support. */
+    public static final int HANGING_GROUND = 30;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = FISHING_PORTS;
+    public static final int LATEST = HANGING_GROUND;
 
     private PlanVersion() {
     }

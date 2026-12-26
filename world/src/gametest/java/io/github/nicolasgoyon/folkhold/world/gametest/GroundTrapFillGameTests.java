@@ -7,6 +7,7 @@ import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
+import io.github.nicolasgoyon.folkhold.world.village.HangingGround;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import java.util.HashMap;
 import java.util.List;
@@ -73,6 +74,8 @@ public final class GroundTrapFillGameTests {
     /** The deep pond in the sand: 4 x 4 water sources, 2 blocks deep, with its surface 2 blocks below the ground. */
     private static final BlockPos SAND_POND = new BlockPos(22, 1, 22);
     private static final int SAND_POND_SIZE = 4;
+    /** The lowest hanging sand over the pond of the test of the hanging ground, at its corner. */
+    private static final BlockPos HANGING = new BlockPos(10, DEPTH - 1, 10);
     /** The test checks the scene again after this time, in ticks: a block of sand with no support falls before. */
     private static final int SETTLE_TICKS = 400;
 
@@ -286,6 +289,54 @@ public final class GroundTrapFillGameTests {
             helper.assertBlockPresent(Blocks.SANDSTONE, MOUTH.above());
             helper.assertBlockPresent(Blocks.SANDSTONE, SAND_POND.above());
             helper.assertBlockPresent(Blocks.SAND, SAND_POND.above(3));
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A ground of sand over a pond of water sources, 2 blocks deep: the sand hangs over the water. The heart holds the
+     * hanging ground. The lowest sand of each column over the pond becomes sandstone, and the sand in the box of a
+     * template piece stays the same. Then the test changes a block next to the sand, as a builder does. After
+     * {@value #SETTLE_TICKS} ticks, the ground over the pond is in place, and the scene has no trap.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = SETTLE_TICKS + 20, batch = "ground_trap_fill_hanging",
+            skyAccess = true)
+    public static void hangingSandStaysInPlace(GameTestHelper helper) {
+        ground(helper);
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                setQuietly(helper, new BlockPos(x, DEPTH - 1, z), Blocks.SAND.defaultBlockState());
+                setQuietly(helper, new BlockPos(x, DEPTH, z), Blocks.SAND.defaultBlockState());
+            }
+        }
+        for (int x = 0; x < DEEP_SIZE; x++) {
+            for (int z = 0; z < DEEP_SIZE; z++) {
+                setQuietly(helper, HANGING.offset(x, -1, z), Blocks.WATER.defaultBlockState());
+                setQuietly(helper, HANGING.offset(x, -2, z), Blocks.WATER.defaultBlockState());
+            }
+        }
+        BlockPos kept = HANGING.offset(DEEP_SIZE - 1, 0, DEEP_SIZE - 1);
+        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        BoundingBox arena = BoundingBox.fromCorners(corner, corner.offset(ARENA - 1, 0, ARENA - 1));
+        int held = HangingGround.hold(helper.getLevel(), helper.absolutePos(HEART), arena, area(helper),
+                List.of(absolute(helper, BoundingBox.fromCorners(kept, kept))));
+        helper.assertValueEqual(held, DEEP_SIZE * DEEP_SIZE - 1, "the number of held blocks");
+        helper.assertBlockPresent(Blocks.SANDSTONE, HANGING);
+        helper.assertBlockPresent(Blocks.SAND, HANGING.above());
+        helper.assertBlockPresent(Blocks.SAND, kept);
+        setQuietly(helper, kept, Blocks.SANDSTONE.defaultBlockState());
+        helper.setBlock(HANGING.above(2), Blocks.STONE);
+        helper.setBlock(HANGING.offset(-1, 1, 0), Blocks.STONE);
+        helper.runAtTickTime(SETTLE_TICKS, () -> {
+            for (int x = 0; x < DEEP_SIZE; x++) {
+                for (int z = 0; z < DEEP_SIZE; z++) {
+                    helper.assertBlockPresent(Blocks.SANDSTONE, HANGING.offset(x, 0, z));
+                    helper.assertBlockPresent(Blocks.SAND, HANGING.offset(x, 1, z));
+                }
+            }
+            GroundTraps.Result after = find(helper, false);
+            helper.assertTrue(after.trapCells() == 0, "The ground over the pond must stay in place: "
+                    + after.traps());
             helper.succeed();
         });
     }

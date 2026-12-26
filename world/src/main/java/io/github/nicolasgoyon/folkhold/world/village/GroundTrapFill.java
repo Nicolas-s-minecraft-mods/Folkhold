@@ -328,7 +328,8 @@ public final class GroundTrapFill {
         return depth;
     }
 
-    private static GroundTraps.Area area(BlockPos heart, VillageReference reference, WallZones zones) {
+    /** The columns of a village inside its outer wall. */
+    static GroundTraps.Area area(BlockPos heart, VillageReference reference, WallZones zones) {
         return GroundTraps.insideOuterWall(zones, LongSets.EMPTY_SET, heart, VillageLayout.area(heart, reference));
     }
 
@@ -944,7 +945,8 @@ public final class GroundTrapFill {
         return state.isAir() || state.canBeReplaced();
     }
 
-    private static boolean isInPiece(List<BoundingBox> pieces, BlockPos pos) {
+    /** True if a position is in the box of a template piece. */
+    static boolean isInPiece(List<BoundingBox> pieces, BlockPos pos) {
         for (BoundingBox box : pieces) {
             if (box.isInside(pos)) {
                 return true;
