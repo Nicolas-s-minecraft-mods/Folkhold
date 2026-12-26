@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.BuildingType.Di
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.BuildingType.Footprint;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.BuildingType.Preference;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Catalogue;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageLevel;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
@@ -22,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -134,6 +136,29 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
                 builder.shares(size.rings()), 0, 0), builder.files, posts, builder.missing);
     }
 
+    /** The needs with another share of the ground under the buildings: a smaller share gives more ground. */
+    FreeNeeds withCover(double cover) {
+        return new FreeNeeds(catalogue, new VillageLevel(level.counts(), cover, level.shares(), level.beds(), level.jobs()),
+                files, jobs, missing);
+    }
+
+    /**
+     * The number of buildings that a plan does not have: the buildings with a use, and the homes for the beds that the
+     * plan does not have.
+     *
+     * @param plan the plan of these needs
+     * @param beds the number of home beds of the village
+     */
+    int missing(FreePlan plan, int beds) {
+        Map<String, Long> placed = plan.buildings().stream()
+                .collect(Collectors.groupingBy(building -> building.plot().type(), Collectors.counting()));
+        int missing = level.counts().entrySet().stream().filter(entry -> !entry.getKey().startsWith(HOME))
+                .mapToInt(entry -> (int) Math.max(0, entry.getValue() - placed.getOrDefault(entry.getKey(), 0L))).sum();
+        int found = plan.buildings().stream().mapToInt(building -> file(building).map(File::beds).orElse(0)).sum();
+        int common = files.get(HOME).getFirst().beds;
+        return missing + Math.ceilDiv(Math.max(0, beds - found), Math.max(1, common));
+    }
+
     /** The footprint of the common home. */
     public Footprint homeFootprint() {
         return catalogue.type(HOME).footprint();
@@ -146,6 +171,10 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
      * @return the piece, or empty when no file fits the plot
      */
     public Optional<StructurePoolElement> element(Building building) {
+        return file(building).map(File::element);
+    }
+
+    private Optional<File> file(Building building) {
         Plot plot = building.plot();
         boolean alongX = plot.facing().dx() == 0;
         int width = alongX ? plot.sizeX() : plot.sizeZ();
@@ -155,7 +184,7 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         int largest = fits.stream().mapToInt(file -> file.footprint.area()).max().orElse(0);
         List<File> best = fits.stream().filter(file -> file.footprint.area() == largest).toList();
         return best.isEmpty() ? Optional.empty()
-                : Optional.of(best.get(Math.floorMod(plot.x() * 31 + plot.z() * 17, best.size())).element);
+                : Optional.of(best.get(Math.floorMod(plot.x() * 31 + plot.z() * 17, best.size())));
     }
 
     private static final class Builder {

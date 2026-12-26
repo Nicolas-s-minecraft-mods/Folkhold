@@ -45,6 +45,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 final class FreeVillage {
     /** The radius of the ground that the search of the plaza reads, in blocks. */
     private static final int PLAZA_RADIUS = 104;
+    /** The shares of the ground under the buildings for a village with missing buildings: more ground each time. */
+    private static final List<Double> COVERS = List.of(0.2, 0.16, 0.12);
 
     private FreeVillage() {
     }
@@ -112,6 +114,15 @@ final class FreeVillage {
         VillageSiteGrid site = VillageSiteGrid.read(start.terrain(), context.chunkPos().getMiddleBlockX(),
                 context.chunkPos().getMiddleBlockZ(), VillageSiteGrid.MAX_RADIUS);
         FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
+        int missing = needs.missing(plan, beds);
+        for (int i = 0; i < COVERS.size() && missing > 0; i++) {
+            FreePlan larger = FreePlan.of(site.grid(), needs.catalogue(), needs.withCover(COVERS.get(i)).level());
+            int others = needs.missing(larger, beds);
+            if (others < missing) {
+                plan = larger;
+                missing = others;
+            }
+        }
         List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size));
         FreeStreetPiece.Materials materials = new FreeStreetPiece.Materials(variant.wall().streetStairs(),
                 variant.wall().pier().rail(), Blocks.LANTERN.defaultBlockState());
@@ -130,9 +141,8 @@ final class FreeVillage {
         List<String> problems = new ArrayList<>(needs.missing().stream().map(kind -> "no building of " + kind).toList());
         buildings.missing().forEach(building -> problems.add("no building for the plot " + building.plot()));
         int needed = needs.level().counts().values().stream().mapToInt(Integer::intValue).sum();
-        int missing = Math.max(0, needed - plan.buildings().size());
         if (!problems.isEmpty() || missing > 0) {
-            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing plots of {} and"
+            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing buildings of {} and"
                     + " these problems: {}", level, context.chunkPos(), missing, needed, problems);
         }
         VillagePlan none = new VillagePlan(List.of(), List.of(), needed, missing, 0, Map.of(), 0,
