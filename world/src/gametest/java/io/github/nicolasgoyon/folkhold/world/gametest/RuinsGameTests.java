@@ -37,11 +37,18 @@ public final class RuinsGameTests {
     }
 
     private static final BlockPos CHEST = new BlockPos(3, 1, 12);
+    /**
+     * The hearts of earlier tests at this distance or nearer go away before a test, in blocks. The bank chest of a
+     * village in ruins belongs to each active village with the chest in its area.
+     */
+    private static final double EARLIER_HEARTS_RADIUS = 256.0;
 
     private record Village(Settlement settlement, CaptainEntity captain) {
     }
 
     private static Village village(GameTestHelper helper) {
+        // A chest in ruins must not find the active village of an earlier test near it.
+        TestSupport.removeEarlierHearts(helper, helper.absolutePos(HEART), EARLIER_HEARTS_RADIUS);
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
         VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
