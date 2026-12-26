@@ -1,0 +1,76 @@
+package io.github.nicolasgoyon.folkhold.world.village.structure;
+
+import io.github.nicolasgoyon.folkhold.core.sim.village.HeightGrid;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlotTerrain;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.SiteGrid;
+import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
+
+/**
+ * The ground of a village site for the plan with a free outline ({@link SiteGrid}), before the generation of the
+ * chunks. The generation of the game does not use it.
+ *
+ * <p>The heights come from the grid columns of the {@link TerrainCache}, with an interpolation between them. The height
+ * of a cell is the height of its surface, the surface of the water included. A cell has water when its floor is lower
+ * than its surface. Lava is a barrier, as a crevasse. The caves and the ravines are not in the noise, thus the grid does
+ * not show them.
+ *
+ * @param grid the cells
+ * @param minX the X of the first cell in the world
+ * @param minZ the Z of the first cell in the world
+ */
+public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
+    /**
+     * The largest distance from the middle of the start chunk to a side of the grid, in blocks. The pieces of a
+     * structure stay 8 chunks or less from its start chunk.
+     */
+    public static final int MAX_RADIUS = 128;
+
+    /**
+     * Reads the ground around a position.
+     *
+     * @param terrain the terrain cache of the layout
+     * @param x       the X of the middle
+     * @param z       the Z of the middle
+     * @param radius  the distance from the middle to each side, {@link #MAX_RADIUS} blocks or less
+     * @return the grid
+     */
+    public static VillageSiteGrid read(TerrainCache terrain, int x, int z, int radius) {
+        if (radius <= 0 || radius > MAX_RADIUS) {
+            throw new IllegalArgumentException("Wrong radius of a site: " + radius);
+        }
+        int size = 2 * radius;
+        int minX = x - radius;
+        int minZ = z - radius;
+        int[] heights = new int[size * size];
+        boolean[] water = new boolean[size * size];
+        boolean[] lava = new boolean[size * size];
+        for (int i = 0; i < heights.length; i++) {
+            int blockX = minX + i % size;
+            int blockZ = minZ + i / size;
+            heights[i] = HeightGrid.interpolate(blockX, blockZ, TerrainCache.GRID, terrain::surface);
+            int floor = HeightGrid.interpolate(blockX, blockZ, TerrainCache.GRID,
+                    (cornerX, cornerZ) -> terrain.column(cornerX, cornerZ).floor());
+            if (floor < heights[i]) {
+                PlotTerrain.Column nearest = terrain.column(nearest(blockX), nearest(blockZ));
+                lava[i] = nearest.lava();
+                water[i] = !nearest.lava();
+            }
+        }
+        return new VillageSiteGrid(new SiteGrid(size, heights, water, lava), minX, minZ);
+    }
+
+    /** The coordinate of the nearest grid column. */
+    private static int nearest(int coordinate) {
+        return Math.floorDiv(coordinate + TerrainCache.GRID / 2, TerrainCache.GRID) * TerrainCache.GRID;
+    }
+
+    /** The X of a cell in the world. */
+    public int x(int cell) {
+        return minX + cell % grid.size();
+    }
+
+    /** The Z of a cell in the world. */
+    public int z(int cell) {
+        return minZ + cell / grid.size();
+    }
+}
