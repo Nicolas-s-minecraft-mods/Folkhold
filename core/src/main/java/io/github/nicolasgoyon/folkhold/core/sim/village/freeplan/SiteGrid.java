@@ -16,6 +16,7 @@ public final class SiteGrid {
     private final boolean[] water;
     private final boolean[] crevasse;
     private final boolean[] blocked;
+    private final double reach;
 
     /**
      * Makes a grid.
@@ -26,6 +27,10 @@ public final class SiteGrid {
      * @param crevasse the cells of a crevasse
      */
     public SiteGrid(int size, int[] heights, boolean[] water, boolean[] crevasse) {
+        this(size, heights, water, crevasse, Double.POSITIVE_INFINITY);
+    }
+
+    private SiteGrid(int size, int[] heights, boolean[] water, boolean[] crevasse, double reach) {
         int cells = size * size;
         if (heights.length != cells || water.length != cells || crevasse.length != cells) {
             throw new IllegalArgumentException("The site needs " + cells + " cells");
@@ -34,10 +39,30 @@ public final class SiteGrid {
         this.heights = heights.clone();
         this.water = water.clone();
         this.crevasse = crevasse.clone();
+        this.reach = reach;
         this.blocked = new boolean[cells];
         for (int i = 0; i < cells; i++) {
             blocked[i] = water[i] || crevasse[i] || cliff(i);
         }
+    }
+
+    /**
+     * The same ground with a limit for the ground of a new village. The cells out of the limit are not barriers: the walls
+     * and the gates go in front of them.
+     *
+     * @param radius the largest distance from the middle of the site, in cells
+     * @return the grid with the limit
+     */
+    public SiteGrid within(double radius) {
+        return new SiteGrid(size, heights, water, crevasse, radius);
+    }
+
+    /** True if a new village can take the cell (see {@link #within}). */
+    boolean inReach(int cell) {
+        double middle = (size - 1) / 2.0;
+        int x = cell % size;
+        int z = cell / size;
+        return Math.hypot(x - middle, z - middle) <= reach;
     }
 
     private boolean cliff(int i) {

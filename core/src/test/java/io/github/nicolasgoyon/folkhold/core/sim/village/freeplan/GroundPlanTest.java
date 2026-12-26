@@ -91,6 +91,23 @@ class GroundPlanTest {
         assertEquals(List.of(), plan.gates());
     }
 
+    /** A large village stays in the reach of its site. Its wall goes around it, with gates and no natural barrier. */
+    @Test
+    void villageStaysInTheReachOfItsSite() {
+        SiteGrid site = TestSites.dry(160, (x, z) -> x / 20).within(60);
+        GroundPlan plan = GroundPlan.of(site, new GroundPlan.Size(100_000, List.of()));
+        Wall wall = plan.outerWall();
+        int inside = 0;
+        for (int i = 0; i < site.cells(); i++) {
+            inside += wall.inside(i) ? 1 : 0;
+            int z = i / 160;
+            assertFalse(wall.inside(i) && Math.hypot(i % 160 - 79.5, z - 79.5) > 61, "A cell out of the reach");
+            assertFalse(wall.natural(i));
+        }
+        assertTrue(inside > 10_000, "Cells in the wall: " + inside);
+        assertTrue(plan.gates().size() > 1);
+    }
+
     @Test
     void wrongInputIsAnError() {
         assertThrows(IllegalArgumentException.class, () -> new GroundPlan.Size(0, List.of()));

@@ -137,13 +137,16 @@ class VillageSiteGridTest {
                 GroundPlan plan = GroundPlan.of(grid, size);
                 long time = millis(start);
                 int reach = 0;
+                int area = 0;
                 for (int cell = 0; cell < grid.cells(); cell++) {
                     if (plan.outerWall().inside(cell)) {
+                        area++;
                         reach = Math.max(reach, Math.max(Math.abs(cell % grid.size() - VillageSiteGrid.MAX_RADIUS),
                                 Math.abs(cell / grid.size() - VillageSiteGrid.MAX_RADIUS)));
                     }
                 }
-                print("plan | " + site.toShortString() + " | area " + size.area() + " | " + time + " ms | reach " + reach);
+                print("plan | " + site.toShortString() + " | area " + size.area() + " | " + time + " ms | reach " + reach
+                        + " | cells " + area);
             }
         }
     }
