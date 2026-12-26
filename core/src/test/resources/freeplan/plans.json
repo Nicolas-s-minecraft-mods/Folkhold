@@ -441,8 +441,8 @@
     "farmhouse 198 168 17 9 E 41495 0 1",
     "farmhouse 184 187 17 9 E 46041 0 1",
     "townhouse 64 96 9 13 N 22868 3 1",
-    "townhouse 64 80 13 9 E 20237 0 1",
-    "townhouse 82 80 13 9 W 20241 2 1",
+    "townhouse 64 80 13 9 E 20237 1 1",
+    "townhouse 83 80 13 9 W 20242 3 1",
     "townhouse 70 141 13 9 E 34883 0 1",
     "workshop 78 119 9 9 N 28402 0 1",
     "workshop 64 129 9 9 S 33188 0 1",
@@ -450,12 +450,12 @@
     "workshop 54 112 9 9 S 29098 0 1",
     "workshop 68 68 9 9 E 17357 0 1",
     "workshop 83 70 9 9 W 17842 3 1",
-    "workshop 46 96 9 9 N 22850 3 1",
+    "workshop 45 95 9 9 N 22609 3 1",
     "detached_home 33 109 20 12 W 27632 1 1",
     "detached_home 57 55 20 12 E 14717 0 1",
     "detached_home 148 152 20 12 E 38088 3 1",
-    "detached_home 36 92 9 9 W 23075 3 1",
     "detached_home 37 61 9 9 N 14441 3 1",
+    "detached_home 35 92 9 9 W 23074 2 1",
     "detached_home 34 80 9 9 S 21398 0 1",
     "detached_home 127 113 9 9 S 29411 0 1",
     "detached_home 115 148 9 9 S 37799 0 1",
@@ -477,8 +477,8 @@
     "detached_home 224 219 9 9 E 53753 0"
    ],
    "streets": {
-    "cells": 2463,
-    "crc": 3433733363
+    "cells": 2415,
+    "crc": 4149399009
    }
   },
   "network": {
@@ -487,8 +487,7 @@
     32336,
     21850,
     9660,
-    40500,
-    41934
+    40738
    ],
    "plots": [
     "church 87 96 13 21 S 28173 0 1",
@@ -502,28 +501,28 @@
     "farmhouse 26 95 9 17 N 22590 3 1",
     "farmhouse 60 53 17 9 E 13757 0 1",
     "bank 77 97 9 9 S 25521 0 1",
-    "townhouse 72 119 13 9 E 29605 0 1",
     "townhouse 64 96 9 13 N 22868 3 1",
-    "townhouse 64 80 13 9 E 20237 0 1",
-    "townhouse 72 138 13 9 E 34165 0 1",
-    "workshop 61 126 9 9 S 32465 0 1",
-    "workshop 117 128 9 9 N 30601 3 1",
-    "workshop 80 70 9 9 S 19044 0 1",
-    "workshop 55 116 9 9 W 28854 3 1",
+    "townhouse 64 80 13 9 E 20237 1 1",
+    "townhouse 70 141 13 9 E 34883 0 1",
+    "townhouse 80 66 9 13 N 15684 3 1",
+    "workshop 78 119 9 9 N 28402 0 1",
+    "workshop 64 129 9 9 S 33188 0 1",
     "workshop 68 68 9 9 E 17357 0 1",
-    "workshop 40 92 9 9 E 23089 0 1",
-    "workshop 39 66 9 9 N 15643 3 1",
-    "detached_home 129 140 9 9 E 34698 0 1",
+    "workshop 130 131 9 9 S 33734 0 1",
+    "workshop 33 67 9 9 E 17082 0 1",
+    "workshop 42 94 9 9 N 22366 2 1",
+    "workshop 44 112 9 9 E 27893 0 1",
     "detached_home 34 80 9 9 S 21398 0 1",
     "detached_home 127 113 9 9 S 29411 0 1",
-    "detached_home 40 107 9 9 E 26689 0 1",
-    "detached_home 115 148 9 9 E 36604 0 1",
-    "detached_home 141 141 9 9 S 36145 1 1",
     "detached_home 24 80 9 9 S 21388 0 1",
-    "detached_home 20 51 9 9 S 14424 0 1",
-    "detached_home 169 157 9 9 E 38818 0 1",
+    "detached_home 116 158 9 9 E 39005 0 1",
+    "detached_home 19 50 9 9 S 14183 0 1",
+    "detached_home 138 153 9 9 W 37817 1 1",
+    "detached_home 148 155 9 9 N 37112 3 1",
+    "detached_home 158 156 9 9 S 39762 3 1",
     "detached_home 157 138 9 9 N 33041 2 1",
-    "detached_home 170 181 9 9 E 44579 0 1",
+    "detached_home 168 159 9 9 S 40492 0 1",
+    "detached_home 169 176 9 9 E 43378 0 1",
     "detached_home 182 178 9 9 E 43871 3 1",
     "detached_home 185 151 9 9 E 37394 3 1",
     "detached_home 207 197 9 9 E 48456 0 1",
@@ -533,8 +532,8 @@
     "detached_home 224 219 9 9 E 53753 0"
    ],
    "streets": {
-    "cells": 2415,
-    "crc": 279848972
+    "cells": 2474,
+    "crc": 2124804291
    }
   },
   "plaza": {

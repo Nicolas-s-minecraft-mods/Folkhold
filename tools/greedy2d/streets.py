@@ -74,13 +74,20 @@ def _street_path(plan, sources, goal_test, passable, heuristic=None, extra=None)
 
 
 def _add_street(plan, path, kind):
-    """Add a center line and widen it to 3 cells. The street does not go on a plot."""
+    """Add a center line and widen it to 3 cells.
+
+    The street does not go on a plot.
+    Rule `side_slope`: it does not go on a side cell with a step of more than `max_step` blocks. Thus a lane that ends
+    on a side cell has a walk to the center line.
+    """
     site = plan.site
+    rule = plan.rule("side_slope")
     plan.street_paths.append((kind, path))
     for i in path:
         for j in [i] + list(site.neighbors4(i)):
             if j not in plan.occupied and plan.inside[j] and not site.blocked(j) \
-                    and (j not in plan.walls[-1]["cells"] or j == i):
+                    and (j not in plan.walls[-1]["cells"] or j == i) \
+                    and (not rule or abs(site.heights[j] - site.heights[i]) <= rule["max_step"]):
                 if j not in plan.streets:
                     plan.streets.add(j)
                     plan.street_kinds[j] = kind

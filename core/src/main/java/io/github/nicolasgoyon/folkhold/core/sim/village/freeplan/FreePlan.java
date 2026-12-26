@@ -92,6 +92,11 @@ public final class FreePlan {
         return Optional.ofNullable(draft.kind(cell));
     }
 
+    /** The heights of the streets, their stairs and their lamps. */
+    public StreetSurface surface() {
+        return StreetSurface.of(draft);
+    }
+
     /** The buildings, the large buildings first. */
     public List<Building> buildings() {
         return buildings;

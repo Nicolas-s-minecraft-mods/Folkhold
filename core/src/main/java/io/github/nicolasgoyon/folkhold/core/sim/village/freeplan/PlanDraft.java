@@ -81,14 +81,18 @@ final class PlanDraft {
         return i -> outer.inside(i) && !site.blocked(i) && !outer.line(i) && !plaza[i] && !near[i];
     }
 
-    /** Adds a center line and makes the street 3 cells wide. The street does not go on a plot. */
+    /**
+     * Adds a center line and makes the street 3 cells wide. The street does not go on a plot, and not on a side cell
+     * with a step of more than {@link Region#MAX_STEP} blocks. Thus a lane that ends on a side cell has a walk to the
+     * center line.
+     */
     void addStreet(Street street) {
         streets.add(street);
         for (int cell : street.path()) {
             pave(cell, street.kind(), true);
             for (int side = 0; side < Cells.SIDES; side++) {
                 int j = site.neighbor(cell, side);
-                if (j >= 0) {
+                if (j >= 0 && site.step(cell, j) <= Region.MAX_STEP) {
                     pave(j, street.kind(), false);
                 }
             }
