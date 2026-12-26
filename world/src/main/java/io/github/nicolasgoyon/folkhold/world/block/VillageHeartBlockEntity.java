@@ -68,6 +68,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageTickets;
+import io.github.nicolasgoyon.folkhold.world.village.WallGates;
 import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
@@ -242,6 +243,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /** The zones of the wall where the villagers do not walk, or null before the first use. Not saved. */
     @Nullable
     private WallZones wallZones;
+    /** The gates of the walls, or null before the first use. Not saved. */
+    @Nullable
+    private WallGates wallGates;
     /**
      * The beds with no way from their villagers, with the game time of the end of the rule (see
      * {@link VillageHomes#reroute}). The map is not saved.
@@ -1272,6 +1276,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      */
     public void onRingWallChanged(ServerLevel serverLevel) {
         wallZones = null;
+        wallGates = null;
         tradePlaceCache = null;
         VillageHearts.register(serverLevel, worldPosition, repairReference(serverLevel).flatMap(VillageReference::area));
         setChanged();
@@ -1288,6 +1293,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /** The parts of the stone wall changed: the zones of the wall come again from the reference. */
     public void onStoneWallChanged() {
         wallZones = null;
+        wallGates = null;
         setChanged();
     }
 
@@ -1311,6 +1317,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         grownHomes.removeIf(found -> found.origin().equals(piece.origin()) && found.rotation() == piece.rotation());
         grownHomes.add(piece);
         wallZones = null;
+        wallGates = null;
         setChanged();
     }
 
@@ -1341,6 +1348,21 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
+     * The gates of the walls of the village, from the structure pieces of the village.
+     *
+     * @param serverLevel the level of the heart
+     * @return the gates, or {@link WallGates#NONE} for a heart outside a village structure
+     */
+    public WallGates wallGates(ServerLevel serverLevel) {
+        if (wallGates == null) {
+            wallGates = repairReference(serverLevel)
+                    .map(reference -> WallGates.of(serverLevel.getStructureManager(), reference))
+                    .orElse(WallGates.NONE);
+        }
+        return wallGates;
+    }
+
+    /**
      * The positions of the fence gates of the gates of the village (see {@link VillageLayout#gates}), as a set of
      * {@link BlockPos#asLong} values. The set follows the last scan of the layout. The path finder of the villagers
      * reads it (see {@link FolkNavigation}).
@@ -1367,6 +1389,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         repairReference = reference;
         repairReferenceSearched = true;
         wallZones = null;
+        wallGates = null;
         tradePlaceCache = null;
         if (level != null) {
             VillageHearts.register(level, worldPosition,
@@ -1934,13 +1957,14 @@ public class VillageHeartBlockEntity extends BlockEntity {
 
     /**
      * The first station position toward the heart from a gate or a post, see {@link #guardStations()}. The search
-     * follows the main axis toward the heart first, then the other axis. A tower in a corner of the wall can have its
+     * follows the way in of a gate of a wall, then the main axis toward the heart, then the other axis. A tower in a corner of the wall can have its
      * stair on one axis.
      */
     private Optional<BlockPos> station(BlockPos from) {
         int dx = Integer.signum(worldPosition.getX() - from.getX());
         int dz = Integer.signum(worldPosition.getZ() - from.getZ());
         List<BlockPos> steps = new ArrayList<>();
+        wallOut(from).ifPresent(out -> steps.add(BlockPos.ZERO.relative(out.getOpposite())));
         BlockPos alongX = new BlockPos(dx, 0, 0);
         BlockPos alongZ = new BlockPos(0, 0, dz);
         boolean xFirst = Math.abs(worldPosition.getX() - from.getX()) >= Math.abs(worldPosition.getZ() - from.getZ());
@@ -2004,8 +2028,20 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return towardHeart(gate, GATE_WATCH_DISTANCE);
     }
 
-    /** The position at the given distance from a gate block, toward the heart, on the main axis to the heart. */
+    /** The way out of a gate of a wall, empty for another fence gate. */
+    private Optional<Direction> wallOut(BlockPos gate) {
+        return level instanceof ServerLevel serverLevel ? wallGates(serverLevel).out(gate) : Optional.empty();
+    }
+
+    /**
+     * The position at the given distance from a gate block, in the village: on the way in of a gate of a wall, else on the
+     * main axis to the heart.
+     */
     private BlockPos towardHeart(BlockPos gate, int distance) {
+        Optional<Direction> out = wallOut(gate);
+        if (out.isPresent()) {
+            return gate.relative(out.get().getOpposite(), distance);
+        }
         int dx = worldPosition.getX() - gate.getX();
         int dz = worldPosition.getZ() - gate.getZ();
         if (Math.abs(dx) >= Math.abs(dz)) {

@@ -23,6 +23,8 @@ import java.util.TreeMap;
  *       less.</li>
  *   <li>The front of a gate, or the bank at the end of its bridge, is a ramp from the floor of the gate to the ground,
  *       {@link #FRONT} rows long at most.</li>
+ *   <li>The outer wall has the towers of the garrison behind it (see {@link TowerFinder}). The ground of a tower is
+ *       flat.</li>
  *   <li>A street through an inner wall has an opening, and a gate where a gate has space.</li>
  * </ul>
  */
@@ -40,6 +42,7 @@ public final class WallSurface {
     private final List<Gateway> gateways;
     private final SortedMap<Integer, Integer> columns;
     private final SortedMap<Integer, Integer> fronts;
+    private final List<Tower> towers;
 
     /**
      * A gate on the straight line of a wall.
@@ -57,17 +60,18 @@ public final class WallSurface {
     }
 
     private WallSurface(List<Gateway> gateways, SortedMap<Integer, Integer> columns,
-            SortedMap<Integer, Integer> fronts) {
+            SortedMap<Integer, Integer> fronts, List<Tower> towers) {
         this.gateways = List.copyOf(gateways);
         this.columns = Collections.unmodifiableSortedMap(columns);
         this.fronts = Collections.unmodifiableSortedMap(fronts);
+        this.towers = List.copyOf(towers);
     }
 
     /** The walls of a plan, the inner wall first. */
-    static List<WallSurface> of(PlanDraft draft, StreetSurface surface) {
+    static List<WallSurface> of(PlanDraft draft, List<Plot> built, StreetSurface surface, int towers) {
         List<WallSurface> walls = new ArrayList<>();
         for (Wall wall : draft.ground.walls()) {
-            walls.add(new Builder(draft, surface, wall).build());
+            walls.add(new Builder(draft, surface, wall).build(built, towers));
         }
         return walls;
     }
@@ -87,6 +91,11 @@ public final class WallSurface {
         return fronts;
     }
 
+    /** The towers of the garrison, the towers of the gates first. */
+    public List<Tower> towers() {
+        return towers;
+    }
+
     /** The work on one wall. */
     private static final class Builder {
         private final PlanDraft draft;
@@ -99,6 +108,8 @@ public final class WallSurface {
         private final boolean[] gate;
         /** The cells of the opening and of the posts of the gates. */
         private final boolean[] built;
+        /** The height of each cell with the towers. */
+        private final int[] ground;
         private final List<Gateway> gateways = new ArrayList<>();
 
         Builder(PlanDraft draft, StreetSurface surface, Wall wall) {
@@ -110,12 +121,14 @@ public final class WallSurface {
             this.inside = new boolean[site.cells()];
             this.gate = new boolean[site.cells()];
             this.built = new boolean[site.cells()];
+            this.ground = new int[site.cells()];
             for (int i = 0; i < inside.length; i++) {
                 inside[i] = wall.inside(i);
+                ground[i] = site.height(i);
             }
         }
 
-        WallSurface build() {
+        WallSurface build(List<Plot> built, int count) {
             if (outer) {
                 for (Gate planned : draft.ground.gates()) {
                     outerGate(planned);
@@ -128,7 +141,10 @@ public final class WallSurface {
                     }
                 }
             }
-            return new WallSurface(gateways, columns(), fronts());
+            List<Tower> towers = outer ? new TowerFinder(draft, built, surface.lamps(), gate)
+                    .find(gateways.stream().map(Gateway::cell).toList(), count) : List.of();
+            towers.forEach(tower -> tower.cells(site).forEach(cell -> ground[cell] = tower.height()));
+            return new WallSurface(gateways, columns(), fronts(), towers);
         }
 
         private void outerGate(Gate planned) {
@@ -269,13 +285,13 @@ public final class WallSurface {
         }
 
         private int base(int cell) {
-            int base = site.height(cell);
+            int base = ground[cell];
             int x = cell % site.size();
             int z = cell / site.size();
             for (int dz = -NEAR; dz <= NEAR; dz++) {
                 for (int dx = -NEAR; dx <= NEAR; dx++) {
                     if (x + dx >= 0 && z + dz >= 0 && x + dx < site.size() && z + dz < site.size()) {
-                        base = Math.max(base, site.height((z + dz) * site.size() + x + dx) - 1);
+                        base = Math.max(base, ground[(z + dz) * site.size() + x + dx] - 1);
                     }
                 }
             }

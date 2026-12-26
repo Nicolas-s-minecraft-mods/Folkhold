@@ -1,0 +1,74 @@
+package io.github.nicolasgoyon.folkhold.world.village;
+
+import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+/**
+ * The gates of the walls of a village, from its structure pieces (see {@link VillageReference.Piece}). A gate is a
+ * template piece with the name {@value #GATE}. The outside of this template is to the north. A wall can be near the
+ * heart, and its gate can be on each side of the heart: the piece gives the way out.
+ */
+public final class WallGates {
+    /** The name of the template of a gate, the last part of its id. */
+    public static final String GATE = "gate";
+    /** No gate: a village with no structure pieces. */
+    public static final WallGates NONE = new WallGates(List.of());
+
+    private final List<Gate> gates;
+
+    private record Gate(BoundingBox box, Direction out) {
+    }
+
+    private WallGates(List<Gate> gates) {
+        this.gates = List.copyOf(gates);
+    }
+
+    /**
+     * The gates of a village.
+     *
+     * @param templates the templates of the level
+     * @param reference the reference of the village
+     * @return the gates
+     */
+    public static WallGates of(StructureTemplateManager templates, VillageReference reference) {
+        List<Gate> gates = new ArrayList<>();
+        for (VillageReference.Piece piece : reference.pieces()) {
+            if (isGate(piece.template())) {
+                templates.get(piece.template()).ifPresent(template -> gates.add(new Gate(template.getBoundingBox(
+                        new StructurePlaceSettings().setRotation(piece.rotation()), piece.origin()),
+                        piece.rotation().rotate(Direction.NORTH))));
+            }
+        }
+        return new WallGates(gates);
+    }
+
+    /** The gates of the village of a heart, {@link #NONE} with no heart at the position. */
+    static WallGates of(ServerLevel level, BlockPos heart) {
+        return level.getBlockEntity(heart) instanceof VillageHeartBlockEntity entity ? entity.wallGates(level) : NONE;
+    }
+
+    /** True if a template is a gate of a wall: the last part of its id is {@value #GATE}. */
+    static boolean isGate(Identifier template) {
+        String path = template.getPath();
+        return path.equals(GATE) || path.endsWith("/" + GATE);
+    }
+
+    /**
+     * The direction out of the village at a position in a gate.
+     *
+     * @param pos the position of a fence gate
+     * @return the direction, or empty for a position that is not in a gate of a wall
+     */
+    public Optional<Direction> out(BlockPos pos) {
+        return gates.stream().filter(gate -> gate.box().isInside(pos)).map(Gate::out).findFirst();
+    }
+}

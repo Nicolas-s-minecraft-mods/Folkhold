@@ -67,7 +67,7 @@ public final class FreeWallGameTests {
         FreePlan plan = FreePlan.of(site.grid(), new Catalogue(List.of(FreeSites.type("home", 9, 9, 1)), "home"),
                 new VillageLevel(Map.of("home", 16), 0.3, List.of(), 0, 0));
         StreetSurface surface = plan.surface();
-        WallSurface wall = plan.walls(surface).getLast();
+        WallSurface wall = plan.walls(surface, 0).getLast();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         List<StructurePiece> pieces = new ArrayList<>(FreeStreetPiece.of(site, plan, surface, List.of(), List.of(wall),

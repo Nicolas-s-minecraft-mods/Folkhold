@@ -4,6 +4,7 @@ import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,7 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  * <ul>
  *   <li>The gates of the palisade are the fence gates at {@link #WALL_DISTANCE} blocks or more from the heart, on
- *       the axis of their passage. The other fence gates (gardens, pens) do not get stairs.</li>
+ *       the axis of their passage, and all the fence gates of the gates of the walls (see {@link WallGates}). The
+ *       other fence gates (gardens, pens) do not get stairs.</li>
  *   <li>The fence gates side by side make one exit. The column in the middle of the exit gives the terrain level, and
  *       all the columns of the exit get the same steps.</li>
  *   <li>The fence gates stacked on a fence gate of an exit, on the same axis, are in the same column of the exit. The
@@ -333,6 +335,7 @@ public final class VillageExits {
      */
     private static List<Exit> exits(ServerLevel level, BlockPos heart, List<BlockPos> gates) {
         List<Exit> exits = new ArrayList<>();
+        WallGates walls = WallGates.of(level, heart);
         List<BlockPos> sorted = new ArrayList<>(gates);
         sorted.sort(Comparator.<BlockPos>comparingInt(pos -> pos.getY()).thenComparingInt(pos -> pos.getX())
                 .thenComparingInt(pos -> pos.getZ()));
@@ -344,10 +347,11 @@ public final class VillageExits {
             }
             Direction facing = broken ? brokenFacing(level, heart, gate, gates)
                     : state.getValue(FenceGateBlock.FACING);
-            Direction out = gate.relative(facing).distSqr(heart) > gate.relative(facing.getOpposite()).distSqr(heart)
-                    ? facing : facing.getOpposite();
+            Optional<Direction> wall = walls.out(gate);
+            Direction out = wall.orElse(gate.relative(facing).distSqr(heart)
+                    > gate.relative(facing.getOpposite()).distSqr(heart) ? facing : facing.getOpposite());
             int distance = Math.abs(out.getAxis().choose(gate.getX() - heart.getX(), 0, gate.getZ() - heart.getZ()));
-            if (distance < WALL_DISTANCE) {
+            if (wall.isEmpty() && distance < WALL_DISTANCE) {
                 continue;
             }
             BlockPos below = gate.below();

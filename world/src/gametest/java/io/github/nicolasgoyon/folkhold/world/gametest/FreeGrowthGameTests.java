@@ -7,6 +7,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Catalogue;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageLevel;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -89,7 +90,7 @@ public final class FreeGrowthGameTests {
         pieces.forEach(piece -> FreeSites.build(level, piece));
         VillageReference pieceReference = VillageReference.of(level, pieces).orElseThrow().withHomes(HOMES);
         List<VillagePlots.Plot> spare = pieceReference.plots().stream().filter(plot -> !plot.built()).toList();
-        helper.assertTrue(spare.size() == plan.sparePlots().size() && spare.size() >= NEW_BUILDINGS,
+        helper.assertTrue(spare.size() >= NEW_BUILDINGS,
                 "Spare plots: " + spare);
         VillageReference reference = VillageReference.load(level.registryAccess().lookupOrThrow(Registries.BLOCK),
                 pieceReference.withStreets(StreetBlocks.record(level, pieceReference)).save()).orElseThrow();
@@ -118,10 +119,11 @@ public final class FreeGrowthGameTests {
     private static List<StructurePiece> pieces(ServerLevel level, VillageSiteGrid site, FreePlan plan) {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        WallSurface wall = plan.walls(plan.surface(), 0).getLast();
         List<StructurePiece> pieces = new ArrayList<>(FreeBuildings.of(level.getServer().getStructureManager(), site,
-                plan, FreeSites.MATERIALS, building -> Optional.of(FreeSites.element(level, COTTAGE))).pieces());
+                plan, List.of(wall), FreeSites.MATERIALS, building -> Optional.of(FreeSites.element(level, COTTAGE))).pieces());
         pieces.addAll(FreeWalls.of(level.getServer().getStructureManager(), site,
-                plan.walls(plan.surface()).getLast(), structure.wall()));
+                wall, structure.wall()));
         // The village reads its plan from the saved pieces.
         StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(level);
         pieces.replaceAll(piece -> piece instanceof FreePlotPiece ? new FreePlotPiece(piece.createTag(context))

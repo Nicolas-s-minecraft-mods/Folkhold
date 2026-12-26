@@ -117,16 +117,7 @@ final class PlanDraft {
     /** Takes the cells of a plot and of the path of its entrance. */
     void addPlot(Plot plot) {
         plots.add(plot);
-        int size = site.size();
-        for (int z = plot.z(); z < plot.z() + plot.sizeZ(); z++) {
-            for (int x = plot.x(); x < plot.x() + plot.sizeX(); x++) {
-                occupied[z * size + x] = true;
-            }
-        }
-        int out = plot.facing().dz() * size + plot.facing().dx();
-        for (int k = 0; k < plot.setback(); k++) {
-            occupied[plot.entrance() + out * k] = true;
-        }
+        plot.cells(site).forEach(cell -> occupied[cell] = true);
     }
 
     /** The cells where a center line crosses an inner wall, with a distance of 4 cells or more between them. */
