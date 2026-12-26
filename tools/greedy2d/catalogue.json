@@ -79,7 +79,8 @@
       "tiers": [{"floors": 1, "beds": 2, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 2}]
     },
     "detached_home": {
-      "footprint": [9, 9], "entrance": "front", "priority": 16, "max_slope": 3, "prefer": "plaza",
+      "footprint": [9, 9], "small_footprint": [9, 9], "entrance": "front", "priority": 16, "max_slope": 3,
+      "prefer": "plaza",
       "rules": {"street_access": true},
       "tiers": [{"floors": 1, "beds": 2, "jobs": 0}, {"floors": 2, "beds": 4, "jobs": 0}, {"floors": 3, "beds": 6, "jobs": 0}]
     }

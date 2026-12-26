@@ -10,6 +10,8 @@
     "large_plots": {"enabled": true},
     "band_street": {"enabled": true},
     "lanes": {"enabled": true, "access_depth": "auto", "max_lanes": 80},
+    "building_slope": {"enabled": true, "long_side": 12, "long_step": 4},
+    "small_footprints": {"enabled": true},
     "joined_lanes": {"enabled": true},
     "fill_band": {"enabled": true, "cover": 0.3},
     "tiers": {"enabled": true}

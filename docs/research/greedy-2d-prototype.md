@@ -207,6 +207,8 @@ Other tests with the baseline rules and the seeds 1, 2 and 3:
 | `plaza_frontage` | A building can have its entrance on the plaza. |
 | `lanes`, `access_depth: auto` | The space between 2 lanes comes from the depth of the home. |
 | `fill_band` | The ground that stays free gets spare plots, until the plots cover 30 % of the walled area. |
+| `small_footprints` | When no plot is free for the footprint of a type, its small footprint takes the place. |
+| `building_slope`, `long_side` | A long building has a higher slope limit. |
 | `tiers` | The buildings go up in tier while the beds or the jobs of the level are short. |
 
 ### Result with the building types of the baseline
@@ -257,12 +259,12 @@ One rule off, with these types. Mean values of 8 towns: the flat, mountain, rive
 | Rules | Built | Missing | Large missing | Walk to plaza | Walk to gate | Street parts |
 |---|---|---|---|---|---|---|
 | baseline | 35.5 | 2.5 | 2.1 | 49.3 | 45.2 | 4.6 |
-| draft, `large_plots` off | 36.4 | 1.6 | 1.3 | 49.6 | 41.5 | 1 |
-| draft, `band_street` off | 37.3 | 0.8 | 0 | 57.1 | 47.7 | 1 |
-| draft | 37.3 | 0.8 | 0 | 57.9 | 45.7 | 1 |
+| draft, `large_plots` off | 36.5 | 1.5 | 0.9 | 49.6 | 42.1 | 1 |
+| draft, `band_street` off | 37.5 | 0.5 | 0 | 55.9 | 47.3 | 1 |
+| draft | 37.5 | 0.5 | 0 | 56.6 | 46 | 1 |
 
 - The step of the large plots gives a place to each large building. The large buildings take the ground near the
-  plaza, so the walk of the homes to the plaza is 8 cells longer.
+  plaza, so the walk of the homes to the plaza is 7 cells longer.
 - The band street changes the measures only a little. Its effect is on the shape: a street goes along the wall from one
   main street to the next one. On the mountain, the band has separate parts and can have no band street. The lanes
   serve these parts.
@@ -271,29 +273,28 @@ One rule off, with these types. Mean values of 8 towns: the flat, mountain, rive
 
 The footprint of a type is one line of data, or the option `--footprint detached_home=12x20`. The region, the walls and
 the spaces between the lanes follow it. A tier of a building changes its floors, its beds and its jobs, not its
-footprint (#970). Mean values of a town, 3 seeds:
+footprint (#970). The table gives the homes of 3 towns (15 homes for each town) and the mean beds of a town. A town
+needs 64 beds:
 
-| Site | Home | Built | Missing | Beds, tier 1 for all | Beds, with tiers | Beds of the level |
-|---|---|---|---|---|---|---|
-| flat | 9 x 9 | 37 | 0 | 64 | 64 | 64 |
-| flat | 12 x 20 | 37 | 0 | 64 | 64 | 64 |
-| slope | 9 x 9 | 36.7 | 0.3 | 63.3 | 64 | 64 |
-| slope | 12 x 20 | 36.7 | 0.3 | 63.3 | 64 | 64 |
-| mountain | 9 x 9 | 36.3 | 0.7 | 62.7 | 64 | 64 |
-| mountain | 12 x 20 | 26 | 11 | 42 | 64 | 64 |
-| river | 9 x 9 | 39 | 0 | 68 | 68 | 64 |
-| river | 12 x 20 | 39 | 0 | 68 | 68 | 64 |
-| coast | 9 x 9 | 37 | 1.3 | 65.3 | 65.3 | 64 |
-| coast | 12 x 20 | 30.7 | 7.7 | 52 | 64 | 64 |
-| crevasse | 9 x 9 | 37 | 0 | 64 | 64 | 64 |
-| crevasse | 12 x 20 | 36.3 | 0.7 | 62.7 | 64 | 64 |
-| all | 9 x 9 | 37.2 | 0.4 | 64.6 | 64.9 | 64 |
-| all | 12 x 20 | 34.3 | 3.3 | 58.7 | 64.7 | 64 |
+| Site | Homes of 12 x 20 | Homes of 9 x 9 | Homes missing, `small_footprints` off | Beds, tier 1 for all, `small_footprints` off | Beds, with tiers, `small_footprints` off |
+|---|---|---|---|---|---|
+| flat | 45 | 0 | 0 | 64 | 64 |
+| slope | 42 | 3 | 3 | 62 | 64 |
+| mountain | 15 | 30 | 30 | 44 | 64 |
+| river | 45 | 0 | 0 | 68 | 68 |
+| coast | 42 | 3 | 3 | 63.3 | 65.3 |
+| crevasse | 43 | 2 | 2 | 62.7 | 64 |
 
-- On the flat, slope, river and crevasse sites, the town gets almost all its homes of 12 x 20.
-- On the mountain and coast sites, the ground has few plots of 12 x 20 with a slope of 3 blocks or less. The town loses
-  homes, and the higher tiers give the beds that are missing (#1011). In the image, the number on a building is its
-  tier.
+- Each town gets its 15 homes. When no plot of 12 x 20 is free, a home of 9 x 9 takes the place (`small_footprint` of
+  the type, rule `small_footprints`).
+- **Mountain:** the shelves between the cliffs are too narrow for 12 x 20. Of all the positions of this footprint, 47 to
+  69 % touch a cliff or a wall, and 20 to 36 % have a slope above 3 blocks. The town also uses all the ground that it
+  can reach. The higher slope limit gives only 3 more homes of 12 x 20 (15 in place of 12, for 3 towns).
+- **Coast:** the slope is the cause. With a limit of 3 blocks and no small homes, the 3 towns get 25 of 45 homes. With 5
+  blocks, they get 42.
+- The slope limit of a long building goes up 1 block for each 4 cells above 12 (rule `building_slope`). Thus a building
+  of 20 blocks in length has a limit of 5. The game needs a base or a terrace under it.
+- With no small homes, the higher tiers give the beds that are missing (#1011).
 - The beds and the jobs of each tier are values of the draft. The design of the tiers (#974) gives the real values.
 
 ![Homes of 12 x 20 on the river and on the mountain, then a town on the coast and a village on a river](greedy-2d-prototype/draft-footprints.png)
@@ -364,13 +365,12 @@ These rules give no clear gain on these sites:
   village.
 - **#1626 (fishing huts).** The distance to the water is a placement rule in the data.
 
-## Questions for the owner
+## Decisions and questions
 
-1. **Look.** Is the shape of the towns of the draft good for the game?
-2. **River.** Must a village stay on one bank with bridges at its gates, or can it have homes on the 2 banks?
-3. **Spare plots.** What stands on a spare plot: nothing, a garden or an outbuilding?
-4. **Small ground.** When a large home does not fit, does the plan take a smaller home, or a higher tier of the other
-   buildings?
+- **Look.** The owner accepts the shape of the mountain villages of the draft.
+- **River.** The village stays on one bank, with bridges at its gates. This is the default choice of the draft.
+- **Small ground.** A smaller home takes the place of a large home that does not fit.
+- **Question: spare plots.** What stands on a spare plot: nothing, a garden or an outbuilding?
 
 ## Limits of the study
 

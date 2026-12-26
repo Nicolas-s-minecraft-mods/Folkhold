@@ -10,14 +10,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import measures  # noqa: E402
+import placement  # noqa: E402
 import planner  # noqa: E402
 import terrain  # noqa: E402
 
 CATALOGUE = os.path.join(HERE, "catalogue.json")
 
 
-def make(site, seed, level="town", footprints=(), size=240):
+def make(site, seed, level="town", footprints=(), size=240, off=()):
     rules = planner.load_rules(os.path.join(HERE, "rules", "draft.json"))
+    for name in off:
+        planner.set_rule(rules, name, False)
     data = planner.load_buildings(CATALOGUE)
     for name, footprint in footprints:
         data["types"][name]["footprint"] = footprint
@@ -84,9 +87,25 @@ class DraftTest(unittest.TestCase):
         self.assertEqual(measures.street_parts(plan), 1)
 
 
+class SteepGroundTest(unittest.TestCase):
+    def test_a_small_home_takes_the_place_of_a_large_home_that_does_not_fit(self):
+        plan = make("mountain", 1, footprints=[("detached_home", [12, 20])])
+        homes = [sorted((b["w"], b["h"])) for b in plan.buildings if b["type"] == "detached_home" and not b["spare"]]
+        self.assertEqual(len(homes), plan.targets_by_type["detached_home"])
+        self.assertIn([12, 20], homes)
+        self.assertIn([9, 9], homes)
+
+    def test_a_long_building_has_a_higher_slope_limit(self):
+        plan = planner.Plan(terrain.generate("flat", 1, 96), planner.load_rules(
+            os.path.join(HERE, "rules", "draft.json")), planner.load_buildings(CATALOGUE), "hamlet")
+        plan.inside = [True] * (96 * 96)
+        placer = placement.Placer(plan)
+        self.assertEqual([placer._slope_limit({"max_slope": 3}, side) for side in (9, 12, 16, 20)], [3, 3, 4, 5])
+
+
 class TierTest(unittest.TestCase):
     def test_a_village_with_few_plots_uses_higher_tiers_on_the_same_footprints(self):
-        plan = make("mountain", 1, footprints=[("detached_home", [12, 20])])
+        plan = make("mountain", 1, footprints=[("detached_home", [12, 20])], off=("small_footprints",))
         footprints = {name: sorted(t["footprint"]) for name, t in plan.buildings_data["types"].items()}
         self.assertTrue(all(sorted((b["w"], b["h"])) == footprints[b["type"]] for b in plan.buildings))
         self.assertGreater(max(b["tier"] for b in plan.buildings), 1)

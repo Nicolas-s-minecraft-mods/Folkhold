@@ -55,7 +55,9 @@ class Placer:
 
     Rule `street_access`: the entrance is on a street, or `setback` cells or less from it. Off: the candidates are all
     the footprints on a grid of 2 cells.
-    Rule `building_slope`: the height range of the footprint is `max_slope` of the type or less.
+    Rule `building_slope`: the height range of the footprint is `max_slope` of the type or less. With
+    `long_side` and `long_step`, the limit goes up 1 block for each `long_step` cells of the longest side above
+    `long_side`. The game then needs a base or a terrace under the building.
     Rule `placement_rules`: the distances of the type (plaza, gate, water).
     Rule `neighbor_rules`: the `avoid` rule of the type.
     Rule `pack`: a candidate with more blocked cells around it comes first (`weight` cells of cost at most).
@@ -96,10 +98,13 @@ class Placer:
             self._water = water_distance(self.site)
         return self._water[i]
 
-    def street_candidates(self, name):
-        """The candidates with the entrance on a street, the best candidate first."""
+    def street_candidates(self, name, footprint=None):
+        """The candidates with the entrance on a street, the best candidate first.
+
+        `footprint` replaces the footprint of the type.
+        """
         n = self.site.size
-        w, d = self.types[name]["footprint"]
+        w, d = footprint or self.types[name]["footprint"]
         anchors = []
         edges = sorted(i for i in self.frontage if any(j not in self.frontage for j in self.site.neighbors4(i)))
         for facing in "NESW":
@@ -112,10 +117,10 @@ class Placer:
                     anchors.append((facing, sx, sy, x0, y0, setback))
         return self._select(name, anchors, self._on_street)
 
-    def ground_candidates(self, name, step, allowed):
+    def ground_candidates(self, name, step, allowed, footprint=None):
         """The candidates on a grid of `step` cells. `allowed(e)` tests the entrance cell."""
         n = self.site.size
-        w, d = self.types[name]["footprint"]
+        w, d = footprint or self.types[name]["footprint"]
         anchors = []
         for facing in "NESW":
             sx, sy = (w, d) if facing in "NS" else (d, w)
@@ -124,10 +129,10 @@ class Placer:
                     anchors.append((facing, sx, sy, x0, y0, 0))
         return self._select(name, anchors, lambda facing, ex, ey, setback: allowed(ey * n + ex))
 
-    def candidates(self, name):
+    def candidates(self, name, footprint=None):
         if self.access:
-            return self.street_candidates(name)
-        return self.ground_candidates(name, 2, lambda e: not self.bad[e] or e in self.plan.streets)
+            return self.street_candidates(name, footprint)
+        return self.ground_candidates(name, 2, lambda e: not self.bad[e] or e in self.plan.streets, footprint)
 
     def _on_street(self, facing, ex, ey, setback):
         """True when the entrance is on a street, or when a short path of free cells goes to a street."""
@@ -157,7 +162,7 @@ class Placer:
             if self.slope:
                 if (sx, sy) not in self._ranges:
                     self._ranges[(sx, sy)] = window_range(site, sx, sy)
-                if self._ranges[(sx, sy)][y0 * n + x0] > t.get("max_slope", 3):
+                if self._ranges[(sx, sy)][y0 * n + x0] > self._slope_limit(t, max(sx, sy)):
                     continue
             ex, ey = _door(facing, x0, y0, sx, sy)
             if not site.inside(ex, ey) or not entrance_ok(facing, ex, ey, setback):
@@ -176,6 +181,12 @@ class Placer:
             result.append((score, y0 * n + x0, facing, x0, y0, sx, sy, e, setback))
         result.sort()
         return result
+
+    def _slope_limit(self, t, side):
+        limit = t.get("max_slope", 3)
+        if "long_side" in self.slope:
+            limit += max(0, side - self.slope["long_side"]) // self.slope["long_step"]
+        return limit
 
     def _distances_ok(self, rules, x0, y0, sx, sy, e, centre):
         site = self.site
@@ -246,10 +257,12 @@ def place_buildings(plan):
     """Place the buildings that have no plot yet, type by type, in the order of priority.
 
     The planner sorts the candidates by the preference of the type and places the first candidates that fit.
+    Rule `small_footprints`: when no plot is free for the footprint of a type, its `small_footprint` takes the place.
     Rule `fill_band`: after the targets, add plots of the filler type until the plots cover `cover` of the walled area.
     """
     data = plan.buildings_data
     fill = plan.rule("fill_band")
+    small = plan.rule("small_footprints")
     placer = Placer(plan)
     filler = data.get("filler")
     pool = []
@@ -259,6 +272,9 @@ def place_buildings(plan):
         if placed >= want and name != filler:
             continue
         found = placer.candidates(name)
+        if small and "small_footprint" in data["types"][name]:
+            # The small plots come after all the large plots.
+            found += placer.candidates(name, data["types"][name]["small_footprint"])
         if name == filler:
             pool = found
         for cand in found:
