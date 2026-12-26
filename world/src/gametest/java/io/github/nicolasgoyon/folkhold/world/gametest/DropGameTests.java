@@ -60,6 +60,16 @@ public final class DropGameTests {
     private static final BlockPos TRENCH_TARGET = new BlockPos(15, 1, TRENCH_Z + TRENCH_WIDTH + 1);
     /** The time of the trench test, in ticks. */
     private static final int TRENCH_TICKS = 600;
+    /** The start of the villager in the test of the way around the trench. */
+    private static final BlockPos AROUND_START = new BlockPos(5, GROUND, TRENCH_Z - 2);
+    /** The bridge of the trench in the test of the way around: only the steps in the trench go up to it. */
+    private static final int AROUND_BRIDGE = 25;
+    /** The cobblestone walls along the trench leave these first positions free: the villager can fall there. */
+    private static final int AROUND_WALLS = 7;
+    /** The walk target in the test of the way around: on the ground on the other side of the trench. */
+    private static final BlockPos AROUND_TARGET = new BlockPos(AROUND_BRIDGE, GROUND, TRENCH_Z + TRENCH_WIDTH + 2);
+    /** The time of the test of the way around, in ticks. */
+    private static final int AROUND_TICKS = 1200;
 
     private DropGameTests() {
     }
@@ -219,12 +229,69 @@ public final class DropGameTests {
             helper.assertTrue(problems.isEmpty(), "The villager must not fall into the trench: " + problems);
             Path path = folk.getNavigation().createPath(bottom, 0);
             helper.assertTrue(path == null || !path.canReach(), "A villager of the village must find no path into "
-                    + "the trench: " + path);
+                    + "the trench: " + path + " " + nodes(path) + " at " + folk.position());
             helper.assertTrue(vanillaStart[0] != null, "The vanilla villager must land");
             helper.assertTrue(vanillaPath[0] != null && vanillaPath[0].canReach(), "A vanilla villager must find a "
                     + "path into the trench from " + vanillaStart[0] + ": " + vanillaPath[0]);
             helper.succeed();
         });
+    }
+
+    /**
+     * A trench is between a villager of the village and its walk target. The shortest walk falls into the trench and
+     * goes up steps to a bridge, far from the fall: the trench is a trap at the fall, and the villager does not go
+     * there. A longer walk goes around the end of the trench. The villager takes the longer walk and gets to its
+     * target. It does not stay at the edge of the trench, and it does not fall.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = AROUND_TICKS + 100, batch = "drops_around",
+            skyAccess = true)
+    public static void villagerWalksAroundATrench(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = trenchScene(helper);
+        for (int x = AROUND_BRIDGE + 1; x < ARENA - 1; x++) {
+            for (int z = TRENCH_Z; z < TRENCH_Z + TRENCH_WIDTH; z++) {
+                for (int y = 1; y <= DEPTH; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+        for (int step = 1; step <= DEPTH; step++) {
+            for (int z = TRENCH_Z; z < TRENCH_Z + TRENCH_WIDTH; z++) {
+                for (int y = 1; y <= step; y++) {
+                    helper.setBlock(new BlockPos(AROUND_BRIDGE - DEPTH + step, y, z), Blocks.STONE);
+                }
+            }
+        }
+        for (int x = 0; x < ARENA; x++) {
+            helper.setBlock(new BlockPos(x, GROUND, TRENCH_Z + TRENCH_WIDTH), Blocks.AIR);
+            helper.setBlock(new BlockPos(x, GROUND, TRENCH_Z - 1),
+                    x >= AROUND_WALLS && x < ARENA - 1 ? Blocks.COBBLESTONE_WALL : Blocks.AIR);
+        }
+        ServerLevel level = helper.getLevel();
+        BlockPos bottom = helper.absolutePos(new BlockPos(AROUND_START.getX(), 1, TRENCH_Z));
+        BlockPos top = helper.absolutePos(new BlockPos(AROUND_START.getX(), GROUND, TRENCH_Z - 1));
+        helper.assertTrue(Pits.isTrap(level, bottom, top), "The bottom of the trench must be a trap at the fall");
+        Villager folk = villager(helper, heart, AROUND_START, ModProfessions.INHABITANT.get());
+        BlockPos target = helper.absolutePos(AROUND_TARGET);
+        int ground = target.getY();
+        long start = level.getGameTime();
+        helper.onEachTick(() -> {
+            if ((level.getGameTime() - start) % TARGET_TICKS == 0) {
+                folk.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 0.6F, 0));
+            }
+            helper.assertTrue(folk.getY() > ground - 0.5, "The villager must not fall into the trench: "
+                    + describe(folk));
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(folk.onGround(), "The villager must land"))
+                .thenExecute(() -> {
+                    Path path = folk.getNavigation().createPath(target, 0);
+                    helper.assertTrue(path != null && path.canReach(), "The villager must find the way around the"
+                            + " trench: " + path);
+                    helper.assertTrue(FolkNavigation.hasWay(folk, target, 1), "The way around the trench must count");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(folk.blockPosition().closerThan(target, 2.0),
+                        "The villager must get to its target: " + describe(folk)))
+                .thenSucceed();
     }
 
     /** The exact position, the walk target and the path of a villager, for a failure message. */
@@ -279,6 +346,15 @@ public final class DropGameTests {
                     Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         });
         return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
+    }
+
+    /** The nodes of a path, for a failure message. */
+    private static String nodes(@Nullable Path path) {
+        StringBuilder nodes = new StringBuilder();
+        for (int i = 0; path != null && i < path.getNodeCount(); i++) {
+            nodes.append(path.getNodePos(i).toShortString()).append("; ");
+        }
+        return nodes.toString();
     }
 
     /** True if a villager is in the pit: in its square, below the ground. */
