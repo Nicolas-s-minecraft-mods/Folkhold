@@ -6,11 +6,13 @@ Example:
 
 Each site is a gray PNG file: the value of a pixel is the height of the cell above the lowest cell. The alpha channel
 gives the ground: 255 for ground, 254 for water and 253 for a crevasse. `plans.json` gives the plan of each site with
-the draft rules. The tests of the Java plan compare their plan with it.
+the draft rules: the ground, then the streets and the plots of the large buildings. `catalogue.json` is the file of the
+building types. The tests of the Java plan compare their plan with it.
 """
 import argparse
 import json
 import os
+import shutil
 import sys
 import zlib
 
@@ -23,12 +25,22 @@ import terrain  # noqa: E402
 SITES = (("flat", 1, "village"), ("slope", 1, "town"), ("mountain", 1, "town"), ("river", 1, "town"),
          ("coast", 1, "town"), ("crevasse", 3, "city"))
 SIZE = 240
+CATALOGUE = os.path.join(HERE, "catalogue.json")
+KINDS = {"main": 1, "band": 2, "lane": 3}
 
 
 def make_plan(preset, seed, level):
+    """The plan of a site, and its streets and plots before the step of the small buildings."""
     rules = planner.load_rules(os.path.join(HERE, "rules", "draft.json"))
-    data = planner.load_buildings(os.path.join(HERE, "catalogue.json"))
-    return planner.plan_village(terrain.generate(preset, seed, SIZE), rules, data, level)
+    data = planner.load_buildings(CATALOGUE)
+    before = {}
+
+    def keep(step, plan):
+        if step == "streets":
+            before.update(network(plan))
+
+    plan = planner.plan_village(terrain.generate(preset, seed, SIZE), rules, data, level, keep)
+    return plan, before
 
 
 def pixels(site):
@@ -62,9 +74,23 @@ def ground(plan):
     }
 
 
+def network(plan):
+    """The streets and the plots of a plan at this step. The checksum is over one byte for the kind of each cell."""
+    n = plan.site.size
+    return {
+        "streets": {"cells": len(plan.streets),
+                    "crc": zlib.crc32(bytes(KINDS.get(plan.street_kinds.get(i), 0) for i in range(n * n)))},
+        "inner_gates": list(plan.inner_gates),
+        "plots": ["%(type)s %(x)d %(y)d %(w)d %(h)d %(facing)s %(entrance)d %(setback)d" % b for b in plan.buildings],
+    }
+
+
 def plans():
-    return {"%s-%d" % (preset, seed): dict(level=level, **ground(make_plan(preset, seed, level)))
-            for preset, seed, level in SITES}
+    result = {}
+    for preset, seed, level in SITES:
+        plan, before = make_plan(preset, seed, level)
+        result["%s-%d" % (preset, seed)] = dict(level=level, large=before, **ground(plan))
+    return result
 
 
 def main(argv=None):
@@ -78,6 +104,7 @@ def main(argv=None):
         image = Image.new("LA", (SIZE, SIZE))
         image.putdata(pixels(site))
         image.save(os.path.join(args.out, "%s-%d.png" % (preset, seed)))
+    shutil.copyfile(CATALOGUE, os.path.join(args.out, "catalogue.json"))
     with open(os.path.join(args.out, "plans.json"), "w", encoding="utf-8") as f:
         json.dump(plans(), f, indent=1, sort_keys=True)
         f.write("\n")

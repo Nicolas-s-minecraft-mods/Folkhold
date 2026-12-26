@@ -25,6 +25,10 @@ class FixtureTest(unittest.TestCase):
                 site = terrain.generate(preset, seed, fixture.SIZE)
                 self.assertEqual(fixture.pixels(site), list(zip(raw[::2], raw[1::2])))
 
+    def test_catalogue(self):
+        self.assertEqual(fixture.planner.load_buildings(fixture.CATALOGUE),
+                         fixture.planner.load_buildings(os.path.join(FOLDER, "catalogue.json")))
+
     def test_plans(self):
         with open(os.path.join(FOLDER, "plans.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f), fixture.plans())

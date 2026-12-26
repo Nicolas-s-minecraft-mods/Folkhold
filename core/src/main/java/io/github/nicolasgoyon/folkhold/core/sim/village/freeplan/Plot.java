@@ -1,0 +1,32 @@
+package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
+
+/**
+ * The plot of a building.
+ *
+ * @param type     the name of the type of the building
+ * @param x        the smallest X
+ * @param z        the smallest Z
+ * @param sizeX    the number of cells on the X axis
+ * @param sizeZ    the number of cells on the Z axis
+ * @param facing   the side with the entrance
+ * @param entrance the cell in front of the middle of the entrance side
+ * @param setback  the number of cells of the path from the entrance to the street, 0 when the entrance is on a street
+ */
+public record Plot(String type, int x, int z, int sizeX, int sizeZ, Facing facing, int entrance, int setback) {
+    /** The middle cell on a site. */
+    int center(SiteGrid site) {
+        return (z + sizeZ / 2) * site.size() + x + sizeX / 2;
+    }
+
+    /** True if a cell is {@code margin} cells or less from the plot, on the 2 axes. */
+    boolean near(int cellX, int cellZ, int margin) {
+        return cellX >= x - margin && cellX < x + sizeX + margin && cellZ >= z - margin && cellZ < z + sizeZ + margin;
+    }
+
+    /** The distance between the nearest cells of 2 plots: 1 when they touch, 0 when they overlap. */
+    int distance(Plot other) {
+        int gapX = Math.max(other.x - (x + sizeX), x - (other.x + other.sizeX));
+        int gapZ = Math.max(other.z - (z + sizeZ), z - (other.z + other.sizeZ));
+        return Math.max(0, Math.max(gapX, gapZ) + 1);
+    }
+}

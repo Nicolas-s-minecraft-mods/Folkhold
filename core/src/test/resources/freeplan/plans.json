@@ -39,6 +39,33 @@
     ]
    }
   ],
+  "large": {
+   "inner_gates": [
+    34174,
+    28493,
+    15714,
+    38043,
+    38047,
+    16695,
+    37349,
+    28162
+   ],
+   "plots": [
+    "church 135 96 13 21 S 28221 0",
+    "town_hall 109 106 13 13 E 27002 0",
+    "market_hall 126 120 17 13 W 30365 1",
+    "inn 108 88 13 17 N 20994 3",
+    "stables 183 123 13 21 N 29469 3",
+    "barracks 126 167 11 15 E 41897 0",
+    "warehouse 96 132 15 9 S 33943 0",
+    "farmhouse 143 178 17 9 W 43822 3",
+    "farmhouse 94 45 17 9 E 11871 2"
+   ],
+   "streets": {
+    "cells": 3096,
+    "crc": 4016095927
+   }
+  },
   "level": "town",
   "plaza": {
    "height": 11,
@@ -113,6 +140,50 @@
     "span": []
    }
   ],
+  "large": {
+   "inner_gates": [
+    33208,
+    23445,
+    11685,
+    23952,
+    14034,
+    12555,
+    26085,
+    7315,
+    33031,
+    36174,
+    9266,
+    28857,
+    25492,
+    15257,
+    18780,
+    18565,
+    19358,
+    28720,
+    12792
+   ],
+   "plots": [
+    "church 116 111 13 21 N 26522 0",
+    "town_hall 116 84 13 13 S 23402 1",
+    "market_hall 97 98 17 13 E 25074 0",
+    "inn 130 101 17 13 W 25809 3",
+    "inn 96 84 17 13 E 21713 0",
+    "manor 92 114 21 17 E 29393 0",
+    "stables 45 56 13 21 N 13251 2",
+    "windmill 53 38 13 13 S 12299 0",
+    "barracks 186 131 11 15 E 33317 2",
+    "barracks 151 24 11 15 E 7602 2",
+    "warehouse 169 29 9 15 W 8808 2",
+    "warehouse 107 134 15 9 N 32034 0",
+    "farmhouse 67 33 9 17 S 12071 1",
+    "farmhouse 197 80 9 17 S 23481 2",
+    "farmhouse 175 81 9 17 S 23699 0"
+   ],
+   "streets": {
+    "cells": 3566,
+    "crc": 2156701557
+   }
+  },
   "level": "city",
   "plaza": {
    "height": 24,
@@ -192,6 +263,21 @@
     "span": []
    }
   ],
+  "large": {
+   "inner_gates": [],
+   "plots": [
+    "church 103 100 21 13 E 25564 1",
+    "windmill 83 80 13 13 E 20736 0",
+    "barracks 127 154 15 11 S 39734 1",
+    "warehouse 71 127 15 9 S 32718 0",
+    "farmhouse 161 105 9 17 N 25125 2",
+    "farmhouse 107 160 17 9 E 39484 0"
+   ],
+   "streets": {
+    "cells": 1547,
+    "crc": 4209123556
+   }
+  },
   "level": "village",
   "plaza": {
    "height": 1,
@@ -240,6 +326,34 @@
     "span": []
    }
   ],
+  "large": {
+   "inner_gates": [
+    24605,
+    32336,
+    21850,
+    9660,
+    8183,
+    41918,
+    40500,
+    41934
+   ],
+   "plots": [
+    "church 87 96 13 21 S 28173 0",
+    "town_hall 88 122 13 13 N 29134 2",
+    "market_hall 102 127 13 17 N 30348 2",
+    "inn 49 72 13 17 S 21415 1",
+    "stables 7 66 13 21 S 20893 2",
+    "windmill 207 171 13 13 N 41013 3",
+    "barracks 113 103 11 15 E 26524 0",
+    "warehouse 50 44 9 15 E 12299 1",
+    "farmhouse 26 95 9 17 N 22590 3",
+    "farmhouse 60 53 17 9 E 13757 0"
+   ],
+   "streets": {
+    "cells": 3438,
+    "crc": 146421922
+   }
+  },
   "level": "town",
   "plaza": {
    "height": 59,
@@ -322,6 +436,30 @@
     ]
    }
   ],
+  "large": {
+   "inner_gates": [
+    25835,
+    20955,
+    16906,
+    37043,
+    33187
+   ],
+   "plots": [
+    "church 108 127 13 21 N 30354 0",
+    "town_hall 120 109 13 13 W 27719 1",
+    "market_hall 89 114 17 13 E 28906 0",
+    "inn 88 128 17 13 E 32265 0",
+    "stables 110 32 21 13 W 9229 2",
+    "barracks 90 38 15 11 N 8977 3",
+    "warehouse 79 144 15 9 S 36806 0",
+    "farmhouse 42 69 9 17 S 20686 0",
+    "farmhouse 36 92 9 17 N 21880 3"
+   ],
+   "streets": {
+    "cells": 2571,
+    "crc": 2711437788
+   }
+  },
   "level": "town",
   "plaza": {
    "height": 5,
@@ -386,6 +524,34 @@
     "span": []
    }
   ],
+  "large": {
+   "inner_gates": [
+    38766,
+    18114,
+    21757,
+    32233,
+    25994,
+    28247,
+    33521,
+    36083
+   ],
+   "plots": [
+    "church 98 112 13 21 S 32024 0",
+    "town_hall 127 114 13 13 W 28926 0",
+    "market_hall 128 95 13 17 N 22694 3",
+    "inn 96 98 17 13 E 25073 0",
+    "stables 104 169 21 13 E 42125 0",
+    "windmill 128 164 13 13 S 42614 0",
+    "barracks 79 70 15 11 N 16646 3",
+    "warehouse 62 137 9 15 W 34621 2",
+    "farmhouse 173 95 9 17 N 22737 3",
+    "farmhouse 119 61 17 9 W 15718 3"
+   ],
+   "streets": {
+    "cells": 2678,
+    "crc": 2239107647
+   }
+  },
   "level": "town",
   "plaza": {
    "height": 17,
