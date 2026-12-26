@@ -1721,6 +1721,9 @@ public final class FolkNavigation extends GroundPathNavigation {
             if (node != null && folk && node.type == PathType.WALKABLE && (!fits(node) || !hasJumpRoom(node))) {
                 return null;
             }
+            if (node != null && folk && crossesOpenTrapdoor(node)) {
+                return null;
+            }
             if (node != null && folk) {
                 node = isOnWallTop(node) ? wallTopStep(node) : withDrops(node);
             }
@@ -1806,6 +1809,39 @@ public final class FolkNavigation extends GroundPathNavigation {
             return currentContext.level().noCollision(new AABB(Math.min(from.x, node.x) + 0.5 - half,
                     floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half, Math.max(from.x, node.x) + 0.5
                             + half, floor + mob.getBbHeight() - COLLISION_MARGIN, Math.max(from.z, node.z) + 0.5 + half));
+        }
+
+        /**
+         * True if the plate of an open trapdoor is between the start node and a node. An open trapdoor stands on one
+         * side of its block, for example a shutter in the front of a stall. For the vanilla path finder, a trapdoor is
+         * always free: the path goes through the plate, and the villager stays in front of it. The check reads the
+         * blocks at the feet and at the head of the villager, at the higher of the 2 nodes.
+         */
+        private boolean crossesOpenTrapdoor(Node node) {
+            Node from = expanded;
+            if (from == null) {
+                return false;
+            }
+            int dx = node.x - from.x;
+            int dz = node.z - from.z;
+            int feet = Math.max(from.y, node.y);
+            for (int y = feet; y <= feet + 1; y++) {
+                if (hasPlateToward(new BlockPos(from.x, y, from.z), dx, dz)
+                        || hasPlateToward(new BlockPos(node.x, y, node.z), -dx, -dz)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** True if a block is an open trapdoor with its plate on the side of a horizontal move out of the block. */
+        private boolean hasPlateToward(BlockPos pos, int dx, int dz) {
+            BlockState state = currentContext.getBlockState(pos);
+            if (!(state.getBlock() instanceof TrapDoorBlock) || !state.getValue(TrapDoorBlock.OPEN)) {
+                return false;
+            }
+            Direction plate = state.getValue(TrapDoorBlock.FACING).getOpposite();
+            return plate.getStepX() * dx + plate.getStepZ() * dz > 0;
         }
 
         /**
