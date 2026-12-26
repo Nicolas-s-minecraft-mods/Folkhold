@@ -19,6 +19,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -243,6 +244,8 @@ public final class VillageGenerateCommandGameTests {
                     helper.assertTrue(searched.palisades().size() == again.palisades().size(), "The reference of the"
                             + " heart must have the palisades of a new search: " + searched.palisades().size()
                             + " of " + again.palisades().size());
+                    helper.assertTrue(RingDistrictHolds.isHeld(start) && RingDistrictHolds.isComplete(start),
+                            "The town of the command must be a held village with all its ring districts");
                     helper.assertTrue(settlementLevel[0] == top, "The settlement of the town must exist at the search"
                             + " with the level " + top + ", not " + settlementLevel[0]);
                 })

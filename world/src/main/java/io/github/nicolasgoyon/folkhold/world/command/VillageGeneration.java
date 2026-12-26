@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModTickets;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
+import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -335,6 +336,8 @@ public final class VillageGeneration {
             }
         }
         chunks.addAll(all);
+        // The village has all its ring districts. The layout of its start chunk can have another level or style.
+        RingDistrictHolds.holdComplete(startChunk);
         // The settlement comes before the chunks: a heart that loads during the generation finds its level.
         SettlementData data = SettlementData.get(level.getServer());
         data.registry().add(Settlements.create(level.getServer(), UUID.randomUUID(), startChunk, layout.center(),
