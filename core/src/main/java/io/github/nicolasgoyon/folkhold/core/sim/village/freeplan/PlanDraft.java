@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
@@ -100,6 +101,13 @@ final class PlanDraft {
                 && (center || !outer.line(cell))) {
             kinds[cell] = kind;
         }
+    }
+
+    /** Puts other streets in the place of all the streets. */
+    void replaceStreets(List<Street> other) {
+        streets.clear();
+        Arrays.fill(kinds, null);
+        other.forEach(this::addStreet);
     }
 
     /** Takes the cells of a plot and of the path of its entrance. */

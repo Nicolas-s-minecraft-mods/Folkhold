@@ -18,6 +18,11 @@ public record Plot(String type, int x, int z, int sizeX, int sizeZ, Facing facin
         return (z + sizeZ / 2) * site.size() + x + sizeX / 2;
     }
 
+    /** The street cell of the entrance: the entrance cell, or the end of its path. */
+    int streetCell(SiteGrid site) {
+        return entrance + setback * (facing.dz() * site.size() + facing.dx());
+    }
+
     /** True if a cell is {@code margin} cells or less from the plot, on the 2 axes. */
     boolean near(int cellX, int cellZ, int margin) {
         return cellX >= x - margin && cellX < x + sizeX + margin && cellZ >= z - margin && cellZ < z + sizeZ + margin;
