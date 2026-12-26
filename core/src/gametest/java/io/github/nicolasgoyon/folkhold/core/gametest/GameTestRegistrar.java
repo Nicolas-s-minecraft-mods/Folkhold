@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.core.gametest;
 
+import com.mojang.serialization.MapCodec;
 import io.github.nicolasgoyon.folkhold.core.FolkholdCore;
 import java.lang.annotation.ElementType;
 import java.lang.reflect.InvocationTargetException;
@@ -14,7 +15,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -49,13 +52,16 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  *       {@link GameTest} gives one test, and each method with {@link GameTestGenerator} gives its tests.</li>
  *   <li>The id of a test is {@code modid:class.method}, in lowercase. Each test function goes to the registry of the
  *       test functions with the same id.</li>
- *   <li>Each batch is a test environment with no change to the level, {@code modid:batch}. The GameTest server runs
- *       the tests of one environment at the same time.</li>
+ *   <li>Each batch is a test environment, {@code modid:batch}. The GameTest server runs the tests of one environment
+ *       at the same time. An environment does not change the level, but a batch can have its own setup (see
+ *       {@link #setUp}).</li>
  *   <li>Only the tests of the shard of the run are registered (see {@link GameTestShards}).</li>
  * </ul>
  */
 @EventBusSubscriber(modid = FolkholdCore.MOD_ID)
 public final class GameTestRegistrar {
+    /** The setup of each batch with a setup, by the name of the batch. */
+    private static final Map<String, Supplier<Runnable>> SETUPS = new ConcurrentHashMap<>();
     @Nullable
     private static List<Entry> tests;
 
@@ -67,6 +73,39 @@ public final class GameTestRegistrar {
         Identifier id() {
             return Identifier.fromNamespaceAndPath(modId, test.testName().toLowerCase(Locale.ROOT));
         }
+    }
+
+    /**
+     * Gives a setup to a batch. Call this method before the registration of the tests.
+     *
+     * @param batch the name of the batch
+     * @param setup runs before the tests of the batch, and gives the action that runs after them
+     */
+    public static void setUp(String batch, Supplier<Runnable> setup) {
+        SETUPS.put(batch, setup);
+    }
+
+    /** The environment of a batch with a setup. */
+    private record Setup(Supplier<Runnable> action) implements TestEnvironmentDefinition<Runnable> {
+        @Override
+        public Runnable setup(ServerLevel level) {
+            return action.get();
+        }
+
+        @Override
+        public void teardown(ServerLevel level, Runnable after) {
+            after.run();
+        }
+
+        @Override
+        public MapCodec<Setup> codec() {
+            return MapCodec.unit(this);
+        }
+    }
+
+    private static TestEnvironmentDefinition<?> environment(String batch) {
+        Supplier<Runnable> setup = SETUPS.get(batch);
+        return setup == null ? new TestEnvironmentDefinition.AllOf(List.of()) : new Setup(setup);
     }
 
     /** Registers the test functions. */
@@ -186,7 +225,7 @@ public final class GameTestRegistrar {
             Identifier batch = Identifier.fromNamespaceAndPath(entry.modId(),
                     test.batchName().toLowerCase(Locale.ROOT));
             Holder<TestEnvironmentDefinition<?>> environment = environments.computeIfAbsent(batch,
-                    id -> event.registerEnvironment(id, new TestEnvironmentDefinition.AllOf(List.of())));
+                    id -> event.registerEnvironment(id, environment(test.batchName())));
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(environment,
                     Identifier.parse(test.structureName()), test.maxTicks(), (int) test.setupTicks(),
                     test.required(), test.rotation(), test.manualOnly(), test.maxAttempts(),

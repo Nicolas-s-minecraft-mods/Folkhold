@@ -430,9 +430,9 @@ public final class GuardStationGameTests {
                     BlockPos heartPos = heart[0].getBlockPos();
                     List<BlockPos> gates = heart[0].getLayout().gates();
                     List<String> wrong = new ArrayList<>();
-                    for (BlockPos gate : gates) {
+                    for (BlockPos gate : heart[0].floorGates()) {
                         BlockState state = level.getBlockState(gate);
-                        if (gates.contains(gate.below()) || !(state.getBlock() instanceof FenceGateBlock)) {
+                        if (!(state.getBlock() instanceof FenceGateBlock)) {
                             continue;
                         }
                         BlockPos watch = heart[0].gateWatchPosition(gate);

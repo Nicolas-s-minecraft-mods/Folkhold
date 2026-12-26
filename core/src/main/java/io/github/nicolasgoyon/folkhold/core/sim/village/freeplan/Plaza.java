@@ -54,6 +54,11 @@ public record Plaza(int x, int z, int height) {
         return Math.max(0, Math.max(gapX, gapZ));
     }
 
+    /** True for a cell of the plaza. */
+    public boolean contains(int cellX, int cellZ) {
+        return distance(cellX, cellZ) == 0;
+    }
+
     /** The cells of the plaza on a site, row by row. */
     int[] cells(SiteGrid site) {
         int[] cells = new int[SIZE * SIZE];

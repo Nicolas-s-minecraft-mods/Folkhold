@@ -2010,12 +2010,15 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * The fence gates of the village at the floor level: the fence gates with no fence gate of the village below them.
-     * A gate can have fence gates stacked in its opening, and the stacked fence gates are above the floor.
+     * The fence gates that the guards watch, at the floor level: the fence gates of the walls with no fence gate of the
+     * village below them. A gate can have fence gates stacked in its opening, and the stacked fence gates are above the
+     * floor. The fence gate of a pen is not a gate of a wall. A village with no gate of a wall gives all its fence gates.
      */
-    private List<BlockPos> floorGates() {
+    public List<BlockPos> floorGates() {
         List<BlockPos> gates = layout.gates();
-        return gates.stream().filter(gate -> !gates.contains(gate.below())).toList();
+        List<BlockPos> floor = gates.stream().filter(gate -> !gates.contains(gate.below())).toList();
+        List<BlockPos> walls = floor.stream().filter(gate -> wallOut(gate).isPresent()).toList();
+        return walls.isEmpty() ? floor : walls;
     }
 
     /**

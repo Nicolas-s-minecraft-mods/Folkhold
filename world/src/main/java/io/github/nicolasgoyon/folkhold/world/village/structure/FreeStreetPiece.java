@@ -168,10 +168,12 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
      */
     public static List<FreeStreetPiece> of(VillageSiteGrid site, FreePlan plan, StreetSurface surface,
             List<Entry> entries, List<WallSurface> walls, Materials materials) {
+        int size = site.grid().size();
         // The height of a cell is the Y of the first free block above the ground.
         Map<Integer, Column> columns = new TreeMap<>();
         for (int cell = 0; cell < site.grid().cells(); cell++) {
-            if (surface.street(cell)) {
+            // The piece of the plaza gives its ground.
+            if (surface.street(cell) && !plan.ground().plaza().contains(cell % size, cell / size)) {
                 columns.put(cell, new Column(site.x(cell), site.z(cell), surface.height(cell) - 1,
                         surface.stair(cell).map(FreeStreetPiece::direction), Use.PATH));
             }

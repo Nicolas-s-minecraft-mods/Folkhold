@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -42,9 +43,11 @@ import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
  * @param catalogue the types of building of the plan
  * @param level     the needs of the level
  * @param files     the building files of each type, a file more than one time for its weight
+ * @param jobs      the jobs of the job posts, those of the buildings of the level first
  * @param missing   the kinds and the jobs with no building file in the style
  */
-public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, List<File>> files, List<String> missing) {
+public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, List<File>> files, List<String> jobs,
+        List<String> missing) {
     /** The pool of the homes and of the village buildings. */
     private static final String HOUSES = "houses";
     private static final String JOBS = "jobs";
@@ -79,6 +82,7 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         Map<String, List<File>> copy = new HashMap<>();
         files.forEach((type, list) -> copy.put(type, List.copyOf(list)));
         files = Map.copyOf(copy);
+        jobs = List.copyOf(jobs);
         missing = List.copyOf(missing);
     }
 
@@ -88,8 +92,9 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
      * @param element   the piece
      * @param footprint the footprint, from the side of the entrance
      * @param beds      the home beds
+     * @param job       the job of its job post
      */
-    public record File(StructurePoolElement element, Footprint footprint, int beds) {
+    public record File(StructurePoolElement element, Footprint footprint, int beds, Optional<String> job) {
     }
 
     /** The placement of the types with a prefix. */
@@ -102,12 +107,14 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
      * @param pools  the buildings of the style, of the culture and of the biome variant of the village
      * @param level  the level of the village
      * @param size   the size of the village at its tier: its plots and its rings
-     * @param jobs   the ids of the jobs of the job posts
+     * @param jobs   gives the ids of the jobs of all the job posts, from the jobs of the buildings of the level (for
+     *               example the rancher of the stables)
      * @param beds   the number of home beds
      * @param random the random source of the choices
      * @return the needs
      */
-    public static FreeNeeds of(BuildingPools pools, int level, VillageSize size, List<String> jobs, int beds, RandomSource random) {
+    public static FreeNeeds of(BuildingPools pools, int level, VillageSize size, UnaryOperator<List<String>> jobs, int beds,
+            RandomSource random) {
         Builder builder = new Builder(pools, random);
         List<String> kinds = new ArrayList<>(VillageBuildings.kinds(VillageBuildingTable.get(), level));
         kinds.add(BANK);
@@ -117,11 +124,14 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             builder.add(kind, file);
         });
         kinds.forEach(kind -> builder.add(kind, builder.ofKind(kind)));
-        jobs.forEach(job -> builder.add(JOB + Identifier.parse(job).getPath(), builder.first(JOBS,
+        List<String> given = builder.files.values().stream().flatMap(List::stream).flatMap(file -> file.job.stream())
+                .sorted().toList();
+        List<String> posts = jobs.apply(given);
+        posts.stream().filter(job -> !given.contains(job)).forEach(job -> builder.add(JOB + Identifier.parse(job).getPath(), builder.first(JOBS,
                 meta -> meta.job().equals(Optional.of(job)))));
         builder.addHomes(beds, size.plots() - size.sparePlots(size.plots()));
         return new FreeNeeds(new Catalogue(builder.types, HOME), new VillageLevel(builder.counts, COVER,
-                builder.shares(size.rings()), 0, 0), builder.files, builder.missing);
+                builder.shares(size.rings()), 0, 0), builder.files, posts, builder.missing);
     }
 
     /** The footprint of the common home. */
@@ -264,7 +274,7 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             return pools.meta(element).flatMap(meta -> meta.entrance().map(entrance -> {
                 boolean alongX = entrance.side().getAxis() == Direction.Axis.Z;
                 return new File(element, new Footprint(alongX ? meta.width() : meta.depth(),
-                        alongX ? meta.depth() : meta.width()), meta.beds());
+                        alongX ? meta.depth() : meta.width()), meta.beds(), meta.job());
             }));
         }
     }

@@ -105,9 +105,9 @@ final class FreeVillage {
         FortifiedVillageStructure.Variant variant = start.variant();
         VillageSize size = VillageSizes.forLevel(level);
         long seed = VillagePlanPieces.seed(context.seed(), context.chunkPos());
-        List<String> jobs = jobs(FortifiedVillageStructure.posts(context, start.center(), level, seed));
+        VillagePlanPieces.Posts posts = FortifiedVillageStructure.posts(context, start.center(), level, seed);
         int beds = VillageBeds.planBeds(LevelTables.get().traits(level).maxPopulation());
-        FreeNeeds needs = FreeNeeds.of(pools(context, variant, start.center()).orElseThrow(), level, size, jobs, beds,
+        FreeNeeds needs = FreeNeeds.of(pools(context, variant, start.center()).orElseThrow(), level, size, given -> jobs(posts, given), beds,
                 RandomSource.create(seed));
         VillageSiteGrid site = VillageSiteGrid.read(start.terrain(), context.chunkPos().getMiddleBlockX(),
                 context.chunkPos().getMiddleBlockZ(), VillageSiteGrid.MAX_RADIUS);
@@ -140,14 +140,15 @@ final class FreeVillage {
         return new FortifiedVillageStructure.Layout(level, size, FortifiedVillageStructure.styleOf(variant), none,
                 center(site, plan.ground().plaza()), village,
                 buildings.spare().stream().map(StructurePiece::getBoundingBox).toList(), wallPieces,
-                buildings.buildings().size(), buildings.spare().size(), jobs, problems, null, List.of(), List.of(),
+                buildings.buildings().size(), buildings.spare().size(), needs.jobs(), problems, null, List.of(), List.of(),
                 ground);
     }
 
-    /** The jobs of the job posts, a different job for each post. */
-    private static List<String> jobs(VillagePlanPieces.Posts posts) {
-        List<String> jobs = new ArrayList<>();
+    /** The jobs of the job posts, a different job for each post: the given jobs, then other jobs. */
+    private static List<String> jobs(VillagePlanPieces.Posts posts, List<String> given) {
+        List<String> jobs = new ArrayList<>(given);
         List<Job> eligible = new ArrayList<>(posts.eligible());
+        eligible.removeIf(job -> given.contains(job.id()));
         while (jobs.size() < posts.count()) {
             Optional<String> job = JobAssignment.next(jobs, eligible, Merchants::trades,
                     JobAssignment.postSeed(posts.seed(), jobs.size()));
