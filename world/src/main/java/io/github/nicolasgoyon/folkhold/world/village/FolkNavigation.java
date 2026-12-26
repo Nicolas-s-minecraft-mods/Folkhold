@@ -36,6 +36,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.CollisionGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -321,7 +322,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             searches++;
             setMaxVisitedNodesMultiplier(PATH_RANGE / followRange);
             try {
-                path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+                path = searchAroundTraps(allowed, regionOffset, offsetUpward, accuracy);
             } finally {
                 resetMaxVisitedNodesMultiplier();
             }
@@ -338,7 +339,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
         }
         if (folk) {
-            path = offWallTop(beforeTrap(path));
+            path = offWallTop(beforeTrap(level, path));
         }
         if (path != null && !zones.isEmpty()) {
             skipStepsUp(path, zones, mob.blockPosition().getY());
@@ -496,7 +497,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (path != null && path.canReach()) {
             return path;
         }
-        Path stage = region == 0 ? coreStage(beforeTrap(path), from, end)
+        Path stage = region == 0 ? coreStage(beforeTrap(level, path), from, end)
                 : bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
                         followRange);
         if (stage == null && lastGate != null && path != null) {
@@ -534,7 +535,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             if (toGoal && path != null && path.canReach()) {
                 return path;
             }
-            Path stage = stage(beforeTrap(path), rings, region, heart, from, goal);
+            Path stage = stage(beforeTrap(level, path), rings, region, heart, from, goal);
             if (stage != null || toGoal) {
                 return stage;
             }
@@ -602,10 +603,40 @@ public final class FolkNavigation extends GroundPathNavigation {
         setMaxVisitedNodesMultiplier(PATH_RANGE / followRange);
         evaluator.closedGates = closedGates;
         try {
-            return super.createPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+            return searchAroundTraps(targets, regionOffset, offsetUpward, accuracy);
         } finally {
             evaluator.closedGates = false;
             resetMaxVisitedNodesMultiplier();
+        }
+    }
+
+    /**
+     * A search with the range {@value #PATH_RANGE}. The villager stops before a fall into a trap (see
+     * {@link #beforeTrap}). Thus a complete path with such a fall does not get the villager to its target. The search
+     * then occurs again with no fall of {@value #FALL} blocks or more: a longer walk can go around the drop. A search
+     * over the tops of the walls (see {@link #overWallTops}) does not occur again: a step down from the top of a wall
+     * can also go into the trap, with no way back.
+     *
+     * @return the path, the path around the drop, or the part of the path before the fall, or null
+     */
+    @Nullable
+    private Path searchAroundTraps(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy) {
+        Path found = super.createPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+        Path cut = beforeTrap(level, found);
+        Evaluator evaluator = (Evaluator) nodeEvaluator;
+        if (cut == found || !found.canReach() || evaluator.wallTopSteps) {
+            return cut;
+        }
+        // The vanilla search gives the current path again for the targets of the last search.
+        Path current = path;
+        path = null;
+        evaluator.noFalls = true;
+        try {
+            Path around = super.createPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+            return around != null && around.canReach() ? around : cut;
+        } finally {
+            evaluator.noFalls = false;
+            path = current;
         }
     }
 
@@ -631,11 +662,12 @@ public final class FolkNavigation extends GroundPathNavigation {
      * a trap (see {@link Pits#isTrap}). The node before the step is the top of the drop. The part does
      * not reach the target. The search of a trap occurs only at a fall, so most paths cost no more.
      *
-     * @param path the path, or null
+     * @param level the level
+     * @param path  the path, or null
      * @return the path, its part before the fall, or null for a null path
      */
     @Nullable
-    private Path beforeTrap(@Nullable Path path) {
+    private static Path beforeTrap(Level level, @Nullable Path path) {
         if (path == null) {
             return null;
         }
@@ -1146,18 +1178,31 @@ public final class FolkNavigation extends GroundPathNavigation {
         BlockPos from = mob.blockPosition();
         PathNavigationRegion region = new PathNavigationRegion(mob.level(), from.offset(-range, -range, -range),
                 from.offset(range, range, range));
-        WalkNodeEvaluator evaluator;
         if (mob.getNavigation() instanceof UnitNavigation) {
-            evaluator = UnitNavigation.newEvaluator();
-        } else {
-            evaluator = new Evaluator();
-            evaluator.setCanPassDoors(true);
-            evaluator.setCanOpenDoors(true);
+            Path path = findWay(UnitNavigation.newEvaluator(), region, mob, target, closeEnough, range, nodes);
+            return path != null && path.canReach();
         }
+        Evaluator evaluator = new Evaluator();
+        evaluator.setCanPassDoors(true);
+        evaluator.setCanOpenDoors(true);
+        Path path = findWay(evaluator, region, mob, target, closeEnough, range, nodes);
+        if (path == null || !path.canReach()) {
+            return false;
+        }
+        if (!(mob.getNavigation() instanceof FolkNavigation) || beforeTrap(mob.level(), path) == path) {
+            return true;
+        }
+        // The villager stops before a fall into a trap: only a way around the drop counts.
+        evaluator.noFalls = true;
+        Path around = findWay(evaluator, region, mob, target, closeEnough, range, nodes);
+        return around != null && around.canReach();
+    }
+
+    @Nullable
+    private static Path findWay(WalkNodeEvaluator evaluator, PathNavigationRegion region, PathfinderMob mob,
+            BlockPos target, int closeEnough, int range, int nodes) {
         evaluator.setCanFloat(mob.getNavigation().canFloat());
-        PathFinder finder = new PathFinder(evaluator, nodes);
-        Path path = finder.findPath(region, mob, Set.of(target), range, closeEnough, 1.0F);
-        return path != null && path.canReach();
+        return new PathFinder(evaluator, nodes).findPath(region, mob, Set.of(target), range, closeEnough, 1.0F);
     }
 
     /**
@@ -1572,6 +1617,8 @@ public final class FolkNavigation extends GroundPathNavigation {
          * the top of a wall, a fence or a closed fence gate.
          */
         private boolean wallTopSteps;
+        /** True in the search around a drop (see {@link #searchAroundTraps}): no fall of {@value #FALL} blocks or more. */
+        private boolean noFalls;
         /** The pits of this search (see {@link Pits#isPit}), by position. */
         private final Long2BooleanMap pits = new Long2BooleanOpenHashMap();
         /** The node of the search that gets its neighbors, or null. */
@@ -1786,13 +1833,14 @@ public final class FolkNavigation extends GroundPathNavigation {
         /**
          * The rules of the drops for a node of a villager of a faction village: a fall of {@value #FALL} blocks or
          * more into a pit gives no node, and a node at the edge of a drop costs {@value #EDGE_COST} blocks of walk
-         * more. A fall in a pit where the search starts stays possible.
+         * more. A fall in a pit where the search starts stays possible. The search around a drop has no fall (see
+         * {@link #searchAroundTraps}).
          */
         @Nullable
         private Node withDrops(Node node) {
             Node from = expanded;
-            if (from != null && from.y - node.y >= FALL && isPit(node.x, node.y, node.z)
-                    && !isPit(from.x, from.y, from.z)) {
+            if (from != null && from.y - node.y >= FALL
+                    && (noFalls || (isPit(node.x, node.y, node.z) && !isPit(from.x, from.y, from.z)))) {
                 return null;
             }
             if (node.costMalus >= 0.0F && Pits.isEdge(currentContext.level(), new BlockPos(node.x, node.y, node.z))) {
