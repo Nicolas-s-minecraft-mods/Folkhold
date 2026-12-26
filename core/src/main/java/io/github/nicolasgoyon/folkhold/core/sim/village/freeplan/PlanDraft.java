@@ -17,10 +17,27 @@ final class PlanDraft {
     final List<Street> streets = new ArrayList<>();
     final List<Plot> plots = new ArrayList<>();
     private final boolean[] plaza;
+    /** The gates of the village that stands that stay gates of the outer wall. */
+    final List<WallSurface.Gateway> kept;
+    /** The cells of the village that stands, none for a new village. */
+    private final boolean[] standing;
     private final boolean[] occupied;
     private final Street.Kind[] kinds;
 
     PlanDraft(SiteGrid site, GroundPlan ground, Region region, Catalogue catalogue) {
+        this(site, ground, region, catalogue, new boolean[site.cells()], List.of());
+    }
+
+    /**
+     * The plan around a village that stands.
+     *
+     * @param standing the cells of the village
+     * @param kept     the gates of the village that stay gates of the outer wall
+     */
+    PlanDraft(SiteGrid site, GroundPlan ground, Region region, Catalogue catalogue, boolean[] standing,
+            List<WallSurface.Gateway> kept) {
+        this.standing = standing.clone();
+        this.kept = List.copyOf(kept);
         this.site = site;
         this.ground = ground;
         this.region = region;
@@ -29,7 +46,7 @@ final class PlanDraft {
         for (int cell : ground.plaza().cells(site)) {
             plaza[cell] = true;
         }
-        this.occupied = new boolean[site.cells()];
+        this.occupied = standing.clone();
         this.kinds = new Street.Kind[site.cells()];
     }
 
@@ -38,7 +55,18 @@ final class PlanDraft {
         return plaza[cell];
     }
 
-    /** True if a cell is in a plot or in the path of an entrance. */
+    /** True if a cell is in the village that stands. */
+    boolean standing(int cell) {
+        return standing[cell];
+    }
+
+    /** The walls to build, the inner wall first: all the walls, or the last wall around a village that stands. */
+    List<Wall> newWalls() {
+        List<Wall> walls = ground.walls();
+        return standing[ground.plaza().center(site)] ? List.of(walls.getLast()) : walls;
+    }
+
+    /** True if a cell is in a plot, in the path of an entrance or in the village that stands. */
     boolean occupied(int cell) {
         return occupied[cell];
     }

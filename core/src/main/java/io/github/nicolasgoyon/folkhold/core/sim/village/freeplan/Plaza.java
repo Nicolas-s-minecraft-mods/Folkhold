@@ -42,6 +42,11 @@ public record Plaza(int x, int z, int height) {
         return z + SIZE / 2;
     }
 
+    /** The middle cell on a site. */
+    int center(SiteGrid site) {
+        return centerZ() * site.size() + centerX();
+    }
+
     /** The distance of a cell from the plaza on the 2 axes, 0 in the plaza. */
     int distance(int cellX, int cellZ) {
         int gapX = Math.max(x - cellX, cellX - (x + SIZE - 1));

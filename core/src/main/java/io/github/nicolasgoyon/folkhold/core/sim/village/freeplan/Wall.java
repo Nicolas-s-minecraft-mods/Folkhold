@@ -72,6 +72,16 @@ public final class Wall {
 
     private static boolean[] outline(SiteGrid site, Region region, Plaza plaza, int cells) {
         int size = site.size();
+        boolean[] mask = smooth(site, region, cells);
+        for (int k = 0; k < cells && region.cost(region.ranked(k)) < PLAZA_MARGIN; k++) {
+            mask[region.ranked(k)] = true;
+        }
+        return Cells.fillHoles(site, Cells.component(site, mask, plaza.centerZ() * size + plaza.centerX()));
+    }
+
+    /** The first cells of a region with a smooth border, with no blocked cell. */
+    static boolean[] smooth(SiteGrid site, Region region, int cells) {
+        int size = site.size();
         boolean[] mask = new boolean[site.cells()];
         for (int k = 0; k < cells; k++) {
             mask[region.ranked(k)] = true;
@@ -79,13 +89,15 @@ public final class Wall {
         // The closing fills the small gaps, then the opening removes the thin parts.
         mask = Cells.erode(size, Cells.dilate(size, mask, SMOOTH_RADIUS), SMOOTH_RADIUS);
         mask = Cells.dilate(size, Cells.erode(size, mask, SMOOTH_RADIUS), SMOOTH_RADIUS);
-        for (int k = 0; k < cells && region.cost(region.ranked(k)) < PLAZA_MARGIN; k++) {
-            mask[region.ranked(k)] = true;
-        }
         for (int i = 0; i < mask.length; i++) {
             mask[i] &= !site.blocked(i);
         }
-        return Cells.fillHoles(site, Cells.component(site, mask, plaza.centerZ() * size + plaza.centerX()));
+        return mask;
+    }
+
+    /** The wall around some cells. */
+    static Wall of(SiteGrid site, boolean[] inside) {
+        return new Wall(site, inside);
     }
 
     /** True if a cell is in the wall or on its line. */

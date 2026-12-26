@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
+import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,9 +56,45 @@ public final class FreePlan {
         BuildingPlacer placer = new BuildingPlacer(draft);
         placer.place(counts);
         List<Plot> plots = List.copyOf(draft.plots);
-        placer.addSparePlots();
+        placer.addSparePlots(draft.cells(ground.outerWall()::inside).length);
         LanePruner.prune(draft);
         return new FreePlan(draft, counts, new TierPlanner(draft, plots).assign(level.beds(), level.jobs()));
+    }
+
+    /**
+     * Plans the next wall of a village that stands, with the streets and the plots between its walls (see
+     * {@link BandPlanner}). The plan has only the new parts: all its plots are spare plots, and {@link #walls} gives only
+     * the new wall.
+     *
+     * @param site      the site around the village. The heights in the village have no effect.
+     * @param village   the village that stands
+     * @param catalogue the types of building
+     * @param counts    the number of new plots of each type. The plan also has spare plots of homes.
+     * @param band      the largest walk from the village to the new wall, in cells
+     * @return the plan, empty when the ground has no place for a new gate or for a plot
+     */
+    public static Optional<FreePlan> around(SiteGrid site, VillageOutline village, Catalogue catalogue,
+            Map<String, Integer> counts, int band) {
+        return new BandPlanner(site, village, band).plan(catalogue, counts)
+                .map(draft -> new FreePlan(draft, counts, List.of()));
+    }
+
+    /**
+     * The ground of the village with this plan, for its next wall.
+     *
+     * @param outer the outer wall, the last wall of {@link #walls}
+     */
+    public VillageOutline outline(WallSurface outer) {
+        SiteGrid site = draft.site;
+        BitSet cells = new BitSet(site.cells());
+        for (int i = 0; i < site.cells(); i++) {
+            cells.set(i, draft.standing(i) || draft.ground.outerWall().inside(i));
+        }
+        outer.columns().keySet().forEach(cells::set);
+        outer.gateways().forEach(gate -> gate.cells(site.size()).forEach(cells::set));
+        List<WallSurface.Gateway> gates = new ArrayList<>(draft.kept);
+        gates.addAll(outer.gateways());
+        return new VillageOutline(site.size(), cells, draft.ground.plaza(), gates);
     }
 
     /** The number of buildings of each type on a site. A type that needs water changes on a site with no water. */

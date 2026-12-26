@@ -9,6 +9,8 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 /**
@@ -51,6 +53,7 @@ final class GateFinder {
     private final SiteGrid site;
     private final Region region;
     private final Wall wall;
+    private final Predicate<Gate> allowed;
     private final boolean[] reach;
 
     private record Candidate(double score, Gate gate) {
@@ -67,11 +70,13 @@ final class GateFinder {
         }
     }
 
-    private GateFinder(SiteGrid site, Plaza plaza, Region region, Wall wall) {
+    private GateFinder(SiteGrid site, int[] sources, IntPredicate ground, Predicate<Gate> allowed, Region region,
+            Wall wall) {
         this.site = site;
         this.region = region;
         this.wall = wall;
-        this.reach = reach(plaza);
+        this.allowed = allowed;
+        this.reach = reach(sources, ground);
     }
 
     /**
@@ -84,14 +89,30 @@ final class GateFinder {
      * @return the gates
      */
     static List<Gate> find(SiteGrid site, Plaza plaza, Region region, Wall wall) {
-        return new GateFinder(site, plaza, region, wall).find();
+        return find(site, plaza.cells(site), i -> true, i -> true, region, wall);
     }
 
-    /** The cells with a street from the plaza. A street stops at the line of the wall. */
-    private boolean[] reach(Plaza plaza) {
+    /**
+     * Selects the gates of a part of the ground.
+     *
+     * @param site    the site
+     * @param sources the cells where the streets start
+     * @param ground  the cells that a street can use
+     * @param allowed the gates that the village can have
+     * @param region  the ground of the village
+     * @param wall    the outer wall
+     * @return the gates
+     */
+    static List<Gate> find(SiteGrid site, int[] sources, IntPredicate ground, Predicate<Gate> allowed, Region region,
+            Wall wall) {
+        return new GateFinder(site, sources, ground, allowed, region, wall).find();
+    }
+
+    /** The cells with a street from the sources. A street stops at the line of the wall. */
+    private boolean[] reach(int[] sources, IntPredicate ground) {
         boolean[] found = new boolean[site.cells()];
         Deque<Integer> stack = new ArrayDeque<>();
-        for (int cell : plaza.cells(site)) {
+        for (int cell : sources) {
             found[cell] = true;
             stack.push(cell);
         }
@@ -99,7 +120,7 @@ final class GateFinder {
             int i = stack.pop();
             for (int side = 0; side < Cells.SIDES; side++) {
                 int j = site.neighbor(i, side);
-                if (j >= 0 && !found[j] && wall.inside(j) && !site.blocked(j) && site.step(i, j) <= Region.MAX_STEP) {
+                if (j >= 0 && !found[j] && ground.test(j) && wall.inside(j) && !site.blocked(j) && site.step(i, j) <= Region.MAX_STEP) {
                     found[j] = true;
                     if (!wall.line(j)) {
                         stack.push(j);
@@ -131,6 +152,8 @@ final class GateFinder {
                 }
             }
         }
+        candidates.removeIf(candidate -> !allowed.test(candidate.gate));
+        piers.removeIf(candidate -> !allowed.test(candidate.gate));
         List<Gate> gates = spread(candidates);
         if (!piers.isEmpty() && gates.stream().noneMatch(g -> g.kind() == Gate.Kind.BRIDGE)) {
             gates.add(Collections.min(piers, ORDER).gate);
