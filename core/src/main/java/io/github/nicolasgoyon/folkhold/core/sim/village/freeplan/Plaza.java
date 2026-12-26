@@ -1,0 +1,121 @@
+package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
+
+import java.util.Arrays;
+
+/**
+ * The plaza of a village: a square of {@link #SIZE} cells on flat ground.
+ *
+ * @param x      the smallest X
+ * @param z      the smallest Z
+ * @param height the middle height of its cells, in blocks
+ */
+public record Plaza(int x, int z, int height) {
+    /** The number of cells of a side. */
+    public static final int SIZE = 13;
+    /** The largest height difference in the plaza, in blocks. */
+    static final int MAX_RANGE = 2;
+    /** The largest distance of the plaza from the middle of the site, in cells. */
+    static final int SEARCH_RADIUS = 48;
+    private static final int SEARCH_STEP = 8;
+    private static final int SCORE_RADIUS = 40;
+    private static final int SCORE_STEP = 4;
+
+    private record Candidate(int score, int distance, Plaza plaza) {
+        boolean before(Candidate other) {
+            if (score != other.score) {
+                return score > other.score;
+            }
+            if (distance != other.distance) {
+                return distance < other.distance;
+            }
+            return plaza.z != other.plaza.z ? plaza.z < other.plaza.z : plaza.x < other.plaza.x;
+        }
+    }
+
+    /** The X of the middle cell. */
+    public int centerX() {
+        return x + SIZE / 2;
+    }
+
+    /** The Z of the middle cell. */
+    public int centerZ() {
+        return z + SIZE / 2;
+    }
+
+    /** The cells of the plaza on a site, row by row. */
+    int[] cells(SiteGrid site) {
+        int[] cells = new int[SIZE * SIZE];
+        for (int k = 0; k < cells.length; k++) {
+            cells[k] = (z + k / SIZE) * site.size() + x + k % SIZE;
+        }
+        return cells;
+    }
+
+    /**
+     * Finds the flat position near the middle of the site with the most good ground around it. Good ground is not blocked
+     * and is {@link Region#MAX_RISE} blocks or less above or below the plaza. With no flat position, the plaza is at the
+     * middle.
+     *
+     * @param site the site
+     * @return the plaza
+     */
+    static Plaza find(SiteGrid site) {
+        int middle = site.size() / 2;
+        Candidate best = null;
+        int steps = SEARCH_RADIUS / SEARCH_STEP;
+        for (int dz = -steps; dz <= steps; dz++) {
+            for (int dx = -steps; dx <= steps; dx++) {
+                int distance = (dx * dx + dz * dz) * SEARCH_STEP * SEARCH_STEP;
+                if (distance > SEARCH_RADIUS * SEARCH_RADIUS) {
+                    continue;
+                }
+                Candidate candidate = candidate(site, middle + dx * SEARCH_STEP, middle + dz * SEARCH_STEP, distance);
+                if (candidate != null && (best == null || candidate.before(best))) {
+                    best = candidate;
+                }
+            }
+        }
+        if (best != null) {
+            return best.plaza;
+        }
+        Plaza plaza = new Plaza(middle - SIZE / 2, middle - SIZE / 2, 0);
+        return new Plaza(plaza.x, plaza.z, sortedHeights(site, plaza)[SIZE * SIZE / 2]);
+    }
+
+    private static Candidate candidate(SiteGrid site, int centerX, int centerZ, int distance) {
+        Plaza place = new Plaza(centerX - SIZE / 2, centerZ - SIZE / 2, 0);
+        if (place.x < 0 || place.z < 0 || place.x + SIZE > site.size() || place.z + SIZE > site.size()
+                || Arrays.stream(place.cells(site)).anyMatch(site::blocked)) {
+            return null;
+        }
+        int[] heights = sortedHeights(site, place);
+        if (heights[heights.length - 1] - heights[0] > MAX_RANGE) {
+            return null;
+        }
+        Plaza plaza = new Plaza(place.x, place.z, heights[heights.length / 2]);
+        return new Candidate(score(site, plaza), distance, plaza);
+    }
+
+    private static int[] sortedHeights(SiteGrid site, Plaza plaza) {
+        return Arrays.stream(plaza.cells(site)).map(site::height).sorted().toArray();
+    }
+
+    private static int score(SiteGrid site, Plaza plaza) {
+        int score = 0;
+        for (int dz = -SCORE_RADIUS; dz <= SCORE_RADIUS; dz += SCORE_STEP) {
+            for (int dx = -SCORE_RADIUS; dx <= SCORE_RADIUS; dx += SCORE_STEP) {
+                int px = plaza.centerX() + dx;
+                int pz = plaza.centerZ() + dz;
+                if (dx * dx + dz * dz > SCORE_RADIUS * SCORE_RADIUS || px < 0 || pz < 0 || px >= site.size()
+                        || pz >= site.size()) {
+                    continue;
+                }
+                int cell = pz * site.size() + px;
+                if (!site.blocked(cell) && Math.abs(site.height(cell) - plaza.height) <= Region.MAX_RISE) {
+                    score++;
+                }
+            }
+        }
+        return score;
+    }
+}
