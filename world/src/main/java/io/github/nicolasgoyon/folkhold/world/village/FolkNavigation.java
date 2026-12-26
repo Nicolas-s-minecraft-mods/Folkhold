@@ -1745,6 +1745,9 @@ public final class FolkNavigation extends GroundPathNavigation {
             if (node != null && folk && crossesOpenTrapdoor(node)) {
                 return null;
             }
+            if (node != null && folk && entersLowWater(node)) {
+                return null;
+            }
             if (node != null && folk) {
                 node = isOnWallTop(node) ? wallTopStep(node) : withDrops(node);
             }
@@ -1853,6 +1856,33 @@ public final class FolkNavigation extends GroundPathNavigation {
                 }
             }
             return false;
+        }
+
+        /**
+         * True if a node is a step into low water (see {@link #isLowWater}) from a place that is not in low water. A
+         * villager that floats is higher than a villager that stands: its head touches the side of the ceiling, and it
+         * stays in front of it. A step in low water from low water, and a step out of low water, stay possible.
+         */
+        private boolean entersLowWater(Node node) {
+            Node from = expanded;
+            return from != null && isLowWater(node) && !isLowWater(from);
+        }
+
+        /**
+         * True if a node is in water with a ceiling 2 blocks above the node, for example the steps of a pier. A villager
+         * in such water floats, and it has no room for its head.
+         */
+        private boolean isLowWater(Node node) {
+            CollisionGetter level = currentContext.level();
+            BlockPos pos = new BlockPos(node.x, node.y, node.z);
+            FluidState fluid = currentContext.getBlockState(pos).getFluidState();
+            if (!fluid.is(FluidTags.WATER) || fluid.getHeight(level, pos) < mob.getFluidJumpThreshold()) {
+                return false;
+            }
+            double half = mob.getBbWidth() / 2.0;
+            return !level.noCollision(new AABB(node.x + 0.5 - half, node.y + 2.0 + COLLISION_MARGIN,
+                    node.z + 0.5 - half, node.x + 0.5 + half, node.y + mob.getFluidJumpThreshold() + mob.getBbHeight(),
+                    node.z + 0.5 + half));
         }
 
         /** True if a block is an open trapdoor with its plate on the side of a horizontal move out of the block. */
