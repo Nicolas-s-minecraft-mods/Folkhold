@@ -50,7 +50,7 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
     /** The number of blocks on each side of the middle of the deck. */
     private static final int HALF_WIDTH = 1;
     /** The Y of the lowest step of a pier with no steps. */
-    private static final int NO_STEPS = Integer.MIN_VALUE;
+    static final int NO_STEPS = Integer.MIN_VALUE;
 
     private final int startX;
     private final int startZ;

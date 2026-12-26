@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntPredicate;
 import java.util.function.IntUnaryOperator;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
@@ -30,6 +31,8 @@ final class FreeSites {
             Blocks.COBBLESTONE_STAIRS.defaultBlockState(), Blocks.SPRUCE_FENCE.defaultBlockState(),
             Blocks.LANTERN.defaultBlockState());
 
+    private static final int RIVER_DEPTH = 3;
+
     private FreeSites() {
     }
 
@@ -43,6 +46,12 @@ final class FreeSites {
      * @return the site
      */
     static VillageSiteGrid hill(ServerLevel level, ChunkPos start, int size, IntUnaryOperator rise) {
+        return river(level, start, size, rise, x -> false);
+    }
+
+    /** Makes a hill (see {@link #hill}) with rivers from north to south: a river has water 3 blocks deep. */
+    static VillageSiteGrid river(ServerLevel level, ChunkPos start, int size, IntUnaryOperator rise,
+            IntPredicate river) {
         int minX = start.getMinBlockX();
         int minZ = start.getMinBlockZ();
         level.getChunk(start.x(), start.z());
@@ -52,12 +61,16 @@ final class FreeSites {
             int x = minX + cell % size;
             int z = minZ + cell / size;
             for (int y = base; y < heights[cell]; y++) {
-                level.setBlock(new BlockPos(x, y, z), (y == heights[cell] - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT)
-                        .defaultBlockState(), Block.UPDATE_CLIENTS);
+                Block block = river.test(cell % size) && y >= heights[cell] - RIVER_DEPTH ? Blocks.WATER
+                        : y == heights[cell] - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT;
+                level.setBlock(new BlockPos(x, y, z), block.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
-        boolean[] none = new boolean[heights.length];
-        return new VillageSiteGrid(new SiteGrid(size, heights, none, none), minX, minZ);
+        boolean[] water = new boolean[heights.length];
+        for (int cell = 0; cell < water.length; cell++) {
+            water[cell] = river.test(cell % size);
+        }
+        return new VillageSiteGrid(new SiteGrid(size, heights, water, new boolean[water.length]), minX, minZ);
     }
 
     /** A type of building near the plaza, with 2 beds. */

@@ -1,0 +1,139 @@
+package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+class WallSurfaceTest {
+    private static final String SITES
+            = "io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.TestSites#names";
+
+    private static FreePlan plan(SiteGrid site, String name) {
+        return FreePlan.of(site, TestSites.catalogue(),
+                TestSites.level(TestSites.plans().getAsJsonObject(name).get("level").getAsString()));
+    }
+
+    private static List<Integer> row(SiteGrid site, WallSurface.Gateway gateway, int depth) {
+        int out = gateway.out().dz() * site.size() + gateway.out().dx();
+        int along = gateway.out().dx() * site.size() + gateway.out().dz();
+        List<Integer> row = new ArrayList<>();
+        for (int k = -WallSurface.GATE_WIDTH / 2; k <= WallSurface.GATE_WIDTH / 2; k++) {
+            row.add(gateway.cell() + depth * out + k * along);
+        }
+        return row;
+    }
+
+    /** The outer wall has all the gates of the plan. A gate has no plot in its rows, and a street behind it. */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void gatesHaveTheirSpace(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        StreetSurface surface = plan.surface();
+        List<WallSurface> walls = plan.walls(surface);
+        assertEquals(plan.ground().walls().size(), walls.size());
+        assertEquals(plan.ground().gates().stream().map(Gate::cell).toList(),
+                walls.getLast().gateways().stream().map(WallSurface.Gateway::cell).toList());
+        List<Plot> plots = new ArrayList<>(plan.sparePlots());
+        plan.buildings().forEach(building -> plots.add(building.plot()));
+        for (WallSurface wall : walls) {
+            for (WallSurface.Gateway gateway : wall.gateways()) {
+                for (int depth = -1; depth <= 1; depth++) {
+                    for (int cell : row(site, gateway, depth)) {
+                        assertTrue(plots.stream().noneMatch(plot -> plot.near(cell % site.size(), cell / site.size(), 0)),
+                                () -> "A plot in " + gateway);
+                    }
+                }
+                int behind = row(site, gateway, -1).get(WallSurface.GATE_WIDTH / 2);
+                assertTrue(surface.street(behind) && Math.abs(surface.height(behind) - gateway.height()) <= 1,
+                        () -> "No street behind " + gateway);
+            }
+        }
+    }
+
+    /** Nothing walks from the plaza out of the village with the gates closed: only through water or over a cliff. */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void closedGatesCloseTheVillage(String name) {
+        SiteGrid site = TestSites.site(name);
+        int size = site.size();
+        FreePlan plan = plan(site, name);
+        WallSurface wall = plan.walls(plan.surface()).getLast();
+        Set<Integer> closed = new HashSet<>(wall.columns().keySet());
+        wall.gateways().forEach(gateway -> closed.addAll(row(site, gateway, 0)));
+        boolean[] seen = new boolean[site.cells()];
+        Deque<Integer> queue = new ArrayDeque<>();
+        int start = plan.ground().plaza().centerZ() * size + plan.ground().plaza().centerX();
+        seen[start] = true;
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            int i = queue.remove();
+            assertTrue(plan.ground().outerWall().inside(i), () -> "A way out at " + i % size + " " + i / size);
+            for (int side = 0; side < Cells.SIDES; side++) {
+                int j = site.neighbor(i, side);
+                if (j >= 0 && !seen[j] && !closed.contains(j) && !site.blocked(j)
+                        && site.step(i, j) < SiteGrid.CLIFF_DROP) {
+                    seen[j] = true;
+                    queue.add(j);
+                }
+            }
+        }
+    }
+
+    /** The columns that touch have a step of 1 block or less, and no column is under the ground. */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void columnsHaveSmallSteps(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        for (WallSurface wall : plan.walls(plan.surface())) {
+            Map<Integer, Integer> columns = wall.columns();
+            assertTrue(columns.size() > 100);
+            columns.forEach((cell, height) -> {
+                assertTrue(height >= site.height(cell));
+                for (int step : new int[] {1, site.size() - 1, site.size(), site.size() + 1}) {
+                    assertTrue(Math.abs(columns.getOrDefault(cell + step, height) - height) <= 1);
+                }
+            });
+        }
+    }
+
+    /** The way in front of a land gate and at the end of a bridge has steps of 1 block or less. */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void frontsAreRamps(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        WallSurface wall = plan.walls(plan.surface()).getLast();
+        for (WallSurface.Gateway gateway : wall.gateways()) {
+            if (!gateway.bridge() && !gateway.span().isEmpty()) {
+                continue;
+            }
+            int height = gateway.height();
+            int first = gateway.bridge() ? gateway.span().size() + 1 : 2;
+            int rows = 0;
+            for (int depth = first; depth < first + WallSurface.FRONT; depth++) {
+                Integer next = wall.fronts().get(row(site, gateway, depth).get(WallSurface.GATE_WIDTH / 2));
+                if (next == null) {
+                    break;
+                }
+                assertTrue(Math.abs(next - height) <= 1);
+                height = next;
+                rows++;
+            }
+            assertTrue(rows >= 2, () -> "No front of " + gateway);
+            int last = row(site, gateway, first + rows - 1).get(WallSurface.GATE_WIDTH / 2);
+            assertFalse(Math.abs(site.height(last) - height) > 1, () -> "A step in front of " + gateway);
+        }
+    }
+}
