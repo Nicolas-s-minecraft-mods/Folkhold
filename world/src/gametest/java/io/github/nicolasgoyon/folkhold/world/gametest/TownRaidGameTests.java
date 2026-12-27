@@ -9,6 +9,7 @@ import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.entity.GuardEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.RiderEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.UnitNavigation;
+import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
@@ -23,8 +24,15 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 
@@ -44,6 +52,15 @@ public final class TownRaidGameTests {
     private static final int WAY_TICKS = 1200;
     /** The raid must change in this number of ticks: a kill, a loss of health or a new wave. */
     private static final int STALL_TICKS = 4800;
+
+    /** The offset from the heart of a position next to the inner wall, on its outer side. */
+    private static final BlockPos OUT_OF_INNER_WALL = new BlockPos(-24, 0, 46);
+    /** The offset from the heart of a free position in the inner wall, near {@link #OUT_OF_INNER_WALL}. */
+    private static final BlockPos IN_INNER_WALL = new BlockPos(-20, 0, 38);
+    /** The pillager that leaves the inner wall is at this distance from its start, in blocks. */
+    private static final int LEAVE_REACH = 12;
+    /** A mob goes around the inner wall in this time, in ticks. */
+    private static final int AROUND_TICKS = 2400;
 
     private TownRaidGameTests() {
     }
@@ -145,6 +162,74 @@ public final class TownRaidGameTests {
                         raid[0].isVictory() ? "victory" : "defeat", raid[0].getGroupsSpawned(),
                         town.heart().getGarrison().aliveCount()))
                 .thenSucceed();
+    }
+
+    /**
+     * The inner wall of a town is between a mob and its target, and the gates of this wall are far. A pillager with a
+     * villager as target does not stay at the wall: it goes to a gate. A guard goes through a gate and kills a raider on
+     * the other side of the wall.
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "town_inner_wall")
+    public static void mobsGoAroundTheInnerWallToTheirTarget(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        GeneratedVillage town = new GeneratedVillage(helper, MARGIN);
+        List<Mob> mobs = new ArrayList<>();
+        BlockPos[] start = {BlockPos.ZERO};
+        long[] end = {0L};
+        helper.onEachTick(() -> {
+            TestSupport.setDayTimeForTest(helper, 6_000L);
+            if (town.heart() != null && helper.getTick() % HEART_CHECK_TICKS == 0) {
+                town.heart().ensureGarrison(level.getGameTime());
+            }
+        });
+        TestSupport.atTestEnd(helper, () -> mobs.forEach(Entity::discard));
+        town.generate(helper, "town", ORIGIN)
+                .thenWaitUntil(() -> helper.assertTrue(town.heart().getLayout().isScanned()
+                        && !town.heart().getLayout().gates().isEmpty(), "The heart must scan the town"))
+                .thenExecute(() -> {
+                    BlockPos heart = town.heart().getBlockPos();
+                    start[0] = heart.offset(OUT_OF_INNER_WALL);
+                    Mob villager = spawn(level, EntityType.VILLAGER, heart.offset(IN_INNER_WALL), mobs);
+                    villager.setNoAi(true);
+                    Pillager pillager = spawn(level, EntityType.PILLAGER, start[0], mobs);
+                    pillager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
+                    new Raid(heart, level.getDifficulty()).joinRaid(level, 1, pillager, null, true);
+                    pillager.setTarget(villager);
+                    end[0] = helper.getTick() + AROUND_TICKS;
+                })
+                .thenWaitUntil(() -> helper.assertTrue(helper.getTick() >= end[0]
+                        || !mobs.getLast().blockPosition().closerThan(start[0], LEAVE_REACH), "Waiting for the pillager"))
+                .thenExecute(() -> helper.assertTrue(!mobs.getLast().blockPosition().closerThan(start[0], LEAVE_REACH),
+                        "The pillager must leave the inner wall: " + offset(mobs.getLast(), town.heart().getBlockPos())))
+                .thenExecute(() -> {
+                    mobs.forEach(Entity::discard);
+                    Mob raider = spawn(level, EntityType.VINDICATOR, start[0], mobs);
+                    raider.setNoAi(true);
+                    GuardEntity guard = spawn(level, ModEntities.GUARD.get(),
+                            town.heart().getBlockPos().offset(IN_INNER_WALL), mobs);
+                    guard.setTarget(raider);
+                    end[0] = helper.getTick() + AROUND_TICKS;
+                })
+                .thenWaitUntil(() -> {
+                    GuardEntity guard = (GuardEntity) mobs.getLast();
+                    Mob raider = mobs.get(mobs.size() - 2);
+                    if (guard.getTarget() == null) {
+                        guard.setTarget(raider);
+                    }
+                    helper.assertTrue(helper.getTick() >= end[0] || !raider.isAlive(), "Waiting for the guard");
+                })
+                .thenExecute(() -> helper.assertTrue(!mobs.get(mobs.size() - 2).isAlive(),
+                        "The guard must kill the raider behind the inner wall: "
+                                + offset(mobs.getLast(), town.heart().getBlockPos())))
+                .thenSucceed();
+    }
+
+    private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, BlockPos pos, List<Mob> mobs) {
+        T mob = type.create(level, EntitySpawnReason.EVENT);
+        mob.setPos(pos.getBottomCenter());
+        level.addFreshEntity(mob);
+        mobs.add(mob);
+        return mob;
     }
 
     /**
