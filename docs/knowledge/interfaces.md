@@ -22,9 +22,9 @@ This page gives the rules to design a screen, a HUD panel, a toast or a dialog. 
 
 ### Contrast
 
-The method is the contrast ratio of WCAG, with the colors of `UiTheme`, `UiTone` and `UiReputation`. **[M]** The target
-for a text is 4.5. The target is 3 for a control that is not available, and for a large text (36 pixels or more at 1080p
-on a PC). **[S]**
+The method is the contrast ratio of WCAG, with the colors of `UiTheme`, `UiTone` and `UiReputation`. **[M]** The
+target for a text is 4.5. The target is 3 for a control that is not available, and for a large text (36 pixels or more
+at 1080p on a PC). **[S]**
 
 | Text | Background | Ratio | Result |
 |---|---|---|---|
@@ -41,22 +41,23 @@ on a PC). **[S]**
 
 Findings and proposals:
 
-- `TEXT_FAINT` is also the color of information: the names of the villages that are not active in the journal and in the
-  admin screen, and small notes. A player must read them. Use `TEXT_MUTED` there, and keep `TEXT_FAINT` for the
+- `TEXT_FAINT` is also the color of information: the names of the villages that are not active in the journal and in
+  the admin screen, and small notes. A player must read them. Use `TEXT_MUTED` there, and keep `TEXT_FAINT` for the
   controls that are not available and the separators. **[P]**
 - `#968B78` gives 5.0 on `WOOD`, 4.0 on `WOOD_RAISED` and 4.6 on `DISABLED`. It can replace `TEXT_FAINT` in all its
   uses. **[M]** for the ratios. But it is near `TEXT_MUTED`, thus the 2 levels become difficult to separate. **[P]**
 - **The edges are weak.** `WOOD_EDGE` has 1.5 on `WOOD_RAISED` and 1.9 on `WOOD`. `PARCHMENT_EDGE` has 1.4 on
-  `PARCHMENT`. **[M]** A control must be clearly different from its background. **[S]** `#94764F` gives 4.0 on `WOOD` and
-  3.2 on `WOOD_RAISED`. **[M]** Use it for the edge of a button, and keep the quiet edge for the lines between 2 parts.
+  `PARCHMENT`. **[M]** A control must be clearly different from its background. **[S]** `#94764F` gives 4.0 on `WOOD`
+  and 3.2 on `WOOD_RAISED`. **[M]** Use it for the edge of a button, and keep the quiet edge for the lines between 2
+  parts. **[P]**
+- **The square mark of a toast is weak on parchment.** Warning 1.6, gold 2.2, information 2.3, good 3.0. **[M]** Put
+  the mark on a small wood square, or use a dark glyph in the mark. The glyph also gives the tone with no color.
   **[P]**
-- **The square mark of a toast is weak on parchment.** Warning 1.6, gold 2.2, information 2.3, good 3.0. **[M]** Put the
-  mark on a small wood square, or use a dark glyph in the mark. The glyph also gives the tone with no color. **[P]**
 
 ### HUD on a bright world
 
-The background of a HUD panel (`HUD`) has an opacity of 62 %. The world behind it changes. The contrast must be good on
-the worst background. **[S]**
+The background of a HUD panel (`HUD`) has an opacity of 62 %. The world behind it changes. The contrast must be good
+on the worst background. **[S]**
 
 | Text on the HUD panel | Snow, now | Sand, now | Grass, now | Snow, at 80 % |
 |---|---|---|---|---|
@@ -64,8 +65,8 @@ the worst background. **[S]**
 | `TEXT_MUTED` (the village and the market day) | 2.2 | 2.9 | 3.6 | 4.4 |
 | Hostile (`UiReputation`) | 2.2 | 2.9 | 3.6 | 4.4 |
 
-The second lines of the territory panel are difficult to read by day on each of these backgrounds. **[M]** An opacity of
-80 % (`0xCC0A0805`) brings them to about 4.5, also over snow. A client option for the opacity helps the players who
+The second lines of the territory panel are difficult to read by day on each of these backgrounds. **[M]** An opacity
+of 80 % (`0xCC0A0805`) brings them to about 4.5, also over snow. A client option for the opacity helps the players who
 want to see more of the world. **[P]**
 
 ### Color vision
@@ -73,8 +74,8 @@ want to see more of the world. **[P]**
 A simulation of the 2 types of red-green color blindness (Machado 2009, full severity) gives the distance between the
 colors. **[M]** Below about 15, 2 colors are difficult to separate in small areas. **[P]**
 
-- The badge borders for good, bad and gold are near each other. The toast marks and the reputation colors for hostile and
-  friend are also near.
+- The badge borders for good, bad and gold are near each other. The toast marks and the reputation colors for hostile
+  and friend are also near.
 - The words and the glyphs of the badges and of the reputation chips solve this. Do not remove them to win space.
 - The mark of a toast has only a color. Give it a glyph: ✓, !, ✕ or i. **[P]**
 
@@ -92,9 +93,9 @@ colors. **[M]** Below about 15, 2 colors are difficult to separate in small area
 | 3 | 24 to 27 pixels | 18 to 20 pixels: at the limit |
 | 4 (automatic at 1080p) | 32 to 36 pixels | 24 to 27 pixels: good |
 
-- A pixel font is sharp only when 1 pixel of the font is a whole number of screen pixels. At 75 %, this is true for the
-  GUI scale 4 only. At the scales 2 and 3, one pixel becomes 1.5 or 2.25 screen pixels, and the letters have lines of
-  different widths. **[M]**
+- A pixel font is sharp only when 1 pixel of the font is a whole number of screen pixels. At 75 %, this is true for
+  the GUI scale 4 only. At the scales 2 and 3, one pixel becomes 1.5 or 2.25 screen pixels, and the letters have lines
+  of different widths. **[M]**
 - Thus prefer these solutions, in this order: a shorter text, a line break, a wider column, and the smaller size last.
   **[P]**
 - At 854 × 480, the automatic GUI scale is 2. The panel then has 427 × 240 GUI pixels. Test this size first. **[M]**
@@ -127,17 +128,17 @@ The texts of `world` (1345 keys) give these ratios of the French length to the E
 
 - **1 screen, 3 levels.** Level 1: the state (title, badges, 1 sentence). Level 2: the list or the cards. Level 3: the
   details of the selected row. The player goes down only when he wants to. **[P]**
-- **List and details side by side.** The player keeps the list when he reads the details. On a small panel, the details
-  replace the list, with a back button. The journal and the quest board do this.
+- **List and details side by side.** The player keeps the list when he reads the details. On a small panel, the
+  details replace the list, with a back button. The journal and the quest board do this.
 - **Group with space, then with a background, then with a line.** A box in a box in a box is noise. Use 1 level of
   boxes. **[P]**
-- **Use 2 spaces only:** `GAP` in a group and 2 × `PADDING` between 2 groups. When all the spaces are equal, the player
-  sees no groups. **[P]**
+- **Use 2 spaces only:** `GAP` in a group and 2 × `PADDING` between 2 groups. When all the spaces are equal, the
+  player sees no groups. **[P]**
 - **Wood is for the navigation, parchment is for the text.** Do not put a control of the navigation on parchment.
 - **Hide a tab with no content,** or tell in the tab what brings the content. **[P]**
 - **5 tabs or less in a row.** With more tabs, group them, or use a list at the left. **[P]**
-- **Do not put important data in the last tab.** The player does not find it. **[S]** Show it on level 1 as a badge or as
-  1 line.
+- **Do not put important data in the last tab.** The player does not find it. **[S]** Show it on level 1 as a badge or
+  as 1 line.
 
 ## Components
 
@@ -149,8 +150,8 @@ The texts of `world` (1345 keys) give these ratios of the French length to the E
 | Waiting | At once after the click: the spinner and "…". Do not move the label. |
 | Not available | A reason in words next to the button, or in the tooltip when there is no space. A lock or a word, not only grey. **[S]** |
 
-- The limits of the response time are 0.1 s (immediate), 1 s (the player feels the delay) and 10 s (the player leaves).
-  **[S]** After 1 s, tell what the screen waits for. **[P]**
+- The limits of the response time are 0.1 s (immediate), 1 s (the player feels the delay) and 10 s (the player
+  leaves). **[S]** After 1 s, tell what the screen waits for. **[P]**
 - `UiButton` stops the waiting state after 5 s. At this time, show a status line: "No answer from the server. Try
   again." A button that silently becomes normal looks like a success or a bug. **[P]**
 
@@ -184,7 +185,8 @@ Use the level that fits the damage: **[S]** for the levels, **[P]** for the exam
 - A specific icon for each problem is better than a general "!". **[S]** For a village: no bed, no food, no tool, a
   blocked path, an enemy.
 - Put the problems first, then sort by name or distance. **[P]**
-- An empty list tells what brings the first element: "No quest here. The village posts new quests each morning." **[P]**
+- An empty list tells what brings the first element: "No quest here. The village posts new quests each morning."
+  **[P]**
 
 ### Quests
 
@@ -217,14 +219,15 @@ Use the level that fits the damage: **[S]** for the levels, **[P]** for the exam
   texts, also with a decorated title. **[P]**
 - Use 1 gold thing for each view: the active tab or the primary button. When all the edges are gold, gold tells
   nothing. **[P]**
-- Give each faction its color in the banner and the seal only. A text in a faction color can fail the contrast. **[P]**
+- Give each faction its color in the banner and the seal only. A text in a faction color can fail the contrast.
+  **[P]**
 - Wax red is for danger and for a seal. Do not use it for a normal title. **[P]**
 
 ## Accessibility
 
 - Each control works with the keyboard, and the focus is visible.
-- The narrator reads a glyph with its Unicode name ("quadrant circle"). Give the narration a word in place of the glyph.
-  **[S]** This concerns the spinner of `UiButton` and the glyphs of `UiReputation`.
+- The narrator reads a glyph with its Unicode name ("quadrant circle"). Give the narration a word in place of the
+  glyph. **[S]** This concerns the spinner of `UiButton` and the glyphs of `UiReputation`.
 - Nothing blinks more than 3 times in 1 s. **[P]**
 - Obey the vanilla options: the time of the notifications, the GUI scale, the background of the texts. `UiToast` obeys
   the time of the notifications.
