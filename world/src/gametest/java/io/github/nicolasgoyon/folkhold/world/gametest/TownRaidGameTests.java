@@ -35,10 +35,11 @@ public final class TownRaidGameTests {
 
     /**
      * A town with its full garrison gets a raid of level {@value #RAID_LEVEL} at noon. Each wave starts out of the
-     * walls, and the raid ends with a victory of the town: no raider stays blocked at the walls.
+     * walls, and the raid ends with a victory or a defeat of the town: no raider and no unit stays blocked. The test
+     * does not check the balance: see {@link RaidBalanceGameTests}.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "town_raid")
-    public static void townHoldsAgainstACompleteRaid(GameTestHelper helper) {
+    public static void aCompleteRaidAtATownEnds(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         GeneratedVillage town = new GeneratedVillage(helper, MARGIN);
         Raid[] raid = {null};
@@ -102,10 +103,13 @@ public final class TownRaidGameTests {
                             || helper.getTick() - lastChange[0] > STALL_TICKS, "Waiting for the end of the raid");
                 })
                 .thenExecute(() -> helper.assertTrue(inWalls.isEmpty(), "Waves with a start in the walls: " + inWalls))
-                .thenExecute(() -> helper.assertTrue(raid[0].isVictory(), "The town must win against the raid: wave "
-                        + raid[0].getGroupsSpawned() + ", loss " + raid[0].isLoss() + ", "
-                        + town.heart().getGarrison().aliveCount() + " units, raiders: "
-                        + describe(raid[0], town.heart().getBlockPos())))
+                .thenExecute(() -> helper.assertTrue(raid[0].isOver() || raid[0].isStopped(),
+                        "The raid must end with a result: wave " + raid[0].getGroupsSpawned() + ", "
+                                + town.heart().getGarrison().aliveCount() + " units, raiders: "
+                                + describe(raid[0], town.heart().getBlockPos())))
+                .thenExecute(() -> FolkholdWorld.LOGGER.info("Town raid: {} in the wave {}, {} units",
+                        raid[0].isVictory() ? "victory" : "defeat", raid[0].getGroupsSpawned(),
+                        town.heart().getGarrison().aliveCount()))
                 .thenSucceed();
     }
 
