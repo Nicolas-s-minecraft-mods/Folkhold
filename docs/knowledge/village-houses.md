@@ -1,14 +1,14 @@
 # Village houses
 
 This page gives the rules to design a building of a village: the shape, the roof, the front, the materials and the
-inside. It adds to [the buildings catalogue](../research/buildings-catalogue.md), which gives the types, the classes and
-the signatures. The marks **[S]**, **[M]** and **[P]** are in the [README](README.md#how-to-read-a-rule).
+inside. It adds to [the buildings catalogue](../research/buildings-catalogue.md), which gives the types, the classes
+and the signatures. The marks **[S]**, **[M]** and **[P]** are in the [README](README.md#how-to-read-a-rule).
 
 ## The 7 rules with the most effect
 
 1. **Separate the roof from the wall.** Use a difference of 15 or more in lightness, or 2 different hues. **[P]**
-2. **Break the plane of the front.** Put the door 1 block back, or the frame 1 block forward. Do not leave a flat front
-   with windows. **[S]**
+2. **Break the plane of the front.** Put the door 1 block back, or the frame 1 block forward. Do not leave a flat
+   front with windows. **[S]**
 3. **Give each roof an eave.** A roof that stops at the wall looks unfinished. **[S]**
 4. **Change the shape before the detail.** A different width, height or ridge direction shows from far away. A flower
    pot does not. **[P]**
@@ -19,7 +19,8 @@ the signatures. The marks **[S]**, **[M]** and **[P]** are in the [README](READM
 
 ## State of the catalogue
 
-`python3 docs/knowledge/measure_buildings.py` reads the 71 buildings of the catalogue in their default palette. **[M]**
+`python3 docs/knowledge/measure_buildings.py` reads the 71 buildings of the catalogue in their default palette.
+**[M]**
 
 | Observation | Number |
 |---|---|
@@ -42,10 +43,11 @@ The number of buildings with a difference below 15 depends on the palette of the
 
 What this means:
 
-- **Contrast is the first problem, mostly in the default palette and in the swamp.** `longhouse_hall` has a spruce roof on
-  a spruce front in the default palette. The birch and desert palettes are better, because their walls are light.
-- **The slate roof is not a sign of wealth.** The catalogue gives slate to the manors and the churches. But the forges,
-  the alehouse and the fish market also have it.
+- **Contrast is the first problem, mostly in the default palette and in the swamp.** `longhouse_hall` has a spruce
+  roof on a spruce front in the default palette. The birch and desert palettes are better, because their walls are
+  light.
+- **The slate roof is not a sign of wealth.** The catalogue gives slate to the manors and the churches. But the
+  forges, the alehouse and the fish market also have it.
 - **The front is a problem of a few homes only.** These are `villa_courtyard` (100 % in one plane), `courtyard_farm`
   (87 %) and `cottage_daub` (86 %). `chapel_wayside` and `stables_long` are also above 75 %.
 - `cottage_daub` has a good contrast (light roof, dark frame). It needs depth, not other colors.
@@ -59,8 +61,8 @@ Limits of the measurement:
 
 ## Shape
 
-- Start from the mass: 1 main box and 1 smaller part (a wing, a porch, a lean-to, a stair tower). Each part must have a
-  use. **[S]** for the use, **[P]** for the number.
+- Start from the mass: 1 main box and 1 smaller part (a wing, a porch, a lean-to, a stair tower). Each part must have
+  a use. **[S]** for the use, **[P]** for the number.
 - Avoid the symmetrical square. An L, a T or an offset of 1 block looks better on the same plot. **[S]**
 - On a plot of 9 x 9, use a body of 7 x 7 or 7 x 8. The other blocks hold the eave, the porch, the chimney and the
   yard. **[P]**
@@ -118,8 +120,8 @@ The roof is the largest surface that a player sees from a hill, a wall or a towe
 ### Second material on the roof
 
 - Use 2 materials on a wooden roof: a base color, and a second wood for the weather. **[S]**
-- Keep the second material below about 15 % of the roof. Put it where the water runs or stays: the eave, the valley, and
-  below the chimney. **[P]** for the number, **[S]** for the places.
+- Keep the second material below about 15 % of the roof. Put it where the water runs or stays: the eave, the valley,
+  and below the chimney. **[P]** for the number, **[S]** for the places.
 - Do not mix 2 types of thatch. **[S]**
 - Do not put random blocks on the roof. Random noise looks like splashes. **[S]**
 
@@ -199,8 +201,8 @@ workshops wood or brick. Then the roof shows the social level, as the catalogue 
 
 ### Valeholm: long halls
 
-- The long walls curve out in the middle, as a ship. **[S]** In blocks: make the 5 middle blocks of a long wall
-  1 block wider. **[P]**
+- The long walls curve out in the middle, as a ship. **[S]** In blocks: make the 5 middle blocks of a long wall 1
+  block wider. **[P]**
 - 2 rows of posts hold the roof and divide the hall into 3 aisles. The hearth is on the middle line. **[S]**
 - The smoke leaves by a hole in the ridge, seldom by a chimney. **[S]** Thus a smoke louvre on the ridge is a better
   signature for a hall than a stone chimney.
@@ -227,13 +229,13 @@ workshops wood or brick. Then the roof shows the social level, as the catalogue 
 A player learns the pattern of a generator fast. Many small random changes look like no change. Large choices look
 different. **[S]**
 
-- Make a few large decisions for each village: the main roof, 2 colors of daub, tall or low. Then the homes follow these
-  decisions. 2 villages of the same culture become different places. **[P]**
+- Make a few large decisions for each village: the main roof, 2 colors of daub, tall or low. Then the homes follow
+  these decisions. 2 villages of the same culture become different places. **[P]**
 - Link the choices. A rich home gets the large plot, the slate roof, the chimney and the garden together. **[P]**
 - Keep rare elements for 1 building of 10: a turret, a green roof, a tree through a terrace. **[S]** for the
   frequency.
-- A repeated object is more visible than a repeated wall. **[S]** Change the props of 2 copies of a building first: the
-  cart, the flowers, the laundry.
+- A repeated object is more visible than a repeated wall. **[S]** Change the props of 2 copies of a building first:
+  the cart, the flowers, the laundry.
 - A mirrored copy is a new variant with little work. **[S]**
 
 ## Inside
