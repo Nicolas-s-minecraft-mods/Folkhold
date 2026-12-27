@@ -69,6 +69,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -118,8 +119,8 @@ public final class VillageRepairGameTests {
 
     /**
      * The comparison of the repairs ignores the life of a village: open gates, lit braziers, the papers of the quest
-     * board, the colors of the banners, the soil, the connections of the fences, ice for water, the plants on an
-     * empty position and the jigsaw blocks. A missing block, a block of another kind and stairs with another facing
+     * board, the colors of the banners, the soil, the connections of the fences, ice for water, the plants and
+     * the water that flows on an empty position, and the jigsaw blocks. A missing block, a block of another kind and stairs with another facing
      * are damaged.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_repair_rules")
@@ -149,6 +150,8 @@ public final class VillageRepairGameTests {
                 "grass on an empty position");
         assertDamaged(helper, false, Blocks.SNOW.defaultBlockState(), Blocks.AIR.defaultBlockState(),
                 "snow on an empty position");
+        assertDamaged(helper, false, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1),
+                Blocks.AIR.defaultBlockState(), "water that flows on an empty position");
         assertDamaged(helper, false, Blocks.JIGSAW.defaultBlockState(), Blocks.AIR.defaultBlockState(),
                 "a jigsaw block");
         assertDamaged(helper, true, Blocks.AIR.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
