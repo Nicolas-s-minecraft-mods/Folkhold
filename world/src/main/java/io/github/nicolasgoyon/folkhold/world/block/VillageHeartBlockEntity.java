@@ -69,6 +69,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageTickets;
 import io.github.nicolasgoyon.folkhold.world.village.WallGates;
+import io.github.nicolasgoyon.folkhold.world.village.WallRings;
 import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
@@ -105,6 +106,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
@@ -120,6 +122,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -204,6 +207,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private String factionId;
     /** A guard on night watch stays at this distance from the gate, toward the heart. */
     private static final int GATE_WATCH_DISTANCE = 2;
+    /** The largest distance of the job sign of a job of the water to the water, in blocks. */
+    private static final int WATER_REACH = 30;
     /** A faction golem guards a gate at this distance from the middle of the gate, toward the heart. */
     private static final int GOLEM_GATE_DISTANCE = 4;
     /** The first distance of a guard station from a gate or a tower post, toward the heart, in blocks. */
@@ -753,6 +758,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * The posts with a job that trades come first (see {@link JobPosts#order}). A heart with no village structure has
      * no homes to find: its posts stay unknown, and the village keeps the job slots of its level. All the beds of its
      * scan are its home beds.
+     *
+     * <p>In a village with a free outline, a post of a job of the water (see {@link Job#nearWater}) with water near its
+     * sign makes the settlement a settlement next to water, for all its life.
      */
     public void recordJobPosts() {
         if (!(level instanceof ServerLevel serverLevel) || !layout.isScanned()) {
@@ -770,7 +778,23 @@ public class VillageHeartBlockEntity extends BlockEntity {
             if (settlement.setJobPosts(Optional.of(posts))) {
                 SettlementData.get(serverLevel.getServer()).setDirty();
             }
+            if (!settlement.nearWater() && !reference.get().grounds().isEmpty() && posts.stream().anyMatch(post -> isAtWater(serverLevel, post))) {
+                settlement.setNearWater(true);
+                SettlementData.get(serverLevel.getServer()).setDirty();
+            }
         });
+    }
+
+    /** True if a post has a job of the water and the surface of water is {@link #WATER_REACH} blocks from its sign or less. */
+    private static boolean isAtWater(ServerLevel level, JobPosts.Post post) {
+        Job job = EconomyData.jobs().get(post.jobId());
+        if (job == null || !job.nearWater()) {
+            return false;
+        }
+        BlockPos sign = new BlockPos(post.x(), post.y(), post.z());
+        return BlockPos.betweenClosedStream(sign.offset(-WATER_REACH, 0, -WATER_REACH),
+                sign.offset(WATER_REACH, 0, WATER_REACH)).anyMatch(pos -> level.isLoaded(pos) && level.getFluidState(
+                        level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, pos).below()).is(FluidTags.WATER));
     }
 
     /**
@@ -1714,7 +1738,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *
      * <ul>
      *   <li>A guard with a station watches the gate of the wall of its station that is nearest to its station. The
-     *       wall of a gate and of a station comes from {@link WallStations#walls}. Thus the guard does not go
+     *       wall of a gate and of a station comes from {@link #walls}. Thus the guard does not go
      *       through the gates of the other walls at the start of the night, and the heart can close them.</li>
      *   <li>A guard with no station, or with a station on a wall with no gate, watches the gates of the village in
      *       turn.</li>
@@ -1762,11 +1786,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
             BlockPos middle = gate.get(gate.size() / 2);
             gates.add(middle.atY(gate.stream().mapToInt(BlockPos::getY).min().orElse(middle.getY())));
         }
-        List<BlockPos> sources = new ArrayList<>(stations.stream().map(Station::source).toList());
-        sources.addAll(gates);
-        int[] walls = WallStations.walls(
-                sources.stream().mapToInt(source -> source.getX() - worldPosition.getX()).toArray(),
-                sources.stream().mapToInt(source -> source.getZ() - worldPosition.getZ()).toArray());
+        List<Station> sources = new ArrayList<>(stations);
+        gates.forEach(gate -> sources.add(new Station(gate, gate, true)));
+        int[] walls = walls(sources);
         Map<BlockPos, BlockPos> watches = new HashMap<>();
         for (int i = 0; i < stations.size(); i++) {
             BlockPos station = stations.get(i).pos();
@@ -1787,7 +1809,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *       route is the list of the stations in the order of their angle around the heart (see
      *       {@link #advanceRounds()}). At least one guard keeps a station, and a route has 3 stations or more. A guard
      *       on a round keeps its station of the route, else it starts at its own part of the route.</li>
-     *   <li>The other guards, in the order of their UUIDs, go to the walls: the first wall and each ring. Each wall
+     *   <li>The other guards, in the order of their UUIDs, go to the walls (see {@link #walls}). Each wall
      *       gets a share of the guards in proportion to its stations, and 1 guard at least (see
      *       {@link WallStations}). The guards of a wall share its stations in turn, the gates first: each station of
      *       the wall gets a guard before a station gets a second guard.</li>
@@ -1834,13 +1856,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * The stations of each wall: the first wall, then each ring (see {@link WallStations#walls}). Each list has the
-     * stations of the gates first, then the stations of the towers.
+     * The stations of each wall (see {@link #walls}). Each list has the stations of the gates first, then the stations
+     * of the towers.
      */
     private List<List<Station>> stationWalls(List<Station> stations) {
-        int[] walls = WallStations.walls(
-                stations.stream().mapToInt(station -> station.source().getX() - worldPosition.getX()).toArray(),
-                stations.stream().mapToInt(station -> station.source().getZ() - worldPosition.getZ()).toArray());
+        int[] walls = walls(stations);
         List<List<Station>> result = new ArrayList<>();
         for (int i = 0; i < stations.size(); i++) {
             while (result.size() <= walls[i]) {
@@ -1851,7 +1871,33 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return result;
     }
 
-    /** The stations of each wall, the first wall first (see {@link #assignStations()}). For the tests. */
+    /**
+     * The index of the wall of the gate or the tower of each station.
+     *
+     * <ul>
+     *   <li>In a village with a free outline, 0 is for the inner walls: they have openings, thus they are one group.
+     *       The closed walls have the next indexes, from the heart to the outer wall (see {@link WallRings}).</li>
+     *   <li>In another village, 0 is the first wall, and the rings have the next indexes (see
+     *       {@link WallStations#walls}).</li>
+     * </ul>
+     */
+    private int[] walls(List<Station> stations) {
+        if (level instanceof ServerLevel serverLevel) {
+            WallZones zones = wallZones(serverLevel);
+            int closed = zones.grounds().size();
+            if (closed > 0) {
+                WallRings rings = zones.rings(gateSet(), worldPosition);
+                // A tower stands in the ground of its closed wall.
+                return stations.stream().mapToInt(station -> station.gate() ? rings.wallOf(station.source())
+                        : Math.min(closed, rings.region(station.source()) + 1)).toArray();
+            }
+        }
+        return WallStations.walls(
+                stations.stream().mapToInt(station -> station.source().getX() - worldPosition.getX()).toArray(),
+                stations.stream().mapToInt(station -> station.source().getZ() - worldPosition.getZ()).toArray());
+    }
+
+    /** The stations of each wall, the first wall first (see {@link #walls}). For the tests. */
     public List<List<BlockPos>> guardStationsByWall() {
         return stationWalls(stations()).stream().map(wall -> wall.stream().map(Station::pos).toList()).toList();
     }
@@ -2113,6 +2159,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
         breaker = player;
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onDestroyed();
+    }
+
     /**
      * Called when the block is removed. The units lose their village.
      *
@@ -2121,11 +2172,6 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *   <li>A living captain: the village becomes ruins when this captain dies.</li>
      * </ul>
      */
-    @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        onDestroyed();
-    }
-
     void onDestroyed() {
         List<FactionUnit> units = getUnits();
         if (level instanceof ServerLevel serverLevel) {
@@ -2313,9 +2359,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         CompoundTag tag = TagValues.read(input);
-        if (tag.read(ID_TAG, UUIDUtil.CODEC).isPresent()) {
-            villageId = tag.read(ID_TAG, UUIDUtil.CODEC).orElseThrow();
-        }
+        tag.read(ID_TAG, UUIDUtil.CODEC).ifPresent(id -> villageId = id);
         alertState = AlertState.fromSerializedName(tag.getStringOr(ALERT_TAG, "")).orElseGet(() -> {
             if (tag.contains(ALERT_TAG)) {
                 FolkholdWorld.LOGGER.warn("Unknown alert state '{}' at {}: the village is calm",
@@ -2346,7 +2390,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 : null;
         landPieces.clear();
         landPieces.addAll(VillageLand.load(tag.getListOrEmpty(LAND_TAG)));
-        lastHomeTick = tag.contains(LAST_HOME_TAG) ? tag.getLongOr(LAST_HOME_TAG, 0L) : -1;
+        lastHomeTick = tag.getLongOr(LAST_HOME_TAG, -1);
         grownHomes.clear();
         grownHomes.addAll(VillageLand.load(tag.getListOrEmpty(GROWN_HOMES_TAG)));
         stoneWall.load(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty(STONE_WALL_TAG));

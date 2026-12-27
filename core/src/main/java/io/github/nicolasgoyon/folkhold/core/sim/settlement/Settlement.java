@@ -36,6 +36,7 @@ public final class Settlement {
     private int level = 1;
     private int experience;
     private String biome = "";
+    private boolean nearWater;
     private final EconomyState economy = new EconomyState();
     private final JobSkills jobSkills = new JobSkills();
     private final JobTradeUses jobTradeUses = new JobTradeUses();
@@ -203,6 +204,15 @@ public final class Settlement {
 
     public void setBiome(String biome) {
         this.biome = Objects.requireNonNull(biome);
+    }
+
+    /** True if a job post of a job of the water is next to water (see {@code Job.nearWater}). */
+    public boolean nearWater() {
+        return nearWater;
+    }
+
+    public void setNearWater(boolean nearWater) {
+        this.nearWater = nearWater;
     }
 
     public EconomyState economy() {

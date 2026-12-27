@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
 import org.junit.jupiter.api.Test;
@@ -173,6 +174,15 @@ class FreePlanTest {
                 }
             }
         }
+    }
+
+    /** A building of each facing can have its entrance on the street, with no path. */
+    @Test
+    void eachFacingHasPlotsOnTheStreet() {
+        FreePlan plan = plan("flat-1");
+        Set<Facing> facings = Stream.concat(plan.buildings().stream().map(Building::plot), plan.sparePlots().stream())
+                .filter(plot -> plot.setback() == 0).map(Plot::facing).collect(Collectors.toSet());
+        assertEquals(Set.of(Facing.values()), facings);
     }
 
     /** The tiers go up when the plots give too few beds, the lowest tier first. The plots stay the same. */

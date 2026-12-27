@@ -209,7 +209,8 @@ public final class EconomyData extends SimpleJsonResourceReloadListener<JsonElem
             trades = JobTrade.fromRecipe(recipe);
         }
         return new Job(id, recipe, GsonHelper.getAsInt(json, "min_level", 1),
-                GsonHelper.getAsInt(json, "weight", 10), biomes, cultures, trades);
+                GsonHelper.getAsInt(json, "weight", 10), biomes, cultures, trades,
+                GsonHelper.getAsBoolean(json, "near_water", false));
     }
 
     /**

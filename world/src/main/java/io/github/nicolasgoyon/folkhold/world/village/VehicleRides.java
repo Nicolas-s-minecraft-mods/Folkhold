@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.folkhold.world.village;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.group.GroupBoats;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -82,7 +81,6 @@ public final class VehicleRides {
                 || (rider instanceof Mob mob && mob.getLeashHolder() instanceof Player)) {
             return true;
         }
-        CompoundTag data = rider.getPersistentData();
-        return data.read(RIDE_TAG, UUIDUtil.CODEC).isPresent() && data.read(RIDE_TAG, UUIDUtil.CODEC).orElseThrow().equals(vehicle.getUUID());
+        return rider.getPersistentData().read(RIDE_TAG, UUIDUtil.CODEC).filter(vehicle.getUUID()::equals).isPresent();
     }
 }

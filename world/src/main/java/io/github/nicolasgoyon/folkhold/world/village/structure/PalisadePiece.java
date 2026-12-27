@@ -100,7 +100,7 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
         this.stepZ = tag.getIntOr("StepZ", 0);
         this.bases = tag.getIntArray("Bases").orElse(new int[0]);
         // The data of a segment with no number of logs is a full palisade.
-        this.logs = tag.contains("Logs") ? tag.getIntOr("Logs", 0) : PalisadeHeights.LOGS;
+        this.logs = tag.getIntOr("Logs", PalisadeHeights.LOGS);
         this.blocks = PalisadeBlocks.load(context.registryAccess().lookupOrThrow(Registries.BLOCK),
                 tag.getCompoundOrEmpty("Blocks"));
     }

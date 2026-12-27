@@ -104,6 +104,7 @@ public final class FreeRingGameTests {
         level.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get().defaultBlockState(), Block.UPDATE_ALL);
         VillageHeartBlockEntity heart = (VillageHeartBlockEntity) level.getBlockEntity(heartPos);
         heart.ensureSettlement();
+        pieces.add(saved);
         VillageReference first = VillageReference.of(level, pieces).orElseThrow();
         heart.setRepairReference(first);
         heart.ringWall().setSite(new RingWall.Site(new FortifiedVillageStructure.Variant(HolderSet.direct(),
@@ -145,6 +146,8 @@ public final class FreeRingGameTests {
         VillageReference reference = heart.repairReference(level).orElseThrow();
         helper.assertTrue(reference.palisades().containsAll(first.palisades())
                 && reference.plots().containsAll(first.plots()), "The first wall and the plots must stay");
+        helper.assertTrue(reference.grounds().equals(List.of(saved.ground(), next.ground())),
+                "The 2 walls must give their ground: " + reference.grounds().size());
         BoundingBox area = reference.area().orElseThrow();
         helper.assertTrue(area.minX() < firstArea.minX() && area.maxX() > firstArea.maxX()
                 && area.minZ() < firstArea.minZ() && area.maxZ() > firstArea.maxZ(),

@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageOutline;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
+import io.github.nicolasgoyon.folkhold.world.village.VillageGround;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -118,6 +119,11 @@ public final class FreeOutlinePiece extends StructurePiece implements PieceBeard
     /** The ground of the village. */
     public VillageOutline outline() {
         return outline;
+    }
+
+    /** The ground of the village in the coordinates of the level. */
+    public VillageGround ground() {
+        return new VillageGround(minX, minZ, outline);
     }
 
     /** The values for the next wall. */

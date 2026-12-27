@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -18,6 +19,10 @@ import net.minecraft.world.level.ChunkPos;
  *       line does not go between 2 columns of a diagonal segment.</li>
  *   <li>The wall of a gate is the number of the walls on the line from the heart to the gate, the wall of the gate
  *       included. A gate of the wall {@code n} links the regions {@code n - 1} and {@code n}.</li>
+ *   <li>In a village with a free outline, the region is the number of the grounds that do not contain the position (see
+ *       {@link VillageGround}). A natural barrier closes a part of these grounds with no column, and 2 walls can have
+ *       the same line. A wall between 2 streets of such a village has openings: it makes no region, and its gates have
+ *       the wall 0.</li>
  * </ul>
  */
 public final class WallRings {
@@ -42,6 +47,7 @@ public final class WallRings {
     private final Walls walls;
     private final LongSet gateColumns = new LongOpenHashSet();
     private final BlockPos heart;
+    private final List<VillageGround> grounds;
 
     /**
      * The rings of a village.
@@ -51,6 +57,19 @@ public final class WallRings {
      * @param heart the position of the heart
      */
     public WallRings(Walls walls, LongSet gates, BlockPos heart) {
+        this(walls, gates, heart, List.of());
+    }
+
+    /**
+     * The rings of a village with a free outline.
+     *
+     * @param walls   the cells of the walls, for example {@link WallZones#isWall}
+     * @param gates   the fence gates of the gates of the village (see {@link BlockPos#asLong})
+     * @param heart   the position of the heart
+     * @param grounds the ground in each closed wall, the inner wall first, or no ground for another village
+     */
+    public WallRings(Walls walls, LongSet gates, BlockPos heart, List<VillageGround> grounds) {
+        this.grounds = List.copyOf(grounds);
         this.walls = walls;
         this.heart = heart;
         gates.forEach((long gate) -> gateColumns.add(ChunkPos.pack(BlockPos.getX(gate), BlockPos.getZ(gate))));
@@ -64,6 +83,9 @@ public final class WallRings {
      * @return the region, 0 in the core
      */
     public int region(BlockPos pos) {
+        if (!grounds.isEmpty()) {
+            return freeRegion(pos);
+        }
         int walls = walls(pos);
         return onWall(pos.getX() + 0.5, pos.getZ() + 0.5) ? walls - 1 : walls;
     }
@@ -72,10 +94,23 @@ public final class WallRings {
      * The wall of a gate: the number of walls from the heart to the gate, the wall of the gate included.
      *
      * @param gate the position of a fence gate of the gate
-     * @return the wall, 1 for the first wall
+     * @return the wall, 1 for the first wall, 0 for a gate of a wall with openings
      */
     public int wallOf(BlockPos gate) {
+        if (!grounds.isEmpty()) {
+            int region = freeRegion(gate);
+            return region < grounds.size() && grounds.get(region).isGate(gate.getX(), gate.getZ()) ? region + 1 : 0;
+        }
         return walls(gate);
+    }
+
+    /** The number of grounds that do not contain a position. */
+    private int freeRegion(BlockPos pos) {
+        int region = 0;
+        while (region < grounds.size() && !grounds.get(region).contains(pos.getX(), pos.getZ())) {
+            region++;
+        }
+        return region;
     }
 
     /** The number of runs of wall cells on the line from the heart to a position, the run at the position included. */

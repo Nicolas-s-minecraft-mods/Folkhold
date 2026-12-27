@@ -178,7 +178,12 @@ public final class WallSurface {
             int cell = planned.cell();
             Facing out = planned.kind() == Gate.Kind.LAND ? side(cell, true).orElseThrow()
                     : toward(cell, planned.span().getFirst());
-            open(new Gateway(cell, out, surface.height(cell), planned.span(), planned.kind() == Gate.Kind.BRIDGE));
+            open(new Gateway(cell, out, floor(cell), planned.span(), planned.kind() == Gate.Kind.BRIDGE));
+        }
+
+        /** The height of the floor of an outer gate. A gate at the side of the plaza has no street. */
+        private int floor(int cell) {
+            return draft.plaza(cell) ? draft.ground.plaza().height() : surface.height(cell);
         }
 
         private Facing toward(int cell, int next) {

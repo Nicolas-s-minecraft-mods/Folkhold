@@ -196,6 +196,23 @@ public final class WorkshopGameTests {
         helper.succeed();
     }
 
+    /** The top of a building is below the height limit of a building file, also for a building above the ground. */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void buildingStaysBelowTheHeightLimit(GameTestHelper helper) {
+        BuildingMeta meta = BuildingCatalogue.all().get(COTTAGE);
+        Plot plot = plot(103, meta);
+        PlotArea area = placed(helper, plot, meta);
+        CompoundTag tag = area.capture(Workshop.boxOf(meta));
+        int highest = BuildingFiles.MAX_SIZE - meta.height();
+        helper.assertFalse(Workshop.replace(area, plot, tag, Rotation.NONE, highest + 1), "The building is too high");
+        helper.assertFalse(Workshop.look(area, plot).changed(), "The refused move changed the plot");
+        helper.assertTrue(Workshop.replace(area, plot, tag, Rotation.NONE, highest), "The building is below the limit");
+        helper.assertFalse(Workshop.look(area, plot).warnings().contains(Warning.TOO_HIGH), "Warning below the limit");
+        set(area, 20, BuildingFiles.MAX_SIZE, 5, Blocks.OAK_PLANKS);
+        helper.assertTrue(Workshop.look(area, plot).warnings().contains(Warning.TOO_HIGH), "No warning for the height");
+        helper.succeed();
+    }
+
     private static void set(PlotArea area, int x, int y, int z, Block block) {
         area.level().setBlock(area.corner().offset(x, y, z), block.defaultBlockState(), Block.UPDATE_CLIENTS
                 | Block.UPDATE_KNOWN_SHAPE);

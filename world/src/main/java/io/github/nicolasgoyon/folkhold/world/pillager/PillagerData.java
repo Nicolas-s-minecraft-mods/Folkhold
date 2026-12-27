@@ -237,10 +237,11 @@ public final class PillagerData extends SavedData {
         ListTag players = tag.getListOrEmpty("Players");
         for (int i = 0; i < players.size(); i++) {
             CompoundTag entry = players.getCompoundOrEmpty(i);
-            if (!entry.read("Player", UUIDUtil.CODEC).isPresent()) {
+            Optional<UUID> player = entry.read("Player", UUIDUtil.CODEC);
+            if (player.isEmpty()) {
                 continue;
             }
-            UUID id = entry.read("Player", UUIDUtil.CODEC).orElseThrow();
+            UUID id = player.get();
             if (entry.contains("Reputation")) {
                 data.reputations.put(id, entry.getIntOr("Reputation", 0));
             }
