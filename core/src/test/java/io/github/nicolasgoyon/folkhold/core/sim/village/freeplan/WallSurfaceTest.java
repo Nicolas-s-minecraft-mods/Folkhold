@@ -156,6 +156,29 @@ class WallSurfaceTest {
         }
     }
 
+    /** The rows of a gate are flat. The street behind them, and in front of an inner gate, has steps of 1 block or less. */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void streetsHaveNoStepAtAGate(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        StreetSurface surface = plan.surface();
+        List<WallSurface> walls = plan.walls(surface, 0);
+        List<String> steps = new ArrayList<>();
+        for (WallSurface wall : walls) {
+            for (WallSurface.Gateway gateway : wall.gateways()) {
+                for (int depth : wall == walls.getLast() ? new int[] {-2} : new int[] {-2, 2}) {
+                    for (int cell : row(site, gateway, depth).subList(1, WallSurface.GATE_WIDTH - 1)) {
+                        if (surface.street(cell) && Math.abs(surface.height(cell) - gateway.height()) > 1) {
+                            steps.add(gateway + " depth " + depth + ": " + surface.height(cell));
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), steps);
+    }
+
     /** The way in front of a land gate and at the end of a bridge has steps of 1 block or less. */
     @ParameterizedTest
     @MethodSource(SITES)
