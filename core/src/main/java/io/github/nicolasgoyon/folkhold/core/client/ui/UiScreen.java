@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.core.client.ui;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
@@ -253,11 +254,30 @@ public abstract class UiScreen extends Screen {
 
     // ------------------------------------------------------------------ input
 
-    /** Advances the hold buttons of the screen. A screen with its own tick calls this method. */
+    /**
+     * Puts the keyboard focus on the section tabs. A screen with no tabs starts with no focus: the first widget is the
+     * close button, and the tooltip of a focused button covers the header and the tabs.
+     */
+    @Override
+    protected void setInitialFocus() {
+        if (sectionTabs != null && minecraft.getLastInputType().isKeyboard()) {
+            setInitialFocus(sectionTabs);
+        }
+    }
+
+    /**
+     * Advances the hold buttons of the screen, and tells the player when the server does not answer to a button. A
+     * screen with its own tick calls this method.
+     */
     @Override
     public void tick() {
         super.tick();
         UiHoldButton.tickAll(children());
+        for (GuiEventListener child : children()) {
+            if (child instanceof UiButton button && button.takeTimeout()) {
+                showStatus(UiStrings.NO_ANSWER, UiTone.BAD);
+            }
+        }
     }
 
     @Override

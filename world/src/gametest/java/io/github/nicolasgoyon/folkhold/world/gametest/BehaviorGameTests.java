@@ -13,6 +13,7 @@ import io.github.nicolasgoyon.folkhold.world.network.VillageHeartPayload;
 import io.github.nicolasgoyon.folkhold.world.network.VillageInfoPayload;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageInfo;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -172,7 +173,8 @@ public final class BehaviorGameTests {
 
     /**
      * The village heart screen gives the player part (welcome, reputation, four services, advice) and the village,
-     * garrison, economy (with the market first), jobs, growth and territory sections, with the village name.
+     * garrison, economy (with the market first) and jobs sections, with the village name. The village section has the
+     * next level and the claimed chunks.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "behavior_village_info")
     public static void villageInfoHasAllSections(GameTestHelper helper) {
@@ -184,10 +186,13 @@ public final class BehaviorGameTests {
         scene.remove(helper);
 
         helper.assertTrue(info.title().getString().equals(name), "The title must be the village name");
-        helper.assertTrue(info.sections().size() == 6, "Expected 6 sections, found " + info.sections().size());
-        helper.assertTrue(info.sections().get(4).heading().getContents() instanceof TranslatableContents growth
-                && growth.getKey().equals("screen.folkhold_world.village_heart.growth"),
-                "The fifth section must be the growth section");
+        helper.assertTrue(info.sections().size() == 4, "Expected 4 sections, found " + info.sections().size());
+        List<String> villageRows = info.sections().get(0).rows().stream()
+                .map(row -> row.label().getContents() instanceof TranslatableContents label ? label.getKey() : "")
+                .toList();
+        helper.assertTrue(villageRows.contains("screen.folkhold_world.village_heart.next_level")
+                && villageRows.contains("screen.folkhold_world.village_heart.claimed_chunks"),
+                "The village section must have the next level and the claimed chunks: " + villageRows);
         helper.assertTrue(info.sections().get(3).heading().getContents() instanceof TranslatableContents jobs
                 && jobs.getKey().equals("screen.folkhold_world.village_heart.jobs"),
                 "The fourth section must be the jobs section");

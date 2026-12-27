@@ -172,7 +172,7 @@ class PayloadCodecsTest {
                                 Component.empty(), List.of(), Component.empty(), 90, 12, 30,
                                 Optional.of(Component.literal("Friends only")))),
                 List.of(new QuestBoardPayload.Active("q-3", "minecraft:bread", Component.literal("Bring"),
-                        Component.literal("Northam · 5"), 600, QuestBoardPayload.ACTION_DELIVER,
+                        Component.literal("1 / 3"), Component.literal("1 / 3 · Northam · 5"), 600, QuestBoardPayload.ACTION_DELIVER,
                         Optional.of(Component.literal("Missing 2")), false, 16)),
                 Optional.of(Component.literal("Quest accepted")), true);
         assertEquals(payload, roundTrip(QuestBoardPayload.STREAM_CODEC, payload));
