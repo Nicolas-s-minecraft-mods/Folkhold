@@ -59,8 +59,8 @@ def gate(t, x, z, facing, wood="spruce"):
 
 def pen(t, x0, z0, x1, z1, gate_at, wood="spruce", hay_at=None):
     """A pen under the open sky: a closed fence round the box, a gate (x, z, facing), and a bale of hay. The animals
-    of the shepherd live in the yard with the nearest bale (see VillagePens). A small pen has its bale in the fence, with
-    a fence on it: an animal does not jump over it."""
+    of the shepherd live in the yard with the nearest bale (see VillagePens). A small pen has its bale in the fence,
+    with a fence on it: an animal does not jump over it."""
     for x, z in v.ring(x0, z0, x1, z1):
         t.set(x, 0, z, *v.GRASS)
         t.set(x, 1, z, f"minecraft:{wood}_fence")

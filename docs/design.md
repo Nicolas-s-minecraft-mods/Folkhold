@@ -1125,7 +1125,7 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - Farmsteads (`farmer/`, job `farmer`, #1355): a field with water at the street, a composter, bales of hay and a barrel.
     - `farmer_farmstead` (base, 9 x 9, 12 high): a house with a roof of straw and an open hay loft in its gable. The field of wheat, carrots and beetroots grows between the house and the street, on the 2 sides of the path.
     - `farmer_turf_farm` (Valeholm, 9 x 17, 12 high): a low house of stone and logs under turf, with a barn of boards on its side. A large field with a fence and a scarecrow lies in front of it.
-    - `farmer_terrace_farm` (Sunreach, 9 x 13, 12 high): the crops grow in raised beds with walls of mud bricks. The yellow house has 2 round silos on its roof line, and strings of hay dry on the flat roof.
+    - `farmer_terrace_farm` (Sunreach, 9 x 13, 12 high): the crops grow in raised beds with walls of mud bricks. The yellow house has 2 round silos on its roof line, and the grain dries on cloths on the flat roof.
     - Market gardens (`gardener/`, job `gardener`, `gardener_jungle`, #1355): beds of melons and pumpkins, a composter and a barrel. The gardener of the jungle has posts of jungle logs with cocoa pods in place of the pumpkins.
     - `gardener_trellis_house` (base, 9 x 9, 14 high): a small house of ochre daub with plants on its walls. An arch of leaves stands over the path, between beds of pumpkins and melons. The gardener of the jungle has posts of cocoa.
     - `gardener_glass_garden` (Valeholm, 9 x 17, 13 high): a high house of glass between dark timbers keeps the melons and the pumpkins from the cold. The house of the gardener behind has logs and a roof of turf.

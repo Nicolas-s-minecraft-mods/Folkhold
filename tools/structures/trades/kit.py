@@ -147,9 +147,9 @@ def awning(t, xs, y, z, colors, depth=1, out="north"):
 
 
 def thatch(t, x0, x1, z0, z1, y, along="z", ridge=SPRUCE_ROOF):
-    """A roof of straw over the box, with its ridge and its eaves as in gable_roof, and a ridge roll of wood. Returns the
-    layer of the top of the ridge. The straw is bamboo mosaic and not hay: the village looks for the pen of a shepherd
-    round the bales of hay (see VillagePens), and a roof of hay looks like a closed yard."""
+    """A roof of straw over the box, with its ridge and its eaves as in gable_roof, and a ridge roll of wood. Returns
+    the layer of the top of the ridge. The straw is bamboo mosaic and not hay: the village looks for the pen of a
+    shepherd round the bales of hay (see VillagePens), and a roof of hay looks like a closed yard."""
     top = v.gable_roof(t, x0, x1, z0, z1, y, THATCH, along=along)
     middle = (x0 + x1) // 2
     for b in range(z0, z1 + 1):
@@ -177,8 +177,8 @@ def notches(t, x0, z0, x1, z1, y0, top, name):
 
 def entrance(t, x, z1, path="minecraft:dirt_path"):
     """The door connector in the middle of the street row, and the path from it to the door row z1 at the column x. The
-    connector is in the middle in each house: the plot of a village is as wide as the house, so a house with its connector
-    at a side goes out of its plot."""
+    connector is in the middle in each house: the plot of a village is as wide as the house, so a house with its
+    connector at a side goes out of its plot."""
     middle = t.size[0] // 2
     for step in range(min(x, middle), max(x, middle) + 1):
         t.set(step, 0, 0, path)
