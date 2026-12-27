@@ -47,7 +47,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       {@link VillageReference#area()}). The stairs of the gates are outside the area.</li>
  *   <li>A loaded village heart looks for the damaged blocks of its area at an interval (see
  *       {@link WorldConfig#CONSTRUCTION_REPAIR_CHECK_SECONDS}), when the village is calm, has builders and has no
- *       construction site. The comparison ignores the changes that come with the life of a village (see
+ *       construction site. When the only site of the village waits for materials, a repair with all its materials in
+ *       the stock comes before this site. The comparison ignores the changes that come with the life of a village (see
  *       {@link RepairRules}).</li>
  *   <li>The repairs keep the blocks that the players placed, the blocks of the construction sites of the village (see
  *       {@link VillageRepairData}), the village heart, and the work zones of the sites of the other villages.</li>
@@ -81,7 +82,9 @@ public final class VillageRepairs {
     }
 
     /**
-     * Looks for the damaged blocks of a village, and starts a repair site for the largest group.
+     * Looks for the damaged blocks of a village, and starts a repair site for the largest group. When the only site of
+     * the village waits for materials, the repair site is for the largest group with all its materials in the stock, and
+     * it comes before the site that waits.
      *
      * @param level the level
      * @param heart the village heart
@@ -90,8 +93,11 @@ public final class VillageRepairs {
     public static Optional<BuilderSite> check(ServerLevel level, VillageHeartBlockEntity heart) {
         BlockPos heartPos = heart.getBlockPos();
         if (!WorldConfig.CONSTRUCTION_REPAIRS.get() || !VillageLayout.isAreaReady(level, heart.scanArea(level))
-                || !BuilderSites.of(level, heartPos).isEmpty()
                 || VillageFolk.of(level, heartPos, ModProfessions.BUILDER.get()).isEmpty()) {
+            return Optional.empty();
+        }
+        List<BuilderSite> sites = BuilderSites.of(level, heartPos);
+        if (sites.size() > 1 || (sites.size() == 1 && sites.get(0).status() != BuilderSite.Status.MATERIALS)) {
             return Optional.empty();
         }
         Optional<VillageReference> reference = heart.repairReference(level).map(found -> withStreets(level, heart,
@@ -105,11 +111,33 @@ public final class VillageRepairs {
         }
         List<Set<BuildPos>> groups = Clusters.of(damaged.stream().map(BlockKinds::toBuildPos).toList(),
                 GROUP_DISTANCE);
-        Set<BlockPos> positions = groups.get(0).stream().map(BlockKinds::toBlockPos)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (!sites.isEmpty()) {
+            Map<BlockPos, BlockState> expected = expectedBlocks(level, reference.get());
+            reference.get().streets().forEach(expected::putIfAbsent);
+            Optional<Set<BlockPos>> inStock = groups.stream().map(VillageRepairs::positions)
+                    .filter(group -> BuilderSites.isRepairInStock(level, heart, blocks(expected, group))).findFirst();
+            return inStock.map(group -> BuilderSites.startRepairBefore(level, sites.get(0), reference.get(), group));
+        }
+        Set<BlockPos> positions = positions(groups.get(0));
         FolkholdWorld.LOGGER.debug("Village {}: {} damaged blocks in {} groups, repair of {} blocks", heartPos,
                 damaged.size(), groups.size(), positions.size());
         return Optional.of(BuilderSites.startRepair(level, heartPos, reference.get(), positions));
+    }
+
+    private static Set<BlockPos> positions(Set<BuildPos> group) {
+        return group.stream().map(BlockKinds::toBlockPos).collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /** The blocks that a repair places at some positions. */
+    private static Map<BlockPos, BlockState> blocks(Map<BlockPos, BlockState> expected, Set<BlockPos> positions) {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        for (BlockPos pos : positions) {
+            BlockState state = expected.get(pos);
+            if (state != null) {
+                blocks.put(pos, replanted(state));
+            }
+        }
+        return blocks;
     }
 
     /**

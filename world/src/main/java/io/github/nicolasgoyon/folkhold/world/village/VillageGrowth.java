@@ -5,8 +5,8 @@ import io.github.nicolasgoyon.folkhold.core.sim.economy.JobAssignment;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.level.TierGate;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.BuildingTiers;
 import io.github.nicolasgoyon.folkhold.core.sim.village.HomeNeed;
-import io.github.nicolasgoyon.folkhold.core.sim.village.HomeSteps;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageBuildings;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -20,6 +20,7 @@ import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -73,8 +74,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       a missing building of the next tier keeps the top level of its tier (see
  *       {@link io.github.nicolasgoyon.folkhold.world.settlement.SettlementLevels}).</li>
  *   <li>A town or a city that needs a home and has no free plot makes one home of the village structure larger in
- *       place (see {@link #enlarge} and {@link HomeSteps}): the piece of the next step of the home, with a new storey
- *       and 2 more beds.</li>
+ *       place (see {@link #enlarge} and {@link BuildingTiers}): the piece of the next tier of the home, with a new
+ *       storey and 2 more beds.</li>
  *   <li>Else, a village with a missing building of its level gets this building (see {@link VillageBuildings} and
  *       {@link VillageBuildingTable}). The scan of the heart counts the building signs of each kind. The building comes
  *       from the pool of the houses of the variant of the village: the piece {@code house_<kind>}. A variant with no
@@ -276,34 +277,30 @@ public final class VillageGrowth {
     }
 
     /**
-     * Makes one home of the village structure larger in place (see {@link HomeSteps}): the builders build the piece
-     * of the next step of the home on the piece of the home, with the same origin and the same turn. The home is a
-     * piece of the reference of the village with a piece of a next step: {@code job_<id>} gives
-     * {@code job_<id>_step2}, and {@code job_<id>_step2} gives {@code job_<id>_step3}. The tier of the village gives
-     * the highest step. The home with the lowest step comes first, then the nearest home to the heart. The job post
-     * and the household of the home do not change, and the beds of the step before stay. The heart records the piece
-     * of the step (see {@link VillageHeartBlockEntity#addGrownHome}).
+     * Makes one building of the village structure larger in place (see {@link BuildingTiers}): the builders build the
+     * piece of the next tier on the piece of the building, with the same origin and the same turn. The building files
+     * give the tier of a piece and its next tier (see {@link BuildingCatalogue#tierOfTemplate}). The tier of the village
+     * gives the highest tier. The building with the lowest tier comes first, then the nearest building to the heart.
+     * The job posts and the households of the building do not change, and the beds of the tier before stay. The heart
+     * records the piece of the tier (see {@link VillageHeartBlockEntity#addGrownHome}).
      *
-     * @return the construction site, or no site when no home can grow
+     * @return the construction site, or no site when no building can grow
      */
     private static Attempt enlarge(ServerLevel level, VillageHeartBlockEntity heart, Settlement settlement,
             VillageReference reference) {
         BlockPos heartPos = heart.getBlockPos();
-        int maxStep = HomeSteps.maxStep(LevelTables.get(), settlement.level());
-        record Candidate(VillageReference.Piece piece, int step, Identifier next) {
+        int maxTier = BuildingTiers.maxTier(LevelTables.get(), settlement.level());
+        record Candidate(VillageReference.Piece piece, int tier, Identifier next) {
         }
         List<Candidate> candidates = new ArrayList<>();
         for (VillageReference.Piece piece : reference.pieces()) {
-            int step = homeStep(piece.template());
-            if (step == 0 || !HomeSteps.grows(true, false, step, maxStep)) {
-                continue;
-            }
-            Identifier next = nextStep(piece.template(), step);
-            if (level.getStructureManager().get(next).isPresent()) {
-                candidates.add(new Candidate(piece, step, next));
-            }
+            BuildingCatalogue.tierOfTemplate(piece.template())
+                    .filter(tier -> BuildingTiers.grows(true, false, tier.tier(), maxTier))
+                    .ifPresent(tier -> tier.next()
+                            .filter(next -> level.getStructureManager().get(next).isPresent())
+                            .ifPresent(next -> candidates.add(new Candidate(piece, tier.tier(), next))));
         }
-        candidates.sort(Comparator.comparingInt(Candidate::step)
+        candidates.sort(Comparator.comparingInt(Candidate::tier)
                 .thenComparingDouble(candidate -> candidate.piece().origin().distSqr(heartPos)));
         boolean complete = true;
         for (Candidate candidate : candidates) {
@@ -322,37 +319,6 @@ public final class VillageGrowth {
                     candidate.piece().rotation(), Mirror.NONE, heartPos, null)), true);
         }
         return new Attempt(Optional.empty(), complete);
-    }
-
-    /**
-     * The step of a home from the template of its piece: 1 for a house-workshop {@code job_<id>}, the step of a
-     * piece {@code job_<id>_step<step>}, 0 for a piece that is not a house-workshop.
-     *
-     * @param template the template of the piece
-     * @return the step, or 0
-     */
-    public static int homeStep(Identifier template) {
-        String path = template.getPath();
-        String name = path.substring(path.lastIndexOf('/') + 1);
-        if (!name.startsWith(JOB_PREFIX)) {
-            return 0;
-        }
-        int at = name.lastIndexOf(STEP_SUFFIX);
-        if (at < 0) {
-            return HomeSteps.FIRST;
-        }
-        try {
-            return Integer.parseInt(name.substring(at + STEP_SUFFIX.length()));
-        } catch (NumberFormatException e) {
-            return HomeSteps.FIRST;
-        }
-    }
-
-    /** The template of the next step of a home of a step. */
-    private static Identifier nextStep(Identifier template, int step) {
-        String path = template.getPath();
-        String first = step == HomeSteps.FIRST ? path : path.substring(0, path.lastIndexOf(STEP_SUFFIX));
-        return Identifier.fromNamespaceAndPath(template.getNamespace(), first + STEP_SUFFIX + (step + 1));
     }
 
     /**

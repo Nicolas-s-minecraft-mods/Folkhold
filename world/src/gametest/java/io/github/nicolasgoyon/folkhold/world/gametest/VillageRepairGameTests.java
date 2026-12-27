@@ -21,6 +21,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.construction.BlockKinds;
+import io.github.nicolasgoyon.folkhold.world.construction.BuilderMaterials;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSite;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSites;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionRun;
@@ -68,6 +69,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -105,6 +107,8 @@ public final class VillageRepairGameTests {
     private static final BlockPos GRASS = new BlockPos(9, 4, 4);
     /** A torch of the palisade in the box of a construction site of the village. */
     private static final BlockPos CONSTRUCTION_TORCH = new BlockPos(12, 6, 2);
+    /** Two stone bricks of the south edge of the plaza, far from {@link #WALL}. */
+    private static final List<BlockPos> PLAZA = List.of(new BlockPos(17, 3, 25), new BlockPos(18, 3, 25));
     private static final int BUILDERS = 2;
     /** The quantity of each delivered material in the stock. */
     private static final int STOCK = 64;
@@ -115,8 +119,8 @@ public final class VillageRepairGameTests {
 
     /**
      * The comparison of the repairs ignores the life of a village: open gates, lit braziers, the papers of the quest
-     * board, the colors of the banners, the soil, the connections of the fences, ice for water, the plants on an
-     * empty position and the jigsaw blocks. A missing block, a block of another kind and stairs with another facing
+     * board, the colors of the banners, the soil, the connections of the fences, ice for water, the plants and
+     * the water that flows on an empty position, and the jigsaw blocks. A missing block, a block of another kind and stairs with another facing
      * are damaged.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_repair_rules")
@@ -146,6 +150,8 @@ public final class VillageRepairGameTests {
                 "grass on an empty position");
         assertDamaged(helper, false, Blocks.SNOW.defaultBlockState(), Blocks.AIR.defaultBlockState(),
                 "snow on an empty position");
+        assertDamaged(helper, false, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1),
+                Blocks.AIR.defaultBlockState(), "water that flows on an empty position");
         assertDamaged(helper, false, Blocks.JIGSAW.defaultBlockState(), Blocks.AIR.defaultBlockState(),
                 "a jigsaw block");
         assertDamaged(helper, true, Blocks.AIR.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
@@ -606,6 +612,87 @@ public final class VillageRepairGameTests {
                     helper.assertTrue(cobblestone == 1, "The village must keep the cobblestone of the removed stone: "
                             + cobblestone);
                 })
+                .thenSucceed();
+    }
+
+    /**
+     * A repair of the wall waits for its logs, which the stock does not have. Two other damaged blocks, far from the
+     * wall, start no repair while the stock does not have their materials. When the stock has them, their repair comes
+     * before the site that waits. The builders do it, and the site of the wall stays open.
+     */
+    @GameTest(template = "village/center", timeoutTicks = 3000, batch = "village_repair_before_waiting_site")
+    public static void repairInStockComesBeforeASiteThatWaits(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = TestSupport.findHeart(helper);
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
+        BlockPos heartPos = heart.getBlockPos();
+        BuilderSites.stop(level);
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_BUILDER_TICKS, 1);
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_REPAIRS, false);
+        VillageHearts.register(level, heartPos);
+        helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
+        heart.ensureSettlement();
+        Settlement settlement = Settlements.of(server, heart).orElseThrow();
+        Settlements.startEconomy(server, settlement);
+        TestSupport.emptyStock(settlement);
+        BlockPos origin = templateOrigin(helper, heartPos);
+        VillageReference reference = new VillageReference(List.of(new VillageReference.Piece(CENTER, origin,
+                Rotation.NONE)));
+        heart.setRepairReference(reference);
+        long[] time = {TestSupport.NOON};
+        helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, time[0]));
+        for (BlockPos relative : WALL) {
+            level.setBlock(origin.offset(relative), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        Set<BlockPos> plaza = PLAZA.stream().map(origin::offset).collect(Collectors.toSet());
+        Map<BlockPos, BlockState> expected = new HashMap<>();
+        plaza.forEach(pos -> expected.put(pos, level.getBlockState(pos)));
+        List<Villager> builders = new ArrayList<>();
+        for (int i = 0; i < BUILDERS; i++) {
+            Villager builder = VillageFolk.spawn(level, heartPos, ModProfessions.BUILDER.get());
+            helper.assertTrue(builder != null, "The builder must spawn");
+            builders.add(builder);
+        }
+        TestSupport.atTestEnd(helper, () -> {
+            BuilderSites.stop(level);
+            builders.forEach(Entity::discard);
+            VillageRepairData.get(level).forget(heartPos);
+            level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        });
+        BuilderSite[] site = new BuilderSite[2];
+
+        helper.startSequence()
+                .thenExecute(() -> {
+                    site[0] = VillageRepairs.check(level, heart).orElse(null);
+                    helper.assertTrue(site[0] != null, "The repair of the wall must start");
+                    helper.assertTrue(VillageRepairs.check(level, heart).isEmpty(),
+                            "A site that does not wait for materials must keep the other repairs back");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(site[0].status() == BuilderSite.Status.MATERIALS,
+                        "The repair of the wall must wait for its logs: " + site[0].status()))
+                .thenExecute(() -> {
+                    plaza.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+                    helper.assertTrue(VillageRepairs.damaged(level, heart, reference).equals(plaza),
+                            "The other damaged blocks must be the blocks of the plaza");
+                    helper.assertTrue(VillageRepairs.check(level, heart).isEmpty(),
+                            "A repair with no materials in the stock must wait");
+                    expected.forEach((pos, state) -> BuilderMaterials.placement(level, pos, state,
+                            Blocks.AIR.defaultBlockState()).forEach(material -> material.cost().keySet()
+                            .forEach(item -> settlement.economy().stock().set(item, STOCK))));
+                    site[1] = VillageRepairs.check(level, heart).orElse(null);
+                    helper.assertTrue(site[1] != null && site[1].repairPositions().equals(plaza),
+                            "The repair of the plaza must start");
+                    helper.assertTrue(BuilderSites.of(level, heartPos).equals(List.of(site[1], site[0])),
+                            "The repair of the plaza must come before the repair of the wall");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(BuilderSites.of(level, heartPos).equals(List.of(site[0])),
+                        "The builders must finish the repair of the plaza: " + site[1].phase() + " "
+                        + site[1].status() + " " + site[1].appliedSteps() + "/" + site[1].totalSteps()))
+                .thenExecute(() -> expected.forEach((pos, state) -> helper.assertFalse(
+                        RepairRules.isDamaged(level.getBlockState(pos), state),
+                        "The block at " + pos.subtract(origin) + " must be repaired: " + level.getBlockState(pos))))
+                .thenWaitUntil(() -> helper.assertTrue(site[0].status() == BuilderSite.Status.MATERIALS,
+                        "The builders must go back to the repair of the wall: " + site[0].status()))
                 .thenSucceed();
     }
 
