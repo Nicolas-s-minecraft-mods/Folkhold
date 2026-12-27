@@ -2319,7 +2319,7 @@ Spread: an action toward faction A changes the reputation with the allies of A (
 
 | Quest | State | Description |
 | --- | --- | --- |
-| Delivery | Implemented | A village asks for an input of its active jobs with a low stock. The builders ask for the materials of their sites. Linked to the economy. The reward follows the local price. The villages do not ask for food. |
+| Delivery | Implemented | A village asks for an input of its active jobs with a low stock. The builders ask for the materials of their sites. Linked to the economy. The reward follows the local price. The villages do not ask for food. A delivery does not take an enchanted item, a named item or worn armor (`Deliveries`). |
 | Escort | Implemented | A real caravan leaves. The player protects it to its destination (against monsters in phase 1). |
 | Hunt | Implemented | The player kills monsters near the village (see "Hunt"). Monsters on a trade route and bandits (phase 2) are planned. |
 | Diplomacy | Planned | Carry a message to improve the relation between two factions. |
