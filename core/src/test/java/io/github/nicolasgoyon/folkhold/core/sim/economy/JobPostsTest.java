@@ -117,4 +117,13 @@ class JobPostsTest {
     private static boolean allValid(String job) {
         return true;
     }
+
+    /** The posts of a home share its beds: all the beds have a post, and the first posts get the beds that stay. */
+    @Test
+    void postsOfAHomeShareItsBeds() {
+        assertEquals(List.of(3), JobPosts.shareBeds(3, 1));
+        assertEquals(List.of(2, 2, 2), JobPosts.shareBeds(6, 3));
+        assertEquals(List.of(3, 2), JobPosts.shareBeds(5, 2));
+        assertEquals(List.of(), JobPosts.shareBeds(4, 0));
+    }
 }
