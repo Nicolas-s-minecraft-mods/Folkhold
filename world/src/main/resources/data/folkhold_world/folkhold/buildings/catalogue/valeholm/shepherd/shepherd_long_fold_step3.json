@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:shepherd",
+  "tier": 3,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/shepherd/shepherd_long_fold_step3",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/shepherd/plains/shepherd_long_fold_step3",
+    "birch": "folkhold_world:catalogue/valeholm/shepherd/birch/shepherd_long_fold_step3",
+    "savanna": "folkhold_world:catalogue/valeholm/shepherd/savanna/shepherd_long_fold_step3",
+    "desert": "folkhold_world:catalogue/valeholm/shepherd/desert/shepherd_long_fold_step3",
+    "swamp": "folkhold_world:catalogue/valeholm/shepherd/swamp/shepherd_long_fold_step3"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 21,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 6,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

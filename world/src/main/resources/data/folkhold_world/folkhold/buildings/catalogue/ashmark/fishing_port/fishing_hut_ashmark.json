@@ -2,6 +2,10 @@
   "type": "job_post",
   "job": "folkhold_world:fisher",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/ashmark/fishing_port/fishing_hut_ashmark_step2",
+    "3": "folkhold_world:catalogue/ashmark/fishing_port/fishing_hut_ashmark_step3"
+  },
   "styles": [
     "maritime"
   ],

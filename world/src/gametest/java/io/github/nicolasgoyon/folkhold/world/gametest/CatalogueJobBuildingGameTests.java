@@ -28,14 +28,14 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 /**
  * In-game tests of the job buildings, the granaries and the barracks of the catalogue (folder {@code catalogue/} of
  * the building files, see {@code tools/structures/village.py}). Each job building is the house-workshop of its job: 2
- * beds, one job sign and the blocks of the signature of its type. Each test reads the template of the base variant and
- * of each biome variant of each file of the job or the type.
+ * beds and one job sign for each tier, and the blocks of the signature of its type. Each test reads the template of the
+ * base variant and of each biome variant of each file of the job or the type.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class CatalogueJobBuildingGameTests {
     /** The start of the ids of the catalogue buildings of the mod. */
     private static final String CATALOGUE = "catalogue/";
-    /** The beds of a house-workshop. */
+    /** The beds of each storey of a house-workshop. */
     private static final int HOME_BEDS = 2;
     /** The templates of a job type: 3 forms, each with the base variant and 5 biome variants. */
     private static final int FORM_TEMPLATES = 3 * 6;
@@ -404,8 +404,8 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
-     * Checks the templates of the catalogue buildings of a job: 2 beds, one job sign and the needs. Then the test
-     * succeeds.
+     * Checks the templates of the catalogue buildings of a job: 2 beds and one job sign for each tier, and the needs.
+     * Then the test succeeds.
      */
     private static void checkJob(GameTestHelper helper, String job, List<Need> needs) {
         assertJob(helper, job, needs);
@@ -416,13 +416,14 @@ public final class CatalogueJobBuildingGameTests {
     private static void assertJob(GameTestHelper helper, String job, List<Need> needs) {
         Block jobSign = ModBlocks.JOB_SIGN.get();
         List<String> problems = new ArrayList<>();
-        int checked = check(helper, job, (id, template) -> {
+        int checked = check(helper, job, (id, tier, template) -> {
             int beds = count(template, block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
-            if (beds != HOME_BEDS) {
+            if (beds != HOME_BEDS * tier) {
                 problems.add(id + " has " + beds + " beds");
             }
-            if (count(template, block -> block == jobSign) != 1) {
-                problems.add(id + " has no job sign, or more than one");
+            int signs = count(template, block -> block == jobSign);
+            if (signs != tier) {
+                problems.add(id + " has " + signs + " job signs, expected " + tier);
             }
             // A village does not place a building with no door connector.
             if (count(template, block -> block == Blocks.JIGSAW) != 1) {
@@ -479,13 +480,13 @@ public final class CatalogueJobBuildingGameTests {
 
     /** A check of one template. */
     private interface TemplateCheck {
-        void check(Identifier id, StructureTemplate template);
+        void check(Identifier id, int tier, StructureTemplate template);
     }
 
     /**
      * Runs a check on the template of the base variant and of each biome variant of each catalogue file of a job.
      *
-     * @return the number of templates of the check
+     * @return the number of templates of the tier 1
      */
     private static int check(GameTestHelper helper, String job, TemplateCheck check) {
         String jobId = FolkholdWorld.MOD_ID + ":" + job;
@@ -503,8 +504,8 @@ public final class CatalogueJobBuildingGameTests {
             for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 helper.assertTrue(template.isPresent(), "No template " + id);
-                check.check(id, template.orElseThrow());
-                checked++;
+                check.check(id, meta.tier(), template.orElseThrow());
+                checked += meta.tier() == 1 ? 1 : 0;
             }
         }
         return checked;

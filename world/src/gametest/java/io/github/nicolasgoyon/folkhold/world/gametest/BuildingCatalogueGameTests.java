@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
@@ -298,6 +299,64 @@ public final class BuildingCatalogueGameTests {
         BuildingCatalogue.TemplateTier expected = new BuildingCatalogue.TemplateTier(tier, next);
         Optional<BuildingCatalogue.TemplateTier> found = BuildingCatalogue.tierOfTemplate(template);
         helper.assertTrue(found.equals(Optional.of(expected)), template + " must be " + expected + ": " + found);
+    }
+
+    /**
+     * Each tier of a home and of a house-workshop of the catalogue has 2 beds more than the tier below, the same
+     * footprint and the same entrance, in each biome variant. Each new storey of a house-workshop has a job sign.
+     * And each job of a village has a house-workshop with 3 tiers in the base style and in the style of each culture:
+     * a town and a city can make a house of the job larger.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
+    public static void eachTierOfACatalogueHomeAddsAStorey(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Map<Identifier, BuildingMeta> all = BuildingCatalogue.packs();
+        Map<Identifier, BuildingMeta> byStructure = new LinkedHashMap<>();
+        all.values().forEach(meta -> byStructure.put(meta.structure(), meta));
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        for (BuildingMeta first : all.values()) {
+            if (!first.id().getPath().startsWith(CATALOGUE_FOLDER) || first.tier() != 1) {
+                continue;
+            }
+            BuildingMeta below = first;
+            for (int tier = 2; first.steps().containsKey(tier); tier++) {
+                BuildingMeta next = byStructure.get(first.steps().get(tier));
+                checked++;
+                if (next.tier() != tier || next.beds() != below.beds() + 2 || next.width() != first.width()
+                        || next.depth() != first.depth() || !next.entrance().equals(first.entrance())
+                        || !next.job().equals(first.job())
+                        || !next.variants().keySet().equals(first.variants().keySet())) {
+                    problems.add(next.id() + " is not a tier of " + below.id());
+                }
+                int signs = first.job().isPresent() ? tier : 0;
+                List<Identifier> templates = new ArrayList<>(List.of(next.structure()));
+                templates.addAll(next.variants().values());
+                for (Identifier id : templates) {
+                    int found = level.getStructureManager().get(id).orElseThrow().filterBlocks(BlockPos.ZERO,
+                            new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get()).size();
+                    if (found != signs) {
+                        problems.add(id + " has " + found + " job signs");
+                    }
+                }
+                below = next;
+            }
+        }
+        for (String style : List.of("base", "valeholm", "sunreach")) {
+            Map<String, Integer> highest = new LinkedHashMap<>();
+            all.values().stream().filter(meta -> meta.tier() == 1 && meta.styles().contains(style)
+                    && meta.pools().getOrDefault("jobs", 0) > 0).forEach(meta -> meta.job().ifPresent(job -> highest
+                            .merge(job, 1 + meta.steps().size(), Math::max)));
+            highest.forEach((job, tiers) -> {
+                if (tiers < 3) {
+                    problems.add(style + ": the largest house of the job " + job + " has the tier " + tiers);
+                }
+            });
+            helper.assertTrue(!highest.isEmpty(), "No house-workshop of the style " + style);
+        }
+        helper.assertTrue(checked > 0, "No tier of a catalogue building to check");
+        helper.assertTrue(problems.isEmpty(), "Problems of the tiers of the catalogue: " + problems);
+        helper.succeed();
     }
 
     /**

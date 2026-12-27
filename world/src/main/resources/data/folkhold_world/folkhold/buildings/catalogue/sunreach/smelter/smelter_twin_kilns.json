@@ -2,6 +2,10 @@
   "type": "job_post",
   "job": "folkhold_world:smelter",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/sunreach/smelter/smelter_twin_kilns_step2",
+    "3": "folkhold_world:catalogue/sunreach/smelter/smelter_twin_kilns_step3"
+  },
   "styles": [
     "sunreach"
   ],

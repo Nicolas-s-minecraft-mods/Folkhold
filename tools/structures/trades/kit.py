@@ -289,8 +289,8 @@ def vat(t, x, z):
 
 
 def trade(kind, build, job, culture):
-    """The catalogue entry of a trade house. An Ashmark house replaces the shared house of the job. In the other
-    cultures, the shared house stays in the pool with a weight of 1: it is the house that grows in place."""
+    """The catalogue entry of a trade house. An Ashmark house with more tiers replaces the shared house of the job (see
+    storeys.add_tiers). In the other cultures, the shared house stays in the pool with a weight of 1."""
     def finished():
         return finish(build())
     if culture == "ashmark":

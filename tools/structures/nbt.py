@@ -176,6 +176,8 @@ class Template:
         self.blocks = {}
         # The positions that the biome variants do not change (see village.py, Variant.apply).
         self.fixed = set()
+        # The boxes of walls of the building: x0, z0, x1, z1, the lowest layer and the highest layer (see village.walls).
+        self.bodies = []
 
     def inside(self, x, y, z):
         sx, sy, sz = self.size
