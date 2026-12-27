@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:gold_smelter",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/smelter/gold_smelter_furnace_mound",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/smelter/plains/gold_smelter_furnace_mound",
+    "birch": "folkhold_world:catalogue/valeholm/smelter/birch/gold_smelter_furnace_mound",
+    "savanna": "folkhold_world:catalogue/valeholm/smelter/savanna/gold_smelter_furnace_mound",
+    "desert": "folkhold_world:catalogue/valeholm/smelter/desert/gold_smelter_furnace_mound",
+    "swamp": "folkhold_world:catalogue/valeholm/smelter/swamp/gold_smelter_furnace_mound"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 6
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

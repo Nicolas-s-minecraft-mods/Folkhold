@@ -14316,5 +14316,9 @@ def main():
         write_json(os.path.join(TEST_BUILDINGS, name + ".json"), meta)
 
 
+# The trade houses import this module by its name: a run as a script gives them the same module.
+sys.modules.setdefault("village", sys.modules[__name__])
+import trades  # noqa: E402,F401
+
 if __name__ == "__main__":
     main()

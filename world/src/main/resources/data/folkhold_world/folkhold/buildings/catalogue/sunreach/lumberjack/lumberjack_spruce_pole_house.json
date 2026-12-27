@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:lumberjack_spruce",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/lumberjack/lumberjack_spruce_pole_house",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/lumberjack/plains/lumberjack_spruce_pole_house",
+    "birch": "folkhold_world:catalogue/sunreach/lumberjack/birch/lumberjack_spruce_pole_house",
+    "savanna": "folkhold_world:catalogue/sunreach/lumberjack/savanna/lumberjack_spruce_pole_house",
+    "desert": "folkhold_world:catalogue/sunreach/lumberjack/desert/lumberjack_spruce_pole_house",
+    "swamp": "folkhold_world:catalogue/sunreach/lumberjack/swamp/lumberjack_spruce_pole_house"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

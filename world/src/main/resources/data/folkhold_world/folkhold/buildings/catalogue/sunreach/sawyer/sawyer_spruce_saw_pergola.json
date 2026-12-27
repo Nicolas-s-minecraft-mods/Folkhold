@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:sawyer_spruce",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/sawyer/sawyer_spruce_saw_pergola",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/sawyer/plains/sawyer_spruce_saw_pergola",
+    "birch": "folkhold_world:catalogue/sunreach/sawyer/birch/sawyer_spruce_saw_pergola",
+    "savanna": "folkhold_world:catalogue/sunreach/sawyer/savanna/sawyer_spruce_saw_pergola",
+    "desert": "folkhold_world:catalogue/sunreach/sawyer/desert/sawyer_spruce_saw_pergola",
+    "swamp": "folkhold_world:catalogue/sunreach/sawyer/swamp/sawyer_spruce_saw_pergola"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
