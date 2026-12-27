@@ -3,20 +3,26 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.ArcherEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.entity.GuardEntity;
+import io.github.nicolasgoyon.folkhold.world.entity.RiderEntity;
+import io.github.nicolasgoyon.folkhold.world.entity.ai.UnitNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
 import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.level.pathfinder.Path;
@@ -34,6 +40,8 @@ public final class TownRaidGameTests {
     private static final int HEART_CHECK_TICKS = 40;
     /** The units walk to their stations in this time after their spawn, in ticks. */
     private static final int STATION_TICKS = 1200;
+    /** Each guard must have a way in this time, in ticks. */
+    private static final int WAY_TICKS = 1200;
     /** The raid must change in this number of ticks: a kill, a loss of health or a new wave. */
     private static final int STALL_TICKS = 4800;
 
@@ -42,7 +50,8 @@ public final class TownRaidGameTests {
 
     /**
      * A town with its full garrison gets a raid of level {@value #RAID_LEVEL} at noon. Each wave starts out of the
-     * walls, and the raid ends with a victory or a defeat of the town: no raider and no unit stays blocked. The test
+     * walls, and the raid ends with a victory or a defeat of the town: no raider and no unit stays blocked. A town with
+     * no hunter and with all the raiders in its walls is also a defeat. The test
      * does not check the balance: see {@link RaidBalanceGameTests}.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "town_raid")
@@ -54,6 +63,10 @@ public final class TownRaidGameTests {
         int[] waves = {0};
         List<String> inWalls = new ArrayList<>();
         List<?>[] lastState = {List.of()};
+        long[] waysEnd = {0L};
+        boolean[] checked = {false};
+        Set<FactionUnit> withWay = new HashSet<>();
+        List<String> noWay = new ArrayList<>();
         helper.onEachTick(() -> {
             if (raid[0] == null) {
                 TestSupport.setDayTimeForTest(helper, TestSupport.NOON);
@@ -80,7 +93,18 @@ public final class TownRaidGameTests {
                                     + " units: " + town.heart().getGarrison().aliveCount());
                 })
                 .thenIdle(STATION_TICKS)
-                .thenExecute(() -> checkWays(helper, town.heart().getUnits()))
+                .thenExecute(() -> waysEnd[0] = helper.getTick() + WAY_TICKS)
+                .thenWaitUntil(() -> {
+                    if (helper.getTick() % UnitNavigation.FAILED_SEARCH_TICKS == 0) {
+                        noWay.clear();
+                        noWay.addAll(guardsWithNoWay(town.heart(), withWay));
+                        checked[0] = true;
+                    }
+                    helper.assertTrue(checked[0] && (noWay.isEmpty() || helper.getTick() >= waysEnd[0]),
+                            "Waiting for the ways of the guards: " + noWay);
+                })
+                .thenExecute(() -> helper.assertTrue(noWay.isEmpty(),
+                        "Guards with no way to the other end of the town: " + noWay))
                 .thenExecute(() -> {
                     ServerPlayer player = TestSupport.mockPlayer(helper);
                     raid[0] = level.getRaids().createOrExtendRaid(player, town.heart().getBlockPos());
@@ -112,7 +136,8 @@ public final class TownRaidGameTests {
                             || helper.getTick() - lastChange[0] > STALL_TICKS, "Waiting for the end of the raid");
                 })
                 .thenExecute(() -> helper.assertTrue(inWalls.isEmpty(), "Waves with a start in the walls: " + inWalls))
-                .thenExecute(() -> helper.assertTrue(raid[0].isOver() || raid[0].isStopped(),
+                .thenExecute(() -> helper.assertTrue(raid[0].isOver() || raid[0].isStopped()
+                        || isLost(raid[0], town.heart()),
                         "The raid must end with a result: wave " + raid[0].getGroupsSpawned() + ", "
                                 + town.heart().getGarrison().aliveCount() + " units, raiders: "
                                 + describe(raid[0], town.heart().getBlockPos())))
@@ -122,25 +147,55 @@ public final class TownRaidGameTests {
                 .thenSucceed();
     }
 
-    /** Each guard must have a way to the unit on the ground that is the farthest from it, from wall to wall. */
-    private static void checkWays(GameTestHelper helper, List<FactionUnit> units) {
-        List<FactionUnit> ground = units.stream().filter(unit -> !(unit instanceof ArcherEntity)).toList();
+    /**
+     * The guards with no way to the unit on the ground that is the farthest from them, from wall to wall. A guard that
+     * had a way in an earlier check is not in the list: a unit moves, and its position at one time can have no way.
+     *
+     * @param heart   the heart of the town
+     * @param withWay the guards that had a way. The method adds guards to it
+     * @return the guards with no way yet, with the 2 positions as offsets from the heart
+     */
+    private static List<String> guardsWithNoWay(VillageHeartBlockEntity heart, Set<FactionUnit> withWay) {
+        List<FactionUnit> ground = heart.getUnits().stream().filter(unit -> !(unit instanceof ArcherEntity)).toList();
         List<String> noWay = new ArrayList<>();
         for (FactionUnit unit : ground) {
+            if (!(unit instanceof GuardEntity) || withWay.contains(unit)) {
+                continue;
+            }
             FactionUnit farthest = ground.stream().max(Comparator.comparingDouble(unit::distanceToSqr)).orElseThrow();
             Path way = unit.getNavigation().createPath(farthest.blockPosition(), 1);
-            String text = unit.getType().toShortString() + " to a unit at " + (int) unit.distanceTo(farthest) + " blocks";
-            FolkholdWorld.LOGGER.info("Way of {}: {}", text, way == null ? "none" : way.canReach());
-            if (unit instanceof GuardEntity && (way == null || !way.canReach())) {
-                noWay.add(text);
+            if (way != null && way.canReach()) {
+                withWay.add(unit);
+            } else {
+                noWay.add(offset(unit, heart.getBlockPos()) + " to " + offset(farthest, heart.getBlockPos()));
             }
         }
-        helper.assertTrue(noWay.isEmpty(), "Guards with no way to the other end of the town: " + noWay);
+        return noWay;
+    }
+
+    /** The type of an entity and its offset from the heart. */
+    private static String offset(Entity entity, BlockPos heart) {
+        return entity.getType().toShortString() + " " + entity.blockPosition().subtract(heart).toShortString();
+    }
+
+    /**
+     * True if the town lost its hunters and all the raiders are in its walls. The raid can stay open for a long time:
+     * the vanilla game ends a lost raid only when all the inhabitants are dead, and they hide in their homes.
+     */
+    private static boolean isLost(Raid raid, VillageHeartBlockEntity heart) {
+        VillageWalls walls = VillageRaids.walls((ServerLevel) heart.getLevel(), heart.getBlockPos());
+        return !hasHunter(heart.getUnits()) && raid.getAllRaiders().stream()
+                .noneMatch(raider -> walls.isOutside(raider.blockPosition()));
+    }
+
+    /** True if a unit that can hunt the raiders is alive: a guard, a captain or a rider. */
+    private static boolean hasHunter(List<FactionUnit> units) {
+        return units.stream().anyMatch(unit -> unit.isAlive()
+                && (unit instanceof GuardEntity || unit instanceof RiderEntity));
     }
 
     /** The raiders: their type and their offset from the heart. */
     private static List<String> describe(Raid raid, BlockPos heart) {
-        return raid.getAllRaiders().stream().map(raider -> raider.getType().toShortString() + " "
-                + raider.blockPosition().subtract(heart).toShortString()).toList();
+        return raid.getAllRaiders().stream().map(raider -> offset(raider, heart)).toList();
     }
 }
