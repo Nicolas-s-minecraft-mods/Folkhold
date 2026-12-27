@@ -73,6 +73,14 @@ public class MarchOnVillageGoal extends Goal {
     /** The raider calculates a new path at this interval, in ticks. */
     private static final int PATH_INTERVAL = 40;
     private static final double SPEED = 1.0;
+    /**
+     * The length of the path search of the march, in blocks. The way from a gate to the heart goes around the buildings
+     * and the inner walls. With the search of the follow range (12 blocks for a vindicator), a raider stays behind an
+     * obstacle.
+     */
+    private static final float PATH_LENGTH = 96.0F;
+    /** The length of the path search of a mob, in blocks: the value of the vanilla navigation. */
+    private static final float VANILLA_PATH_LENGTH = 16.0F;
     /** A raider forces a gate at this horizontal distance from the front of the gate, in blocks. */
     private static final double FORCE_REACH = 2.0;
     /**
@@ -158,6 +166,7 @@ public class MarchOnVillageGoal extends Goal {
 
     @Override
     public void start() {
+        raider.getNavigation().setRequiredPathLength(PATH_LENGTH);
         nextPath = 0;
         entering = null;
         forcing = null;
@@ -166,6 +175,7 @@ public class MarchOnVillageGoal extends Goal {
     @Override
     public void stop() {
         raider.getNavigation().stop();
+        raider.getNavigation().setRequiredPathLength(VANILLA_PATH_LENGTH);
         if (raider.level() instanceof ServerLevel level) {
             clearBreak(level);
         }
