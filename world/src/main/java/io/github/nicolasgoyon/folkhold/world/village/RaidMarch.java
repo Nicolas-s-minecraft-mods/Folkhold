@@ -3,24 +3,23 @@ package io.github.nicolasgoyon.folkhold.world.village;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
-import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 
 /**
- * The route of a raider on its march to a faction village (see {@link VillageRaids}). The palisade of a village is a
- * square around the heart, and the gates are on the sides of this square.
+ * The route of a raider on its march to a faction village (see {@link VillageRaids}). {@link VillageWalls} has the
+ * walls of the village and the gates of each wall.
  *
  * <ul>
- *   <li>Outside the palisade, the raider walks to the approach of the nearest gate that fits it: a gate that is wide
- *       and high enough for the raider or its vehicle when all its fence gates are open. When no gate fits, the raider
- *       walks to the approach of the nearest gate.</li>
+ *   <li>Outside a wall, the raider walks to the approach of the nearest gate of this wall that fits it: a gate that is
+ *       wide and high enough for the raider or its vehicle when all its fence gates are open. When no gate fits, the
+ *       raider walks to the approach of the nearest gate. The outer wall comes first.</li>
  *   <li>At the approach of an open gate, the raider goes through this gate to the heart. It keeps this gate until it
- *       is inside the palisade.</li>
+ *       is inside the wall.</li>
  *   <li>At the approach of a closed gate, the raider walks to the front of the gate and forces the gate (see
  *       {@code MarchOnVillageGoal}). When the gate opens, the raider goes through it to the heart. A gate that
  *       closes again in front of the raider is forced again.</li>
- *   <li>Inside the palisade, or in a village with no known gates, the raider walks to the heart.</li>
+ *   <li>Inside all the walls, or in a village with no known gates, the raider walks to the heart.</li>
  * </ul>
  */
 public final class RaidMarch {
@@ -43,33 +42,33 @@ public final class RaidMarch {
     /**
      * The next leg of the march, in a village where all the gates fit the raider.
      *
-     * @param heart      the position of the heart
-     * @param approaches the approaches of the gates of the village
+     * @param walls      the walls of the village
      * @param isOpen     true for the approach of an open gate
      * @param pos        the position of the raider
      * @param entering   the approach of the gate that the raider goes through, from the previous leg, or null
      * @return the leg
      */
-    public static Leg next(BlockPos heart, List<VillageExits.Approach> approaches,
+    public static Leg next(VillageWalls walls,
             Predicate<VillageExits.Approach> isOpen, BlockPos pos, @Nullable BlockPos entering) {
-        return next(heart, approaches, isOpen, approach -> true, pos, entering);
+        return next(walls, isOpen, approach -> true, pos, entering);
     }
 
     /**
      * The next leg of the march.
      *
-     * @param heart      the position of the heart
-     * @param approaches the approaches of the gates of the village
+     * @param walls      the walls of the village
      * @param isOpen     true for the approach of an open gate
      * @param fits       true for the approach of a gate that fits the raider when all its fence gates are open
      * @param pos        the position of the raider
      * @param entering   the approach of the gate that the raider goes through, from the previous leg, or null
      * @return the leg
      */
-    public static Leg next(BlockPos heart, List<VillageExits.Approach> approaches,
+    public static Leg next(VillageWalls walls,
             Predicate<VillageExits.Approach> isOpen, Predicate<VillageExits.Approach> fits, BlockPos pos,
             @Nullable BlockPos entering) {
-        if (approaches.isEmpty() || isInside(heart, approaches, pos)) {
+        BlockPos heart = walls.heart();
+        List<VillageExits.Approach> approaches = walls.nextGates(pos);
+        if (approaches.isEmpty()) {
             return new Leg(heart, null, null);
         }
         if (entering != null) {
@@ -109,46 +108,5 @@ public final class RaidMarch {
         int dz = approach.point().getZ() - middle.getZ();
         return Math.abs(dx) >= Math.abs(dz) ? middle.offset(Integer.signum(dx), 0, 0)
                 : middle.offset(0, 0, Integer.signum(dz));
-    }
-
-    /**
-     * True if a position is inside the palisade: on the square around the heart, nearer than the nearest gate.
-     *
-     * @param heart      the position of the heart
-     * @param approaches the approaches of the gates of the village
-     * @param pos        the position
-     * @return true inside the palisade, false for a village with no known gates
-     */
-    public static boolean isInside(BlockPos heart, List<VillageExits.Approach> approaches, BlockPos pos) {
-        return !approaches.isEmpty() && squareDistance(heart, pos) < gateDistances(heart, approaches).min().orElse(0);
-    }
-
-    /**
-     * True if a position is outside the palisade: on the square around the heart, farther than the farthest gate.
-     *
-     * @param heart      the position of the heart
-     * @param approaches the approaches of the gates of the village
-     * @param pos        the position
-     * @return true outside the palisade, false for a village with no known gates
-     */
-    public static boolean isOutside(BlockPos heart, List<VillageExits.Approach> approaches, BlockPos pos) {
-        return !approaches.isEmpty() && squareDistance(heart, pos) > gateDistances(heart, approaches).max().orElse(0);
-    }
-
-    private static IntStream gateDistances(BlockPos heart, List<VillageExits.Approach> approaches) {
-        return approaches.stream().flatMap(approach -> approach.gates().stream())
-                .mapToInt(gate -> squareDistance(heart, gate));
-    }
-
-    /**
-     * The distance from a center to a position on the square around the center: the larger of the distances on the
-     * X axis and on the Z axis.
-     *
-     * @param center the center
-     * @param pos    the position
-     * @return the distance, in blocks
-     */
-    public static int squareDistance(BlockPos center, BlockPos pos) {
-        return Math.max(Math.abs(pos.getX() - center.getX()), Math.abs(pos.getZ() - center.getZ()));
     }
 }

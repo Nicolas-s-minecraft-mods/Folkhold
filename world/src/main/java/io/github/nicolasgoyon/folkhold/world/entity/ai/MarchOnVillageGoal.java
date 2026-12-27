@@ -139,7 +139,7 @@ public class MarchOnVillageGoal extends Goal {
         if (!marchesWithTarget(level)) {
             return false;
         }
-        if (arrived && !RaidMarch.isOutside(heart, VillageRaids.approaches(level, heart), raider.blockPosition())) {
+        if (arrived && !VillageRaids.walls(level, heart).isOutside(raider.blockPosition())) {
             return false;
         }
         arrived = isAtHeart();
@@ -174,8 +174,8 @@ public class MarchOnVillageGoal extends Goal {
     }
 
     /**
-     * True if the target of the raider lets it march: the raider has no target, or the raider is outside the palisade
-     * and its target is inside. The raider then marches to a gate, and forces it when it is closed. In the other
+     * True if the target of the raider lets it march: the raider has no target, or the raider is outside a wall and its
+     * target is inside this wall. The raider then marches to a gate, and forces it when it is closed. In the other
      * cases, the vanilla goals attack the target.
      */
     private boolean marchesWithTarget(ServerLevel level) {
@@ -183,9 +183,7 @@ public class MarchOnVillageGoal extends Goal {
         if (target == null) {
             return true;
         }
-        List<VillageExits.Approach> approaches = VillageRaids.approaches(level, heart);
-        return RaidMarch.isInside(heart, approaches, target.blockPosition())
-                && !RaidMarch.isInside(heart, approaches, raider.blockPosition());
+        return VillageRaids.walls(level, heart).isGateBetween(raider.blockPosition(), target.blockPosition());
     }
 
     @Override
@@ -211,7 +209,7 @@ public class MarchOnVillageGoal extends Goal {
             return;
         }
         nextPath = raider.tickCount + PATH_INTERVAL;
-        RaidMarch.Leg leg = RaidMarch.next(heart, VillageRaids.approaches(level, heart),
+        RaidMarch.Leg leg = RaidMarch.next(VillageRaids.walls(level, heart),
                 approach -> approach.isOpen(level, width(), height()),
                 approach -> approach.fits(level, width(), height()), raider.blockPosition(), entering);
         entering = leg.entering();
