@@ -15,6 +15,8 @@ import io.github.nicolasgoyon.folkhold.world.pillager.PillagerData;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerPatrolGroups;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerPatrols;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerTerritories;
+import io.github.nicolasgoyon.folkhold.world.settlement.Territories;
+import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -170,7 +172,12 @@ public final class PillagerPatrolGameTests {
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(PatrolEntities.isMaterialized(patrol),
-                        "The patrol must get its entities near the player"))
+                        "The patrol must get its entities near the player " + player.position() + ": "
+                                + patrol + ", camp at the player "
+                                + PillagerTerritories.campAt(server, player.blockPosition()) + ", settlement "
+                                + Territories.settlementAt(server, player.blockPosition()) + ", alive "
+                                + player.isAlive() + ", in the level " + level.players().contains(player)
+                                + ", hearts " + VillageHearts.registered(level)))
                 .thenExecute(() -> {
                     entities.addAll(PillagerPatrols.patrol(player.getUUID()));
                     helper.assertTrue(entities.size() == PATROL_SIZE,
