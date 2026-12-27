@@ -13,8 +13,8 @@ import java.util.function.IntBinaryOperator;
  *
  * <p>The heights come from the grid columns of the {@link TerrainCache}, with an interpolation between them. The height
  * of a cell is the height of its surface, the surface of the water included. A cell has water when its floor is lower
- * than its surface. Lava is a barrier, as a crevasse. The caves and the ravines are not in the noise, thus the grid
- * does not show them.
+ * than its surface. Lava is a barrier, as a crevasse. The caves and the ravines are not in the noise. The grid shows
+ * an open ravine as a crevasse ({@link TerrainCache#ravine}). It does not show the caves.
  *
  * @param grid the cells
  * @param minX the X of the first cell in the world
@@ -52,7 +52,7 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
         int minZ = z - radius;
         int[] heights = new int[size * size];
         boolean[] water = new boolean[size * size];
-        boolean[] lava = new boolean[size * size];
+        boolean[] crevasse = new boolean[size * size];
         for (int i = 0; i < heights.length; i++) {
             int blockX = minX + i % size;
             int blockZ = minZ + i / size;
@@ -62,11 +62,13 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
                     (cornerX, cornerZ) -> terrain.ground(cornerX, cornerZ).floor());
             if (floor < heights[i]) {
                 PlotTerrain.Column nearest = terrain.ground(nearest(blockX), nearest(blockZ));
-                lava[i] = nearest.lava();
+                crevasse[i] = nearest.lava();
                 water[i] = !nearest.lava();
+            } else {
+                crevasse[i] = terrain.ravine(blockX, blockZ, heights[i]);
             }
         }
-        return new VillageSiteGrid(new SiteGrid(size, heights, water, lava).within(radius - SIDE_MARGIN), minX, minZ);
+        return new VillageSiteGrid(new SiteGrid(size, heights, water, crevasse).within(radius - SIDE_MARGIN), minX, minZ);
     }
 
     /**

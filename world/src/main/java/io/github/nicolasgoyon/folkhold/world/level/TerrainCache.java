@@ -54,9 +54,14 @@ public final class TerrainCache {
     private final Long2ObjectMap<PlotTerrain.Column> grounds = new Long2ObjectOpenHashMap<>();
     @Nullable
     private GroundNoise groundNoise;
+    /** The ravines of the level, or null when the cache does not show them. */
+    @Nullable
+    private final Ravines ravines;
     private int chunks;
 
-    private TerrainCache(ChunkGenerator generator, RandomState random, LevelHeightAccessor height, boolean chunked) {
+    private TerrainCache(ChunkGenerator generator, RandomState random, LevelHeightAccessor height, boolean chunked,
+            @Nullable Ravines ravines) {
+        this.ravines = ravines;
         this.generator = generator;
         this.random = random;
         this.height = height;
@@ -67,7 +72,7 @@ public final class TerrainCache {
 
     /**
      * Makes the cache of a generator, with one noise object for each chunk when the generator is a
-     * {@link NoiseBasedChunkGenerator}.
+     * {@link NoiseBasedChunkGenerator}. This cache does not show the ravines.
      *
      * @param generator the chunk generator
      * @param random    the random state of the generator
@@ -75,17 +80,22 @@ public final class TerrainCache {
      * @return the cache
      */
     public static TerrainCache of(ChunkGenerator generator, RandomState random, LevelHeightAccessor height) {
-        return new TerrainCache(generator, random, height, true);
+        return new TerrainCache(generator, random, height, true, null);
     }
 
     /**
-     * Makes the cache of the generator of a structure context.
+     * Makes the cache of the generator of a structure context, with the ravines of the level.
      *
      * @param context the context of the generation
      * @return the cache
      */
     public static TerrainCache of(Structure.GenerationContext context) {
-        return of(context.chunkGenerator(), context.randomState(), context.heightAccessor());
+        Ravines ravines = context.chunkGenerator() instanceof NoiseBasedChunkGenerator noise
+                ? new Ravines(noise, context.randomState(), context.heightAccessor(), context.registryAccess(),
+                        context.seed())
+                : null;
+        return new TerrainCache(context.chunkGenerator(), context.randomState(), context.heightAccessor(), true,
+                ravines);
     }
 
     /**
@@ -98,7 +108,7 @@ public final class TerrainCache {
      * @return the cache
      */
     public static TerrainCache direct(ChunkGenerator generator, RandomState random, LevelHeightAccessor height) {
-        return new TerrainCache(generator, random, height, false);
+        return new TerrainCache(generator, random, height, false, null);
     }
 
     /**
@@ -185,6 +195,18 @@ public final class TerrainCache {
      */
     public int surface(int x, int z) {
         return column(x, z).surface();
+    }
+
+    /**
+     * True if a ravine opens the ground at a position (see {@link Ravines#open}).
+     *
+     * @param x       the X of the column
+     * @param z       the Z of the column
+     * @param surface the Y of the first free block above the ground
+     * @return true for an open ravine
+     */
+    public boolean ravine(int x, int z, int surface) {
+        return ravines != null && ravines.open(x, z, surface);
     }
 
     /** The number of chunks that the cache read with one noise object. */
