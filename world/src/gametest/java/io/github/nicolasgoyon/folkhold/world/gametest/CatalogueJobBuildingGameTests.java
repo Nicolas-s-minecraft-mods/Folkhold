@@ -398,6 +398,10 @@ public final class CatalogueJobBuildingGameTests {
             if (count(template, block -> block == jobSign) != 1) {
                 problems.add(id + " has no job sign, or more than one");
             }
+            // A village does not place a building with no door connector.
+            if (count(template, block -> block == Blocks.JIGSAW) != 1) {
+                problems.add(id + " has no door connector, or more than one");
+            }
             for (Need need : needs) {
                 int found = count(template, need.test());
                 if (found < need.least()) {

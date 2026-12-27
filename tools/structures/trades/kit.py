@@ -301,8 +301,12 @@ def trade(kind, build, job, culture):
 
 
 def finish(t):
-    """Puts a wall torch at each dark place under a roof (see catalogue_dark_places), on the side of a wall next to the
-    place. Returns the template."""
+    """Makes sure that the entrance is free: a village does not place a house with no door connector. Then puts a wall
+    torch at each dark place under a roof (see catalogue_dark_places), on the side of a wall next to the place. Returns
+    the template."""
+    connector = t.get(t.size[0] // 2, 1, 0)
+    if (connector if isinstance(connector, str) else connector and connector[0]) != "minecraft:jigsaw":
+        raise ValueError(f"No door connector in the middle of the street row: {connector}")
     while True:
         dark = v.catalogue_dark_places(t)
         if not dark:

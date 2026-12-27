@@ -75,7 +75,7 @@ def lodge(job, wood):
     kit.chest(t, 2, 4, "east")
     kit.barrel(t, 4, 4)
     kit.lamp(t, 3, 5, 3)
-    v.job_sign_on(t, 4, 1, 0, job, kit.log(wood, False))
+    v.job_sign_on(t, 5, 1, 0, job, kit.log(wood, False))
     kit.keep_wood(t, wood)
     return t
 
@@ -121,7 +121,7 @@ def cabin(job, wood):
     v.cloth_table(t, 6, 1, 11, wood)
     v.chair(t, 6, 1, 12, "south", wood)
     kit.lamp(t, 4, 11, 2, 1)
-    v.job_sign_on(t, 4, 1, 0, job, bark)
+    v.job_sign_on(t, 5, 1, 0, job, bark)
     kit.keep_wood(t, wood)
     return t
 

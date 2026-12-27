@@ -348,7 +348,7 @@ def furnace_house(job):
     kit.beds(t, (4, 6, "south"), (6, 6, "south"))
     kit.barrel(t, 6, 5)
     kit.lamp(t, 5, 5, 3, 1)
-    v.job_sign_on(t, 4, 1, 0, job, icon)
+    v.job_sign_on(t, 5, 1, 0, job, icon)
     return t
 
 
