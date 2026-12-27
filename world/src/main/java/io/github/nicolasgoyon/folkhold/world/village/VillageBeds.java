@@ -122,8 +122,8 @@ public final class VillageBeds {
      * for each {@link #POST_BEDS} home beds at most, and 1 post at least when it has a job sign: the job signs with a
      * job come first, then the job signs with no job, in the scan order. The posts of a home share its beds (see
      * {@link JobPosts#shareBeds}): the lowest job sign gets the lowest beds. A job sign with no job in a home is a post
-     * with an empty job id: the heart chooses its job (see {@link VillageHeartBlockEntity#renewJobPosts}). A job sign in no building, or in a building with no home bed (for
-     * example a forge), is not a post.
+     * with an empty job id: the heart chooses its job (see {@link VillageHeartBlockEntity#renewJobPosts}). A job sign
+     * in no building, or in a building with no home bed (for example a forge), is not a post.
      *
      * @param level     the level
      * @param heart     the position of the village heart

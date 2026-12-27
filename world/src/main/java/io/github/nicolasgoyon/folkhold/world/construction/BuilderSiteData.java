@@ -27,7 +27,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class BuilderSiteData extends SavedData {
     private static final String FILE_ID = "folkhold_builder_sites";
     private static final SavedDataType<BuilderSiteData> TYPE =
-            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, BuilderSiteData::new, BuilderSiteData::load, BuilderSiteData::save);
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, BuilderSiteData::new, BuilderSiteData::load,
+                    BuilderSiteData::save);
 
     private final List<BuilderSite> sites = new ArrayList<>();
     private int nextId = 1;

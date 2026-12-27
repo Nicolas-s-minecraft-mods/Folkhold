@@ -83,8 +83,8 @@ public final class VillageRepairs {
 
     /**
      * Looks for the damaged blocks of a village, and starts a repair site for the largest group. When the only site of
-     * the village waits for materials, the repair site is for the largest group with all its materials in the stock, and
-     * it comes before the site that waits.
+     * the village waits for materials, the repair site is for the largest group with all its materials in the stock,
+     * and it comes before the site that waits.
      *
      * @param level the level
      * @param heart the village heart
@@ -320,7 +320,8 @@ public final class VillageRepairs {
      * @param positions the positions of the repair
      */
     public static void onRepairEnded(ServerLevel level, BlockPos heart, Set<BlockPos> positions) {
-        if (ReadyChunks.isReady(level, heart) && level.getBlockEntity(heart) instanceof VillageHeartBlockEntity village) {
+        if (ReadyChunks.isReady(level, heart)
+                && level.getBlockEntity(heart) instanceof VillageHeartBlockEntity village) {
             village.onRepaired(positions, level.getGameTime());
         }
     }

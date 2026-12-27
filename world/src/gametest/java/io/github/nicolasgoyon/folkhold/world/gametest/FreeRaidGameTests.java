@@ -69,9 +69,9 @@ public final class FreeRaidGameTests {
     }
 
     /**
-     * The heart finds the gates and the towers of the plan. A guard has a way from the plaza to each station and to each
-     * archer post. At midnight the gates are closed. One vindicator starts at the approach of each gate, also at the end
-     * of a bridge: it forces the gate and goes to the heart.
+     * The heart finds the gates and the towers of the plan. A guard has a way from the plaza to each station and to
+     * each archer post. At midnight the gates are closed. One vindicator starts at the approach of each gate, also at
+     * the end of a bridge: it forces the gate and goes to the heart.
      */
     @GameTest(template = "empty", timeoutTicks = 2400, batch = "free_raid")
     public static void raidersForceTheGatesOfAFreeVillage(GameTestHelper helper) {
@@ -122,7 +122,8 @@ public final class FreeRaidGameTests {
                             VillageLayout.area(heartPos, reference)), "The heart must scan the village");
                     approaches.addAll(VillageExits.approaches(level, heartPos, heart.getLayout().gates()));
                     helper.assertTrue(wall.gateways().size() >= 2 && approaches.size() == wall.gateways().size(),
-                            "Fence gates: " + heart.getLayout().gates() + ", approaches: " + approaches + ", gates: " + wall.gateways());
+                            "Fence gates: " + heart.getLayout().gates() + ", approaches: " + approaches + ", gates: "
+                            + wall.gateways());
                     helper.assertTrue(wall.towers().size() >= wall.gateways().size()
                             && heart.getLayout().validPosts().size() == wall.towers().size(),
                             "Archer posts: " + heart.getLayout().validPosts() + ", towers: " + wall.towers());

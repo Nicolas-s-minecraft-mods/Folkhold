@@ -121,8 +121,8 @@ public final class VillageRepairGameTests {
     /**
      * The comparison of the repairs ignores the life of a village: open gates, lit braziers, the papers of the quest
      * board, the colors of the banners, the soil, the connections of the fences, ice for water, the plants and
-     * the water that flows on an empty position, and the jigsaw blocks. A missing block, a block of another kind and stairs with another facing
-     * are damaged.
+     * the water that flows on an empty position, and the jigsaw blocks. A missing block, a block of another kind and
+     * stairs with another facing are damaged.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_repair_rules")
     public static void repairRulesIgnoreTheLifeOfTheVillage(GameTestHelper helper) {
@@ -174,9 +174,9 @@ public final class VillageRepairGameTests {
     /**
      * The comparison of the repairs ignores the states that the weather, the growth and the normal use change: a
      * cauldron that the rain or the snow fills, a cauldron with no water, a stem after the harvest of its fruit, a
-     * rail that connects to a new rail, an eaten cake and copper that oxidizes. A lava cauldron for a water cauldron is damaged. A player
-     * action that gives another block is damaged: a candle cake that becomes a cake, a chipped anvil, a flower pot
-     * with a plant.
+     * rail that connects to a new rail, an eaten cake and copper that oxidizes. A lava cauldron for a water cauldron is
+     * damaged. A player action that gives another block is damaged: a candle cake that becomes a cake, a chipped anvil,
+     * a flower pot with a plant.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_repair_rules")
     public static void repairRulesIgnoreTheStatesOfNormalUse(GameTestHelper helper) {
@@ -514,7 +514,8 @@ public final class VillageRepairGameTests {
                 .thenExecute(() -> {
                     for (BlockPos pos : wall) {
                         helper.assertFalse(RepairRules.isDamaged(level.getBlockState(pos), expected.get(pos)),
-                                "The block at " + pos.subtract(origin) + " must be repaired: " + level.getBlockState(pos));
+                                "The block at " + pos.subtract(origin) + " must be repaired: "
+                                + level.getBlockState(pos));
                     }
                     helper.assertTrue(level.getBlockState(playerBlock).is(Blocks.STONE),
                             "The repair must keep the block of the player");

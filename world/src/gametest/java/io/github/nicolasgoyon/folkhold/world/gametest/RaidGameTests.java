@@ -361,8 +361,8 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(forced[0]
                         && horizontalDistance(raiders.get(0).blockPosition(), heartPos) <= MarchOnVillageGoal.ARRIVAL
                         && VillageWalls.squareDistance(heartPos, raiders.get(1).blockPosition()) < PALISADE,
-                        "A raider must force the closed gate, the vindicator must arrive at the heart, and the pillager "
-                        + "with a target must be inside the palisade"))
+                        "A raider must force the closed gate, the vindicator must arrive at the heart, and the "
+                        + "pillager with a target must be inside the palisade"))
                 .thenExecute(() -> {
                     raiders.forEach(Raider::discard);
                     villager[0].discard();
@@ -608,7 +608,8 @@ public final class RaidGameTests {
                     ravagers.add(alone);
                     ravagers.add(ridden);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(narrow[0] && ravagers.stream().allMatch(raider -> raider.isAlive()
+                .thenWaitUntil(() -> helper.assertTrue(narrow[0]
+                        && ravagers.stream().allMatch(raider -> raider.isAlive()
                         && horizontalDistance(raider.blockPosition(), heartPos) <= MarchOnVillageGoal.ARRIVAL),
                         "The ravagers must break the gate until they fit and arrive at the heart: "
                         + ravagers.stream().map(raider -> helper.relativePos(raider.blockPosition())).toList()))
@@ -1132,7 +1133,8 @@ public final class RaidGameTests {
 
     /** A floor of grass at y = 0 under the whole arena. */
     private static void buildGrass(GameTestHelper helper) {
-        fill(helper, new BlockPos(0, 0, 0), new BlockPos(SIZE - 1, 0, SIZE - 1), Blocks.GRASS_BLOCK.defaultBlockState());
+        fill(helper, new BlockPos(0, 0, 0), new BlockPos(SIZE - 1, 0, SIZE - 1),
+                Blocks.GRASS_BLOCK.defaultBlockState());
     }
 
     /** Fills a box of the arena with a block, both corners included. */
@@ -1143,10 +1145,11 @@ public final class RaidGameTests {
     }
 
     /**
-     * A raid of level 4 or 5 at a faction village gets extra ravagers in each wave ({@link VillageRaids#extraRavagers}):
-     * the first raider of a new wave adds them, and the next raiders of the same wave add no more. A raid of level 3
-     * gets no extra raiders. Each run makes new raids: {@code VillageRaids} keeps the waves that have their extra
-     * ravagers by raid, thus a second run in the same server starts with no reinforced wave.
+     * A raid of level 4 or 5 at a faction village gets extra ravagers in each wave
+     * ({@link VillageRaids#extraRavagers}): the first raider of a new wave adds them, and the next raiders of the same
+     * wave add no more. A raid of level 3 gets no extra raiders. Each run makes new raids: {@code VillageRaids} keeps
+     * the waves that have their extra ravagers by raid, thus a second run in the same server starts with no reinforced
+     * wave.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "raid_waves")
     public static void raidsOfLevel4And5GetExtraRavagers(GameTestHelper helper) {
