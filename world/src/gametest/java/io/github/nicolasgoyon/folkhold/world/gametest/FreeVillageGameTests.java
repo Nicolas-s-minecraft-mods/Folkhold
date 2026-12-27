@@ -54,6 +54,8 @@ public final class FreeVillageGameTests {
     /** The start levels of a village and of a town. */
     private static final int VILLAGE = 5;
     private static final int TOWN = 9;
+    /** The start level of a city. */
+    private static final int CITY = 13;
     private static final int TOWERS = 4;
     /** The first X of the river, and its width: it is on the east side of the middle of the site. */
     private static final int RIVER = VillageSiteGrid.MAX_RADIUS + 26;
@@ -117,8 +119,8 @@ public final class FreeVillageGameTests {
     }
 
     /**
-     * Each culture has its own landmarks: a church and a tavern from the level of a village, and a market hall from the
-     * level of a town. A village of Valeholm or Sunreach of an earlier plan version has no landmark.
+     * Each culture has its own landmarks: a church and a tavern from the level of a village, a market hall from the level
+     * of a town, and a town hall from the level of a city. A village of Valeholm or Sunreach of an earlier plan version has no landmark.
      */
     @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
     public static void eachCultureHasItsLandmarks(GameTestHelper helper) {
@@ -131,6 +133,9 @@ public final class FreeVillageGameTests {
                 }
                 if (villageLevel >= TOWN) {
                     expected.add("market");
+                }
+                if (villageLevel >= CITY) {
+                    expected.add("town_hall");
                 }
                 compareLandmarks(helper.getLevel(), style, villageLevel, expected, problems);
                 if (!style.folder.isEmpty()) {
@@ -149,7 +154,7 @@ public final class FreeVillageGameTests {
     private static void compareLandmarks(ServerLevel level, Style style, int villageLevel, List<String> expected,
             List<String> problems) {
         FreeNeeds needs = needs(level, style, villageLevel, Optional.empty());
-        List<String> found = Stream.of("church", "tavern", "market").filter(kind -> needs.files()
+        List<String> found = Stream.of("church", "tavern", "market", "town_hall").filter(kind -> needs.files()
                 .getOrDefault(kind, List.of()).stream().anyMatch(file -> file.element().toString()
                         .contains("catalogue/" + style.culture + "/" + kind + "/"))).toList();
         if (!found.equals(expected)) {

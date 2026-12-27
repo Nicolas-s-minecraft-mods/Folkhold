@@ -93,6 +93,30 @@ public final class CatalogueVillageBuildingGameTests {
         helper.succeed();
     }
 
+    /** Each town hall has the town hall sign on a board, a door, the lectern of the clerk and no bed. */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
+    public static void townHallsHaveASignALecternAndNoBed(GameTestHelper helper) {
+        Block sign = ModBlocks.buildingSign(BuildingSignKind.TOWN_HALL);
+        List<String> problems = new ArrayList<>();
+        int checked = check(helper, "town_hall", (id, template) -> {
+            if (!hasSign(template, sign, SignForm.BOARD)) {
+                problems.add(id + " has no town hall sign, or a town hall sign that is not a board on a wall");
+            }
+            if (count(template, block -> block.defaultBlockState().is(BlockTags.WOODEN_DOORS)) == 0) {
+                problems.add(id + " has no door");
+            }
+            if (count(template, block -> block == Blocks.LECTERN) == 0) {
+                problems.add(id + " has no lectern");
+            }
+            if (count(template, block -> block.defaultBlockState().is(BlockTags.BEDS)) > 0) {
+                problems.add(id + " has a bed");
+            }
+        });
+        helper.assertTrue(checked >= 3, "Town hall templates: " + checked);
+        helper.assertTrue(problems.isEmpty(), "Problems of the town halls: " + problems);
+        helper.succeed();
+    }
+
     /**
      * Each market hall has one market sign with the market post behind it, as the market square, and no job sign.
      * The village plan does not place the market halls yet: their weight in the pool {@code market} is 0.
