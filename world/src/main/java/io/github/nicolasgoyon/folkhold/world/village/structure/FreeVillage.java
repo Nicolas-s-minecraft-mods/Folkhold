@@ -9,6 +9,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.faction.CultureMap;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
@@ -103,14 +104,23 @@ final class FreeVillage {
      */
     static FortifiedVillageStructure.Layout layout(GenerationContext context, FortifiedVillageStructure.Start start,
             int level) {
+        return layout(context, start, level, false);
+    }
+
+    /** Makes the layout, with no job of the water when {@code dry} is true. */
+    private static FortifiedVillageStructure.Layout layout(GenerationContext context, FortifiedVillageStructure.Start start,
+            int level, boolean dry) {
         StructureTemplateManager templates = context.structureTemplateManager();
         FortifiedVillageStructure.Variant variant = start.variant();
         VillageSize size = VillageSizes.forLevel(level);
         long seed = VillagePlanPieces.seed(context.seed(), context.chunkPos());
         VillagePlanPieces.Posts posts = FortifiedVillageStructure.posts(context, start.center(), level, seed);
         int beds = VillageBeds.planBeds(LevelTables.get().traits(level).maxPopulation());
-        FreeNeeds needs = FreeNeeds.of(pools(context, variant, start.center()).orElseThrow(), level, size, given -> jobs(posts, given), beds,
+        FreeNeeds needs = FreeNeeds.of(pools(context, variant, start.center()).orElseThrow(), level, size, given -> jobs(posts, given, level), beds,
                 RandomSource.create(seed));
+        if (dry) {
+            needs = needs.dry();
+        }
         VillageSiteGrid site = VillageSiteGrid.read(start.terrain(), context.chunkPos().getMiddleBlockX(),
                 context.chunkPos().getMiddleBlockZ(), VillageSiteGrid.MAX_RADIUS);
         FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
@@ -122,6 +132,9 @@ final class FreeVillage {
                 plan = larger;
                 missing = others;
             }
+        }
+        if (needs.missesWater(plan)) {
+            return layout(context, start, level, true);
         }
         List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size));
         FreeStreetPiece.Materials materials = new FreeStreetPiece.Materials(variant.wall().streetStairs(),
@@ -140,7 +153,7 @@ final class FreeVillage {
 
         List<String> problems = new ArrayList<>(needs.missing().stream().map(kind -> "no building of " + kind).toList());
         buildings.missing().forEach(building -> problems.add("no building for the plot " + building.plot()));
-        int needed = needs.level().counts().values().stream().mapToInt(Integer::intValue).sum();
+        int needed = plan.counts().values().stream().mapToInt(Integer::intValue).sum();
         if (!problems.isEmpty() || missing > 0) {
             FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing buildings of {} and"
                     + " these problems: {}", level, context.chunkPos(), missing, needed, problems);
@@ -150,15 +163,19 @@ final class FreeVillage {
         return new FortifiedVillageStructure.Layout(level, size, FortifiedVillageStructure.styleOf(variant), none,
                 center(site, plan.ground().plaza()), village,
                 buildings.spare().stream().map(StructurePiece::getBoundingBox).toList(), wallPieces,
-                buildings.buildings().size(), buildings.spare().size(), needs.jobs(), problems, null, List.of(), List.of(),
+                buildings.buildings().size(), buildings.spare().size(), needs.posts(plan), problems, null, List.of(), List.of(),
                 ground);
     }
 
-    /** The jobs of the job posts, a different job for each post: the given jobs, then other jobs. */
-    private static List<String> jobs(VillagePlanPieces.Posts posts, List<String> given) {
+    /**
+     * The jobs of the job posts, a different job for each post: the given jobs, then other jobs. In a village with 2
+     * posts or more, the last of the other jobs is a job of the water. The job that has its place goes on a site with
+     * no water.
+     */
+    private static FreeNeeds.Jobs jobs(VillagePlanPieces.Posts posts, List<String> given, int level) {
         List<String> jobs = new ArrayList<>(given);
         List<Job> eligible = new ArrayList<>(posts.eligible());
-        eligible.removeIf(job -> given.contains(job.id()));
+        eligible.removeIf(job -> given.contains(job.id()) || job.nearWater());
         while (jobs.size() < posts.count()) {
             Optional<String> job = JobAssignment.next(jobs, eligible, Merchants::trades,
                     JobAssignment.postSeed(posts.seed(), jobs.size()));
@@ -168,6 +185,12 @@ final class FreeVillage {
             jobs.add(job.get());
             eligible.removeIf(candidate -> candidate.id().equals(job.get()));
         }
-        return jobs;
+        Optional<String> water = EconomyData.jobs().values().stream().filter(job -> job.nearWater()
+                && job.minLevel() <= level && !given.contains(job.id())).map(Job::id).sorted().findFirst();
+        if (water.isEmpty() || jobs.size() < 2 || jobs.size() == given.size()) {
+            return new FreeNeeds.Jobs(jobs, Optional.empty());
+        }
+        String dry = jobs.set(jobs.size() - 1, water.get());
+        return new FreeNeeds.Jobs(jobs, Optional.of(new FreeNeeds.WaterJob(water.get(), dry)));
     }
 }

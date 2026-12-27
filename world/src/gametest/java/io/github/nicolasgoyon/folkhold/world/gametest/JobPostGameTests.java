@@ -14,6 +14,8 @@ import io.github.nicolasgoyon.folkhold.core.sim.economy.Stock;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.core.sim.schedule.DaySchedule;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageOutline;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -29,12 +31,14 @@ import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import io.github.nicolasgoyon.folkhold.world.village.VillageGround;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLife;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageSchedule;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -188,6 +192,36 @@ public final class JobPostGameTests {
             List<String> jobs = Economies.activeJobIds(village.settlement());
             helper.assertTrue(jobs.equals(List.of(FARMER)), "Expected the active farmer job only: " + jobs);
         } finally {
+            end(helper, village);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A village with a free outline next to water, in a biome that is not a fisher biome: the post of the fisher is
+     * valid and active, and it keeps its job. The settlement stays a settlement next to water with no water.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_water", skyAccess = true)
+    public static void fisherNextToWaterKeepsItsPost(GameTestHelper helper) {
+        Village village = village(helper, List.of("job_fisher"), 1);
+        BlockPos water = HEART.offset(0, 0, 8);
+        try {
+            VillageHeartBlockEntity heart = village.heart();
+            helper.assertTrue(!village.settlement().nearWater() && Economies.activeJobIds(village.settlement()).isEmpty(),
+                    "With no water, the fisher must be inactive");
+            VillageReference reference = heart.repairReference(helper.getLevel()).orElseThrow();
+            heart.setRepairReference(reference.withGrounds(List.of(new VillageGround(heart.getBlockPos().getX(),
+                    heart.getBlockPos().getZ(), new VillageOutline(1, new BitSet(), new Plaza(0, 0, 0), List.of())))));
+            helper.setBlock(water, Blocks.WATER);
+            heart.recordJobPosts();
+            helper.setBlock(water, Blocks.AIR);
+            heart.recordJobPosts();
+            heart.renewJobPosts();
+            List<String> jobs = Economies.activeJobIds(village.settlement());
+            helper.assertTrue(village.settlement().nearWater() && jobs.equals(List.of("folkhold_world:fisher")),
+                    "The fisher must be active next to water: " + jobs);
+        } finally {
+            helper.setBlock(water, Blocks.AIR);
             end(helper, village);
         }
         helper.succeed();

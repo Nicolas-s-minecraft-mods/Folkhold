@@ -21,9 +21,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -39,21 +40,25 @@ import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
  *   <li>The homes take the other plots of the size of the village, or more plots when the beds need them. Each footprint of the homes of the style is a type. Its share of the homes is
  *       its share of the weights in the pool. The footprint with the largest share is the common home. A plot that is
  *       too small for the common home can get the smallest home.</li>
+ *   <li>A job of the water (the fisher) gets a plot near the water. On a site with no water in the outer wall or near it,
+ *       another job takes its place (see {@link Jobs}).</li>
  * </ul>
  *
  * @param catalogue the types of building of the plan
  * @param level     the needs of the level
  * @param files     the building files of each type, a file more than one time for its weight
- * @param jobs      the jobs of the job posts, those of the buildings of the level first
+ * @param jobs      the jobs of the job posts
  * @param missing   the kinds and the jobs with no building file in the style
  */
-public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, List<File>> files, List<String> jobs,
+public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, List<File>> files, Jobs jobs,
         List<String> missing) {
     /** The pool of the homes and of the village buildings. */
     private static final String HOUSES = "houses";
     private static final String JOBS = "jobs";
     private static final String BANK = "bank";
     private static final String HOME = "home";
+    /** The largest distance of a job of the water to the water, in blocks. */
+    private static final int WATER_REACH = 12;
     /** The prefix of the name of a type with a job. */
     static final String JOB = "job_";
     /** The share of the ground of a village under its buildings. */
@@ -74,7 +79,6 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             new Rule("bank", 3, Preference.PLAZA, new Distances(0, 45, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("farmhouse", 3, Preference.EDGE, new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("townhouse", 3, Preference.PLAZA, Distances.FREE),
-            new Rule("job_fisher", 3, Preference.WATER, Distances.FREE),
             new Rule("job_", 3, Preference.PLAZA, Distances.FREE),
             new Rule("home", 3, Preference.PLAZA, Distances.FREE));
 
@@ -83,7 +87,6 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         Map<String, List<File>> copy = new HashMap<>();
         files.forEach((type, list) -> copy.put(type, List.copyOf(list)));
         files = Map.copyOf(copy);
-        jobs = List.copyOf(jobs);
         missing = List.copyOf(missing);
     }
 
@@ -96,6 +99,34 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
      * @param job       the job of its job post
      */
     public record File(StructurePoolElement element, Footprint footprint, int beds, Optional<String> job) {
+    }
+
+    /**
+     * The jobs of the job posts of a village.
+     *
+     * @param posts the job of each post, those of the buildings of the level first
+     * @param water the job of the water in the posts, or empty
+     */
+    public record Jobs(List<String> posts, Optional<WaterJob> water) {
+        /** Copies the list. */
+        public Jobs {
+            posts = List.copyOf(posts);
+        }
+
+        /** The posts with the other job in the place of the job of the water. */
+        List<String> dry() {
+            return water.map(job -> posts.stream().map(post -> post.equals(job.job()) ? job.dry() : post).toList())
+                    .orElse(posts);
+        }
+    }
+
+    /**
+     * A job of the water.
+     *
+     * @param job the job of a post near the water
+     * @param dry the job of this post in a village with no water
+     */
+    public record WaterJob(String job, String dry) {
     }
 
     /** The placement of the types with a prefix. */
@@ -114,7 +145,7 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
      * @param random the random source of the choices
      * @return the needs
      */
-    public static FreeNeeds of(BuildingPools pools, int level, VillageSize size, UnaryOperator<List<String>> jobs, int beds,
+    public static FreeNeeds of(BuildingPools pools, int level, VillageSize size, Function<List<String>, Jobs> jobs, int beds,
             RandomSource random) {
         Builder builder = new Builder(pools, random);
         List<String> kinds = new ArrayList<>(VillageBuildings.kinds(VillageBuildingTable.get(), level));
@@ -127,12 +158,44 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         kinds.forEach(kind -> builder.add(kind, builder.ofKind(kind)));
         List<String> given = builder.files.values().stream().flatMap(List::stream).flatMap(file -> file.job.stream())
                 .sorted().toList();
-        List<String> posts = jobs.apply(given);
-        posts.stream().filter(job -> !given.contains(job)).forEach(job -> builder.add(JOB + Identifier.parse(job).getPath(), builder.first(JOBS,
-                meta -> meta.job().equals(Optional.of(job)))));
+        Jobs posts = jobs.apply(given);
+        Optional<WaterJob> water = posts.water();
+        posts.posts().stream().filter(job -> !given.contains(job) && water.filter(w -> w.job().equals(job)).isEmpty())
+                .forEach(job -> builder.add(type(job), builder.ofJob(job)));
+        water.ifPresent(job -> builder.addAtWater(type(job.job()), builder.ofJob(job.job()), type(job.dry()),
+                builder.ofJob(job.dry())));
         builder.addHomes(beds, size.plots() - size.sparePlots(size.plots()));
         return new FreeNeeds(new Catalogue(builder.types, HOME), new VillageLevel(builder.counts, COVER,
                 builder.shares(size.rings()), 0, 0), builder.files, posts, builder.missing);
+    }
+
+    private static String type(String job) {
+        return JOB + Identifier.parse(job).getPath();
+    }
+
+    /** The needs of a village with no water: the other job takes the place of the job of the water. */
+    FreeNeeds dry() {
+        if (jobs.water().isEmpty()) {
+            return this;
+        }
+        String wet = type(jobs.water().get().job());
+        Map<String, Integer> counts = new HashMap<>(level.counts());
+        counts.put(type(jobs.water().get().dry()), counts.getOrDefault(wet, 0));
+        counts.put(wet, 0);
+        return new FreeNeeds(catalogue, new VillageLevel(counts, level.cover(), level.shares(), level.beds(), level.jobs()),
+                files, new Jobs(jobs.dry(), Optional.empty()), missing);
+    }
+
+    /** True if the plan wants a job of the water and has no plot for it near the water. */
+    boolean missesWater(FreePlan plan) {
+        return jobs.water().map(job -> type(job.job())).filter(type -> plan.counts().getOrDefault(type, 0) > 0
+                && plan.buildings().stream().noneMatch(building -> building.plot().type().equals(type))).isPresent();
+    }
+
+    /** The jobs of the posts of a plan of these needs. */
+    List<String> posts(FreePlan plan) {
+        return jobs.water().filter(job -> plan.counts().getOrDefault(type(job.job()), 0) == 0).isPresent() ? jobs.dry()
+                : jobs.posts();
     }
 
     /** The needs with another share of the ground under the buildings: a smaller share gives more ground. */
@@ -151,7 +214,7 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
     int missing(FreePlan plan, int beds) {
         Map<String, Long> placed = plan.buildings().stream()
                 .collect(Collectors.groupingBy(building -> building.plot().type(), Collectors.counting()));
-        int missing = level.counts().entrySet().stream().filter(entry -> !entry.getKey().startsWith(HOME))
+        int missing = plan.counts().entrySet().stream().filter(entry -> !entry.getKey().startsWith(HOME))
                 .mapToInt(entry -> (int) Math.max(0, entry.getValue() - placed.getOrDefault(entry.getKey(), 0L))).sum();
         int found = plan.buildings().stream().mapToInt(building -> file(building).map(File::beds).orElse(0)).sum();
         int common = files.get(HOME).getFirst().beds;
@@ -236,6 +299,31 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
                 name = kind + "_" + k;
             }
             add(name, List.of(file), 1, Optional.empty());
+        }
+
+        Optional<File> ofJob(String job) {
+            return first(JOBS, meta -> meta.job().equals(Optional.of(job)));
+        }
+
+        /** Adds a building near the water, and the building that takes its place on a site with no water. */
+        void addAtWater(String wet, Optional<File> file, String dry, Optional<File> other) {
+            if (file.isEmpty() || other.isEmpty()) {
+                add(dry, other);
+                return;
+            }
+            add(dry, List.of(other.get()), 0, Optional.empty());
+            Footprint footprint = file.get().footprint;
+            types.add(new BuildingType(wet, footprint, Optional.empty(), priority(JOB), 3, Preference.WATER,
+                    new Distances(0, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, WATER_REACH), BuildingType.Avoid.NONE,
+                    Optional.of(new BuildingType.Replacement(Optional.of(dry))),
+                    List.of(new BuildingType.Tier(file.get().beds, 1))));
+            files.put(wet, new ArrayList<>(List.of(file.get())));
+            counts.put(wet, 1);
+            beds += Math.min(file.get().beds, other.get().beds);
+        }
+
+        private static int priority(String prefix) {
+            return IntStream.range(0, RULES.size()).filter(i -> RULES.get(i).prefix.equals(prefix)).findFirst().orElseThrow();
         }
 
         private void add(String name, List<File> list, int count, Optional<Footprint> small) {

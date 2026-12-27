@@ -4,6 +4,7 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Building;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.SiteGrid;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -50,6 +51,11 @@ public final class FreeVillageGameTests {
     /** The start level of each tier. */
     private static final List<Integer> LEVELS = List.of(1, 5, 9, 13, 17);
     private static final int TOWERS = 4;
+    /** The first X of the river, and its width: it is on the east side of the middle of the site. */
+    private static final int RIVER = VillageSiteGrid.MAX_RADIUS + 26;
+    private static final int RIVER_WIDTH = 8;
+    /** The largest distance of the house of the fisher to the river. */
+    private static final int FISHER_REACH = 12;
 
     private FreeVillageGameTests() {
     }
@@ -64,14 +70,15 @@ public final class FreeVillageGameTests {
     private static final List<Style> STYLES = List.of(new Style("", "ashmark"), new Style("valeholm/", "valeholm"),
             new Style("sunreach/", "sunreach"));
 
-    private static FreeNeeds needs(ServerLevel level, Style style, int villageLevel) {
+    private static FreeNeeds needs(ServerLevel level, Style style, int villageLevel, Optional<FreeNeeds.WaterJob> water) {
         BuildingPools pools = BuildingPools.of(level.registryAccess(), style.pool("homes"), Optional.of(style.culture))
                 .orElseThrow();
         List<String> jobs = Economies.eligibleJobs(level.registryAccess().lookupOrThrow(Registries.BIOME)
                 .getOrThrow(Biomes.PLAINS), villageLevel, style.culture).stream().map(job -> job.id())
                 .limit(LevelTables.get().traits(villageLevel).jobSlots()).toList();
-        return FreeNeeds.of(pools, villageLevel, VillageSizes.forLevel(villageLevel), given -> Stream.concat(given.stream(),
-                        jobs.stream().filter(job -> !given.contains(job))).limit(Math.max(given.size(), jobs.size())).toList(),
+        return FreeNeeds.of(pools, villageLevel, VillageSizes.forLevel(villageLevel), given -> new FreeNeeds.Jobs(Stream.concat(given.stream(),
+                        jobs.stream().filter(job -> !given.contains(job))).limit(Math.max(given.size(), jobs.size())).map(job -> water.filter(other -> other.dry().equals(job))
+                                .map(FreeNeeds.WaterJob::job).orElse(job)).toList(), water),
                 VillageBeds.planBeds(LevelTables.get().traits(villageLevel).maxPopulation()), RandomSource.create(1));
     }
 
@@ -83,7 +90,7 @@ public final class FreeVillageGameTests {
         List<String> problems = new ArrayList<>();
         for (Style style : STYLES) {
             for (int villageLevel : LEVELS) {
-                FreeNeeds needs = needs(helper.getLevel(), style, villageLevel);
+                FreeNeeds needs = needs(helper.getLevel(), style, villageLevel, Optional.empty());
                 FreePlan plan = FreePlan.of(flat, needs.catalogue(), needs.level());
                 String name = style.culture + " " + villageLevel + ": ";
                 needs.missing().forEach(kind -> problems.add(name + "no file of " + kind));
@@ -97,6 +104,44 @@ public final class FreeVillageGameTests {
                 for (Building building : plan.buildings()) {
                     if (needs.element(building).isEmpty()) {
                         problems.add(name + "no file for the plot " + building.plot());
+                    }
+                }
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
+        helper.succeed();
+    }
+
+    /**
+     * A village next to a river has the house of the fisher near the water, in each culture and in each tier with more
+     * than one job post. On dry ground, the house of the farmer takes its place.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village_water")
+    public static void fisherGetsAPlotNearTheWater(GameTestHelper helper) {
+        int size = 2 * VillageSiteGrid.MAX_RADIUS;
+        boolean[] river = new boolean[size * size];
+        for (int cell = 0; cell < river.length; cell++) {
+            river[cell] = cell % size >= RIVER && cell % size < RIVER + RIVER_WIDTH;
+        }
+        Optional<FreeNeeds.WaterJob> fisher = Optional.of(new FreeNeeds.WaterJob("folkhold_world:fisher",
+                "folkhold_world:farmer"));
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : LEVELS.subList(1, LEVELS.size())) {
+                FreeNeeds needs = needs(helper.getLevel(), style, villageLevel, fisher);
+                for (boolean[] water : List.of(river, new boolean[river.length])) {
+                    FreePlan plan = FreePlan.of(new SiteGrid(size, new int[river.length], water,
+                            new boolean[river.length]), needs.catalogue(), needs.level());
+                    List<Plot> plots = plan.buildings().stream().map(Building::plot)
+                            .filter(plot -> plot.type().equals("job_fisher")).toList();
+                    long farmers = plan.buildings().stream().filter(building -> building.plot().type()
+                            .equals("job_farmer")).count();
+                    boolean wet = water == river;
+                    if (plots.size() != (wet ? 1 : 0) || farmers != (wet ? 0 : 1) || plots.stream()
+                            .anyMatch(plot -> Math.max(RIVER - plot.x() - plot.sizeX(), plot.x() - RIVER - RIVER_WIDTH)
+                                    > FISHER_REACH)) {
+                        problems.add(style.culture + " " + villageLevel + (wet ? " river" : " dry") + ": " + plots + ", "
+                                + farmers + " farmers");
                     }
                 }
             }
@@ -130,7 +175,7 @@ public final class FreeVillageGameTests {
 
     private static void check(ServerLevel level, Style style, ChunkPos chunk, List<String> problems) {
         VillageSiteGrid site = FreeSites.hill(level, TestSupport.villageStart(chunk.x(), chunk.z()), SIZE, x -> x / 12);
-        FreeNeeds needs = needs(level, style, 5);
+        FreeNeeds needs = needs(level, style, 5, Optional.empty());
         FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
         List<WallSurface> walls = plan.walls(plan.surface(), TOWERS);
         var templates = level.getServer().getStructureManager();
