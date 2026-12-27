@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -220,9 +222,20 @@ public class MarchOnVillageGoal extends Goal {
             return;
         }
         nextPath = raider.tickCount + PATH_INTERVAL;
-        RaidMarch.Leg leg = RaidMarch.next(VillageRaids.walls(level, heart),
-                approach -> approach.isOpen(level, width(), height()),
-                approach -> approach.fits(level, width(), height()), raider.blockPosition(), entering);
+        VillageWalls walls = VillageRaids.walls(level, heart);
+        Predicate<VillageExits.Approach> isOpen = approach -> approach.isOpen(level, width(), height());
+        Predicate<VillageExits.Approach> fits = approach -> approach.fits(level, width(), height());
+        RaidMarch.Leg leg = RaidMarch.next(walls, isOpen, fits, raider.blockPosition(), entering);
+        if (leg.entering() == null && leg.target().equals(heart)) {
+            Path way = raider.getNavigation().createPath(heart, 1);
+            if (way != null && way.canReach()) {
+                entering = null;
+                forcing = null;
+                raider.getNavigation().moveTo(way, SPEED);
+                return;
+            }
+            leg = RaidMarch.nextInner(walls, isOpen, fits, raider.blockPosition(), entering);
+        }
         entering = leg.entering();
         forcing = leg.forcing();
         BlockPos pos = leg.target();

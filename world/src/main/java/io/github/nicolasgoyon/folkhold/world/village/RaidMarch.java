@@ -19,6 +19,9 @@ import net.minecraft.core.BlockPos;
  *   <li>At the approach of a closed gate, the raider walks to the front of the gate and forces the gate (see
  *       {@code MarchOnVillageGoal}). When the gate opens, the raider goes through it to the heart. A gate that
  *       closes again in front of the raider is forced again.</li>
+ *   <li>Inside all the closed walls, an inner wall of a free outline can stop the raider: it has openings, but its
+ *       gates can be closed. A raider with no way to the heart goes to the nearest closed gate of an inner wall and
+ *       forces it.</li>
  *   <li>Inside all the walls, or in a village with no known gates, the raider walks to the heart.</li>
  * </ul>
  */
@@ -66,8 +69,30 @@ public final class RaidMarch {
     public static Leg next(VillageWalls walls,
             Predicate<VillageExits.Approach> isOpen, Predicate<VillageExits.Approach> fits, BlockPos pos,
             @Nullable BlockPos entering) {
-        BlockPos heart = walls.heart();
-        List<VillageExits.Approach> approaches = walls.nextGates(pos);
+        return toGate(walls.heart(), walls.nextGates(pos), isOpen, fits, pos, entering);
+    }
+
+    /**
+     * The next leg of the march for a raider that is in all the closed walls and has no way to the heart: it goes to the
+     * nearest closed gate of an inner wall (see {@link VillageWalls#innerGates}).
+     *
+     * @param walls    the walls of the village
+     * @param isOpen   true for the approach of an open gate
+     * @param fits     true for the approach of a gate that fits the raider when all its fence gates are open
+     * @param pos      the position of the raider
+     * @param entering the approach of the gate that the raider goes through, from the previous leg, or null
+     * @return the leg, to the heart when no inner gate is closed
+     */
+    public static Leg nextInner(VillageWalls walls, Predicate<VillageExits.Approach> isOpen,
+            Predicate<VillageExits.Approach> fits, BlockPos pos, @Nullable BlockPos entering) {
+        return toGate(walls.heart(), walls.innerGates(pos).stream().filter(isOpen.negate()).toList(), isOpen, fits, pos,
+                entering);
+    }
+
+    /** The leg to the nearest gate of a list that fits the raider, or to the heart with no gate. */
+    private static Leg toGate(BlockPos heart, List<VillageExits.Approach> approaches,
+            Predicate<VillageExits.Approach> isOpen, Predicate<VillageExits.Approach> fits, BlockPos pos,
+            @Nullable BlockPos entering) {
         if (approaches.isEmpty()) {
             return new Leg(heart, null, null);
         }
