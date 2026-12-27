@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -61,6 +62,23 @@ public final class JournalGameTests {
         helper.assertTrue(payload.factions().size() == 1
                 && payload.factions().get(0).id().equals(settlement.factionId())
                 && payload.factions().get(0).villages() == 1, "The journal must have the faction of the village");
+        helper.succeed();
+    }
+
+    /** The saved journal keeps the visits of the players. An entry with no valid player id does not stop the load. */
+    @GameTest(template = "arena", batch = "journal_load")
+    public static void loadSkipsAnEntryWithNoPlayer(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        UUID player = UUID.randomUUID();
+        JournalData data = JournalData.load(new CompoundTag(), server.registryAccess());
+        data.discover(player, "test:village", 3L);
+        CompoundTag tag = data.save(new CompoundTag(), server.registryAccess());
+        tag.getListOrEmpty("Players").addFirst(new CompoundTag());
+
+        JournalData loaded = JournalData.load(tag, server.registryAccess());
+
+        JournalData.Visit visit = loaded.visits(player).get("test:village");
+        helper.assertTrue(visit != null && visit.discovered() == 3L, "The journal must keep the visits: " + visit);
         helper.succeed();
     }
 
