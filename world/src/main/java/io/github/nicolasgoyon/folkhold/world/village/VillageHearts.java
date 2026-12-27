@@ -114,6 +114,21 @@ public final class VillageHearts {
         return hearts != null && hearts.containsKey(pos);
     }
 
+    /**
+     * True if a position is near the structure area of a heart, on the horizontal plane.
+     *
+     * @param level    the level of the heart
+     * @param heartPos the position of the heart
+     * @param pos      the position
+     * @param distance the largest distance on each axis, in blocks
+     * @return true near the area, false for a heart with no structure area
+     */
+    public static boolean isNearStructure(Level level, BlockPos heartPos, BlockPos pos, double distance) {
+        return structureArea(level, heartPos).filter(box -> pos.getX() >= box.minX() - distance
+                && pos.getX() <= box.maxX() + distance && pos.getZ() >= box.minZ() - distance
+                && pos.getZ() <= box.maxZ() + distance).isPresent();
+    }
+
     /** The structure area of a heart. A heart that is not loaded or not searched yet gives empty. */
     private static Optional<BoundingBox> structureArea(Level level, BlockPos heartPos) {
         Map<BlockPos, Optional<BoundingBox>> hearts = LOADED.get(level.dimension());
