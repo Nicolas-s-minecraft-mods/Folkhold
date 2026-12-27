@@ -61,6 +61,9 @@ class Placer:
     Rule `placement_rules`: the distances of the type (plaza, gate, water).
     Rule `neighbor_rules`: the `avoid` rule of the type.
     Rule `pack`: a candidate with more blocked cells around it comes first (`weight` cells of cost at most).
+    Rule `gate_rows`: no plot is `reach` cells or less from a gate, on the 2 axes. The rows of the gate go there.
+    Rule `floor_gap`: the height difference between the ground of the footprint and the street at the entrance is `max`
+    blocks or less.
     Rule `plaza_frontage`: an entrance on the edge of the plaza is an entrance on a street.
     """
 
@@ -74,6 +77,7 @@ class Placer:
         self.placing = plan.rule("placement_rules")
         self.neighbors = plan.rule("neighbor_rules")
         self.pack = plan.rule("pack")
+        self.floor = plan.rule("floor_gap")
         self._gate = None
         self._water = None
         self._ranges = {}
@@ -81,10 +85,13 @@ class Placer:
         for wall in plan.walls:
             walls |= wall["cells"]
         near_wall = dilate(n, [i in walls for i in range(n * n)], 1)
+        rows = plan.rule("gate_rows")
+        gates = set(plan.gates) if rows else set()
+        near_gate = dilate(n, [i in gates for i in range(n * n)], rows["reach"] if rows else 0)
         plaza = set(plan.plaza_cells)
         self.frontage = plan.streets | plaza if plan.rule("plaza_frontage") else plan.streets
-        self.bad = [not plan.inside[i] or site.blocked(i) or near_wall[i] or i in plan.streets or i in plaza
-                    or i in plan.occupied for i in range(n * n)]
+        self.bad = [not plan.inside[i] or site.blocked(i) or near_wall[i] or near_gate[i]
+                    or i in plan.streets or i in plaza or i in plan.occupied for i in range(n * n)]
         self.prefix = Prefix(n, self.bad)
 
     def gate_distance(self, i):
@@ -110,8 +117,9 @@ class Placer:
         for facing in "NESW":
             sx, sy = (w, d) if facing in "NS" else (d, w)
             ox, oy = DIRECTIONS[facing]
-            for s in edges:
-                for setback in range(self.access.get("setback", 1) + 1):
+            # A plot can have its entrance in line with 2 edges of a street. The nearest edge gives its path.
+            for setback in range(self.access.get("setback", 1) + 1):
+                for s in edges:
                     # The entrance cell is the street cell, or the cell between the street and the footprint.
                     x0, y0 = _rect(facing, s % n - ox * setback, s // n - oy * setback, sx, sy)
                     anchors.append((facing, sx, sy, x0, y0, setback))
@@ -171,6 +179,8 @@ class Placer:
             centre = (y0 + sy // 2) * n + x0 + sx // 2
             if self.placing and not self._distances_ok(t.get("rules", {}), x0, y0, sx, sy, e, centre):
                 continue
+            if self.floor and self._floor_gap(facing, x0, y0, sx, sy, ex, ey, setback) > self.floor["max"]:
+                continue
             score = self._preference(t.get("prefer", "plaza"), e, centre)
             if self.pack:
                 # Free cells in a ring of 2 cells around the footprint: a footprint against a street, a wall or the
@@ -181,6 +191,20 @@ class Placer:
             result.append((score, y0 * n + x0, facing, x0, y0, sx, sy, e, setback))
         result.sort()
         return result
+
+    def _floor_gap(self, facing, x0, y0, sx, sy, ex, ey, setback):
+        """The largest height difference between the ground of a footprint and the street at its entrance.
+
+        Near the plaza, a street goes up or down 1 block at most for each cell away from the plaza.
+        """
+        n = self.site.size
+        ox, oy = DIRECTIONS[facing]
+        x, y = ex + ox * setback, ey + oy * setback
+        px, py, size = self.plan.plaza
+        away = max(0, px - x, x - (px + size - 1), py - y, y - (py + size - 1))
+        height = self.plan.plaza_height
+        floor = min(max(self.site.heights[y * n + x], height - away), height + away)
+        return max(abs(self.site.heights[z * n + c] - floor) for z in range(y0, y0 + sy) for c in range(x0, x0 + sx))
 
     def _slope_limit(self, t, side):
         limit = t.get("max_slope", 3)
