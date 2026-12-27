@@ -78,7 +78,9 @@ public final class GroupMaterializer {
     private static final int CHECK_INTERVAL = 20;
     /** The check of the groups, one time in each {@link #CHECK_INTERVAL} of game time. */
     private static final IntervalCheck CHECK = new IntervalCheck(CHECK_INTERVAL);
-    /** With no known heart, the group arrives when its merchant is nearer than this distance to the end of the route. */
+    /**
+     * With no known heart, the group arrives when its merchant is nearer than this distance to the end of the route.
+     */
     private static final double ARRIVAL_DISTANCE = 3.0;
     /** The group arrives when its merchant is nearer than this horizontal distance to the destination heart. */
     public static final double ARRIVAL_RADIUS = 8.0;

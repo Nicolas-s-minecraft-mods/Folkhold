@@ -57,11 +57,11 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
  * In-game tests of the storms.
  *
  * <p>Templates: {@code folkhold_events:quake_arena} (40 × 12 × 32 blocks of air) and
- * {@code folkhold_events:quake_small} (16 × 12 × 16 blocks of air). Each test builds a stone floor at y = 0 and starts its storm with a fixed seed, no
- * announce, no lightning and no change to the weather, except the tests of the lightning and of the weather. The wind
- * blows to the +X side of the test: the GameTest framework can rotate a test, so the tests turn the wind and the
- * attached blocks with the rotation of the test. Each test has its own batch, and the tests with damage have access to
- * the sky.
+ * {@code folkhold_events:quake_small} (16 × 12 × 16 blocks of air). Each test builds a stone floor at y = 0 and starts
+ * its storm with a fixed seed, no announce, no lightning and no change to the weather, except the tests of the
+ * lightning and of the weather. The wind blows to the +X side of the test: the GameTest framework can rotate a test, so
+ * the tests turn the wind and the attached blocks with the rotation of the test. Each test has its own batch, and the
+ * tests with damage have access to the sky.
  */
 @GameTestHolder(FolkholdEvents.MOD_ID)
 public final class StormGameTests {
@@ -257,7 +257,8 @@ public final class StormGameTests {
                         helper.assertTrue(helper.getBlockState(support).is(Blocks.OAK_PLANKS),
                                 "A support must stay: " + support.toShortString());
                     }
-                    helper.assertTrue(helper.getLevel().getBlockEntity(helper.absolutePos(signPos)) instanceof SignBlockEntity sign
+                    helper.assertTrue(helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(signPos)) instanceof SignBlockEntity sign
                             && sign.getFrontText().getMessage(0, false).getString().equals("Folkhold"),
                             "The sign must keep its text");
                     helper.assertTrue(helper.getBlockState(torchPos).is(Blocks.WALL_TORCH), "The torch must stay");
@@ -265,7 +266,8 @@ public final class StormGameTests {
                             "The double slab must stay");
                     helper.assertTrue(frame.isAlive() && frame.getItem().is(Items.DIAMOND),
                             "The item frame must stay with its item");
-                    helper.assertTrue(helper.getLevel().getBlockEntity(helper.absolutePos(chestPos)) instanceof ChestBlockEntity chest
+                    helper.assertTrue(helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(chestPos)) instanceof ChestBlockEntity chest
                             && chest.getItem(0).is(Items.EMERALD), "The chest and its content must stay");
                     frame.discard();
                 })
@@ -596,7 +598,8 @@ public final class StormGameTests {
         Earthquakes.stop(level);
         MinecraftServer server = level.getServer();
         BlockPos pos = helper.absolutePos(new BlockPos(8, 1, 8));
-        CommandSourceStack source = server.createCommandSourceStack().withLevel(level).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+        CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
+                .withPermission(LevelBasedPermissionSet.GAMEMASTER)
                 .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, String.format(Locale.ROOT,
                 "folkhold storm start %d %d %d 8 0.5", pos.getX(), pos.getY(), pos.getZ()));
@@ -608,7 +611,8 @@ public final class StormGameTests {
         server.getCommands().performPrefixedCommand(source, "folkhold storm status");
         server.getCommands().performPrefixedCommand(source, "folkhold storm stop");
         List<Storm> afterStop = Storms.active(level);
-        CommandSourceStack player = server.createCommandSourceStack().withLevel(level).withPermission(PermissionSet.NO_PERMISSIONS)
+        CommandSourceStack player = server.createCommandSourceStack().withLevel(level)
+                .withPermission(PermissionSet.NO_PERMISSIONS)
                 .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(player, String.format(Locale.ROOT,
                 "folkhold storm start %d %d %d", pos.getX(), pos.getY(), pos.getZ()));

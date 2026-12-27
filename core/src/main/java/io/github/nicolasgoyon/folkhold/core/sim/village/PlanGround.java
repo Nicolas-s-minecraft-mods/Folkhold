@@ -221,8 +221,8 @@ public final class PlanGround implements VillagePlan.Ground {
     }
 
     /**
-     * The storeys of the cliff house of a cliff plot, or 0. The front of the plot is the side of its connector. The plot
-     * is a cliff plot when:
+     * The storeys of the cliff house of a cliff plot, or 0. The front of the plot is the side of its connector. The
+     * plot is a cliff plot when:
      *
      * <ul>
      *   <li>each grid point of the plot in front of its last {@link #STEP} blocks (at least the first {@link #STEP}

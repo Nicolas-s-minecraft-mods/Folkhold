@@ -20,9 +20,9 @@ import java.util.TreeMap;
  *       it. The line of the wall is straight there: the rows of the gate move the cells of the outline.</li>
  *   <li>A cell of the line with walkable ground out of it has a column. A cell with a natural barrier on all its open
  *       sides has none. The columns touch on a side or on a corner, thus nothing walks between them.</li>
- *   <li>The base of a column is the ground. It is 1 block or less under the ground in a band of {@link #NEAR} cells. A mob
- *       on this ground cannot jump onto the palisade. The bases of 2 columns that touch have a difference of 1 block or
- *       less.</li>
+ *   <li>The base of a column is the ground. It is 1 block or less under the ground in a band of {@link #NEAR} cells. A
+ *       mob on this ground cannot jump onto the palisade. The bases of 2 columns that touch have a difference of 1
+ *       block or less.</li>
  *   <li>The front of a gate, or the bank at the end of its bridge, is a ramp from the floor of the gate to the ground,
  *       {@link #FRONT} rows long at most.</li>
  *   <li>The outer wall has the towers of the garrison behind it (see {@link TowerFinder}). The ground of a tower is

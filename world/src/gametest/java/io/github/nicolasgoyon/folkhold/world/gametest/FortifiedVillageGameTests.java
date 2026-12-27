@@ -110,7 +110,9 @@ public final class FortifiedVillageGameTests {
     private static final int TREES_FIRST_CHUNK = AREA_FIRST_CHUNK + 40;
     /** The first candidate chunk on the Z axis of the village of the test of the ice spikes. */
     private static final int SPIKES_FIRST_CHUNK = TREES_FIRST_CHUNK + 40;
-    /** The first candidate chunk of the tests of a village with a free outline: the other villages have another plan. */
+    /**
+     * The first candidate chunk of the tests of a village with a free outline: the other villages have another plan.
+     */
     private static final int FREE_FIRST_CHUNK = SPIKES_FIRST_CHUNK + 40;
     /** A test ice spike goes this number of blocks above the ground. */
     private static final int SPIKE_HEIGHT = 20;
@@ -284,9 +286,9 @@ public final class FortifiedVillageGameTests {
     /**
      * The biome selects the variant of the village: oak in the plains, the meadow, the cherry grove and the forest,
      * birch in the birch forest, acacia in the savanna, sandstone in the desert, mangrove in the swamps, and the base
-     * variant (spruce) in the taiga, the snowy biomes, the grove, the snowy slopes and the windswept hills. The structure
-     * has all these biomes. A generated village in the plains of the test world has the pieces, the palisade and the homes of the plains, and the layout of the base variant at the same
-     * place.
+     * variant (spruce) in the taiga, the snowy biomes, the grove, the snowy slopes and the windswept hills. The
+     * structure has all these biomes. A generated village in the plains of the test world has the pieces, the palisade
+     * and the homes of the plains, and the layout of the base variant at the same place.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "fortified_village_variants")
     public static void biomeSelectsTheVariant(GameTestHelper helper) {
@@ -537,8 +539,8 @@ public final class FortifiedVillageGameTests {
     }
 
     /**
-     * The heart removes the trees in the zones of the clearing of its village: the leaves above the plaza, a mangrove on
-     * the flat terrain in front of a gate (its log, its roots and its leaves) and a cactus there. Waterlogged leaves
+     * The heart removes the trees in the zones of the clearing of its village: the leaves above the plaza, a mangrove
+     * on the flat terrain in front of a gate (its log, its roots and its leaves) and a cactus there. Waterlogged leaves
      * leave their water. The heart keeps the blocks of the structure pieces, the columns of the palisade, the blocks of
      * the players and the trees out of the box of the clearing. It also keeps a stilt under a template piece and a post
      * of a pier, and it removes a tree next to the pier. A layer of snow on removed leaves goes away, and a layer of
@@ -867,9 +869,11 @@ public final class FortifiedVillageGameTests {
         heart.clearTrees(level);
 
         wallIce = blocksIn(level, wallSpike, ice).stream().filter(inWallBand).toList();
-        helper.assertTrue(wallIce.isEmpty(), "No packed ice must stay above the base of the palisade: " + summary(wallIce));
+        helper.assertTrue(wallIce.isEmpty(), "No packed ice must stay above the base of the palisade: "
+                + summary(wallIce));
         houseIce = blocksIn(level, houseSpike, ice).stream().filter(houseZone::isInside).toList();
-        helper.assertTrue(houseIce.isEmpty(), "No packed ice must stay in the house and its margin: " + summary(houseIce));
+        helper.assertTrue(houseIce.isEmpty(), "No packed ice must stay in the house and its margin: "
+                + summary(houseIce));
         List<BlockPos> holes = new ArrayList<>(wallRoots);
         holes.addAll(houseRoots);
         holes.removeIf(pos -> level.getBlockState(pos).is(Blocks.PACKED_ICE));
@@ -1032,9 +1036,9 @@ public final class FortifiedVillageGameTests {
      * A village in the grove has no powder snow on its terrain. The test puts a layer of powder snow on the flat
      * terrain, as the surface of the grove, and generates a village of the grove on it. Under the buildings, the
      * foundations replace the powder snow. Then the heart replaces the other powder snow of the area and of the band
-     * around it with snow blocks: the streets, the terrain between the buildings, the flat terrain and the approaches of
-     * the gates. A layer of snow stays, the powder snow of a player stays, and the powder snow out of the band stays.
-     * With the gates open, a walk on the ground from the heart goes to the approach of each gate.
+     * around it with snow blocks: the streets, the terrain between the buildings, the flat terrain and the approaches
+     * of the gates. A layer of snow stays, the powder snow of a player stays, and the powder snow out of the band
+     * stays. With the gates open, a walk on the ground from the heart goes to the approach of each gate.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "fortified_village_snow")
     public static void groveVillageHasNoPowderSnow(GameTestHelper helper) {

@@ -36,8 +36,9 @@ import net.neoforged.neoforge.event.EventHooks;
  *
  * <p>Behavior (see also {@link FactionUnit}):
  * <ul>
- *   <li>On its horse, it patrols on a ring around its village, outside the walls ({@link WorldConfig#RIDER_PATROL_RADIUS}).
- *       The ring has {@link #PATROL_POINTS} waypoints. The gates of the village open for it.</li>
+ *   <li>On its horse, it patrols on a ring around its village, outside the walls
+ *       ({@link WorldConfig#RIDER_PATROL_RADIUS}). The ring has {@link #PATROL_POINTS} waypoints. The gates of the
+ *       village open for it.</li>
  *   <li>It charges the threats near the village at a gallop, with the rules of the guards, then it goes back to its
  *       patrol.</li>
  *   <li>When its horse dies, it fights on foot, as a guard. It gets a new horse after the refill delay of the garrison

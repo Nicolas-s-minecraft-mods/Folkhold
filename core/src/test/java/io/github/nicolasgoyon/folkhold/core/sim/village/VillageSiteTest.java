@@ -161,7 +161,8 @@ class VillageSiteTest {
     /** Dry ground around the heart is accepted with the water rule. */
     @Test
     void heartOnDryGroundIsAccepted() {
-        assertEquals(Result.ACCEPTED, VillageSite.check(LAND, LAND, SEA, (dx, dz) -> LAND, (dx, dz) -> LAND, WET, WIDE));
+        assertEquals(Result.ACCEPTED,
+                VillageSite.check(LAND, LAND, SEA, (dx, dz) -> LAND, (dx, dz) -> LAND, WET, WIDE));
     }
 
     /**
@@ -253,7 +254,8 @@ class VillageSiteTest {
 
         assertEquals(0, VillageSite.wetPoints(surface, floor, WET_STEP));
         assertEquals(16, VillageSite.wetPoints(surface, floor, VillageSite.WIDE_STEP));
-        assertEquals(Result.ACCEPTED, VillageSite.check(LAND, LAND, SEA, surface, floor, WET, VillageSite.NO_WET_LIMIT));
+        assertEquals(Result.ACCEPTED,
+                VillageSite.check(LAND, LAND, SEA, surface, floor, WET, VillageSite.NO_WET_LIMIT));
         assertEquals(Result.WET_HEART, VillageSite.check(LAND, LAND, SEA, surface, floor, WET, WIDE));
     }
 

@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * A tower of the garrison in the outer wall. Its ground is {@link #LENGTH} cells along the wall and {@link #DEPTH} cells deep: the
- * room of the tower, then its stair. The way to the stair and to the door starts after the stair.
+ * A tower of the garrison in the outer wall. Its ground is {@link #LENGTH} cells along the wall and {@link #DEPTH}
+ * cells deep: the room of the tower, then its stair. The way to the stair and to the door starts after the stair.
  *
  * @param cell   the cell of the outer corner of the room, at the start of the tower
  * @param out    the side of the wall, away from the door

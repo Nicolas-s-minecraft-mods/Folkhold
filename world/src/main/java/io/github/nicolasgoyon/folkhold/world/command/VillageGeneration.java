@@ -181,7 +181,8 @@ public final class VillageGeneration {
         this.style = style;
         this.progress = progress;
         this.ended = ended;
-        this.ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(VillageRings.STRUCTURE);
+        this.ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getValue(VillageRings.STRUCTURE);
         this.candidates = VillageCommands.candidates(ChunkPos.containing(origin)).iterator();
         // With no structures in the world settings, the world generation places no pieces: this class does it.
         this.structures = level.structureManager().shouldGenerateStructures();

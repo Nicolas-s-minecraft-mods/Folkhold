@@ -49,10 +49,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * {@link Variant}), with the cave pieces of the structure script (folder {@code village/cave}).
  *
  * <ul>
- *   <li>Site: the check of the site of a village (see {@link io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite})
- *       rejects the terrain as too steep, the start level is in a tier of {@link #TIERS}, and the search of a cave site
- *       from the middle of the plaza finds a foot (see {@link CaveSite#find}). Thus a start chunk never has a normal
- *       village and a cave village.</li>
+ *   <li>Site: the check of the site of a village (see
+ *       {@link io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite}) rejects the terrain as too steep, the
+ *       start level is in a tier of {@link #TIERS}, and the search of a cave site from the middle of the plaza finds a
+ *       foot (see {@link CaveSite#find}). Thus a start chunk never has a normal village and a cave village.</li>
  *   <li>Frame: the entrance gate is at the foot, and its tunnel goes into the rock: the gate piece ({@link #GATE_DEPTH}
  *       blocks), then {@link #TUNNELS} segments of {@link #TUNNEL} blocks. The main hall (the plaza with the heart)
  *       is after the tunnel. The west of the plan goes out of the rock: the tunnel of the entrance is the street to the
@@ -67,8 +67,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       village.</li>
  *   <li>Pieces: the pieces of the plan (see {@link VillagePlanPieces}) at the floor level, the gate and the tunnel of
  *       the entrance, and a seal (see {@link CaveSealPiece}) in front of each opening of a plot with no building. The
- *       pieces have no terrain adaptation (see {@link CavePiece}): the rock around them stays. There is no wall: the rock
- *       is the wall, and the fence gates of the entrance gate are the gate of the village.</li>
+ *       pieces have no terrain adaptation (see {@link CavePiece}): the rock around them stays. There is no wall: the
+ *       rock is the wall, and the fence gates of the entrance gate are the gate of the village.</li>
  * </ul>
  */
 public final class CaveVillage {

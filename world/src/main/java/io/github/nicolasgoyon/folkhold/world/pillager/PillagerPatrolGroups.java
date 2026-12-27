@@ -84,7 +84,8 @@ public final class PillagerPatrolGroups {
             return;
         }
         GroupSimulation.Report report = GroupSimulation.tick(data.patrols(), tickNumber,
-                WorldConfig.GROUP_BLOCKS_PER_TICK.get(), PatrolEntities::isMaterialized, new GroupSimulation.Listener() {
+                WorldConfig.GROUP_BLOCKS_PER_TICK.get(), PatrolEntities::isMaterialized,
+                new GroupSimulation.Listener() {
                     @Override
                     public boolean onEndOfRoute(MobileGroup patrol, long number) {
                         restartLoop(server, patrol);

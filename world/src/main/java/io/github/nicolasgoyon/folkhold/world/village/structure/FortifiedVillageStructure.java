@@ -91,8 +91,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   <li>The street pieces and the buildings on the plots come from the plan (see {@link VillagePlanPieces}). The
  *       village has the buildings of its start level (see {@link VillageBuildingTable}), with the rows of the plan
  *       from the plan version {@link PlanVersion#PLAN_BUILDINGS} (for example a chapel or a church), and the job posts
- *       of its start level: one house-workshop for each job slot of the level, at most one for each job that the level and the
- *       biome allow (see {@link Economies#eligibleJobs(Holder, int, String)}). The other plots get homes (see
+ *       of its start level: one house-workshop for each job slot of the level, at most one for each job that the level
+ *       and the biome allow (see {@link Economies#eligibleJobs(Holder, int, String)}). The other plots get homes (see
  *       {@link PlotUses}). The spare plots stay free.</li>
  *   <li>Then the structure adds the wall around all the pieces and around the space of each free plot (see
  *       {@link VillageWall}). The wall has towers, a gate on each axis of the start piece and the palisade. Paths go
@@ -271,7 +271,8 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the start, or empty if no village of these variants starts there
      */
     Optional<Start> generatedStart(GenerationContext context, int level, Predicate<Variant> variant) {
-        return start(context).filter(start -> variant.test(start.variant())).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
+        return start(context).filter(start -> variant.test(start.variant()))
+                .filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
                 .map(start -> shifted(context, start, level));
     }
 
@@ -357,8 +358,8 @@ public final class FortifiedVillageStructure extends Structure {
     }
 
     /**
-     * The largest distance of the first wall of a village of a level from the middle of the plaza, with the flat terrain
-     * and the piers of the gates: the core of the village that no ring of another village can enter.
+     * The largest distance of the first wall of a village of a level from the middle of the plaza, with the flat
+     * terrain and the piers of the gates: the core of the village that no ring of another village can enter.
      *
      * @param level the start level
      * @return the distance, in blocks
@@ -853,8 +854,8 @@ public final class FortifiedVillageStructure extends Structure {
         int missingPlots = bandPlans.stream().mapToInt(VillagePlan::missingPlots).sum() + plan.missingPlots();
         int missingHomes = bandPlans.stream().mapToInt(VillagePlan::missingHomes).sum() + plan.missingHomes();
         if (!problems.isEmpty() || missingPlots > 0 || missingHomes > 0) {
-            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing plots, {} missing"
-                    + " homes and these problems: {}", level, context.chunkPos(), missingPlots, missingHomes,
+            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing plots, {} "
+                    + "missing homes and these problems: {}", level, context.chunkPos(), missingPlots, missingHomes,
                     problems);
         }
         List<PoolElementStructurePiece> corePieces = new ArrayList<>(List.of(start.plaza()));
@@ -1218,8 +1219,8 @@ public final class FortifiedVillageStructure extends Structure {
     /**
      * The spaces of a new home on each free plot connector of some pieces: the generation does not use this method (it
      * keeps the space of the free plots of the plan, see {@link Layout#reserved()}). The tests use it for a village of
-     * hand-placed pieces. The space holds each piece of the pool of the homes of the variant and of its pool of house-workshops
-     * (see {@link VillagePlots#reserved} and {@link VillagePlots#homePools}).
+     * hand-placed pieces. The space holds each piece of the pool of the homes of the variant and of its pool of
+     * house-workshops (see {@link VillagePlots#reserved} and {@link VillagePlots#homePools}).
      *
      * @param registries the registries of the server
      * @param templates  the structure templates of the server

@@ -557,12 +557,12 @@ public final class BuilderSiteGameTests {
      *
      * <p>The block of the site is 7 blocks above the floor. A glass ring is around the block, at 2 blocks from it. The
      * ring is 2 blocks high, and the builders cannot go over it. The plan puts a scaffolding column of 3 blocks on the
-     * ring. The top of the column is 5 blocks above the floor. The builder cannot walk to the bottom of the column. Thus
-     * it goes directly to the top of the column.
+     * ring. The top of the column is 5 blocks above the floor. The builder cannot walk to the bottom of the column.
+     * Thus it goes directly to the top of the column.
      *
      * <p>A builder that has no path often jumps. In the last ticks before the direct move, the test makes the builder
-     * jump. The jump goes out from the block, on the axes where the column is on the ring. The test records each loss of
-     * health with the data of the builder (see {@link #recordHurts}).
+     * jump. The jump goes out from the block, on the axes where the column is on the ring. The test records each loss
+     * of health with the data of the builder (see {@link #recordHurts}).
      */
     @GameTest(template = "arena_large", timeoutTicks = 2400, batch = "builder_site_direct", skyAccess = true)
     public static void builderThatGoesDirectlyStaysOnTheColumn(GameTestHelper helper) {
@@ -642,9 +642,9 @@ public final class BuilderSiteGameTests {
      * there directly, stayed in the hollow after the work, and lost its bed at night.
      *
      * <p>The block of the site is on the floor, in the middle of a closed ring of glass {@value #PIT_RING} blocks from
-     * it. The ring is 3 blocks high: no builder walks or jumps over it, and no position out of the ring has the block in
-     * its reach. Thus the builder goes directly to a position in the ring. After the end of the site, the builder must
-     * be out of the ring again, alive and on the floor.
+     * it. The ring is 3 blocks high: no builder walks or jumps over it, and no position out of the ring has the block
+     * in its reach. Thus the builder goes directly to a position in the ring. After the end of the site, the builder
+     * must be out of the ring again, alive and on the floor.
      */
     @GameTest(template = "arena_large", timeoutTicks = 1200, batch = "builder_site_pit", skyAccess = true)
     public static void builderThatGoesDirectlyIntoAClosedPlaceGoesBackOut(GameTestHelper helper) {
@@ -1101,7 +1101,8 @@ public final class BuilderSiteGameTests {
                     List<BlockPos> leftovers = leftovers(level, box);
                     boolean alive = builders.stream().allMatch(Entity::isAlive);
                     List<Float> health = builders.stream().map(Villager::getHealth).toList();
-                    boolean healthy = builders.stream().allMatch(builder -> builder.getHealth() >= builder.getMaxHealth());
+                    boolean healthy = builders.stream()
+                            .allMatch(builder -> builder.getHealth() >= builder.getMaxHealth());
                     cleanUp(helper, builders, from, to);
                     helper.assertTrue(differences.isEmpty(), "Blocks different from the template: " + differences);
                     helper.assertTrue(leftovers.isEmpty(), "Fences or scaffolding after the end: " + leftovers);
@@ -1445,7 +1446,8 @@ public final class BuilderSiteGameTests {
             }
         });
         helper.setBlock(relative, Blocks.AIR);
-        int doubleSlabMaterials = BuilderMaterials.placement(level, pos, doubleSlab, Blocks.AIR.defaultBlockState()).size();
+        int doubleSlabMaterials = BuilderMaterials.placement(level, pos, doubleSlab, Blocks.AIR.defaultBlockState())
+                .size();
         Map<String, Double> placed = new TreeMap<>();
         Map<String, Double> removed = new TreeMap<>();
         for (BlockState state : List.of(doubleSlab, candles, Blocks.POTTED_POPPY.defaultBlockState())) {

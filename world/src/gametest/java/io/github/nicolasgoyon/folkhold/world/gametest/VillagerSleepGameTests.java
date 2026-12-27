@@ -74,9 +74,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * In-game tests for the sleep of the villagers of a generated village. Each test generates a village, places it in the
  * level, makes its settlement with the start level of the structure and activates its heart. Each bed of the homes
- * gets a villager, thus each run of a test has the same village with the same number of villagers. The heart gives the beds of the homes to the villagers. At night, each villager with
- * a bed walks to its bed and sleeps in it. A second test runs extra ticks of the level in each server tick, as
- * another mod can do during a night.
+ * gets a villager, thus each run of a test has the same village with the same number of villagers. The heart gives the
+ * beds of the homes to the villagers. At night, each villager with a bed walks to its bed and sleeps in it. A second
+ * test runs extra ticks of the level in each server tick, as another mod can do during a night.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class VillagerSleepGameTests {
@@ -608,9 +608,9 @@ public final class VillagerSleepGameTests {
 
     /**
      * A builder of a faction village holds the bed of a place in the day: the vanilla rules let it take any free bed.
-     * The inhabitant of the place comes at night (see {@link VillageHomes#claim}). The claim in the day moves the builder
-     * to a free home bed with no place. At night the inhabitant gets the bed of its place, and the builder keeps its
-     * new bed.
+     * The inhabitant of the place comes at night (see {@link VillageHomes#claim}). The claim in the day moves the
+     * builder to a free home bed with no place. At night the inhabitant gets the bed of its place, and the builder
+     * keeps its new bed.
      */
     @GameTest(template = "arena", timeoutTicks = 100, batch = "villager_sleep_staff")
     public static void builderInTheBedOfAPlaceMovesToAFreeBed(GameTestHelper helper) {
@@ -652,8 +652,8 @@ public final class VillagerSleepGameTests {
      * 2 inhabitants with no job sleep in 2 beds side by side. The beds stand with their heads against the back wall of
      * a room, between 2 side walls, as in a small house. Each inhabitant has one of the beds as its home and stands 4
      * blocks from it. At night, the checks of the heart give them the inhabitant schedule (see
-     * {@link IdleVillagers}) and the rule of the lie down (see {@link VillageHomes#lieDown}). The rule of the clear line,
-     * the 2 beds side by side and the rule of the stay in bed must not keep an inhabitant awake.
+     * {@link IdleVillagers}) and the rule of the lie down (see {@link VillageHomes#lieDown}). The rule of the clear
+     * line, the 2 beds side by side and the rule of the stay in bed must not keep an inhabitant awake.
      */
     @GameTest(template = "arena", timeoutTicks = SIDE_BEDS_TICKS, batch = "villager_sleep_side_beds")
     public static void inhabitantsWithNoJobSleepInTwoBedsSideBySide(GameTestHelper helper) {
@@ -1131,7 +1131,8 @@ public final class VillagerSleepGameTests {
      * Puts a monster on the ground in the range of an archer on its tower, with a line of fire from the platform of
      * the tower. The candidates are on circles around the post of each archer on its tower. The monster goes to the
      * candidate in the chase area of the archer that is farthest from the villagers, and at more than
-     * {@link #MONSTER_VILLAGER_DISTANCE} blocks from them. The monster does not move and does not die: the units fight it during the test.
+     * {@link #MONSTER_VILLAGER_DISTANCE} blocks from them. The monster does not move and does not die: the units fight
+     * it during the test.
      */
     private static Zombie monsterNearATower(GameTestHelper helper, ServerLevel level, VillageHeartBlockEntity heart) {
         List<Villager> villagers = VillageFolk.inhabitants(level, heart.getBlockPos());

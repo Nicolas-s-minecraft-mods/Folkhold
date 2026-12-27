@@ -19,7 +19,8 @@ import java.util.Set;
  * @param tiers          the values of each tier, the tier 1 first
  */
 public record BuildingType(String name, Footprint footprint, Optional<Footprint> smallFootprint, int priority,
-        int maxSlope, Preference prefer, Distances distances, Avoid avoid, Optional<Replacement> withoutWater, List<Tier> tiers) {
+        int maxSlope, Preference prefer, Distances distances, Avoid avoid, Optional<Replacement> withoutWater,
+        List<Tier> tiers) {
     /** The value of a distance with no limit. */
     public static final int NO_LIMIT = Integer.MAX_VALUE;
 

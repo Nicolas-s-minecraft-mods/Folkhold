@@ -69,9 +69,9 @@ public record Plaza(int x, int z, int height) {
     }
 
     /**
-     * Finds the flat position near the middle of the site with the most good ground around it. Good ground is not blocked
-     * and is {@link Region#MAX_RISE} blocks or less above or below the plaza. With no flat position, the plaza is at the
-     * middle.
+     * Finds the flat position near the middle of the site with the most good ground around it. Good ground is not
+     * blocked and is {@link Region#MAX_RISE} blocks or less above or below the plaza. With no flat position, the plaza
+     * is at the middle.
      *
      * @param site the site
      * @return the plaza

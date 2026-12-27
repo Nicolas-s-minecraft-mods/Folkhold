@@ -103,7 +103,9 @@ class SideStreetPlanTest {
         assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems);
     }
 
-    /** A side street has 2 levels at most: the level of each piece is the level of its parent, plus 1 after a side exit. */
+    /**
+     * A side street has 2 levels at most: the level of each piece is the level of its parent, plus 1 after a side exit.
+     */
     @Test
     void sideStreetsHaveTwoLevelsAtMost() {
         for (StreetStyle style : StreetStyle.ALL) {

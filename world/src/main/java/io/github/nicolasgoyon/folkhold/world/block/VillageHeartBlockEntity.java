@@ -289,7 +289,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private final RingWall.State ringWall = new RingWall.State();
     /** The game time of the start of the last new home of the growth, or -1 with no such home. */
     private long lastHomeTick = -1;
-    /** The fields and the mills that the builders of the village started outside the palisade (see {@link VillageLand}). */
+    /**
+     * The fields and the mills that the builders of the village started outside the palisade (see {@link VillageLand}).
+     */
     private final List<VillageReference.Piece> landPieces = new ArrayList<>();
     /** The positions of the last repairs, with the game time of their end. Not saved. */
     private final Map<BlockPos, Long> repaired = new HashMap<>();
@@ -459,7 +461,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 .filter(FactionUnit::canSpeak)
                 .min((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player)))
                 .orElse(null);
-        Component name = speaker != null ? speaker.getDisplayName() : Component.translatable("entity.folkhold_world.guard");
+        Component name = speaker != null ? speaker.getDisplayName()
+                : Component.translatable("entity.folkhold_world.guard");
         Notices.send(player, Component.translatable("message.folkhold_world.warning", name),
                 Component.translatable("message.folkhold_world.warning.details"), Notices.Tone.BAD);
         if (speaker != null) {
@@ -778,14 +781,18 @@ public class VillageHeartBlockEntity extends BlockEntity {
             if (settlement.setJobPosts(Optional.of(posts))) {
                 SettlementData.get(serverLevel.getServer()).setDirty();
             }
-            if (!settlement.nearWater() && !reference.get().grounds().isEmpty() && posts.stream().anyMatch(post -> isAtWater(serverLevel, post))) {
+            if (!settlement.nearWater() && !reference.get().grounds().isEmpty() && posts.stream()
+                    .anyMatch(post -> isAtWater(serverLevel, post))) {
                 settlement.setNearWater(true);
                 SettlementData.get(serverLevel.getServer()).setDirty();
             }
         });
     }
 
-    /** True if a post has a job of the water and the surface of water is {@link #WATER_REACH} blocks from its sign or less. */
+    /**
+     * True if a post has a job of the water and the surface of water is {@link #WATER_REACH} blocks from its sign or
+     * less.
+     */
     private static boolean isAtWater(ServerLevel level, JobPosts.Post post) {
         Job job = EconomyData.jobs().get(post.jobId());
         if (job == null || !job.nearWater()) {
@@ -860,11 +867,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * {@link PlanVersion#PLAZA_WATER} or later. The column rule of the fill (a cover of a water cell fills its column)
      * applies only in a world of the plan version {@link PlanVersion#COVER_COLUMNS} or later. The solid rule of the
      * fill (a block with no support below it does not fall) applies only in a world of the plan version
-     * {@link PlanVersion#SOLID_COVERS} or later. The exit rule of the fill (the dry rule of the check and the stairs out
-     * of the low places) applies only in a world of the plan version {@link PlanVersion#GROUND_EXITS} or later. In a
-     * world of the plan version {@link PlanVersion#HANGING_GROUND} or later, the heart first holds the natural sand and
-     * gravel with no support (see {@link HangingGround}). A village with no template piece, for example a palisade of a
-     * test, gets no fill.
+     * {@link PlanVersion#SOLID_COVERS} or later. The exit rule of the fill (the dry rule of the check and the stairs
+     * out of the low places) applies only in a world of the plan version {@link PlanVersion#GROUND_EXITS} or later. In
+     * a world of the plan version {@link PlanVersion#HANGING_GROUND} or later, the heart first holds the natural sand
+     * and gravel with no support (see {@link HangingGround}). A village with no template piece, for example a palisade
+     * of a test, gets no fill.
      *
      * @param serverLevel the level of the heart
      */
@@ -908,8 +915,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
                         VillagePlanVersion.atLeast(PlanVersion.COVER_COLUMNS),
                         VillagePlanVersion.atLeast(PlanVersion.SOLID_COVERS),
                         VillagePlanVersion.atLeast(PlanVersion.GROUND_EXITS));
-                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps, {} stairs and {} water "
-                        + "changes in {} rounds, {} trap cells and {} currents and leaks after the fill", worldPosition,
+                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps, {} stairs and {} "
+                        + "water changes in {} rounds, {} trap cells and {} currents and leaks after the "
+                        + "fill", worldPosition,
                         report.before(), report.covers(), report.steps(), report.stairs(), report.water(),
                         report.rounds(), report.after(), report.wet());
             }
@@ -1065,7 +1073,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
                     serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
             cat.setAnchorPos(anchor);
             cat.setVillagePos(worldPosition);
-            EventHooks.finalizeMobSpawn(cat, serverLevel, serverLevel.getCurrentDifficultyAt(anchor), EntitySpawnReason.STRUCTURE, null);
+            EventHooks.finalizeMobSpawn(cat, serverLevel, serverLevel.getCurrentDifficultyAt(anchor),
+                    EntitySpawnReason.STRUCTURE, null);
             serverLevel.addFreshEntity(cat);
         }
         catsSpawned = true;
@@ -1077,8 +1086,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * Creates the missing villagers of the village: the inhabitants ({@link VillageFolk#inhabitantCount}) with the
      * professions of the settlement ({@link VillageFolk#professions}). When the jobs change, the inhabitants get the
      * new professions at once ({@link VillageFolk#assign}). Then the inhabitants get their beds ({@link VillageHomes})
-     * and the workers get the places of their daily schedule ({@link VillageWorkers}) and the skill level of their posts
-     * ({@link WorkerSkills}).
+     * and the workers get the places of their daily schedule ({@link VillageWorkers}) and the skill level of their
+     * posts ({@link WorkerSkills}).
      *
      * <ul>
      *   <li>The villagers appear in groups of {@link #VILLAGER_GROUP} at most, one group at each call. A large
@@ -1108,7 +1117,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 wanted.add(seats.get(i).profession());
             }
         }
-        List<VillagerProfession> missingInhabitants = VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
+        List<VillagerProfession> missingInhabitants =
+                VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
                 wanted);
         VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet(), homeBedList());
         VillageHomes.lieDown(serverLevel, inhabitants);
@@ -1302,7 +1312,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
         wallZones = null;
         wallGates = null;
         tradePlaceCache = null;
-        VillageHearts.register(serverLevel, worldPosition, repairReference(serverLevel).flatMap(VillageReference::area));
+        VillageHearts.register(serverLevel, worldPosition,
+                repairReference(serverLevel).flatMap(VillageReference::area));
         setChanged();
     }
 
@@ -1637,9 +1648,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *       post) watch the gates. A gate with an entity in it, or on the path of a mob near it, stays open (see
      *       {@link UsePassageGoal#isFree}). Thus a gate does not close on a villager that walks through it to its
      *       bed. The check of the heart closes this gate when it is free (see {@link #closeGates}).</li>
-     *   <li>Day: the gates open, and the guards go back to their day stations (see {@link #assignStations()}). In a village with no handymen, the
-     *       braziers go out. In a village with handymen, the braziers burn until the handymen put them out in the
-     *       morning (see {@link VillageBraziers}).</li>
+     *   <li>Day: the gates open, and the guards go back to their day stations (see {@link #assignStations()}). In a
+     *       village with no handymen, the braziers go out. In a village with handymen, the braziers burn until the
+     *       handymen put them out in the morning (see {@link VillageBraziers}).</li>
      *   <li>A campfire of the layout becomes a brazier of the block library, which does not burn the entities.</li>
      * </ul>
      *
@@ -1675,9 +1686,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * Closes the open fence gates of the gates of the village at night, at each check of the heart in a calm
      * village. A gate with an entity in it, or on the path of a mob near it, stays open (see
      * {@link UsePassageGoal#isFree}). A gate with a monster or a raider at {@value #GATE_ENEMY_DISTANCE} blocks or
-     * nearer also stays open: a raider keeps the gate that it forced. Thus a gate stays closed at night when the mob that opened it did not close it,
-     * for example a unit with an entity near the gate at the end of its goal. A villager or a unit with a path through
-     * the gate opens it again.
+     * nearer also stays open: a raider keeps the gate that it forced. Thus a gate stays closed at night when the mob
+     * that opened it did not close it, for example a unit with an entity near the gate at the end of its goal. A
+     * villager or a unit with a path through the gate opens it again.
      *
      * @return the number of fence gates that the heart closed
      */
@@ -2003,8 +2014,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
 
     /**
      * The first station position toward the heart from a gate or a post, see {@link #guardStations()}. The search
-     * follows the way in of a gate of a wall, then the main axis toward the heart, then the other axis. A tower in a corner of the wall can have its
-     * stair on one axis.
+     * follows the way in of a gate of a wall, then the main axis toward the heart, then the other axis. A tower in a
+     * corner of the wall can have its stair on one axis.
      */
     private Optional<BlockPos> station(BlockPos from) {
         int dx = Integer.signum(worldPosition.getX() - from.getX());
@@ -2058,7 +2069,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /**
      * The fence gates that the guards watch, at the floor level: the fence gates of the walls with no fence gate of the
      * village below them. A gate can have fence gates stacked in its opening, and the stacked fence gates are above the
-     * floor. The fence gate of a pen is not a gate of a wall. A village with no gate of a wall gives all its fence gates.
+     * floor. The fence gate of a pen is not a gate of a wall. A village with no gate of a wall gives all its fence
+     * gates.
      */
     public List<BlockPos> floorGates() {
         List<BlockPos> gates = layout.gates();
@@ -2083,8 +2095,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * The position at the given distance from a gate block, in the village: on the way in of a gate of a wall, else on the
-     * main axis to the heart.
+     * The position at the given distance from a gate block, in the village: on the way in of a gate of a wall, else on
+     * the main axis to the heart.
      */
     private BlockPos towardHeart(BlockPos gate, int distance) {
         Optional<Direction> out = wallOut(gate);
@@ -2267,7 +2279,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
             heart.ringBells();
         }
         long hornTicks = WarHorn.intervalTicks();
-        if (heart.alertState != AlertState.CALM && hornTicks > 0 && level.getGameTime() - heart.lastHornTick >= hornTicks) {
+        if (heart.alertState != AlertState.CALM && hornTicks > 0
+                && level.getGameTime() - heart.lastHornTick >= hornTicks) {
             heart.soundWarHorn();
         }
         if (heart.alertState != AlertState.CALM && level.getGameTime() - heart.lastThreatTick > calmDelayTicks) {

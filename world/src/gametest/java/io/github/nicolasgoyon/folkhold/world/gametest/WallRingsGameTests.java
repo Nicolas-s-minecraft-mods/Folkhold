@@ -75,7 +75,8 @@ public final class WallRingsGameTests {
     public static void lineThroughTheCornerOfADiagonalWallCrossesTheWall(GameTestHelper helper) {
         WallRings rings = new WallRings((x, z) -> Math.abs(x) + Math.abs(z) == DIAMOND, new LongOpenHashSet(),
                 BlockPos.ZERO);
-        helper.assertTrue(rings.region(new BlockPos(3, 0, 3)) == 0, "A position inside the diamond must be in the core");
+        helper.assertTrue(rings.region(new BlockPos(3, 0, 3)) == 0,
+                "A position inside the diamond must be in the core");
         for (BlockPos pos : new BlockPos[] {new BlockPos(9, 0, 8), new BlockPos(8, 0, 9), new BlockPos(-9, 0, 8),
                 new BlockPos(10, 0, -7), new BlockPos(9, 0, 9)}) {
             helper.assertTrue(rings.region(pos) == 1, "A position outside the diamond must be in the region 1: "
@@ -85,8 +86,8 @@ public final class WallRingsGameTests {
     }
 
     /**
-     * A village with a free outline: its outer wall has no column along a cliff on its west side, and its inner wall has
-     * openings. The grounds give the regions: a position over the cliff is out of the village, and the inner wall
+     * A village with a free outline: its outer wall has no column along a cliff on its west side, and its inner wall
+     * has openings. The grounds give the regions: a position over the cliff is out of the village, and the inner wall
      * makes no region. The next wall adds a region. The area of the ground traps stops at the cliff.
      */
     @GameTest(template = "empty", batch = "wall_rings")
@@ -97,13 +98,15 @@ public final class WallRingsGameTests {
         LongSet gates = new LongOpenHashSet(new long[] {innerGate.asLong(), outerGate.asLong(), nextGate.asLong()});
         WallRings.Walls walls = (x, z) -> isSquare(x, z, INNER) || (x > -OUTER && isSquare(x, z, OUTER));
         WallRings rings = new WallRings(walls, gates, BlockPos.ZERO, List.of(ground(OUTER)));
-        helper.assertTrue(rings.region(new BlockPos(-OUTER, 0, 5)) == 0, "The edge of the cliff must be in the village");
+        helper.assertTrue(rings.region(new BlockPos(-OUTER, 0, 5)) == 0,
+                "The edge of the cliff must be in the village");
         helper.assertTrue(rings.region(new BlockPos(-OUTER - 1, 0, 5)) == 1, "The foot of the cliff must be outside");
         helper.assertTrue(rings.region(new BlockPos(0, 0, 15)) == 0, "A wall with openings must make no region");
         helper.assertTrue(rings.wallOf(innerGate) == 0, "The gate of a wall with openings must have the wall 0");
         helper.assertTrue(rings.wallOf(outerGate) == 1, "The gate of the outer wall must be on the wall 1");
         WallRings grown = new WallRings(walls, gates, BlockPos.ZERO, List.of(ground(OUTER), ground(2 * OUTER)));
-        helper.assertTrue(grown.region(new BlockPos(-OUTER - 1, 0, 5)) == 1 && grown.region(new BlockPos(0, 0, 50)) == 2,
+        helper.assertTrue(grown.region(new BlockPos(-OUTER - 1, 0, 5)) == 1
+                && grown.region(new BlockPos(0, 0, 50)) == 2,
                 "The next wall must add a region");
         helper.assertTrue(grown.wallOf(outerGate) == 1 && grown.wallOf(nextGate) == 2,
                 "The gate of the next wall must be on the wall 2");

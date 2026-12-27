@@ -461,8 +461,8 @@ public final class GroundTrapFillGameTests {
     }
 
     /**
-     * The mouth of a wide and deep cave: a hole of {@value #WIDE_SIZE} x {@value #WIDE_SIZE} blocks, {@value #WIDE_DEPTH}
-     * blocks deep. The covers go on across the hole: 1 round closes it at the level of its rim.
+     * The mouth of a wide and deep cave: a hole of {@value #WIDE_SIZE} x {@value #WIDE_SIZE} blocks,
+     * {@value #WIDE_DEPTH} blocks deep. The covers go on across the hole: 1 round closes it at the level of its rim.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_wide", skyAccess = true)
     public static void wideDeepHoleClosesInOneRound(GameTestHelper helper) {
@@ -487,7 +487,8 @@ public final class GroundTrapFillGameTests {
             for (int z = 0; z < WIDE_SIZE; z++) {
                 BlockPos lid = new BlockPos(WIDE_MIN + x, WIDE_DEPTH, WIDE_MIN + z);
                 helper.assertTrue(!helper.getBlockState(lid).isAir() && helper.getBlockState(lid.below()).isAir()
-                        && helper.getBlockState(lid.above()).isAir(), "A cover must be at the level of the rim: " + lid);
+                        && helper.getBlockState(lid.above()).isAir(),
+                        "A cover must be at the level of the rim: " + lid);
             }
         }
         helper.succeed();
@@ -529,7 +530,8 @@ public final class GroundTrapFillGameTests {
         Map<BlockPos, BlockState> before = new HashMap<>();
         BlockPos.betweenClosedStream(box).map(BlockPos::immutable).filter(pieces::contains)
                 .forEach(pos -> before.put(pos, level.getBlockState(pos)));
-        GroundTrapFill.Report report = GroundTrapFill.fill(level, helper.absolutePos(HEART), reference, true, false, true,
+        GroundTrapFill.Report report = GroundTrapFill.fill(level, helper.absolutePos(HEART), reference, true,
+                false, true,
                 true, true);
         helper.assertTrue(dug > 4 && report.before() > 0 && report.after() == 0, "The low place of " + dug
                 + " columns must close: " + report);

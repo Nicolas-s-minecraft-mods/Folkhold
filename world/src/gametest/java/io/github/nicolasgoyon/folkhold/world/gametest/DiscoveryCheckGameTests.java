@@ -44,12 +44,13 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
 /**
  * In-game tests of the check of a start chunk on a worker thread by the settlement discovery (see {@link StartCheck}).
  *
- * <p>In-game measure of the check of a start chunk in a mountain region, as the settlement discovery and {@code /locate}
- * do it on the server thread (see {@link io.github.nicolasgoyon.folkhold.world.settlement.SettlementDiscovery}). The
- * discovery asks the structure manager if the village can start in a chunk that is not generated. The structure
- * manager then calls {@code Structure.findValidGenerationPoint} with the biomes of the structure. The test calls the
- * same method with a noise chunk generator of the Overworld and the seed of {@link CaveSiteGameTests}, at each
- * mountain site (a mountain or a hill at the middle of the start chunk). It places no block and generates no chunk.
+ * <p>In-game measure of the check of a start chunk in a mountain region, as the settlement discovery and
+ * {@code /locate} do it on the server thread (see
+ * {@link io.github.nicolasgoyon.folkhold.world.settlement.SettlementDiscovery}). The discovery asks the structure
+ * manager if the village can start in a chunk that is not generated. The structure manager then calls
+ * {@code Structure.findValidGenerationPoint} with the biomes of the structure. The test calls the same method with a
+ * noise chunk generator of the Overworld and the seed of {@link CaveSiteGameTests}, at each mountain site (a mountain
+ * or a hill at the middle of the start chunk). It places no block and generates no chunk.
  *
  * <p>The measure uses 2 new structure checks with this generator and an empty storage, for 2 ways of the check:
  *
@@ -116,7 +117,8 @@ public final class DiscoveryCheckGameTests {
             regions.add(region);
             candidates.add(candidate);
             expected.add(placement.isStructureChunk(structures, candidate.x(), candidate.z())
-                    && fresh.checkStart(candidate, structure, placement, false) != StructureCheckResult.START_NOT_PRESENT);
+                    && fresh.checkStart(candidate, structure, placement,
+                            false) != StructureCheckResult.START_NOT_PRESENT);
         }
         helper.assertTrue(expected.contains(true), "No village can start in the regions of the test");
         regions.forEach(region -> SettlementDiscovery.checkRegionLater(level, structures, region));
@@ -213,16 +215,19 @@ public final class DiscoveryCheckGameTests {
                 other[otherCount++] = nanos;
             }
         }
-        FolkholdWorld.LOGGER.info("Discovery check measure | seed {} | {} mountain sites ({} starts, {} different results)"
-                + " | server thread only: all {} | too steep ({}) {} | other ({}) {} | with a worker thread: all {} | too"
-                + " steep {} | other {} |", SEED, mountains, starts, different, stats(all, mountains), steepCount,
+        FolkholdWorld.LOGGER.info("Discovery check measure | seed {} | {} mountain sites ({} starts, {} different "
+                + "results) | server thread only: all {} | too steep ({}) {} | other ({}) {} | with a worker thread: "
+                + "all {} | too steep {} | other {} "
+                + "|", SEED, mountains, starts, different, stats(all, mountains), steepCount,
                 stats(steep, steepCount), otherCount, stats(other, otherCount), stats(after, mountains),
                 stats(steepAfter, steepCount), stats(otherAfter, otherCount));
         helper.assertTrue(different == 0, different + " sites give a different result with a worker thread");
         helper.succeed();
     }
 
-    /** A new structure check of a generator, with an empty storage: the game did not generate the chunks of the measure. */
+    /**
+     * A new structure check of a generator, with an empty storage: the game did not generate the chunks of the measure.
+     */
     private static StructureCheck check(ServerLevel level, NoiseBasedChunkGenerator generator, RandomState random) {
         return new StructureCheck((chunk, visitor) -> CompletableFuture.completedFuture(null), level.registryAccess(),
                 level.getStructureManager(), level.dimension(), generator, random, level, generator.getBiomeSource(),

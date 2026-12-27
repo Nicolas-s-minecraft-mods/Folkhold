@@ -24,9 +24,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * distance, a villager in the outer band of a capital stops, also with a player at the heart. The tickets of the heart
  * are at the entity-ticking level, up to a limit of chunks (the server option {@code villageTickingChunks}): the
  * entities, the block entities and the scheduled ticks of these chunks tick, as in the simulation distance of a
- * player. The other chunks of the box get a ticket at the full status: they stay loaded, but they do not tick. The random ticks and the natural spawns stay in 128 blocks around
- * a player (vanilla rule). A ticket at this level also loads the 2 rings of chunks around the box, at lower levels with
- * no ticking of the entities.
+ * player. The other chunks of the box get a ticket at the full status: they stay loaded, but they do not tick. The
+ * random ticks and the natural spawns stay in 128 blocks around a player (vanilla rule). A ticket at this level also
+ * loads the 2 rings of chunks around the box, at lower levels with no ticking of the entities.
  *
  * <p>The worker threads of the world generation generate a chunk that is not complete. The game does not send the
  * chunks of the tickets to the players. A ticket expires {@link #LIFESPAN} ticks after its last refresh: when no player

@@ -70,8 +70,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *       cactus is in a zone, the full group goes.</li>
  *   <li>Each other block of a tree (the leaves, the vines, the cocoa pods, the bee nests, the propagules) belongs to
  *       the nearest trunk. The distance is the number of steps from face to face through the blocks of the trees. When
- *       a block is at the same distance from a trunk that goes and from a trunk that stays, it belongs to the trunk that
- *       stays. A block that goes with its trunk goes.</li>
+ *       a block is at the same distance from a trunk that goes and from a trunk that stays, it belongs to the trunk
+ *       that stays. A block that goes with its trunk goes.</li>
  *   <li>A block of a tree that is not a trunk block goes when it is in a zone, also when its trunk stays: the leaves
  *       of a tree out of the zone that hang over a street or a house.</li>
  * </ol>
@@ -83,8 +83,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * <p>The clearing keeps:
  *
  * <ul>
- *   <li>the blocks of the structure pieces (see {@link VillageRepairs#expectedBlocks}). In a piece, the clearing removes
- *       a block of a tree only where the piece has air.</li>
+ *   <li>the blocks of the structure pieces (see {@link VillageRepairs#expectedBlocks}). In a piece, the clearing
+ *       removes a block of a tree only where the piece has air.</li>
  *   <li>the columns of the palisade, also their logs above the reference of the repairs. The leaves, the vines and the
  *       blocks of the natural features on a column go.</li>
  *   <li>the blocks under the template pieces: their foundations and their stilts over water.</li>
@@ -109,8 +109,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *       top of the terrain, and it is not lower than the base of the palisade.</li>
  *   <li>the flat terrain in front of and behind each gate, larger by {@link #GATE_MARGIN} blocks, and the paths of
  *       the gates. The ground is the top of the terrain, and it is not lower than the lowest layer of the box.</li>
- *   <li>a street, and {@link #STREET_SIDE} block on each side of it. The ground is the top of the terrain, and it is not
- *       lower than the surface of the terrain that the generator of the level gives with no structure.</li>
+ *   <li>a street, and {@link #STREET_SIDE} block on each side of it. The ground is the top of the terrain, and it is
+ *       not lower than the surface of the terrain that the generator of the level gives with no structure.</li>
  * </ul>
  *
  * <p>The top of the terrain is the highest block of the column that is not air, a block of a natural feature, a block
@@ -510,8 +510,8 @@ public final class VillageClearing {
     }
 
     /**
-     * True for a block that the clearing removes: a block of a tree (a log, leaves, a vine, a cocoa pod, a bee nest, the
-     * roots or a propagule of a mangrove) or a cactus.
+     * True for a block that the clearing removes: a block of a tree (a log, leaves, a vine, a cocoa pod, a bee nest,
+     * the roots or a propagule of a mangrove) or a cactus.
      */
     static boolean isCleared(BlockState state) {
         return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.VINE)

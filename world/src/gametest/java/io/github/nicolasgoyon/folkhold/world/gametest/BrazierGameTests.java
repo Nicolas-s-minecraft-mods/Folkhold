@@ -57,7 +57,8 @@ public final class BrazierGameTests {
         ArmorStand stand = helper.spawn(EntityType.ARMOR_STAND, BRAZIER.above(2));
         Pig pig = helper.spawn(EntityType.PIG, BRAZIER.above(2));
         boolean[] burned = {false};
-        helper.onEachTick(() -> burned[0] |= stand.isOnFire() || pig.isOnFire() || pig.getHealth() < pig.getMaxHealth());
+        helper.onEachTick(() -> burned[0] |= stand.isOnFire() || pig.isOnFire()
+                || pig.getHealth() < pig.getMaxHealth());
         helper.startSequence()
                 .thenIdle(100)
                 .thenExecute(() -> {

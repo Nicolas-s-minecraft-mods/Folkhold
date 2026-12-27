@@ -101,10 +101,10 @@ public final class GuardStationGameTests {
 
     /**
      * By day, each guard with no post gets a station inside a gate or at the foot of a tower. Each gate has a guard
-     * near it, and the guards share the stations in turn. The anchor of the guard is its station, with the station radius. The night
-     * state gives each guard a night watch position, and the guard keeps its station. Then the guards walk to their
-     * stations. The test writes the distances
-     * of the guards to the heart in the log, at the spawn and at their stations.
+     * near it, and the guards share the stations in turn. The anchor of the guard is its station, with the station
+     * radius. The night state gives each guard a night watch position, and the guard keeps its station. Then the guards
+     * walk to their stations. The test writes the distances of the guards to the heart in the log, at the spawn and at
+     * their stations.
      */
     @GameTest(template = "village/center", timeoutTicks = WALK_TICKS + 100, batch = "guard_stations")
     public static void guardsKeepStationsAtTheGatesAndTowers(GameTestHelper helper) {
@@ -343,7 +343,8 @@ public final class GuardStationGameTests {
                             }
                         }
                     }
-                    FolkholdWorld.LOGGER.info("Guard walls: {} guards, stations of each wall {}, guards of each wall {}",
+                    FolkholdWorld.LOGGER.info("Guard walls: {} guards, stations of each wall {}, guards of each wall "
+                            + "{}",
                             guards.size(), walls.stream().map(wall -> wall.stream()
                                     .map(station -> Math.round(horizontal(station, heartPos))).toList()).toList(),
                             Arrays.toString(perWall));
@@ -511,7 +512,8 @@ public final class GuardStationGameTests {
                             .map(guard -> "guard at " + guard.blockPosition().toShortString() + ", station "
                                     + guard.getStationPos() + ", night position " + guard.getNightPos())
                             .toList();
-                    FolkholdWorld.LOGGER.info("Gate watch walk: {} guards, {} ticks, {} guards far, {} ticks in a gate {}",
+                    FolkholdWorld.LOGGER.info("Gate watch walk: {} guards, {} ticks, {} guards far, {} ticks in a gate "
+                            + "{}",
                             guards(heart[0]).size(), nightTicks[0], far.size(), inGate.size(),
                             inGate.stream().limit(4).toList());
                     helper.assertTrue(inGate.isEmpty(), "No guard must go into a gate on its walk to its night "

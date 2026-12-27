@@ -251,7 +251,9 @@ public final class SupportPrototype {
         return grid;
     }
 
-    /** A village house of 9 x 9 x 8: a cobblestone base, wooden walls with glass, a ceiling with an overhang, a roof. */
+    /**
+     * A village house of 9 x 9 x 8: a cobblestone base, wooden walls with glass, a ceiling with an overhang, a roof.
+     */
     static void house(Grid grid, int x0, int z0) {
         int y0 = GROUND_TOP + 1;
         grid.fill(x0, y0, z0, x0 + 8, y0, z0 + 8, COBBLE);
@@ -281,7 +283,8 @@ public final class SupportPrototype {
 
     /**
      * A large castle: a stone curtain wall of 64 x 64, 3 blocks thick and 16 high, 4 towers of 24 blocks with stone
-     * floors, a keep of 24 x 24 with wooden floors and a glass roof, a moat and a wooden bridge of 12 blocks, 4 of them over the moat.
+     * floors, a keep of 24 x 24 with wooden floors and a glass roof, a moat and a wooden bridge of 12 blocks, 4 of them
+     * over the moat.
      */
     static Grid castle() {
         Grid grid = flat(128, 48);
@@ -424,7 +427,8 @@ public final class SupportPrototype {
         String[] names = {"low stone house 5x5x4", "tall wooden house 5x5x10", "low wooden house 5x5x4"};
         for (int i = 0; i < 3; i++) {
             System.out.printf(Locale.ROOT, "%-26s exposed blocks %3.0f | expected losses: current rule %5.2f,"
-                    + " with the anchor factor %5.2f (%4.1f %% of the exposed blocks)%n", names[i], totals[i][0], totals[i][1],
+                    + " with the anchor factor %5.2f (%4.1f %% of the exposed blocks)%n", names[i], totals[i][0],
+                    totals[i][1],
                     totals[i][2], 100.0 * totals[i][2] / totals[i][0]);
         }
     }

@@ -38,7 +38,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class VillageRepairData extends SavedData {
     private static final String FILE_ID = "folkhold_village_repairs";
     private static final SavedDataType<VillageRepairData> TYPE =
-            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, VillageRepairData::new, VillageRepairData::load, VillageRepairData::save);
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, VillageRepairData::new, VillageRepairData::load,
+                    VillageRepairData::save);
 
     /** The positions of the blocks of the players, for each village heart. */
     private final Map<Long, LongSet> playerBlocks = new HashMap<>();

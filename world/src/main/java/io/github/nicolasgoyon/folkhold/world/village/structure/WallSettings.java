@@ -53,9 +53,9 @@ public record WallSettings(int margin, int towerSpacing, Identifier tower, Ident
             .apply(instance, WallSettings::new));
 
     /**
-     * The stone wall of a village: the pieces and the blocks that take the place of the wooden pieces and of the logs of
-     * the palisade. A stone piece has the shape of its wooden piece: the same blocks with a collision shape, the same
-     * stairs and the same watch post (see {@code tools/structures/village.py}).
+     * The stone wall of a village: the pieces and the blocks that take the place of the wooden pieces and of the logs
+     * of the palisade. A stone piece has the shape of its wooden piece: the same blocks with a collision shape, the
+     * same stairs and the same watch post (see {@code tools/structures/village.py}).
      *
      * @param tower    the structure template of a stone tower, with the size and the stair of {@link #tower()}
      * @param gate     the structure template of a stone gate, with the size of {@link #gate()}

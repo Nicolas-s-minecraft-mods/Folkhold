@@ -150,7 +150,8 @@ public class BrazierBlock extends FeatureBlock implements SimpleWaterloggedBlock
     @Override
     protected void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
         BlockPos pos = hit.getBlockPos();
-        if (level instanceof ServerLevel serverLevel && projectile.isOnFire() && projectile.mayInteract(serverLevel, pos)
+        if (level instanceof ServerLevel serverLevel && projectile.isOnFire()
+                && projectile.mayInteract(serverLevel, pos)
                 && canLight(state)) {
             level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_ALL_IMMEDIATE);
         }

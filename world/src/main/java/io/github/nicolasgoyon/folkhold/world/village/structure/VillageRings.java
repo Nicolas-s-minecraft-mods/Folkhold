@@ -126,7 +126,9 @@ public final class VillageRings {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
             boolean created = !level.getServer().getWorldData().overworldData().isInitialized();
-            enabled = TagSavedData.get(level, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Flag(created), Flag::load, Flag::save)).rings;
+            enabled = TagSavedData.get(level,
+                    TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, () -> new Flag(created), Flag::load,
+                            Flag::save)).rings;
         }
     }
 
@@ -348,7 +350,8 @@ public final class VillageRings {
             Structure.GenerationContext anchor, ChunkPos start, int level) {
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(anchor.randomState(),
                 anchor.seed(), anchor.biomeSource(), Stream.of(set));
-        HolderLookup.RegistryLookup<StructureSet> sets = anchor.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
+        HolderLookup.RegistryLookup<StructureSet> sets = anchor.registryAccess()
+                .lookupOrThrow(Registries.STRUCTURE_SET);
         Optional<Holder.Reference<StructureSet>> vanilla = sets.get(BuiltinStructureSets.VILLAGES);
         List<Neighbor> factions = new ArrayList<>();
         List<Neighbor> vanillaStarts = new ArrayList<>();
@@ -365,7 +368,8 @@ public final class VillageRings {
                                     RingDistricts.hasPriority(otherLevel, chunk.x(), chunk.z(), level, start.x(),
                                             start.z()))));
                 }
-                if (vanilla.isPresent() && vanilla.get().value().placement().isStructureChunk(state, chunk.x(), chunk.z())
+                if (vanilla.isPresent() && vanilla.get().value().placement()
+                        .isStructureChunk(state, chunk.x(), chunk.z())
                         && vanillaBiome(vanilla.get().value(), anchor, chunk)) {
                     WallLayout.Box box = around(chunk.getMiddleBlockPosition(0), VANILLA_REACH);
                     vanillaStarts.add(new Neighbor(box, box, false));

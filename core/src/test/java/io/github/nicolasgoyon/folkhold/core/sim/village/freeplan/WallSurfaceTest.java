@@ -52,7 +52,8 @@ class WallSurfaceTest {
             for (WallSurface.Gateway gateway : wall.gateways()) {
                 for (int depth = -1; depth <= 1; depth++) {
                     for (int cell : row(site, gateway, depth)) {
-                        assertTrue(plots.stream().noneMatch(plot -> plot.near(cell % site.size(), cell / site.size(), 0)),
+                        assertTrue(plots.stream()
+                                .noneMatch(plot -> plot.near(cell % site.size(), cell / site.size(), 0)),
                                 () -> "A plot in " + gateway);
                     }
                 }
@@ -63,7 +64,9 @@ class WallSurfaceTest {
         }
     }
 
-    /** On a strip of ground as wide as the plaza, the pier starts at the plaza: its gate has the height of the plaza. */
+    /**
+     * On a strip of ground as wide as the plaza, the pier starts at the plaza: its gate has the height of the plaza.
+     */
     @Test
     void gateAtTheSideOfThePlazaHasItsHeight() {
         int size = 160;

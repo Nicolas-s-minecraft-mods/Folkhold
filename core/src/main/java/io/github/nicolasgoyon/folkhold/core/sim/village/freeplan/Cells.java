@@ -164,8 +164,8 @@ final class Cells {
      * @param site  the site
      * @param sizeX the number of cells of a window on the X axis
      * @param sizeZ the number of cells of a window on the Z axis
-     * @return the range of each window at its cell with the smallest X and Z, {@link #FAR} for a window that goes out of
-     *         the grid
+     * @return the range of each window at its cell with the smallest X and Z, {@link #FAR} for a window that goes out
+     *         of the grid
      */
     static int[] ranges(SiteGrid site, int sizeX, int sizeZ) {
         int size = site.size();

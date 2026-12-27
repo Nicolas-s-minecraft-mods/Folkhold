@@ -43,7 +43,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
 
 /**
- * In-game tests for the villagers of the villages and the trades of the workers. See {@link TestSupport} for the templates and the helpers.
+ * In-game tests for the villagers of the villages and the trades of the workers. See {@link TestSupport} for the
+ * templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class MerchantGameTests {
@@ -349,8 +350,10 @@ public final class MerchantGameTests {
     @GameTest(template = "arena", timeoutTicks = 40, batch = "village_folk_breed")
     public static void villageFolkDoesNotBreed(GameTestHelper helper) {
         Village village = village(helper);
-        Villager a = VillageFolk.spawn(helper.getLevel(), village.heart().getBlockPos(), ModProfessions.INHABITANT.get());
-        Villager b = VillageFolk.spawn(helper.getLevel(), village.heart().getBlockPos(), ModProfessions.INHABITANT.get());
+        Villager a = VillageFolk.spawn(helper.getLevel(), village.heart().getBlockPos(),
+                ModProfessions.INHABITANT.get());
+        Villager b = VillageFolk.spawn(helper.getLevel(), village.heart().getBlockPos(),
+                ModProfessions.INHABITANT.get());
         BabyEntitySpawnEvent event = new BabyEntitySpawnEvent(a, b, null);
 
         NeoForge.EVENT_BUS.post(event);

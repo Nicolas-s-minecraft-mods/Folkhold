@@ -121,7 +121,8 @@ public final class WallAccessGameTests {
     private static final int TRACKED_PROBLEMS = 2;
     /**
      * The low place next to the stair: 2 rows of 4 columns of the box of the tower with no block of the template, from
-     * the stair 2 to the stair 5. A bank of 1 block is around it: the stair row on one side, stone on the 3 other sides.
+     * the stair 2 to the stair 5. A bank of 1 block is around it: the stair row on one side, stone on the 3 other
+     * sides.
      */
     private static final BoundingBox DIP = new BoundingBox(EAST_START_X + 1, 1, TOWER_ORIGIN.getZ() + 3,
             EAST_START_X + 4, 1, TOWER_ORIGIN.getZ() + 4);
@@ -726,7 +727,8 @@ public final class WallAccessGameTests {
     /** The state of a villager for the messages of the tests. */
     private static String state(GameTestHelper helper, Villager villager) {
         return "villager at " + relative(helper, villager.blockPosition()) + " (rotation "
-                + helper.testInfo.getRotation() + ", y " + villager.getY() + "), on ground " + villager.onGround() + ", navigation " + villager.getNavigation().getClass()
+                + helper.testInfo.getRotation() + ", y " + villager.getY() + "), on ground " + villager.onGround()
+                + ", navigation " + villager.getNavigation().getClass()
                 .getSimpleName() + ", block below " + villager.level().getBlockState(villager.blockPosition().below());
     }
 }

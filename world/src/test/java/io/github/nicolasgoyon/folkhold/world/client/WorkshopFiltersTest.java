@@ -19,7 +19,8 @@ class WorkshopFiltersTest {
 
     private static WorkshopEntry bakery(boolean created, boolean changed, List<Warning> warnings) {
         Definition definition = new Definition(Identifier.parse("folkhold_world:village/valeholm/job_baker_step2"),
-                Definition.JOB_POST, Optional.of("folkhold_world:baker"), 2, List.of("valeholm"), Optional.empty(), Map.of(), true,
+                Definition.JOB_POST, Optional.of("folkhold_world:baker"), 2, List.of("valeholm"), Optional.empty(),
+                Map.of(), true,
                 "nicolas-goyon", Definition.SOURCE, "CC-BY-4.0");
         return new WorkshopEntry(0, definition, created, changed, Optional.empty(), OptionalInt.empty(), warnings);
     }

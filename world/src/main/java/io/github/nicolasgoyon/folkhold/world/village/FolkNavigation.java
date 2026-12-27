@@ -79,9 +79,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       {@link #stepDown} and {@link Pits#landing}): for example the eave of a low roof next to a slope, or the top
  *       of a palisade column between 2 points.</li>
  *   <li>A villager of a faction village keeps away from the drops (see {@link Pits}). The navigation gives no path to
- *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
- *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
- *       walk more. Thus the wander targets and the paths of the villagers do not go into a pit.</li>
+ *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of
+ *       {@value #FALL} blocks or more into a pit, and a position at the edge of a drop of 2 blocks or more costs
+ *       {@value #EDGE_COST} blocks of walk more. Thus the wander targets and the paths of the villagers do not go into
+ *       a pit.</li>
  *   <li>A path of a villager of a faction village stops before its first fall of {@value #FALL} blocks or more
  *       into a trap (see {@link Pits#isTrap} and {@link #beforeTrap}). A trap can be too large for a pit, for
  *       example a long trench along the wall of the village. The last node of a failed search can be at the bottom
@@ -138,9 +139,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       not a failed search: the next search on the ground searches again.</li>
  *   <li>The gates of the village (see {@link VillageHeartBlockEntity#gateSet}): with the village calm, a closed fence
  *       gate of a gate is a closed wooden door for the path finder of a villager of the village. The villager opens
- *       the gate on its path. At night, the villager closes the gate after it (see {@link UsePassageGoal}). An other fence gate, for example
- *       the gate of a pen, stays closed for the villagers. During an alert, the villagers do not open the
- *       gates.</li>
+ *       the gate on its path. At night, the villager closes the gate after it (see {@link UsePassageGoal}). An other
+ *       fence gate, for example the gate of a pen, stays closed for the villagers. During an alert, the villagers do
+ *       not open the gates.</li>
  *   <li>A block with a new collision shape asks for a new search of the paths near it (vanilla
  *       {@code ServerLevel.sendBlockUpdated}). A wooden door and a gate of the calm village are open for this path
  *       finder in both states. Thus a door or a gate that opens or closes asks for no new search of the path of a
@@ -350,8 +351,8 @@ public final class FolkNavigation extends GroundPathNavigation {
     /**
      * The result of a long search with no complete path: the route through a gate when there is one (see
      * {@link #routeThroughGate}). With no route from an enclosed place (see {@link Pits#isEnclosed}), the searches
-     * again with steps over the tops of the walls (see {@link #overWallTops}). Else the failed path. The searches to the same targets give this result again for
-     * {@value #FAILED_SEARCH_TICKS} ticks.
+     * again with steps over the tops of the walls (see {@link #overWallTops}). Else the failed path. The searches to
+     * the same targets give this result again for {@value #FAILED_SEARCH_TICKS} ticks.
      *
      * @return the route, the path over a top, or the failed path, or null
      */
@@ -1638,7 +1639,9 @@ public final class FolkNavigation extends GroundPathNavigation {
          * the top of a wall, a fence or a closed fence gate.
          */
         private boolean wallTopSteps;
-        /** True in the search around a drop (see {@link #searchAroundTraps}): no fall of {@value #FALL} blocks or more. */
+        /**
+         * True in the search around a drop (see {@link #searchAroundTraps}): no fall of {@value #FALL} blocks or more.
+         */
         private boolean noFalls;
         /** The pits of this search (see {@link Pits#isPit}), by position. */
         private final Long2BooleanMap pits = new Long2BooleanOpenHashMap();
@@ -1831,8 +1834,9 @@ public final class FolkNavigation extends GroundPathNavigation {
             }
             double half = mob.getBbWidth() / 2.0;
             return currentContext.level().noCollision(new AABB(Math.min(from.x, node.x) + 0.5 - half,
-                    floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half, Math.max(from.x, node.x) + 0.5
-                            + half, floor + mob.getBbHeight() - COLLISION_MARGIN, Math.max(from.z, node.z) + 0.5 + half));
+                    floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half,
+                    Math.max(from.x, node.x) + 0.5 + half, floor + mob.getBbHeight() - COLLISION_MARGIN,
+                    Math.max(from.z, node.z) + 0.5 + half));
         }
 
         /**
@@ -1869,8 +1873,8 @@ public final class FolkNavigation extends GroundPathNavigation {
         }
 
         /**
-         * True if a node is in water with a ceiling 2 blocks above the node, for example the steps of a pier. A villager
-         * in such water floats, and it has no room for its head.
+         * True if a node is in water with a ceiling 2 blocks above the node, for example the steps of a pier. A
+         * villager in such water floats, and it has no room for its head.
          */
         private boolean isLowWater(Node node) {
             CollisionGetter level = currentContext.level();

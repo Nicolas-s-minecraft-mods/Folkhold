@@ -267,7 +267,8 @@ public final class QuestHud {
                 + (escort.away() ? 2 + UiTheme.LINE : 0) + (escort.attacked() ? 2 + UiTheme.LINE : 0) + 4;
     }
 
-    private static void renderEscort(GuiGraphicsExtractor graphics, Font font, LocalPlayer player, Entry entry, Escort escort,
+    private static void renderEscort(GuiGraphicsExtractor graphics, Font font, LocalPlayer player, Entry entry,
+            Escort escort,
             UiRect box, long now) {
         boolean warning = escort.away();
         UiDraw.box(graphics, box, warning ? 0x803A1814 : 0x60241C13, warning ? UiTheme.DANGER_EDGE

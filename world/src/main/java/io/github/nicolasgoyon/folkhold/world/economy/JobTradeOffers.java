@@ -111,7 +111,8 @@ public final class JobTradeOffers {
         }
         int skill = JobSkills.level(source.experience(settlement));
         int tier = JobTradeRules.goodsTier(Economies.wealthTier(settlement), skill);
-        return JobTradeRules.select(job.trades(), tier, JobTradeRules.tradeCount(skill), seed(settlement, source, week));
+        return JobTradeRules.select(job.trades(), tier, JobTradeRules.tradeCount(skill),
+                seed(settlement, source, week));
     }
 
     /** The seed of the selection of a source in a week (see {@link JobTradeRules#seed}). */

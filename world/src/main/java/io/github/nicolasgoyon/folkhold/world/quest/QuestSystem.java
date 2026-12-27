@@ -67,7 +67,8 @@ public final class QuestSystem {
     /** The settings of the generation from the server configuration. */
     public static QuestGenerator.Settings settings() {
         return new QuestGenerator.Settings(WorldConfig.QUEST_OFFER_MINUTES.get() * SharedConstants.TICKS_PER_MINUTE,
-                WorldConfig.QUEST_DELIVERY_MINUTES.get() * SharedConstants.TICKS_PER_MINUTE, WorldConfig.QUEST_DELIVERY_BONUS.get(),
+                WorldConfig.QUEST_DELIVERY_MINUTES.get() * SharedConstants.TICKS_PER_MINUTE,
+                WorldConfig.QUEST_DELIVERY_BONUS.get(),
                 WorldConfig.QUEST_DELIVERY_REPUTATION.get(), WorldConfig.QUEST_DELIVERY_MAX_COUNT.get(),
                 WorldConfig.QUEST_FRIEND_REWARD.get());
     }

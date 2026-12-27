@@ -26,7 +26,8 @@ public final class ModBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(FolkholdBlocks.MOD_ID);
 
     /** Hard to break, as obsidian: the player must want to destroy the village. */
-    public static final DeferredBlock<VillageHeartBlock> VILLAGE_HEART = BLOCKS.registerBlock("village_heart", VillageHeartBlock::new,
+    public static final DeferredBlock<VillageHeartBlock> VILLAGE_HEART = BLOCKS.registerBlock("village_heart",
+            VillageHeartBlock::new,
             () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
                     .strength(50.0F, 1200.0F)
@@ -42,7 +43,8 @@ public final class ModBlocks {
                     .sound(SoundType.WOOD));
 
     /** Chest of the village bank. It resists explosions, as obsidian. */
-    public static final DeferredBlock<BankChestBlock> BANK_CHEST = BLOCKS.registerBlock("bank_chest", BankChestBlock::new,
+    public static final DeferredBlock<BankChestBlock> BANK_CHEST = BLOCKS.registerBlock("bank_chest",
+            BankChestBlock::new,
             () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .strength(10.0F, 1200.0F)
@@ -58,7 +60,8 @@ public final class ModBlocks {
                     .sound(SoundType.STONE));
 
     /** The quest board of a faction village. */
-    public static final DeferredBlock<QuestBoardBlock> QUEST_BOARD = BLOCKS.registerBlock("quest_board", QuestBoardBlock::new,
+    public static final DeferredBlock<QuestBoardBlock> QUEST_BOARD = BLOCKS.registerBlock("quest_board",
+            QuestBoardBlock::new,
             () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F, 3.0F)
@@ -105,7 +108,8 @@ public final class ModBlocks {
     private static Map<BuildingSignKind, DeferredBlock<BuildingSignBlock>> buildingSigns() {
         Map<BuildingSignKind, DeferredBlock<BuildingSignBlock>> signs = new EnumMap<>(BuildingSignKind.class);
         for (BuildingSignKind kind : BuildingSignKind.values()) {
-            signs.put(kind, BLOCKS.registerBlock(kind.blockId(), BuildingSignBlock::new, () -> BlockBehaviour.Properties.of()
+            signs.put(kind, BLOCKS.registerBlock(kind.blockId(), BuildingSignBlock::new,
+                    () -> BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F, 3.0F)
                     .sound(SoundType.WOOD)

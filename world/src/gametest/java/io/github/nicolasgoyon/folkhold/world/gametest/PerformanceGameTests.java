@@ -58,7 +58,8 @@ public final class PerformanceGameTests {
         helper.assertTrue(requested, "The request must go to the worker thread");
         helper.assertTrue(notYet, "The route must not be in the data in the tick of the request");
         TestSupport.thenWaitForWorker(helper, helper.startSequence(),
-                        () -> CaravanRoutes.cached(server, from, to) != null, "The route must come from the worker thread")
+                        () -> CaravanRoutes.cached(server, from, to) != null,
+                        "The route must come from the worker thread")
                 .thenExecute(() -> {
                     Optional<Route> route = CaravanRoutes.cached(server, from, to);
                     helper.assertTrue(route != null && route.isPresent(), "The flat test world must have a route");

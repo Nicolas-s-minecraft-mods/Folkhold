@@ -648,7 +648,8 @@ final class BuilderWorker {
         }
         stand = null;
         climbBase = null;
-        if (BuilderSite.isOnScaffolding(level, villager) || BuilderSite.isScaffolding(level, villager.blockPosition())) {
+        if (BuilderSite.isOnScaffolding(level, villager)
+                || BuilderSite.isScaffolding(level, villager.blockPosition())) {
             FolkholdWorld.LOGGER.debug("Builder {}: a step removes the column at {}, the builder goes down", id,
                     villager.blockPosition());
             startDescent(villager);

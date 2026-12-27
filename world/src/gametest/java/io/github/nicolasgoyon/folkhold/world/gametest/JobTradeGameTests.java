@@ -56,8 +56,8 @@ public final class JobTradeGameTests {
     }
 
     /**
-     * A sell trade with {@code enchant}: a Master with an Ally gets enchanted items, a Master with a Neutral player gets
-     * fewer, and a Novice gets none. No item has Mending, and the pool of the enchantments has no Mending.
+     * A sell trade with {@code enchant}: a Master with an Ally gets enchanted items, a Master with a Neutral player
+     * gets fewer, and a Novice gets none. No item has Mending, and the pool of the enchantments has no Mending.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "job_trades_enchant")
     public static void skillAndReputationGiveEnchantedItems(GameTestHelper helper) {

@@ -93,8 +93,8 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
  * @param streets   the surface blocks of the streets that the repairs keep (see {@link StreetBlocks})
  * @param paths     the boxes of the paths of the gates
  * @param gateFronts the boxes of the flat terrain of the gates
- * @param grounds   the ground in each closed wall of a village with a free outline, the inner wall first. The saved data
- *                  of a reference does not keep them. Another village has none.
+ * @param grounds   the ground in each closed wall of a village with a free outline, the inner wall first. The saved
+ *                  data of a reference does not keep them. Another village has none.
  */
 public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Optional<BoundingBox> area,
         List<VillagePlots.Plot> plots, Optional<Identifier> homes, List<BoundingBox> piers,
@@ -330,7 +330,8 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
 
     /**
      * The reference of the village at a position: the pieces of the Folkhold village structure that contains the
-     * position, and the pieces of its ring districts. A piece that is not a structure template on the terrain or a palisade does not count.
+     * position, and the pieces of its ring districts. A piece that is not a structure template on the terrain or a
+     * palisade does not count.
      *
      * @param level the level
      * @param heart the position of the village heart
@@ -458,7 +459,8 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
             for (int i = 0; i < templates.size(); i++) {
                 if (WallGates.isGate(templates.get(i).template())) {
                     BoundingBox gate = templateBoxes.get(i);
-                    gateFronts.add(new BoundingBox(gate.minX() - FREE_GATE_FRONT, gate.minY(), gate.minZ() - FREE_GATE_FRONT,
+                    gateFronts.add(new BoundingBox(gate.minX() - FREE_GATE_FRONT, gate.minY(),
+                            gate.minZ() - FREE_GATE_FRONT,
                             gate.maxX() + FREE_GATE_FRONT, gate.maxY(), gate.maxZ() + FREE_GATE_FRONT));
                 }
             }
@@ -597,7 +599,8 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
                 for (int base : bases) {
                     list.add(base);
                 }
-                palisades.add(new Palisade(BlockPos.of(palisadeTag.getLongOr("Start", 0L)), palisadeTag.getIntOr("StepX", 0),
+                palisades.add(new Palisade(BlockPos.of(palisadeTag.getLongOr("Start", 0L)),
+                        palisadeTag.getIntOr("StepX", 0),
                         palisadeTag.getIntOr("StepZ", 0), list,
                         NbtUtils.readBlockState(blocks, palisadeTag.getCompoundOrEmpty("Base")),
                         NbtUtils.readBlockState(blocks, palisadeTag.getCompoundOrEmpty("Log")),

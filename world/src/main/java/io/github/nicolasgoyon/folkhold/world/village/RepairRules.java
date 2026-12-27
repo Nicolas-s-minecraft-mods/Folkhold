@@ -47,8 +47,8 @@ import net.minecraft.world.level.block.state.properties.Property;
  * becomes a cake, a chipped anvil, a flower pot with a plant.
  *
  * <p>A farmland of a template is damaged when the block of the level is not a farmland (a block with no
- * {@code moisture}): a player or a mob tramples it into dirt, and the crop on it breaks. The group {@code soil} does not
- * apply to it. A farmland of another mod (a block with {@code moisture}) stays a farmland.
+ * {@code moisture}): a player or a mob tramples it into dirt, and the crop on it breaks. The group {@code soil} does
+ * not apply to it. A farmland of another mod (a block with {@code moisture}) stays a farmland.
  */
 public final class RepairRules {
     /** The blocks that the weather and the plants add on an empty position. A repair does not remove them. */

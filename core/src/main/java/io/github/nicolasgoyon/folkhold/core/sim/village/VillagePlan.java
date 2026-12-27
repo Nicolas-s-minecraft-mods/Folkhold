@@ -27,9 +27,10 @@ import java.util.function.Predicate;
  *       a crossroad starts with the piece {@code street_side}: a side street, 2 levels at most (see
  *       {@link Piece#level()}). The second piece of 2 opposite axis streets is a crossroad, and these open ends come
  *       first. Then the priority is the distance to the middle, and an open end of a side street counts at a part of
- *       its distance: a smaller part in a quarter with no plot of a side street. Thus the plan fills the 4 quarters. A piece goes only where its box, the box of a street end
- *       after each of its exits and its plots are inside the maximum radius and touch no other piece and no other plot.
- *       A plot that does not obey this is not a plot. Each open end gets a street end ({@code street_end}).</li>
+ *       its distance: a smaller part in a quarter with no plot of a side street. Thus the plan fills the 4 quarters. A
+ *       piece goes only where its box, the box of a street end after each of its exits and its plots are inside the
+ *       maximum radius and touch no other piece and no other plot. A plot that does not obey this is not a plot. Each
+ *       open end gets a street end ({@code street_end}).</li>
  *   <li>The plan stops when it has the plot target, the homes on plots with good terrain and the wide plots. For the
  *       wide plots, it adds 4 pieces at most after it has the plots.</li>
  *   <li>The wide homes of the style take the good plots nearest to the middle (not a plot with a role) where they
@@ -331,7 +332,8 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
      *
      * <p>The first piece of each axis street is a segment ({@code parent} -1). It takes the place of the first street
      * piece of the current village structure, with the same dimensions: {@code street_bank} for the street to the
-     * north and {@code street} for the other axis streets (the Norse pieces in the Valeholm style). Its plots have the roles of these pieces (see {@link PlotRole}).
+     * north and {@code street} for the other axis streets (the Norse pieces in the Valeholm style). Its plots have the
+     * roles of these pieces (see {@link PlotRole}).
      *
      * @param kind   the kind of the piece
      * @param x      the block X of the start: the middle of the start edge
@@ -1083,7 +1085,8 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
                 if (!free(side, rulesApply)) {
                     return false;
                 }
-                List<Kind> segments = axis && style.hasShort() ? List.of(Kind.SEGMENT, Kind.SHORT) : List.of(Kind.SEGMENT);
+                List<Kind> segments = axis && style.hasShort() ? List.of(Kind.SEGMENT, Kind.SHORT)
+                        : List.of(Kind.SEGMENT);
                 for (Kind segmentKind : segments) {
                     List<Box> segment = new ArrayList<>();
                     if (fits(after, segmentKind, rulesApply, segment)) {
@@ -1421,7 +1424,8 @@ public record VillagePlan(List<Piece> pieces, List<Plot> plots, int target, int 
             int overflow = slot.along() + wide.frontage() - 1 - wide.frontage() / 2 - (piece.length() - 1);
             boolean next = pieces.stream().anyMatch(p -> p.parent() == slot.piece() && p.exit() == 0);
             boolean rulesApply = !(axis && piece.parent() < 0) && grounded();
-            if (rulesApply && !(ground.inside(area, rules.rise()) && (!rules.level() || ground.level(area, slot.x(), slot.z()))
+            if (rulesApply && !(ground.inside(area, rules.rise())
+                    && (!rules.level() || ground.level(area, slot.x(), slot.z()))
                     && outlineOk(area))) {
                 return null;
             }

@@ -13,8 +13,8 @@ import java.util.List;
  *       CELL * j)} chunks from the start chunk of the village, with {@code i} and {@code j} from {@code -REACH} to
  *       {@code REACH}. The anchor chunk of a cell is its middle chunk.</li>
  *   <li>A piece of a ring goes to the cell that holds the middle of its box. A segment of palisade is cut at the
- *       borders of the cells (see {@link #cuts}). A piece is at {@link #CELL} / 2 chunks or less from its anchor, plus its own
- *       size: it stays in the range of the anchor.</li>
+ *       borders of the cells (see {@link #cuts}). A piece is at {@link #CELL} / 2 chunks or less from its anchor, plus
+ *       its own size: it stays in the range of the anchor.</li>
  *   <li>The near villages remove the rings that overlap them (see {@link #keptRings}).</li>
  * </ul>
  */

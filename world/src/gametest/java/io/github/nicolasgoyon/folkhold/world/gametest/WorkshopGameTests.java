@@ -55,7 +55,8 @@ public final class WorkshopGameTests {
     private static List<BuildingMeta> samples() {
         Map<String, BuildingMeta> samples = new TreeMap<>();
         for (BuildingMeta meta : BuildingCatalogue.all().values()) {
-            if (meta.source().equals(BuildingTemplates.SCRIPT_SOURCE) && !meta.structure().getPath().contains("test/")) {
+            if (meta.source().equals(BuildingTemplates.SCRIPT_SOURCE) && !meta.structure().getPath()
+                    .contains("test/")) {
                 samples.putIfAbsent(meta.styles() + meta.type() + meta.tier(), meta);
             }
         }

@@ -96,7 +96,8 @@ public final class UiDraw {
      * @param filled the number of filled segments, from the left
      * @param lost   the number of lost segments, after the filled segments
      */
-    public static void segments(GuiGraphicsExtractor graphics, UiRect rect, int total, int filled, int lost, int fillColor,
+    public static void segments(GuiGraphicsExtractor graphics, UiRect rect, int total, int filled, int lost,
+            int fillColor,
             int emptyColor) {
         if (total <= 0) {
             return;
@@ -203,7 +204,8 @@ public final class UiDraw {
      * @param scroll        the scroll offset
      * @param maxScroll     the maximum scroll offset
      */
-    public static void scrollBar(GuiGraphicsExtractor graphics, UiRect track, int contentHeight, int scroll, int maxScroll) {
+    public static void scrollBar(GuiGraphicsExtractor graphics, UiRect track, int contentHeight, int scroll,
+            int maxScroll) {
         if (maxScroll <= 0 || contentHeight <= 0 || track.height() <= 0) {
             return;
         }

@@ -27,13 +27,13 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  * {@link PierBlocks}).
  *
  * <ul>
- *   <li>The quay is {@link #QUAY_DEPTH} rows deep, from the outer row of the gate, and {@link #QUAY_HALF} blocks to each
- *       side of the axis of the gate. Its deck is at the level of the gate. Rails go along its edges, except in front
- *       of the gate and at the start of each jetty. Posts go under its edges.</li>
+ *   <li>The quay is {@link #QUAY_DEPTH} rows deep, from the outer row of the gate, and {@link #QUAY_HALF} blocks to
+ *       each side of the axis of the gate. Its deck is at the level of the gate. Rails go along its edges, except in
+ *       front of the gate and at the start of each jetty. Posts go under its edges.</li>
  *   <li>The jetties go out from the outer edge of the quay: one on the axis of the gate, and one at
  *       {@link #JETTY_OFFSET} blocks on each side. A jetty is a deck of 3 blocks, {@link #JETTY_LENGTH} rows long, with
- *       rails and posts as a pier. At its end, a lantern stands on the rail on one side, and a mooring post on the other
- *       side. A moored boat floats on the water next to the last row, on the side of the lantern (see
+ *       rails and posts as a pier. At its end, a lantern stands on the rail on one side, and a mooring post on the
+ *       other side. A moored boat floats on the water next to the last row, on the side of the lantern (see
  *       {@link MooredBoats}). With the optional mod Small Ships, the middle jetty has a moored ship at its end in place
  *       of its boat (see {@link PortShips}).</li>
  *   <li>Each jetty has a flight of steps on its side of the higher X or Z, from the deck down to one block under the

@@ -15,8 +15,8 @@ import java.util.function.IntBinaryOperator;
  * <ul>
  *   <li>The pieces come in the order of the plan: a piece comes after the piece before it.</li>
  *   <li>The level before the first row of a piece is the level of the street at the block before the piece. The block
- *       before the first piece of an axis street is in the plaza: the level of the plaza. A plan with no plaza (the plan
- *       of a ring band) uses the height of the terrain at the block before its first pieces.</li>
+ *       before the first piece of an axis street is in the plaza: the level of the plaza. A plan with no plaza (the
+ *       plan of a ring band) uses the height of the terrain at the block before its first pieces.</li>
  *   <li>A fixed row keeps its level: for example a row of a path from a gate. The rows between 2 fixed rows, or after
  *       a fixed row, make a ramp (see {@link PathRamp}). 2 rows side by side have a difference of
  *       {@link PathRamp#MAX_STEP} block or less. A ramp that ends before a fixed row ends at the level of this row,

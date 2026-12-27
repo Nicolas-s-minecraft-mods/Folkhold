@@ -69,7 +69,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>{@link Phase#CHUNKS}: each chunk of the grid gets a chunk ticket at the full status. The grid waits for the
  *       chunks, with no wait on the server thread, for {@value #TIMEOUT_SECONDS} seconds of real time at most.</li>
  *   <li>{@link Phase#GROUND}: it makes the ground flat, some columns of blocks in each tick.</li>
- *   <li>{@link Phase#PLACE}: it places {@value #TEMPLATES_PER_TICK} templates and their signs in each tick at most.</li>
+ *   <li>{@link Phase#PLACE}: it places {@value #TEMPLATES_PER_TICK} templates and their signs in each tick at
+ *       most.</li>
  *   <li>The tickets go away, and the source gets the result.</li>
  * </ol>
  *
