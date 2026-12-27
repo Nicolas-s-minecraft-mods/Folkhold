@@ -201,6 +201,9 @@ public final class Workshop {
         if (area.hasBlocksOutside()) {
             warnings.add(Warning.OUTSIDE);
         }
+        if (PlotExport.withFloor(box).getYSpan() > BuildingFiles.MAX_SIZE) {
+            warnings.add(Warning.TOO_HIGH);
+        }
         boolean hasDoor = content.door().isPresent() && content.door().getAsInt() >= box.minX()
                 && content.door().getAsInt() <= box.maxX();
         if (!hasDoor && definition.needsDoor() && meta.filter(value -> value.entrance().isEmpty()).isEmpty()) {
@@ -256,14 +259,15 @@ public final class Workshop {
      * @param tag      the structure tag
      * @param rotation the rotation of the structure
      * @param floor    the layer of the plot for the lowest layer of the structure
-     * @return false if the structure is too large for the plot: the plot does not change
+     * @return false if the structure is too large for the plot, or too high above it: the plot does not change
      */
     public static boolean replace(PlotArea area, Plot plot, CompoundTag tag, Rotation rotation, int floor) {
         Vec3i size = TemplateTags.size(tag);
         boolean turned = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90;
         int width = turned ? size.getZ() : size.getX();
         int depth = turned ? size.getX() : size.getZ();
-        if (width > WorkshopGrid.AREA || depth > WorkshopGrid.AREA || size.getY() > BuildingFiles.MAX_SIZE
+        if (width > WorkshopGrid.AREA || depth > WorkshopGrid.AREA
+                || size.getY() + Math.max(floor, 0) > BuildingFiles.MAX_SIZE
                 || floor < -area.depth() || width < 1 || depth < 1) {
             return false;
         }

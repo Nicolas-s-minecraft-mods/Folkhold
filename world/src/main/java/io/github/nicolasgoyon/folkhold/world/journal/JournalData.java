@@ -126,7 +126,15 @@ public final class JournalData extends SavedData {
         return tag;
     }
 
-    private static JournalData load(CompoundTag tag, HolderLookup.Provider registries) {
+    /**
+     * Reads the data from a tag. {@link #save(CompoundTag, HolderLookup.Provider)} writes this tag. An entry with no
+     * valid player id is skipped.
+     *
+     * @param tag        the tag
+     * @param registries the registries
+     * @return the data
+     */
+    public static JournalData load(CompoundTag tag, HolderLookup.Provider registries) {
         JournalData data = new JournalData();
         for (Tag element : tag.getListOrEmpty("Players")) {
             CompoundTag entry = (CompoundTag) element;
@@ -136,7 +144,7 @@ public final class JournalData extends SavedData {
                 visits.put(compound.getStringOr("Id", ""), new Visit(compound.getLongOr("Discovered", 0L),
                         compound.getLongOr("LastVisit", 0L)));
             }
-            data.players.put(entry.read("Player", UUIDUtil.CODEC).orElseThrow(), visits);
+            entry.read("Player", UUIDUtil.CODEC).ifPresent(player -> data.players.put(player, visits));
         }
         return data;
     }

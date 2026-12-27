@@ -1246,6 +1246,8 @@
   "folkhold_world.workshop.short.steps": "Other tiers: another size",
   "folkhold_world.workshop.warning.license": "Write the author, the source and the license of this building.",
   "folkhold_world.workshop.short.license": "Author or license missing",
+  "folkhold_world.workshop.warning.too_high": "This building is too high. The limit is 64 blocks, with the floor.",
+  "folkhold_world.workshop.short.too_high": "Too high",
   "screen.folkhold_world.workshop.title": "Building workshop",
   "screen.folkhold_world.workshop.export": "Export",
   "screen.folkhold_world.workshop.folders": "Folders",
@@ -1344,5 +1346,6 @@
   "screen.folkhold_world.workshop.result.export_nothing": "No building has a change: there is nothing to export.",
   "screen.folkhold_world.workshop.result.export_failed": "The game cannot write the file %s.",
   "screen.folkhold_world.workshop.result.export": "%s buildings exported to %s.",
+  "screen.folkhold_world.workshop.result.export_incomplete": "%s buildings exported to %s. %s buildings have an error and are not in the file. The log of the game gives the errors.",
   "screen.folkhold_world.workshop.result.export_warnings": "%s buildings exported to %s. Check %s of them (filter \"To check\")."
 }

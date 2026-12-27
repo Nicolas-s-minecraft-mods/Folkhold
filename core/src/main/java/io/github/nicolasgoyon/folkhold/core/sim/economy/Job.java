@@ -16,9 +16,10 @@ import java.util.Map;
  *                 that is not in the map does not change the weight.
  * @param trades   the job trades of the job (see {@link JobTrade}). An empty list means that the job has no job
  *                 trades.
+ * @param nearWater true for a job that can also exist in a village next to water, in each biome
  */
 public record Job(String id, Recipe recipe, int minLevel, int weight, List<String> biomes,
-        Map<String, Integer> cultures, List<JobTrade> trades) {
+        Map<String, Integer> cultures, List<JobTrade> trades, boolean nearWater) {
 
     public Job {
         if (id == null || id.isBlank() || minLevel < 1 || weight < 1) {
@@ -30,6 +31,12 @@ public record Job(String id, Recipe recipe, int minLevel, int weight, List<Strin
         biomes = List.copyOf(biomes);
         cultures = Map.copyOf(cultures);
         trades = List.copyOf(trades);
+    }
+
+    /** A job that needs one of its biomes. */
+    public Job(String id, Recipe recipe, int minLevel, int weight, List<String> biomes,
+            Map<String, Integer> cultures, List<JobTrade> trades) {
+        this(id, recipe, minLevel, weight, biomes, cultures, trades, false);
     }
 
     /** A job with the trade list of its recipe (see {@link JobTrade#fromRecipe}). */
@@ -52,6 +59,6 @@ public record Job(String id, Recipe recipe, int minLevel, int weight, List<Strin
     public Job forCulture(String culture) {
         int multiplier = culture == null ? 1 : cultures.getOrDefault(culture, 1);
         return multiplier == 1 ? this : new Job(id, recipe, minLevel, weight * multiplier, biomes, cultures,
-                trades);
+                trades, nearWater);
     }
 }
