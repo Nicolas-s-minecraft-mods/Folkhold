@@ -1169,6 +1169,12 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - `townhouse_brick` (base, 9 x 13, 25 high): a flat brick front with stone bands at the floors and tall windows. The front gable goes up in steps above the dark oak roof. The shop has a wool awning, and the chimney stands on the east wall.
     - `townhouse_loggia` (Sunreach, 9 x 13, 19 high): 2 storeys of smooth sandstone. A third storey at the back has a roof of red tiles (red sandstone). The front of the third storey is a loggia of 3 arches on a roof terrace. The pots of the terrace do not stand next to the parapet.
     - Only `townhouse_loggia` has a pool weight (`houses`, 1): it fits the Sunreach plot of 9 x 13. The 2 other townhouses have the weight 0 and wait for the plots of #1258. The debug grid shows them.
+    - Homes of Sunreach (#1755, `home/`): pool `houses` with the weight 1. Each home has another shape and another color than the plain sandstone houses (see `tools/structures/homes.py`). The plain homes `house_cottage` and `house_cottage_courtyard` have the weight 1 in their building files.
+      - `home_white_house` (9 x 13, 15 high): 2 whitewashed cubes, with a blue dome and a stair to the terrace of the low cube. 3 beds.
+      - `home_tower_house` (9 x 9, 19 high): 3 storeys of brown mud bricks with white frames around the windows. 4 beds.
+      - `home_wind_house` (9 x 13, 17 high): yellow walls under a vault of orange tiles, with an open wind tower. 3 beds.
+      - `home_tile_house` (9 x 13, 14 high): white walls under a roof of red tiles, with a pergola at the street. 3 beds.
+      - `home_palm_house` (9 x 13, 13 high): a pink house behind a walled garden with a palm and a basin. 2 beds.
     - Homes of Valeholm (#1744, `home/`): pool `houses` with the weight 1. The colors of the walls and of the roof are different in each home (see `tools/structures/homes.py`).
     - `home_red_cabin` (9 x 9, 13 high): boards with a red paint, white corners and a steep dark roof. A porch with 2 white posts shelters the door, between 2 beds of flowers. 2 beds.
     - `home_loft_house` (9 x 17, 17 high): a house of 2 storeys at the street, with white daub over dark logs and a gallery under its gable. A low hall with a roof of turf goes out of its back. 4 beds.

@@ -27,6 +27,8 @@ def flower_box(t, x, z, *flowers):
         t.set(x + k, 1, z, f"minecraft:{name}")
 
 
+# ---------------------------------------------------------------- Valeholm
+
 def red_cabin():
     """The red cabin (Valeholm, 9 x 9): boards with a red paint, white corners and a steep dark roof. A porch with 2
     white posts shelters the door, between 2 beds of flowers. A stone chimney stands on the east side. 2 beds."""
@@ -227,6 +229,281 @@ def straw_farm():
     return t
 
 
-for _build in (red_cabin, loft_house, stave_house, straw_farm):
-    v.CATALOGUE[f"home_{_build.__name__}"] = v.CataloguePiece(
-        "home", lambda build=_build: kit.finish(build()), {"houses": 1}, ("valeholm",), "valeholm")
+# ---------------------------------------------------------------- Sunreach
+
+QUARTZ = "minecraft:smooth_quartz"
+WHITEWASH = "minecraft:calcite"
+
+
+def oven(t, x, z, top, facing, block="minecraft:cut_sandstone"):
+    """An oven at the foot of a flue from the layer 2 to the layer top, with smoke."""
+    hearth(t, x, z, facing)
+    v.stack(t, x, z, x, z, 2, top, lambda p: block)
+    t.set(x, top + 1, z, *v.LIT_CAMPFIRE)
+
+
+def white_house():
+    """The white house (Sunreach, 9 x 13): 2 whitewashed cubes, one higher than the other, with blue doors and
+    shutters. A blue dome stands on the high cube. A stair along the low cube goes up to its terrace. 3 beds."""
+    t = v.open_ground(9, 15, 13)
+    blue = "minecraft:blue_terracotta"
+    # The high cube at the back, and the low cube with its terrace at the street.
+    kit.flat_house(t, 1, 6, 8, 12, 5, WHITEWASH, QUARTZ, base=QUARTZ, floor=QUARTZ)
+    kit.flat_house(t, 3, 2, 8, 6, 3, WHITEWASH, QUARTZ, base=QUARTZ, floor=QUARTZ)
+    for y in (1, 2):
+        t.set(5, y, 6, kit.AIR)
+    kit.parapet(t, 3, 2, 8, 6, 5, "edge", "minecraft:smooth_quartz_slab",
+                skip=[(x, 6) for x in range(3, 9)] + [(3, 5)])
+    kit.parapet(t, 1, 6, 8, 12, 7, "edge", "minecraft:smooth_quartz_slab")
+    cells = v.disc(4.5, 9.5, 2.6)
+    v.dome(t, cells, 7, lambda p: WHITEWASH if p[1] == 7 else "minecraft:blue_concrete", rises=(2, 1))
+    for x, z in cells - v.edge(cells):
+        t.set(x, 6, z, kit.AIR)
+    # The stair to the terrace, along the west side of the low cube.
+    v.stair_run(t, 2, 1, 2, "south", 4, "minecraft:smooth_quartz_stairs", clear=2)
+    for k in range(1, 4):
+        for y in range(1, 1 + k):
+            t.set(2, y, 2 + k, WHITEWASH)
+    kit.jigsaw_door(t, 5, 2, "warped", path="minecraft:smooth_sandstone")
+    v.window(t, 7, 2, 2, "north", shutters="warped")
+    v.window(t, 6, 5, 6, "north")
+    v.window(t, 8, 2, 4, "east")
+    for z in (8, 10):
+        v.window(t, 8, 3, z, "east")
+        v.window(t, 1, 3, z, "west", shutters="warped")
+    for x in (3, 6):
+        v.window(t, x, 3, 12, "south")
+    # The terrace: a table under a shade, and flowers in pots.
+    v.cloth_table(t, 7, 5, 4, "warped", "minecraft:light_blue_carpet")
+    for x, z, plant in ((1, 1, "allium"), (7, 1, "azure_bluet")):
+        t.set(x, 1, z, v.potted(plant))
+    # Inside: the kitchen in front, the beds under the dome.
+    kit.crafting(t, 4, 3)
+    oven(t, 7, 3, 6, "west", QUARTZ)
+    kit.beds(t, (3, 10, "south"), (5, 10, "south"), (7, 10, "south"))
+    kit.chest(t, 2, 8, "east")
+    t.set(7, 1, 8, "minecraft:decorated_pot", {"facing": "west", "cracked": "false", "waterlogged": "false"})
+    t.set(4, 1, 8, "minecraft:blue_carpet")
+    t.set(5, 1, 8, "minecraft:blue_carpet")
+    kit.lamp(t, 5, 4, 3)
+    kit.lamp(t, 2, 8, 3)
+    kit.lamp(t, 7, 9, 3)
+    kit.lamp(t, 4, 9, 3, 2)
+    kit.lamp(t, 5, 5, 3)
+    v.house_sign(t, 7, 0)
+    return t
+
+
+def tower_house():
+    """The tower house (Sunreach, 9 x 9): 3 storeys of brown mud bricks with white frames around the windows and a white
+    line at each floor. White merlons stand on the roof. A low store stands at the side of the tower. 4 beds."""
+    t = v.open_ground(9, 19, 9)
+    mud, white = "minecraft:mud_bricks", WHITEWASH
+    x0, z0, x1, z1 = 1, 2, 7, 8
+    v.floor_fill(t, x0, z0, x1, z1, 0, "minecraft:packed_mud")
+    v.walls(t, x0, z0, x1, z1, 1, 12, lambda x, y, z, corner: "minecraft:packed_mud" if y == 1 else white
+            if y in (4, 8, 12) else mud)
+    for y in (4, 8, 12):
+        v.floor_fill(t, x0 + 1, z0 + 1, x1 - 1, z1 - 1, y, "minecraft:jungle_planks")
+    for x, z in v.ring(x0, z0, x1, z1):
+        corner = x in (x0, x1) and z in (z0, z1)
+        if corner or (x + z) % 2 == 0:
+            t.set(x, 13, z, white)
+    for x in (x0, x1):
+        for z in (z0, z1):
+            t.set(x, 14, z, white)
+    # The windows with their white frames: on the street and on the 2 sides.
+    for base in (6, 10):
+        for x in (3, 5):
+            for y in (base, base + 1):
+                t.set(x, y, z0, "minecraft:glass_pane")
+            t.set(x, base - 1, z0, white)
+        for y in (base, base + 1):
+            t.set(4, y, z0, white)
+            t.set(2, y, z0, white)
+            t.set(6, y, z0, white)
+        for x, side in ((x0, "west"), (x1, "east")):
+            v.window(t, x, base, 5, side, height=2)
+            for z in (4, 6):
+                t.set(x, base, z, white)
+                t.set(x, base + 1, z, white)
+        v.window(t, 4, base, z1, "south")
+    # The door in a white frame, with a balcony of wood over it.
+    kit.jigsaw_door(t, 4, z0, "jungle", path="minecraft:smooth_sandstone")
+    for x in (3, 5):
+        for y in (1, 2):
+            t.set(x, y, z0, white)
+    for x in (3, 4, 5):
+        t.set(x, 3, z0, white)
+        t.set(x, 8, 1, "minecraft:jungle_slab", {"type": "top", "waterlogged": "false"})
+        t.set(x, 9, 1, "minecraft:jungle_fence")
+    # The stairs from storey to storey, along the 2 side walls.
+    v.stair_run(t, 6, 1, 4, "south", 4, "minecraft:jungle_stairs", clear=2)
+    for z in (4, 5, 6):
+        t.set(6, 4, z, kit.AIR)
+    v.stair_run(t, 2, 5, 7, "north", 4, "minecraft:jungle_stairs", clear=2)
+    for z in (5, 6, 7):
+        t.set(2, 8, z, kit.AIR)
+    # Inside: the kitchen, then 2 storeys with 2 beds.
+    oven(t, 2, 7, 3, "east", mud)
+    t.set(2, 4, 7, "minecraft:jungle_planks")
+    kit.crafting(t, 2, 4)
+    kit.chest(t, 2, 3, "east")
+    kit.beds(t, (3, 4, "north"), (5, 4, "north"), y=5)
+    kit.beds(t, (4, 6, "south"), (6, 6, "south"), y=9)
+    kit.chest(t, 6, 3, "west", y=9)
+    for y in (2, 6, 10):
+        kit.lamp(t, 4, 4, y)
+    t.set(4, 13, 5, *v.LIT_CAMPFIRE)
+    v.house_sign(t, 7, 0)
+    return t
+
+
+def wind_house():
+    """The house with a wind tower (Sunreach, 9 x 13): a long vault of orange tiles covers the room, and a square tower
+    with open sides takes the wind down into the house. Yellow walls. 3 beds."""
+    t = v.open_ground(9, 17, 13)
+    wall, pier = "minecraft:yellow_terracotta", "minecraft:cut_sandstone"
+    v.floor_fill(t, 1, 2, 7, 12, 0, "minecraft:smooth_sandstone")
+    v.walls(t, 1, 2, 7, 12, 1, 4, lambda x, y, z, corner: pier if corner or y == 4 else "minecraft:sandstone"
+            if y == 1 else wall)
+    # The vault: 3 layers, round from the side walls to the top.
+    tile = ("minecraft:cut_red_sandstone", "minecraft:red_sandstone_stairs")
+    for z in range(2, 13):
+        for x, side in ((1, "east"), (7, "west")):
+            t.set(x, 5, z, tile[0])
+            t.set(x + (1 if x == 1 else -1), 6, z, tile[1], v.stairs(side))
+        for x in (3, 4, 5):
+            t.set(x, 7, z, tile[0] if x == 4 else "minecraft:smooth_red_sandstone_slab",
+                  None if x == 4 else {"type": "bottom", "waterlogged": "false"})
+    for z in (2, 12):
+        for x in range(2, 7):
+            for y in (5, 6):
+                if y == 5 or 2 < x < 6:
+                    t.set(x, y, z, wall)
+        t.set(4, 6, z, "minecraft:glass_pane")
+    # The wind tower at the back.
+    for y in range(1, 13):
+        for x, z in v.ring(2, 9, 4, 11):
+            corner = x != 3 and z != 10
+            if y > 4:
+                t.set(x, y, z, pier if corner or y in (8, 12) else kit.AIR if y in (10, 11) else wall)
+    v.floor_fill(t, 2, 9, 4, 11, 13, "minecraft:cut_red_sandstone")
+    t.set(3, 9, 10, pier)
+    for y in range(5, 9):
+        t.set(3, y, 10, kit.AIR)
+    # The front: the door in an arch, 2 windows and an awning.
+    kit.jigsaw_door(t, 4, 2, "acacia", path="minecraft:smooth_sandstone")
+    for x in (2, 6):
+        v.window(t, x, 2, 2, "north")
+    kit.awning(t, range(2, 7), 3, 1, ("yellow", "white"))
+    for x in (1, 7):
+        t.set(x, 1, 1, v.potted("cactus") if x == 1 else v.potted("dead_bush"))
+    for z in (5, 8):
+        v.window(t, 1, 2, z, "west", height=2)
+        v.window(t, 7, 2, z, "east", height=2)
+    # Inside.
+    oven(t, 6, 4, 9, "west")
+    kit.crafting(t, 2, 4)
+    kit.beds(t, (2, 10, "south"), (4, 10, "south"), (6, 10, "south"))
+    kit.chest(t, 6, 8, "west")
+    v.cloth_table(t, 2, 1, 7, "acacia", "minecraft:yellow_carpet")
+    for z in (5, 8):
+        kit.lamp(t, 4, z, 3, 1)
+    v.house_sign(t, 7, 0)
+    return t
+
+
+def tile_house():
+    """The tile house (Sunreach, 9 x 13): white walls under a low roof of red tiles, with its gable to the street. A
+    pergola with a vine shades the yard in front of the door. 3 beds."""
+    look = kit.Look("minecraft:sandstone", "minecraft:white_terracotta", "minecraft:stripped_acacia_log", kit.BRICK_ROOF,
+                    None, floor="minecraft:smooth_sandstone", wood="acacia")
+    t = v.open_ground(9, 14, 13)
+    kit.house(t, look, 1, 4, 7, 12, 4, verge=(1, 0))
+    kit.jigsaw_door(t, 4, 4, "acacia", path="minecraft:smooth_sandstone")
+    for x in (2, 6):
+        v.window(t, x, 2, 4, "north", shutters=None)
+    t.set(4, 6, 4, "minecraft:glass_pane")
+    v.window(t, 1, 2, 8, "west", shutters="acacia")
+    v.window(t, 7, 2, 9, "east", shutters="acacia")
+    # The pergola: posts and beams of acacia with leaves on them.
+    v.floor_fill(t, 1, 1, 7, 3, 0, "minecraft:smooth_sandstone")
+    for x in (1, 7):
+        for y in (1, 2):
+            t.set(x, y, 1, "minecraft:acacia_fence")
+    for z in (1, 2):
+        for x in range(1, 8):
+            if z == 1 or x % 2:
+                t.set(x, 3, z, "minecraft:stripped_acacia_log", {"axis": "x" if z == 1 else "z"})
+    for x in (2, 6):
+        t.set(x, 3, 2, "minecraft:azalea_leaves", {"distance": "7", "persistent": "true", "waterlogged": "false"})
+        t.set(x, 1, 3, v.potted("red_tulip"))
+    v.table(t, 2, 2, "minecraft:white_carpet")
+    # Inside.
+    hearth(t, 6, 6, "west")
+    v.stack(t, 8, 6, 8, 6, 1, 9, lambda p: "minecraft:bricks")
+    t.set(8, 10, 6, *v.LIT_CAMPFIRE)
+    kit.crafting(t, 2, 5)
+    kit.chest(t, 2, 7, "east")
+    kit.beds(t, (2, 10, "south"), (4, 10, "south"), (6, 10, "south"))
+    for z in (6, 9):
+        kit.lamp(t, 4, z, 3, 1)
+    v.house_sign(t, 6, 0)
+    return t
+
+
+def palm_house():
+    """The palm house (Sunreach, 9 x 13): a small pink house with round corners stands behind a walled garden. The garden
+    has a palm, a basin and flowers. A shade of cloth is on the roof. 2 beds."""
+    rng = random.Random(3509)
+    t = v.open_ground(9, 13, 13)
+    pink, white = "minecraft:pink_terracotta", QUARTZ
+    kit.flat_house(t, 0, 7, 8, 12, 4, pink, white, base="minecraft:terracotta", band=white,
+                   roof="minecraft:smooth_sandstone")
+    kit.parapet(t, 0, 7, 8, 12, 6, "merlons", white)
+    kit.shade(t, 1, 8, 4, 11, 6, 8, ("magenta", "white"))
+    # The garden behind its wall, with a gate of white posts.
+    for x in range(0, 9):
+        for z in range(1, 7):
+            t.set(x, 0, z, *v.GRASS)
+            if (x in (0, 8) or z == 1) and x != 4:
+                t.set(x, 1, z, pink)
+                t.set(x, 2, z, *v.slab("minecraft:smooth_quartz_slab"))
+    for x in (3, 5):
+        for y in (1, 2, 3):
+            t.set(x, y, 1, white)
+        t.set(x, 4, 1, *v.slab("minecraft:smooth_quartz_slab"))
+    t.set(4, 4, 1, white)
+    kit.jigsaw_door(t, 4, 7, "cherry", path="minecraft:smooth_sandstone")
+    for x in (2, 6):
+        v.window(t, x, 2, 7, "north")
+    for x, side in ((0, "west"), (8, "east")):
+        v.window(t, x, 2, 10, side)
+    v.window(t, 4, 2, 12, "south")
+    # The palm, the basin and the flowers.
+    for y in range(1, 7):
+        t.set(2, y, 4, "minecraft:jungle_log", v.LOG_Y)
+    leaves = {"distance": "7", "persistent": "true", "waterlogged": "false"}
+    for x, y, z in ((2, 7, 4), (1, 7, 4), (3, 7, 4), (2, 7, 3), (2, 7, 5), (1, 6, 3), (3, 6, 5), (1, 6, 5), (3, 6, 3)):
+        t.set(x, y, z, "minecraft:jungle_leaves", leaves)
+    t.set(6, 0, 4, "minecraft:water")
+    for x, z in ((6, 5), (7, 5), (6, 2), (7, 3), (1, 2), (1, 5)):
+        t.set(x, 1, z, v.flower(rng))
+    # Inside.
+    oven(t, 7, 11, 7, "west", white)
+    kit.crafting(t, 6, 11)
+    kit.beds(t, (1, 10, "south"), (3, 10, "south"))
+    kit.chest(t, 1, 8, "east")
+    kit.lamp(t, 2, 9, 3)
+    kit.lamp(t, 6, 9, 3)
+    v.house_sign(t, 7, 0)
+    return t
+
+
+HOMES = {"valeholm": (red_cabin, loft_house, stave_house, straw_farm),
+         "sunreach": (white_house, tower_house, wind_house, tile_house, palm_house)}
+for _culture, _builds in HOMES.items():
+    for _build in _builds:
+        v.CATALOGUE[f"home_{_build.__name__}"] = v.CataloguePiece(
+            "home", lambda build=_build: kit.finish(build()), {"houses": 1}, (_culture,), _culture)
