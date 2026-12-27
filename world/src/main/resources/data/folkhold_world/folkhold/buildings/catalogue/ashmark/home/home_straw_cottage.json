@@ -1,0 +1,51 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/home_straw_cottage",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/home_straw_cottage",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/home_straw_cottage",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/home_straw_cottage",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/home_straw_cottage",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/home_straw_cottage"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 12,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

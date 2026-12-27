@@ -183,6 +183,7 @@ the market.
   is tall and narrow, a long house is long and low, and a manor is wide and tall.
 - Each family can hold a job sign. Then the home is a job post. The job buildings above are the first choice for a job.
 - The homes of the mod (folder `catalogue/<culture>/home/`, see "Building files" in `docs/design.md`):
+  - Homes of Ashmark (#1793): `home_stepped_house`, `home_straw_cottage`, `home_turret_house` and `home_twin_house` (9 x 9).
   - Homes of Valeholm (#1744): `home_red_cabin`, `home_stave_house` (9 x 9), `home_loft_house` and `home_straw_farm`
     (9 x 17).
   - Homes of Sunreach (#1755): `home_tower_house` (9 x 9), `home_white_house`, `home_wind_house`, `home_tile_house`

@@ -7120,7 +7120,10 @@ CATALOGUE = {}
 CATALOGUE_REPLACES = set()
 # The weights of the plain homes of a style in the building files: the homes of the catalogue have the larger share. The
 # template pools keep the weights of STYLE_HOUSES for the worlds of an earlier plan version.
-CATALOGUE_WEIGHTS = {("sunreach", "house_cottage"): {"houses": 1}, ("sunreach", "house_cottage_courtyard"): {"houses": 1}}
+CATALOGUE_WEIGHTS = {
+    **{(style, name): {"houses": 1} for style, name in (
+        ("sunreach", "house_cottage"), ("sunreach", "house_cottage_courtyard"), ("valeholm", "house_cottage"),
+        ("valeholm", "house_cottage_side"), (BASE_STYLE, "house_cottage"), (BASE_STYLE, "house_storehouse"))}}
 
 
 def catalogue_path(piece, name, variant=None):

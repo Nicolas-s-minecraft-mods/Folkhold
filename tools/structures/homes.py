@@ -501,9 +501,170 @@ def palm_house():
     return t
 
 
+# ---------------------------------------------------------------- Ashmark
+
+def stepped_house():
+    """The stepped house (Ashmark, 9 x 9): 2 storeys of red bricks with pale bands. The 2 gables go up in steps above a
+    roof of slate. 4 beds."""
+    rng = random.Random(3510)
+    t = v.open_ground(9, 17, 9)
+    brick, pale = "minecraft:bricks", v.OCHRE
+    x0, z0, x1, z1 = 1, 2, 7, 8
+    v.floor_fill(t, x0, z0, x1, z1, 0, "minecraft:spruce_planks")
+    v.walls(t, x0, z0, x1, z1, 1, 8, lambda x, y, z, corner: "minecraft:stone_bricks" if y == 1
+            else pale if y in (4, 8) else brick)
+    v.floor_fill(t, x0 + 1, z0 + 1, x1 - 1, z1 - 1, 4, "minecraft:spruce_planks")
+    v.gable_roof(t, x0 - 1, x1 + 1, z0 + 1, z1 - 1, 8, v.ROOF_TILES)
+    # The gables: each step is 1 block over the roof, with a pale cap.
+    for z in (z0, z1):
+        for x in range(x0, x1 + 1):
+            high = 8 + min(x - x0, x1 - x) + 2
+            for y in range(9, high):
+                t.set(x, y, z, brick)
+            t.set(x, high, z, *v.slab("minecraft:smooth_sandstone_slab"))
+        t.set(4, 10, z, "minecraft:glass_pane")
+    kit.jigsaw_door(t, 4, z0, "dark_oak")
+    for x in (3, 5):
+        for y in (1, 2, 3):
+            t.set(x, y, z0, pale)
+    for x in (2, 6):
+        v.window(t, x, 2, z0, "north")
+        v.window(t, x, 6, z0, "north", shutters=None, sill="minecraft:smooth_sandstone_stairs")
+        v.window(t, x, 6, z1, "south")
+    v.window(t, 4, 6, z0, "north", height=2)
+    for x, side in ((x0, "west"), (x1, "east")):
+        v.window(t, x, 2, 4, side)
+        v.window(t, x, 6, 6, side)
+    flower_box(t, 1, 1, "red_tulip", "white_tulip")
+    # Inside.
+    v.loft_stair(t, 6, 4)
+    for z in (4, 5):
+        t.set(6, 4, z, kit.AIR)
+    stove_pipe(t, rng, 0, 5, 13)
+    hearth(t, 2, 5, "east")
+    kit.crafting(t, 2, 4)
+    kit.barrel(t, 2, 7)
+    kit.beds(t, (4, 6, "south"), (6, 7, "west"))
+    kit.beds(t, (2, 6, "south"), (4, 6, "south"), y=5)
+    kit.chest(t, 2, 3, "south", y=5)
+    kit.lamp(t, 4, 4, 2)
+    kit.lamp(t, 4, 5, 6, 1)
+    v.house_sign(t, 6, 0)
+    return t
+
+
+def straw_cottage():
+    """The straw cottage (Ashmark, 9 x 9): low white walls between dark posts, below a wide roof of straw. A blue door is
+    in the middle, between 2 beds of flowers. 2 beds."""
+    rng = random.Random(3511)
+    t = v.open_ground(9, 12, 9)
+    v.floor_fill(t, 1, 3, 6, 7, 0, "minecraft:spruce_planks")
+    v.walls(t, 1, 3, 6, 7, 1, 3, lambda x, y, z, corner: (v.DARK_LOG, v.LOG_Y) if corner
+            else v.rubble(rng) if y == 1 else (v.DARK_LOG, {"axis": "x" if z in (3, 7) else "z"}) if y == 3 else v.DAUB)
+    kit.thatch(t, 2, 8, 0, 7, 3, along="x", ridge=kit.DARK_ROOF)
+    for x in (1, 6):
+        v.gable_wall(t, 2, 8, x, 3, 1, lambda p: (v.DARK_LOG, v.LOG_Y) if p[2] == 5 else (v.DAUB, None), along="x")
+    kit.jigsaw_door(t, 4, 3, "warped")
+    for x in (2, 5):
+        v.window(t, x, 2, 3, "north")
+    v.window(t, 1, 2, 5, "west")
+    v.window(t, 3, 2, 7, "south")
+    flower_box(t, 0, 1, "poppy", "cornflower", "oxeye_daisy")
+    flower_box(t, 6, 1, "oxeye_daisy", "poppy", "cornflower")
+    # Inside.
+    stove_pipe(t, rng, 8, 5, 8)
+    t.set(7, 1, 5, "minecraft:cobblestone")
+    t.set(7, 2, 5, "minecraft:cobblestone_slab", {"type": "bottom", "waterlogged": "false"})
+    hearth(t, 5, 5, "west")
+    kit.crafting(t, 5, 4)
+    kit.beds(t, (2, 5, "south"), (4, 5, "south"))
+    kit.chest(t, 2, 4, "east")
+    kit.lamp(t, 4, 5, 3, 1)
+    v.house_sign(t, 6, 0)
+    return t
+
+
+def turret_house():
+    """The turret house (Ashmark, 9 x 9): a cottage of gray stone under a red roof with its eaves to the street. A
+    turret with a high pointed roof of green copper stands at its corner. 2 beds."""
+    rng = random.Random(3512)
+    look = kit.Look("minecraft:cobblestone", "minecraft:stone_bricks", v.STRIPPED, kit.BRICK_ROOF, None,
+                    "minecraft:stone_bricks")
+    t = v.open_ground(9, 17, 9)
+    kit.house(t, look, 1, 4, 7, 8, 4, along="x", out=(1, 0), verge=(1, 0))
+    # The turret: 3 x 3, full of stone, with a pointed roof of 2 blocks for each step.
+    for y in range(1, 9):
+        for x in (1, 2, 3):
+            for z in (1, 2, 3):
+                t.set(x, y, z, "minecraft:polished_andesite" if y in (4, 8) else v.stone_mix(rng))
+    for y in (5, 6):
+        t.set(2, y, 1, "minecraft:light_blue_stained_glass")
+    t.set(2, 2, 1, "minecraft:light_blue_stained_glass")
+    stair, half, full = v.COPPER_ROOF
+    ring = {(x, z) for x in range(0, 5) for z in range(0, 5)}
+    for x, z in sorted(ring):
+        if x in (0, 4) or z in (0, 4):
+            t.set(x, 9, z, *v.slab(half))
+    for y in (9, 10, 11):
+        for x in (1, 2, 3):
+            for z in (1, 2, 3):
+                if y < 11 or x == 2 or z == 2:
+                    t.set(x, y, z, full)
+    for y in (12, 13):
+        t.set(2, y, 2, full)
+    t.set(2, 14, 2, "minecraft:lightning_rod", {"facing": "up", "powered": "false", "waterlogged": "false"})
+    kit.jigsaw_door(t, 5, 4, "spruce")
+    v.window(t, 6, 2, 4, "north", shutters=None)
+    v.window(t, 7, 2, 6, "east")
+    v.window(t, 1, 2, 6, "west")
+    v.window(t, 4, 2, 8, "south")
+    flower_box(t, 6, 2, "red_tulip", "allium")
+    # Inside.
+    stove_pipe(t, rng, 8, 7, 9)
+    hearth(t, 6, 7, "west")
+    kit.crafting(t, 6, 6)
+    kit.beds(t, (2, 6, "south"), (4, 6, "south"))
+    kit.chest(t, 2, 5, "east")
+    kit.lamp(t, 4, 6, 3, 1)
+    v.house_sign(t, 7, 0)
+    return t
+
+
+def twin_house():
+    """The twin house (Ashmark, 9 x 9): 2 narrow houses with a common wall, one yellow and one white, each with its own
+    door and its own steep gable. 4 beds."""
+    rng = random.Random(3513)
+    t = v.open_ground(9, 16, 9)
+    for x0, paint in ((0, "minecraft:yellow_terracotta"), (4, v.DAUB)):
+        look = kit.Look("minecraft:cobblestone", paint, v.DARK_LOG, kit.DARK_ROOF if x0 else kit.BRICK_ROOF, None, paint)
+        kit.house(t, look, x0, 2, x0 + 4, 7, 5, rise=2, out=(0, 0), verge=(1, 1))
+    for x0, wood in ((0, "spruce"), (4, "dark_oak")):
+        x = x0 + 2
+        v.wood_door(t, x, 1, 2, "north", wood)
+        v.path_to_door(t, x, 2)
+        v.window(t, x, 7, 2, "north")
+        v.window(t, x, 2, 7, "south")
+        v.window(t, x, 7, 7, "south")
+        kit.beds(t, (x - 1, 5, "south"), (x + 1, 5, "south"))
+        kit.chest(t, x - 1, 3, "east")
+        kit.lamp(t, x, 5, 3, 1)
+    for x in range(2, 7):
+        t.set(x, 0, 0, "minecraft:dirt_path")
+    kit.entrance(t, 2, 2)
+    kit.crafting(t, 3, 3)
+    hearth(t, 7, 3, "west")
+    v.window(t, 0, 2, 4, "west")
+    v.window(t, 8, 2, 4, "east")
+    v.stack(t, 4, 8, 4, 8, 1, 12, lambda p: v.rubble(rng))
+    v.house_sign(t, 8, 0)
+    return t
+
+
 HOMES = {"valeholm": (red_cabin, loft_house, stave_house, straw_farm),
-         "sunreach": (white_house, tower_house, wind_house, tile_house, palm_house)}
+         "sunreach": (white_house, tower_house, wind_house, tile_house, palm_house),
+         "ashmark": (stepped_house, straw_cottage, turret_house, twin_house)}
 for _culture, _builds in HOMES.items():
     for _build in _builds:
         v.CATALOGUE[f"home_{_build.__name__}"] = v.CataloguePiece(
-            "home", lambda build=_build: kit.finish(build()), {"houses": 1}, (_culture,), _culture)
+            "home", lambda build=_build: kit.finish(build()), {"houses": 1},
+            (v.BASE_STYLE if _culture == v.BASE_CULTURE else _culture,), _culture)
