@@ -30,8 +30,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The players who help a faction village during a raid. A raid is at a faction village as in {@link VillageRaids}.
  *
  * <p>Rule: a player helps when, during the raid (before its victory or its loss), the player is in the raid area
- * ({@link #RAID_AREA_RADIUS} blocks or less from the center of the raid, or near the village) and hurts the raiders of the raid. The player
- * helps when one of these conditions is true:
+ * ({@link #RAID_AREA_RADIUS} blocks or less from the center of the raid, or near the village) and hurts the raiders
+ * of the raid. The player helps when one of these conditions is true:
  * <ul>
  *   <li>the player kills {@code raidRewards.minKills} raiders or more.</li>
  *   <li>the player gives {@code raidRewards.minDamage} damage or more to the raiders (0: the damage does not count).</li>
