@@ -18,8 +18,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
- * A spare plot of a plan with a free outline: a terrace for a later building (see {@link VillagePlots.Area}). The
- * generation of the game does not use this piece.
+ * A spare plot of a plan with a free outline: a terrace for a later building (see {@link VillagePlots.Area}).
  *
  * <p>The piece makes the ground flat at the floor of the plot. It clears the terrain above the floor, fills the space
  * under it and keeps the top block of the terrain. The growth of the village reads the plot from the piece, thus a

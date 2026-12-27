@@ -27,7 +27,7 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
  * The ground of a village with a free outline: a piece with no blocks. The builders read it for the next wall of the
- * village (see {@link FreeRings}). The generation of the game does not use this piece.
+ * village (see {@link FreeRings}).
  */
 public final class FreeOutlinePiece extends StructurePiece implements PieceBeardifierModifier {
     /** The values of a gate in the save: cell, direction, height, length of the span and 1 for a bridge. */

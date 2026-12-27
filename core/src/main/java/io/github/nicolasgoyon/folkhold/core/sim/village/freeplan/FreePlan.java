@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
  * The plan of a village with a free outline: its ground, its streets and its buildings. The study
  * {@code docs/research/greedy-2d-prototype.md} gives the rules and their measures.
  *
- * <p>The same site, catalogue and level give the same plan. The generation of the game does not use this plan.
+ * <p>The same site, catalogue and level give the same plan.
  */
 public final class FreePlan {
     /** The band around a building with no high ground, in cells. */

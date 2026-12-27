@@ -70,7 +70,8 @@ public final class FreeVillageGameTests {
         List<String> jobs = Economies.eligibleJobs(level.registryAccess().lookupOrThrow(Registries.BIOME)
                 .getOrThrow(Biomes.PLAINS), villageLevel, style.culture).stream().map(job -> job.id())
                 .limit(LevelTables.get().traits(villageLevel).jobSlots()).toList();
-        return FreeNeeds.of(pools, villageLevel, VillageSizes.forLevel(villageLevel), jobs,
+        return FreeNeeds.of(pools, villageLevel, VillageSizes.forLevel(villageLevel), given -> Stream.concat(given.stream(),
+                        jobs.stream().filter(job -> !given.contains(job))).limit(Math.max(given.size(), jobs.size())).toList(),
                 VillageBeds.planBeds(LevelTables.get().traits(villageLevel).maxPopulation()), RandomSource.create(1));
     }
 

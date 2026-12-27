@@ -258,7 +258,20 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the start, or empty if no village starts there
      */
     public Optional<Start> generatedStart(GenerationContext context, int level) {
-        return start(context).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
+        return generatedStart(context, level, _ -> true);
+    }
+
+    /**
+     * As {@link #generatedStart(GenerationContext, int)}, for a village of some variants. The test of the variant comes
+     * before the search of the heart.
+     *
+     * @param context the context of the generation at the start chunk
+     * @param level   the start level
+     * @param variant the test of the variant of the site
+     * @return the start, or empty if no village of these variants starts there
+     */
+    Optional<Start> generatedStart(GenerationContext context, int level, Predicate<Variant> variant) {
+        return start(context).filter(start -> variant.test(start.variant())).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
                 .map(start -> shifted(context, start, level));
     }
 
@@ -269,6 +282,12 @@ public final class FortifiedVillageStructure extends Structure {
      * structure ({@code max_distance_from_center}).
      */
     private Start shifted(GenerationContext context, Start start, int level) {
+        if (FreeVillage.applies(context, start)) {
+            return moved(context, start, HeartSearch.offset(FreeVillage.key(context), () -> {
+                BlockPos plaza = FreeVillage.plaza(start.terrain(), context.chunkPos());
+                return new HeartSite.Offset(plaza.getX() - start.center().getX(), plaza.getZ() - start.center().getZ());
+            }));
+        }
         int shift = HeartSearch.shift();
         if (shift == 0 || start.cave().isPresent() || start.maritime()) {
             return start;
@@ -277,7 +296,11 @@ public final class FortifiedVillageStructure extends Structure {
         int limit = maxDistanceFromCenter - radius;
         HeartSearch.Key key = new HeartSearch.Key(context.chunkGenerator(), context.randomState(), context.seed(),
                 context.chunkPos().pack(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
-        HeartSite.Offset offset = HeartSearch.offset(key, () -> search(context, start, shift, limit, radius));
+        return moved(context, start, HeartSearch.offset(key, () -> search(context, start, shift, limit, radius)));
+    }
+
+    /** The start with its plaza at an offset. */
+    private static Start moved(GenerationContext context, Start start, HeartSite.Offset offset) {
         if (offset.equals(HeartSite.Offset.ZERO)) {
             return start;
         }
@@ -506,9 +529,17 @@ public final class FortifiedVillageStructure extends Structure {
         /**
          * The pieces of the village structure: the plaza first, then the streets, the buildings of the core, the
          * first wall and the ramp profiles of the streets. The ring districts place the rings and their bands (see
-         * {@link VillageRings}).
+         * {@link VillageRings}). In a village with a free outline, the streets are before the buildings: the ground
+         * comes first.
          */
         public List<StructurePiece> pieces() {
+            if (streets.stream().anyMatch(FreeOutlinePiece.class::isInstance)) {
+                List<StructurePiece> pieces = new ArrayList<>(village.subList(0, 1));
+                pieces.addAll(streets);
+                pieces.addAll(village.subList(1, village.size()));
+                pieces.addAll(wall);
+                return pieces;
+            }
             List<StructurePiece> pieces = new ArrayList<>(village);
             pieces.addAll(wall);
             pieces.addAll(streets);
@@ -662,6 +693,9 @@ public final class FortifiedVillageStructure extends Structure {
     Layout layout(GenerationContext context, Start start, int level) {
         if (start.cave().isPresent()) {
             return CaveVillage.layout(this, context, start, level);
+        }
+        if (FreeVillage.applies(context, start)) {
+            return FreeVillage.layout(context, start, level);
         }
         VillageSize size = VillageSizes.forLevel(level);
         boolean bands = hasBands(size);
