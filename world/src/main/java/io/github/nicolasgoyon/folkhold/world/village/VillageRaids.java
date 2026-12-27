@@ -31,8 +31,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       interest near this position. With two villages near each other, this center can be nearer to the other
  *       village.</li>
  *   <li>Spawn: the raiders of a new wave of such a raid spawn at a position of {@link RaidSpawns}: on natural ground,
- *       out of the walls, on land, under the open sky, not in a hole or a ravine, with a path to the village. All the raiders of a wave
- *       spawn at the same position. When no position is good, the raiders keep the vanilla position.</li>
+ *       out of the walls, on land, under the open sky, not in a hole or a ravine, with a path to the village. All the
+ *       raiders of a wave spawn at the same position. When no position is good, the raiders keep the vanilla
+ *       position.</li>
  *   <li>March: each raider gets a {@link MarchOnVillageGoal}. The goal works only in a raid at a faction village. The
  *       raider walks to the approach of the nearest gate, then through the gate to the heart. It crosses the
  *       rivers.</li>
@@ -191,8 +192,8 @@ public final class VillageRaids {
 
     /**
      * The raid of a village that a position is near: in the structure area of the village, or {@link #RAID_MARGIN}
-     * blocks or less from it. The vanilla raid covers the positions at 96 blocks or less from its center only. The outer
-     * wall of a large village can be farther.
+     * blocks or less from it. The vanilla raid covers the positions at 96 blocks or less from its center only. The
+     * outer wall of a large village can be farther.
      *
      * @param level the level
      * @param pos   the position

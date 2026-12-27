@@ -95,8 +95,8 @@ public final class TestSupportGameTests {
     }
 
     /**
-     * The sky is dark or bright in the same tick as the change of the day time. A test that starts after a test at night
-     * sees the day at its tick 0.
+     * The sky is dark or bright in the same tick as the change of the day time. A test that starts after a test at
+     * night sees the day at its tick 0.
      */
     @GameTest(template = "empty", batch = "test_day_time")
     public static void theSkyFollowsTheDayTimeInTheSameTick(GameTestHelper helper) {

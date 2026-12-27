@@ -115,8 +115,8 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
     }
 
     /**
-     * The approaches of the gates of the inner walls that are between a position and the inside of these walls. An inner
-     * wall is a wall of a free outline with openings, thus it closes no ground.
+     * The approaches of the gates of the inner walls that are between a position and the inside of these walls. An
+     * inner wall is a wall of a free outline with openings, thus it closes no ground.
      *
      * @param pos the position
      * @return the approaches with the position on their side of the gate

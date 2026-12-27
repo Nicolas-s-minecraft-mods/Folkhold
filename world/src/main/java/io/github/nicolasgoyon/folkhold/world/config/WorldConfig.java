@@ -281,9 +281,9 @@ public final class WorldConfig {
                 .defineInRange("roundGuardShare", 0.2, 0.0, 1.0);
         CHASE_RADIUS = builder
                 .comment("Radius in blocks of the chase area around the village heart (around the home position for a",
-                        "unit without a village). The area also covers the wall of a large village and 24 blocks around it.",
-                        "A unit chases a target only in this area, and not in the territory of another faction. When",
-                        "the unit or its target leaves the area, the unit stops the chase and goes back.")
+                        "unit without a village). The area also covers the wall of a large village and 24 blocks",
+                        "around it. A unit chases a target only in this area, and not in the territory of another",
+                        "faction. When the unit or its target leaves the area, the unit stops the chase and goes back.")
                 .translation(KEY_PREFIX + "chaseRadius")
                 .defineInRange("chaseRadius", 64, 4, 200);
         ALERT_RADIUS = builder
@@ -349,8 +349,8 @@ public final class WorldConfig {
                 .comment("Largest distance in blocks of the heart of a new village from its structure start. On a",
                         "steep start, the plaza moves to flatter ground at this distance or nearer. The range of the",
                         "structure can give a smaller limit. 0 turns off the search. Only a world that a version with",
-                        "the search creates moves its villages. The value applies to the villages that the game did not",
-                        "generate.")
+                        "the search creates moves its villages. The value applies to the villages that the game did",
+                        "not generate.")
                 .translation(KEY_PREFIX + "heartShift")
                 .defineInRange("heartShift", 48, 0, 48);
         HEART_WATER_PERCENT = builder
@@ -363,8 +363,8 @@ public final class WorldConfig {
                 .defineInRange("heartWaterPercent", VillageSite.MAX_WET_PERCENT, 0, VillageSite.NO_WET_LIMIT);
         HEART_WATER_WIDE_PERCENT = builder
                 .comment("Largest part in percent of wet points (water or lava) in the wide square around the heart of",
-                        "a new village on land. The site check reads 25 points, 16 blocks apart, in a square of 65 x 65",
-                        "blocks around the middle of the plaza. A site with more wet points is refused. A maritime",
+                        "a new village on land. The site check reads 25 points, 16 blocks apart, in a square of 65 x",
+                        "65 blocks around the middle of the plaza. A site with more wet points is refused. A maritime",
                         "village has no such limit. 100 turns off the rule. The value applies to the villages that the",
                         "game did not generate.")
                 .translation(KEY_PREFIX + "heartWaterWidePercent")
@@ -383,7 +383,8 @@ public final class WorldConfig {
                 .translation(KEY_PREFIX + "garrison")
                 .push("garrison");
         GARRISON_REFILL_DELAY_SECONDS = builder
-                .comment("Time in seconds before the village spawns a new unit for a dead one. The village must be calm.")
+                .comment("Time in seconds before the village spawns a new unit for a dead one. The village must be",
+                        "calm.")
                 .translation(KEY_PREFIX + "garrisonRefillDelaySeconds")
                 .defineInRange("refillDelaySeconds", 300, 10, 86400);
         GARRISON_ACTIVATION_RADIUS = builder
@@ -626,8 +627,8 @@ public final class WorldConfig {
                 .defineInRange("spawnMaxDistance", 56, 16, 80);
         RAID_CAMP_SIDE_DISTANCE = builder
                 .comment("A raid at a faction village comes from the side of the nearest pillager camp when the center",
-                        "of the camp is this distance or less from the heart, in blocks. 0 turns it off: the waves come",
-                        "from a random direction.")
+                        "of the camp is this distance or less from the heart, in blocks. 0 turns it off: the waves",
+                        "come from a random direction.")
                 .translation(KEY_PREFIX + "raidCampSideDistance")
                 .defineInRange("campSideDistance", 512, 0, 4096);
         RAID_CAMP_SIDE_SPREAD = builder
@@ -721,8 +722,8 @@ public final class WorldConfig {
                 .translation(KEY_PREFIX + "reputationRaidCaravan")
                 .defineInRange("raidCaravan", -150, -1000, 0);
         REPUTATION_TAKE_SHIP = builder
-                .comment("Change when the player takes or breaks the moored ship of a port. The ship needs the mod Small",
-                        "Ships.")
+                .comment("Change when the player takes or breaks the moored ship of a port. The ship needs the mod",
+                        "Small Ships.")
                 .translation(KEY_PREFIX + "reputationTakeShip")
                 .defineInRange("takeShip", -60, -1000, 0);
         builder.pop();
@@ -827,7 +828,9 @@ public final class WorldConfig {
                 .translation(KEY_PREFIX + "economy")
                 .push("economy");
         ECONOMY_WORKERS_PER_JOB = builder
-                .comment("Inhabitants for one active job in the economy: each cycle runs at most population / workersPerJob job slots. In a village with job posts, the household of a post shows the job, and this value does not change the households.")
+                .comment("Inhabitants for one active job in the economy: each cycle runs at most population /",
+                        "workersPerJob job slots. In a village with job posts, the household of a post shows the job,",
+                        "and this value does not change the households.")
                 .translation(KEY_PREFIX + "economyWorkersPerJob")
                 .defineInRange("workersPerJob", 2, 1, 20);
         ECONOMY_DECAY_RATE = builder
@@ -847,8 +850,8 @@ public final class WorldConfig {
                 .translation(KEY_PREFIX + "economyTreasuryMinimum")
                 .defineInRange("treasuryMinimum", 100, 0, 1_000_000);
         ECONOMY_SKILL_CYCLE_EXPERIENCE = builder
-                .comment("Experience that each active job post gets in its job at each cycle. 0: a post gets experience",
-                        "only from the trades.",
+                .comment("Experience that each active job post gets in its job at each cycle. 0: a post gets",
+                        "experience only from the trades.",
                         "The skill levels: Novice 0, Apprentice 10, Journeyman 70, Expert 150, Master 250.")
                 .translation(KEY_PREFIX + "economySkillCycleExperience")
                 .defineInRange("skillCycleExperience", 0, 0, 1000);
@@ -887,7 +890,8 @@ public final class WorldConfig {
                 .translation(KEY_PREFIX + "economyJobTradeBuyMarkdown")
                 .defineInRange("jobTradeBuyMarkdown", 0.70, 0.01, 10.0);
         ECONOMY_JOB_TRADE_WORK_FACTOR = builder
-                .comment("Factor of the sum of the local prices of the materials of a job trade that a worker makes to order.")
+                .comment("Factor of the sum of the local prices of the materials of a job trade that a worker makes",
+                        "to order.")
                 .translation(KEY_PREFIX + "economyJobTradeWorkFactor")
                 .defineInRange("jobTradeWorkFactor", 1.25, 0.1, 10.0);
         builder.pop();
@@ -1090,8 +1094,8 @@ public final class WorldConfig {
                 .translation(KEY_PREFIX + "merchantAllyFactor")
                 .defineInRange("allyFactor", 0.8, 0.1, 1.0);
         FERRY_PRICE = builder
-                .comment("Price of a crossing with the ferry of a village, in emeralds. A friend pays 3/4 of it and an ally",
-                        "pays 1/2 of it. 0: the ferry is free.")
+                .comment("Price of a crossing with the ferry of a village, in emeralds. A friend pays 3/4 of it and an",
+                        "ally pays 1/2 of it. 0: the ferry is free.")
                 .translation(KEY_PREFIX + "ferryPrice")
                 .defineInRange("ferryPrice", 4, 0, 64);
         builder.pop();

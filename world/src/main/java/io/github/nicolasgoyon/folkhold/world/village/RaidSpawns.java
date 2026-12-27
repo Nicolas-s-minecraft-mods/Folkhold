@@ -199,7 +199,8 @@ public final class RaidSpawns {
         Map<Check, Integer> rejected = new EnumMap<>(Check.class);
         for (int i = 0; i < TRIES && paths < MAX_PATHS; i++) {
             double angle = angle(random, side, spread, i);
-            double distance = Math.max(minDistance, walls.reach(angle) + WALL_DISTANCE) + random.nextDouble() * (maxDistance - minDistance);
+            double distance = Math.max(minDistance, walls.reach(angle) + WALL_DISTANCE)
+                    + random.nextDouble() * (maxDistance - minDistance);
             BlockPos pos = surface(level, heart.getX() + Mth.floor(Math.cos(angle) * distance),
                     heart.getZ() + Mth.floor(Math.sin(angle) * distance));
             Check check = check(level, pos);

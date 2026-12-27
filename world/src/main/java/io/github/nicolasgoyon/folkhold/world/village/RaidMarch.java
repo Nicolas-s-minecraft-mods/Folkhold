@@ -73,8 +73,8 @@ public final class RaidMarch {
     }
 
     /**
-     * The next leg of the march for a raider that is in all the closed walls and has no way to the heart: it goes to the
-     * nearest closed gate of an inner wall (see {@link VillageWalls#innerGates}).
+     * The next leg of the march for a raider that is in all the closed walls and has no way to the heart: it goes to
+     * the nearest closed gate of an inner wall (see {@link VillageWalls#innerGates}).
      *
      * @param walls    the walls of the village
      * @param isOpen   true for the approach of an open gate

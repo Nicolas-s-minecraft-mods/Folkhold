@@ -44,7 +44,9 @@ public final class RaidRewardGameTests {
     static final BlockPos CENTER = new BlockPos(16, 1, 16);
     /** The heart of the fall test, away from the bed at the center. */
     static final BlockPos HEART = new BlockPos(6, 1, 6);
-    /** The distance of a player outside the raid area, on the x axis: more than {@link RaidHelpers#RAID_AREA_RADIUS}. */
+    /**
+     * The distance of a player outside the raid area, on the x axis: more than {@link RaidHelpers#RAID_AREA_RADIUS}.
+     */
     private static final int FAR = 100;
     /** The distance from the heart to the outer wall of the large village, on the x axis. */
     private static final int FAR_WALL = 130;
@@ -140,7 +142,8 @@ public final class RaidRewardGameTests {
                     helper.assertTrue(level.getRaidAt(wall.blockPosition()) == raid[0]
                             && RaidHelpers.inRaidArea(raid[0], wall), "The raid must cover the outer wall");
                     helper.assertTrue(level.getRaidAt(far.blockPosition()) == null
-                            && !RaidHelpers.inRaidArea(raid[0], far), "The raid must not cover a place far from the wall");
+                            && !RaidHelpers.inRaidArea(raid[0], far),
+                            "The raid must not cover a place far from the wall");
                 })
                 .thenSucceed();
     }

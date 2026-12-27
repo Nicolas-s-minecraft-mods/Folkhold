@@ -34,7 +34,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * of the raid. The player helps when one of these conditions is true:
  * <ul>
  *   <li>the player kills {@code raidRewards.minKills} raiders or more.</li>
- *   <li>the player gives {@code raidRewards.minDamage} damage or more to the raiders (0: the damage does not count).</li>
+ *   <li>the player gives {@code raidRewards.minDamage} damage or more to the raiders (0: the damage does not
+ *       count).</li>
  * </ul>
  * A hit or a kill from outside the raid area does not count. Only the damage source of a player counts, as in vanilla:
  * the projectiles of the player count, a tamed wolf and the fire do not.

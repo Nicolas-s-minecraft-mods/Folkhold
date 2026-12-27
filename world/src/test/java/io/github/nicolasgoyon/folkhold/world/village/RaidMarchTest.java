@@ -126,7 +126,8 @@ class RaidMarchTest {
 
     @Test
     void withNoKnownGatesTheRaiderWalksToTheHeart() {
-        RaidMarch.Leg leg = RaidMarch.next(new VillageWalls(HEART, List.of()), RaidMarchTest::closed, new BlockPos(30, 64, 30), null);
+        RaidMarch.Leg leg = RaidMarch.next(new VillageWalls(HEART, List.of()), RaidMarchTest::closed,
+                new BlockPos(30, 64, 30), null);
 
         assertEquals(HEART, leg.target());
     }
