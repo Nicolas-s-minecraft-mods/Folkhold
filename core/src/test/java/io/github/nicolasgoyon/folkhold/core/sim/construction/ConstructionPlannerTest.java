@@ -541,6 +541,30 @@ class ConstructionPlannerTest {
         assertTrue(plan.warnings().isEmpty(), plan.warnings().toString());
     }
 
+    /** In a shaft of 1 block, the scaffolding column is directly below the block of the roof. */
+    @Test
+    void scaffoldingStandsBelowTheRoofOfANarrowShaft() {
+        Map<BuildPos, BuildBlock> walls = new HashMap<>();
+        for (int y = 1; y <= 9; y++) {
+            for (int x = -3; x <= 3; x++) {
+                for (int z = -3; z <= 3; z++) {
+                    if (x != 0 || z != 0) {
+                        walls.put(pos(x, y, z), BuildBlock.solid(STONE));
+                    }
+                }
+            }
+        }
+        BuildPos roof = pos(0, 7, 0);
+
+        Plan plan = ConstructionPlanner.plan(new Target(Map.of(roof, BuildBlock.solid(STONE))), level(walls), REACH);
+
+        assertTrue(plan.warnings().isEmpty(), plan.warnings().toString());
+        assertEquals(4, plan.count(StepType.PLACE_SCAFFOLDING));
+        assertEquals(4, plan.count(StepType.REMOVE_SCAFFOLDING));
+        assertEquals(List.of(pos(0, 5, 0)), plan.steps().stream().filter(step -> step.type() == StepType.PLACE)
+                .map(step -> step.stand().orElseThrow()).toList());
+    }
+
     /**
      * Two rooms with walls of 2 blocks, and a wall between them. The room at the east has an opening. The room at the
      * west has no opening: a step of 1 block out of it gives a way over its wall. A block above the wall between the

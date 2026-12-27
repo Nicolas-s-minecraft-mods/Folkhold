@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:tanner",
+  "tier": 3,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/tanner/tanner_vat_court_step3",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/tanner/plains/tanner_vat_court_step3",
+    "birch": "folkhold_world:catalogue/sunreach/tanner/birch/tanner_vat_court_step3",
+    "savanna": "folkhold_world:catalogue/sunreach/tanner/savanna/tanner_vat_court_step3",
+    "desert": "folkhold_world:catalogue/sunreach/tanner/desert/tanner_vat_court_step3",
+    "swamp": "folkhold_world:catalogue/sunreach/tanner/swamp/tanner_vat_court_step3"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 21,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 6,
+    "work_blocks": 9
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

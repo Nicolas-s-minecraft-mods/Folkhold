@@ -577,6 +577,8 @@ public final class ConstructionPlanner {
      *   <li>then the column with the fewest new blocks. Thus a column on top of an existing column makes it
      *       higher.</li>
      * </ol>
+     * With no column next to the block, the column is directly below the block, and the block is one block above the
+     * head. An example is the ridge above a narrow room.
      *
      * @param climbable true if a builder can go to the bottom of a column, to climb it. The bottom of a column on top
      *                  of an existing column is the bottom of the existing column.
@@ -622,7 +624,14 @@ public final class ConstructionPlanner {
             }
         }
         if (bestStand == null) {
-            return Optional.empty();
+            BuildPos under = pos.below().below();
+            boolean free = reach.contains(under, pos) && freeForScaffolding(under) && freeForScaffolding(pos.below())
+                    && partner.filter(other -> under.equals(other) || pos.below().equals(other)).isEmpty();
+            bestCells = free ? columnBelow(under) : List.of();
+            if (bestCells.isEmpty() || !climbable.test(columnBottom(bestCells.get(bestCells.size() - 1)))) {
+                return Optional.empty();
+            }
+            bestStand = under;
         }
         List<BuildPos> column = new ArrayList<>(bestCells);
         Collections.reverse(column);

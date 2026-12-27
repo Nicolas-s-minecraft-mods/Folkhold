@@ -53,7 +53,7 @@ public final class CatalogueVillageBuildingGameTests {
     public static void churchesHaveABellAndNoBed(GameTestHelper helper) {
         Block churchSign = ModBlocks.buildingSign(BuildingSignKind.CHURCH);
         List<String> problems = new ArrayList<>();
-        int checked = check(helper, "church", (id, template) -> {
+        int checked = check(helper, "church", (id, tier, template) -> {
             if (!hasSign(template, churchSign, SignForm.BOARD)) {
                 problems.add(id + " has no church sign, or a church sign that is not a board on a wall");
             }
@@ -80,7 +80,7 @@ public final class CatalogueVillageBuildingGameTests {
     public static void tavernsHaveASignBarrelsAndNoBed(GameTestHelper helper) {
         Block tavernSign = ModBlocks.buildingSign(BuildingSignKind.TAVERN);
         List<String> problems = new ArrayList<>();
-        int checked = check(helper, "tavern", (id, template) -> {
+        int checked = check(helper, "tavern", (id, tier, template) -> {
             if (!hasWallSign(template, tavernSign)) {
                 problems.add(id + " has no tavern sign, or a tavern sign that is not on a wall");
             }
@@ -104,7 +104,7 @@ public final class CatalogueVillageBuildingGameTests {
     public static void banksHaveAVaultAndFourChests(GameTestHelper helper) {
         Block sign = ModBlocks.buildingSign(BuildingSignKind.BANK);
         List<String> problems = new ArrayList<>();
-        int checked = check(helper, "bank", (id, template) -> {
+        int checked = check(helper, "bank", (id, tier, template) -> {
             if (!hasSign(template, sign, SignForm.BOARD)) {
                 problems.add(id + " has no bank sign, or a bank sign that is not a board on a wall");
             }
@@ -128,7 +128,7 @@ public final class CatalogueVillageBuildingGameTests {
     public static void townHallsHaveASignALecternAndNoBed(GameTestHelper helper) {
         Block sign = ModBlocks.buildingSign(BuildingSignKind.TOWN_HALL);
         List<String> problems = new ArrayList<>();
-        int checked = check(helper, "town_hall", (id, template) -> {
+        int checked = check(helper, "town_hall", (id, tier, template) -> {
             if (!hasSign(template, sign, SignForm.BOARD)) {
                 problems.add(id + " has no town hall sign, or a town hall sign that is not a board on a wall");
             }
@@ -160,7 +160,7 @@ public final class CatalogueVillageBuildingGameTests {
                 problems.add(meta.id() + " has the pools " + meta.pools());
             }
         }
-        int checked = check(helper, "market", (id, template) -> {
+        int checked = check(helper, "market", (id, tier, template) -> {
             List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), marketSign);
             if (signs.size() != 1 || !hasPost(template, signs.get(0))) {
@@ -188,8 +188,11 @@ public final class CatalogueVillageBuildingGameTests {
                 && signs.stream().allMatch(info -> info.state().getValue(BuildingSignBlock.FORM) == form);
     }
 
+    /** The beds that each tier above the first adds to a home. */
+    private static final int STOREY_BEDS = 2;
     /**
-     * The beds of each family of the catalogue homes, by the start of the building name: the least and the most beds.
+     * The beds of each family of the catalogue homes at the tier 1, by the start of the building name: the least and
+     * the most beds.
      */
     private static final List<Family> HOME_FAMILIES = List.of(new Family("hut_", 1, 2), new Family("home_", 2, 4), new Family("cottage_", 2, 3),
             new Family("townhouse_", 4, 6), new Family("longhouse_", 3, 4), new Family("farmhouse_", 3, 4),
@@ -200,14 +203,14 @@ public final class CatalogueVillageBuildingGameTests {
     }
 
     /**
-     * Each catalogue home belongs to a family and has the beds of its family, the house sign, a door and a lit
-     * campfire (the hearth or the smoke of the chimney).
+     * Each catalogue home belongs to a family and has the beds of its family and of its tier, the house sign, a
+     * door and a lit campfire (the hearth or the smoke of the chimney).
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
     public static void homesHaveTheBedsOfTheirFamilyAndAFire(GameTestHelper helper) {
         Block houseSign = ModBlocks.BUILDING_SIGNS.get(BuildingSignKind.HOUSE).get();
         List<String> problems = new ArrayList<>();
-        int checked = check(helper, "home", (id, template) -> {
+        int checked = check(helper, "home", (id, tier, template) -> {
             String name = id.getPath().substring(id.getPath().lastIndexOf('/') + 1);
             Optional<Family> family = HOME_FAMILIES.stream().filter(f -> name.startsWith(f.prefix())).findFirst();
             if (family.isEmpty()) {
@@ -215,7 +218,8 @@ public final class CatalogueVillageBuildingGameTests {
                 return;
             }
             int beds = count(template, block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
-            if (beds < family.get().leastBeds() || beds > family.get().mostBeds()) {
+            int added = STOREY_BEDS * (tier - 1);
+            if (beds < family.get().leastBeds() + added || beds > family.get().mostBeds() + added) {
                 problems.add(id + " has " + beds + " beds");
             }
             if (count(template, block -> block == houseSign) != 1) {
@@ -235,7 +239,7 @@ public final class CatalogueVillageBuildingGameTests {
 
     /** A check of one template. */
     private interface TemplateCheck {
-        void check(Identifier id, StructureTemplate template);
+        void check(Identifier id, int tier, StructureTemplate template);
     }
 
     /**
@@ -252,7 +256,7 @@ public final class CatalogueVillageBuildingGameTests {
     /**
      * Runs a check on the template of the base variant and of each biome variant of each file of a type.
      *
-     * @return the number of templates of the check
+     * @return the number of templates of the tier 1
      */
     private static int check(GameTestHelper helper, String type, TemplateCheck check) {
         StructureTemplateManager templates = helper.getLevel().getStructureManager();
@@ -264,8 +268,8 @@ public final class CatalogueVillageBuildingGameTests {
             for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 helper.assertTrue(template.isPresent(), "No template " + id);
-                check.check(id, template.orElseThrow());
-                checked++;
+                check.check(id, meta.tier(), template.orElseThrow());
+                checked += meta.tier() == 1 ? 1 : 0;
             }
         }
         return checked;

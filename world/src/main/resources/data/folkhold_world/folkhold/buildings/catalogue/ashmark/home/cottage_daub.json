@@ -1,6 +1,10 @@
 {
   "type": "home",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/ashmark/home/cottage_daub_step2",
+    "3": "folkhold_world:catalogue/ashmark/home/cottage_daub_step3"
+  },
   "styles": [
     "base"
   ],

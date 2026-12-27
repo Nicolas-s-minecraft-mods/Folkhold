@@ -7329,6 +7329,8 @@ class CataloguePiece:
     - only: the culture of the villages of the building, or None for all the cultures with its styles. A building with a
       culture is in the plan from the plan version FISHING_PORTS.
     - replaces: the path of the building that this building takes the place of in the villages of its culture, or None.
+    - tier: the tier of the piece. first: the name of the piece of tier 1, for a piece of tier 2 or 3 (see
+      storeys.add_tiers).
     """
     kind: str
     build: Callable
@@ -7338,6 +7340,8 @@ class CataloguePiece:
     type: str | None = None
     only: str | None = None
     replaces: str | None = None
+    tier: int = 1
+    first: str | None = None
 
 
 # The catalogue buildings by name (see CataloguePiece).
@@ -7491,7 +7495,17 @@ def catalogue_dark_places(t):
 
 def catalogue_template(piece, variant):
     """The template of a catalogue building for a biome variant, with the beds against the walls."""
-    return framed(variant.apply(wall_beds(piece.build())), piece.culture)
+    name = next(name for name, other in CATALOGUE.items() if other is piece)
+    family = [other for key, other in CATALOGUE.items()
+              if other is not piece and (piece.first or name) in (key, other.first)]
+    return framed(variant.apply(catalogue_raw(piece)), piece.culture,
+                  others=[variant.apply(catalogue_raw(other)) for other in family])
+
+
+def catalogue_raw(piece):
+    """The blocks of a catalogue building before the changes of the biome variant. The pieces of the tiers 2 and 3 have
+    the beds of tier 1 at their places."""
+    return wall_beds(piece.build()) if piece.tier == 1 else piece.build()
 
 
 # The plants that need the block below them, as the bushes of the game (BlockKinds of the world mod).
@@ -7608,10 +7622,13 @@ def catalogue_files():
         t = catalogue_template(piece, BASE)
         entrance, sign, job, work = markers(t)
         meta = {"type": piece.type or building_type(name, t)}
+        steps = {str(other.tier): f"{NS}:{catalogue_path(other, key)}" for key, other in CATALOGUE.items()
+                 if other.first == name}
         if job:
             meta["job"] = job
         meta.update({
-            "tier": 1,
+            "tier": piece.tier,
+            **({"steps": steps} if steps else {}),
             "styles": list(piece.styles),
             **({"culture": piece.only} if piece.only else {}),
             **({"replaces": f"{NS}:{piece.replaces}"} if piece.replaces else {}),
@@ -10654,7 +10671,9 @@ def floor_fill(t, x0, z0, x1, z1, y, block):
 
 def walls(t, x0, z0, x1, z1, y0, y1, block):
     """The walls of the box x0..x1, z0..z1 from the layer y0 to the layer y1. block is a state or a function of
-    (x, y, z, corner) that returns a state, or None for no block."""
+    (x, y, z, corner) that returns a state, or None for no block. The template keeps the box: it can be the house body of
+    a home that gets storeys (see storeys.body_of)."""
+    t.bodies.append((x0, z0, x1, z1, y0, y1))
     for x, z in ring(x0, z0, x1, z1):
         corner = x in (x0, x1) and z in (z0, z1)
         for y in range(y0, y1 + 1):
@@ -14546,6 +14565,7 @@ for _piece, _weight, _type, _builds in (
 
 def main():
     imported = imported_files()
+    storeys.add_tiers()
     check_home_steps()
     check_cliff_houses()
     check_stone_pieces()
@@ -14593,6 +14613,7 @@ sys.modules.setdefault("village", sys.modules[__name__])
 import banks  # noqa: E402,F401
 import homes  # noqa: E402,F401
 import landmarks  # noqa: E402,F401
+import storeys  # noqa: E402
 import trades  # noqa: E402,F401
 
 if __name__ == "__main__":

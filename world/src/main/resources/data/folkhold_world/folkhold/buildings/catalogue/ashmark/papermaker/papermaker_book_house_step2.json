@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:papermaker",
+  "tier": 2,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/papermaker/papermaker_book_house_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/papermaker/plains/papermaker_book_house_step2",
+    "birch": "folkhold_world:catalogue/ashmark/papermaker/birch/papermaker_book_house_step2",
+    "savanna": "folkhold_world:catalogue/ashmark/papermaker/savanna/papermaker_book_house_step2",
+    "desert": "folkhold_world:catalogue/ashmark/papermaker/desert/papermaker_book_house_step2",
+    "swamp": "folkhold_world:catalogue/ashmark/papermaker/swamp/papermaker_book_house_step2"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 19,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 4,
+    "work_blocks": 6
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

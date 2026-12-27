@@ -49,7 +49,7 @@
     "work_blocks": 3
   },
   "pools": {
-    "jobs": 0
+    "jobs": 1
   },
   "author": "nicolas-goyon",
   "source": "tools/structures/village.py",
