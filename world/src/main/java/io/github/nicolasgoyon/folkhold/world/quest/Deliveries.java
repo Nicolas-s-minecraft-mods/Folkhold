@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.economy.ItemIds;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import java.util.Optional;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
  *   <li>The player gives the items with the button of the quest screen of the village that gives the quest.</li>
  *   <li>The player must have all the items. The items leave the inventory of the player and go into the stock of
  *       the village, up to its stock capacity.</li>
+ *   <li>A delivery does not take an item with an enchantment or a name, or the armor that the player wears.</li>
  *   <li>Then the quest is complete: the player gets the emeralds and the reputation (see
  *       {@link QuestBoards#complete}).</li>
  *   <li>An expired or failed quest gives no reward.</li>
@@ -66,23 +68,29 @@ public final class Deliveries {
                 .orElse(QuestBoards.Outcome.of(false, "quest_gone"));
     }
 
-    /** The number of items of a kind in an inventory. */
+    /** The number of items of a kind in an inventory that a delivery can take (see {@link #canTake}). */
     public static int count(Inventory inventory, Item item) {
         int count = 0;
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            if (stack.is(item)) {
+            if (stack.is(item) && canTake(i, stack)) {
                 count += stack.getCount();
             }
         }
         return count;
     }
 
+    /** True for an item with no enchantment and no name of the player, out of the armor slots. */
+    private static boolean canTake(int slot, ItemStack stack) {
+        return (slot < Inventory.INVENTORY_SIZE || slot == Inventory.SLOT_OFFHAND) && !stack.isEnchanted()
+                && !stack.has(DataComponents.CUSTOM_NAME);
+    }
+
     private static void remove(Inventory inventory, Item item, int count) {
         int remaining = count;
         for (int i = 0; i < inventory.getContainerSize() && remaining > 0; i++) {
             ItemStack stack = inventory.getItem(i);
-            if (stack.is(item)) {
+            if (stack.is(item) && canTake(i, stack)) {
                 int taken = Math.min(remaining, stack.getCount());
                 stack.shrink(taken);
                 remaining -= taken;
