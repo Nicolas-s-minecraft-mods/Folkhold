@@ -7985,7 +7985,7 @@ def buttress(t, x, z, top, facing, block="minecraft:stone_bricks"):
 
 
 def candle(color, count=1, lit=True):
-    return f"minecraft:{color}candle" if color else "minecraft:candle", {
+    return f"minecraft:{color}_candle" if color else "minecraft:candle", {
         "candles": str(count), "lit": "true" if lit else "false", "waterlogged": "false"}
 
 
