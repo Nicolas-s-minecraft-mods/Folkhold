@@ -7,11 +7,11 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.MarchOnVillageGoal;
-import io.github.nicolasgoyon.folkhold.world.village.RaidMarch;
 import io.github.nicolasgoyon.folkhold.world.village.RaidSpawns;
 import io.github.nicolasgoyon.folkhold.world.village.VillageExits;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -156,7 +156,7 @@ public final class RaidGameTests {
 
         List<BlockPos> found = new ArrayList<>();
         for (int seed = 0; seed < SPAWN_TRIES; seed++) {
-            RaidSpawns.find(level, heart, List.of(), RandomSource.create(seed), RING_MIN, RING_MAX)
+            RaidSpawns.find(level, new VillageWalls(heart, List.of()), RandomSource.create(seed), RING_MIN, RING_MAX)
                     .ifPresent(found::add);
         }
         for (BlockPos pos : found) {
@@ -284,7 +284,7 @@ public final class RaidGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(horizontalDistance(raider.blockPosition(), front) <= 3.0,
                         "The raider must walk to the front of the gate: " + helper.relativePos(raider.blockPosition())))
                 .thenExecuteFor(40, () -> helper.assertTrue(isMarching(raider) && !isOpen(level, gates)
-                        && RaidMarch.squareDistance(heartPos, raider.blockPosition()) > PALISADE,
+                        && VillageWalls.squareDistance(heartPos, raider.blockPosition()) > PALISADE,
                         "The raider must stay outside while it forces the gate: "
                         + helper.relativePos(raider.blockPosition())))
                 .thenWaitUntil(() -> helper.assertTrue(isOpen(level, gates)
@@ -360,7 +360,7 @@ public final class RaidGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(forced[0]
                         && horizontalDistance(raiders.get(0).blockPosition(), heartPos) <= MarchOnVillageGoal.ARRIVAL
-                        && RaidMarch.squareDistance(heartPos, raiders.get(1).blockPosition()) < PALISADE,
+                        && VillageWalls.squareDistance(heartPos, raiders.get(1).blockPosition()) < PALISADE,
                         "A raider must force the closed gate, the vindicator must arrive at the heart, and the pillager "
                         + "with a target must be inside the palisade"))
                 .thenExecute(() -> {
@@ -838,7 +838,7 @@ public final class RaidGameTests {
                     VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
                             .getBlockEntity(helper.absolutePos(heartRelative));
                     helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
-                    List<VillageExits.Approach> approaches = VillageRaids.approaches(level, heartPos);
+                    List<VillageExits.Approach> approaches = VillageRaids.walls(level, heartPos).approaches();
                     helper.assertTrue(approaches.size() == 4 && approaches.stream()
                             .noneMatch(approach -> approach.fits(level, 1.95, 2.2)),
                             "No gate of one column must fit a ravager");
@@ -907,7 +907,7 @@ public final class RaidGameTests {
                         + helper.relativePos(ravager[0].blockPosition())))
                 .thenIdle(300)
                 .thenExecute(() -> {
-                    helper.assertTrue(RaidMarch.squareDistance(heartPos, ravager[0].blockPosition()) > PALISADE,
+                    helper.assertTrue(VillageWalls.squareDistance(heartPos, ravager[0].blockPosition()) > PALISADE,
                             "The ravager must stay outside the palisade");
                     ravager[0].discard();
                     helper.setBlock(heartRelative, Blocks.AIR);
@@ -970,7 +970,7 @@ public final class RaidGameTests {
     private static boolean closeGateOnRaiders(ServerLevel level, List<BlockPos> gates, BlockPos heartPos,
             BlockPos front, List<? extends Raider> raiders) {
         if (!anyOpen(level, gates) || raiders.stream()
-                .noneMatch(raider -> RaidMarch.squareDistance(heartPos, raider.blockPosition()) >= PALISADE)) {
+                .noneMatch(raider -> VillageWalls.squareDistance(heartPos, raider.blockPosition()) >= PALISADE)) {
             return false;
         }
         for (Raider raider : raiders) {

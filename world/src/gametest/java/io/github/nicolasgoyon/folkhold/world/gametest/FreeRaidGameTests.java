@@ -12,12 +12,12 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.MarchOnVillageGoal;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
-import io.github.nicolasgoyon.folkhold.world.village.RaidMarch;
 import io.github.nicolasgoyon.folkhold.world.village.VillageExits;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeBuildings;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeWalls;
@@ -133,7 +133,7 @@ public final class FreeRaidGameTests {
                     heart.getLayout().gates().forEach(gate -> level.setBlock(gate, level.getBlockState(gate)
                             .setValue(FenceGateBlock.OPEN, false), Block.UPDATE_CLIENTS));
                     Raid raid = new Raid(heartPos, level.getDifficulty());
-                    for (VillageExits.Approach approach : VillageRaids.approaches(level, heartPos)) {
+                    for (VillageExits.Approach approach : VillageRaids.walls(level, heartPos).approaches()) {
                         Vindicator raider = EntityType.VINDICATOR.create(level, EntitySpawnReason.EVENT);
                         raider.setPos(approach.point().getBottomCenter());
                         level.addFreshEntity(raider);
@@ -142,7 +142,7 @@ public final class FreeRaidGameTests {
                     }
                     helper.assertTrue(raiders.size() == approaches.size(), "Raiders: " + raiders.size());
                 })
-                .thenWaitUntil(() -> helper.assertTrue(raiders.stream().allMatch(raider -> RaidMarch.squareDistance(
+                .thenWaitUntil(() -> helper.assertTrue(raiders.stream().allMatch(raider -> VillageWalls.squareDistance(
                         heartPos, raider.blockPosition()) <= MarchOnVillageGoal.ARRIVAL),
                         "The raiders must go to the heart at " + heartPos.toShortString() + ": " + raiders.stream()
                                 .map(raider -> raider.blockPosition().toShortString()).toList()))

@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerCamp;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerData;
 import io.github.nicolasgoyon.folkhold.world.village.RaidSpawns;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -71,7 +72,7 @@ public final class RaidSideGameTests {
         TestSupport.thenWaitForWorker(helper, helper.startSequence(), () -> {
             found.clear();
             for (int seed = 0; seed < SPAWN_TRIES; seed++) {
-                Optional<BlockPos> pos = RaidSpawns.find(level, heart, List.of(), RandomSource.create(seed), RING_MIN,
+                Optional<BlockPos> pos = RaidSpawns.find(level, new VillageWalls(heart, List.of()), RandomSource.create(seed), RING_MIN,
                         RING_MAX, side, Math.toRadians(SPREAD));
                 pos.ifPresent(found::add);
             }
