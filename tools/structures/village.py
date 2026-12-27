@@ -2265,14 +2265,13 @@ def street_blades(t, ground, culture=None, others=()):
 
 
 def step_family(v, name):
-    """The templates of the other steps of the home of a piece of the variant v that grows in place (job_<id> and
-    job_<id>_step<step>, see home_step), with the blocks of the variant. Empty for another piece."""
-    for job in HOME_STEP_JOBS.get(v.culture, ()):
-        family = [f"job_{job}"] + [f"job_{job}_step{step}" for step in HOME_STEPS]
-        if name in family:
-            return [v.apply(v.pieces[other]() if other in STEP_NAMES else wall_beds(v.pieces[other]()))
-                    for other in family if other != name and other in v.pieces]
-    return []
+    """The templates of the other steps of the home of a piece of the variant v that grows in place (<home> and
+    <home>_step<step>, see home_step), with the blocks of the variant. Empty for another piece."""
+    family = [home := name.split("_step")[0]] + [f"{home}_step{step}" for step in HOME_STEPS]
+    if family[-1] not in v.pieces:
+        return []
+    return [v.apply(v.pieces[other]() if other in STEP_NAMES else wall_beds(v.pieces[other]()))
+            for other in family if other != name]
 
 
 def block(entry):
@@ -2996,8 +2995,6 @@ def paper_mill():
 # The new storey has the walls of the storey below and the roof of the house on it (see add_storey). A stair in the
 # storey below goes up to the new floor, through a hole in it. The style of the house gives the height of a storey
 # (see StoreyStyle).
-# The beds of each step of a home.
-STEP_BEDS = {1: HOME_BEDS, 2: 2 * HOME_BEDS, 3: 3 * HOME_BEDS}
 # The work blocks of the reach check (TemplateReach in the GameTests): the job sites of the vanilla professions, the
 # containers and the work tables, the cauldrons and the anvils.
 REACH_WORK_BLOCKS = {f"minecraft:{name}" for name in (
@@ -3471,7 +3468,7 @@ def add_storey(t, step, style):
     roof of the step before goes up on the new storey. The walls of the new storey are the walls of the ground floor,
     with a wall block in the place of a door, an opening or a work block. A chimney goes up through the new storey to
     the new roof. A stair in the storey below goes up to the new floor, and HOME_BEDS beds stand on it. The new storey
-    also has a job post (see place_post). A shed with no space for a stair gets its first stair in its yard (see
+    of a house-workshop also has a job post (see place_post). A shed with no space for a stair gets its first stair in its yard (see
     yard_stairs). The stair, the beds and the post go to the first positions where a walk from the porch reaches each
     work block and each bed (see unreachable), with no trap (see traps)."""
     sx, sy, sz = t.size
@@ -3504,7 +3501,7 @@ def add_storey(t, step, style):
     # The floor of the new storey.
     for z in range(2, depth - 1):
         for x in range(1, sx - 1):
-            if state_at(out, x, base, z)[0] == "minecraft:air":
+            if state_at(out, x, base, z)[0] == "minecraft:air" and not style.roof_at_floor:
                 out.set(x, base, z, style.floor)
     # The walls of the new storey: the walls of the ground floor. A door, an opening or a work block gets the block of
     # its row, and the first row gets the blocks of the second row.
@@ -3520,6 +3517,8 @@ def add_storey(t, step, style):
                 if entry is None or not is_wall_block(entry[0][0]) or not is_wall_block(name):
                     entry = row_block(t, x, source, z, sx, depth)
                 out.blocks[(x, base + y, z)] = entry
+    if style.roof_at_floor:
+        wall_courtyard(out, t, base, depth, style)
     # The chimneys go up through the new storey and the new roof.
     for (x, z), (entry, top) in chimneys.items():
         for y in range(base + 1, top + style.storey + 1):
@@ -3545,7 +3544,7 @@ def add_storey(t, step, style):
         if unreachable(trial) or place_beds(trial, base, depth, used) is None:
             continue
         light_storey(trial, base, depth)
-        if place_post(trial, base, depth, used) and not any(traps(trial)):
+        if (not has_job(t) or place_post(trial, base, depth, used)) and not any(traps(trial)):
             trial.fixed = set(out.fixed)
             return trial
     if step == 2:
@@ -3554,6 +3553,21 @@ def add_storey(t, step, style):
                 trial.fixed = set(out.fixed)
                 return trial
     raise ValueError(f"no stair and no beds for the step {step}")
+
+
+def wall_courtyard(t, before, base, depth, style):
+    """Puts walls around the courtyard of a house on a new storey with the floor at the layer base: the courtyard stays
+    open to the sky. The courtyard is the hole in the flat roof of the piece before. The walls are the walls of the
+    ground floor, with a window with iron bars in the place of an opening."""
+    court = {(x, z) for x in range(1, t.size[0] - 1) for z in range(2, depth - 1)
+             if state_at(before, x, base, z)[0] == "minecraft:air"}
+    for x, z in {(x + dx, z + dz) for x, z in court for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - court:
+        for y in range(1, style.wall_top + 1):
+            entry = before.blocks[(x, y, z)]
+            if is_wall_block(entry[0][0]):
+                t.blocks[(x, base + y, z)] = entry
+            else:
+                t.set(x, base + y, z, "minecraft:iron_bars" if y == 2 else style.floor)
 
 
 def door(t, x, y, z, facing, hinge="left"):
@@ -3761,6 +3775,11 @@ def place_beds(t, base, depth, taken):
 COMMON_WORK_BLOCKS = ("minecraft:barrel", "minecraft:chest", "minecraft:trapped_chest", "minecraft:crafting_table")
 
 
+def has_job(t):
+    """True if a home has a job sign: a house-workshop."""
+    return any(name == JOB_SIGN for (name, _props), _ in t.blocks.values())
+
+
 def main_work_block(t):
     """The name and the properties of the main work block of a house-workshop: its first work block that is not in
     COMMON_WORK_BLOCKS, else its first work block."""
@@ -3807,13 +3826,13 @@ def light_storey(t, base, depth):
 
 
 @functools.cache
-def home_step(culture, job, step):
-    """The piece of a step of the house-workshop of a job in the style of a culture (None for the base style), or
-    None when the home of the job does not grow in place: no stair and no beds fit in it."""
-    jobs, style = STEP_STYLES[culture]
+def home_step(style_name, name, step):
+    """The piece of a step of a home (see STEP_STYLES) in a style, or None when the home does not grow in place: no
+    stair and no beds fit in it."""
+    homes, style = STEP_STYLES[style_name]
     if step == 1:
-        return wall_beds(jobs[job]())
-    before = home_step(culture, job, step - 1)
+        return wall_beds(homes[name]())
+    before = home_step(style_name, name, step - 1)
     if before is None:
         return None
     try:
@@ -3822,13 +3841,14 @@ def home_step(culture, job, step):
         return None
 
 
-def check_home_step(culture, job, step):
+def check_home_step(style_name, home, step):
     """Stops the script when the piece of a step of a home changes a block of the step before below the new storey,
-    or has not the beds and the job signs of its step, or has a work block or a bed with no walk from the porch."""
-    style = STEP_STYLES[culture][1]
-    before, grown = home_step(culture, job, step - 1), home_step(culture, job, step)
+    or has not the beds and the job signs of its step, or has a work block or a bed with no walk from the porch. Each
+    storey of a house-workshop has a job sign. Each step gives HOME_BEDS beds."""
+    style = STEP_STYLES[style_name][1]
+    before, grown = home_step(style_name, home, step - 1), home_step(style_name, home, step)
     base = style.storey * (step - 1)
-    name = f"{culture or 'base'} job_{job}_step{step}"
+    name = f"{style_name or 'base'} {home}_step{step}"
     for pos, entry in before.blocks.items():
         if pos[1] > base or entry[0][0] == "minecraft:air" or grown.blocks.get(pos) == entry:
             continue
@@ -3840,10 +3860,10 @@ def check_home_step(culture, job, step):
                 or entry[0][0] in REACH_WORK_BLOCKS or pos[1] <= base - style.storey and not yard:
             raise SystemExit(f"{name} changes the block {entry[0][0]} at {pos}")
     signs = sum(1 for (block_name, _props), _nbt in grown.blocks.values() if block_name == JOB_SIGN)
-    if signs != step:
-        raise SystemExit(f"{name} has {signs} job signs, not {step}")
-    if bed_count(grown) != STEP_BEDS[step]:
-        raise SystemExit(f"{name} has {bed_count(grown)} beds, not {STEP_BEDS[step]}")
+    if signs != (step if has_job(before) else 0):
+        raise SystemExit(f"{name} has {signs} job signs")
+    if bed_count(grown) != bed_count(before) + HOME_BEDS:
+        raise SystemExit(f"{name} has {bed_count(grown)} beds, and the step before has {bed_count(before)}")
     problems = unreachable(grown)
     if problems:
         raise SystemExit(f"{name}: no walk to {problems}")
@@ -5733,30 +5753,35 @@ NORSE_STOREY = StoreyStyle(LONG_WALL_TOP, LONG_WALL_TOP, False, "minecraft:spruc
                            "minecraft:spruce_planks", SLAB_ROW)
 SUN_STOREY = StoreyStyle(FLAT_WALL_TOP, FLAT_WALL_TOP + 1, True, "minecraft:smooth_sandstone",
                          "minecraft:smooth_sandstone_stairs", "minecraft:smooth_sandstone", None)
-# The house-workshops and the storeys of each style: the base style (None) and the styles of the cultures.
-STEP_STYLES = {None: (JOBS, BASE_STOREY), "valeholm": (NORSE_JOBS, NORSE_STOREY),
-               "sunreach": (SUNREACH_JOBS, SUN_STOREY)}
+# The homes that grow in place, by name of the piece, and the storeys of each style: the base style (None), the styles of
+# the cultures, and the homes that only the maritime villages have.
+STEP_STYLES = {
+    None: ({**{f"job_{job}": build for job, build in JOBS.items()}, "house_cottage": cottage}, BASE_STOREY),
+    "maritime": ({"house_fishing_hut": fishing_hut}, BASE_STOREY),
+    "valeholm": ({**{f"job_{job}": build for job, build in NORSE_JOBS.items()}, "house_cottage": norse_cottage,
+                  "house_cottage_side": norse_cottage_side}, NORSE_STOREY),
+    "sunreach": ({**{f"job_{job}": build for job, build in SUNREACH_JOBS.items()}, "house_cottage": sun_cottage,
+                  "house_cottage_courtyard": sun_cottage_courtyard}, SUN_STOREY),
+}
 # The steps of the homes that grow in place, after the step 1 piece.
 HOME_STEPS = (2, 3)
-# The jobs whose house-workshop grows in place in each style: the house-workshops with a stair and beds in each step
-# (see add_storey).
-HOME_STEP_JOBS = {culture: tuple(job for job in jobs if all(home_step(culture, job, step) for step in HOME_STEPS))
-                  for culture, (jobs, _) in STEP_STYLES.items()}
-# The pieces of the steps of the homes of each style: job_<id>_step<step>, in the pool jobs_step<step>.
-STEP_PIECES = {culture: {f"job_{job}_step{step}": functools.partial(home_step, culture, job, step)
-                         for step in HOME_STEPS for job in jobs}
-               for culture, jobs in HOME_STEP_JOBS.items()}
-
-
+# The pieces of the steps of the homes of each style: <home>_step<step> (see home_step). The steps of the
+# house-workshops are in the pool jobs_step<step>, and the steps of the other homes in the pool homes_step<step>.
+STEP_PIECES = {style: {f"{name}_step{step}": functools.partial(home_step, style, name, step)
+                       for step in HOME_STEPS for name in homes}
+               for style, (homes, _) in STEP_STYLES.items()}
 # The names of the pieces of the steps of the homes: their beds come from home_step.
 STEP_NAMES = {name for pieces in STEP_PIECES.values() for name in pieces}
 
 
 def check_home_steps():
-    for culture, jobs in HOME_STEP_JOBS.items():
+    """Each home of STEP_STYLES has a piece for each step, with the blocks of the step before (see check_home_step)."""
+    for style, (homes, _) in STEP_STYLES.items():
         for step in HOME_STEPS:
-            for job in jobs:
-                check_home_step(culture, job, step)
+            for home in homes:
+                if home_step(style, home, step) is None:
+                    raise SystemExit(f"{style or 'base'} {home}_step{step}: no stair and no beds fit in the home")
+                check_home_step(style, home, step)
 
 
 # ---------------------------------------------------------------- cliff houses
@@ -6779,7 +6804,8 @@ class Variant:
         pieces only (see CAVE_PIECES)."""
         if self.cave:
             return CAVE_PIECES
-        return {**PIECES, **STEP_PIECES[self.culture], **(MARITIME if self.maritime else STYLES.get(self.culture, {}))}
+        style = {**MARITIME, **STEP_PIECES["maritime"]} if self.maritime else STYLES.get(self.culture, {})
+        return {**PIECES, **STEP_PIECES[self.culture], **style}
 
     def path(self, name):
         """The path of a file of the village for this variant, with no namespace and no extension. The files of the
@@ -6884,8 +6910,9 @@ def pools(v):
         "homes": pool([(1, house("house_cottage"))]),
         "bank": pool([(1, house("bank"))]),
         "jobs": pool([(1, house(f"job_{job}")) for job in JOBS]),
-        **{f"jobs_step{step}": pool([(1, house(f"job_{job}_step{step}")) for job in HOME_STEP_JOBS[v.culture]])
-           for step in HOME_STEPS},
+        **{f"{kind}_step{step}": pool([(1, house(name)) for name in v.pieces
+                                       if name.endswith(f"_step{step}") and name.startswith("job_") == (kind == "jobs")])
+           for kind in ("jobs", "homes") for step in HOME_STEPS},
         "market": pool([(1, house("market"))]),
         "cliff_houses": pool([(1, house(name)) for name in CLIFF_PIECES[None]]),
         "fields": pool([(1, house(f"field_{size}")) for size in FIELDS]),
@@ -6917,7 +6944,7 @@ def cave_pools(v):
         "homes": pool([(1, piece("house_cottage"))]),
         "bank": pool([(1, piece("bank"))]),
         "jobs": pool([(1, piece(f"job_{job}")) for job in JOBS]),
-        **{f"jobs_step{step}": pool([]) for step in HOME_STEPS},
+        **{f"{kind}_step{step}": pool([]) for kind in ("jobs", "homes") for step in HOME_STEPS},
         "market": pool([(1, piece("market"))]),
         "cliff_houses": pool([]),
         "fields": pool([]),
@@ -7099,8 +7126,8 @@ def write_json(path, data):
 # templates of the other biome variants. The village plan of the version CATALOGUE reads these files.
 BUILDINGS = os.path.join(DATA, "folkhold", "buildings")
 # The pools of the buildings on the plots. The other pools have the streets, the plaza and the wall.
-BUILDING_POOLS = ("houses", "homes", "bank", "jobs", "jobs_step2", "jobs_step3", "market", "cliff_houses", "fields",
-                  "mills")
+BUILDING_POOLS = ("houses", "homes", "bank", "jobs", "jobs_step2", "jobs_step3", "homes_step2", "homes_step3", "market",
+                  "cliff_houses", "fields", "mills")
 BUILDING_SIGN = f"{BLOCKS}:building_sign_"
 # The kind of the building sign of a home.
 HOME_SIGN = "house"

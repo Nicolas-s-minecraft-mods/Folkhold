@@ -60,7 +60,7 @@ import net.minecraft.world.phys.AABB;
 public final class BuildingCatalogueGameTests {
     /** The pools of the buildings on the plots, as {@code tools/structures/village.py} names them. */
     private static final Set<String> BUILDING_POOLS = Set.of("houses", "homes", "bank", "jobs", "jobs_step2",
-            "jobs_step3", "market", "cliff_houses", "fields", "mills");
+            "jobs_step3", "homes_step2", "homes_step3", "market", "cliff_houses", "fields", "mills");
 
     /** The folder of the catalogue buildings of the mod, in the ids of the building files. */
     private static final String CATALOGUE_FOLDER = "catalogue/";

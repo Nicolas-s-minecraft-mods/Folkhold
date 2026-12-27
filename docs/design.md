@@ -871,10 +871,10 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
   - The job posts and the households of the home do not change, and the beds of the step before stay. The households stay in the home during the construction. At the end, the scan of the heart gives the home a new post with the 2 beds of the new storey: the village has more places and one more job of this type.
   - The heart saves the piece of the step of each home that grows in place (`GrownHomes`). The reference of the repairs has this piece in the place of the piece of the structure (`VillageReference.withReplaced`). When the site of the home ends, the growth removes its box from the boxes that the repairs keep (`VillageRepairData.removeConstruction`). The repairs compare the home with the piece of its step. A site that stops before its end leaves the piece of the step in the reference. The repairs then build the missing blocks of the home.
   - The growth makes one home larger at a time, as it builds one new home at a time. Each new storey takes a free post of the village. With no free post, only a surplus of a resource makes a home larger (see "New homes").
-  - Limits: only the homes of the village structure grow. The homes that the builders build on the free plots are not pieces of the structure. Only the homes with a piece of a next step grow: all the house-workshops (the cave villages have no step pieces).
-- **Pieces of the homes that grow in place** (pieces of the structure script, `add_storey`, `StoreyStyle`, `home_step`, pools `jobs_step2` and `jobs_step3` of each variant, `VillageGrowth.HOME_STEPS`). A house-workshop has a piece of step 2 (`job_<id>_step2`, a second storey and 4 beds). It also has a piece of step 3 (`job_<id>_step3`, a third storey and 6 beds). These pieces are in the style of its culture and in its biome variants. The maritime villages use the pieces of the base style.
+  - Limits: only the homes of the village structure grow. The homes that the builders build on the free plots are not pieces of the structure. Only the homes with a piece of a next step grow: the house-workshops, the cottages and the maritime fishing hut (the cave villages have no step pieces).
+- **Pieces of the homes that grow in place** (pieces of the structure script, `add_storey`, `StoreyStyle`, `home_step`, pools `jobs_step2`, `jobs_step3`, `homes_step2` and `homes_step3` of each variant, `VillageGrowth.HOME_STEPS`). A house-workshop has a piece of step 2 (`job_<id>_step2`, a second storey and 4 beds). It also has a piece of step 3 (`job_<id>_step3`, a third storey and 6 beds). A cottage and the fishing hut have the same steps (`house_cottage_step2`): each step gives 2 more beds. These pieces are in the style of its culture and in its biome variants. The maritime villages use the pieces of the base style.
   - Each step keeps the blocks of the step before at the same positions, except the roof and the blocks of the new stair. The job sign, the house sign, the work blocks, the beds and the door do not move. The piece has the width and the depth of the step 1 piece, thus it stays on its plot with its setback. The builders add blocks and remove few.
-  - The new storey has the walls of the ground floor. A wall block takes the place of a door, an opening or a work block. The roof of the house goes up on the new storey. A chimney goes up through the new storeys. A stair in the storey below goes up through a hole in the new floor. Each new storey has 2 beds, a job post and a wall torch on each side wall. The job post is the main work block of the job (`main_work_block`) against a wall, with a small job sign on the wall above it (`place_post`). The style gives the storeys:
+  - The new storey has the walls of the ground floor. A wall block takes the place of a door, an opening or a work block. The roof of the house goes up on the new storey. A chimney goes up through the new storeys. A stair in the storey below goes up through a hole in the new floor. Each new storey has 2 beds and a wall torch on each side wall. The storey of a house-workshop and of the fishing hut also has a job post. The job post is the main work block of the job (`main_work_block`) against a wall, with a small job sign on the wall above it (`place_post`). The style gives the storeys:
 
     | Style | Height of a storey | Floor of the new storey | Stair |
     | --- | --- | --- | --- |
@@ -882,9 +882,9 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
     | Valeholm | 3 | planks on the top logs of the walls | 2 steps of spruce, and a hole above the cell behind the stair |
     | Sunreach | 4 | the flat roof (a copy of the roof and its parapet goes on the new storey) | 3 steps of smooth sandstone |
 
-    The base and the Valeholm styles add a row of slabs over the porch at step 2.
+    The base and the Valeholm styles add a row of slabs over the porch at step 2. The Sunreach cottage with a courtyard keeps its courtyard open to the sky: each new storey has walls around it, with windows (`wall_courtyard`).
   - The script places the stair and the beds at the first positions that obey the rule of `TemplateReach`. With these positions, a walk from the porch reaches each work block and each bed. The walk reaches a bed when it reaches a position next to its head at the level of the bed. This position is on a side that is not the side of the foot. Thus 2 beds side by side do not take the only free position next to a head. The search tries 400 stairs and 8 positions of a bed at most. The script stops when a step changes a block of the step before (except the stair). It also stops when a step has the wrong number of beds or of job signs, or a work block or a bed with no walk.
-  - The homes with steps: all the 34 house-workshops of the base, the Valeholm and the Sunreach styles. The cave variant has empty step pools. The cottages have no step pieces.
+  - The homes with steps: all the 34 house-workshops of the base, the Valeholm and the Sunreach styles. The cottages of these styles and the maritime fishing hut also have steps. The cave variant has empty step pools.
   - A shed with a yard of the base style (21 house-workshops) has 2 rows, with no space for a stair. Its first stair goes up from the yard along the back wall, to a door in the back wall of the new storey (`yard_stairs`). The stair takes cells with air first, then cells with plants. A window next to a bed starts above the bed. In the pen of the rancher and of the shepherd, the stair starts at the back door of the shed. A fence goes along the stair and along the walkway from this door to the trough. The fence also stands on a hay block next to the stair: no animal gets onto the stair, and no villager falls into the pen. The stair to the third storey is in the second storey.
   - The GameTest `HomeStepTemplateGameTests` checks each step piece against its step 1 piece, its beds and the walk to each bed and work block. It also checks that `VillagePens` finds a closed pen in the steps of the rancher and the shepherd. The plan test of the village pieces (`eachVillagePlanHasNoWarning`) covers the step pieces.
 - **Fields and mills** (pieces of the structure script, `LAND`, `FIELDS`, `field`, `windmill`): the pieces of the land outside the palisade. They are in the pool `fields` (`field_small`, `field_large`) and the pool `mills` (`mill` with the weight 1, `mill_tower`, `mill_post` and `mill_smock` with the weight 2) of each variant. The front of a piece is its north side (z = 0): a row of ground with the building sign. The pieces have no jigsaw connector.
@@ -915,6 +915,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
   | 2 | 4 | 2 |
   | 3 | 6 | 3 |
 
+  A cottage has 3 beds in tier 1, 5 beds in tier 2 and 7 beds in tier 3: each tier gives 2 beds.
 - **Tiers of a workshop**: a tier of a workshop gives more job posts. A house-workshop (`job_<id>`) is a home and a workshop: each tier gives 2 beds and 1 job post. Tier 1 has 1 post, tier 2 has 2 posts, and tier 3 has 3 posts. Each new storey has 1 job sign and 1 work block of the job, and the 2 beds of the household of the new post.
 - **No upgrade**: the plaza, the well, the gates and the walls (palisade, stone wall, towers) have one form only. The streets also have no tier. The market, the bank, the fields, the mill, the barracks, the storehouse and the forge have no tier pieces in this plan.
 - **Level limit**: the tier of the village gives the highest tier of its buildings. A hamlet and a village have tier 1. A town has tier 2. A city and a capital have tier 3. This is the rule of the steps (`BuildingTiers.maxTier`).
@@ -929,44 +930,37 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 | --- | --- | --- | --- |
 | Base | 13 house-workshops in a full house. Food and wood: baker, pastry cook, butcher, sawyer, sawyer (spruce). Craft: mason, smelter, gold smelter, blacksmith, tinker, carpenter, weaver, papermaker | 9 × 9 | Yes, with 1 job post at each tier |
 | Base | 21 house-workshops with a shed and a yard. Land: beekeeper, farmer, forager, gardener, gardener (jungle), rancher, shepherd. Wood and stone: 8 lumberjacks (oak, acacia, birch, cherry, dark oak, jungle, mangrove, spruce), miner, digger. Craft: dyer, fisher, fletcher, tanner | 9 × 9 | Yes, with 1 job post at each tier and the first stair in the yard |
-| Base | Cottage (`house_cottage`, 3 beds) | 9 × 9 | No |
+| Base | Cottage (`house_cottage`, 3 beds) | 9 × 9 | Yes, 5 and 7 beds |
 | Base | Cliff houses (`cliff_house_2`, `cliff_house_3`) | 9 × 9 | Tiers 2 and 3 only |
 | Base | No tier: bank 9 × 9, market 15 × 9, mill 9 × 8, small field 11 × 12, large field 17 × 12. Also no tier: barracks, storehouse and forge, 9 × 9 each | | |
 | Maritime | The pieces of the base style, with the same footprints and the same step pieces | 9 × 9 | As in the base style |
-| Maritime | Fishing huts (`house_fishing_hut` and 1 for each culture, 2 beds each) | 9 × 9 | No |
+| Maritime | Fishing hut (`house_fishing_hut`, 2 beds) | 9 × 9 | Yes, with 1 job post at each tier |
+| Maritime | Fishing huts of the cultures (1 for each culture, 2 beds each) | 9 × 9 | No |
 | Maritime | No tier: fish markets 9 × 9, smokehouses 9 × 9 (the shared pieces and 1 of each for each culture) | | |
 | Valeholm | 34 house-workshops (the same jobs as the base style) | 9 × 17 | Yes, with 1 job post at each tier |
-| Valeholm | Cottages (`house_cottage` 9 × 17, `house_cottage_side` 17 × 10, 3 beds each) | | No |
+| Valeholm | Cottages (`house_cottage` 9 × 17, `house_cottage_side` 17 × 10, 3 beds each) | | Yes, 5 and 7 beds |
 | Valeholm | Cliff houses | 9 × 9 | Tiers 2 and 3 only |
 | Valeholm | No tier: bank 9 × 9, market 9 × 15, mill 9 × 8, fields. Also no tier: barracks 9 × 17, storehouses 9 × 17 and 17 × 10, forge 9 × 17 | | |
 | Sunreach | 34 house-workshops | 9 × 13 | Yes, with 1 job post at each tier |
-| Sunreach | Cottages (`house_cottage` 9 × 11, `house_cottage_courtyard` 13 × 13, 3 beds each) | | No |
+| Sunreach | Cottages (`house_cottage` 9 × 11, `house_cottage_courtyard` 13 × 13, 3 beds each) | | Yes, 5 and 7 beds |
 | Sunreach | Cliff houses | 9 × 9 | Tiers 2 and 3 only |
 | Sunreach | No tier: bank 9 × 9, market 15 × 9, mill 9 × 8, fields. Also no tier: barracks 13 × 13, storehouse 13 × 13, forge 9 × 11 | | |
 | Cave | 34 house-workshops and a cottage, no tier pieces (empty step pools) | 9 × 9 | No, out of this plan |
 
 **Pieces to make**:
 
-- Cottages: a tier 1 with 2 beds, and tiers 2 and 3. Base and maritime (1 piece), Valeholm (2 pieces), Sunreach (2 pieces).
-- Maritime: tiers 2 and 3 of the fishing hut.
+- Maritime: tiers 2 and 3 of the fishing huts of the cultures.
 
 **Issues** (6 hours at most each, to open after the merge of this section):
 
 | Issue | Content | Estimate |
 | --- | --- | --- |
-| Cottages, base and maritime | Tier 1 with 2 beds, tiers 2 and 3 | 4h |
-| Cottages, Valeholm | Tier 1 with 2 beds, tiers 2 and 3 of the 2 cottages | 5h |
-| Cottages, Sunreach | Tier 1 with 2 beds, tiers 2 and 3 of the 2 cottages | 5h |
-| Fishing hut | Tiers 2 and 3 of the maritime fishing hut | 3h |
-| Growth of the new tiers | The growth in place for the cottages and the fishing hut, the saved tier of each home | 5h |
 | Cliff houses | Check that `cliff_house_3` keeps the blocks of `cliff_house_2`, else no upgrade | 2h |
 | Debug grid | The info sign of the grid gives the tier and the lowest village tier of the piece | 2h |
 
-**Questions for the owner**:
+**Question for the owner**:
 
-1. The cottages have 3 beds. A tier 1 with 2 beds gives fewer places in each village. Keep 3 beds for the tier 1 of a cottage, or use 2 beds?
-2. A house-workshop of tier 3 has 3 job posts and 6 beds. Is 1 more post for each tier the right value?
-3. The cave villages have no step pieces. Do they get tiers?
+1. The cave villages have no step pieces. Do they get tiers?
 
 #### Building files
 

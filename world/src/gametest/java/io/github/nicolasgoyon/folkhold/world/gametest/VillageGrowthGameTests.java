@@ -110,6 +110,10 @@ public final class VillageGrowthGameTests {
             "village/job_baker");
     private static final Identifier BAKERY_STEP2 = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/job_baker_step2");
+    private static final Identifier FISHING_HUT = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+            "village/maritime/house_fishing_hut");
+    private static final Identifier FISHING_HUT_STEP2 = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+            "village/maritime/house_fishing_hut_step2");
     /** The job of the job slots of a legacy village. */
     private static final String LEGACY_JOB = FolkholdWorld.MOD_ID + ":miner";
     private static final Identifier BARRACKS = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
@@ -477,22 +481,42 @@ public final class VillageGrowthGameTests {
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "village_growth_in_place")
     public static void townMakesAHouseWorkshopLargerInPlace(GameTestHelper helper) {
+        growsInPlace(helper, BAKERY, BAKERY_STEP2);
+    }
+
+    /**
+     * A town makes the fishing hut of a maritime village larger in place, as a house-workshop: the hut has the job sign of
+     * the fisher. The town is next to water: with no water, the fishers get another job.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "village_growth_in_place_hut")
+    public static void townMakesAFishingHutLargerInPlace(GameTestHelper helper) {
+        growsInPlace(helper, FISHING_HUT, FISHING_HUT_STEP2);
+    }
+
+    /**
+     * Checks the growth in place of a home with 1 job sign and 2 beds in a town next to water.
+     *
+     * @param first  the piece of the home
+     * @param second the piece of the next step
+     */
+    private static void growsInPlace(GameTestHelper helper, Identifier first, Identifier second) {
         ServerLevel level = helper.getLevel();
         Village village = village(helper, HOMES, false, List.of(), 9, 3, false);
         Settlement settlement = village.settlement();
+        settlement.setNearWater(true);
         VillageHeartBlockEntity heart = village.heart();
-        StructureTemplate template = level.getStructureManager().get(BAKERY).orElseThrow();
+        StructureTemplate template = level.getStructureManager().get(first).orElseThrow();
         BlockPos origin = helper.absolutePos(FARM_ORIGIN);
         StructurePlaceSettings settings = new StructurePlaceSettings()
                 .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
-        BoundingBox grownBox = GhostPlacement.box(level.getStructureManager().get(BAKERY_STEP2).orElseThrow()
+        BoundingBox grownBox = GhostPlacement.box(level.getStructureManager().get(second).orElseThrow()
                 .getSize(), Rotation.NONE, Mirror.NONE, origin);
         List<BoundingBox> boxes = new ArrayList<>(village.boxes());
         boxes.add(grownBox);
         Village grown = new Village(heart, settlement, boxes);
         try {
-            heart.setRepairReference(new VillageReference(List.of(new VillageReference.Piece(BAKERY, origin,
+            heart.setRepairReference(new VillageReference(List.of(new VillageReference.Piece(first, origin,
                     Rotation.NONE)), List.of(), Optional.empty(), List.of(), Optional.of(HOMES)));
             heart.requestScan();
             // The check comes after the refill delay: the first check can create a villager for a bed near the arena.
@@ -502,9 +526,9 @@ public final class VillageGrowthGameTests {
             Optional<BuilderSite> site = VillageGrowth.check(level, heart);
 
             helper.assertTrue(need == HomeNeed.Cause.FREE_POST, "The town must need a home: " + need);
-            helper.assertTrue(site.isPresent() && site.get().template().equals(BAKERY_STEP2)
+            helper.assertTrue(site.isPresent() && site.get().template().equals(second)
                     && site.get().origin().equals(origin) && site.get().rotation() == Rotation.NONE,
-                    "The town must make the bakery larger in place: " + site.map(BuilderSite::template));
+                    "The town must make the home larger in place: " + site.map(BuilderSite::template));
             finish(level, heart, site.get());
             List<JobPosts.Post> after = settlement.jobPosts().orElseThrow();
             Optional<BuilderSite> next = VillageGrowth.check(level, heart);
@@ -515,8 +539,8 @@ public final class VillageGrowthGameTests {
             JobPosts.Post post = after.get(0);
             helper.assertTrue(post.samePlace(before.get(0)), "The first post must stay: " + before + " -> " + after);
             helper.assertTrue(after.stream().allMatch(found -> found.jobId().equals(before.get(0).jobId())
-                    && found.homeBeds() == 2), "The home must have 2 posts of the baker with 2 beds: " + after);
-            helper.assertTrue(reference.pieces().equals(List.of(new VillageReference.Piece(BAKERY_STEP2, origin,
+                    && found.homeBeds() == 2), "The home must have 2 posts of the job with 2 beds: " + after);
+            helper.assertTrue(reference.pieces().equals(List.of(new VillageReference.Piece(second, origin,
                     Rotation.NONE))), "The reference must have the piece of step 2: " + reference.pieces());
             helper.assertFalse(VillageRepairData.get(level).keeps(heart.getBlockPos(), origin.above(6)),
                     "The repairs must cover the home");
