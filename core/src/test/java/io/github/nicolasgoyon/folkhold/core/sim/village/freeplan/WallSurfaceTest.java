@@ -35,6 +35,21 @@ class WallSurfaceTest {
         return row;
     }
 
+    /** A column can touch the side of a bridge or of a pier, but it does not stand on the walkway. */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void walkwaysHaveNoColumn(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        List<WallSurface> walls = plan.walls(plan.surface(), 0);
+        for (WallSurface.Gateway gateway : walls.getLast().gateways()) {
+            for (WallSurface wall : walls) {
+                assertTrue(gateway.span().stream().noneMatch(cell -> wall.columns().containsKey(cell)),
+                        () -> "A column on the walkway of " + gateway);
+            }
+        }
+    }
+
     /** The outer wall has all the gates of the plan. A gate has no plot in its rows, and a street behind it. */
     @ParameterizedTest
     @MethodSource(SITES)

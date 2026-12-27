@@ -14,6 +14,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageS
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeWalls;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PierPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
 import java.util.ArrayList;
 import java.util.List;
@@ -80,6 +81,11 @@ public final class FreeWallGameTests {
                 "Gates: " + wall.gateways());
 
         List<String> problems = new ArrayList<>();
+        // A deck before the palisade cannot cut a column at its side.
+        if (pieces.reversed().stream().dropWhile(piece -> !(piece instanceof PierPiece))
+                .anyMatch(PalisadePiece.class::isInstance)) {
+            problems.add("a bridge or a pier after the palisade");
+        }
         checkPalisade(level, site, wall, pieces, problems);
         int plaza = plan.ground().plaza().centerZ() * SIZE + plan.ground().plaza().centerX();
         BlockPos heart = FreeSites.feet(site, plaza, site.grid().height(plaza));
