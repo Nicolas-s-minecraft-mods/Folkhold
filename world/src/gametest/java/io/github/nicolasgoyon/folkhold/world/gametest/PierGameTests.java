@@ -5,7 +5,10 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Side;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PalisadeHeights;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadeBlocks;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PierBlocks;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PierPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PortPiece;
@@ -102,6 +105,34 @@ public final class PierGameTests {
         helper.assertBlockPresent(Blocks.DIRT, new BlockPos(1, 0, 1));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, DECK_Y + 1, 1));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, DECK_Y + 1, 2));
+        helper.succeed();
+    }
+
+    /**
+     * A palisade that ends at the side of a deck: its last column replaces the rail there and has all its logs, no more
+     * and no less. The rail before it and the rail after it stay.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "village_pier")
+    public static void aPalisadeAtTheSideOfADeckHasAllItsLogs(GameTestHelper helper) {
+        int row = 3;
+        helper.setBlock(new BlockPos(0, DECK_Y, 1 + row), Blocks.DIRT);
+        BlockPos start = helper.absolutePos(new BlockPos(2, DECK_Y, 1));
+        place(helper, new PierPiece(start.getX(), start.getZ(), 0, 1, LENGTH, start.getY(), BLOCKS));
+        PalisadeBlocks blocks = new PalisadeBlocks(Blocks.OAK_LOG.defaultBlockState(),
+                Blocks.COBBLESTONE.defaultBlockState(), Blocks.OAK_FENCE.defaultBlockState(),
+                Blocks.COBBLESTONE.defaultBlockState());
+        place(helper, new PalisadePiece(start.getX() - 2, start.getZ() + row, 1, 0,
+                new int[] {start.getY(), start.getY()}, blocks));
+
+        BlockPos base = new BlockPos(1, DECK_Y, 1 + row);
+        helper.assertBlockPresent(Blocks.COBBLESTONE, base);
+        for (int log = 1; log <= PalisadeHeights.LOGS; log++) {
+            helper.assertBlockPresent(Blocks.OAK_LOG, base.above(log));
+        }
+        helper.assertBlockNotPresent(Blocks.OAK_LOG, base.above(PalisadeHeights.LOGS + 1));
+        helper.assertBlockPresent(Blocks.SPRUCE_FENCE, base.above().north());
+        helper.assertBlockPresent(Blocks.SPRUCE_FENCE, base.above().south());
+        helper.assertBlockPresent(Blocks.AIR, base.above().east());
         helper.succeed();
     }
 
