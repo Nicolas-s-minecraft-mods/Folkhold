@@ -101,7 +101,7 @@ def loft_house():
         v.window(t, x, 2, 3, "north")
         v.window(t, x, 6, 3, "north")
     for x, side in ((1, "west"), (7, "east")):
-        v.window(t, x, 6, 6, side)
+        v.window(t, x, 6, 4, side)
         v.window(t, x, 2, 13, side)
     # Inside: the kitchen and the stair in front, 2 beds upstairs and 2 beds in the hall.
     v.loft_stair(t, 6, 5)
@@ -109,6 +109,7 @@ def loft_house():
     t.set(6, 4, 6, kit.AIR)
     kit.crafting(t, 2, 4)
     hearth(t, 2, 6, "east")
+    stove_pipe(t, rng, 0, 6, top)
     kit.barrel(t, 2, 7)
     kit.beds(t, (2, 7, "south"), (4, 7, "south"), y=5)
     kit.chest(t, 2, 5, "east", y=5)
@@ -124,7 +125,7 @@ def loft_house():
 
 def stave_house():
     """The stave house (Valeholm, 9 x 9): a small square house with 2 roofs, one over the other. The low roof goes round
-    the 4 sides, and a narrow upper storey with a steep gable stands on it. Ochre daub, dark posts, crossed horns. 3
+    the 4 sides, and a narrow upper storey with a steep gable stands on it. Ochre daub, dark posts, crossed horns. 2
     beds."""
     look = kit.Look("minecraft:cobblestone", v.OCHRE, v.DARK_STRIPPED, kit.DARK_ROOF, kit.SPRUCE_ROOF)
     t = v.open_ground(9, 17, 9)
@@ -149,11 +150,10 @@ def stave_house():
         v.window(t, x, 2, 1, "north")
     for x, side in ((1, "west"), (7, "east")):
         v.window(t, x, 2, 3, side)
-    for x, side in ((2, "west"), (6, "east")):
-        v.window(t, x, 6, 4, side)
+    v.window(t, 6, 6, 4, "east")
     v.window(t, 3, 6, 2, "north")
     v.window(t, 5, 6, 2, "north")
-    # Inside: 1 bed and the stair below, 2 beds above.
+    # Inside: 1 bed and the stair below, 1 bed above.
     v.loft_stair(t, 5, 3)
     t.set(5, 4, 3, kit.AIR)
     t.set(5, 4, 4, kit.AIR)
@@ -161,6 +161,7 @@ def stave_house():
     kit.beds(t, (3, 3, "south"), y=5)
     kit.crafting(t, 2, 2)
     hearth(t, 2, 4, "east")
+    stove_pipe(t, random.Random(3503), 1, 4, top - 1)
     kit.chest(t, 4, 6, "north")
     kit.lamp(t, 3, 4, 2)
     kit.lamp(t, 4, 5, 6, 1)
@@ -217,6 +218,7 @@ def straw_farm():
     kit.log_pile(t, 0, 1, 6, 7, v.SPRUCE_LOG, tops=(2, 1))
     kit.beds(t, (2, 13, "south"), (4, 13, "south"), (6, 13, "south"))
     hearth(t, 6, 11, "west")
+    stove_pipe(t, rng, 8, 11, top)
     kit.crafting(t, 2, 11)
     kit.chest(t, 6, 10, "west")
     v.cloth_table(t, 2, 1, 10)
