@@ -391,7 +391,8 @@ public final class VillageRescues {
             stateTicks++;
             PathfinderMob mob = level.getEntity(target) instanceof PathfinderMob found && found.isAlive() ? found
                     : null;
-            if (state != State.CLEAR && state != State.DONE && (mob == null || (builtAt >= 0 && now - builtAt > TIME_LIMIT))) {
+            if (state != State.CLEAR && state != State.DONE
+                    && (mob == null || (builtAt >= 0 && now - builtAt > TIME_LIMIT))) {
                 setState(State.CLEAR);
             }
             Villager worker = builder(level, heart.getBlockPos());

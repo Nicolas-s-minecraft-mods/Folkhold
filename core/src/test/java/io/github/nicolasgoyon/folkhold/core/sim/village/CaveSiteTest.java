@@ -33,8 +33,9 @@ class CaveSiteTest {
     }
 
     /**
-     * A mountain to the north: the foot is the nearest position where the terrain {@link CaveSite.Rules#run()} blocks into
-     * the rock is {@link CaveSite.Rules#rise()} blocks higher. The site gives the floor level, the roof and the rock depth.
+     * A mountain to the north: the foot is the nearest position where the terrain {@link CaveSite.Rules#run()} blocks
+     * into the rock is {@link CaveSite.Rules#rise()} blocks higher. The site gives the floor level, the roof and the
+     * rock depth.
      */
     @Test
     void mountainGivesTheNearestFoot() {

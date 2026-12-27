@@ -51,7 +51,8 @@ public final class CultureGarrisonGameTests {
                             .filter(unit -> unit.role() == GarrisonRole.GUARD).toList();
                     boolean shields = !guards.isEmpty() && guards.stream()
                             .allMatch(guard -> guard.getOffhandItem().is(Items.SHIELD));
-                    boolean axes = guards.stream().allMatch(guard -> guard.getMainHandItem().getItem() instanceof AxeItem);
+                    boolean axes = guards.stream()
+                            .allMatch(guard -> guard.getMainHandItem().getItem() instanceof AxeItem);
                     removeVillage(helper, heart[0]);
                     helper.assertTrue(shields, "Each Valeholm guard must have a shield");
                     helper.assertTrue(axes, "Each Valeholm guard must have an axe");

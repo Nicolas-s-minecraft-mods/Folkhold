@@ -15,8 +15,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 /**
  * In-game tests for the templates of the homes of the villages: the pieces of the pools {@code homes},
- * {@code houses} and {@code cliff_houses} of each style and each biome variant, written by {@code tools/structures/village.py}. The plan test
- * of these pieces is {@link VillageTemplateGameTests#eachVillagePlanHasNoWarning}.
+ * {@code houses} and {@code cliff_houses} of each style and each biome variant, written by
+ * {@code tools/structures/village.py}. The plan test of these pieces is
+ * {@link VillageTemplateGameTests#eachVillagePlanHasNoWarning}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class HomeTemplateGameTests {

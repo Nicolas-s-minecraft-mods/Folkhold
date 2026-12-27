@@ -50,7 +50,8 @@ public final class FactionGameTests {
     public static void worldHasFactions(GameTestHelper helper) {
         FactionData data = FactionData.get(helper.getLevel().getServer());
         List<FactionSpec> factions = data.factions();
-        helper.assertTrue(factions.size() >= 5 && factions.size() <= 7, "Expected 5 to 7 factions, found " + factions.size());
+        helper.assertTrue(factions.size() >= 5 && factions.size() <= 7,
+                "Expected 5 to 7 factions, found " + factions.size());
         helper.assertTrue(factions.stream().allMatch(f -> Cultures.byId(f.cultureId()).isPresent()),
                 "Each faction must have a known culture");
         helper.assertTrue(!data.relations().asMap().isEmpty(), "The factions must have start relations");
@@ -156,7 +157,8 @@ public final class FactionGameTests {
         boolean banner = units.stream()
                 .filter(CaptainEntity.class::isInstance)
                 .allMatch(unit -> {
-                    BannerPatternLayers layers = unit.getItemBySlot(EquipmentSlot.HEAD).get(DataComponents.BANNER_PATTERNS);
+                    BannerPatternLayers layers = unit.getItemBySlot(EquipmentSlot.HEAD)
+                            .get(DataComponents.BANNER_PATTERNS);
                     return layers != null && !layers.layers().isEmpty();
                 });
         units.forEach(unit -> {

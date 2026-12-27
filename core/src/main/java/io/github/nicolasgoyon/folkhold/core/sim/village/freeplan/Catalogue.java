@@ -6,7 +6,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** The types of building of a village, in the order of the placement. The spaces between the lanes come from the home. */
+/**
+ * The types of building of a village, in the order of the placement. The spaces between the lanes come from the home.
+ */
 public final class Catalogue {
     private final Map<String, BuildingType> types = new LinkedHashMap<>();
     private final BuildingType home;

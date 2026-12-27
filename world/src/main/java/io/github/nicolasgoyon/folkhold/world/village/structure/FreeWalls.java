@@ -22,13 +22,13 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * {@link WallSurface}).
  *
  * <ul>
- *   <li>The palisade is in straight segments of {@link PalisadePiece}, along X where 2 columns or more touch there, else
- *       along Z. A natural barrier has no segment.</li>
+ *   <li>The palisade is in straight segments of {@link PalisadePiece}, along X where 2 columns or more touch there,
+ *       else along Z. A natural barrier has no segment.</li>
  *   <li>A gate is the gate template of the wall, with its first row out of the village. The processors of the wall make
  *       its foundation.</li>
  *   <li>A tower is the tower template of the wall on its flat ground (see {@link FreeStreetPiece}).</li>
- *   <li>A bridge and a pier are a {@link PierPiece} at the level of the gate. A bridge goes to the last cell in front of
- *       the other bank. The deck starts after the outer row of the gate.</li>
+ *   <li>A bridge and a pier are a {@link PierPiece} at the level of the gate. A bridge goes to the last cell in front
+ *       of the other bank. The deck starts after the outer row of the gate.</li>
  * </ul>
  */
 public final class FreeWalls {
@@ -76,7 +76,8 @@ public final class FreeWalls {
                     done.addAll(run);
                     // The base of a column is the block under the first free block.
                     int[] bases = run.stream().mapToInt(next -> columns.get(next) - 1).toArray();
-                    pieces.add(new PalisadePiece(site.x(cell), site.z(cell), step == 1 ? 1 : 0, step == 1 ? 0 : 1, bases,
+                    pieces.add(new PalisadePiece(site.x(cell), site.z(cell), step == 1 ? 1 : 0,
+                            step == 1 ? 0 : 1, bases,
                             blocks));
                 }
             }

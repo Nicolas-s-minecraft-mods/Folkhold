@@ -14,8 +14,8 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 /**
- * Selects the gates of the outer wall. Each new gate is the candidate that makes the walk from the ground of the village
- * to a gate the shortest.
+ * Selects the gates of the outer wall. Each new gate is the candidate that makes the walk from the ground of the
+ * village to a gate the shortest.
  *
  * <p>A gate needs a street from the plaza with steps of {@link Region#MAX_STEP} blocks or less. A gate in the palisade
  * needs walkable ground out of the wall. A natural barrier can have a bridge to the other bank. A village with no
@@ -120,7 +120,8 @@ final class GateFinder {
             int i = stack.pop();
             for (int side = 0; side < Cells.SIDES; side++) {
                 int j = site.neighbor(i, side);
-                if (j >= 0 && !found[j] && ground.test(j) && wall.inside(j) && !site.blocked(j) && site.step(i, j) <= Region.MAX_STEP) {
+                if (j >= 0 && !found[j] && ground.test(j) && wall.inside(j) && !site.blocked(j)
+                        && site.step(i, j) <= Region.MAX_STEP) {
                     found[j] = true;
                     if (!wall.line(j)) {
                         stack.push(j);

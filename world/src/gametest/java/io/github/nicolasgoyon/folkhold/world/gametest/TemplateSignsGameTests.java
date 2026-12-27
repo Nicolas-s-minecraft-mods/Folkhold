@@ -44,8 +44,8 @@ public final class TemplateSignsGameTests {
     }
 
     /**
-     * Each template of the pools {@code houses}, {@code market} and {@code jobs} of the maritime variant: the scan of its
-     * box in the world finds the building signs of {@link TemplateSigns#kinds()}, the jobs of
+     * Each template of the pools {@code houses}, {@code market} and {@code jobs} of the maritime variant: the scan of
+     * its box in the world finds the building signs of {@link TemplateSigns#kinds()}, the jobs of
      * {@link TemplateSigns#jobs()} and, out of a garrison building, the beds of {@link TemplateSigns#beds()}.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "template_signs", skyAccess = true)

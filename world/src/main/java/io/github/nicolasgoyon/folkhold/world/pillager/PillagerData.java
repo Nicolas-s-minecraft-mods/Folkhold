@@ -230,7 +230,8 @@ public final class PillagerData extends SavedData {
         ListTag campList = tag.getListOrEmpty("Camps");
         for (int i = 0; i < campList.size(); i++) {
             CompoundTag entry = campList.getCompoundOrEmpty(i);
-            PillagerCamp camp = new PillagerCamp(entry.getStringOr("Id", ""), entry.getIntOr("X", 0), entry.getIntOr("Y", 0),
+            PillagerCamp camp = new PillagerCamp(entry.getStringOr("Id", ""), entry.getIntOr("X", 0),
+                    entry.getIntOr("Y", 0),
                     entry.getIntOr("Z", 0), Math.max(0, entry.getIntOr("Radius", 0)));
             data.camps.put(camp.id(), camp);
         }
@@ -261,7 +262,8 @@ public final class PillagerData extends SavedData {
         ListTag patrolList = tag.getListOrEmpty("Patrols");
         for (int i = 0; i < patrolList.size(); i++) {
             MobileGroup patrol = MobileGroupData.loadGroup(patrolList.getCompoundOrEmpty(i));
-            if (patrol != null && patrol.kind() == GroupKind.PILLAGER_PATROL && data.camps.containsKey(patrol.originId())
+            if (patrol != null && patrol.kind() == GroupKind.PILLAGER_PATROL
+                    && data.camps.containsKey(patrol.originId())
                     && data.patrols.byId(patrol.id()).isEmpty()) {
                 data.patrols.add(patrol);
             }

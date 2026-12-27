@@ -239,8 +239,8 @@ public final class RaidBalanceGameTests {
     /**
      * Exit criterion of version 1: a city (level 13) holds against a raid of level 5, with the extra ravagers of
      * {@code VillageRaids.extraRavagers}. Cell "raid level 5, city" of the targets. Measured with the culture
-     * {@link #CULTURE} in the trials of this test in 61 CI runs: holds in 179 of 206 trials (0.87). The 95 % interval of
-     * the hold rate is 0.82 to 0.91. With {@link #CITY_TRIALS} trials, a wrong majority occurs in about 0.1 % of the
+     * {@link #CULTURE} in the trials of this test in 61 CI runs: holds in 179 of 206 trials (0.87). The 95 % interval
+     * of the hold rate is 0.82 to 0.91. With {@link #CITY_TRIALS} trials, a wrong majority occurs in about 0.1 % of the
      * runs at 0.87 and in about 0.7 % at 0.82. With 5 trials, these values are 1.8 % and 4.4 %. The test is optional
      * until a wrong majority is below 1 % at the low end of the 95 % interval of the hold rate.
      */
@@ -500,7 +500,8 @@ public final class RaidBalanceGameTests {
                     FolkholdWorld.LOGGER.info("Raid trial conditions: {}", trial[0].conditions());
                     if (result.raiders() > 0 && result.outcome() != Outcome.FALLS) {
                         trial[0].raid.getAllRaiders().forEach(raider -> FolkholdWorld.LOGGER.info(
-                                "Raid trial: raider left: {}, offset from the heart {}, distance {} blocks, ticking {}, "
+                                "Raid trial: raider left: {}, offset from the heart {}, distance {} blocks, ticking "
+                                + "{}, "
                                         + "target {}, in water {}",
                                 raider.getType(), raider.blockPosition().subtract(heartPos),
                                 (int) Math.sqrt(raider.blockPosition().distSqr(heartPos)),
@@ -624,9 +625,9 @@ public final class RaidBalanceGameTests {
     }
 
     /**
-     * Releases the tickets of the chunks and removes the raiders and the units of the trial when the test ends, also after a
-     * failure: a failure in the setup, at the start of the raid or at the timeout of the test stops the sequence
-     * before its cleanup.
+     * Releases the tickets of the chunks and removes the raiders and the units of the trial when the test ends, also
+     * after a failure: a failure in the setup, at the start of the raid or at the timeout of the test stops the
+     * sequence before its cleanup.
      */
     private static void releaseAtEnd(GameTestHelper helper, Trial[] trial) {
         Runnable release = () -> {

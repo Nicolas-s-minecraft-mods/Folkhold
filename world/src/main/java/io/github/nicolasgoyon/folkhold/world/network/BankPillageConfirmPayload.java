@@ -18,7 +18,8 @@ public record BankPillageConfirmPayload(BlockPos pos) implements CustomPacketPay
             new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "bank_pillage_confirm"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BankPillageConfirmPayload> STREAM_CODEC =
-            StreamCodec.composite(BlockPos.STREAM_CODEC, BankPillageConfirmPayload::pos, BankPillageConfirmPayload::new);
+            StreamCodec.composite(BlockPos.STREAM_CODEC, BankPillageConfirmPayload::pos,
+                    BankPillageConfirmPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

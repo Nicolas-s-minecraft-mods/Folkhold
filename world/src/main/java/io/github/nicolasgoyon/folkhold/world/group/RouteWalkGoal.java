@@ -28,7 +28,8 @@ import net.minecraft.world.phys.Vec3;
  *       destination is known: the caravan yard of the market, or the heart at the plaza (see {@link CaravanStays}).
  *       The group arrives near the stop (see {@link GroupMaterializer#isAtDestination}).</li>
  *   <li>The merchant has the navigation of the faction units: its path to a target behind the walls of a village goes
- *       through a gate, and it opens the gate (see {@link io.github.nicolasgoyon.folkhold.world.entity.CaravanMerchant}).
+ *       through a gate, and it opens the gate (see
+ *       {@link io.github.nicolasgoyon.folkhold.world.entity.CaravanMerchant}).
  *       </li>
  *   <li>The merchant waits when a member of its group is farther than {@link #WAIT_DISTANCE}, for
  *       {@link #MAX_WAIT_TICKS} or less. Then it continues until all members are near again.</li>

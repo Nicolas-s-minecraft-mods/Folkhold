@@ -31,8 +31,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       interest near this position. With two villages near each other, this center can be nearer to the other
  *       village.</li>
  *   <li>Spawn: the raiders of a new wave of such a raid spawn at a position of {@link RaidSpawns}: on natural ground,
- *       out of the walls, on land, under the open sky, not in a hole or a ravine, with a path to the village. All the raiders of a wave
- *       spawn at the same position. When no position is good, the raiders keep the vanilla position.</li>
+ *       out of the walls, on land, under the open sky, not in a hole or a ravine, with a path to the village. All the
+ *       raiders of a wave spawn at the same position. When no position is good, the raiders keep the vanilla
+ *       position.</li>
  *   <li>March: each raider gets a {@link MarchOnVillageGoal}. The goal works only in a raid at a faction village. The
  *       raider walks to the approach of the nearest gate, then through the gate to the heart. It crosses the
  *       rivers.</li>
@@ -50,7 +51,10 @@ public final class VillageRaids {
     private static final int MARCH_PRIORITY = 2;
     /** The walls of a village stay in the cache for this time, in ticks. */
     private static final long WALLS_CACHE_TICKS = 100;
-    /** The raiders can go this number of blocks farther than the spawn position of a wave. */
+    /**
+     * A raid covers this number of blocks around the structure area of its village. Its raiders can go this number of
+     * blocks farther than the spawn position of a wave.
+     */
     private static final int RAID_MARGIN = 32;
     /** The cache of the spawn positions keeps the raids of this count, at most. */
     private static final int MAX_RAIDS = 64;
@@ -184,6 +188,34 @@ public final class VillageRaids {
                     + RaidSpawns.farthest(walls(level, heart)) + RAID_MARGIN;
             return Math.max(vanilla, distance * distance);
         }).orElse(vanilla);
+    }
+
+    /**
+     * The raid of a village that a position is near: in the structure area of the village, or {@link #RAID_MARGIN}
+     * blocks or less from it. The vanilla raid covers the positions at 96 blocks or less from its center only. The
+     * outer wall of a large village can be farther.
+     *
+     * @param level the level
+     * @param pos   the position
+     * @return the active raid, or empty when the position is not near a village with a raid
+     */
+    public static Optional<Raid> raidOfVillage(ServerLevel level, BlockPos pos) {
+        return VillageHearts.findNear(level, pos, 0, RAID_MARGIN)
+                .map(heart -> level.getRaids().getNearbyRaid(heart, Raid.VALID_RAID_RADIUS_SQR))
+                .filter(raid -> coversVillage(level, raid, pos));
+    }
+
+    /**
+     * True if a position is near the village of a raid (see {@link #raidOfVillage}).
+     *
+     * @param level the level of the raid
+     * @param raid  the raid
+     * @param pos   the position
+     * @return true near the village, false for a raid at no faction village
+     */
+    public static boolean coversVillage(ServerLevel level, Raid raid, BlockPos pos) {
+        return heartOf(raid, level).filter(heart -> VillageHearts.isNearStructure(level, heart, pos, RAID_MARGIN))
+                .isPresent();
     }
 
     /**

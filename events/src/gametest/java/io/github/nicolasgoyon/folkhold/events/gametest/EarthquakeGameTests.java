@@ -174,7 +174,8 @@ public final class EarthquakeGameTests {
                         helper.assertTrue(state.is(states.get(i).getBlock()),
                                 "A protected block must stay in place: " + states.get(i));
                     }
-                    helper.assertTrue(helper.getLevel().getBlockEntity(helper.absolutePos(chestPos)) instanceof ChestBlockEntity chest
+                    helper.assertTrue(helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(chestPos)) instanceof ChestBlockEntity chest
                             && chest.getItem(0).is(Items.DIAMOND), "The chest and its content must stay in place");
                 })
                 .thenSucceed();
@@ -322,8 +323,8 @@ public final class EarthquakeGameTests {
 
     /**
      * A crack does not cut a wall or a platform of stone: a wall of 3 blocks across the area through the epicenter and
-     * a platform of 7 × 7 × 2 blocks on a grass floor stay complete. The test sets the chance of the resistant blocks to
-     * 0, so only the cracks can remove the stone blocks.
+     * a platform of 7 × 7 × 2 blocks on a grass floor stay complete. The test sets the chance of the resistant blocks
+     * to 0, so only the cracks can remove the stone blocks.
      */
     @GameTest(template = "quake_arena", timeoutTicks = 400, batch = "earthquake_crack_walls", skyAccess = true)
     public static void cracksDoNotCutWallsAndPlatforms(GameTestHelper helper) {
@@ -415,7 +416,8 @@ public final class EarthquakeGameTests {
                     helper.assertTrue(wallLost > 0, "The earthquake must reach the wall");
                     helper.assertTrue(helper.getBlockState(support).is(Blocks.OAK_PLANKS),
                             "The support of the sign must stay");
-                    helper.assertTrue(helper.getLevel().getBlockEntity(helper.absolutePos(signPos)) instanceof SignBlockEntity sign
+                    helper.assertTrue(helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(signPos)) instanceof SignBlockEntity sign
                             && sign.getFrontText().getMessage(0, false).getString().equals("Folkhold"),
                             "The sign must keep its text");
                 })
@@ -461,7 +463,8 @@ public final class EarthquakeGameTests {
      *   <li>The cow has a navigation target farther from the epicenter than the cow at the start, then the cow is
      *       {@value #FLEE_DISTANCE} blocks farther from the epicenter than at the start. The earthquake gives an order
      *       to run away each 20 ticks. The target of an order comes from the random source of the cow, with no seed,
-     *       and an order can find no target. Thus the limit of each step is {@value #FLEE_ORDERS} orders. A step also stops when the earthquake ends before this limit.</li>
+     *       and an order can find no target. Thus the limit of each step is {@value #FLEE_ORDERS} orders. A step also
+     *       stops when the earthquake ends before this limit.</li>
      * </ol>
      */
     @GameTest(template = "quake_arena", timeoutTicks = FLEE_TIMEOUT_TICKS, batch = "earthquake_flee")
@@ -508,8 +511,8 @@ public final class EarthquakeGameTests {
                 .thenExecute(() -> helper.assertTrue(isAway(cow, epicenter, startDistance[0]), "The cow must run "
                         + FLEE_DISTANCE + " blocks away from the epicenter after " + fleeOrders(earthquake[0])
                         + " orders: " + fleeState(cow, earthquake[0], epicenter, startDistance[0])))
-                .thenExecute(() -> FolkholdEvents.LOGGER.info("Earthquake flee test: the cow has a flee target after {} "
-                        + "orders and is away after {} orders", targetOrders[0], fleeOrders(earthquake[0])))
+                .thenExecute(() -> FolkholdEvents.LOGGER.info("Earthquake flee test: the cow has a flee target after "
+                        + "{} orders and is away after {} orders", targetOrders[0], fleeOrders(earthquake[0])))
                 .thenSucceed();
     }
 
@@ -566,7 +569,8 @@ public final class EarthquakeGameTests {
         Earthquakes.stop(level);
         MinecraftServer server = level.getServer();
         BlockPos pos = helper.absolutePos(new BlockPos(8, 1, 8));
-        CommandSourceStack source = server.createCommandSourceStack().withLevel(level).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+        CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
+                .withPermission(LevelBasedPermissionSet.GAMEMASTER)
                 .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, String.format(Locale.ROOT,
                 "folkhold earthquake start %d %d %d 8 0.5", pos.getX(), pos.getY(), pos.getZ()));
@@ -576,7 +580,8 @@ public final class EarthquakeGameTests {
         List<Earthquake> overlap = Earthquakes.active(level);
         server.getCommands().performPrefixedCommand(source, "folkhold earthquake stop");
         List<Earthquake> afterStop = Earthquakes.active(level);
-        CommandSourceStack player = server.createCommandSourceStack().withLevel(level).withPermission(PermissionSet.NO_PERMISSIONS)
+        CommandSourceStack player = server.createCommandSourceStack().withLevel(level)
+                .withPermission(PermissionSet.NO_PERMISSIONS)
                 .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(player, String.format(Locale.ROOT,
                 "folkhold earthquake start %d %d %d", pos.getX(), pos.getY(), pos.getZ()));

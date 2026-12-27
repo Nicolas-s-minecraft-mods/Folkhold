@@ -6,9 +6,12 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
+import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
+import io.github.nicolasgoyon.folkhold.world.village.VillagePens;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +25,17 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
@@ -40,11 +49,14 @@ public final class HomeStepTemplateGameTests {
     /** The beds of the step 1 piece of a home. Each step adds this number of beds. */
     private static final int STEP_BEDS = 2;
     /**
-     * The number of the jobs with homes that grow in place, by folder of the style: in the base style, the
-     * house-workshops in a house shell of the full depth, and in the Valeholm and the Sunreach styles, all the
-     * house-workshops. The maritime villages have the house-workshops of the base style.
+     * The number of the jobs with homes that grow in place, by folder of the style: all the house-workshops. The maritime
+     * villages have the house-workshops of the base style.
      */
-    static final Map<String, Integer> STEP_JOBS = Map.of("", 13, "maritime/", 13, "valeholm/", 34, "sunreach/", 34);
+    static final Map<String, Integer> STEP_JOBS = Map.of("", 34, "maritime/", 34, "valeholm/", 34, "sunreach/", 34);
+
+    /** The size of the floor and the origin of the pieces of the test of the pens. */
+    private static final int PEN_FLOOR = 24;
+    private static final BlockPos PEN_ORIGIN = new BlockPos(4, 1, 4);
 
     private HomeStepTemplateGameTests() {
     }
@@ -52,7 +64,8 @@ public final class HomeStepTemplateGameTests {
     /**
      * In each variant of each style, each piece of a step of a home keeps the ground floor of its step 1 piece: the same
      * plot (the same width and the same depth), the job sign, the house sign, the work blocks, the doors and the beds
-     * at the same positions. The piece of step 2 has 4 beds, and the piece of step 3 has 6 beds. A worker can walk from
+     * at the same positions. The piece of step 2 has 4 beds and 2 job signs, and the piece of step 3 has 6 beds and 3 job
+     * signs. All the job signs have the same job, and each new storey has 1 work block or more. A worker can walk from
      * the porch to each work block and to each bed (see {@link TemplateReach#unreachable}). Each job with a piece of
      * step 2 has a piece of step 3.
      */
@@ -98,6 +111,44 @@ public final class HomeStepTemplateGameTests {
         helper.succeed();
     }
 
+    /**
+     * The pen of the rancher and of the shepherd stays closed in each step, in each style: the pen has a hay block, and no
+     * animal gets onto the stair in the yard or into the walkway of the villagers.
+     */
+    @GameTest(template = "arena_huge", timeoutTicks = 100, batch = "home_step_pens", skyAccess = true)
+    public static void pensStayClosedInEachStep(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, PEN_FLOOR);
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(PEN_ORIGIN);
+        StructurePlaceSettings settings = new StructurePlaceSettings()
+                .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
+        List<String> problems = new ArrayList<>();
+        for (String style : JobBuildingTemplateGameTests.STYLES) {
+            for (String job : List.of("rancher", "shepherd")) {
+                for (int step : VillageGrowth.HOME_STEPS) {
+                    Identifier id = id(style + "job_" + job + VillageGrowth.STEP_SUFFIX + step);
+                    StructureTemplate template = level.getStructureManager().get(id).orElseThrow();
+                    template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
+                    BoundingBox box = template.getBoundingBox(settings, origin);
+                    List<BlockPos> cells = BlockPos.betweenClosedStream(box)
+                            .filter(pos -> level.getBlockState(pos).is(Blocks.HAY_BLOCK)).map(BlockPos::immutable).toList()
+                            .stream().map(pos -> VillagePens.find(level, pos)).filter(found -> !found.isEmpty())
+                            .findFirst().orElse(List.of());
+                    if (cells.isEmpty()) {
+                        problems.add(id + " has no closed pen");
+                    } else if (cells.stream().anyMatch(cell -> level.getBlockState(cell.below()).getBlock()
+                            instanceof StairBlock)) {
+                        problems.add(id + ": an animal gets onto the stair");
+                    }
+                    BlockPos.betweenClosedStream(box).forEach(pos -> level.setBlock(pos,
+                            Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+                }
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the pens: " + problems);
+        helper.succeed();
+    }
+
     /** Checks the piece of a step against its step 1 piece: see {@link #eachHomeStepKeepsTheGroundFloor}. */
     private static void checkStep(ServerLevel level, StructureTemplateManager templates, Identifier id, int step,
             List<String> problems) {
@@ -135,6 +186,16 @@ public final class HomeStepTemplateGameTests {
                 && state.getValue(BedBlock.PART) == BedPart.HEAD).count();
         if (beds != (long) STEP_BEDS * step) {
             problems.add(id + " has " + beds + " beds, not " + STEP_BEDS * step);
+        }
+        List<String> firstJobs = TemplateSigns.of(firstId, first.get()).jobs();
+        List<String> jobs = TemplateSigns.of(id, grown.get()).jobs();
+        if (firstJobs.size() != 1 || !jobs.equals(Collections.nCopies(step, firstJobs.get(0)))) {
+            problems.add(id + " must have " + step + " job signs of " + firstJobs + ": " + jobs);
+        }
+        long firstWork = blocks(level, first.get()).values().stream().filter(TemplateReach::isWorkBlock).count();
+        long work = blocks.values().stream().filter(TemplateReach::isWorkBlock).count();
+        if (work < firstWork + step - 1) {
+            problems.add(id + " has " + work + " work blocks, and " + firstId + " has " + firstWork);
         }
         List<String> unreached = TemplateReach.unreachable(level, grown.get());
         if (!unreached.isEmpty()) {

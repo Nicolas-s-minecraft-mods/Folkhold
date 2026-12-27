@@ -25,7 +25,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class RouteViewData extends SavedData {
     private static final String FILE_ID = "folkhold_world_route_views";
     private static final SavedDataType<RouteViewData> TYPE =
-            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, RouteViewData::new, RouteViewData::load, RouteViewData::save);
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, RouteViewData::new, RouteViewData::load,
+                    RouteViewData::save);
 
     /** The routes by pair key ({@link Route#pairKey}). */
     private final Map<String, Snapshot> routes = new HashMap<>();
@@ -178,7 +179,8 @@ public final class RouteViewData extends SavedData {
         for (int k = 0; k < floor.length; k++) {
             floors[k] = (short) floor[k];
         }
-        return new Relief(tag.getIntOr("MinX", 0), tag.getIntOr("MinZ", 0), Math.max(1, tag.getIntOr("Cell", 0)), width, height,
+        return new Relief(tag.getIntOr("MinX", 0), tag.getIntOr("MinZ", 0), Math.max(1, tag.getIntOr("Cell", 0)),
+                width, height,
                 floors, water);
     }
 

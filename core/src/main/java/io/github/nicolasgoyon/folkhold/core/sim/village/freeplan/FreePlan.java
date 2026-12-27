@@ -63,8 +63,8 @@ public final class FreePlan {
 
     /**
      * Plans the next wall of a village that stands, with the streets and the plots between its walls (see
-     * {@link BandPlanner}). The plan has only the new parts: all its plots are spare plots, and {@link #walls} gives only
-     * the new wall.
+     * {@link BandPlanner}). The plan has only the new parts: all its plots are spare plots, and {@link #walls} gives
+     * only the new wall.
      *
      * @param site      the site around the village. The heights in the village have no effect.
      * @param village   the village that stands
@@ -155,8 +155,8 @@ public final class FreePlan {
     }
 
     /**
-     * The way of a spare plot: the whole entrance side has a path, thus a later building can have its door at each place
-     * of this side.
+     * The way of a spare plot: the whole entrance side has a path, thus a later building can have its door at each
+     * place of this side.
      *
      * @param surface the surface of the streets of this plan
      * @param plot    a spare plot of this plan
@@ -172,9 +172,9 @@ public final class FreePlan {
     }
 
     /**
-     * The cells next to the buildings where the ground is too high. The ground goes up 1 block at most for each cell away
-     * from the floor of a building, in a band of {@link #CUT_MARGIN} cells. Thus a villager cannot walk onto a low roof.
-     * The streets, the plots, the paths, the water and the lines of the walls do not change.
+     * The cells next to the buildings where the ground is too high. The ground goes up 1 block at most for each cell
+     * away from the floor of a building, in a band of {@link #CUT_MARGIN} cells. Thus a villager cannot walk onto a low
+     * roof. The streets, the plots, the paths, the water and the lines of the walls do not change.
      *
      * @param entries the ways of the buildings
      * @return the highest height of each of these cells
@@ -207,8 +207,8 @@ public final class FreePlan {
      * The columns, the gates and the towers of the walls, the inner wall first. Only the outer wall has towers.
      *
      * @param surface the surface of the streets of this plan
-     * @param towers  the number of towers of the garrison. The outer wall has a tower for each gate also when this number
-     *                is lower.
+     * @param towers  the number of towers of the garrison. The outer wall has a tower for each gate also when this
+     *                number is lower.
      */
     public List<WallSurface> walls(StreetSurface surface, int towers) {
         return WallSurface.of(draft, draft.plots.subList(0, buildings.size()), surface, towers);
@@ -218,7 +218,8 @@ public final class FreePlan {
     public List<Plot> sparePlots(List<WallSurface> walls) {
         Set<Integer> towers = walls.stream().flatMap(wall -> wall.towers().stream())
                 .flatMap(tower -> tower.ground(draft.site).stream()).collect(Collectors.toSet());
-        return sparePlots().stream().filter(plot -> plot.cells(draft.site).stream().noneMatch(towers::contains)).toList();
+        return sparePlots().stream().filter(plot -> plot.cells(draft.site).stream().noneMatch(towers::contains))
+                .toList();
     }
 
     /** The buildings, the large buildings first. */

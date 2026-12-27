@@ -53,7 +53,8 @@ class VillageSizesTest {
                 """).getAsJsonObject()));
         assertTrue(wall.getMessage().contains("tier town") && wall.getMessage().contains("moat"), wall.getMessage());
 
-        RuntimeException spare = assertThrows(RuntimeException.class, () -> VillageSizes.parse(JsonParser.parseString("""
+        RuntimeException spare = assertThrows(RuntimeException.class,
+                () -> VillageSizes.parse(JsonParser.parseString("""
                 {"sizes": [{"tier": "city", "plots": 53, "spare_share": 0.05, "max_radius": 128, "rings": 2,
                             "wall": "palisade", "min_territory_radius": 27}]}
                 """).getAsJsonObject()));

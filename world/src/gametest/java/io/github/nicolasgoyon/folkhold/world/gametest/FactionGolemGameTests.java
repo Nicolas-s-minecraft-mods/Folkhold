@@ -69,7 +69,8 @@ public final class FactionGolemGameTests {
     /** A new golem has the configured values and no equipment. It does not talk. */
     @GameTest(template = "empty")
     public static void golemSpawnsWithConfiguredValues(GameTestHelper helper) {
-        FactionGolemEntity golem = TestSupport.spawnUnit(helper, ModEntities.FACTION_GOLEM.get(), new BlockPos(0, 1, 0));
+        FactionGolemEntity golem = TestSupport.spawnUnit(helper, ModEntities.FACTION_GOLEM.get(),
+                new BlockPos(0, 1, 0));
         double health = WorldConfig.GOLEM.health();
         double maxHealth = golem.getMaxHealth();
         double knockback = golem.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
@@ -104,7 +105,8 @@ public final class FactionGolemGameTests {
         int animation = golem.getAttackAnimationTick();
         golem.discard();
         husk.discard();
-        helper.assertTrue(hit && healthAfter < health, "The golem must hurt the husk: " + health + " -> " + healthAfter);
+        helper.assertTrue(hit && healthAfter < health, "The golem must hurt the husk: " + health + " -> "
+                + healthAfter);
         helper.assertTrue(thrown > 0.3, "The golem must throw the husk up: " + thrown);
         helper.assertTrue(animation == FactionGolemEntity.ATTACK_ANIMATION_TICKS,
                 "The hit must start the attack animation: " + animation);
@@ -203,7 +205,8 @@ public final class FactionGolemGameTests {
             boolean alive = husk.isAlive();
             golem.discard();
             husk.discard();
-            helper.assertTrue(distance > WorldConfig.GOLEM_CHASE_RADIUS.get() && distance < WorldConfig.CHASE_RADIUS.get(),
+            helper.assertTrue(distance > WorldConfig.GOLEM_CHASE_RADIUS.get()
+                    && distance < WorldConfig.CHASE_RADIUS.get(),
                     "The husk must be outside the chase radius of the golem only: " + distance);
             helper.assertTrue(target == null, "The golem must drop the far target");
             helper.assertTrue(atPost, "The golem must stay at its post: " + golem.blockPosition());
@@ -298,7 +301,8 @@ public final class FactionGolemGameTests {
         boolean[] chased = {false};
         boolean[] hit = {false};
         helper.onEachTick(() -> {
-            if (hit[0] && (golem.getTarget() == scene.far() || !golem.blockPosition().closerThan(scene.post(), AT_POST))) {
+            if (hit[0] && (golem.getTarget() == scene.far() || !golem.blockPosition()
+                    .closerThan(scene.post(), AT_POST))) {
                 chased[0] = true;
             }
         });

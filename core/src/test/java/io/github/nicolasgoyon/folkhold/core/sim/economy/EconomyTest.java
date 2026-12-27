@@ -20,7 +20,8 @@ class EconomyTest {
     private static final Job BAKER = job("baker", List.of(new Recipe.Input("wheat", 6)),
             List.of(new Recipe.Output("bread", 4, 1.0)));
     private static final Job SMELTER = job("smelter",
-            List.of(new Recipe.Input("ore", 6), new Recipe.Input("coal", 3)), List.of(new Recipe.Output("ingot", 6, 1.0)));
+            List.of(new Recipe.Input("ore", 6), new Recipe.Input("coal", 3)),
+            List.of(new Recipe.Output("ingot", 6, 1.0)));
 
     private static EconomyState state(int population, String... jobs) {
         EconomyState state = new EconomyState();
@@ -178,7 +179,8 @@ class EconomyTest {
 
     @Test
     void toolIsNeededAndWearsWithItsChance() {
-        Job miner = job("miner", List.of(new Recipe.Input("pickaxe", 1, 0.1)), List.of(new Recipe.Output("ore", 1, 1.0)));
+        Job miner = job("miner", List.of(new Recipe.Input("pickaxe", 1, 0.1)),
+                List.of(new Recipe.Output("ore", 1, 1.0)));
         EconomyState without = state(2, "miner");
         CycleReport noTool = Economy.runCycle(without, List.of(miner), 2, 100, SETTINGS,
                 new SplittableRandom(1));

@@ -53,8 +53,8 @@ public final class GroundTrapGameTests {
 
     /**
      * The check finds the bottom of the cut, the floor of the cave under its mouth, and the pond of shallow flowing
-     * water with a bank of 1 block. The hollow with steps out of it, the pond of sources and the pond with dry ground at
-     * the level of its bottom are not traps: a walk goes out of them.
+     * water with a bank of 1 block. The hollow with steps out of it, the pond of sources and the pond with dry ground
+     * at the level of its bottom are not traps: a walk goes out of them.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_traps_check", skyAccess = true)
     public static void checkFindsTheCutTheCaveAndTheShallowPond(GameTestHelper helper) {

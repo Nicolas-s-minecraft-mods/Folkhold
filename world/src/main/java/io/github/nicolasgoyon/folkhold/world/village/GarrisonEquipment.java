@@ -321,7 +321,8 @@ public final class GarrisonEquipment extends SimplePreparableReloadListener<Garr
             for (Map.Entry<String, JsonElement> role : GsonHelper.convertToJsonObject(set.getValue(), set.getKey())
                     .entrySet()) {
                 if (GarrisonRole.fromSerializedName(role.getKey()).isEmpty()) {
-                    throw new IllegalArgumentException("Unknown garrison role " + role.getKey() + " in " + set.getKey());
+                    throw new IllegalArgumentException("Unknown garrison role " + role.getKey() + " in "
+                            + set.getKey());
                 }
                 roles.put(role.getKey(), parseVariants(role.getValue(), role.getKey()));
             }

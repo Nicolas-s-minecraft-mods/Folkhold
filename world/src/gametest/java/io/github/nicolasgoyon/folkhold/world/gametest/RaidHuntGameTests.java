@@ -3,8 +3,10 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
 import io.github.nicolasgoyon.folkhold.world.entity.GuardEntity;
 import io.github.nicolasgoyon.folkhold.world.village.RaidHunts;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -12,7 +14,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
 
-/** In-game test of the hunt of the last raiders of a raid ({@link RaidHunts}). */
+/** In-game tests of the moves of the garrison during a raid ({@link RaidHunts}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class RaidHuntGameTests {
     private RaidHuntGameTests() {
@@ -35,13 +37,40 @@ public final class RaidHuntGameTests {
             raid.stop();
         });
 
-        helper.assertTrue(RaidHunts.hunt(List.of(guard), raid) == 0 && guard.getTarget() == null,
+        VillageWalls noWalls = new VillageWalls(helper.absolutePos(new BlockPos(8, 1, 8)), List.of());
+        helper.assertTrue(RaidHunts.hunt(List.of(guard), raid, noWalls, true) == 0 && guard.getTarget() == null,
                 "A new raider must not be a target of the hunt");
         raider.tickCount = RaidHunts.RAIDER_AGE;
-        helper.assertTrue(RaidHunts.hunt(List.of(guard), raid) == 1 && guard.getTarget() == raider,
+        helper.assertTrue(RaidHunts.hunt(List.of(guard), raid, noWalls, true) == 1 && guard.getTarget() == raider,
                 "The guard must hunt the last raider: " + guard.getTarget());
 
         TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(!raider.isAlive(),
                 "The guard must kill the last raider"), guard);
+    }
+
+    /**
+     * A rallied guard goes to the rally position. It leaves a raider that is far from this position and from the guard,
+     * and accepts the raider when the rally position is near the raider, or when the call ends.
+     */
+    @GameTest(template = "arena", timeoutTicks = 400, batch = "raid_rally")
+    public static void aRalliedGuardStaysAtTheRallyPosition(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(2, 1, 2));
+        Raider raider = helper.spawn(EntityType.VINDICATOR, new BlockPos(13, 1, 13));
+        raider.setNoAi(true);
+
+        guard.rally(guard.blockPosition().offset(-(int) FactionUnit.RALLY_RANGE, 0, 0), 100);
+        helper.assertTrue(!guard.canTargetFromHome(raider), "The guard must leave a raider far from the rally position");
+        guard.rally(guard.blockPosition(), 0);
+        helper.assertTrue(!guard.isRallied() && guard.canTargetFromHome(raider),
+                "A guard with no call must accept the raider");
+        BlockPos rally = helper.absolutePos(new BlockPos(13, 1, 2));
+        guard.rally(rally, 400);
+        helper.assertTrue(guard.canTargetFromHome(raider), "The guard must accept a raider near the rally position");
+        raider.discard();
+
+        TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(
+                guard.blockPosition().closerThan(rally, guard.getAnchorRadius() + 1.0),
+                "The guard must go to the rally position"), guard);
     }
 }

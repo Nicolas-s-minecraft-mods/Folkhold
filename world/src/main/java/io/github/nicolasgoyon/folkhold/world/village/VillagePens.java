@@ -359,7 +359,8 @@ public final class VillagePens {
             return false;
         }
         BlockState below = level.getBlockState(pos.below());
-        return !(level.getBlockState(pos).getBlock() instanceof FenceGateBlock) && isFree(level, pos) && isFree(level, pos.above())
+        return !(level.getBlockState(pos).getBlock() instanceof FenceGateBlock) && isFree(level, pos)
+                && isFree(level, pos.above())
                 && below.isFaceSturdy(level, pos.below(), Direction.UP);
     }
 

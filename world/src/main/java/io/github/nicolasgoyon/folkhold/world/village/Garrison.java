@@ -270,11 +270,13 @@ public final class Garrison {
         }
         unit.setFactionId(factionId);
         if (post != null) {
-            unit.snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
+            unit.snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5,
+                    level.getRandom().nextFloat() * 360.0F, 0.0F);
             unit.setHomePos(post);
             unit.setPostPos(post);
             unit.setVillagePos(heartPos);
-            EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(post), EntitySpawnReason.STRUCTURE, null);
+            EventHooks.finalizeMobSpawn(unit, level, level.getCurrentDifficultyAt(post),
+                    EntitySpawnReason.STRUCTURE, null);
             level.addFreshEntity(unit);
             return unit;
         }

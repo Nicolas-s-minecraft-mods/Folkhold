@@ -276,7 +276,8 @@ public final class StoneWall {
                     values.add(base);
                 }
                 add(new VillageReference.Palisade(BlockPos.of(entry.getLongOr("Start", 0L)), entry.getIntOr("StepX", 0),
-                        entry.getIntOr("StepZ", 0), values, NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty("Base")),
+                        entry.getIntOr("StepZ", 0), values,
+                        NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty("Base")),
                         NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty("Log")), entry.getIntOr("Logs", 0)));
             }
         }

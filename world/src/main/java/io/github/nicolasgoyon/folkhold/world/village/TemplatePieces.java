@@ -73,7 +73,8 @@ public record TemplatePieces(List<BoundingBox> boxes, Optional<LongSet> blocks) 
         List<BlockPos> positions = new ArrayList<>(blocks.size());
         for (int i = 0; i < blocks.size(); i++) {
             CompoundTag block = blocks.getCompoundOrEmpty(i);
-            if (!palette.getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "").equals(STRUCTURE_VOID)) {
+            if (!palette.getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "")
+                    .equals(STRUCTURE_VOID)) {
                 ListTag pos = block.getListOrEmpty("pos");
                 positions.add(new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0)));
             }

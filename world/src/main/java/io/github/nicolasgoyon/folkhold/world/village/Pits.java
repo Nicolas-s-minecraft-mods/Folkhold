@@ -173,8 +173,8 @@ public final class Pits {
     }
 
     /**
-     * The landing of a villager on a high place with no walk out, or empty. Examples: the eave of a low roof, or the top
-     * of a palisade column between 2 points.
+     * The landing of a villager on a high place with no walk out, or empty. Examples: the eave of a low roof, or the
+     * top of a palisade column between 2 points.
      *
      * <ul>
      *   <li>The walk from the position, with the steps of the walk out of a pit, does not get

@@ -29,7 +29,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * </ul>
  */
 public final class SettlementLevels {
-    private static final List<ToDoubleBiFunction<MinecraftServer, Settlement>> PROSPERITY = new CopyOnWriteArrayList<>();
+    private static final List<ToDoubleBiFunction<MinecraftServer, Settlement>> PROSPERITY =
+            new CopyOnWriteArrayList<>();
 
     private SettlementLevels() {
     }

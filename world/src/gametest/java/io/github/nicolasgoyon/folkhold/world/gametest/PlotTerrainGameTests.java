@@ -271,8 +271,8 @@ public final class PlotTerrainGameTests {
                 problems.add(name + ": " + spare + " spare plots for " + plots.size() + " plots");
             }
             Map<String, Integer> signs = VillagePlanGameTests.signs(level, layout);
-            FolkholdWorld.LOGGER.info("Village measure | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} / {} / {} "
-                    + "| {} | {} | {} | {} | {} |", tier.id(), style.name(), tier.maxLevel(), plots.size(),
+            FolkholdWorld.LOGGER.info("Village measure | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} / "
+                    + "{} / {} | {} | {} | {} | {} | {} |", tier.id(), style.name(), tier.maxLevel(), plots.size(),
                     layout.plans().stream().map(part -> String.valueOf(part.plots().size()))
                             .collect(Collectors.joining(" + ")),
                     layout.free(), spare, signs.getOrDefault(VillagePlanGameTests.HOME, 0) - layout.posts().size(),
@@ -442,14 +442,14 @@ public final class PlotTerrainGameTests {
      *       narrower: the greedy growth of the plan leaves the plots that the ground does not hold.</li>
      *   <li>For a plan with the level rule, each grid point of each plot with a building is
      *       {@link PlanGround#MAX_PLOT_RISE} blocks or less above or below the surface at its connector. The plots of
-     *       the first pieces of the axis streets (the bank and the first jobs) do not obey this rule. A cliff plot obeys
-     *       the rule of the cliff plots in place of this rule: its front is at the level of the street, and it has a rock
-     *       face behind it (see {@link PlanGround#cliff}).</li>
+     *       the first pieces of the axis streets (the bank and the first jobs) do not obey this rule. A cliff plot
+     *       obeys the rule of the cliff plots in place of this rule: its front is at the level of the street, and it
+     *       has a rock face behind it (see {@link PlanGround#cliff}).</li>
      *   <li>Each cliff plot of a plan has no setback and no shift. The core of the layout has a cliff house (a piece
      *       {@code cliff_house_<n>}) for each cliff plot of the core with a home.</li>
      *   <li>For a core plan with the outline rule, the line of the first wall (its free outline, see
-     *       {@link WallLayout#free}) climbs no more than the line of the rectangle around the plaza and the first pieces
-     *       of the axis streets (see {@link PlanGround#climb}).</li>
+     *       {@link WallLayout#free}) climbs no more than the line of the rectangle around the plaza and the first
+     *       pieces of the axis streets (see {@link PlanGround#climb}).</li>
      *   <li>Each ring has no more blocks of its line on high ground than the rectangle around the wall inside it,
      *       larger by the band (see {@link WallLayout#ring} and {@link WallLayout#highBlocks}). One ring at least has
      *       fewer: it goes around the high ground of its band.</li>
@@ -595,7 +595,8 @@ public final class PlotTerrainGameTests {
                     name, rules(layout), cut, cliffPlots, cliffHouses);
         }
         FolkholdWorld.LOGGER.info("Ground of the plan: {} mountain sites, {} with a steep side, rules {}, {} rings"
-                + " cut, {} rings with less high ground than the rectangle, cliff plots {}, cliff houses {}, problems {}",
+                + " cut, {} rings with less high ground than the rectangle, cliff plots {}, cliff houses {}, problems "
+                + "{}",
                 sites, steep, rules, cutRings, lowerRings, allCliffPlots, allCliffHouses, problems);
         helper.assertTrue(sites == MOUNTAIN_SITES, "Only " + sites + " mountain sites of " + MOUNTAIN_SITES);
         helper.assertTrue(steep > 0, "No mountain site has a steep side");
@@ -705,8 +706,8 @@ public final class PlotTerrainGameTests {
      * (true when the first wall is not a rectangle), the climb of the line of the first wall, and the climb of the line
      * of the rectangle around the same pieces. A climb counts the blocks of the grid points near the line more than
      * {@link PlanGround#HIGH_RISE} blocks above the plaza (see {@link PlanGround#climb}). The last line {@code Mountain
-     * measure |} gives the plans of each rule set, the free outlines, and the walls with a climb of the free line and of
-     * the rectangle.
+     * measure |} gives the plans of each rule set, the free outlines, and the walls with a climb of the free line and
+     * of the rectangle.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_terrain_mountains", required = false)
     public static void measureMountainPlans(GameTestHelper helper) {
@@ -770,9 +771,10 @@ public final class PlotTerrainGameTests {
                 free += wall.isRectangle() ? 0 : 1;
                 climbing += climb > 0 ? 1 : 0;
                 climbingRectangles += rectangleClimb > 0 ? 1 : 0;
-                FolkholdWorld.LOGGER.info("Mountain measure: chunk {} {} level {}: rules {}, free outline {} ({} edges),"
-                        + " climb {}, climb of the rectangle {}, {} plots of {}, {} missing plots, {} missing homes,"
-                        + " {} home beds, {} job posts, heart {}", context.chunkPos(), layout.style().name(), level,
+                FolkholdWorld.LOGGER.info("Mountain measure: chunk {} {} level {}: rules {}, free outline {} ({} "
+                        + "edges), climb {}, climb of the rectangle {}, {} plots of {}, {} missing plots, {} missing "
+                        + "homes, {} home beds, {} job posts, heart "
+                        + "{}", context.chunkPos(), layout.style().name(), level,
                         layout.plan().rules(), !wall.isRectangle(), wall.edges(), climb, rectangleClimb,
                         layout.plan().plots().size(), layout.plan().target(), layout.plan().missingPlots(),
                         layout.plan().missingHomes(), beds, layout.posts().size(), layout.center());
@@ -794,8 +796,9 @@ public final class PlotTerrainGameTests {
                     climbingBoxes += boxClimb > 0 ? 1 : 0;
                     missingBand += band.missingPlots() + band.missingHomes() > 0 ? 1 : 0;
                     FolkholdWorld.LOGGER.info("Mountain measure: chunk {} {} level {} ring {}: {} edges, {} blocks on"
-                            + " high ground ({} for the rectangle), climb {}, climb of the rectangle {}, band rules {}, {}"
-                            + " plots of {}, {} missing homes", context.chunkPos(), layout.style().name(), level, r,
+                            + " high ground ({} for the rectangle), climb {}, climb of the rectangle {}, band rules "
+                            + "{}, {} plots of {}, {} missing "
+                            + "homes", context.chunkPos(), layout.style().name(), level, r,
                             ring.edges(), ring.highBlocks(high), rectangle(box).highBlocks(high), ringClimb, boxClimb,
                             band.rules(), band.plots().size(), band.target(), band.missingHomes());
                     inside = ring;
@@ -945,8 +948,8 @@ public final class PlotTerrainGameTests {
                     heart.center().getZ() - origin.center().getZ(), heart.center().getY() - origin.center().getY(),
                     before, after);
         }
-        FolkholdWorld.LOGGER.info("Heart measure | search {} | {} sites | {} moved | mean check {} ms | mean start {} ms"
-                + " | slowest start {} ms | mean region {} at the start, {} at the heart |", search, sites, moved,
+        FolkholdWorld.LOGGER.info("Heart measure | search {} | {} sites | {} moved | mean check {} ms | mean start {} "
+                + "ms | slowest start {} ms | mean region {} at the start, {} at the heart |", search, sites, moved,
                 sites == 0 ? 0 : checkNanos / sites / 1_000_000, sites == 0 ? 0 : startNanos / sites / 1_000_000,
                 slowest / 1_000_000, sites == 0 ? 0 : sumBefore / sites, sites == 0 ? 0 : sumAfter / sites);
         helper.assertTrue(sites == MEASURE_MOUNTAIN_SITES, "Only " + sites + " mountain sites");
@@ -1227,7 +1230,8 @@ public final class PlotTerrainGameTests {
             long end = System.nanoTime();
             String name = "chunk " + context.chunkPos() + " level " + startLevel + (maritime ? " maritime" : "");
             FolkholdWorld.LOGGER.info("Terrain cache {}: {} ms with {} noise objects of chunks, {} ms with one read "
-                    + "for each column", name, (middle - start) / 1_000_000, chunks.chunks(), (end - middle) / 1_000_000);
+                    + "for each column", name, (middle - start) / 1_000_000, chunks.chunks(),
+                    (end - middle) / 1_000_000);
             if (chunks.chunks() == 0) {
                 problems.add(name + ": no noise object of a chunk");
             }

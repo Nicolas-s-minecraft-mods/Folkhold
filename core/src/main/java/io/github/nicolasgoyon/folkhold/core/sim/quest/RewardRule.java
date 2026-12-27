@@ -48,8 +48,8 @@ public record RewardRule(int experience, List<RewardItem> items, double goodsSha
     /**
      * Gives this rule to a new quest: its experience, its items and its goods. The goods are the item with the
      * largest stock of {@code goods}, worth {@code goodsShare} of the emerald reward at its price (rounded down, up
-     * to the stock). With a share above 0 and an item in stock, the goods are 1 item at least. The emeralds go down by the value of the goods, to 1 emerald at least. With no goods, the
-     * emeralds do not change.
+     * to the stock). With a share above 0 and an item in stock, the goods are 1 item at least. The emeralds go down by
+     * the value of the goods, to 1 emerald at least. With no goods, the emeralds do not change.
      *
      * @param quest the quest, with its emerald reward
      * @param goods the stock of each item that the village makes (the outputs of its active jobs)

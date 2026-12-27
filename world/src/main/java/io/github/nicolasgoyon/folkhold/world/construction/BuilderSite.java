@@ -584,9 +584,10 @@ public final class BuilderSite {
 
     /**
      * The materials of a step: the items of the block state of a placement of the plan (see
-     * {@link BuilderMaterials#placement}). The other steps use no materials. A repair that replants a crop with no seeds
-     * in the stock uses no materials when the setting allows it (see {@link VillageRepairs#isFreeReplant}). The block in place counts only when no
-     * removal step of the plan removes it before the placement: else the placement goes on air.
+     * {@link BuilderMaterials#placement}). The other steps use no materials. A repair that replants a crop with no
+     * seeds in the stock uses no materials when the setting allows it (see {@link VillageRepairs#isFreeReplant}). The
+     * block in place counts only when no removal step of the plan removes it before the placement: else the placement
+     * goes on air.
      *
      * @param level    the level
      * @param index    the index of the step
@@ -889,8 +890,8 @@ public final class BuilderSite {
     /**
      * Removes the trees of the work zone once, before the fences: the box, the band of the builders and the ring of
      * fences, from {@link WorkZone#BELOW} layers below the box to {@link WorkZone#ABOVE} layers above it (see
-     * {@link VillageClearing#clearSite}). The natural features higher than the lowest layer of the box also go. The trees of a free plot stay until a site uses the plot. A repair site and a
-     * site after its fences remove no tree.
+     * {@link VillageClearing#clearSite}). The natural features higher than the lowest layer of the box also go. The
+     * trees of a free plot stay until a site uses the plot. A repair site and a site after its fences remove no tree.
      *
      * @return false while a chunk of the clearing is not ready
      */

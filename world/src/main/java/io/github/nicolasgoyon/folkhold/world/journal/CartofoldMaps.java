@@ -351,7 +351,8 @@ public final class CartofoldMaps {
         SettlementData settlements = SettlementData.get(player.level().getServer());
         FactionData factions = FactionData.get(player.level().getServer());
         List<Mark> marks = new ArrayList<>();
-        for (Map.Entry<String, JournalData.Visit> entry : JournalData.get(player.level().getServer()).visits(player.getUUID())
+        for (Map.Entry<String, JournalData.Visit> entry : JournalData.get(player.level().getServer())
+                .visits(player.getUUID())
                 .entrySet()) {
             Optional<Settlement> found = settlements.registry().byId(entry.getKey());
             if (found.isEmpty()) {
@@ -385,7 +386,8 @@ public final class CartofoldMaps {
             Component tooltip = Component.translatable("folkhold_world.map.village",
                     Component.literal(mark.faction()).withStyle(style -> style.withColor(
                             TextColor.fromRgb(mark.color()))),
-                    Component.translatable("screen.folkhold_world.journal." + mark.state().name().toLowerCase(Locale.ROOT)));
+                    Component.translatable("screen.folkhold_world.journal."
+                            + mark.state().name().toLowerCase(Locale.ROOT)));
             markers.add(new MapMarker(mark.id(), Level.OVERWORLD, mark.pos(), mark.color(),
                     Optional.of(mark.state().shape()), name, Optional.of(tooltip), true, true));
         }

@@ -9,6 +9,7 @@ import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.village.RaidHelpers;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * In-game tests for the rewards of the players who help a faction village during a raid ({@link RaidHelpers}). Each
@@ -42,8 +44,12 @@ public final class RaidRewardGameTests {
     static final BlockPos CENTER = new BlockPos(16, 1, 16);
     /** The heart of the fall test, away from the bed at the center. */
     static final BlockPos HEART = new BlockPos(6, 1, 6);
-    /** The distance of a player outside the raid area, on the x axis: more than {@link RaidHelpers#RAID_AREA_RADIUS}. */
+    /**
+     * The distance of a player outside the raid area, on the x axis: more than {@link RaidHelpers#RAID_AREA_RADIUS}.
+     */
     private static final int FAR = 100;
+    /** The distance from the heart to the outer wall of the large village, on the x axis. */
+    private static final int FAR_WALL = 130;
     /** The height of the center of a raid with no village, over the test: no bed of the area is near it. */
     static final int SKY = 64;
 
@@ -104,6 +110,42 @@ public final class RaidRewardGameTests {
         } finally {
             end(level, raid, center);
         }
+    }
+
+    /**
+     * A raid covers the outer wall of a large village: a player there is in the raid area and has the raid at its
+     * position. The structure area of the test goes {@value #FAR_WALL} blocks east of the heart. A player far from this
+     * wall is not in the raid area.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 100, batch = "raid_area_large_village")
+    public static void aRaidCoversTheOuterWallOfALargeVillage(GameTestHelper helper) {
+        TestSupport.sweep(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos center = placeVillageBed(helper);
+        ServerPlayer start = playerAt(helper, CENTER);
+        ServerPlayer wall = playerAt(helper, CENTER.east(FAR_WALL));
+        ServerPlayer far = playerAt(helper, CENTER.east(2 * FAR_WALL));
+        VillageHearts.register(level, center, Optional.of(new BoundingBox(center.getX() - 8, center.getY() - 8,
+                center.getZ() - 8, center.getX() + FAR_WALL, center.getY() + 8, center.getZ() + 8)));
+        Raid[] raid = {null};
+        TestSupport.atTestEnd(helper, () -> {
+            if (raid[0] != null) {
+                end(level, raid[0], center);
+            }
+            VillageHearts.unregister(level, center);
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isVillage(center), "Waiting for the village of the bed"))
+                .thenExecute(() -> {
+                    raid[0] = level.getRaids().createOrExtendRaid(start, center);
+                    helper.assertTrue(raid[0] != null, "The raid must start at the village");
+                    helper.assertTrue(level.getRaidAt(wall.blockPosition()) == raid[0]
+                            && RaidHelpers.inRaidArea(raid[0], wall), "The raid must cover the outer wall");
+                    helper.assertTrue(level.getRaidAt(far.blockPosition()) == null
+                            && !RaidHelpers.inRaidArea(raid[0], far),
+                            "The raid must not cover a place far from the wall");
+                })
+                .thenSucceed();
     }
 
     /**

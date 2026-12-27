@@ -231,7 +231,8 @@ public final class QuestData extends SavedData {
             ReputationTier minTier = ReputationTier.fromSerializedName(entry.getStringOr("MinTier", ""))
                     .orElse(ReputationTier.NEUTRAL);
             Quest quest = new Quest(id, kind.get(), entry.getStringOr("Settlement", ""),
-                    entry.getStringOr("Faction", ""), entry.getStringOr("Target", ""), entry.getIntOr("Count", 0), entry.getLongOr("RewardEmeralds", 0L),
+                    entry.getStringOr("Faction", ""), entry.getStringOr("Target", ""), entry.getIntOr("Count", 0),
+                    entry.getLongOr("RewardEmeralds", 0L),
                     entry.getIntOr("RewardReputation", 0), minTier, entry.getLongOr("OfferEnd", 0L),
                     entry.getLongOr("Duration", 0L), entry.getStringOr("Definition", ""));
             quest.restore(state, entry.read("Player", UUIDUtil.CODEC).orElse(null),
@@ -256,7 +257,8 @@ public final class QuestData extends SavedData {
             }
             Component name = fromJson(entry.getStringOr("Name", ""), registries);
             data.pendingRewards.add(new Reward(player.get(), entry.getStringOr("Faction", ""),
-                    entry.getStringOr("Settlement", ""), entry.getLongOr("Emeralds", 0L), entry.getIntOr("Reputation", 0),
+                    entry.getStringOr("Settlement", ""), entry.getLongOr("Emeralds", 0L),
+                    entry.getIntOr("Reputation", 0),
                     name == null ? Component.empty() : name, Math.max(0, entry.getIntOr("Experience", 0)),
                     loadItems(entry.getListOrEmpty("Items"))));
         }

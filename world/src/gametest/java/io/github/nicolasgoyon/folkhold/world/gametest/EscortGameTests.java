@@ -369,7 +369,8 @@ public final class EscortGameTests {
         List<Mob> high = Escorts.spawnAmbush(level, caravan, highest, 7);
 
         boolean attack = !low.isEmpty() && low.stream().allMatch(mob -> mob.getTarget() == merchant
-                && mob.getPersistentData().getBooleanOr(Escorts.AMBUSH_TAG, false) && mob.getType() == EntityType.PILLAGER
+                && mob.getPersistentData().getBooleanOr(Escorts.AMBUSH_TAG, false)
+                && mob.getType() == EntityType.PILLAGER
                 && mob instanceof Raider raider && !raider.canJoinRaid());
         int count = low.size();
         boolean ravager = high.stream().anyMatch(mob -> mob.getType() == EntityType.RAVAGER);

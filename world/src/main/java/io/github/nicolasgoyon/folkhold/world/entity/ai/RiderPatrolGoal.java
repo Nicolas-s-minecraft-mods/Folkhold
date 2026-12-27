@@ -40,7 +40,7 @@ public class RiderPatrolGoal extends Goal {
     }
 
     private boolean canPatrol() {
-        return rider.isPassenger() && rider.getTarget() == null && !rider.isRouted()
+        return rider.isPassenger() && rider.getTarget() == null && !rider.isRouted() && !rider.isRallied()
                 && !(rider.level().isDarkOutside() && rider.getNightPos() != null);
     }
 

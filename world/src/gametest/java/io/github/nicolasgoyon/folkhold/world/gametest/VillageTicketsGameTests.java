@@ -82,9 +82,9 @@ public final class VillageTicketsGameTests {
 
     /**
      * A village with an area of 141 × 141 blocks, a bed in a far chunk and a tree on a street in another far chunk. The
-     * game loads only the chunks near the heart: the heart does not clear and does not scan. Then the heart keeps the chunks
-     * of its village loaded with its tickets. The far chunks become ready, the clearing removes the far tree, the scan
-     * finds the far bed and the heart makes its garrison.
+     * game loads only the chunks near the heart: the heart does not clear and does not scan. Then the heart keeps the
+     * chunks of its village loaded with its tickets. The far chunks become ready, the clearing removes the far tree,
+     * the scan finds the far bed and the heart makes its garrison.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_tickets")
     public static void heartLoadsTheFarChunksOfItsVillage(GameTestHelper helper) {
@@ -272,7 +272,8 @@ public final class VillageTicketsGameTests {
                     TestSupport.assertTicks(helper, inhabitant, added[0]);
                     helper.assertTrue(inhabitant.isSleeping() && inhabitant.getSleepingPos().filter(bedHead::equals)
                                     .isPresent(), "The villager in the far chunk must sleep in its bed at "
-                                    + bedHead.toShortString() + ": " + VillagerSleepGameTests.describe(level, inhabitant));
+                                    + bedHead.toShortString() + ": "
+                                    + VillagerSleepGameTests.describe(level, inhabitant));
                     helper.succeed();
                 });
     }

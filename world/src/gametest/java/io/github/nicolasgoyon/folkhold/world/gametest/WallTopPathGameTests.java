@@ -114,11 +114,11 @@ public final class WallTopPathGameTests {
     }
 
     /**
-     * A villager of a faction village is in a closed yard: stone walls on 3 sides, and a cobblestone wall with no gap on
-     * the fourth side. A water cauldron stands next to the cobblestone wall, in the yard. The only way out is over the
-     * cauldron and the top of the wall. The target is on the other side of the wall. The search with no step on a top
-     * gives no complete path. Thus the path steps over the top of the wall, and does not end on it. The villager walks
-     * to the target.
+     * A villager of a faction village is in a closed yard: stone walls on 3 sides, and a cobblestone wall with no gap
+     * on the fourth side. A water cauldron stands next to the cobblestone wall, in the yard. The only way out is over
+     * the cauldron and the top of the wall. The target is on the other side of the wall. The search with no step on a
+     * top gives no complete path. Thus the path steps over the top of the wall, and does not end on it. The villager
+     * walks to the target.
      */
     @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "wall_top_path")
     public static void villagerInAClosedYardStepsOverTheTopOfALowWall(GameTestHelper helper) {

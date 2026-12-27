@@ -29,7 +29,8 @@ import net.minecraft.resources.Identifier;
  * @param license the SPDX id of the license
  */
 public record Definition(Identifier id, String type, Optional<String> job, int tier, List<String> styles,
-        Optional<String> culture, Map<String, Integer> pools, boolean palette, String author, String source, String license) {
+        Optional<String> culture, Map<String, Integer> pools, boolean palette, String author, String source,
+        String license) {
     /** The highest tier. */
     public static final int MAX_TIER = 3;
     /** The source of a building of the project that a player changes in the workshop. */
@@ -53,7 +54,8 @@ public record Definition(Identifier id, String type, Optional<String> job, int t
         boolean palette = meta.palette().isPresent() || !meta.variants().isEmpty();
         Optional<String> job = meta.type().equals(JOB_POST) ? meta.job() : Optional.empty();
         return new Definition(meta.id(), meta.type(), job, Math.min(meta.tier(), MAX_TIER), meta.styles(),
-                meta.culture(), meta.pools(), palette, meta.author(), meta.source().equals(BuildingTemplates.SCRIPT_SOURCE) ? SOURCE
+                meta.culture(), meta.pools(), palette, meta.author(),
+                meta.source().equals(BuildingTemplates.SCRIPT_SOURCE) ? SOURCE
                         : meta.source(), meta.license());
     }
 

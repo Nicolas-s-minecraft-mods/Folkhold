@@ -35,9 +35,9 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  * The streets of a plan with a free outline in one chunk (see {@link StreetSurface}).
  *
  * <ul>
- *   <li>Each column of a street has a level: the Y of its top block. The piece clears the terrain above it, fills a hole
- *       under it with dirt and puts a block of path (see {@link VillagePathPiece}). Some blocks of path are gravel or
- *       coarse dirt.</li>
+ *   <li>Each column of a street has a level: the Y of its top block. The piece clears the terrain above it, fills a
+ *       hole under it with dirt and puts a block of path (see {@link VillagePathPiece}). Some blocks of path are gravel
+ *       or coarse dirt.</li>
  *   <li>A column with a stair gets the stair of the style on its path, facing the higher column next to it.</li>
  *   <li>A lamp is a lantern on 2 blocks of the post of the style. It stands on the ground of its column, out of the
  *       street. A column with no solid ground near the level of the plan gets no lamp.</li>
@@ -304,7 +304,8 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             if (state.isAir() || TerrainPiece.isPlant(state)) {
                 continue;
             }
-            if (TerrainPiece.isTerrain(state) && state.getFluidState().isEmpty() && ground < column.level() + LAMP_SEARCH) {
+            if (TerrainPiece.isTerrain(state) && state.getFluidState().isEmpty()
+                    && ground < column.level() + LAMP_SEARCH) {
                 blocks.set(pos.set(column.x(), ground + 1, column.z()).immutable(), materials.post());
                 blocks.set(pos.set(column.x(), ground + 2, column.z()).immutable(), materials.post());
                 blocks.set(pos.set(column.x(), ground + 3, column.z()).immutable(), materials.lantern());

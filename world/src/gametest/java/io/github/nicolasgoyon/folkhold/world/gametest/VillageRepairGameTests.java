@@ -80,6 +80,7 @@ import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -120,8 +121,8 @@ public final class VillageRepairGameTests {
     /**
      * The comparison of the repairs ignores the life of a village: open gates, lit braziers, the papers of the quest
      * board, the colors of the banners, the soil, the connections of the fences, ice for water, the plants and
-     * the water that flows on an empty position, and the jigsaw blocks. A missing block, a block of another kind and stairs with another facing
-     * are damaged.
+     * the water that flows on an empty position, and the jigsaw blocks. A missing block, a block of another kind and
+     * stairs with another facing are damaged.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_repair_rules")
     public static void repairRulesIgnoreTheLifeOfTheVillage(GameTestHelper helper) {
@@ -148,6 +149,11 @@ public final class VillageRepairGameTests {
         assertDamaged(helper, false, Blocks.ICE.defaultBlockState(), Blocks.WATER.defaultBlockState(), "ice for water");
         assertDamaged(helper, false, Blocks.SHORT_GRASS.defaultBlockState(), Blocks.AIR.defaultBlockState(),
                 "grass on an empty position");
+        for (Block plant : List.of(Blocks.SHORT_DRY_GRASS, Blocks.TALL_DRY_GRASS, Blocks.BUSH, Blocks.FIREFLY_BUSH,
+                Blocks.LEAF_LITTER, Blocks.WILDFLOWERS, Blocks.CACTUS_FLOWER, Blocks.PALE_MOSS_CARPET)) {
+            assertDamaged(helper, false, plant.defaultBlockState(), Blocks.AIR.defaultBlockState(),
+                    plant.getName().getString() + " on an empty position");
+        }
         assertDamaged(helper, false, Blocks.SNOW.defaultBlockState(), Blocks.AIR.defaultBlockState(),
                 "snow on an empty position");
         assertDamaged(helper, false, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 1),
@@ -168,9 +174,9 @@ public final class VillageRepairGameTests {
     /**
      * The comparison of the repairs ignores the states that the weather, the growth and the normal use change: a
      * cauldron that the rain or the snow fills, a cauldron with no water, a stem after the harvest of its fruit, a
-     * rail that connects to a new rail and an eaten cake. A lava cauldron for a water cauldron is damaged. A player
-     * action that gives another block is damaged: a candle cake that becomes a cake, a chipped anvil, a flower pot
-     * with a plant.
+     * rail that connects to a new rail, an eaten cake and copper that oxidizes. A lava cauldron for a water cauldron is
+     * damaged. A player action that gives another block is damaged: a candle cake that becomes a cake, a chipped anvil,
+     * a flower pot with a plant.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "village_repair_rules")
     public static void repairRulesIgnoreTheStatesOfNormalUse(GameTestHelper helper) {
@@ -198,6 +204,13 @@ public final class VillageRepairGameTests {
                 Blocks.CAKE.defaultBlockState(), "an eaten cake");
         assertDamaged(helper, true, Blocks.CAKE.defaultBlockState().setValue(CakeBlock.BITES, 1),
                 Blocks.CANDLE_CAKE.defaultBlockState(), "a candle cake that becomes a cake");
+        assertDamaged(helper, false, Blocks.OXIDIZED_LIGHTNING_ROD.defaultBlockState(),
+                Blocks.LIGHTNING_ROD.defaultBlockState(), "a lightning rod that oxidizes");
+        assertDamaged(helper, true, Blocks.OXIDIZED_LIGHTNING_ROD.defaultBlockState().setValue(
+                BlockStateProperties.FACING, Direction.NORTH), Blocks.LIGHTNING_ROD.defaultBlockState(),
+                "a lightning rod that oxidizes, with another facing");
+        assertDamaged(helper, true, Blocks.WAXED_COPPER_BLOCK.defaultBlockState(),
+                Blocks.COPPER_BLOCK.defaultBlockState(), "a copper block with wax for a copper block with no wax");
         assertDamaged(helper, true, Blocks.CHIPPED_ANVIL.defaultBlockState(), Blocks.ANVIL.defaultBlockState(),
                 "a chipped anvil");
         assertDamaged(helper, true, Blocks.POTTED_POPPY.defaultBlockState(), Blocks.FLOWER_POT.defaultBlockState(),
@@ -501,7 +514,8 @@ public final class VillageRepairGameTests {
                 .thenExecute(() -> {
                     for (BlockPos pos : wall) {
                         helper.assertFalse(RepairRules.isDamaged(level.getBlockState(pos), expected.get(pos)),
-                                "The block at " + pos.subtract(origin) + " must be repaired: " + level.getBlockState(pos));
+                                "The block at " + pos.subtract(origin) + " must be repaired: "
+                                + level.getBlockState(pos));
                     }
                     helper.assertTrue(level.getBlockState(playerBlock).is(Blocks.STONE),
                             "The repair must keep the block of the player");

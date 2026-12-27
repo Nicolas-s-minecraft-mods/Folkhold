@@ -51,7 +51,7 @@ import net.neoforged.neoforge.event.EventHooks;
  *       {@link WorldConfig#RAID_GATE_BREAK_AFTER_SECONDS} seconds after its first hit breaks the gate column by
  *       column, as a zombie breaks a door, until the opening is as wide and as high as the raider (see
  *       {@link #breakGate}). When the gate is too narrow or too low for the raider with all its fence gates open, the
- *       raider also breaks the palisade next to the gate. The break follows the game rule {@code mobGriefing}.</li>
+ *       raider also breaks the palisade next to the gate. The break follows the game rule {@code mob_griefing}.</li>
  *   <li>A gate is open for a raider only when its open columns side by side are as wide as the raider, or as its
  *       vehicle, and as high (see {@link VillageExits.Approach#isOpen(net.minecraft.world.level.Level, double,
  *       double)}). The raider goes to the nearest gate that fits it with all its fence gates open (see
@@ -262,7 +262,7 @@ public class MarchOnVillageGoal extends Goal {
      * {@link WorldConfig#RAID_GATE_FORCE_SECONDS} seconds in front of it, all the fence gates of the gate open, also
      * the stacked fence gates. A raider that comes back to the same gate in
      * {@link WorldConfig#RAID_GATE_FORCE_MEMORY_SECONDS} seconds continues from its time. Else it starts again from
-     * zero. A raider forces a gate also when the game rule {@code mobGriefing} is false: the gate opens, and no block
+     * zero. A raider forces a gate also when the game rule {@code mob_griefing} is false: the gate opens, and no block
      * breaks.
      *
      * <p>The raider is blocked at a gate from its first hit. When the gate was open while the raider was in front of

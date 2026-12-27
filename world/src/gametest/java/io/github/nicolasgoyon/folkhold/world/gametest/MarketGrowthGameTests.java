@@ -113,7 +113,8 @@ public final class MarketGrowthGameTests {
                 + site.get().template());
         helper.assertTrue(heart.marketState(level) == VillageMarket.State.BUILDING,
                 "Expected the state BUILDING, found " + heart.marketState(level));
-        helper.assertFalse(heart.tradePlace(level).market(), "Before its market stands, the village trades at the plaza");
+        helper.assertFalse(heart.tradePlace(level).market(),
+                "Before its market stands, the village trades at the plaza");
         StructureTemplate template = level.getStructureManager().get(MARKET).orElseThrow();
         BoundingBox box = GhostPlacement.box(template.getSize(), site.get().rotation(), Mirror.NONE,
                 site.get().origin());

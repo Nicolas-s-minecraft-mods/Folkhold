@@ -109,6 +109,23 @@ class VillageWallsTest {
                 .target());
     }
 
+    /** The garrison comes together at the heart only in a village with an inner wall, closed or with openings. */
+    @Test
+    void anInnerWallCanBeClosedOrOpen() {
+        assertFalse(ONE.hasInnerWall());
+        assertTrue(TWO.hasInnerWall());
+        assertTrue(new VillageWalls(HEART, List.of(NORTH, EAST, INNER), ONE.grounds()).hasInnerWall());
+        assertFalse(new VillageWalls(HEART, List.of(NORTH, EAST)).hasInnerWall());
+    }
+
+    @Test
+    void theOuterWallContainsThePositionsBetweenTheWalls() {
+        assertTrue(TWO.isInOuterWall(pos(85, 52)));
+        assertTrue(TWO.isInOuterWall(pos(55, 55)));
+        assertFalse(TWO.isInOuterWall(pos(50, 25)));
+        assertFalse(new VillageWalls(HEART, List.of()).isInOuterWall(HEART));
+    }
+
     @Test
     void aRaiderBetweenTwoWallsIsLockedOut() {
         assertTrue(TWO.isLockedOut(pos(50, 10)));

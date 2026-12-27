@@ -17,8 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * block state of each cell with no null check, and the state of a block in a chunk that is not loaded is null. Thus the
  * check stops the placement with a {@link NullPointerException} near a chunk that is not loaded.
  *
- * <p>This mixin does the golem check only when the level has all the chunks that the check reads. A player cannot place a
- * block near a chunk that is not loaded, thus the golems that a player builds do not change.
+ * <p>This mixin does the golem check only when the level has all the chunks that the check reads. A player cannot place
+ * a block near a chunk that is not loaded, thus the golems that a player builds do not change.
  */
 @Mixin(CarvedPumpkinBlock.class)
 // Mixin calls the injected method.

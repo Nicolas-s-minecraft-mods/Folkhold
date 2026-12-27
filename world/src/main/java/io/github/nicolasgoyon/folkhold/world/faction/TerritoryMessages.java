@@ -150,7 +150,8 @@ public final class TerritoryMessages {
         if (!overworld) {
             return TerritoryStatusPayload.NONE;
         }
-        return pillagers ? pillagerStatus(player, village) : status(player.level().getServer(), player, territory, village);
+        return pillagers ? pillagerStatus(player, village)
+                : status(player.level().getServer(), player, territory, village);
     }
 
     /** The heart of the village near a position, for the village message. */

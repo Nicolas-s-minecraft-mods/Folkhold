@@ -70,6 +70,23 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
     }
 
     /**
+     * True if a position is in the outer wall.
+     *
+     * @param pos the position
+     * @return true in the outer wall, false for a village with no known gates
+     */
+    public boolean isInOuterWall(BlockPos pos) {
+        return !approaches.isEmpty() && !isOutside(pos);
+    }
+
+    /**
+     * True for a village with a free outline and an inner wall, closed or with openings: a town, a city or a capital.
+     */
+    public boolean hasInnerWall() {
+        return !grounds.isEmpty() && approaches.stream().anyMatch(approach -> !isGateOf(approach, grounds.getLast()));
+    }
+
+    /**
      * True if a raider that was at the heart is out of a wall again. In a village with a free outline, each closed wall
      * counts, also when the raider is between 2 walls. In another village, only the outer wall counts: the gates of a
      * wall can be at different distances from the heart.
@@ -115,8 +132,8 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
     }
 
     /**
-     * The approaches of the gates of the inner walls that are between a position and the inside of these walls. An inner
-     * wall is a wall of a free outline with openings, thus it closes no ground.
+     * The approaches of the gates of the inner walls that are between a position and the inside of these walls. An
+     * inner wall is a wall of a free outline with openings, thus it closes no ground.
      *
      * @param pos the position
      * @return the approaches with the position on their side of the gate

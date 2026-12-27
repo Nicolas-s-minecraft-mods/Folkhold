@@ -92,7 +92,8 @@ public final class VillageStructureGameTests {
         heart.getCats().forEach(Entity::discard);
         VillageFolk.inhabitants(helper.getLevel(), heart.getBlockPos()).forEach(Entity::discard);
 
-        helper.assertTrue(layout.posts().size() == TOWERS, "Expected " + TOWERS + " posts, found " + layout.posts().size());
+        helper.assertTrue(layout.posts().size() == TOWERS,
+                "Expected " + TOWERS + " posts, found " + layout.posts().size());
         helper.assertTrue(layout.gates().size() == GATE_BLOCKS,
                 "Expected " + GATE_BLOCKS + " gate blocks, found " + layout.gates().size());
         helper.assertTrue(layout.braziers().size() == BRAZIERS,
@@ -373,7 +374,8 @@ public final class VillageStructureGameTests {
 
         int groundY = heart.getBlockPos().getY();
         double[] last = {archer.getX(), archer.getY(), archer.getZ()};
-        // seen[0]: the archer was on the ground of the compound. seen[1]: the archer moved more than 2 blocks in 1 tick.
+        // seen[0]: the archer was on the ground of the compound. seen[1]: the archer moved more than 2 blocks in 1
+        // tick.
         boolean[] seen = {false, false};
         // The last states of the archer, for the message of a failure.
         ArrayDeque<String> history = new ArrayDeque<>();

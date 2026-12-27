@@ -88,7 +88,8 @@ public class SignEmblemModel extends DelegateBlockStateModel {
         }
         Identifier emblem = fixedEmblem != null ? fixedEmblem : level.getModelData(pos).get(JobSignBlockEntity.EMBLEM);
         placed.computeIfAbsent(new Key(emblem == null ? SignEmblems.GENERIC : emblem,
-                state.getValue(BuildingSignBlock.FORM), state.getValue(BuildingSignBlock.FACING), size), key -> place(key, particle))
+                state.getValue(BuildingSignBlock.FORM), state.getValue(BuildingSignBlock.FACING), size),
+                key -> place(key, particle))
                 .ifPresent(parts::add);
     }
 

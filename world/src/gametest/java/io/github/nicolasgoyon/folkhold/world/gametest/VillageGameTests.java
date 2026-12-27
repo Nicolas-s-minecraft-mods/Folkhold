@@ -63,7 +63,8 @@ public final class VillageGameTests {
         BlockPos heartPos = helper.absolutePos(HEART);
         placeHeartAndWait(helper, () -> {
             helper.assertTrue(VillageSpawnProtection.isProtected(helper.getLevel(),
-                    heartPos.getX() + 10, heartPos.getY(), heartPos.getZ()), "A position near the heart must be protected");
+                    heartPos.getX() + 10, heartPos.getY(), heartPos.getZ()),
+                    "A position near the heart must be protected");
             helper.assertTrue(!VillageSpawnProtection.isProtected(helper.getLevel(),
                     heartPos.getX() + 1000, heartPos.getY(), heartPos.getZ()), "A far position must not be protected");
         });

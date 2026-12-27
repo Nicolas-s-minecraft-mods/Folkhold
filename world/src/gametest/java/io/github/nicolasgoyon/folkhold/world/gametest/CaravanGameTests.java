@@ -371,7 +371,8 @@ public final class CaravanGameTests {
 
     private static boolean inside(Entity entity, BlockPos min, BlockPos max) {
         return entity.getX() > Math.min(min.getX(), max.getX()) && entity.getX() < Math.max(min.getX(), max.getX()) + 1
-                && entity.getZ() > Math.min(min.getZ(), max.getZ()) && entity.getZ() < Math.max(min.getZ(), max.getZ()) + 1
+                && entity.getZ() > Math.min(min.getZ(), max.getZ())
+                && entity.getZ() < Math.max(min.getZ(), max.getZ()) + 1
                 && Math.abs(entity.getY() - min.getY()) < 2.0;
     }
 

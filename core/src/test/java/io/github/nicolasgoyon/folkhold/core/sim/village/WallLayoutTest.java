@@ -175,8 +175,8 @@ class WallLayoutTest {
     }
 
     /**
-     * A ring is the inner outline with the band on each side. Its sides are 2 bands longer than the inner sides, thus the
-     * ring of the smallest wall has the smallest side of a ring. The ring has no gap and obeys the tower rules.
+     * A ring is the inner outline with the band on each side. Its sides are 2 bands longer than the inner sides, thus
+     * the ring of the smallest wall has the smallest side of a ring. The ring has no gap and obeys the tower rules.
      */
     @Test
     void ringIsTheInnerOutlineWithTheBand() {

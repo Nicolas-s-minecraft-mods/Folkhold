@@ -125,8 +125,10 @@ public final class GarrisonGameTests {
         int aliveAfterDelay = heart.getGarrison().aliveCount();
         removeUnits(heart);
 
-        helper.assertTrue(aliveAfterDeath == expected - 1, "The dead unit must be marked dead, alive: " + aliveAfterDeath);
-        helper.assertTrue(aliveBeforeDelay == expected - 1, "No replacement before the delay, alive: " + aliveBeforeDelay);
+        helper.assertTrue(aliveAfterDeath == expected - 1, "The dead unit must be marked dead, alive: "
+                + aliveAfterDeath);
+        helper.assertTrue(aliveBeforeDelay == expected - 1, "No replacement before the delay, alive: "
+                + aliveBeforeDelay);
         helper.assertTrue(aliveAfterDelay == expected, "Replacement after the delay, alive: " + aliveAfterDelay);
         helper.succeed();
     }

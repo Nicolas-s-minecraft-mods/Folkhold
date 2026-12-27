@@ -56,7 +56,9 @@ public final class DropGameTests {
     private static final int TRENCH_Z = 14;
     /** The width of the trench, in blocks. */
     private static final int TRENCH_WIDTH = 3;
-    /** The walk target in the trench test: a closed room of 2 blocks in the stone, behind the far wall of the trench. */
+    /**
+     * The walk target in the trench test: a closed room of 2 blocks in the stone, behind the far wall of the trench.
+     */
     private static final BlockPos TRENCH_TARGET = new BlockPos(15, 1, TRENCH_Z + TRENCH_WIDTH + 1);
     /** The time of the trench test, in ticks. */
     private static final int TRENCH_TICKS = 600;
@@ -329,7 +331,8 @@ public final class DropGameTests {
         StringBuilder nodes = new StringBuilder();
         if (path != null) {
             for (int i = 0; i < path.getNodeCount(); i++) {
-                nodes.append(path.getNode(i).asBlockPos().toShortString()).append(i == path.getNextNodeIndex() ? "*" : "")
+                nodes.append(path.getNode(i).asBlockPos().toShortString())
+                        .append(i == path.getNextNodeIndex() ? "*" : "")
                         .append("; ");
             }
         }
