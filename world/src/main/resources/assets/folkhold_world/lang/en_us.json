@@ -1266,6 +1266,7 @@
   "screen.folkhold_world.workshop.filter.type": "Type",
   "screen.folkhold_world.workshop.filter.job": "Job",
   "screen.folkhold_world.workshop.filter.tier": "Tier",
+  "screen.folkhold_world.workshop.filter.state": "State",
   "screen.folkhold_world.workshop.state.all": "All",
   "screen.folkhold_world.workshop.state.changed": "Changed",
   "screen.folkhold_world.workshop.state.new": "New",
