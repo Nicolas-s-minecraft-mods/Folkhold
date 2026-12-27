@@ -9,8 +9,9 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_authors}"
 displayURL = "https://github.com/Nicolas-s-minecraft-mods/Folkhold"
-logoFile = "${mod_id}_logo.png"
-# The mod list shows the translated description (key: fml.menu.mods.info.description.<mod_id>) when it exists.
+iconFile = "${mod_id}_logo.png"
+bannerFile = "${mod_id}_logo.png"
+# The mod list shows the translated description (key: neoforge.screen.mods.info.description.<mod_id>) when it exists.
 description = '''${mod_description}'''
 
 [[dependencies.${mod_id}]]
