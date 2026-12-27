@@ -88,7 +88,7 @@ def hide_racks():
                  else "minecraft:spruce_planks")
     v.walls(t, 1, 9, 7, 16, 1, 3, lambda x, y, z, corner: "minecraft:cobblestone" if y == 1
             else (bark, {"axis": "x" if z in (9, 16) else "z"}))
-    top = kit.thatch(t, 0, 8, 8, 16, 4, kit.DARK_ROOF)
+    top = kit.thatch(t, 0, 8, 8, 16, 4, ridge=kit.DARK_ROOF)
     for z in (9, 16):
         t.set(1, 4, z, bark, {"axis": "x"})
         t.set(7, 4, z, bark, {"axis": "x"})

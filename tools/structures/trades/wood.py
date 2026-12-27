@@ -232,8 +232,7 @@ def saw_hall(job, wood):
     kit.lamp(t, 5, 3, 2)
     kit.lamp(t, 2, 6, 2)
     kit.lamp(t, 5, 7, 2)
-    v.path_to_door(t, 5, 3)
-    t.jigsaw(5, 1, 0, "north_up", v.HOUSE_FRONT, "minecraft:empty", "minecraft:empty", kit.AIR)
+    kit.entrance(t, 5, 3)
     v.job_sign_on(t, 7, 1, 0, job, f"minecraft:{wood}_planks")
     return t
 

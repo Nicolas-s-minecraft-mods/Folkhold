@@ -197,11 +197,9 @@ def bay_yard():
     v.floor_fill(t, 1, 4, 7, 8, 0, lambda p: look.base if p[0] in (1, 7) or p[1] in (4, 8) else look.floor)
     v.walls(t, 1, 4, 7, 8, 1, 3, lambda x, y, z, corner: (look.post, v.LOG_Y) if corner or x == 4 and z == 8
             else look.base if y == 1 else look.wall)
-    top = kit.thatch(t, 0, 8, 3, 8, 3)
+    kit.thatch(t, 0, 8, 3, 8, 3)
     for z in (4, 8):
         v.gable_wall(t, 0, 8, z, 3, 1, lambda p: (look.post, v.LOG_Y) if p[0] in (2, 6) else (look.wall, None))
-    for z in range(3, 9):
-        t.set(4, top, z, *v.slab(look.roof[1]))
     kit.jigsaw_door(t, 4, 4, "oak")
     for x in (2, 6):
         v.window(t, x, 2, 4, "north")

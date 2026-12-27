@@ -21,6 +21,7 @@ DARK_ROOF = v.ROOF_DARK
 SPRUCE_ROOF = v.SPRUCE_ROOF
 BRICK_ROOF = v.TILE_ROOF
 MUD_ROOF = v.MUD_ROOF
+THATCH = ("minecraft:bamboo_mosaic_stairs", "minecraft:bamboo_mosaic_slab", "minecraft:bamboo_mosaic")
 
 
 def log(wood, stripped=True):
@@ -145,25 +146,16 @@ def awning(t, xs, y, z, colors, depth=1, out="north"):
             t.set(x, y + 1, z + step * k, f"minecraft:{colors[x % len(colors)]}_carpet")
 
 
-def block_roof(t, x0, x1, z0, z1, y, name, props=None):
-    """A thick roof of full blocks over the box x0..x1, z0..z1 with its ridge along z and its eaves at the layer y: each
-    ring is 1 block in and 1 layer up. Returns the layer of the ridge."""
+def thatch(t, x0, x1, z0, z1, y, along="z", ridge=SPRUCE_ROOF):
+    """A roof of straw over the box, with its ridge and its eaves as in gable_roof, and a ridge roll of wood. Returns the
+    layer of the top of the ridge. The straw is bamboo mosaic and not hay: the village looks for the pen of a shepherd
+    round the bales of hay (see VillagePens), and a roof of hay looks like a closed yard."""
+    top = v.gable_roof(t, x0, x1, z0, z1, y, THATCH, along=along)
     middle = (x0 + x1) // 2
-    for x in range(x0, x1 + 1):
-        level = y + min(x - x0, x1 - x)
-        for z in range(z0, z1 + 1):
-            t.set(x, level, z, name, props)
-            if x not in (x0, x1, middle):
-                t.set(x, level - 1, z, name, props)
-    return y + middle - x0
-
-
-def thatch(t, x0, x1, z0, z1, y, ridge=SPRUCE_ROOF):
-    """A roof of straw with a ridge of wood (see block_roof). Returns the layer of the top of the ridge."""
-    top = block_roof(t, x0, x1, z0, z1, y, "minecraft:hay_block", {"axis": "z"})
-    for z in range(z0, z1 + 1):
-        t.set((x0 + x1) // 2, top + 1, z, *v.slab(ridge[1]))
-    return top + 1
+    for b in range(z0, z1 + 1):
+        for a in range(middle, x1 - (middle - x0) + 1):
+            t.set(*((a, top, b) if along == "z" else (b, top, a)), *v.slab(ridge[1]))
+    return top
 
 
 def horns(t, x, y, z, wood="spruce"):
@@ -183,10 +175,21 @@ def notches(t, x0, z0, x1, z1, y0, top, name):
                     t.set(*pos, name, {"axis": axis})
 
 
+def entrance(t, x, z1, path="minecraft:dirt_path"):
+    """The door connector in the middle of the street row, and the path from it to the door row z1 at the column x. The
+    connector is in the middle in each house: the plot of a village is as wide as the house, so a house with its connector
+    at a side goes out of its plot."""
+    middle = t.size[0] // 2
+    for step in range(min(x, middle), max(x, middle) + 1):
+        t.set(step, 0, 0, path)
+    v.path_to_door(t, x, z1, path)
+    t.jigsaw(middle, 1, 0, "north_up", v.HOUSE_FRONT, "minecraft:empty", "minecraft:empty", AIR)
+
+
 def jigsaw_door(t, x, z, wood="spruce", hinge="left", path="minecraft:dirt_path"):
-    """The front door at (x, 1, z), its path from the street, and the door connector at (x, 1, 0)."""
-    v.path_to_door(t, x, z, path)
-    v.front_door(t, x, z, wood, hinge)
+    """The front door at (x, 1, z), with its entrance from the street (see entrance)."""
+    entrance(t, x, z, path)
+    v.wood_door(t, x, 1, z, "north", wood, hinge)
 
 
 def lamp(t, x, z, y=2, drop=0):

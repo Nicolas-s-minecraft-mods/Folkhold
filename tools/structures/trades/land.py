@@ -58,9 +58,9 @@ def gate(t, x, z, facing, wood="spruce"):
 
 
 def pen(t, x0, z0, x1, z1, gate_at, wood="spruce", hay_at=None):
-    """A pen under the open sky: a closed fence round the box, a gate (x, z, facing), a bale of hay, a puddle of water
-    and a salt lick (calcite). The animals of the shepherd live in the yard with the nearest bale (see
-    VillagePens)."""
+    """A pen under the open sky: a closed fence round the box, a gate (x, z, facing), and a bale of hay. The animals
+    of the shepherd live in the yard with the nearest bale (see VillagePens). A small pen has its bale in the fence, with
+    a fence on it: an animal does not jump over it."""
     for x, z in v.ring(x0, z0, x1, z1):
         t.set(x, 0, z, *v.GRASS)
         t.set(x, 1, z, f"minecraft:{wood}_fence")
@@ -70,6 +70,8 @@ def pen(t, x0, z0, x1, z1, gate_at, wood="spruce", hay_at=None):
     gate(t, *gate_at, wood)
     hx, hz = hay_at or (x0 + 2, z0 + 2)
     t.set(hx, 1, hz, "minecraft:hay_block", v.LOG_Y)
+    if hx in (x0, x1):
+        t.set(hx, 2, hz, f"minecraft:{wood}_fence")
 
 
 def farmstead():
@@ -113,7 +115,6 @@ def turf_farm():
     # The field, with the path in the middle.
     field(t, rng, 1, 3, 2, 7, ("wheat", "wheat", "potatoes"), {(2, 4)})
     field(t, rng, 5, 7, 2, 7, ("carrots", "wheat", "beetroots"), {(6, 5)})
-    v.path_to_door(t, 4, 9)
     for x in (0, 1, 2, 3, 5, 6, 7, 8):
         t.set(x, 1, 1, "minecraft:spruce_fence")
     for z in range(2, 9):
@@ -150,7 +151,7 @@ def turf_farm():
 
 def terrace_farm():
     """The terrace farm (Sunreach, 9 x 13): the crops grow in raised beds with walls of mud bricks. The yellow house
-    has 2 round silos on its roof line, and strings of hay dry on the flat roof."""
+    has 2 round silos on its roof line, and the grain dries on cloths on the flat roof."""
     rng = random.Random(2503)
     t = v.open_ground(9, 12, 13, ground=("minecraft:packed_mud", None))
     kit.flat_house(t, 1, 6, 7, 12, 4, v.OCHRE, "minecraft:mud_bricks", base="minecraft:mud_bricks",
@@ -178,7 +179,9 @@ def terrace_farm():
     for x, side in ((1, "west"), (7, "east")):
         v.window(t, x, 3, 10, side)
     composter(t, 2, 5)
-    hay(t, (0, 1, 5), (1, 1, 5), (0, 2, 5), (2, 6, 8), (2, 6, 9), (2, 7, 8), (3, 6, 10))
+    hay(t, (0, 1, 5), (1, 1, 5), (0, 2, 5))
+    for x, z in ((2, 8), (2, 9), (3, 8), (3, 10), (4, 10), (5, 10)):
+        t.set(x, 6, z, "minecraft:yellow_carpet")
     kit.beds(t, (2, 10, "south"), (6, 10, "south"))
     kit.chest(t, 4, 11, "north")
     kit.barrel(t, 2, 7)
@@ -386,20 +389,16 @@ def fold_house():
     stones = ("minecraft:cobblestone", "minecraft:mossy_cobblestone", "minecraft:andesite", "minecraft:stone")
     v.walls(t, 0, 5, 8, 8, 1, 3, lambda x, y, z, corner: rng.choice(stones) if y < 3 or corner
             else (v.STRIPPED, {"axis": "x" if z in (5, 8) else "z"}))
-    # A roof of straw with its eave to the street.
-    for z, y in ((4, 3), (5, 4), (6, 5), (7, 5), (8, 4)):
+    # A roof of straw with its eave to the street, over the back row of the pen.
+    for z, y, side in ((4, 3, "south"), (5, 4, "south"), (8, 4, "north")):
         for x in range(0, 9):
-            t.set(x, y, z, "minecraft:hay_block", {"axis": "x"})
-    for x in range(0, 9):
-        t.set(x, 6, 6, *v.slab("minecraft:spruce_slab"))
-        t.set(x, 6, 7, *v.slab("minecraft:spruce_slab"))
-        t.set(x, 4, 6, kit.AIR)
-        t.set(x, 4, 7, kit.AIR)
-    for x in (0, 8):
-        for z in (6, 7):
+            t.set(x, y, z, kit.THATCH[0], v.stairs(side))
+    for z in (6, 7):
+        for x in range(0, 9):
+            t.set(x, 5, z, *v.slab(kit.THATCH[1]))
+        for x in (0, 8):
             t.set(x, 4, z, "minecraft:spruce_planks")
-    pen(t, 0, 0, 5, 3, (5, 2, "east"), hay_at=(1, 2))
-    t.set(2, 1, 2, "minecraft:calcite")
+    pen(t, 0, 1, 5, 4, (5, 2, "east"), hay_at=(0, 3))
     kit.jigsaw_door(t, 7, 5)
     v.window(t, 2, 2, 5, "north")
     v.window(t, 4, 2, 5, "north")
@@ -474,18 +473,16 @@ def wool_tent():
         for y in (6, 7):
             t.set(4, y, z, "minecraft:acacia_fence")
     # The pen, with walls of mud bricks and a gate on the path.
-    pen(t, 0, 1, 5, 4, (5, 2, "east"), "acacia", hay_at=(2, 2))
+    pen(t, 0, 1, 5, 4, (5, 2, "east"), "acacia", hay_at=(0, 3))
     for x, z in v.ring(0, 1, 5, 4):
-        if (x, z) != (5, 2):
+        if (x, z) not in ((5, 2), (0, 3)):
             t.set(x, 1, z, "minecraft:mud_brick_wall")
-    t.set(3, 1, 2, "minecraft:calcite")
     for x in range(1, 5):
         for z in range(2, 4):
             t.set(x, 0, z, *v.GRASS)
-    v.path_to_door(t, 6, 6, "minecraft:packed_mud")
+    kit.entrance(t, 6, 6, "minecraft:packed_mud")
     for x in (4, 5, 6):
         t.set(x, 0, 5, "minecraft:packed_mud")
-    t.jigsaw(6, 1, 0, "north_up", v.HOUSE_FRONT, "minecraft:empty", "minecraft:empty", kit.AIR)
     for z, y, color in ((3, 1, "white"), (4, 1, "white"), (4, 2, "brown")):
         t.set(8, y, z, f"minecraft:{color}_wool")
     kit.beds(t, (3, 10, "south"), (5, 10, "south"))
