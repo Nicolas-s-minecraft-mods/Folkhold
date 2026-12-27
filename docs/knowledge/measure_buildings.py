@@ -1,9 +1,10 @@
 """Measures the look of the catalogue buildings. Python standard library only.
 
-Usage: python3 docs/knowledge/measure_buildings.py [--check] [name ...]
+Usage: python3 docs/knowledge/measure_buildings.py [--check] [--palette=<biome>] [name ...]
 
 The script reads the metadata files and the structure files of the catalogue. It prints one Markdown row for each
-building, for the default palette of the building. With --check, it prints only the buildings that are outside a target
+building, for the default palette of the building, or for the palette of a biome (plains, birch, savanna, desert,
+swamp). With --check, it prints only the buildings that are outside a target
 of docs/knowledge/village-houses.md. The targets are advice: the script always ends with the exit code 0.
 """
 import collections
@@ -126,11 +127,13 @@ def problems(row):
 
 def main(args):
     check = "--check" in args
-    names = [arg for arg in args if arg != "--check"]
+    palette = next((arg.split("=", 1)[1] for arg in args if arg.startswith("--palette=")), None)
+    names = [arg for arg in args if not arg.startswith("--")]
     rows = []
     for path in sorted((DATA / "folkhold/buildings/catalogue").rglob("*.json")):
         meta = json.loads(path.read_text(encoding="utf-8"))
         if "structure" in meta and "entrance" in meta and (not names or path.stem in names):
+            meta["structure"] = meta.get("variants", {}).get(palette, meta["structure"])
             rows.append(measure(meta))
     print("| Building | Type | Styles | Front x depth | Height | Main roof material | Main wall material of the front "
           "| Wall minus roof | Flat part of the front | Openings | Materials | Outside a target |")

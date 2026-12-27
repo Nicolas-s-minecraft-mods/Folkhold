@@ -7,6 +7,9 @@ open a pull request.
 | Page | Use it for |
 |---|---|
 | [village-houses.md](village-houses.md) | The shape, the roof, the front, the materials and the inside of a building |
+| [village-layout.md](village-layout.md) | Streets, plots, landmarks, land use and life of a village |
+| [interfaces.md](interfaces.md) | Screens, HUD panels, toasts, dialogs, colors and texts |
+| [game-design.md](game-design.md) | Quests, reputation, raids and the first hour |
 
 | Tool | Use |
 |---|---|

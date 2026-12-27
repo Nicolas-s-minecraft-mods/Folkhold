@@ -37,7 +37,9 @@ public record PlotStatus(Optional<BoundingBox> box, OptionalInt door, boolean ch
         /** The other steps of the building have another width or depth. */
         STEPS,
         /** The building has no author, no source or no license that the mod accepts. */
-        LICENSE;
+        LICENSE,
+        /** The building is higher than the limit of a building file: the game does not load it. */
+        TOO_HIGH;
 
         /** The name of the warning in the export. */
         public String serializedName() {
