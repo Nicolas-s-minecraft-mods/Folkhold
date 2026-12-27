@@ -44,8 +44,7 @@ The number of buildings with a difference below 15 depends on the palette of the
 What this means:
 
 - **Contrast is the first problem, mostly in the default palette and in the swamp.** `longhouse_hall` has a spruce
-  roof on a spruce front in the default palette. The birch and desert palettes are better, because their walls are
-  light.
+  roof on a spruce front in the default palette. For Ashmark and Valeholm, the birch and desert palettes are better.
 - **The slate roof is not a sign of wealth.** The catalogue gives slate to the manors and the churches. But the
   forges, the alehouse and the fish market also have it.
 - **The front is a problem of a few homes only.** These are `villa_courtyard` (100 % in one plane), `courtyard_farm`
