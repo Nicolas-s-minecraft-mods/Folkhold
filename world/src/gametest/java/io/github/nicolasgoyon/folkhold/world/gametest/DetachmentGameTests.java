@@ -31,6 +31,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.block.BedBlock;
@@ -153,7 +154,9 @@ public final class DetachmentGameTests {
             helper.runAfterDelay(2, () -> {
                 try {
                     helper.assertTrue(VillageDetachments.scanAround(level, bell, SCAN).isEmpty(),
-                            "A bell with no beds must have no detachment");
+                            "A bell with no beds must have no detachment: beds " + level.getPoiManager().getInRange(
+                                    type -> type.is(PoiTypes.HOME), bell, VillageDetachments.HOME_RADIUS,
+                                    PoiManager.Occupancy.ANY).map(PoiRecord::getPos).toList() + " near " + bell);
                     helper.assertTrue(guards(level, bell).isEmpty(), "No guard must spawn at a bell with no beds");
                 } finally {
                     cleanUp(helper, bell, settlements);

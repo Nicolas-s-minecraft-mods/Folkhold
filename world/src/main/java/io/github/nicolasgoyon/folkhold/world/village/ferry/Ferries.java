@@ -10,6 +10,7 @@ import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.WallGates;
 import io.github.nicolasgoyon.folkhold.world.village.structure.MooredBoats;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -270,7 +271,8 @@ public final class Ferries {
     /** The 2 landings that are the farthest from each other with a route between them. */
     private static Optional<Line> line(ServerLevel level, BlockPos heart, List<BoundingBox> piers) {
         List<FerryLanding> landings = new ArrayList<>();
-        piers.forEach(pier -> FerryLanding.of(level, heart, pier).ifPresent(landings::add));
+        WallGates gates = heart(level, heart).map(entity -> entity.wallGates(level)).orElse(WallGates.NONE);
+        piers.forEach(pier -> FerryLanding.of(level, heart, gates, pier).ifPresent(landings::add));
         List<List<FerryLanding>> pairs = new ArrayList<>();
         for (int i = 0; i < landings.size(); i++) {
             for (int j = i + 1; j < landings.size(); j++) {

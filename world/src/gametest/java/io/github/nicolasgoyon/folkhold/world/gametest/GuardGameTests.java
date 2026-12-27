@@ -192,6 +192,30 @@ public final class GuardGameTests {
     }
 
     /**
+     * A guard at the edge of a city kills a hostile monster. The heart of the test is farther from the arena than the
+     * chase radius, and the arena is in its structure area. The chase area stops a number of blocks out of this area.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, batch = "guard_kill_at_city_edge")
+    public static void guardAtTheEdgeOfACityKillsAMonster(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos corner = helper.absolutePos(new BlockPos(0, 1, 0));
+        BlockPos heart = corner.west(WorldConfig.CHASE_RADIUS.get() + 100);
+        VillageHearts.register(level, heart, Optional.of(new BoundingBox(heart.getX() - 8, heart.getY() - 8,
+                corner.getZ(), corner.getX() + 16, heart.getY() + 8, corner.getZ() + 16)));
+        TestSupport.atTestEnd(helper, () -> VillageHearts.unregister(level, heart));
+        GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
+        guard.setVillagePos(heart);
+        guard.setFactionId(null);
+        helper.assertTrue(guard.isInChaseArea(corner.east(30)), "The front of the wall must be in the chase area");
+        helper.assertFalse(guard.isInChaseArea(corner.east(60)), "The chase area must stop near the wall");
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(10, 1, 10));
+
+        TestSupport.succeedWhenAndRemove(helper,
+                () -> helper.assertTrue(!husk.isAlive(), "The guard at the edge of the city must kill the husk"), guard);
+    }
+
+    /**
      * A hostile monster far from every village heart does not look for a guard. The hearts of earlier tests stay in
      * the registry, and an earlier test can be near the arena: the test removes the hearts of earlier tests at
      * {@value #FAR_HEARTS_RADIUS} blocks or nearer (see {@link TestSupport#removeEarlierHearts}). A heart can still
