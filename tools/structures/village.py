@@ -3113,10 +3113,11 @@ def reach_free(t, pos):
     return name not in REACH_WORK_BLOCKS and not name.endswith("_bed") and walk((name, props)) == "through"
 
 
-def unreachable(t):
+def unreachable(t, closed=()):
     """The work blocks and the bed heads of a template that a walk from the front row (z = 0, at the height of the
-    connector, y = 1) does not reach, as TemplateReach.unreachable in the GameTests (see reach)."""
-    reached = reach(t)
+    connector, y = 1) does not reach, as TemplateReach.unreachable in the GameTests (see reach). The walk does not go
+    through the closed positions."""
+    reached = reach(t, closed)
     missing = []
     for (x, y, z), ((name, props), _) in t.blocks.items():
         if is_bed_head(name, props):
@@ -3239,11 +3240,11 @@ def check_bed_walls(t, name):
         raise SystemExit(f"{name}: the beds {missing} do not stand against a wall")
 
 
-def reach(t):
+def reach(t, closed=()):
     """The positions of a template that a walk from the front row reaches. A step goes 1 block to a side, at the same
     level or 1 block higher or lower. A step 1 block higher needs a free block 2 blocks above the start. The walk does
     not go on a bed: a villager can sleep in it. The walk does not go where a villager does not fit (see
-    free_height)."""
+    free_height), and not through the closed positions."""
     sx, sy, sz = t.size
 
     def standable(p):
@@ -3260,7 +3261,7 @@ def reach(t):
         for _, dx, dz in STEP_SIDES:
             for dy in (-1, 0, 1):
                 nxt = (x + dx, y + dy, z + dz)
-                if nxt not in reached and (dy <= 0 or reach_free(t, (x, y + 2, z))) and standable(nxt):
+                if nxt not in reached and nxt not in closed and (dy <= 0 or reach_free(t, (x, y + 2, z))) and standable(nxt):
                     reached.add(nxt)
                     todo.append(nxt)
     return reached
@@ -3469,9 +3470,9 @@ def add_storey(t, step, style):
     """The piece of a step of a home: the piece of the step before with a new storey on it (see StoreyStyle). The
     roof of the step before goes up on the new storey. The walls of the new storey are the walls of the ground floor,
     with a wall block in the place of a door, an opening or a work block. A chimney goes up through the new storey to
-    the new roof. A stair in the storey below goes up to the new floor, and HOME_BEDS beds stand on it. The stair and
-    the beds go to the first positions where a walk from the porch reaches each work block and each bed (see
-    unreachable), with no trap (see traps)."""
+    the new roof. A stair in the storey below goes up to the new floor, and HOME_BEDS beds stand on it. The new storey
+    also has a job post (see place_post). The stair, the beds and the post go to the first positions where a walk from
+    the porch reaches each work block and each bed (see unreachable), with no trap (see traps)."""
     sx, sy, sz = t.size
     depth = shell_depth(t, style)
     base = style.storey * (step - 1)
@@ -3544,6 +3545,8 @@ def add_storey(t, step, style):
         if place_beds(trial, base, depth, taken | set(run) | {land, behind}) is None:
             continue
         light_storey(trial, base, depth)
+        if not place_post(trial, base, depth, taken | set(run) | {land, behind}):
+            continue
         if any(traps(trial)):
             continue
         trial.fixed = set(out.fixed)
@@ -3610,6 +3613,44 @@ def place_beds(t, base, depth, taken):
     return t
 
 
+# The work blocks that are not the main work block of a job: the stores and the tables that many jobs have.
+COMMON_WORK_BLOCKS = ("minecraft:barrel", "minecraft:chest", "minecraft:trapped_chest", "minecraft:crafting_table")
+
+
+def main_work_block(t):
+    """The name and the properties of the main work block of a house-workshop: its first work block that is not in
+    COMMON_WORK_BLOCKS, else its first work block."""
+    blocks = [state_at(t, *pos) for pos, ((name, _props), _) in sorted(t.blocks.items()) if name in REACH_WORK_BLOCKS]
+    return next((state for state in blocks if state[0] not in COMMON_WORK_BLOCKS), blocks[0])
+
+
+def place_post(t, base, depth, taken):
+    """Places the job post of a new storey with the floor at the layer base: the main work block of the job (see
+    main_work_block) against a wall, and a job sign on the wall above it. The post goes to the first position where
+    the walk from the porch reaches each work block and each bed, and does not climb over the work block. Returns False
+    when no position fits."""
+    y = base + 1
+    (sign, _), nbt = next(entry for _, entry in sorted(t.blocks.items()) if entry[0][0] == JOB_SIGN)
+    work, props = main_work_block(t)
+    for z in range(depth - 2, 1, -1):
+        for x in range(1, t.size[0] - 1):
+            if (x, z) in taken or walk(state_at(t, x, base, z)) != "on" \
+                    or any(state_at(t, x, y + dy, z)[0] != "minecraft:air" for dy in (0, 1)):
+                continue
+            for side, dx, dz in STEP_SIDES:
+                wall = (x + dx, y + 1, z + dz)
+                if wall[0] not in (0, t.size[0] - 1) and wall[2] not in (1, depth - 1) \
+                        or collision(*state_at(t, *wall)) != FULL:
+                    continue
+                t.set(x, y, z, work, {**props, "facing": TOWARD[side]} if props.get("facing") in TOWARD else props)
+                t.set(x, y + 1, z, sign, {"facing": TOWARD[side], "form": "wall", "size": "small"}, dict(nbt))
+                if not unreachable(t, {(x, y + 1, z)}):
+                    return True
+                for dy in (0, 1):
+                    t.set(x, y + dy, z, "minecraft:air")
+    return False
+
+
 def light_storey(t, base, depth):
     """A wall torch on each side wall of the new storey, at the height of the head: no monster spawns in it."""
     y = base + 2
@@ -3639,7 +3680,7 @@ def home_step(culture, job, step):
 
 def check_home_step(culture, job, step):
     """Stops the script when the piece of a step of a home changes a block of the step before below the new storey,
-    or has not the beds of its step, or has a work block or a bed with no walk from the porch."""
+    or has not the beds and the job signs of its step, or has a work block or a bed with no walk from the porch."""
     style = STEP_STYLES[culture][1]
     before, grown = home_step(culture, job, step - 1), home_step(culture, job, step)
     base = style.storey * (step - 1)
@@ -3651,6 +3692,9 @@ def check_home_step(culture, job, step):
         now = grown.blocks.get(pos, (("minecraft:air", ()), None))[0][0]
         if now not in (style.stair, style.support, "minecraft:air") or pos[1] <= base - style.storey:
             raise SystemExit(f"{name} changes the block {entry[0][0]} at {pos}")
+    signs = sum(1 for (block_name, _props), _nbt in grown.blocks.values() if block_name == JOB_SIGN)
+    if signs != step:
+        raise SystemExit(f"{name} has {signs} job signs, not {step}")
     if bed_count(grown) != STEP_BEDS[step]:
         raise SystemExit(f"{name} has {bed_count(grown)} beds, not {STEP_BEDS[step]}")
     problems = unreachable(grown)
@@ -6967,13 +7011,14 @@ def sign_anchor(x, y, z, props, form):
 
 
 def markers(t):
-    """The entrance, the job sign and the building sign of a template, and its counts of beds and work blocks."""
+    """The entrance, the job sign (the lowest one) and the building sign of a template, and its counts of beds and work
+    blocks."""
     entrance, sign, job = None, None, None
     work = 0
     for (x, y, z), ((name, props), nbt) in sorted(t.blocks.items()):
         if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT:
             entrance = {"pos": [x, y, z], "side": dict(props)["orientation"].split("_")[0]}
-        elif name == JOB_SIGN:
+        elif name == JOB_SIGN and (job is None or y < sign["pos"][1]):
             sign = sign_anchor(x, y, z, props, "job")
             job = nbt["job"] if ":" in nbt["job"] else f"{NS}:{nbt['job']}"
         elif name.startswith(BUILDING_SIGN) and sign is None:

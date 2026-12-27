@@ -89,7 +89,8 @@ public final class BuildingChecks {
             problems.add(warning(meta, "the template has " + signs.beds() + " beds, the metadata says "
                     + meta.beds()));
         }
-        if (meta.job().isPresent() && !signs.jobs().isEmpty() && !signs.jobs().equals(List.of(meta.job().get()))) {
+        // A building of a higher tier has one job sign of its job on each storey.
+        if (meta.job().isPresent() && !signs.jobs().stream().allMatch(meta.job().get()::equals)) {
             problems.add(warning(meta, "the job signs of the template are " + signs.jobs() + ", the metadata says "
                     + meta.job().get()));
         }

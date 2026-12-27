@@ -6,9 +6,11 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
+import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +54,8 @@ public final class HomeStepTemplateGameTests {
     /**
      * In each variant of each style, each piece of a step of a home keeps the ground floor of its step 1 piece: the same
      * plot (the same width and the same depth), the job sign, the house sign, the work blocks, the doors and the beds
-     * at the same positions. The piece of step 2 has 4 beds, and the piece of step 3 has 6 beds. A worker can walk from
+     * at the same positions. The piece of step 2 has 4 beds and 2 job signs, and the piece of step 3 has 6 beds and 3 job
+     * signs. All the job signs have the same job, and each new storey has 1 work block or more. A worker can walk from
      * the porch to each work block and to each bed (see {@link TemplateReach#unreachable}). Each job with a piece of
      * step 2 has a piece of step 3.
      */
@@ -135,6 +138,16 @@ public final class HomeStepTemplateGameTests {
                 && state.getValue(BedBlock.PART) == BedPart.HEAD).count();
         if (beds != (long) STEP_BEDS * step) {
             problems.add(id + " has " + beds + " beds, not " + STEP_BEDS * step);
+        }
+        List<String> firstJobs = TemplateSigns.of(firstId, first.get()).jobs();
+        List<String> jobs = TemplateSigns.of(id, grown.get()).jobs();
+        if (firstJobs.size() != 1 || !jobs.equals(Collections.nCopies(step, firstJobs.get(0)))) {
+            problems.add(id + " must have " + step + " job signs of " + firstJobs + ": " + jobs);
+        }
+        long firstWork = blocks(level, first.get()).values().stream().filter(TemplateReach::isWorkBlock).count();
+        long work = blocks.values().stream().filter(TemplateReach::isWorkBlock).count();
+        if (work < firstWork + step - 1) {
+            problems.add(id + " has " + work + " work blocks, and " + firstId + " has " + firstWork);
         }
         List<String> unreached = TemplateReach.unreachable(level, grown.get());
         if (!unreached.isEmpty()) {

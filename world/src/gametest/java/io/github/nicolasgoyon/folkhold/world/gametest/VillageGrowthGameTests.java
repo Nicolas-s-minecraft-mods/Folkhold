@@ -471,7 +471,7 @@ public final class VillageGrowthGameTests {
      * A town with no free plot and a free post makes one house-workshop larger in place. The village of the level 9
      * has the house-workshop of the baker as a piece of its structure. The growth starts the piece of step 2 of the
      * baker on the piece of the home, with the same origin and the same turn. After the construction, the home has 4
-     * beds, the job post of the baker stays at the same position, and the reference of the repairs has the piece of
+     * beds and 2 posts of the baker: the first post stays at the same position. And the reference of the repairs has the piece of
      * step 2: the repairs see no damage in the home. A town permits the step 2 only: the next check makes no home
      * larger.
      */
@@ -511,12 +511,11 @@ public final class VillageGrowthGameTests {
             VillageReference reference = heart.repairReference(level).orElseThrow();
             Set<BlockPos> damaged = VillageRepairs.damaged(level, heart, reference);
 
-            helper.assertTrue(before.size() == 1 && after.size() == 1, "The town must keep 1 post: " + after);
+            helper.assertTrue(before.size() == 1 && after.size() == 2, "The town must have a new post: " + after);
             JobPosts.Post post = after.get(0);
-            helper.assertTrue(post.jobId().equals(before.get(0).jobId()) && post.x() == before.get(0).x()
-                    && post.y() == before.get(0).y() && post.z() == before.get(0).z(),
-                    "The job post must stay: " + before + " -> " + after);
-            helper.assertTrue(post.homeBeds() == 4, "The home must have 4 beds: " + post.homeBeds());
+            helper.assertTrue(post.samePlace(before.get(0)), "The first post must stay: " + before + " -> " + after);
+            helper.assertTrue(after.stream().allMatch(found -> found.jobId().equals(before.get(0).jobId())
+                    && found.homeBeds() == 2), "The home must have 2 posts of the baker with 2 beds: " + after);
             helper.assertTrue(reference.pieces().equals(List.of(new VillageReference.Piece(BAKERY_STEP2, origin,
                     Rotation.NONE))), "The reference must have the piece of step 2: " + reference.pieces());
             helper.assertFalse(VillageRepairData.get(level).keeps(heart.getBlockPos(), origin.above(6)),
