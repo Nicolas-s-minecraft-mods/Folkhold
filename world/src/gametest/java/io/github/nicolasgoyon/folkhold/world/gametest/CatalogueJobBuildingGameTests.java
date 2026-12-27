@@ -365,13 +365,39 @@ public final class CatalogueJobBuildingGameTests {
     }
 
     /**
+     * Each blacksmith house has an anvil, a blast furnace, a smithing table, a grindstone, a water cauldron and a lit
+     * campfire (the smoke of the hearth).
+     */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "catalogue_job_buildings")
+    public static void blacksmithHousesHaveAnAnvilAndAHearth(GameTestHelper helper) {
+        checkJob(helper, "blacksmith", List.of(
+                new Need("anvil", block -> block == Blocks.ANVIL, 1),
+                new Need("blast furnace", block -> block == Blocks.BLAST_FURNACE, 1),
+                new Need("smithing table", block -> block == Blocks.SMITHING_TABLE, 1),
+                new Need("grindstone", block -> block == Blocks.GRINDSTONE, 1),
+                new Need("water cauldron", block -> block == Blocks.WATER_CAULDRON, 1),
+                new Need("campfire", block -> block == Blocks.CAMPFIRE, 1)));
+    }
+
+    /**
+     * Each herbalist house has a brewing stand, a water cauldron and a barrel.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "catalogue_job_buildings")
+    public static void herbalistHousesHaveABrewingStand(GameTestHelper helper) {
+        checkJob(helper, "forager", List.of(
+                new Need("brewing stand", block -> block == Blocks.BREWING_STAND, 1),
+                new Need("water cauldron", block -> block == Blocks.WATER_CAULDRON, 1),
+                new Need("barrel", block -> block == Blocks.BARREL, 1)));
+    }
+
+    /**
      * Each barracks of the catalogue has the barracks sign, 4 beds, training dummies (a carved pumpkin on hay), a
      * target and a banner.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
     public static void barracksHaveADrillYardAndFourBeds(GameTestHelper helper) {
         Block sign = ModBlocks.buildingSign(BuildingSignKind.BARRACKS);
-        checkType(helper, "barracks", 2 * 6, 4, List.of(new Need("barracks sign", block -> block == sign, 1),
+        checkType(helper, "barracks", 3 * 6, 4, List.of(new Need("barracks sign", block -> block == sign, 1),
                 new Need("dummy", block -> block == Blocks.CARVED_PUMPKIN, 2),
                 new Need("target", block -> block == Blocks.TARGET, 1),
                 new Need("banner", block -> block.defaultBlockState().is(BlockTags.BANNERS), 1)));

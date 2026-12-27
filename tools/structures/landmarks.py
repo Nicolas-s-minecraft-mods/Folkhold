@@ -689,6 +689,68 @@ def palace_hall():
     return t
 
 
+def citadel():
+    """The citadel (Sunreach, 13 x 13): barracks behind a high wall of ochre with 2 towers and a pointed gate. The drill
+    court is behind the gate, and the bunk room with 4 beds is at the back, below a walk with merlons."""
+    t = v.open_ground(13, 16, 13, ground=("minecraft:smooth_sandstone", None))
+    wall, trim, band = "minecraft:cut_sandstone", "minecraft:sandstone", "minecraft:red_terracotta"
+    v.floor_fill(t, 1, 2, 11, 7, 0, lambda p: "minecraft:sand" if (p[0] * 3 + p[1]) % 4 else "minecraft:coarse_dirt")
+    for z in range(1, 8):
+        t.set(6, 0, z, "minecraft:cut_sandstone")
+    # The front wall with its gate, and the low walls of the court.
+    for x in range(0, 13):
+        for y in range(1, 7):
+            t.set(x, y, 1, band if y == 5 else wall)
+        if x % 2 == 0:
+            t.set(x, 7, 1, trim)
+    for x in (0, 12):
+        for z in range(2, 8):
+            for y in range(1, 5):
+                t.set(x, y, z, wall)
+            if z % 2:
+                t.set(x, 5, z, trim)
+    for x in (5, 6, 7):
+        for y in (1, 2, 3):
+            t.set(x, y, 1, kit.AIR)
+    for x, side in ((5, "west"), (7, "east")):
+        t.set(x, 3, 1, "minecraft:sandstone_stairs", v.stairs(side, "top"))
+    # The 2 towers of the gate.
+    for x0 in (1, 9):
+        v.walls(t, x0, 1, x0 + 2, 3, 1, 9, lambda x, y, z, corner: band if y in (5, 9) else trim if corner else wall)
+        v.floor_fill(t, x0, 1, x0 + 2, 3, 10, trim)
+        for x, z in v.ring(x0, 1, x0 + 2, 3):
+            if x != x0 + 1 and z != 2:
+                t.set(x, 11, z, trim)
+        t.set(x0 + 1, 11, 2, *v.LIT_CAMPFIRE)
+        for y in (7, 8):
+            t.set(x0 + 1, y, 1, "minecraft:iron_bars")
+        t.set(x0 + 1, 4, 0, v.WALL_BANNER, {"facing": "north"})
+    kit.entrance(t, 6, 1, "minecraft:cut_sandstone")
+    # The court: 2 dummies, 2 targets and a rack.
+    v.dummy(t, 3, 5)
+    v.dummy(t, 1, 6)
+    for z in (5, 6):
+        t.set(11, 1, z, "minecraft:hay_block", v.LOG_Y)
+        t.set(11, 2, z, "minecraft:target", {"power": "0"})
+    v.weapon_rack(t, 8, 10, 7, "acacia")
+    # The bunk room with its walk.
+    kit.flat_house(t, 0, 8, 12, 12, 4, wall, trim, band=band)
+    kit.parapet(t, 0, 8, 12, 12, 6, "merlons", trim)
+    v.wood_door(t, 6, 1, 8, "north", "acacia")
+    for x in (3, 9):
+        v.window(t, x, 2, 8, "north")
+    for x in (2, 6, 10):
+        v.window(t, x, 2, 12, "south")
+    for x in (2, 4, 8, 10):
+        v.bed_at(t, x, 1, 10, v.BUNK_COLOR, "south")
+    kit.chest(t, 1, 9, "east")
+    kit.barrel(t, 11, 9)
+    for x in (3, 6, 9):
+        kit.lamp(t, x, 10, 3)
+    v.building_sign(t, 8, 1, 0, v.BARRACKS_SIGN)
+    return t
+
+
 def landmark(kind, build, culture, pools=None):
     """The catalogue entry of a landmark: only the rows of the village plan place it (see village_buildings.json)."""
     style = v.BASE_STYLE if culture == v.BASE_CULTURE else culture
@@ -706,3 +768,6 @@ v.CATALOGUE.update({
     "jarl_hall": landmark("town_hall", jarl_hall, "valeholm"),
     "palace_hall": landmark("town_hall", palace_hall, "sunreach"),
 })
+v.CATALOGUE["barracks_citadel"] = landmark("barracks", citadel, "sunreach", {"houses": 2})
+v.CATALOGUE_WEIGHTS[("sunreach", "house_barracks")] = {"houses": 0}
+v.CATALOGUE_WEIGHTS[("sunreach", "house_storehouse")] = {"houses": 1}

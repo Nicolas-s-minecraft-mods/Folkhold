@@ -148,7 +148,9 @@ The job buildings of the catalogue in the mod (see "Building files" in `docs/des
 - Market garden: `gardener_trellis_house` (base), `gardener_glass_garden` (Valeholm), `gardener_water_garden` (Sunreach).
 - Sheepfold: `shepherd_fold_house` (base), `shepherd_long_fold` (Valeholm), `shepherd_wool_tent` (Sunreach).
 - Granary (type `storehouse`): `granary_staddle` (base), `granary_stabbur` (Valeholm), `granary_warehouse` (Sunreach).
-- Barracks: `barracks_yard` (base), `barracks_hall` (Valeholm).
+- Barracks: `barracks_yard` (base), `barracks_hall` (Valeholm), `barracks_citadel` (Sunreach).
+- Forge: `blacksmith_hammer` (Valeholm), `blacksmith_fire_tower` (Sunreach).
+- Herbalist: `herbalist_tree_house` (Valeholm), `herbalist_roof_garden` (Sunreach).
 
 ### Village buildings
 

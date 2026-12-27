@@ -246,6 +246,22 @@ different. **[S]**
 - Use a beam (stairs or slabs) across the short side of a wide ceiling. **[S]**
 - A room with no use is too large. Make it smaller, or give it a store. **[P]**
 
+## Limits of the game for a house
+
+A villager builds each house block by block, and people live in it. The GameTests of the batches `building_catalogue`
+and `building_catalogue_place` check these limits for each building and each biome variant.
+
+| Limit | Reason | Solution |
+|---|---|---|
+| A builder reaches 2 blocks to each side, 1 layer below the feet and 2 layers above the feet | `Reach.DEFAULT` in the core | Keep a free column of 1 block, from the ground up, next to each high block |
+| A scaffolding does not stand on a dirt path | The dirt path is not a full block | Put a path of stone below a roof |
+| No scaffolding goes through a roof or through leaves | The column needs free positions | Put the chimney out of the roof. Put the leaves of a tree over the garden, in layers that become smaller |
+| A steep roof is hollow below the ridge | The column in the middle carries the builder | Keep the middle column free of anvils, tables and long chains |
+| A person that climbs to a roof must come down again | `TemplateExits` looks for a way out of each place | Do not put a ladder to a flat roof, or give the roof a stair |
+| The door connector is in the middle of the street row | The plot is as wide as the house | Use `kit.entrance`: the path goes from the connector to the door |
+| Hay on a roof looks like a pen | The village looks for the pen of the shepherd round the hay | Use bamboo mosaic for straw |
+| A banner gets the color of the faction | The village heart changes each banner | Use strips of wool for cloths with a fixed color |
+
 ## Checklist
 
 1. `python3 docs/knowledge/measure_buildings.py <building>` shows no problem, or the pull request tells why it is
