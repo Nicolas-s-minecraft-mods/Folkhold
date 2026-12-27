@@ -26,7 +26,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * <ul>
  *   <li>The gates of the palisade are the fence gates at {@link #WALL_DISTANCE} blocks or more from the heart, on
  *       the axis of their passage, and all the fence gates of the gates of the walls (see {@link WallGates}). The
- *       other fence gates (gardens, pens) do not get stairs.</li>
+ *       other fence gates near the heart do not get stairs. The yard gates are not gates of the palisade, at each
+ *       distance: the stalls, the pens and the fields of the pieces of the village (see
+ *       {@link WallGates#isYardGate}).</li>
  *   <li>The fence gates side by side make one exit. The column in the middle of the exit gives the terrain level, and
  *       all the columns of the exit get the same steps.</li>
  *   <li>The fence gates stacked on a fence gate of an exit, on the same axis, are in the same column of the exit. The
@@ -279,7 +281,7 @@ public final class VillageExits {
     public static List<Approach> approaches(ServerLevel level, BlockPos heart, List<BlockPos> gates) {
         List<BlockPos> loaded = gates.stream().filter(level::isLoaded).toList();
         List<Approach> approaches = new ArrayList<>();
-        for (Exit exit : exits(level, heart, loaded)) {
+        for (Exit exit : exits(level, heart, loaded, WallGates.of(level, heart))) {
             BlockPos middle = exit.middle();
             BlockPos outside = middle.relative(exit.out(), APPROACH_DISTANCE);
             if (level.isLoaded(outside)) {
@@ -314,7 +316,21 @@ public final class VillageExits {
      *         {@link ReadyChunks})
      */
     public static int build(ServerLevel level, BlockPos heart, List<BlockPos> gates) {
-        List<Exit> exits = exits(level, heart, gates);
+        return build(level, heart, gates, WallGates.of(level, heart));
+    }
+
+    /**
+     * Builds the stairs of all exits of a village, with the given gates of its walls (see
+     * {@link #build(ServerLevel, BlockPos, List)}).
+     *
+     * @param level the level
+     * @param heart the position of the heart
+     * @param gates the fence gates of the village
+     * @param walls the gates of the walls
+     * @return the number of stair blocks, or -1 if a chunk near a gate is not ready
+     */
+    public static int build(ServerLevel level, BlockPos heart, List<BlockPos> gates, WallGates walls) {
+        List<Exit> exits = exits(level, heart, gates, walls);
         for (Exit exit : exits) {
             for (BlockPos column : exit.columns()) {
                 if (!ReadyChunks.isReady(level, column.relative(exit.out(), MAX_STEPS + 1))) {
@@ -333,16 +349,15 @@ public final class VillageExits {
      * The exits: the gates of the palisade, in groups of gates side by side. The method reads the fence gates from the
      * lowest to the highest, so a fence gate on a fence gate of an exit goes into the column of this exit.
      */
-    private static List<Exit> exits(ServerLevel level, BlockPos heart, List<BlockPos> gates) {
+    private static List<Exit> exits(ServerLevel level, BlockPos heart, List<BlockPos> gates, WallGates walls) {
         List<Exit> exits = new ArrayList<>();
-        WallGates walls = WallGates.of(level, heart);
         List<BlockPos> sorted = new ArrayList<>(gates);
         sorted.sort(Comparator.<BlockPos>comparingInt(pos -> pos.getY()).thenComparingInt(pos -> pos.getX())
                 .thenComparingInt(pos -> pos.getZ()));
         for (BlockPos gate : sorted) {
             BlockState state = level.getBlockState(gate);
             boolean broken = isBroken(level, gate);
-            if (!(state.getBlock() instanceof FenceGateBlock) && !broken) {
+            if (walls.isYardGate(gate) || !(state.getBlock() instanceof FenceGateBlock || broken)) {
                 continue;
             }
             Direction facing = broken ? brokenFacing(level, heart, gate, gates)
