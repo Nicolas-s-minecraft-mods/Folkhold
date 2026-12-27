@@ -86,12 +86,11 @@ def house(t, look, x0, z0, x1, z1, top, along="z", rise=1, out=(1, 1), verge=(1,
             v.gable_roof(t, r0, r1, row, row, eave, look.edge, rise, along, hollow_ridge=rise > 1)
     middle = (r0 + r1) // 2
     if rise > 1 and (r1 - r0) % 2 == 0:
-        for b in range(e0, e1 + 1):
-            roof = look.edge if look.edge and b in (e0, e1) else look.roof
-            for y in range(ridge - rise, ridge):
-                pos = (middle, y, b) if along == "z" else (b, y, middle)
-                if t.get(*pos) == AIR:
-                    t.set(*pos, roof[2])
+        # One row of full blocks closes the roof: a builder on a scaffolding under it reaches it.
+        v.solid_ridge(t, middle, ridge, e0, e1, look.roof[2], along)
+        for row in (e0, e1) if look.edge else ():
+            v.solid_ridge(t, middle, ridge, row, row, look.edge[2], along)
+        ridge -= 1
     fill = look.gable or look.wall
 
     def gable(pos):

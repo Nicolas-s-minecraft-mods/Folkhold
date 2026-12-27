@@ -132,7 +132,7 @@ def turf_farm():
         v.gable_wall(t, 0, 8, z, 3, 1, lambda p: (v.SPRUCE_LOG, v.LOG_Y) if p[0] in (3, 5)
                      else ("minecraft:spruce_planks", None))
     kit.horns(t, 4, top, 8)
-    kit.jigsaw_door(t, 4, 9)
+    kit.jigsaw_door(t, 4, 9, path="minecraft:coarse_dirt")
     for x in (2, 6):
         v.window(t, x, 2, 9, "north", shutters="spruce" if x == 2 else None)
     hay(t, (4, 5, 9))
@@ -244,7 +244,8 @@ def trellis_house(jungle):
     kit.beds(t, (2, 6, "south"), (6, 6, "south"))
     kit.barrel(t, 2, 5)
     kit.chest(t, 4, 7, "north")
-    kit.lamp(t, 4, 6, 3, 2)
+    # The lamp is over the chest: the builder of the ridge stands in the free columns next to it.
+    kit.lamp(t, 4, 7, 3, 2)
     v.job_sign_on(t, 5, 1, 0, *(JUNGLE_GARDENER if jungle else GARDENER))
     return t
 
@@ -310,7 +311,7 @@ def glass_garden(jungle):
     for z in (10, 16):
         v.gable_wall(t, 0, 8, z, 3, 1, lambda p: (post, v.LOG_Y) if p[0] in (2, 6) else (v.DAUB, None))
     kit.horns(t, 4, top, 9)
-    kit.jigsaw_door(t, 4, 10)
+    kit.jigsaw_door(t, 4, 10, path="minecraft:coarse_dirt")
     for x in (2, 6):
         v.window(t, x, 2, 10, "north")
     for x, side in ((1, "west"), (7, "east")):

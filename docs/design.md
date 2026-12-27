@@ -1121,7 +1121,7 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - Pastry shops (`pastry_cook/`, job `pastry_cook`, #1349): candle cakes at the street, white icing (smooth quartz) and brown or pink walls, a smoker, a crafting table, pumpkins and a barrel.
     - `pastry_cook_gingerbread_house` (base, 9 x 9, 15 high): brown walls, a chocolate roof and white icing on each edge. Cakes stand on the counters of the shop window under a pink and white awning.
     - `pastry_cook_icing_cabin` (Valeholm, 9 x 17, 15 high): a cabin of dark logs with a thick white roof, as a cake with sugar. A round oven smokes in the yard, and the cakes cool on a bench along the path.
-    - `pastry_cook_cake_dome` (Sunreach, 9 x 13, 13 high): a dome in rings of white and pink on a pink house, with a red ball on its top, as a cake with a cherry. The counters stand in the shade of a pink and white awning.
+    - `pastry_cook_cake_dome` (Sunreach, 9 x 13, 13 high): a dome in rings of white and pink on a pink house, with a flat red top, as a cake with a cherry. The counters stand in the shade of a pink and white awning.
     - Farmsteads (`farmer/`, job `farmer`, #1355): a field with water at the street, a composter, bales of hay and a barrel.
     - `farmer_farmstead` (base, 9 x 9, 12 high): a house with a roof of straw and an open hay loft in its gable. The field of wheat, carrots and beetroots grows between the house and the street, on the 2 sides of the path.
     - `farmer_turf_farm` (Valeholm, 9 x 17, 12 high): a low house of stone and logs under turf, with a barn of boards on its side. A large field with a fence and a scarecrow lies in front of it.

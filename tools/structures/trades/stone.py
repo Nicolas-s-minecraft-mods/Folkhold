@@ -158,6 +158,9 @@ def winch_tower():
             t.set(x, 5, z, "minecraft:mud_brick_stairs", v.stairs(side, "top"))
     v.dome(t, {(x, z) for x in range(0, 5) for z in range(1, 6)} - {(0, 1), (4, 1), (0, 5), (4, 5)}, 7,
            "minecraft:calcite", rises=(1, 1), cap="minecraft:calcite")
+    # The top of the dome is flat: a builder in the shaft does not reach a block above it.
+    t.set(2, 9, 3, kit.AIR)
+    t.set(2, 8, 3, "minecraft:calcite")
     for x in range(1, 4):
         t.set(x, 6, 3, v.STRIPPED, {"axis": "x"})
     kit.chain(t, 2, 3, 4, 5)

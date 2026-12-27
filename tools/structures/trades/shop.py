@@ -140,6 +140,7 @@ def birch_hall():
         t.set(6, y, 11, SHELF)
         t.set(6, y, 10, SHELF)
     kit.lamp(t, 4, 12, 3, 3)
+    kit.lamp(t, 8, 7, 2)
     v.job_sign_on(t, 5, 1, 0, *PAPERMAKER)
     return t
 
@@ -328,7 +329,7 @@ def lantern_shop():
     t = v.open_ground(9, 15, 9)
     v.floor_fill(t, 0, 0, 8, 2, 0, lambda p: "minecraft:stone_bricks" if (p[0] + p[1]) % 4 else "minecraft:andesite")
     top = kit.house(t, look, 1, 3, 7, 8, 4, rise=2, posts=((5, 3),), verge=(1, 0))
-    rod(t, 4, top + 1, 5)
+    rod(t, 4, top + 1, 2)
     t.set(4, top, 5, GREEN_COPPER)
     # The shop window: x 2..4, with a counter, and the awning.
     for x in (2, 3, 4):
@@ -514,7 +515,7 @@ def icing_cabin():
 
 
 def cake_dome():
-    """The cake dome (Sunreach, 9 x 13): a dome in rings of white and pink on a pink house, with a red ball on its
+    """The cake dome (Sunreach, 9 x 13): a dome in rings of white and pink on a pink house, with a flat red
     top, as a cake with a cherry. The counters stand in the shade of a pink and white awning."""
     t = v.open_ground(9, 13, 13, ground=("minecraft:smooth_sandstone", None))
     kit.flat_house(t, 1, 5, 7, 11, 4, "minecraft:pink_terracotta", "minecraft:smooth_quartz",
@@ -523,7 +524,9 @@ def cake_dome():
     kit.parapet(t, 1, 5, 7, 11, 6, "edge", "minecraft:smooth_quartz_slab")
     top = v.dome(t, v.disc(4, 8, 2.9), 6, lambda p: "minecraft:smooth_quartz" if p[1] % 2 else
                  "minecraft:pink_terracotta", rises=(2, 1))
-    t.set(4, top + 1, 8, "minecraft:red_concrete")
+    # The top is flat: a builder in the house does not reach a block above it.
+    t.set(4, top, 8, kit.AIR)
+    v.floor_fill(t, 3, 7, 5, 9, top - 1, "minecraft:red_concrete")
     kit.jigsaw_door(t, 4, 5, "cherry", path="minecraft:smooth_quartz")
     for x in (2, 3, 5, 6):
         for y in (2, 3):
@@ -545,7 +548,7 @@ def cake_dome():
     kit.crafting(t, 2, 7)
     kit.barrel(t, 4, 10)
     kit.beds(t, (2, 9, "south"), (6, 9, "south"))
-    kit.lamp(t, 4, 8, 4, 2)
+    kit.lamp(t, 3, 8, 4, 1)
     v.job_sign_on(t, 5, 1, 0, *PASTRY_COOK)
     return t
 
