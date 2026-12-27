@@ -31,10 +31,19 @@ the signatures. The marks **[S]**, **[M]** and **[P]** are in the [README](READM
 | Valeholm buildings with a spruce or a dark oak roof | 10 of 13 |
 | Buildings with more than 75 % of the front in one plane | 5 of 71 |
 
+The number of buildings with a difference below 15 depends on the palette of the biome (`--palette=<biome>`): **[M]**
+
+| Style | Buildings | Default | Plains | Birch forest | Savanna | Desert | Swamp |
+|---|---|---|---|---|---|---|---|
+| Ashmark (`base`) | 36 | 17 | 14 | 10 | 14 | 10 | 19 |
+| Valeholm | 13 | 11 | 7 | 5 | 8 | 3 | 11 |
+| Sunreach | 13 | 9 | 10 | 10 | 10 | 10 | 10 |
+| Maritime | 9 | 7 | 6 | 4 | 7 | 4 | 7 |
+
 What this means:
 
-- **Contrast is the first problem.** `longhouse_hall` has a spruce roof on a spruce front. From the air, a Valeholm
-  village is one brown area.
+- **Contrast is the first problem, mostly in the default palette and in the swamp.** `longhouse_hall` has a spruce roof on
+  a spruce front in the default palette. The birch and desert palettes are better, because their walls are light.
 - **The slate roof is not a sign of wealth.** The catalogue gives slate to the manors and the churches. But the forges,
   the alehouse and the fish market also have it.
 - **The front is a problem of a few homes only.** These are `villa_courtyard` (100 % in one plane), `courtyard_farm`
@@ -245,7 +254,7 @@ different. **[S]**
 4. The front has 3 planes, or it is a plain Sunreach front with a rich door.
 5. The roof has an eave, a visible edge and a ridge.
 6. No dirt shows below the walls on a slope of 3 blocks.
-7. Each biome variant keeps the contrast. A swap to birch or acacia can remove it.
+7. Each biome variant keeps the contrast. Check the swamp palette first: it is the palette with the weakest contrast.
 8. At 16 blocks, a person names the type with no sign (see "Check of a new piece" in the catalogue).
 9. The images show 4 buildings side by side in a street, not only 1 building alone.
 
