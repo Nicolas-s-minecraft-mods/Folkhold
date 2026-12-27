@@ -231,6 +231,12 @@ public final class VillageRepairGameTests {
                 Blocks.STONE_BRICKS.defaultBlockState(), "cracked stone bricks for stone bricks");
         assertDamaged(helper, false, Blocks.STONE_BRICKS.defaultBlockState(),
                 Blocks.MOSSY_STONE_BRICKS.defaultBlockState(), "stone bricks for mossy stone bricks");
+        assertDamaged(helper, false, Blocks.GRANITE.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                "a vein of granite in stone");
+        assertDamaged(helper, false, Blocks.COAL_ORE.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                "a vein of coal in stone");
+        assertDamaged(helper, true, Blocks.DIRT.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+                "dirt for stone");
         assertDamaged(helper, false, Blocks.ICE.defaultBlockState(), Blocks.WATER.defaultBlockState(), "ice for water");
         assertDamaged(helper, false, Blocks.COARSE_DIRT.defaultBlockState(), Blocks.GRASS_BLOCK.defaultBlockState(),
                 "coarse dirt for grass");

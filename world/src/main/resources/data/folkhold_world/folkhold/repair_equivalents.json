@@ -105,6 +105,15 @@
       ]
     },
     {
+      "name": "stone_veins",
+      "blocks": [
+        "#minecraft:base_stone_overworld",
+        "#minecraft:coal_ores",
+        "#minecraft:copper_ores",
+        "#minecraft:iron_ores"
+      ]
+    },
+    {
       "name": "stone_slab",
       "blocks": [
         "minecraft:stone_slab",
