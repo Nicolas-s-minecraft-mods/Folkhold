@@ -79,14 +79,14 @@ import net.minecraft.world.phys.Vec3;
  * {@code doEntityDrops} false, a flying block that cannot land drops nothing, as in vanilla.
  *
  * <p>The storm never changes a protected block (see {@link EventBlockTags#isProtected}), a fluid, a part of a double
- * block, an attached block, the trunk of a natural tree or a block of the tag {@code folkhold_events:natural_tree}. It does not move the support of a protected block, of a
- * block with a block entity or of an attached block, and it does not move a block with an item frame or a painting on
- * it. It examines {@value #MAX_COLUMNS_PER_TICK} columns at most in one tick and changes
- * {@link StormSettings#blocksPerTick()} blocks at most in one tick. It does not load chunks: it ignores the columns,
- * the entities and the lightning targets of the chunks that do not tick.
+ * block, an attached block, the trunk of a natural tree or a block of the tag {@code folkhold_events:natural_tree}. It
+ * does not move the support of a protected block, of a block with a block entity or of an attached block, and it does
+ * not move a block with an item frame or a painting on it. It examines {@value #MAX_COLUMNS_PER_TICK} columns at most
+ * in one tick and changes {@link StormSettings#blocksPerTick()} blocks at most in one tick. It does not load chunks: it
+ * ignores the columns, the entities and the lightning targets of the chunks that do not tick.
  *
- * <p>Weather: the storm sets the vanilla weather only when the game rule {@code doWeatherCycle} is true. When the rain of
- * the storm stops before the end (a player sleeps, the command {@code /weather clear}, another mod), the storm ends.
+ * <p>Weather: the storm sets the vanilla weather only when the game rule {@code advance_weather} is true. When the rain
+ * of the storm stops before the end (a player sleeps, the command {@code /weather clear}, another mod), the storm ends.
  * The extra lightning strikes occur only while it rains.
  */
 public final class Storm implements WorldEvent {
@@ -307,7 +307,8 @@ public final class Storm implements WorldEvent {
             player.sendOverlayMessage(Component.translatable("folkhold_events.storm.announce"));
         }
         if (canSetWeather()) {
-            level.getServer().setWeatherParameters(0, settings.announceTicks() + settings.durationTicks() + WEATHER_MARGIN, true, false);
+            level.getServer().setWeatherParameters(0,
+                    settings.announceTicks() + settings.durationTicks() + WEATHER_MARGIN, true, false);
             weatherSet = true;
         }
         int radius = settings.radius();
@@ -338,8 +339,8 @@ public final class Storm implements WorldEvent {
     }
 
     /**
-     * True if the storm sets the weather: the settings ask for it, the game rule {@code doWeatherCycle} is true, and
-     * the dimension has sky light. With {@code doWeatherCycle} false, the weather does not change by itself, so a
+     * True if the storm sets the weather: the settings ask for it, the game rule {@code advance_weather} is true, and
+     * the dimension has sky light. With {@code advance_weather} false, the weather does not change by itself, so a
      * weather of the storm that stays after an error stays for ever.
      */
     private boolean canSetWeather() {
@@ -375,7 +376,8 @@ public final class Storm implements WorldEvent {
         for (ServerPlayer player : nearPlayers()) {
             float closeness = (float) Math.max(0.0,
                     1.0 - Math.sqrt(horizontalDistanceSquared(player.getX(), player.getZ())) / range);
-            PlayerSounds.play(player, ModSounds.STORM_WIND.get(), SoundSource.WEATHER, loudness * (0.3F + 0.7F * closeness), 0.8F + 0.3F * random.nextFloat());
+            PlayerSounds.play(player, ModSounds.STORM_WIND.get(), SoundSource.WEATHER,
+                    loudness * (0.3F + 0.7F * closeness), 0.8F + 0.3F * random.nextFloat());
         }
     }
 
@@ -461,9 +463,9 @@ public final class Storm implements WorldEvent {
     }
 
     /**
-     * True if the wind can tear up a block: no stabilizer near it, a block that an event can change, not the trunk of a natural tree, not the
-     * support of a block that must stay, natural leaves or a block with an item (not a double slab), and with a free
-     * path for a block that flies (see {@link #flightStart}).
+     * True if the wind can tear up a block: no stabilizer near it, a block that an event can change, not the trunk of a
+     * natural tree, not the support of a block that must stay, natural leaves or a block with an item (not a double
+     * slab), and with a free path for a block that flies (see {@link #flightStart}).
      */
     private boolean canTear(BlockPos pos, BlockState state) {
         if (isStabilized(pos) || !BlockRules.isChangeable(level, pos, state)

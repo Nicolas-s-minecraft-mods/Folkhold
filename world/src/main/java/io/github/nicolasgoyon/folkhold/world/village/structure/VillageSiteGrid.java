@@ -13,8 +13,8 @@ import java.util.function.IntBinaryOperator;
  *
  * <p>The heights come from the grid columns of the {@link TerrainCache}, with an interpolation between them. The height
  * of a cell is the height of its surface, the surface of the water included. A cell has water when its floor is lower
- * than its surface. Lava is a barrier, as a crevasse. The caves and the ravines are not in the noise, thus the grid does
- * not show them.
+ * than its surface. Lava is a barrier, as a crevasse. The caves and the ravines are not in the noise, thus the grid
+ * does not show them.
  *
  * @param grid the cells
  * @param minX the X of the first cell in the world
@@ -34,8 +34,8 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
     static final int SIDE_MARGIN = 12;
 
     /**
-     * Reads the ground around a position. A village on this ground stays in a circle, {@link #SIDE_MARGIN} blocks or more
-     * from the sides of the grid.
+     * Reads the ground around a position. A village on this ground stays in a circle, {@link #SIDE_MARGIN} blocks or
+     * more from the sides of the grid.
      *
      * @param terrain the terrain cache of the layout
      * @param x       the X of the middle

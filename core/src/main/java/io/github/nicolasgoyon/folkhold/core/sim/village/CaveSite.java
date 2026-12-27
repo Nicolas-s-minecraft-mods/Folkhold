@@ -27,12 +27,12 @@ import java.util.function.IntBinaryOperator;
  *       blocks, the foot is {@link Rules#footTolerance()} blocks or less from the floor level, and the terrain
  *       {@link Rules#run()} blocks into the rock is {@link Rules#rise()} blocks or more above the floor level.</li>
  *   <li>The mass of rock: in the square of a {@link Room} behind the face, the terrain is {@link Rules#roof()} blocks
- *       or more above the floor level at each point of a grid of {@link #ROCK_STEP} blocks. The halls of the village are
- *       {@link #HALL} blocks high: the rock above them is the roof minus {@link #HALL} blocks or more.</li>
+ *       or more above the floor level at each point of a grid of {@link #ROCK_STEP} blocks. The halls of the village
+ *       are {@link #HALL} blocks high: the rock above them is the roof minus {@link #HALL} blocks or more.</li>
  * </ul>
  *
- * <p>The search tries the feet on the 2 axes through a start position, at {@link #SEARCH} blocks or less from it, in the
- * 4 directions. The nearest foot to the start position with a site wins. At the same distance, the order is north,
+ * <p>The search tries the feet on the 2 axes through a start position, at {@link #SEARCH} blocks or less from it, in
+ * the 4 directions. The nearest foot to the start position with a site wins. At the same distance, the order is north,
  * east, south and west, then a foot in the direction before a foot in the opposite direction. The search reads each
  * position one time. Most feet need 2 heights: the foot and the top of the face. Only a foot with a rock face reads the
  * line, the landing and the grid of the rock.

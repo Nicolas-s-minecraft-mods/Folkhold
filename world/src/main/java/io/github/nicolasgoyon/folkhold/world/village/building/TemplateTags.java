@@ -92,7 +92,8 @@ public final class TemplateTags {
         for (CompoundTag block : blocks(tag)) {
             String name = palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "");
             boolean connector = name.equals(JIGSAW)
-                    && block.getCompoundOrEmpty("nbt").getStringOr("name", "").equals(BuildingChecks.HOUSE_FRONT.toString());
+                    && block.getCompoundOrEmpty("nbt").getStringOr("name", "")
+                    .equals(BuildingChecks.HOUSE_FRONT.toString());
             if (FORBIDDEN.contains(name) && !isMarker(tag, block) && !connector) {
                 setBlock(tag, pos(block), state(AIR, Map.of()), null);
                 removed.merge(name, 1, Integer::sum);
@@ -397,7 +398,8 @@ public final class TemplateTags {
     }
 
     private static boolean isMarker(CompoundTag tag, CompoundTag block) {
-        if (!palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "").equals(STRUCTURE_BLOCK)) {
+        if (!palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "")
+                .equals(STRUCTURE_BLOCK)) {
             return false;
         }
         CompoundTag nbt = block.getCompoundOrEmpty("nbt");

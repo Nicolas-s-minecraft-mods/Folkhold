@@ -75,8 +75,8 @@ public final class LavaCoverGameTests {
     }
 
     /**
-     * A village of the top level of the first tier with no ring, with a lava pool of 4 x 4 blocks and 2 blocks deep on a
-     * free space inside its first wall, and a second pool outside the wall. The test places the pieces of the first
+     * A village of the top level of the first tier with no ring, with a lava pool of 4 x 4 blocks and 2 blocks deep on
+     * a free space inside its first wall, and a second pool outside the wall. The test places the pieces of the first
      * wall after the pools, as the world generation places the pieces after the lava lakes.
      *
      * <ul>
@@ -155,7 +155,8 @@ public final class LavaCoverGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "free_village_lava")
     public static void groundOfAFreeVillageCoversItsLava(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        VillageSiteGrid site = FreeSites.hill(level, TestSupport.villageStart(FREE_DISTANCE, FREE_DISTANCE), FREE_SIZE, x -> 0);
+        VillageSiteGrid site = FreeSites.hill(level, TestSupport.villageStart(FREE_DISTANCE, FREE_DISTANCE),
+                FREE_SIZE, x -> 0);
         BitSet cells = new BitSet();
         for (int z = 0; z < FREE_SIZE; z++) {
             cells.set(z * FREE_SIZE, z * FREE_SIZE + FREE_SIZE / 2);

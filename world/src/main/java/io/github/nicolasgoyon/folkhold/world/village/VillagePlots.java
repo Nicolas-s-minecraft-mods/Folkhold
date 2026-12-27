@@ -60,8 +60,8 @@ public final class VillagePlots {
      * @param facing    the direction from the street to the plot
      * @param target    the name of the connector of a house for this plot
      * @param built     true if the generation put a building on the plot
-     * @param area      the area of the plot of a plan with a free outline: a building stays in it. Empty for a plot of a
-     *                  street piece
+     * @param area      the area of the plot of a plan with a free outline: a building stays in it. Empty for a plot of
+     *                  a street piece
      */
     public record Plot(BlockPos connector, Direction facing, Identifier target, boolean built, Optional<Area> area) {
         public Plot {
@@ -122,8 +122,8 @@ public final class VillagePlots {
          * @param element   the building
          * @param facing    the direction from the street to the plot
          * @param target    the name of the connector of the building
-         * @return the number of blocks between the door and the smallest X or Z of the side. Empty for a building with no
-         *         connector, or for a building that is larger than the area
+         * @return the number of blocks between the door and the smallest X or Z of the side. Empty for a building with
+         *         no connector, or for a building that is larger than the area
          */
         public Optional<Integer> door(StructureTemplateManager templates, StructurePoolElement element,
                 Direction facing, Identifier target) {

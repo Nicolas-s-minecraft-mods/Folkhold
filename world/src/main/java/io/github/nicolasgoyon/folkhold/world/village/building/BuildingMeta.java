@@ -44,7 +44,8 @@ import net.minecraft.resources.Identifier;
 public record BuildingMeta(Identifier id, String type, Optional<String> job, int tier,
         Map<Integer, Identifier> steps, List<String> styles, Optional<String> culture,
         Optional<Identifier> replaces, Identifier structure, Map<String, Identifier> variants, int width, int depth,
-        int height, Optional<Entrance> entrance, int groundY, Optional<Identifier> palette, List<BlockPos> paletteKeep, Foundation foundation,
+        int height, Optional<Entrance> entrance, int groundY, Optional<Identifier> palette, List<BlockPos> paletteKeep,
+        Foundation foundation,
         Optional<Sign> sign, int beds, int workBlocks, Map<String, Integer> pools, String author, String source,
         String license) {
     public BuildingMeta {

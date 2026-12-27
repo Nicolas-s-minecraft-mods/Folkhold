@@ -14,7 +14,9 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-/** The free outline of the first wall on the ground of its site (see {@link WallOutline} and {@link WallLayout#free}). */
+/**
+ * The free outline of the first wall on the ground of its site (see {@link WallOutline} and {@link WallLayout#free}).
+ */
 class WallOutlineTest {
     private static final int MARGIN = 4;
     private static final int SPACING = 40;

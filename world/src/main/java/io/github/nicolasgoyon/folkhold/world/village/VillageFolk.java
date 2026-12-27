@@ -150,7 +150,8 @@ public final class VillageFolk {
         jobs.forEach(job -> workers.merge(job, 1, Integer::sum));
         List<String> sorted = new ArrayList<>();
         workers.entrySet().stream()
-                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed()
+                        .thenComparing(Map.Entry.comparingByKey()))
                 .forEach(entry -> sorted.addAll(Collections.nCopies(entry.getValue(), entry.getKey())));
         List<String> picked = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
@@ -392,7 +393,8 @@ public final class VillageFolk {
         }
         BlockPos pos = Garrison.groundSpawnPos(level, heartPos);
         villager.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
-        EventHooks.finalizeMobSpawn(villager, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+        EventHooks.finalizeMobSpawn(villager, level, level.getCurrentDifficultyAt(pos),
+                EntitySpawnReason.STRUCTURE, null);
         // The tag comes before the profession: the refresh of the brain gives the worker schedule to a villager of a
         // village (see WorkerBrains).
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());

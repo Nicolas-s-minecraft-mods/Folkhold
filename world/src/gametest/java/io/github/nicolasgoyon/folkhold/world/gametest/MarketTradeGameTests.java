@@ -295,9 +295,9 @@ public final class MarketTradeGameTests {
     }
 
     /**
-     * A hamlet with no bell in the area of its plaza: the meeting point of the workers is the bell nearest to the heart,
-     * out of the plaza. A baker at this bell trades, a baker at the plaza trades, and a baker far from the two places
-     * refuses.
+     * A hamlet with no bell in the area of its plaza: the meeting point of the workers is the bell nearest to the
+     * heart, out of the plaza. A baker at this bell trades, a baker at the plaza trades, and a baker far from the two
+     * places refuses.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "market_trade_far_bell")
     public static void workerTradesAtAMeetingPointOutOfThePlaza(GameTestHelper helper) {

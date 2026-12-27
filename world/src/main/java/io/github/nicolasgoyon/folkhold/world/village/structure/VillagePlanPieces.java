@@ -226,7 +226,8 @@ final class VillagePlanPieces {
             this.homePools = VillagePlots.homePools(context.registryAccess(), homes);
             this.pools = context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
             this.catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)
-                    ? BuildingPools.of(context.registryAccess(), this.homes, culture(context, center)) : Optional.empty();
+                    ? BuildingPools.of(context.registryAccess(), this.homes, culture(context, center))
+                    : Optional.empty();
         }
 
         /**
@@ -318,8 +319,8 @@ final class VillagePlanPieces {
         }
 
         /**
-         * Gives a kind the piece of its earlier row back, when the plan with the piece of the later row of a plan version
-         * misses a wide plot: for example the manor with a tower in a capital on small ground.
+         * Gives a kind the piece of its earlier row back, when the plan with the piece of the later row of a plan
+         * version misses a wide plot: for example the manor with a tower in a capital on small ground.
          *
          * @param kind the kind of the building
          * @return true if the kind has a piece of an earlier row
@@ -818,8 +819,8 @@ final class VillagePlanPieces {
         }
 
         /**
-         * Places the first element of a list that fits a plot, with the junctions of a jigsaw connection. A piece on the
-         * rock has no terrain adaptation (see {@link CavePiece}), as each piece of a cave village.
+         * Places the first element of a list that fits a plot, with the junctions of a jigsaw connection. A piece on
+         * the rock has no terrain adaptation (see {@link CavePiece}), as each piece of a cave village.
          *
          * @return the placed element, or empty if no element fits the plot
          */
@@ -900,7 +901,8 @@ final class VillagePlanPieces {
          * garrison building of the plan version (see {@link VillageBeds#planGarrison()}).
          */
         private TemplateSigns signs(StructurePoolElement element) {
-            return signs.computeIfAbsent(element, key -> TemplateSigns.ofPlan(context.registryAccess(), templates, key));
+            return signs.computeIfAbsent(element,
+                    key -> TemplateSigns.ofPlan(context.registryAccess(), templates, key));
         }
 
         /** The elements of a pool of the variant, with no empty element, in a fixed order. */

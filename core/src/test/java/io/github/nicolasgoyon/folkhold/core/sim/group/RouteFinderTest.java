@@ -323,7 +323,8 @@ class RouteFinderTest {
     /** A road far below the terrain (a mine) does not change a route on the terrain. */
     @Test
     void deepRoadWithNoEntranceIsNotUsed() {
-        RouteFinder.HeightSource mine = withRoad(FLAT, (x, z) -> x > 300 && x < 700 ? GROUND - 40 : RouteFinder.NO_ROAD);
+        RouteFinder.HeightSource mine =
+                withRoad(FLAT, (x, z) -> x > 300 && x < 700 ? GROUND - 40 : RouteFinder.NO_ROAD);
 
         Route route = RouteFinder.find(0, 0, 1000, 0, mine, roadSettings(0.7)).route().orElseThrow();
 

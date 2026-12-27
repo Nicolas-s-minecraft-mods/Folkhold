@@ -157,8 +157,8 @@ public record StreetStyle(String name, int segment, List<Integer> segmentPlots, 
     }
 
     /**
-     * This style with the plaza plot after its wide homes, with the count 0: a wide home {@link #PLAZA} with the size of
-     * a home of the style and the place {@link Place#PLAZA}.
+     * This style with the plaza plot after its wide homes, with the count 0: a wide home {@link #PLAZA} with the size
+     * of a home of the style and the place {@link Place#PLAZA}.
      *
      * @param size the home of the building of the plaza: the home of the style or a wide home
      * @return the style with the plaza plot

@@ -1,40 +1,25 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
-import io.github.nicolasgoyon.folkhold.world.command.VillageGeneration;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.FactionUnit;
-import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
-import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * In-game test of the sleep of the villagers of a town. The homes of the ring band of a town are behind the inner
@@ -78,13 +63,7 @@ public final class TownSleepGameTests {
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "villager_sleep_town")
     public static void villagersOfATownGetToTheirBedsBehindTheInnerWall(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        MinecraftServer server = level.getServer();
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
-        CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
-                        .withSuppressedOutput();
-        Set<String> before = new HashSet<>();
-        SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
         long[] dayTime = {NOON};
         boolean[] night = {false};
         int[] nightTicks = {0};
@@ -95,8 +74,7 @@ public final class TownSleepGameTests {
                 nightTicks[0]++;
             }
         });
-        VillageHeartBlockEntity[] heart = {null};
-        List<BoundingBox> forced = new ArrayList<>();
+        GeneratedVillage town = new GeneratedVillage(helper, 0);
         // The heart checks its villagers only when a player is near it: the test does the checks of the heart.
         long[] lastCheck = {0L};
         SleepDiagnostics diagnostics = new SleepDiagnostics();
@@ -105,52 +83,25 @@ public final class TownSleepGameTests {
         int[] gateTicks = {0};
         helper.onEachTick(() -> {
             if (night[0]) {
-                diagnostics.track(VillageFolk.inhabitants(level, heart[0].getBlockPos()), level.getGameTime());
+                diagnostics.track(VillageFolk.inhabitants(level, town.heart().getBlockPos()), level.getGameTime());
             }
-            if (heart[0] != null && helper.getTick() - lastCheck[0] >= HEART_CHECK_TICKS) {
+            if (town.heart() != null && helper.getTick() - lastCheck[0] >= HEART_CHECK_TICKS) {
                 lastCheck[0] = helper.getTick();
-                heart[0].ensureGarrison(level.getGameTime());
+                town.heart().ensureGarrison(level.getGameTime());
             }
         });
-        TestSupport.atTestEnd(helper, () -> {
-            if (heart[0] != null) {
-                heart[0].getUnits().forEach(Entity::discard);
-                heart[0].getCats().forEach(Entity::discard);
-                VillageFolk.inhabitants(level, heart[0].getBlockPos()).forEach(Entity::discard);
-            }
-            forced.forEach(box -> setForced(level, box, false));
-        });
-        GameTestSequence sequence = helper.startSequence().thenExecute(() -> helper.assertTrue(
-                execute(server, "folkhold village generate town", source) == 1, "The command must place a town"));
-        TestSupport.thenWaitForWorker(helper, sequence, () -> !VillageGeneration.isRunning(),
-                "The generation of the town must end")
-                .thenExecute(() -> {
-                    Settlement settlement = SettlementData.get(server).registry().all().stream()
-                            .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
-                            .getValue(Settlements.VILLAGE_STRUCTURE);
-                    BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
-                            settlement.x(), settlement.z()), settlement.z());
-                    StructureStart start = level.structureManager().getStructureAt(center, structure);
-                    heart[0] = BlockPos.betweenClosedStream(start.getPieces().get(0).getBoundingBox())
-                            .map(level::getBlockEntity).filter(VillageHeartBlockEntity.class::isInstance)
-                            .map(VillageHeartBlockEntity.class::cast).findFirst().orElseThrow();
-                    // The scan area of the heart covers the ring band: its chunks stay loaded and tick.
-                    forced.add(heart[0].scanArea(level));
-                    forced.forEach(box -> setForced(level, box, true));
-                    heart[0].ensureSettlement();
-                    settlement.economy().setPopulation(FULL_POPULATION);
-                })
+        town.generate(helper, "town", ORIGIN)
+                .thenExecute(() -> town.settlement().economy().setPopulation(FULL_POPULATION))
                 .thenWaitUntil(() -> {
-                    Settlement settlement = Settlements.of(server, heart[0]).orElseThrow();
+                    Settlement settlement = town.settlement();
                     int expected = VillageFolk.inhabitantCount(settlement);
-                    int count = VillageFolk.inhabitants(level, heart[0].getBlockPos()).size();
+                    int count = VillageFolk.inhabitants(level, town.heart().getBlockPos()).size();
                     helper.assertTrue(settlement.beds() > 0 && count >= expected, "The town must be full: " + count
                             + " of " + expected);
                 })
                 .thenExecute(() -> {
-                    Settlement settlement = Settlements.of(server, heart[0]).orElseThrow();
-                    List<Villager> villagers = VillageFolk.inhabitants(level, heart[0].getBlockPos());
+                    Settlement settlement = town.settlement();
+                    List<Villager> villagers = VillageFolk.inhabitants(level, town.heart().getBlockPos());
                     helper.assertTrue(settlement.beds() >= villagers.size(),
                             "The homes must have a bed for each inhabitant, also for the builders and the handymen: "
                                     + settlement.beds() + " beds, " + villagers.size() + " inhabitants");
@@ -159,15 +110,15 @@ public final class TownSleepGameTests {
                     dayTime[0] = EVENING;
                     night[0] = true;
                 })
-                .thenWaitUntil(() -> helper.assertTrue(awake(level, heart[0]).isEmpty()
+                .thenWaitUntil(() -> helper.assertTrue(awake(level, town.heart()).isEmpty()
                         || nightTicks[0] > NIGHT_TICKS, "Waiting for the sleep of the villagers"))
                 .thenExecute(() -> {
-                    List<String> noBed = VillageFolk.inhabitants(level, heart[0].getBlockPos()).stream()
+                    List<String> noBed = VillageFolk.inhabitants(level, town.heart().getBlockPos()).stream()
                             .filter(villager -> VillageHomes.home(level, villager).isEmpty())
                             .map(villager -> VillagerSleepGameTests.describe(level, villager)).toList();
                     helper.assertTrue(noBed.isEmpty(), "Each villager must have its own bed at night: " + noBed.size()
                             + " with no bed: " + noBed);
-                    List<Villager> awake = awake(level, heart[0]);
+                    List<Villager> awake = awake(level, town.heart());
                     long time = level.getGameTime();
                     helper.assertTrue(awake.isEmpty(), "Each villager with a bed must sleep in it after "
                             + nightTicks[0] + " ticks of night: " + awake.size() + " awake: " + awake.stream()
@@ -178,7 +129,7 @@ public final class TownSleepGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(level.isDarkOutside(), "Waiting for the night"))
                 .thenIdle(GATE_CHECK_TICKS)
-                .thenExecute(() -> gates.addAll(heart[0].getLayout().gates()))
+                .thenExecute(() -> gates.addAll(town.heart().getLayout().gates()))
                 .thenWaitUntil(() -> {
                     gateTicks[0]++;
                     gates.removeIf(gate -> !isOpenGate(level, gate));
@@ -218,23 +169,5 @@ public final class TownSleepGameTests {
         return VillageFolk.inhabitants(level, heart.getBlockPos()).stream()
                 .filter(villager -> !villager.isSleeping() && VillageHomes.home(level, villager).isPresent())
                 .toList();
-    }
-
-    /** Runs a command. Returns its result, or 0 for a command that is not valid. */
-    private static int execute(MinecraftServer server, String command, CommandSourceStack source) {
-        try {
-            return server.getCommands().getDispatcher().execute(command, source);
-        } catch (CommandSyntaxException e) {
-            return 0;
-        }
-    }
-
-    /** Forces the chunks of a box to stay loaded and to tick, or stops this. */
-    private static void setForced(ServerLevel level, BoundingBox box, boolean forced) {
-        for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
-            for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
-                level.setChunkForced(x, z, forced);
-            }
-        }
     }
 }

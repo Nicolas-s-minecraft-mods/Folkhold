@@ -146,8 +146,8 @@ public final class VillageGroundGameTests {
      * {@code /folkhold village generate capital base} places it. The test sets the structure starts in their chunks,
      * then generates the chunks of the places of {@link #HOLES} up to the features. The log has a line
      * {@code Village holes measure:} for each place, with the top of each column (see {@link #top}). The terrain is the
-     * terrain of the noise of the run: the playtest world of the issue has Tectonic and Lithostitched. The test runs only
-     * with the environment variable {@link PlotTerrainGameTests#MEASURE_VARIABLE}.
+     * terrain of the noise of the run: the playtest world of the issue has Tectonic and Lithostitched. The test runs
+     * only with the environment variable {@link PlotTerrainGameTests#MEASURE_VARIABLE}.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_holes_measure", required = false)
     public static void measureHolesNearTheStreets(GameTestHelper helper) throws ReflectiveOperationException {
@@ -341,7 +341,8 @@ public final class VillageGroundGameTests {
                         counts.merge("step path off the noise " + Math.abs(top - noise(level, x, z)) / 2 * 2
                                 + " side off the noise " + Math.abs(neighbor - noise(level, nx, nz)) / 2 * 2, 1,
                                 Integer::sum);
-                        sample(counts, "step " + band, "path " + new BlockPos(x, top, z) + " noise " + noise(level, x, z)
+                        sample(counts, "step " + band, "path " + new BlockPos(x, top, z) + " noise "
+                                + noise(level, x, z)
                                 + " side " + new BlockPos(nx, neighbor, nz) + " noise " + noise(level, nx, nz)
                                 + " junctions " + junctionsNear(start, x, z) + " rigid " + rigidNear(start, x, z));
                     }

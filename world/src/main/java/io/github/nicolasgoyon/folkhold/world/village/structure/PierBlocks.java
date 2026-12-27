@@ -49,6 +49,7 @@ public record PierBlocks(BlockState deck, BlockState post, BlockState rail, Bloc
         return new PierBlocks(NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Deck")),
                 NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Post")),
                 NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Rail")),
-                tag.contains("Stairs") ? NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Stairs")) : DEFAULT_STAIRS);
+                tag.contains("Stairs") ? NbtUtils.readBlockState(blocks, tag.getCompoundOrEmpty("Stairs"))
+                        : DEFAULT_STAIRS);
     }
 }

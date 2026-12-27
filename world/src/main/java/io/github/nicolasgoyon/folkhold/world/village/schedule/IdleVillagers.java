@@ -27,8 +27,9 @@ import net.minecraft.world.entity.schedule.Activity;
  *       schedule: the activity {@code IDLE} by day and {@code REST} in the sleep phase of the daily schedule. Thus it
  *       has no meeting at the bell. With the option off, it gets the vanilla schedule again.</li>
  *   <li>An adult villager with the activity {@code IDLE} and a home (memory {@code HOME}) at more than
- *       {@link #HOME_RADIUS} blocks walks back to its home. A vanilla walk to a place far from the home stops. This rule applies to the workers in their phase at home,
- *       and to the inhabitants with no job. It does not apply to the builders, the handymen and the merchants.</li>
+ *       {@link #HOME_RADIUS} blocks walks back to its home. A vanilla walk to a place far from the home stops. This
+ *       rule applies to the workers in their phase at home, and to the inhabitants with no job. It does not apply to
+ *       the builders, the handymen and the merchants.</li>
  *   <li>The workers keep their schedule: the market phase stays at the market.</li>
  * </ul>
  */
@@ -75,8 +76,8 @@ public final class IdleVillagers {
     }
 
     /**
-     * True for an inhabitant with no job: no profession, a nitwit or the profession inhabitant. A builder, a handyman, a
-     * merchant and a worker have a job.
+     * True for an inhabitant with no job: no profession, a nitwit or the profession inhabitant. A builder, a handyman,
+     * a merchant and a worker have a job.
      *
      * @param villager the villager
      * @return true for an inhabitant with no job

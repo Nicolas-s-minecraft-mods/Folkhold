@@ -15,16 +15,18 @@ import java.util.Optional;
  * corners and of its sides cut out. The calculation uses the horizontal plane only (block X and Z).
  *
  * <ul>
- *   <li>The rectangle goes into cells of {@link #CELL} x {@link #CELL} blocks. The last column and the last row of cells
- *       also take the blocks that stay: a cell has {@link #CELL} to 2 x {@link #CELL} - 1 blocks on each side.</li>
+ *   <li>The rectangle goes into cells of {@link #CELL} x {@link #CELL} blocks. The last column and the last row of
+ *       cells also take the blocks that stay: a cell has {@link #CELL} to 2 x {@link #CELL} - 1 blocks on each
+ *       side.</li>
  *   <li>A cell that touches a box to keep (a piece of the village with the margin of the wall) stays in the outline.
  *       Another cell is high when the ground at one of its points is too high (see {@link Ground}).</li>
  *   <li>The cut: the high cells that a chain of high cells joins to the edge of the rectangle go out of the
  *       outline.</li>
  *   <li>A cut cell that no square of 2 x 2 cut cells covers goes back into the outline: a thin cut does not make a
  *       slot in the wall. Then the outline keeps the cells that a square of 3 x 3 cells of the outline covers, and the
- *       cells to keep: a thin part of the outline goes out. Then the outline keeps the part with the middle of the village, and fills its
- *       holes. 2 cells of the outline that touch only at a corner get the 2 other cells of their square.</li>
+ *       cells to keep: a thin part of the outline goes out. Then the outline keeps the part with the middle of the
+ *       village, and fills its holes. 2 cells of the outline that touch only at a corner get the 2 other cells of their
+ *       square.</li>
  *   <li>The line of the wall goes through the outer blocks of the cells of the outline: a closed orthogonal polygon,
  *       clockwise. Its first corner is the north-west corner of the top row.</li>
  * </ul>

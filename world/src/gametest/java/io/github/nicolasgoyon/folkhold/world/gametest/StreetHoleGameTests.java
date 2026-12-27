@@ -111,8 +111,8 @@ public final class StreetHoleGameTests {
     }
 
     /**
-     * The flat terrain in front of a gate, with sides, on flat ground: an open hole next to its area gets a fill up to 1
-     * block under its ground. A hole out of the sides does not change.
+     * The flat terrain in front of a gate, with sides, on flat ground: an open hole next to its area gets a fill up to
+     * 1 block under its ground. A hole out of the sides does not change.
      */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "street_holes", skyAccess = true)
     public static void theSidesOfAGateFrontFillTheOpenHoles(GameTestHelper helper) {

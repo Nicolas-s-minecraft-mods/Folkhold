@@ -96,7 +96,8 @@ class CliffSideTest {
         assertEquals(WALL.gates(), CliffSide.gates(WALL, base, all()));
         assertEquals(WALL.gates().subList(1, 4), CliffSide.gates(WALL, street, all()));
         int along = WALL.along(WALL.gates().get(0));
-        assertEquals(GROUND - CliffSide.DROP + 2, CliffSide.lowestInFront(WALL, Side.NORTH.edgeOfRectangle(), along, height));
+        assertEquals(GROUND - CliffSide.DROP + 2,
+                CliffSide.lowestInFront(WALL, Side.NORTH.edgeOfRectangle(), along, height));
     }
 
     /** A cliff side loses its gate: the other sides keep their gates. */

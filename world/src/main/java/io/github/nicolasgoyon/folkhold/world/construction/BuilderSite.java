@@ -105,7 +105,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *   <li>The builders work only during the day and when the village is calm. At night or during an alert, they go
  *       down from the scaffolding and stop.</li>
  *   <li>When a player is in the work zone, the builders stop, look at the player and ask the player to go out.</li>
- *   <li>The sites of one village come one after the other: the builders work only on the oldest site.</li>
+ *   <li>The sites of one village come one after the other: the builders work only on the first site. A new site comes
+ *       after the other sites. A repair with its materials in the stock can come before a site that waits for its
+ *       materials (see {@link VillageRepairs#check}).</li>
  *   <li>The fences can go in any order: each builder takes the fence nearest to it.</li>
  *   <li>A block of the plan does not go into an entity. The entity moves out after some time.</li>
  *   <li>The site keeps its template, its position, its phase, its fences, its scaffolding and the positions of the
@@ -126,7 +128,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *       {@link VillageRepairData}).</li>
  *   <li>The builders never change a block that a player placed (see {@link VillageRepairData#isPlayerBlock}): its
  *       step goes with no change.</li>
- *   <li>Chunks not loaded: during the day, the builders of the oldest site of a village go on with the work in the
+ *   <li>Chunks not loaded: during the day, the builders of the first site of a village go on with the work in the
  *       abstract. The site counts the steps of this work (see {@link WorldConfig#BUILDERS} and
  *       {@link WorldConfig#CONSTRUCTION_BUILDER_TICKS}). When the chunks load, the site applies these steps, with a
  *       limit for each tick ({@link WorldConfig#CONSTRUCTION_CATCH_UP_STEPS}). Then the builders go on. A step that
@@ -193,7 +195,7 @@ public final class BuilderSite {
     public enum Status {
         /** The site did not start its first tick. */
         STARTING,
-        /** An older site of the village is not finished. */
+        /** A site of the village that comes before this site is not finished. */
         QUEUED,
         /** A chunk of the site or of the heart of the village is not ready. */
         NOT_LOADED,
@@ -428,7 +430,7 @@ public final class BuilderSite {
      *
      * @param level the level of the site
      * @param data  the sites of the level: the site marks them as changed
-     * @param first true if the site is the oldest site of its village: the builders work only on this site
+     * @param first true if the site is the first site of its village: the builders work only on this site
      * @return true when the site ended: the builders finished it, a command stopped it, or it cannot continue
      */
     boolean tick(ServerLevel level, BuilderSiteData data, boolean first) {
@@ -533,7 +535,7 @@ public final class BuilderSite {
 
     /** The village of a heart with an economy, or null: the builders of a village with no economy use no materials. */
     @Nullable
-    private static Settlement economyOf(ServerLevel level, VillageHeartBlockEntity village) {
+    static Settlement economyOf(ServerLevel level, VillageHeartBlockEntity village) {
         return Settlements.of(level.getServer(), village).filter(Settlement::isActive)
                 .filter(found -> found.economy().isInitialized()).orElse(null);
     }
@@ -582,9 +584,10 @@ public final class BuilderSite {
 
     /**
      * The materials of a step: the items of the block state of a placement of the plan (see
-     * {@link BuilderMaterials#placement}). The other steps use no materials. A repair that replants a crop with no seeds
-     * in the stock uses no materials when the setting allows it (see {@link VillageRepairs#isFreeReplant}). The block in place counts only when no
-     * removal step of the plan removes it before the placement: else the placement goes on air.
+     * {@link BuilderMaterials#placement}). The other steps use no materials. A repair that replants a crop with no
+     * seeds in the stock uses no materials when the setting allows it (see {@link VillageRepairs#isFreeReplant}). The
+     * block in place counts only when no removal step of the plan removes it before the placement: else the placement
+     * goes on air.
      *
      * @param level    the level
      * @param index    the index of the step
@@ -759,13 +762,16 @@ public final class BuilderSite {
     }
 
     /**
-     * Adds the builders of the village that can work, and removes the builders that cannot work any more. The search
-     * area is the area of the village and the work zone (see {@link #builderArea}).
+     * Adds the builders of the village that can work, and removes the builders that cannot work any more. A builder
+     * that did not leave another site yet does not come: it goes down from the scaffolding of that site first. The
+     * search area is the area of the village and the work zone (see {@link #builderArea}).
      */
     private void findBuilders(ServerLevel level) {
+        List<BuilderSite> others = BuilderSites.of(level, heart).stream().filter(site -> site != this).toList();
         Set<UUID> available = new HashSet<>();
         for (Villager villager : VillageFolk.of(level, heart, ModProfessions.BUILDER.get(), builderArea(level))) {
-            if (BuilderWorker.isAvailable(villager)) {
+            if (BuilderWorker.isAvailable(villager)
+                    && others.stream().allMatch(site -> site.worker(villager.getUUID()) == null)) {
                 available.add(villager.getUUID());
                 workers.computeIfAbsent(villager.getUUID(), BuilderWorker::new);
             }
@@ -884,8 +890,8 @@ public final class BuilderSite {
     /**
      * Removes the trees of the work zone once, before the fences: the box, the band of the builders and the ring of
      * fences, from {@link WorkZone#BELOW} layers below the box to {@link WorkZone#ABOVE} layers above it (see
-     * {@link VillageClearing#clearSite}). The natural features higher than the lowest layer of the box also go. The trees of a free plot stay until a site uses the plot. A repair site and a
-     * site after its fences remove no tree.
+     * {@link VillageClearing#clearSite}). The natural features higher than the lowest layer of the box also go. The
+     * trees of a free plot stay until a site uses the plot. A repair site and a site after its fences remove no tree.
      *
      * @return false while a chunk of the clearing is not ready
      */

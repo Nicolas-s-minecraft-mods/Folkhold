@@ -252,7 +252,8 @@ public record PlotExport(BuildingMeta meta, Map<Identifier, CompoundTag> structu
         for (int i = 0; i < processed.size(); i++) {
             CompoundTag state = known.get(entries.get(i).pos());
             boolean same = processed.get(i).state() == originals.get(i).state();
-            states.add(state != null ? state : same ? entries.get(i).state() : NbtUtils.writeBlockState(processed.get(i).state()));
+            states.add(state != null ? state : same ? entries.get(i).state()
+                    : NbtUtils.writeBlockState(processed.get(i).state()));
         }
         TemplateTags.replaceStates(tag, states);
         return tag;

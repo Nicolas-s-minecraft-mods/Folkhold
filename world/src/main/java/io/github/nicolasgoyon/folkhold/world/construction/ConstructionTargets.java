@@ -96,7 +96,8 @@ public final class ConstructionTargets {
                 nbt = Optional.empty();
             }
             if (!state.is(Blocks.STRUCTURE_VOID)) {
-                blocks.add(new TemplateBlock(new BlockPos(local.getIntOr(0, 0), local.getIntOr(1, 0), local.getIntOr(2, 0)), state,
+                blocks.add(new TemplateBlock(new BlockPos(local.getIntOr(0, 0), local.getIntOr(1, 0),
+                        local.getIntOr(2, 0)), state,
                         nbt));
             }
         }

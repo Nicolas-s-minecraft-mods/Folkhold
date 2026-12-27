@@ -41,8 +41,8 @@ public final class FreeStreetGameTests {
 
     /**
      * A villager of a faction village has a path from each gate to the plaza, on the streets of a hill. Each street
-     * column has a block of path at its level with 2 free blocks above it, or a stair and 2 free blocks. The streets have
-     * stairs and lamps. The pieces keep their columns in a save.
+     * column has a block of path at its level with 2 free blocks above it, or a stair and 2 free blocks. The streets
+     * have stairs and lamps. The pieces keep their columns in a save.
      */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "free_streets")
     public static void villagerWalksFromEachGateToThePlaza(GameTestHelper helper) {
@@ -53,7 +53,8 @@ public final class FreeStreetGameTests {
                 FreeSites.type("hall", 13, 13, 1)), "home"),
                 new VillageLevel(Map.of("home", 8, "hall", 1), 0.3, List.of(), 0, 0));
         StreetSurface surface = plan.surface();
-        List<FreeStreetPiece> pieces = FreeStreetPiece.of(site, plan, surface, List.of(), List.of(), FreeSites.MATERIALS);
+        List<FreeStreetPiece> pieces = FreeStreetPiece.of(site, plan, surface, List.of(), List.of(),
+                FreeSites.MATERIALS);
         List<String> problems = new ArrayList<>();
         for (FreeStreetPiece piece : pieces) {
             FreeSites.build(level, piece);

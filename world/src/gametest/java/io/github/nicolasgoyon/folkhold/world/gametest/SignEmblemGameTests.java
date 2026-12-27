@@ -118,7 +118,8 @@ public final class SignEmblemGameTests {
         AABB board = sign.setValue(BuildingSignBlock.FORM, SignForm.BOARD).setValue(BuildingSignBlock.SIZE,
                 SignSize.LARGE).getShape(helper.getLevel(), pos).bounds();
         helper.assertTrue(board.maxZ <= 1.0 && board.minZ > 0.3 && board.minY >= 0.0 && board.maxY > 2.4
-                && board.minX < -0.7 && board.maxX > 1.7, "A large board that faces north is flat on its wall: " + board);
+                && board.minX < -0.7 && board.maxX > 1.7,
+                "A large board that faces north is flat on its wall: " + board);
         for (SignSize size : SignSize.values()) {
             AABB collision = sign.setValue(BuildingSignBlock.SIZE, size).getCollisionShape(helper.getLevel(), pos)
                     .bounds();

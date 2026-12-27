@@ -91,7 +91,8 @@ public final class VillageWorkers {
             List<VillageFolk.Seat> seats, List<BlockPos> beds, List<JobPosts.Post> posts) {
         boolean marketDay = Settlements.of(level.getServer(), heart)
                 .filter(settlement -> VillageSchedule.isMarketDay(level, settlement)).isPresent();
-        Key inputs = new Key(VillageSchedule.schedule().phaseAt(level.getOverworldClockTime(), marketDay), List.copyOf(posts),
+        Key inputs = new Key(VillageSchedule.schedule().phaseAt(level.getOverworldClockTime(), marketDay),
+                List.copyOf(posts),
                 List.copyOf(seats),
                 Collections.unmodifiableList(new ArrayList<>(beds)), List.copyOf(heart.getLayout().markets()),
                 List.copyOf(heart.getLayout().bells()));

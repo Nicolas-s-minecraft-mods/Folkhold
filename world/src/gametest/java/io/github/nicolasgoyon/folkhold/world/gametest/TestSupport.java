@@ -86,8 +86,9 @@ import net.neoforged.neoforge.event.EventHooks;
  *
  * <p>The floor is not part of the template. The position of a template block and the position from
  * {@link GameTestHelper#absolutePos(BlockPos)} do not always agree, and an entity can spawn inside a floor
- * block. Blocks that a test places with {@link GameTestHelper#setBlock(BlockPos, net.minecraft.world.level.block.Block)}
- * use the same positions as the entities.
+ * block. Blocks that a test places with
+ * {@link GameTestHelper#setBlock(BlockPos, net.minecraft.world.level.block.Block)} use the same positions as the
+ * entities.
  *
  * <p>Each test removes its entities when it passes. The next batch runs near the same place, and a unit
  * that stays alive can attack the monsters of a later test.
@@ -456,7 +457,8 @@ final class TestSupport {
     /** Spawns a unit as a spawn egg or a command does: equipment, configured values, home, village. */
     static <T extends FactionUnit> T spawnUnit(GameTestHelper helper, EntityType<T> type, BlockPos relativePos) {
         T unit = helper.spawn(type, relativePos);
-        EventHooks.finalizeMobSpawn(unit, helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(unit.blockPosition()),
+        EventHooks.finalizeMobSpawn(unit, helper.getLevel(),
+                helper.getLevel().getCurrentDifficultyAt(unit.blockPosition()),
                 EntitySpawnReason.COMMAND, null);
         return unit;
     }
@@ -539,8 +541,8 @@ final class TestSupport {
 
     /**
      * A mock server player in the level of the test, with a connection that sends nothing. Its game mode is survival:
-     * the units can attack it. A test can remove it with {@code getPlayerList().remove(player)}. At the end of the test, also after a
-     * failure, {@link #logOutAtEnd} removes the player and its operator entry.
+     * the units can attack it. A test can remove it with {@code getPlayerList().remove(player)}. At the end of the
+     * test, also after a failure, {@link #logOutAtEnd} removes the player and its operator entry.
      */
     static ServerPlayer mockPlayer(GameTestHelper helper) {
         return mockPlayer(helper, UUID.randomUUID());
@@ -659,9 +661,15 @@ final class TestSupport {
         setDayTime(level, dayTime);
     }
 
-    /** Sets the time of the default clock of the dimension of the level (the day time in the overworld). */
+    /**
+     * Sets the time of the default clock of the dimension of the level (the day time in the overworld). The level
+     * calculates the light of the sky one time per tick, before the time changes. This method calculates it at once:
+     * {@link ServerLevel#isDarkOutside} is right at the tick 0 of a test that starts after a test at night.
+     */
     static void setDayTime(ServerLevel level, long dayTime) {
         level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().setTotalTicks(clock, dayTime));
+        level.environmentAttributes().invalidateTickCache();
+        level.updateSkyBrightness();
     }
 
     /**

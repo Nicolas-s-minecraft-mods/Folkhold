@@ -5,6 +5,51 @@
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_farmer_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_gardener_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_gardener_jungle_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_forager_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_beekeeper_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
         "location": "folkhold_world:village/desert/job_baker_step3",
         "projection": "rigid",
         "processors": "folkhold_world:village/desert/foundation"
@@ -23,7 +68,97 @@
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_rancher_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
         "location": "folkhold_world:village/desert/job_butcher_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_fisher_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_lumberjack_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_lumberjack_acacia_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_lumberjack_birch_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_lumberjack_cherry_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_lumberjack_dark_oak_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_lumberjack_jungle_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_lumberjack_mangrove_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_lumberjack_spruce_step3",
         "projection": "rigid",
         "processors": "folkhold_world:village/desert/foundation"
       }
@@ -42,6 +177,24 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "folkhold_world:village/desert/job_sawyer_spruce_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_miner_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_digger_step3",
         "projection": "rigid",
         "processors": "folkhold_world:village/desert/foundation"
       }
@@ -95,6 +248,15 @@
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_fletcher_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
         "location": "folkhold_world:village/desert/job_carpenter_step3",
         "projection": "rigid",
         "processors": "folkhold_world:village/desert/foundation"
@@ -104,7 +266,34 @@
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_tanner_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_shepherd_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
         "location": "folkhold_world:village/desert/job_weaver_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/desert/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/desert/job_dyer_step3",
         "projection": "rigid",
         "processors": "folkhold_world:village/desert/foundation"
       }

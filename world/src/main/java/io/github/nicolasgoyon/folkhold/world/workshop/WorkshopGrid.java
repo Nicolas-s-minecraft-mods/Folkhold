@@ -6,8 +6,8 @@ import net.minecraft.core.BlockPos;
  * The positions of the plots of the building workshop (see {@link Workshop}).
  *
  * <ul>
- *   <li>The plots are in rows of {@value #COLUMNS}, in square cells of {@value #CELL} blocks. The columns go to the east
- *       and the rows go to the south.</li>
+ *   <li>The plots are in rows of {@value #COLUMNS}, in square cells of {@value #CELL} blocks. The columns go to the
+ *       east and the rows go to the south.</li>
  *   <li>The area of a plot is a square of {@value #AREA} blocks in its cell. The largest building of the workshop has
  *       this width and this depth.</li>
  *   <li>The street is a strip of {@value #STREET} blocks on the north side of the area. The front of each building is

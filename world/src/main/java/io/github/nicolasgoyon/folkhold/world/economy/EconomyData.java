@@ -41,19 +41,15 @@ import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
  * <p>Job format:
  * <pre>
  * {
- *   "inputs": [{"item": "minecraft:wheat", "count": 6}, {"item": "minecraft:stone_pickaxe", "count": 1, "chance": 0.1}],
- *   "outputs": [{"item": "minecraft:bread", "count": 4, "chance": 1.0}],
- *   "min_level": 1,
- *   "weight": 10,
- *   "biomes": ["#minecraft:is_taiga", "minecraft:plains"],
- *   "profession": "minecraft:farmer",
- *   "trades": [
- *     {"sell": {"item": "minecraft:bread", "count": 4}, "level": 1, "volume": 8},
- *     {"buy": {"item": "minecraft:wheat", "count": 12}, "level": 1, "volume": 4, "weight": 2},
- *     {"sell": {"item": "minecraft:cake", "count": 1}, "level": 3, "volume": 1,
- *      "materials": [{"item": "minecraft:wheat", "count": 3}, {"item": "minecraft:sugar", "count": 2}]}
- *   ]
- * }
+ *   "inputs": [{"item": "minecraft:wheat", "count": 6},
+ *   {"item": "minecraft:stone_pickaxe", "count": 1, "chance": 0.1}], "outputs":
+ *   [{"item": "minecraft:bread", "count": 4, "chance": 1.0}], "min_level": 1, "weight": 10, "biomes":
+ *   ["#minecraft:is_taiga", "minecraft:plains"], "profession": "minecraft:farmer", "trades": [
+ *   {"sell": {"item": "minecraft:bread", "count": 4}, "level": 1, "volume": 8},
+ *   {"buy": {"item": "minecraft:wheat", "count": 12}, "level": 1, "volume": 4, "weight": 2},
+ *   {"sell": {"item": "minecraft:cake", "count": 1}, "level": 3, "volume": 1, "materials": [
+ *     {"item": "minecraft:wheat", "count": 3}, {"item": "minecraft:sugar", "count": 2}]}
+ *   ] }
  * </pre>
  * {@code inputs}, {@code chance} (1), {@code min_level} (1), {@code weight} (10), {@code biomes} (all biomes),
  * {@code profession} and {@code trades} are optional. A file with no list {@code trades} gets the trade list of its

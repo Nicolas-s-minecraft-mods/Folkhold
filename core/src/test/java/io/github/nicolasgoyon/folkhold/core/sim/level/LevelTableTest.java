@@ -65,7 +65,8 @@ class LevelTableTest {
         Map<String, String> sets = Map.of("hamlet", "hamlet", "village", "town", "town", "city", "city", "city",
                 "capital", "capital");
         for (int level = 1; level <= TABLE.maxLevel(); level++) {
-            assertEquals(sets.get(TABLE.tier(level).id()), TABLE.traits(level).garrison().equipment(), "Level " + level);
+            assertEquals(sets.get(TABLE.tier(level).id()), TABLE.traits(level).garrison().equipment(),
+                    "Level " + level);
         }
     }
 
@@ -108,7 +109,8 @@ class LevelTableTest {
 
     @Test
     void tiersWithAGapAreRejected() {
-        List<LevelTraits> levels = List.of(new LevelTraits(10, 1, 1, 1, 1, 1, 1, GARRISON), new LevelTraits(10, 1, 1, 1, 1, 1, 1, GARRISON));
+        List<LevelTraits> levels = List.of(new LevelTraits(10, 1, 1, 1, 1, 1, 1, GARRISON),
+                new LevelTraits(10, 1, 1, 1, 1, 1, 1, GARRISON));
         List<StartChance> chances = List.of(new StartChance(1, 1, 1));
         assertThrows(IllegalArgumentException.class,
                 () -> new LevelTable(levels, List.of(new Tier("a", 1, 1), new Tier("b", 3, 3)), chances));

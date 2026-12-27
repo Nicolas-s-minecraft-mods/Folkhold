@@ -35,7 +35,8 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.pathfinder.Path;
 
 /**
- * In-game test of the walls of a plan with a free outline (see {@link FreeWalls}): a small village between 2 rivers. The test makes the site far from the other tests.
+ * In-game test of the walls of a plan with a free outline (see {@link FreeWalls}): a small village between 2 rivers.
+ * The test makes the site far from the other tests.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class FreeWallGameTests {
@@ -95,7 +96,8 @@ public final class FreeWallGameTests {
         }
         List<VillageExits.Approach> approaches = VillageExits.approaches(level, heart, gates);
         if (approaches.size() != wall.gateways().size()) {
-            problems.add(approaches.size() + " approaches for the plaza " + heart + " and the gates " + wall.gateways());
+            problems.add(approaches.size() + " approaches for the plaza " + heart + " and the gates "
+                    + wall.gateways());
         }
         gates.forEach(pos -> level.setBlock(pos, level.getBlockState(pos).setValue(FenceGateBlock.OPEN, true),
                 Block.UPDATE_CLIENTS));

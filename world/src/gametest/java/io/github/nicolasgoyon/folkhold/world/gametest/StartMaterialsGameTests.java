@@ -133,7 +133,8 @@ public final class StartMaterialsGameTests {
                     level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                     for (BlockPos pos : wall) {
                         helper.assertFalse(RepairRules.isDamaged(level.getBlockState(pos), expected.get(pos)),
-                                "The log at " + pos.subtract(origin) + " must be repaired: " + level.getBlockState(pos));
+                                "The log at " + pos.subtract(origin) + " must be repaired: "
+                                + level.getBlockState(pos));
                     }
                     helper.assertFalse(asked[0], "The repair must not wait for a delivery");
                     helper.assertTrue(left == logs - WALL.size(), "The repair must take the logs from the stock: "

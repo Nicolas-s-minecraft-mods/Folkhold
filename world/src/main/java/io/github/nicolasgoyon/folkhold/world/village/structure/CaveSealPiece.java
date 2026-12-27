@@ -26,9 +26,9 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
  * The seal of a free plot of a cave village (see {@link CaveVillage}): the row in front of the opening of the plot in
- * the wall of its tunnel. A free plot has no room behind the opening: the seal closes a hole of the world there (a cave,
- * water, lava). Each block of the row gets the block of the shell of the cave pieces (see {@link RockShellProcessor}):
- * a dressed rock, the solid block of the world, or the rock block for a hole.
+ * the wall of its tunnel. A free plot has no room behind the opening: the seal closes a hole of the world there (a
+ * cave, water, lava). Each block of the row gets the block of the shell of the cave pieces (see
+ * {@link RockShellProcessor}): a dressed rock, the solid block of the world, or the rock block for a hole.
  *
  * <p>The seal has no template: it is not a part of the reference of the village, and the builders of a new room on the
  * plot remove its blocks as rock. It has no terrain adaptation.
@@ -86,7 +86,8 @@ public final class CaveSealPiece extends StructurePiece implements PieceBeardifi
             if (shell.isPresent()) {
                 block = shell.get().shell(level, pos, world);
             } else {
-                block = RockShellProcessor.isSolidRock(level, pos, world) ? null : Blocks.COBBLESTONE.defaultBlockState();
+                block = RockShellProcessor.isSolidRock(level, pos, world)
+                        ? null : Blocks.COBBLESTONE.defaultBlockState();
             }
             if (block != null) {
                 level.setBlock(pos, block, Block.UPDATE_CLIENTS);

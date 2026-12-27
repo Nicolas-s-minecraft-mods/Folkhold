@@ -1,6 +1,10 @@
 {
   "type": "home",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/sunreach/house_cottage_courtyard_step2",
+    "3": "folkhold_world:village/sunreach/house_cottage_courtyard_step3"
+  },
   "styles": [
     "sunreach"
   ],

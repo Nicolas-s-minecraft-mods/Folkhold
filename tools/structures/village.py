@@ -2265,14 +2265,13 @@ def street_blades(t, ground, culture=None, others=()):
 
 
 def step_family(v, name):
-    """The templates of the other steps of the home of a piece of the variant v that grows in place (job_<id> and
-    job_<id>_step<step>, see home_step), with the blocks of the variant. Empty for another piece."""
-    for job in HOME_STEP_JOBS.get(v.culture, ()):
-        family = [f"job_{job}"] + [f"job_{job}_step{step}" for step in HOME_STEPS]
-        if name in family:
-            return [v.apply(v.pieces[other]() if other in STEP_NAMES else wall_beds(v.pieces[other]()))
-                    for other in family if other != name and other in v.pieces]
-    return []
+    """The templates of the other steps of the home of a piece of the variant v that grows in place (<home> and
+    <home>_step<step>, see home_step), with the blocks of the variant. Empty for another piece."""
+    family = [home := name.split("_step")[0]] + [f"{home}_step{step}" for step in HOME_STEPS]
+    if family[-1] not in v.pieces:
+        return []
+    return [v.apply(v.pieces[other]() if other in STEP_NAMES else wall_beds(v.pieces[other]()))
+            for other in family if other != name]
 
 
 def block(entry):
@@ -2996,8 +2995,6 @@ def paper_mill():
 # The new storey has the walls of the storey below and the roof of the house on it (see add_storey). A stair in the
 # storey below goes up to the new floor, through a hole in it. The style of the house gives the height of a storey
 # (see StoreyStyle).
-# The beds of each step of a home.
-STEP_BEDS = {1: HOME_BEDS, 2: 2 * HOME_BEDS, 3: 3 * HOME_BEDS}
 # The work blocks of the reach check (TemplateReach in the GameTests): the job sites of the vanilla professions, the
 # containers and the work tables, the cauldrons and the anvils.
 REACH_WORK_BLOCKS = {f"minecraft:{name}" for name in (
@@ -3113,10 +3110,11 @@ def reach_free(t, pos):
     return name not in REACH_WORK_BLOCKS and not name.endswith("_bed") and walk((name, props)) == "through"
 
 
-def unreachable(t):
+def unreachable(t, closed=()):
     """The work blocks and the bed heads of a template that a walk from the front row (z = 0, at the height of the
-    connector, y = 1) does not reach, as TemplateReach.unreachable in the GameTests (see reach)."""
-    reached = reach(t)
+    connector, y = 1) does not reach, as TemplateReach.unreachable in the GameTests (see reach). The walk does not go
+    through the closed positions."""
+    reached = reach(t, closed)
     missing = []
     for (x, y, z), ((name, props), _) in t.blocks.items():
         if is_bed_head(name, props):
@@ -3239,11 +3237,11 @@ def check_bed_walls(t, name):
         raise SystemExit(f"{name}: the beds {missing} do not stand against a wall")
 
 
-def reach(t):
+def reach(t, closed=()):
     """The positions of a template that a walk from the front row reaches. A step goes 1 block to a side, at the same
     level or 1 block higher or lower. A step 1 block higher needs a free block 2 blocks above the start. The walk does
     not go on a bed: a villager can sleep in it. The walk does not go where a villager does not fit (see
-    free_height)."""
+    free_height), and not through the closed positions."""
     sx, sy, sz = t.size
 
     def standable(p):
@@ -3260,7 +3258,7 @@ def reach(t):
         for _, dx, dz in STEP_SIDES:
             for dy in (-1, 0, 1):
                 nxt = (x + dx, y + dy, z + dz)
-                if nxt not in reached and (dy <= 0 or reach_free(t, (x, y + 2, z))) and standable(nxt):
+                if nxt not in reached and nxt not in closed and (dy <= 0 or reach_free(t, (x, y + 2, z))) and standable(nxt):
                     reached.add(nxt)
                     todo.append(nxt)
     return reached
@@ -3469,9 +3467,10 @@ def add_storey(t, step, style):
     """The piece of a step of a home: the piece of the step before with a new storey on it (see StoreyStyle). The
     roof of the step before goes up on the new storey. The walls of the new storey are the walls of the ground floor,
     with a wall block in the place of a door, an opening or a work block. A chimney goes up through the new storey to
-    the new roof. A stair in the storey below goes up to the new floor, and HOME_BEDS beds stand on it. The stair and
-    the beds go to the first positions where a walk from the porch reaches each work block and each bed (see
-    unreachable), with no trap (see traps)."""
+    the new roof. A stair in the storey below goes up to the new floor, and HOME_BEDS beds stand on it. The new storey
+    of a house-workshop also has a job post (see place_post). A shed with no space for a stair gets its first stair in its yard (see
+    yard_stairs). The stair, the beds and the post go to the first positions where a walk from the porch reaches each
+    work block and each bed (see unreachable), with no trap (see traps)."""
     sx, sy, sz = t.size
     depth = shell_depth(t, style)
     base = style.storey * (step - 1)
@@ -3502,7 +3501,7 @@ def add_storey(t, step, style):
     # The floor of the new storey.
     for z in range(2, depth - 1):
         for x in range(1, sx - 1):
-            if state_at(out, x, base, z)[0] == "minecraft:air":
+            if state_at(out, x, base, z)[0] == "minecraft:air" and not style.roof_at_floor:
                 out.set(x, base, z, style.floor)
     # The walls of the new storey: the walls of the ground floor. A door, an opening or a work block gets the block of
     # its row, and the first row gets the blocks of the second row.
@@ -3518,6 +3517,9 @@ def add_storey(t, step, style):
                 if entry is None or not is_wall_block(entry[0][0]) or not is_wall_block(name):
                     entry = row_block(t, x, source, z, sx, depth)
                 out.blocks[(x, base + y, z)] = entry
+    front_windows(out, base, depth, style)
+    if style.roof_at_floor:
+        wall_courtyard(out, t, base, depth, style)
     # The chimneys go up through the new storey and the new roof.
     for (x, z), (entry, top) in chimneys.items():
         for y in range(base + 1, top + style.storey + 1):
@@ -3539,16 +3541,178 @@ def add_storey(t, step, style):
             if behind in taken or state_at(trial, behind[0], base, behind[1])[0] != style.floor:
                 continue
             trial.set(behind[0], base, behind[1], "minecraft:air")
-        if unreachable(trial):
-            continue
-        if place_beds(trial, base, depth, taken | set(run) | {land, behind}) is None:
+        used = taken | set(run) | {land, behind}
+        if unreachable(trial) or place_beds(trial, base, depth, used) is None:
             continue
         light_storey(trial, base, depth)
-        if any(traps(trial)):
-            continue
-        trial.fixed = set(out.fixed)
-        return trial
+        if (not has_job(t) or place_post(trial, base, depth, used)) and not any(traps(trial)):
+            trial.fixed = set(out.fixed)
+            return trial
+    if step == 2:
+        for trial in yard_stairs(out, style, base, depth):
+            if furnish_shed(trial, base, depth) and not any(traps(trial)):
+                trial.fixed = set(out.fixed)
+                return trial
     raise ValueError(f"no stair and no beds for the step {step}")
+
+
+def is_window(name):
+    return name.endswith(("_pane", "iron_bars"))
+
+
+def front_windows(t, base, depth, style):
+    """Puts windows in the front wall of a new storey with the floor at the layer base: the block and the layers of the
+    windows of its side walls. A window is 2 blocks from each corner, and a wide front also has a window in the
+    middle."""
+    width = t.size[0]
+    sides = {base + y: state_at(t, x, base + y, z) for y in range(1, style.wall_top + 1) for z in range(2, depth - 1)
+             for x in (0, width - 1) if is_window(state_at(t, x, base + y, z)[0])}
+    columns = (2, width // 2, width - 3) if width > W else (2, width - 3)
+    for y, window in sides.items():
+        for x in columns:
+            t.set(x, y, 1, *window)
+
+
+def wall_courtyard(t, before, base, depth, style):
+    """Puts walls around the courtyard of a house on a new storey with the floor at the layer base: the courtyard stays
+    open to the sky. The courtyard is the hole in the flat roof of the piece before. The walls are the walls of the
+    ground floor, with a window with iron bars in the place of an opening."""
+    court = {(x, z) for x in range(1, t.size[0] - 1) for z in range(2, depth - 1)
+             if state_at(before, x, base, z)[0] == "minecraft:air"}
+    for x, z in {(x + dx, z + dz) for x, z in court for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - court:
+        for y in range(1, style.wall_top + 1):
+            entry = before.blocks[(x, y, z)]
+            if is_wall_block(entry[0][0]):
+                t.blocks[(x, base + y, z)] = entry
+            else:
+                t.set(x, base + y, z, "minecraft:iron_bars" if y == 2 else style.floor)
+
+
+def door(t, x, y, z, facing, hinge="left"):
+    """A spruce door of 2 blocks, with its lower half at (x, y, z)."""
+    for half, dy in (("lower", 0), ("upper", 1)):
+        t.set(x, y + dy, z, "minecraft:spruce_door",
+              {"facing": facing, "half": half, "hinge": hinge, "open": "false", "powered": "false"})
+
+
+def furnish_shed(t, base, depth):
+    """Puts the beds, the job post and the lights on a new storey of a shed with the floor at the layer base. The beds
+    stand side by side at the end of the room that is far from the door of the yard stair, with the feet to the end
+    wall. The front wall and the back wall have no window at the height of the beds. The post stands in the front corner near this door. The cells between them along the front wall stay free: the
+    stair to the next storey stands there. Returns False when the post has no place."""
+    width = t.size[0]
+    door_x = next(x for x in range(width) if state_at(t, x, base + 1, depth - 1)[0].endswith("_door"))
+    corner, end, step, facing = ((1, width - 2, -1, "west") if door_x < width // 2 else (width - 2, 1, 1, "east"))
+    for z in range(2, 2 + HOME_BEDS):
+        for x, part in ((end, "foot"), (end + step, "head")):
+            t.set(x, base + 1, z, f"minecraft:{HOME_BED_COLOR}_bed",
+                  {"facing": facing, "part": part, "occupied": "false"})
+    for z in range(2, 2 + HOME_BEDS):
+        fill_window(t, (end, z), (end + step, z), base + 1, depth)
+    cells = {(x, z) for x in range(1, width - 1) for z in range(2, depth - 1)}
+    placed = place_post(t, base, depth, cells - {(corner, 2)})
+    light_storey(t, base, depth)
+    return placed
+
+
+# The ground under a stair in a yard, in the place of farmland.
+YARD_GROUND = "minecraft:coarse_dirt"
+
+
+def yard_stairs(t, style, base, depth):
+    """The pieces with a stair in the yard behind a shed, the best ones first. t is the piece with the new storey, with
+    the floor at the layer base. The stair goes up from the yard along the back wall, to a door in the back wall of the
+    new storey. The stair takes only cells with air or with plants: the cells with no plant come first. In a pen, the
+    stair starts at the back door of the shed. A fence separates the pen from the stair and from a walkway that goes from
+    the back door to the trough: no animal gets onto the stair, and no villager falls from the stair into the pen."""
+    sx, _, sz = t.size
+    back = depth - 1
+    count = style.storey - 1
+    doors = [x for x in range(sx) if state_at(t, x, 1, back)[0].endswith("_door")]
+    pen = any(state_at(t, x, 1, sz - 1)[0].endswith("_fence_gate") for x in range(sx))
+    reached = reach(t)
+
+    def plant(x, z):
+        name, props = state_at(t, x, 1, z)
+        return name not in REACH_WORK_BLOCKS and name != "minecraft:air" and walk((name, props)) == "through" \
+            or state_at(t, x, 2, z)[0] == "minecraft:cocoa"
+
+    def free(x, z):
+        return (0 < x < sx - 1 and back < z < sz - 1 and walk(state_at(t, x, 0, z)) == "on"
+                and dict(state_at(t, x, 0, z)[1]).get("waterlogged") != "true"
+                and (state_at(t, x, 1, z)[0] == "minecraft:air" or plant(x, z))
+                and all(state_at(t, x, y, z)[0] in ("minecraft:air", "minecraft:cocoa") for y in range(2, base + 3)))
+
+    options = []
+
+    def extend(run, facings):
+        """run: the cells of the stair from the top to the bottom, then the cell in front of the stair."""
+        if len(run) == count + 1:
+            entry = run[-1]
+            if (entry[0], 1, entry[1]) in reached and (not pen or entry in [(x, depth) for x in doors]):
+                walls = sum(x in (1, sx - 2) for x, _ in run[:-1])
+                options.append((sum(plant(*cell) for cell in run), -walls, tuple(run), tuple(facings)))
+            return
+        for side, dx, dz in STEP_SIDES:
+            cell = (run[-1][0] + dx, run[-1][1] + dz)
+            if cell not in run and free(*cell):
+                extend(run + [cell], facings + [TOWARD[side]])
+
+    for x in range(1, sx - 1):
+        if x not in doors and free(x, depth):
+            extend([(x, depth)], ["north"])
+    for _, _, run, facings in sorted(options):
+        trial = Template(*t.size)
+        trial.blocks = dict(t.blocks)
+        *steps, entry = run
+        for (x, z), facing, height in zip(steps, facings, range(count, 0, -1)):
+            for y in range(1, height):
+                trial.set(x, y, z, style.support)
+            trial.set(x, height, z, style.stair, stairs(facing))
+        for x, z in run:
+            for y in range(1, base + 3):
+                if state_at(trial, x, y, z) == state_at(t, x, y, z):
+                    trial.set(x, y, z, "minecraft:air")
+        for x, z in run:
+            if state_at(t, x, 0, z)[0] == "minecraft:farmland":
+                trial.set(x, 0, z, YARD_GROUND)
+        door(trial, run[0][0], base + 1, back, "south")
+        if pen:
+            fence_off(trial, walkway(trial, entry, back) | set(steps), back, set(run))
+        yield trial
+
+
+def walkway(t, entry, back):
+    """The cells of the yard of a pen from the cell in front of the back door to the nearest cell next to the work block
+    of the yard (the trough)."""
+    sx, _, sz = t.size
+    work = {(x, z) for x in range(1, sx - 1) for z in range(back + 1, sz - 1)
+            if state_at(t, x, 1, z)[0] in REACH_WORK_BLOCKS}
+    paths = [[entry]]
+    seen = {entry}
+    while paths:
+        path = paths.pop(0)
+        x, z = path[-1]
+        # The cells along the back wall come first: the walkway does not cut the pen into 2 parts.
+        nexts = sorted(((x + dx, z + dz) for _, dx, dz in STEP_SIDES), key=lambda cell: cell[1])
+        if work.intersection(nexts) or not work:
+            return set(path)
+        for cell in nexts:
+            if cell not in seen and cell[1] > back and state_at(t, cell[0], 1, cell[1])[0] == "minecraft:air":
+                seen.add(cell)
+                paths.append(path + [cell])
+    return {entry}
+
+
+def fence_off(t, cells, back, stair):
+    """Puts a fence on each cell of the yard next to the cells, out of the cells and of the stair. The fence stands on a
+    block of the yard (the trough, a hay block, a salt lick): an animal jumps on such a block."""
+    for x, z in cells:
+        for _, dx, dz in STEP_SIDES:
+            cell = (x + dx, z + dz)
+            name = state_at(t, cell[0], 1, cell[1])[0]
+            if cell not in cells | stair and cell[1] > back and not name.endswith("_fence"):
+                t.set(cell[0], 1 if name == "minecraft:air" else 2, cell[1], "minecraft:spruce_fence")
 
 
 def row_block(t, x, y, z, width, depth):
@@ -3568,10 +3732,23 @@ def row_block(t, x, y, z, width, depth):
     return max(sorted(counts, key=repr), key=counts.get)
 
 
+def fill_window(t, foot, head, y, depth):
+    """Puts wall blocks in the place of the windows along the long side of a bed at the layer y: the bed stands against
+    a full wall (see against_wall), and the window starts above the bed."""
+    width = t.size[0]
+    for dx, dz in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+        side = [(x + dx, z + dz) for x, z in (foot, head)]
+        if all(x in (0, width - 1) or z in (1, depth - 1) for x, z in side):
+            for x, z in side:
+                if not full_block(t, (x, y, z)):
+                    t.blocks[(x, y, z)] = row_block(t, x, y, z, width, depth)
+            return
+
+
 def place_beds(t, base, depth, taken):
     """Places HOME_BEDS beds on the floor at the layer base, at the first positions where the walk from the porch
-    reaches each bed head and each work block. The positions against a wall come first (see against_wall). Returns
-    the template, or None when no position fits."""
+    reaches each bed head and each work block. The positions against a wall come first (see against_wall). A window next
+    to a bed starts above the bed (see fill_window). Returns the template, or None when no position fits."""
     y = base + 1
     width = t.size[0]
     cells = [(x, z) for z in range(depth - 2, 1, -1) for x in range(1, width - 1)]
@@ -3600,6 +3777,8 @@ def place_beds(t, base, depth, taken):
                   {"facing": facing, "part": "head", "occupied": "false"})
             trials += 1
             if not unreachable(t):
+                if not against_wall(t, (head[0], y, head[1]), facing):
+                    fill_window(t, foot, head, y, depth)
                 taken |= {foot, head}
                 placed = True
                 break
@@ -3608,6 +3787,49 @@ def place_beds(t, base, depth, taken):
         if not placed:
             return None
     return t
+
+
+# The work blocks that are not the main work block of a job: the stores and the tables that many jobs have.
+COMMON_WORK_BLOCKS = ("minecraft:barrel", "minecraft:chest", "minecraft:trapped_chest", "minecraft:crafting_table")
+
+
+def has_job(t):
+    """True if a home has a job sign: a house-workshop."""
+    return any(name == JOB_SIGN for (name, _props), _ in t.blocks.values())
+
+
+def main_work_block(t):
+    """The name and the properties of the main work block of a house-workshop: its first work block that is not in
+    COMMON_WORK_BLOCKS, else its first work block."""
+    blocks = [state_at(t, *pos) for pos, ((name, _props), _) in sorted(t.blocks.items()) if name in REACH_WORK_BLOCKS]
+    return next((state for state in blocks if state[0] not in COMMON_WORK_BLOCKS), blocks[0])
+
+
+def place_post(t, base, depth, taken):
+    """Places the job post of a new storey with the floor at the layer base: the main work block of the job (see
+    main_work_block) against a wall, and a job sign on the wall above it. The post goes to the first position where
+    the walk from the porch reaches each work block and each bed, and does not climb over the work block. Returns False
+    when no position fits."""
+    y = base + 1
+    (sign, _), nbt = next(entry for _, entry in sorted(t.blocks.items()) if entry[0][0] == JOB_SIGN)
+    work, props = main_work_block(t)
+    for z in range(depth - 2, 1, -1):
+        for x in range(1, t.size[0] - 1):
+            if (x, z) in taken or walk(state_at(t, x, base, z)) != "on" \
+                    or any(state_at(t, x, y + dy, z)[0] != "minecraft:air" for dy in (0, 1)):
+                continue
+            for side, dx, dz in STEP_SIDES:
+                wall = (x + dx, y + 1, z + dz)
+                if wall[0] not in (0, t.size[0] - 1) and wall[2] not in (1, depth - 1) \
+                        or collision(*state_at(t, *wall)) != FULL:
+                    continue
+                t.set(x, y, z, work, {**props, "facing": TOWARD[side]} if props.get("facing") in TOWARD else props)
+                t.set(x, y + 1, z, sign, {"facing": TOWARD[side], "form": "wall", "size": "small"}, dict(nbt))
+                if not unreachable(t, {(x, y + 1, z)}):
+                    return True
+                for dy in (0, 1):
+                    t.set(x, y + dy, z, "minecraft:air")
+    return False
 
 
 def light_storey(t, base, depth):
@@ -3622,13 +3844,13 @@ def light_storey(t, base, depth):
 
 
 @functools.cache
-def home_step(culture, job, step):
-    """The piece of a step of the house-workshop of a job in the style of a culture (None for the base style), or
-    None when the home of the job does not grow in place: no stair and no beds fit in it."""
-    jobs, style = STEP_STYLES[culture]
+def home_step(style_name, name, step):
+    """The piece of a step of a home (see STEP_STYLES) in a style, or None when the home does not grow in place: no
+    stair and no beds fit in it."""
+    homes, style = STEP_STYLES[style_name]
     if step == 1:
-        return wall_beds(jobs[job]())
-    before = home_step(culture, job, step - 1)
+        return wall_beds(homes[name]())
+    before = home_step(style_name, name, step - 1)
     if before is None:
         return None
     try:
@@ -3637,22 +3859,29 @@ def home_step(culture, job, step):
         return None
 
 
-def check_home_step(culture, job, step):
+def check_home_step(style_name, home, step):
     """Stops the script when the piece of a step of a home changes a block of the step before below the new storey,
-    or has not the beds of its step, or has a work block or a bed with no walk from the porch."""
-    style = STEP_STYLES[culture][1]
-    before, grown = home_step(culture, job, step - 1), home_step(culture, job, step)
+    or has not the beds and the job signs of its step, or has a work block or a bed with no walk from the porch. Each
+    storey of a house-workshop has a job sign. Each step gives HOME_BEDS beds."""
+    style = STEP_STYLES[style_name][1]
+    before, grown = home_step(style_name, home, step - 1), home_step(style_name, home, step)
     base = style.storey * (step - 1)
-    name = f"{culture or 'base'} job_{job}_step{step}"
+    name = f"{style_name or 'base'} {home}_step{step}"
     for pos, entry in before.blocks.items():
         if pos[1] > base or entry[0][0] == "minecraft:air" or grown.blocks.get(pos) == entry:
             continue
-        # Only the stair changes blocks of the step before: its steps and the hole in the new floor.
+        # Only the stair changes blocks of the step before: its steps and the hole in the new floor. A stair in the
+        # yard also takes the place of plants and farmland. No work block changes.
         now = grown.blocks.get(pos, (("minecraft:air", ()), None))[0][0]
-        if now not in (style.stair, style.support, "minecraft:air") or pos[1] <= base - style.storey:
+        yard = pos[2] >= shell_depth(before, style)
+        if now not in (style.stair, style.support, "minecraft:air", YARD_GROUND) \
+                or entry[0][0] in REACH_WORK_BLOCKS or pos[1] <= base - style.storey and not yard:
             raise SystemExit(f"{name} changes the block {entry[0][0]} at {pos}")
-    if bed_count(grown) != STEP_BEDS[step]:
-        raise SystemExit(f"{name} has {bed_count(grown)} beds, not {STEP_BEDS[step]}")
+    signs = sum(1 for (block_name, _props), _nbt in grown.blocks.values() if block_name == JOB_SIGN)
+    if signs != (step if has_job(before) else 0):
+        raise SystemExit(f"{name} has {signs} job signs")
+    if bed_count(grown) != bed_count(before) + HOME_BEDS:
+        raise SystemExit(f"{name} has {bed_count(grown)} beds, and the step before has {bed_count(before)}")
     problems = unreachable(grown)
     if problems:
         raise SystemExit(f"{name}: no walk to {problems}")
@@ -5536,39 +5765,41 @@ def check_style_jobs():
 
 check_style_jobs()
 
-# The jobs whose house-workshop of the base style grows in place (see add_storey): the house-workshops in a house shell
-# of the full depth D. The house-workshops with a shed and a yard (see job_building) have no space for a stair: their
-# shed has 2 rows, and the yard holds the work of the job.
 # The storeys of the styles of the cultures: the Norse long house has walls of 3 blocks and a steep roof above the
 # new floor, and the Sunreach house has a flat roof on the walls, which is the floor of the new storey.
 NORSE_STOREY = StoreyStyle(LONG_WALL_TOP, LONG_WALL_TOP, False, "minecraft:spruce_planks", "minecraft:spruce_stairs",
                            "minecraft:spruce_planks", SLAB_ROW)
 SUN_STOREY = StoreyStyle(FLAT_WALL_TOP, FLAT_WALL_TOP + 1, True, "minecraft:smooth_sandstone",
                          "minecraft:smooth_sandstone_stairs", "minecraft:smooth_sandstone", None)
-# The house-workshops and the storeys of each style: the base style (None) and the styles of the cultures.
-STEP_STYLES = {None: (JOBS, BASE_STOREY), "valeholm": (NORSE_JOBS, NORSE_STOREY),
-               "sunreach": (SUNREACH_JOBS, SUN_STOREY)}
+# The homes that grow in place, by name of the piece, and the storeys of each style: the base style (None), the styles of
+# the cultures, and the homes that only the maritime villages have.
+STEP_STYLES = {
+    None: ({**{f"job_{job}": build for job, build in JOBS.items()}, "house_cottage": cottage}, BASE_STOREY),
+    "maritime": ({"house_fishing_hut": fishing_hut}, BASE_STOREY),
+    "valeholm": ({**{f"job_{job}": build for job, build in NORSE_JOBS.items()}, "house_cottage": norse_cottage,
+                  "house_cottage_side": norse_cottage_side}, NORSE_STOREY),
+    "sunreach": ({**{f"job_{job}": build for job, build in SUNREACH_JOBS.items()}, "house_cottage": sun_cottage,
+                  "house_cottage_courtyard": sun_cottage_courtyard}, SUN_STOREY),
+}
 # The steps of the homes that grow in place, after the step 1 piece.
 HOME_STEPS = (2, 3)
-# The jobs whose house-workshop grows in place in each style: the house-workshops with a stair and beds in each step
-# (see add_storey). A shed of 2 rows has no space for a stair.
-HOME_STEP_JOBS = {culture: tuple(job for job in jobs if all(home_step(culture, job, step) for step in HOME_STEPS))
-                  for culture, (jobs, _) in STEP_STYLES.items()}
-# The pieces of the steps of the homes of each style: job_<id>_step<step>, in the pool jobs_step<step>.
-STEP_PIECES = {culture: {f"job_{job}_step{step}": functools.partial(home_step, culture, job, step)
-                         for step in HOME_STEPS for job in jobs}
-               for culture, jobs in HOME_STEP_JOBS.items()}
-
-
+# The pieces of the steps of the homes of each style: <home>_step<step> (see home_step). The steps of the
+# house-workshops are in the pool jobs_step<step>, and the steps of the other homes in the pool homes_step<step>.
+STEP_PIECES = {style: {f"{name}_step{step}": functools.partial(home_step, style, name, step)
+                       for step in HOME_STEPS for name in homes}
+               for style, (homes, _) in STEP_STYLES.items()}
 # The names of the pieces of the steps of the homes: their beds come from home_step.
 STEP_NAMES = {name for pieces in STEP_PIECES.values() for name in pieces}
 
 
 def check_home_steps():
-    for culture, jobs in HOME_STEP_JOBS.items():
+    """Each home of STEP_STYLES has a piece for each step, with the blocks of the step before (see check_home_step)."""
+    for style, (homes, _) in STEP_STYLES.items():
         for step in HOME_STEPS:
-            for job in jobs:
-                check_home_step(culture, job, step)
+            for home in homes:
+                if home_step(style, home, step) is None:
+                    raise SystemExit(f"{style or 'base'} {home}_step{step}: no stair and no beds fit in the home")
+                check_home_step(style, home, step)
 
 
 # ---------------------------------------------------------------- cliff houses
@@ -5633,13 +5864,6 @@ def cliff_door_row(storey):
     """The row (z) of the door of an upper storey in the east wall: the step of the stair at this row has its top at
     the floor of the storey."""
     return CLIFF_STOREY * storey - 1
-
-
-def door(t, x, y, z, facing, hinge="left"):
-    """A spruce door of 2 blocks, with its lower half at (x, y, z)."""
-    for half, dy in (("lower", 0), ("upper", 1)):
-        t.set(x, y + dy, z, "minecraft:spruce_door",
-              {"facing": facing, "half": half, "hinge": hinge, "open": "false", "powered": "false"})
 
 
 def cliff_walls(t, rng, storey, style):
@@ -6598,7 +6822,8 @@ class Variant:
         pieces only (see CAVE_PIECES)."""
         if self.cave:
             return CAVE_PIECES
-        return {**PIECES, **STEP_PIECES[self.culture], **(MARITIME if self.maritime else STYLES.get(self.culture, {}))}
+        style = {**MARITIME, **STEP_PIECES["maritime"]} if self.maritime else STYLES.get(self.culture, {})
+        return {**PIECES, **STEP_PIECES[self.culture], **style}
 
     def path(self, name):
         """The path of a file of the village for this variant, with no namespace and no extension. The files of the
@@ -6703,8 +6928,9 @@ def pools(v):
         "homes": pool([(1, house("house_cottage"))]),
         "bank": pool([(1, house("bank"))]),
         "jobs": pool([(1, house(f"job_{job}")) for job in JOBS]),
-        **{f"jobs_step{step}": pool([(1, house(f"job_{job}_step{step}")) for job in HOME_STEP_JOBS[v.culture]])
-           for step in HOME_STEPS},
+        **{f"{kind}_step{step}": pool([(1, house(name)) for name in v.pieces
+                                       if name.endswith(f"_step{step}") and name.startswith("job_") == (kind == "jobs")])
+           for kind in ("jobs", "homes") for step in HOME_STEPS},
         "market": pool([(1, house("market"))]),
         "cliff_houses": pool([(1, house(name)) for name in CLIFF_PIECES[None]]),
         "fields": pool([(1, house(f"field_{size}")) for size in FIELDS]),
@@ -6736,7 +6962,7 @@ def cave_pools(v):
         "homes": pool([(1, piece("house_cottage"))]),
         "bank": pool([(1, piece("bank"))]),
         "jobs": pool([(1, piece(f"job_{job}")) for job in JOBS]),
-        **{f"jobs_step{step}": pool([]) for step in HOME_STEPS},
+        **{f"{kind}_step{step}": pool([]) for kind in ("jobs", "homes") for step in HOME_STEPS},
         "market": pool([(1, piece("market"))]),
         "cliff_houses": pool([]),
         "fields": pool([]),
@@ -6918,8 +7144,8 @@ def write_json(path, data):
 # templates of the other biome variants. The village plan of the version CATALOGUE reads these files.
 BUILDINGS = os.path.join(DATA, "folkhold", "buildings")
 # The pools of the buildings on the plots. The other pools have the streets, the plaza and the wall.
-BUILDING_POOLS = ("houses", "homes", "bank", "jobs", "jobs_step2", "jobs_step3", "market", "cliff_houses", "fields",
-                  "mills")
+BUILDING_POOLS = ("houses", "homes", "bank", "jobs", "jobs_step2", "jobs_step3", "homes_step2", "homes_step3", "market",
+                  "cliff_houses", "fields", "mills")
 BUILDING_SIGN = f"{BLOCKS}:building_sign_"
 # The kind of the building sign of a home.
 HOME_SIGN = "house"
@@ -6967,13 +7193,14 @@ def sign_anchor(x, y, z, props, form):
 
 
 def markers(t):
-    """The entrance, the job sign and the building sign of a template, and its counts of beds and work blocks."""
+    """The entrance, the job sign (the lowest one) and the building sign of a template, and its counts of beds and work
+    blocks."""
     entrance, sign, job = None, None, None
     work = 0
     for (x, y, z), ((name, props), nbt) in sorted(t.blocks.items()):
         if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT:
             entrance = {"pos": [x, y, z], "side": dict(props)["orientation"].split("_")[0]}
-        elif name == JOB_SIGN:
+        elif name == JOB_SIGN and (job is None or y < sign["pos"][1]):
             sign = sign_anchor(x, y, z, props, "job")
             job = nbt["job"] if ":" in nbt["job"] else f"{NS}:{nbt['job']}"
         elif name.startswith(BUILDING_SIGN) and sign is None:
@@ -7304,9 +7531,30 @@ def unsupported(t):
     return missing
 
 
+def open_water(t):
+    """The water blocks of a template that flow out: a source or a waterlogged block with air next to it or below it."""
+    flows = []
+    for (x, y, z), ((name, props), _) in sorted(t.blocks.items()):
+        props = dict(props)
+        if props.get("waterlogged") != "true" and not (name == "minecraft:water" and props.get("level", "0") == "0"):
+            continue
+        if any((x + dx, y + dy, z + dz) in t.blocks and t.get(x + dx, y + dy, z + dz) in ("minecraft:air", None)
+               for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0))):
+            flows.append(f"{name} {x} {y} {z}")
+    return flows
+
+
+def growing_vines(t):
+    """The hanging vines of a template that grow: a vine of the last age does not grow."""
+    return [f"{name} {x} {y} {z}" for (x, y, z), ((name, props), _) in sorted(t.blocks.items())
+            if name in ("minecraft:weeping_vines", "minecraft:twisting_vines", "minecraft:cave_vines")
+            and dict(props).get("age") != "25"]
+
+
 def check_catalogue_piece(name, t):
     """The checks of a catalogue building: the bed heads and the beds against the walls, the reach of the work blocks
-    and the beds, no dark place in the building, and a support for each attached block. The entrance and the 2
+    and the beds, no dark place in the building, a support for each attached block, no water that flows out and no
+    vine that grows. The entrance and the 2
     positions next to it on the street row stay free on 2 layers: the plot can put the front of the building 1 block
     to a side of the connector. Each problem stops the script."""
     check_bed_heads(t, name)
@@ -7320,6 +7568,12 @@ def check_catalogue_piece(name, t):
     loose = unsupported(t)
     if loose:
         raise SystemExit(f"{name}: blocks with no support {loose}")
+    flows = open_water(t)
+    if flows:
+        raise SystemExit(f"{name}: water that flows out {flows}")
+    vines = growing_vines(t)
+    if vines:
+        raise SystemExit(f"{name}: vines that grow {vines}")
     entrance, _, _, _ = markers(t)
     if entrance:
         x, y, z = entrance["pos"]
@@ -9454,9 +9708,17 @@ def gambrel_wall(t, x0, x1, z, y, block, along="z"):
                 t.set(*pos, *(block(pos) if callable(block) else (block, None)))
 
 
+def closed_trough(t, x, z):
+    """A water trough at (x, 1, z), with a panel (an open trapdoor) on each free side: no water flows out."""
+    t.set(x, 1, z, *WATER_SLAB)
+    for facing, (dx, dz) in SIDES.items():
+        if t.get(x + dx, 1, z + dz) in ("minecraft:air", None):
+            t.set(x + dx, 1, z + dz, *trapdoor("spruce", facing, is_open=True))
+
+
 def paddock(t, x0, z0, x1, z1, gate, hay, trough):
     """A paddock: a fence around x0..x1, z0..z1 at the layer 1 (the sides that are not walls), a fence gate at gate
-    (x, z, facing), the hay block at hay and a water trough at trough. The ground is grass with a path of coarse
+    (x, z, facing), the hay block at hay and a water trough at trough (see closed_trough). The ground is grass with a path of coarse
     dirt."""
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
@@ -9469,7 +9731,7 @@ def paddock(t, x0, z0, x1, z1, gate, hay, trough):
     t.set(gx, 1, gz, "minecraft:spruce_fence_gate",
           {"facing": facing, "in_wall": "false", "open": "false", "powered": "false"})
     t.set(hay[0], 1, hay[1], "minecraft:hay_block", LOG_Y)
-    t.set(trough[0], 1, trough[1], *WATER_SLAB)
+    closed_trough(t, *trough)
 
 
 def stable_barn(home=True):
@@ -9546,7 +9808,7 @@ def stable_barn(home=True):
     for x in (1, 2):
         t.set(x, 1, 6, "minecraft:spruce_fence")
     t.set(1, 1, 5, "minecraft:hay_block", LOG_Y)
-    t.set(1, 1, 7, *WATER_SLAB)
+    closed_trough(t, 1, 7)
     # The stablemaster on the east side: 2 beds and the smoker (the work block).
     if home:
         bed_at(t, 7, 1, 6, HOME_BED_COLOR, "south")
@@ -9725,7 +9987,7 @@ def long_stable(home=True):
         t.set(3, 1, z, "minecraft:spruce_fence")
     for z in (4, 6, 8):
         t.set(3, 1, z, "minecraft:spruce_fence")
-        t.set(2, 1, z, "minecraft:hay_block", LOG_Y) if z == 6 else t.set(2, 1, z, *WATER_SLAB)
+        t.set(2, 1, z, "minecraft:hay_block", LOG_Y) if z == 6 else closed_trough(t, 2, z)
     for z in range(1, 11):
         t.set(0, 0, z, "minecraft:dirt_path")
     for z in (5, 7):
@@ -12560,7 +12822,8 @@ def butcher_smokehouse():
     t.set(1, 11, 2, *LIT_CAMPFIRE)
     t.set(1, 1, 2, *LIT_CAMPFIRE)
     t.set(1, 8, 2, "minecraft:stone_bricks")
-    t.set(1, 7, 2, MEAT[1])
+    # The last age: the vine does not grow.
+    t.set(1, 7, 2, MEAT[1], {"age": "25"})
     t.set(1, 1, 1, "minecraft:smoker", {"facing": "north", "lit": "true"})
     t.set(1, 2, 1, "minecraft:stone_brick_stairs", stairs("south", "top"))
     job_sign_on(t, 1, 5, 0, *BUTCHER, form="wall")

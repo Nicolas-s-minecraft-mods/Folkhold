@@ -49,7 +49,9 @@ public final class FactionData extends SavedData {
      */
     public static FactionData get(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
-        FactionData data = TagSavedData.get(server, TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, FactionData::new, FactionData::load, FactionData::save));
+        FactionData data = TagSavedData.get(server,
+                TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, FactionData::new, FactionData::load,
+                        FactionData::save));
         if (data.factions.isEmpty()) {
             data.generate(server.getWorldGenSettings().options().seed(), overworld.getRespawnData().pos());
         }
@@ -175,7 +177,8 @@ public final class FactionData extends SavedData {
                 return Attitude.NEUTRAL;
             });
             data.factions.add(new FactionSpec(id, entry.getStringOr("Culture", ""), entry.getStringOr("Name", ""),
-                    entry.getIntOr("Color", 0), attitude, traits, entry.getIntOr("CenterX", 0), entry.getIntOr("CenterZ", 0)));
+                    entry.getIntOr("Color", 0), attitude, traits, entry.getIntOr("CenterX", 0),
+                    entry.getIntOr("CenterZ", 0)));
         }
         CompoundTag relationTag = tag.getCompoundOrEmpty("Relations");
         for (String key : relationTag.keySet()) {

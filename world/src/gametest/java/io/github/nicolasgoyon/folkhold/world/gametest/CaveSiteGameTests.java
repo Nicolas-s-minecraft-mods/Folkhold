@@ -37,14 +37,14 @@ import net.minecraft.world.level.levelgen.structure.Structure;
  * columns of the terrain before the generation of the chunks. It places no block and generates no chunk.
  *
  * <p>A mountain site is a start chunk with a mountain or a hill at its middle (biome tags {@code is_mountain} and
- * {@code is_hill}), on a grid of start chunks {@link #STEP} chunks apart. The search of a cave site starts at the middle
- * of the plaza of a village at this chunk, with the default rules and the default room ({@link CaveSite.Rules#DEFAULT},
- * {@link CaveSite#ROOM}). The height of a position comes from the grid columns of the terrain cache (see
- * {@link HeightGrid}), and the column of the foot from one read of the column. The first log line
+ * {@code is_hill}), on a grid of start chunks {@link #STEP} chunks apart. The search of a cave site starts at the
+ * middle of the plaza of a village at this chunk, with the default rules and the default room
+ * ({@link CaveSite.Rules#DEFAULT}, {@link CaveSite#ROOM}). The height of a position comes from the grid columns of the
+ * terrain cache (see {@link HeightGrid}), and the column of the foot from one read of the column. The first log line
  * {@code Cave site measure |} gives the share of the mountain sites with a cave site, the share of the mountain sites
  * that the check of a village rejects as too steep with a cave site, the mean time and the mean number of chunks of a
- * search, and the last rule that the feet of each search reached (see {@link CaveSite.Search}). The other lines give the
- * same shares for other rules.
+ * search, and the last rule that the feet of each search reached (see {@link CaveSite.Search}). The other lines give
+ * the same shares for other rules.
  *
  * <p>The test is optional: each search reads about 11 chunks of the terrain, and the measure takes about 40 seconds.
  */
@@ -155,9 +155,9 @@ public final class CaveSiteGameTests {
                         cave.floor(), cave.roof(), cave.depth(), result));
             }
         }
-        FolkholdWorld.LOGGER.info("Cave site measure | seed {} | {} mountain sites | {} cave sites ({} %) | {} too steep"
-                + " for a village | {} of them with a cave site ({} %) | {} ms and {} chunks of the terrain cache for each"
-                + " search | checks of the village site {} | last rules {} |", SEED, mountains, caves,
+        FolkholdWorld.LOGGER.info("Cave site measure | seed {} | {} mountain sites | {} cave sites ({} %) | {} too "
+                + "steep for a village | {} of them with a cave site ({} %) | {} ms and {} chunks of the terrain cache "
+                + "for each search | checks of the village site {} | last rules {} |", SEED, mountains, caves,
                 percent(caves, mountains), steep, steepCaves, percent(steepCaves, steep),
                 mountains == 0 ? 0 : nanos / 1_000_000.0 / mountains, mountains == 0 ? 0 : chunks / mountains,
                 results, reasons);

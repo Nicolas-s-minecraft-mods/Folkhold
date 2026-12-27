@@ -21,6 +21,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,7 +60,7 @@ import net.minecraft.world.phys.AABB;
 public final class BuildingCatalogueGameTests {
     /** The pools of the buildings on the plots, as {@code tools/structures/village.py} names them. */
     private static final Set<String> BUILDING_POOLS = Set.of("houses", "homes", "bank", "jobs", "jobs_step2",
-            "jobs_step3", "market", "cliff_houses", "fields", "mills");
+            "jobs_step3", "homes_step2", "homes_step3", "market", "cliff_houses", "fields", "mills");
 
     /** The folder of the catalogue buildings of the mod, in the ids of the building files. */
     private static final String CATALOGUE_FOLDER = "catalogue/";
@@ -259,6 +260,47 @@ public final class BuildingCatalogueGameTests {
     }
 
     /**
+     * The building files give the tier of each template and the template of its next tier, in the same biome variant.
+     * The name of a template has no effect: a building with another name than {@code job_<id>} has a next tier when its
+     * file has the field {@code steps}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
+    public static void buildingFilesGiveTheNextTier(GameTestHelper helper) {
+        Map<Identifier, BuildingMeta> catalogue = BuildingCatalogue.packs();
+        for (String variant : List.of("village/", "village/desert/", "village/valeholm/swamp/", "village/maritime/")) {
+            Identifier first = id(variant + "job_baker");
+            Identifier second = id(variant + "job_baker_step2");
+            Identifier third = id(variant + "job_baker_step3");
+            assertTier(helper, first, 1, Optional.of(second));
+            assertTier(helper, second, 2, Optional.of(third));
+            assertTier(helper, third, 3, Optional.empty());
+        }
+        Identifier cottage = id("village/house_cottage");
+        BuildingMeta meta = catalogue.get(cottage);
+        Map<Identifier, BuildingMeta> test = new LinkedHashMap<>(catalogue);
+        test.put(cottage, new BuildingMeta(cottage, meta.type(), meta.job(), 1,
+                Map.of(2, id("village/job_baker_step2")), meta.styles(), meta.culture(), meta.replaces(),
+                meta.structure(), meta.variants(), meta.width(), meta.depth(), meta.height(), meta.entrance(),
+                meta.groundY(), meta.palette(), meta.paletteKeep(), meta.foundation(), meta.sign(), meta.beds(),
+                meta.workBlocks(), meta.pools(), meta.author(), meta.source(), meta.license()));
+        try {
+            BuildingCatalogue.replaceAll(test, Map.of());
+            assertTier(helper, cottage, 1, Optional.of(id("village/job_baker_step2")));
+            assertTier(helper, id("village/desert/house_cottage"), 1,
+                    Optional.of(id("village/desert/job_baker_step2")));
+        } finally {
+            BuildingCatalogue.replaceAll(catalogue, Map.of());
+        }
+        helper.succeed();
+    }
+
+    private static void assertTier(GameTestHelper helper, Identifier template, int tier, Optional<Identifier> next) {
+        BuildingCatalogue.TemplateTier expected = new BuildingCatalogue.TemplateTier(tier, next);
+        Optional<BuildingCatalogue.TemplateTier> found = BuildingCatalogue.tierOfTemplate(template);
+        helper.assertTrue(found.equals(Optional.of(expected)), template + " must be " + expected + ": " + found);
+    }
+
+    /**
      * Each catalogue building of the mod that the village plan places (the building files in the folder
      * {@code catalogue/} with a pool of a weight above 0) places with its markers.
      *
@@ -410,5 +452,9 @@ public final class BuildingCatalogueGameTests {
             }
         }
         return beds;
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
     }
 }

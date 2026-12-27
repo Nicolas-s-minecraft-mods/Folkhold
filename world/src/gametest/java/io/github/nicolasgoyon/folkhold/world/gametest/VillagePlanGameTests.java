@@ -130,8 +130,8 @@ public final class VillagePlanGameTests {
      *       {@code CATALOGUE}) is in a village of the style: the pieces with no
      *       building sign of a level kind, and with no job sign or a job sign of an allowed job (see
      *       {@link #checkVariety}).</li>
-     *   <li>the pieces of the plan stay in the maximum distance from the middle, and all the pieces stay in the range of
-     *       chunks of the game.</li>
+     *   <li>the pieces of the plan stay in the maximum distance from the middle, and all the pieces stay in the range
+     *       of chunks of the game.</li>
      *   <li>the wall has 4 gates and 4 arms.</li>
      *   <li>no 2 template pieces touch, and no template piece and no palisade is in the space of a free plot.</li>
      * </ul>
@@ -351,7 +351,8 @@ public final class VillagePlanGameTests {
                         .value().getShuffledTemplates(RandomSource.create(0L)));
         for (var element : elements) {
             VillageReference.templateOf(level, element).ifPresent(id -> {
-                TemplateSigns signs = level.getStructureManager().get(id).map(template -> TemplateSigns.of(id, template))
+                TemplateSigns signs = level.getStructureManager().get(id)
+                        .map(template -> TemplateSigns.of(id, template))
                         .orElseThrow();
                 if (signs.kinds().keySet().stream().noneMatch(kinds::contains) && eligible.containsAll(signs.jobs())
                         && !placed.contains(id.getPath()) && !placedReplacement(catalogue, element, variant, placed)) {

@@ -10,12 +10,13 @@ import java.util.stream.IntStream;
  * The plan of the band between a village that stands and its next wall.
  *
  * <ul>
- *   <li>The ground of the band is the ground with a walk from the gates of the village. It goes the width of the band away
- *       from the village, and less where the ground is steep. Its shape is smooth, as the shape of the first wall.</li>
+ *   <li>The ground of the band is the ground with a walk from the gates of the village. It goes the width of the band
+ *       away from the village, and less where the ground is steep. Its shape is smooth, as the shape of the first
+ *       wall.</li>
  *   <li>A part of the band has a gate of the village and a new gate in the next wall. Another part is not in the band:
  *       the gates of the village there stay the gates of the outer wall. A bridge gate also stays.</li>
- *   <li>The streets go from the gates of the village to the new gates. The streets between them, the lanes and the plots
- *       obey the rules of a new village. All the plots are spare plots.</li>
+ *   <li>The streets go from the gates of the village to the new gates. The streets between them, the lanes and the
+ *       plots obey the rules of a new village. All the plots are spare plots.</li>
  *   <li>A new gate is a land gate: the builders do not make a bridge or a pier.</li>
  * </ul>
  */

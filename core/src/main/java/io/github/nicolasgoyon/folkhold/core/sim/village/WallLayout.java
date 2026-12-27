@@ -19,8 +19,8 @@ import java.util.function.ToIntFunction;
  *       open end, thus the palisade has no gap.</li>
  *   <li>The wall goes around the village clockwise. The first edge faces north and starts at the north-west corner of
  *       the top row of the outline. A rectangle has 4 edges: the north side, then the east, the south and the west
- *       sides. The number of an edge of a rectangle is {@link Side#edgeOfRectangle()}. A position on an edge is a distance from
- *       the start of the edge, in this direction ({@code along}).</li>
+ *       sides. The number of an edge of a rectangle is {@link Side#edgeOfRectangle()}. A position on an edge is a
+ *       distance from the start of the edge, in this direction ({@code along}).</li>
  *   <li>An outer corner turns to the right, an inner corner turns to the left. Only an outer corner gets a corner
  *       tower. The corner tower is at the start of an edge: its stair goes along the edge, inside the wall, after the
  *       tower. The last {@link #TOWER} blocks of an edge are under the corner tower of the next edge. The last block of
@@ -39,12 +39,12 @@ import java.util.function.ToIntFunction;
  * <p>The ring is the line of the palisade as one closed list of blocks, clockwise from the first corner (see
  * {@link #ringSize()}).
  *
- * <p>An outer ring of the wall is a new wall around an inner wall (see {@link #ring} and {@link #rings}). Its outline is
- * the inner outline, larger by the band on each side, with the high ground of the band cut out. On flat ground around a
- * rectangle, it is the rectangle larger by the band. Its gates are on the same X (north and south sides) or Z (east and
- * west sides) as the gates of the inner wall: the paths across the band go straight from an inner gate to the gate of
- * the ring. Its towers obey the tower spacing of the inner wall. A tower and its stair go inside the ring, in the
- * band.
+ * <p>An outer ring of the wall is a new wall around an inner wall (see {@link #ring} and {@link #rings}). Its outline
+ * is the inner outline, larger by the band on each side, with the high ground of the band cut out. On flat ground
+ * around a rectangle, it is the rectangle larger by the band. Its gates are on the same X (north and south sides) or Z
+ * (east and west sides) as the gates of the inner wall: the paths across the band go straight from an inner gate to the
+ * gate of the ring. Its towers obey the tower spacing of the inner wall. A tower and its stair go inside the ring, in
+ * the band.
  */
 public final class WallLayout {
     /** The size of a tower, in blocks. */
@@ -338,7 +338,8 @@ public final class WallLayout {
             Side before = sides[Math.floorMod(i - 1, count)];
             outer[i] = before.next() == sides[i];
             if (!outer[i] && before.previous() != sides[i]) {
-                throw new IllegalArgumentException("2 edges of the outline go along the same axis at " + corners.get(i));
+                throw new IllegalArgumentException("2 edges of the outline go along the same axis at "
+                        + corners.get(i));
             }
             turns += outer[i] ? 1 : -1;
         }
@@ -570,16 +571,16 @@ public final class WallLayout {
      *   <li>The ring keeps {@link #RING_GAP} blocks or more around the inner wall, and a passage of
      *       {@link #GATE_PASSAGE} blocks on each side of the axis of each inner gate in this gap. Out of this gap, the
      *       high cells that a chain of high cells joins to the edge of the rectangle go out of the ring.</li>
-     *   <li>Each gate of the inner wall gives a gate on the same side of the ring, on the same axis: on the first edge of
-     *       this side that the axis meets from the middle of the village.</li>
+     *   <li>Each gate of the inner wall gives a gate on the same side of the ring, on the same axis: on the first edge
+     *       of this side that the axis meets from the middle of the village.</li>
      * </ul>
      *
      * <p>The ring takes the outline with the fewest blocks of its line on high ground (see {@link #highBlocks}), from
      * this list: the cut outline, the offset of the inner outline with no cut, and the rectangle around the inner
      * outline, larger by the band. With the same number of blocks, the first outline of the list comes first. An
      * outline with no edge with the space for a gate is not in the list. Thus on a hill near the inner wall, the ring
-     * can go around the hill on its outer side. The towers of the ring obey the tower spacing of the inner wall, with a corner tower at the start of
-     * each edge after an outer corner. The calculation is deterministic.
+     * can go around the hill on its outer side. The towers of the ring obey the tower spacing of the inner wall, with a
+     * corner tower at the start of each edge after an outer corner. The calculation is deterministic.
      *
      * @param inner  the inner wall: the first wall of the village, or the last ring
      * @param band   the distance from the inner wall to the line of the ring, from {@link #MIN_BAND} to
@@ -778,7 +779,8 @@ public final class WallLayout {
         while (chosen.size() < count) {
             Tower best = null;
             for (Tower corner : cornerTowers) {
-                if (isFree(corner, chosen, allowed) && (best == null || compareCorners(corner, best, chosen, view) > 0)) {
+                if (isFree(corner, chosen, allowed)
+                        && (best == null || compareCorners(corner, best, chosen, view) > 0)) {
                     best = corner;
                 }
             }

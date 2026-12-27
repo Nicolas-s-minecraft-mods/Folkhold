@@ -161,8 +161,9 @@ public final class CartofoldGameTests {
                 .map(ChunkArea::id).collect(Collectors.toSet());
         Set<String> expected = moreClaimants.stream().filter(claimant -> near(claimant, added))
                 .map(Claimant::id).collect(Collectors.toSet());
-        FolkholdWorld.LOGGER.info("Cartofold payloads: full layer of 360 territories {} bytes, first send in {} payloads"
-                + " of {} bytes at most, a new village {} bytes in {} payloads ({} areas)", fullSize, first.size(),
+        FolkholdWorld.LOGGER.info("Cartofold payloads: full layer of 360 territories {} bytes, first send in {} "
+                + "payloads of {} bytes at most, a new village {} bytes in {} payloads ({} "
+                + "areas)", fullSize, first.size(),
                 largestFirst, discoverySize, discovery.size(), sentAreas.size());
 
         helper.assertTrue(fullSize > PAYLOAD_LIMIT, "The full layer must be larger than the limit: " + fullSize);

@@ -155,7 +155,8 @@ public final class PillagerDiscovery {
             if (!(set.value().placement() instanceof RandomSpreadStructurePlacement placement)) {
                 continue;
             }
-            List<Structure> camps = set.value().structures().stream().map(StructureSet.StructureSelectionEntry::structure)
+            List<Structure> camps = set.value().structures().stream()
+                    .map(StructureSet.StructureSelectionEntry::structure)
                     .filter(structure -> structure.is(PillagerTerritories.SITES)).map(Holder::value).toList();
             if (!camps.isEmpty()) {
                 String id = set.unwrapKey().map(key -> key.identifier().toString()).orElse("set");
