@@ -1188,6 +1188,11 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
       - `home_wind_house` (9 x 13, 17 high): yellow walls under a vault of orange tiles, with an open wind tower. 3 beds.
       - `home_tile_house` (9 x 13, 14 high): white walls under a roof of red tiles, with a pergola at the street. 3 beds.
       - `home_palm_house` (9 x 13, 13 high): a pink house behind a walled garden with a palm and a basin. 2 beds.
+    - Homes of Ashmark (#1793, `home/`): pool `houses` with the weight 1, the same as the plain cottage and the plain storehouse of the base style (see `tools/structures/homes.py`).
+      - `home_stepped_house` (9 x 9, 17 high): 2 storeys of red bricks with pale bands, and 2 gables that go up in steps above a roof of slate. 4 beds.
+      - `home_straw_cottage` (9 x 9, 12 high): low white walls below a wide roof of straw, with a blue door between 2 beds of flowers. 2 beds.
+      - `home_turret_house` (9 x 9, 17 high): a cottage of gray stone with a red roof, and a turret with a pointed roof of green copper at its corner. 2 beds.
+      - `home_twin_house` (9 x 9, 16 high): 2 narrow houses with a common wall, one yellow and one white, each with its own door and its own steep gable. 4 beds.
     - Homes of Valeholm (#1744, `home/`): pool `houses` with the weight 1. The colors of the walls and of the roof are different in each home (see `tools/structures/homes.py`).
     - `home_red_cabin` (9 x 9, 13 high): boards with a red paint, white corners and a steep dark roof. A porch with 2 white posts shelters the door, between 2 beds of flowers. 2 beds.
     - `home_loft_house` (9 x 17, 17 high): a house of 2 storeys at the street, with white daub over dark logs and a gallery under its gable. A low hall with a roof of turf goes out of its back. 4 beds.
