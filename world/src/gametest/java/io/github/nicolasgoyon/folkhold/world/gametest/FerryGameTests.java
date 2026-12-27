@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -12,6 +13,8 @@ import io.github.nicolasgoyon.folkhold.world.faction.ReputationData;
 import io.github.nicolasgoyon.folkhold.world.faction.Reputations;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
+import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.WallGates;
 import io.github.nicolasgoyon.folkhold.world.village.ferry.Ferries;
 import io.github.nicolasgoyon.folkhold.world.village.ferry.FerryLanding;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PierBlocks;
@@ -20,7 +23,9 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.PortPiece;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -34,6 +39,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 
 /**
@@ -147,13 +153,47 @@ public final class FerryGameTests {
         PortPiece port = new PortPiece(gate.getX(), gate.getZ(), 0, 1, gate.getY(),
                 gate.getY() - DECK_Y + WATER_TOP - 1, BLOCKS);
         place(helper, port);
-        FerryLanding landing = FerryLanding.of(helper.getLevel(), gate, port.getBoundingBox()).orElseThrow();
+        FerryLanding landing = FerryLanding.of(helper.getLevel(), gate, WallGates.NONE, port.getBoundingBox()).orElseThrow();
         BlockPos deck = helper.absolutePos(new BlockPos(HEART.getX() - PortPiece.JETTY_OFFSET, DECK_Y,
                 2 + PortPiece.REACH));
         helper.assertTrue(landing.deck().equals(deck), "The landing must be at the end of a side jetty: "
                 + landing.deck().subtract(deck));
         helper.assertTrue(helper.getLevel().getBlockState(deck.above()).isAir()
                 && helper.getLevel().getBlockState(deck.above(2)).isAir(), "The end of the jetty must be free");
+        helper.succeed();
+    }
+
+    /**
+     * A pier goes to the east from a gate at the north of the heart. The ferry stops at the end of the deck: the
+     * direction of the pier comes from its gate, not from its position.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ferry_gate_side", skyAccess = true)
+    public static void theDirectionOfAPierComesFromItsGate(GameTestHelper helper) {
+        int row = 6;
+        for (int x = 0; x < SIZE; x++) {
+            for (int z = 0; z < SIZE; z++) {
+                boolean land = x < WEST_START || z == 0 || x == SIZE - 1 || z == SIZE - 1;
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                helper.setBlock(new BlockPos(x, 1, z), land ? Blocks.STONE : Blocks.WATER);
+                helper.setBlock(new BlockPos(x, 2, z), land ? Blocks.STONE : Blocks.WATER);
+            }
+        }
+        BlockPos start = helper.absolutePos(new BlockPos(WEST_START, DECK_Y, row));
+        PierPiece pier = new PierPiece(start.getX(), start.getZ(), 1, 0, 4, start.getY(), BLOCKS,
+                start.getY() - DECK_Y + WATER_TOP - 1, false);
+        place(helper, pier);
+        // The first row of the gate is its outer row, next to the pier.
+        WallGates gates = WallGates.of(helper.getLevel().getStructureManager(), new VillageReference(List.of(
+                new VillageReference.Piece(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/birch/gate"),
+                        start.offset(-1, 0, -(WallSurface.GATE_WIDTH / 2)), Rotation.CLOCKWISE_90))));
+        BlockPos heart = helper.absolutePos(new BlockPos(WEST_START, DECK_Y, SIZE - 4));
+
+        FerryLanding landing = FerryLanding.of(helper.getLevel(), heart, gates, pier.getBoundingBox()).orElseThrow();
+
+        BlockPos deck = start.east(3);
+        helper.assertTrue(landing.out() == Direction.EAST && landing.deck().equals(deck),
+                "The ferry must stop at the east end of the pier: " + landing.out() + " "
+                        + landing.deck().subtract(deck));
         helper.succeed();
     }
 

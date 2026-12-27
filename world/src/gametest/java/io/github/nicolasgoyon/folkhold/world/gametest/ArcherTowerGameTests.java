@@ -17,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -159,7 +160,8 @@ public final class ArcherTowerGameTests {
                     problems.add(name + ": off the platform");
                 }
             }
-            helper.assertTrue(problems.isEmpty(), "Problems of the archer on the tower: " + problems);
+            helper.assertTrue(problems.isEmpty(), "Problems of the archer on the tower: " + problems
+                    + measure.firstFall);
         });
     }
 
@@ -181,6 +183,8 @@ public final class ArcherTowerGameTests {
         private boolean fromPlatform;
         private boolean offPlatform;
         private int rest = REST_TICKS;
+        /** The state of the archer at its first tick off the platform, or an empty text. */
+        private String firstFall = "";
 
         Measure(GameTestHelper helper, ArcherEntity archer, BlockPos post) {
             this.helper = helper;
@@ -195,6 +199,9 @@ public final class ArcherTowerGameTests {
         void tick() {
             if (done()) {
                 return;
+            }
+            if (firstFall.isEmpty() && !isOnPlatform(archer, post)) {
+                firstFall = ", first step off the platform: " + describe();
             }
             if (rest > 0) {
                 rest--;
@@ -224,6 +231,19 @@ public final class ArcherTowerGameTests {
             } else if (phaseTick > HIT_TICKS) {
                 finish(target, mode, -1);
             }
+        }
+
+        /** The state of the archer and the living entities near it, for the message of a failure. */
+        private String describe() {
+            Vec3 pos = archer.position().subtract(Vec3.atBottomCenterOf(post));
+            String near = helper.getLevel().getEntitiesOfClass(LivingEntity.class, archer.getBoundingBox().inflate(48.0),
+                    entity -> entity != archer).stream()
+                    .map(entity -> entity.getType().toShortString() + " at " + entity.blockPosition().subtract(post)
+                            .toShortString()).toList().toString();
+            return "case " + index + ", " + (rest > 0 ? "rest " + rest : "tick " + phaseTick) + ", " + pos
+                    + " from the post, speed " + archer.getDeltaMovement() + ", health " + archer.getHealth()
+                    + ", last damage " + archer.getLastDamageSource() + ", target " + archer.getTarget()
+                    + ", removed " + archer.isRemoved() + ", post " + archer.getPostPos() + ", entities near " + near;
         }
 
         private void start(Case target, Mode mode) {

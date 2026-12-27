@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village.ferry;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.WaterRoute;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
+import io.github.nicolasgoyon.folkhold.world.village.WallGates;
 import io.github.nicolasgoyon.folkhold.world.village.structure.Decks;
 import io.github.nicolasgoyon.folkhold.world.village.structure.MooredBoats;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PortPiece;
@@ -27,20 +28,20 @@ public record FerryLanding(BlockPos deck, BlockPos berth, Direction out) {
     private static final int CLEARANCE = 3;
 
     /**
-     * The landing of a pier or of a port. The pier goes out of the village: its direction is the direction from the
-     * heart, on the longer axis. The landing of a port is the end of a side jetty: the middle jetty has the ship.
+     * The landing of a pier or of a port. The pier goes out of the village in the direction of its gate. With no gate
+     * at the pier, the direction is the direction from the heart, on the longer axis. The landing of a port is the end
+     * of a side jetty: the middle jetty has the ship.
      *
      * @param level the level
      * @param heart the position of the heart of the village
+     * @param gates the gates of the village
      * @param pier  the box of the pier or of the port
      * @return the landing, or empty for a box with no deck or with no open water after its end (a bridge)
      */
-    public static Optional<FerryLanding> of(ServerLevel level, BlockPos heart, BoundingBox pier) {
-        int dx = pier.getCenter().getX() - heart.getX();
-        int dz = pier.getCenter().getZ() - heart.getZ();
-        boolean alongX = Math.abs(dx) >= Math.abs(dz);
-        Direction out = alongX ? (dx >= 0 ? Direction.EAST : Direction.WEST)
-                : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
+    public static Optional<FerryLanding> of(ServerLevel level, BlockPos heart, WallGates gates,
+            BoundingBox pier) {
+        Direction out = gates.outOf(pier).orElseGet(() -> awayFrom(heart, pier.getCenter()));
+        boolean alongX = out.getAxis() == Direction.Axis.X;
         int minAcross = alongX ? pier.minZ() : pier.minX();
         int width = alongX ? pier.getZSpan() : pier.getXSpan();
         // The steps of a pier are on the side of the higher X or Z: the middle of its deck is next to the lower side.
@@ -61,6 +62,14 @@ public record FerryLanding(BlockPos deck, BlockPos berth, Direction out) {
                 .map(top -> new FerryLanding(deck, middle.atY(top), out))
                 .filter(landing -> isFree(level, landing.berth().getX(), landing.berth().getY(),
                         landing.berth().getZ()));
+    }
+
+    /** The direction from the heart to a position, on the longer axis. */
+    private static Direction awayFrom(BlockPos heart, BlockPos pos) {
+        int dx = pos.getX() - heart.getX();
+        int dz = pos.getZ() - heart.getZ();
+        return Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? Direction.EAST : Direction.WEST)
+                : (dz >= 0 ? Direction.SOUTH : Direction.NORTH);
     }
 
     /**
