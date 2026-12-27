@@ -1,9 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -20,6 +18,7 @@ class RaidMarchTest {
     private static final VillageExits.Approach NORTH = approach(-19, -1);
     private static final VillageExits.Approach SOUTH = approach(19, 1);
     private static final List<VillageExits.Approach> APPROACHES = List.of(NORTH, SOUTH);
+    private static final VillageWalls WALLS = new VillageWalls(HEART, APPROACHES);
 
     /** The approach of a gate at a Z position, with a direction (+1 or -1) out of the village. */
     private static VillageExits.Approach approach(int gateZ, int out) {
@@ -38,7 +37,7 @@ class RaidMarchTest {
 
     private static RaidMarch.Leg leg(int x, int z, Predicate<VillageExits.Approach> isOpen,
             @Nullable BlockPos entering) {
-        return RaidMarch.next(HEART, APPROACHES, isOpen, new BlockPos(x, 64, z), entering);
+        return RaidMarch.next(WALLS, isOpen, new BlockPos(x, 64, z), entering);
     }
 
     @Test
@@ -104,9 +103,9 @@ class RaidMarchTest {
     @Test
     void theRaiderGoesToTheNearestGateThatFitsIt() {
         BlockPos pos = new BlockPos(0, 64, -32);
-        RaidMarch.Leg south = RaidMarch.next(HEART, APPROACHES, RaidMarchTest::closed, approach -> approach == SOUTH,
+        RaidMarch.Leg south = RaidMarch.next(WALLS, RaidMarchTest::closed, approach -> approach == SOUTH,
                 pos, null);
-        RaidMarch.Leg none = RaidMarch.next(HEART, APPROACHES, RaidMarchTest::closed, approach -> false, pos, null);
+        RaidMarch.Leg none = RaidMarch.next(WALLS, RaidMarchTest::closed, approach -> false, pos, null);
 
         assertEquals(SOUTH.point(), south.target());
         assertEquals(NORTH.point(), none.target());
@@ -127,19 +126,8 @@ class RaidMarchTest {
 
     @Test
     void withNoKnownGatesTheRaiderWalksToTheHeart() {
-        RaidMarch.Leg leg = RaidMarch.next(HEART, List.of(), RaidMarchTest::closed, new BlockPos(30, 64, 30), null);
+        RaidMarch.Leg leg = RaidMarch.next(new VillageWalls(HEART, List.of()), RaidMarchTest::closed, new BlockPos(30, 64, 30), null);
 
         assertEquals(HEART, leg.target());
-    }
-
-    @Test
-    void insideAndOutsideOfThePalisade() {
-        assertTrue(RaidMarch.isInside(HEART, APPROACHES, new BlockPos(18, 64, -18)));
-        assertFalse(RaidMarch.isInside(HEART, APPROACHES, new BlockPos(0, 64, -19)));
-        assertFalse(RaidMarch.isOutside(HEART, APPROACHES, new BlockPos(0, 64, -19)));
-        assertTrue(RaidMarch.isOutside(HEART, APPROACHES, new BlockPos(20, 64, 3)));
-        assertFalse(RaidMarch.isInside(HEART, List.of(), HEART));
-        assertFalse(RaidMarch.isOutside(HEART, List.of(), new BlockPos(100, 64, 100)));
-        assertEquals(19, RaidMarch.squareDistance(HEART, new BlockPos(-7, 70, 19)));
     }
 }

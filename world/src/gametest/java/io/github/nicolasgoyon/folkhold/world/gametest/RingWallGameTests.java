@@ -20,6 +20,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.RingPlans;
@@ -241,7 +242,7 @@ public final class RingWallGameTests {
         helper.assertTrue(heart.getLayout().scan(level, heart.scanArea(level)), "The heart must scan the village");
         List<VillageExits.Approach> approaches = VillageExits.approaches(level, heartPos, heart.getLayout().gates());
         BlockPos raider = new BlockPos(ring.outline().maxX() + 40, base + 1, heartPos.getZ() + 7);
-        RaidMarch.Leg leg = RaidMarch.next(heartPos, approaches, approach -> false, raider, null);
+        RaidMarch.Leg leg = RaidMarch.next(new VillageWalls(heartPos, approaches), approach -> false, raider, null);
         helper.assertTrue(!ring.contains(leg.target().getX(), leg.target().getZ())
                 && ring.gates().stream().anyMatch(gate -> {
                     WallLayout.Cell middle = ring.cell(gate.edge(), ring.along(gate));
