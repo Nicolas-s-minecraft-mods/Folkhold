@@ -74,7 +74,8 @@ public final class TerritoryHud {
     }
 
     /**
-     * The size of the panel now, or empty when the panel does not show (client option off, or no territory).
+     * The size of the panel now, or empty when the panel does not show (client option off, no territory, or a
+     * building workshop).
      *
      * @param font   the font
      * @param player the player
@@ -82,7 +83,7 @@ public final class TerritoryHud {
      */
     static Optional<HudLayout.Size> size(Font font, LocalPlayer player) {
         TerritoryStatusPayload status = ClientTerritory.get();
-        if (!ClientConfig.get().showTerritoryHud || status.faction().isEmpty()) {
+        if (!ClientConfig.get().showTerritoryHud || status.faction().isEmpty() || ClientWorkshop.isActive()) {
             return Optional.empty();
         }
         return Optional.of(size(font::width, lines(player, status), status.factionColor() >= 0));

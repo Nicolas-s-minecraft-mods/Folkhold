@@ -85,6 +85,8 @@ public class WorkshopScreen extends UiScreen {
     /** In the compact layout: true to show the building, false to show the list. */
     private boolean compactDetails;
     private UiRect detailsArea = new UiRect(0, 0, 0, 0);
+    /** The space at the right of the filters, for the number of the buildings. */
+    private UiRect countArea = new UiRect(0, 0, 0, 0);
 
     public WorkshopScreen() {
         super(Component.translatable(KEY + "title"));
@@ -229,6 +231,9 @@ public class WorkshopScreen extends UiScreen {
             listScroll = list.scroll();
         }
         list = null;
+        if (!isCompact() && selection().isEmpty()) {
+            visible().stream().findFirst().ifPresent(entry -> selected = entry.index());
+        }
         initHeader();
         boolean details = !isCompact() || (compactDetails && selection().isPresent());
         UiRect left = body;
@@ -292,7 +297,6 @@ public class WorkshopScreen extends UiScreen {
     private void initList(UiRect area) {
         UiRect inner = area.inset(UiTheme.PADDING);
         List<WorkshopEntry> visible = visible();
-        Component count = Component.translatable(KEY + "count", visible.size(), ClientWorkshop.entries().size());
         UiRect searchRow = inner.top(UiTheme.CONTROL);
         UiTextField search = new UiTextField(searchRow, Component.translatable(KEY + "search"),
                 Component.translatable(KEY + "search"));
@@ -316,7 +320,8 @@ public class WorkshopScreen extends UiScreen {
                 new Chip(filters.tier() == 0 ? all("tier") : Component.translatable(NAMES + "tier", filters.tier()),
                         filters.tier() != 0, () -> filter(old -> old.withTier((old.tier() + 1)
                                 % (Definition.MAX_TIER + 1)))),
-                new Chip(Component.translatable(KEY + "state." + filters.state().name().toLowerCase(Locale.ROOT)),
+                new Chip(filters.state() == State.ALL ? all("state") : Component.translatable(KEY + "state."
+                        + filters.state().name().toLowerCase(Locale.ROOT)),
                         filters.state() != State.ALL, () -> filter(old -> old.withState(next(old.state())))));
         int x = inner.x();
         int y = searchRow.bottom() + UiTheme.GAP;
@@ -330,6 +335,7 @@ public class WorkshopScreen extends UiScreen {
                     ? UiButton.Style.CHIP_SELECTED : UiButton.Style.CHIP, button -> chip.action().run()));
             x += w + UiTheme.GAP;
         }
+        countArea = new UiRect(x, y, inner.right() - x, CHIP);
         int listTop = y + CHIP + UiTheme.PADDING;
         list = addRenderableWidget(new EntryList(new UiRect(area.x() + 1, listTop,
                 area.width() - (isCompact() ? 2 : 1), area.bottom() - listTop - 1)));
@@ -337,9 +343,14 @@ public class WorkshopScreen extends UiScreen {
         list.setEmptyText(ClientWorkshop.entries().isEmpty() ? Component.translatable(KEY + "loading")
                 : Component.translatable(KEY + "none"));
         list.setItems(visible);
-        list.setMessage(count);
+        list.setMessage(count(visible.size()));
         selectRow();
         list.setScroll(listScroll);
+    }
+
+    /** The number of the buildings that the filters keep, and of all the buildings: "12 of 458". */
+    private static Component count(int visible) {
+        return Component.translatable(KEY + "count", visible, ClientWorkshop.entries().size());
     }
 
     /** A filter button. */
@@ -452,7 +463,7 @@ public class WorkshopScreen extends UiScreen {
             int second = y + UiTheme.LINE + 3;
             Component dimensions = Component.literal(item.width() + "×" + item.depth());
             int used = UiText.drawRight(graphics, font, dimensions, rect.right() - UiTheme.PADDING, second, width / 3,
-                    UiTheme.TEXT_FAINT);
+                    UiTheme.TEXT_MUTED);
             UiText.draw(graphics, font, kind(item), x, second, width - used - UiTheme.GAP, UiTheme.TEXT_MUTED);
         }
 
@@ -666,13 +677,20 @@ public class WorkshopScreen extends UiScreen {
 
     @Override
     protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+        if (list != null) {
+            Component count = count(list.items().size());
+            if (font.width(count) <= countArea.width()) {
+                UiText.drawRight(graphics, font, count, countArea.right(), UiText.textY(countArea),
+                        countArea.width(), UiTheme.TEXT_MUTED);
+            }
+        }
         if (detailsArea.width() == 0) {
             return;
         }
         Optional<WorkshopEntry> entry = selection();
         if (entry.isEmpty()) {
             UiText.drawCentered(graphics, font, Component.translatable(KEY + "select"), detailsArea,
-                    UiTheme.TEXT_FAINT);
+                    UiTheme.TEXT_MUTED);
             return;
         }
         UiText.draw(graphics, font, name(entry.get()), detailsArea.x(), detailsArea.y(), detailsArea.width(),
