@@ -75,7 +75,7 @@ public class ExampleScreen extends UiScreen {
 - The game calls `init` again after a resize and after an overlay closes. Keep the state of the screen in fields (the selected tab, the scroll, the text of a field) and make the widgets again from it.
 - `isCompact()` is true for a small panel: show a shorter layout.
 - `setPrevious(screen)` gives the screen a back button in the header. The back button opens the previous screen again, and the close button closes all. For example, the caravans and quests screen of the admin screen, and the quest board opened from the village heart.
-- `UiText.draw`, `drawRight`, `drawLeft` and `drawCentered` draw a text that is a little too wide at a smaller size (down to 75 %). They cut it with "…" only below this size. A text with more words (consequences, notes, descriptions) wraps on more lines (`UiText.wrap`, `drawWrapped`).
+- `UiText.draw`, `drawRight`, `drawLeft` and `drawCentered` draw a text that is a little too wide at a smaller size (down to 75 %). They cut it with "…" only below this size. A text with more words (consequences, notes, descriptions) wraps on more lines (`UiText.wrap`, `drawWrapped`). A text of parts with "·" between them wraps between its parts (`UiText.splitParts`).
 - Draw the content that is not a widget in `renderBody`. It is behind the widgets.
 - `showStatus(text, tone)` shows the result of an action in the screen, in place of a chat message. The status line takes the place of the footer hint for some seconds, so it covers no widget of the body. A screen with no footer hint shows the status line at the bottom of the body.
 - A menu or a dialog is a screen above its parent. A network handler that updates or replaces the parent finds it below the overlays with `UiOverlay.rootScreen()`.
