@@ -76,6 +76,9 @@ import java.util.OptionalInt;
  *       the maritime pieces of the same use (the fishing hut, the fish market and the storehouse).</li>
  *   <li>{@link #HANGING_GROUND}: before the fill, the heart holds the natural sand and gravel with no support below:
  *       the lowest block of the column becomes a block that does not fall.</li>
+ *   <li>{@link #FREE_OUTLINE}: a village gets a free outline that follows its site.</li>
+ *   <li>{@link #CULTURE_LANDMARKS}: a village of Valeholm or of Sunreach gets the church, the tavern and the market
+ *       hall of its culture. A village of an earlier version gets no church, no tavern and an open market square.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -153,8 +156,10 @@ public final class PlanVersion {
     public static final int HANGING_GROUND = 30;
     /** The version of the villages with a free outline. */
     public static final int FREE_OUTLINE = 31;
+    /** The version of the church, the tavern and the market hall of the cultures Valeholm and Sunreach. */
+    public static final int CULTURE_LANDMARKS = 32;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = FREE_OUTLINE;
+    public static final int LATEST = CULTURE_LANDMARKS;
 
     private PlanVersion() {
     }
