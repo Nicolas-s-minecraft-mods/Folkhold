@@ -269,7 +269,7 @@ public final class Economies {
 
     /**
      * True if a job is valid in a settlement: the job file exists, its minimum level is not above the level of the
-     * settlement, and the biome of the settlement matches.
+     * settlement, and the biome of the settlement matches. A job of the water needs no biome in a village next to water.
      *
      * @param server     the server, or null to skip the biome check
      * @param settlement the settlement
@@ -281,7 +281,7 @@ public final class Economies {
         if (job == null || job.minLevel() > settlement.level()) {
             return false;
         }
-        return server == null || matchesBiome(job, settlement.biome(), biomeHolder(server, settlement.biome()));
+        return server == null || matchesPlace(server, settlement, job);
     }
 
     /**
@@ -305,7 +305,7 @@ public final class Economies {
             return true;
         }
         Job job = EconomyData.jobs().get(jobId);
-        return job != null && !matchesBiome(job, settlement.biome(), biomeHolder(server, settlement.biome()));
+        return job != null && !matchesPlace(server, settlement, job);
     }
 
     /**
@@ -336,6 +336,12 @@ public final class Economies {
             }
         }
         return result;
+    }
+
+    /** True if the biome of a settlement allows a job, or if the settlement is next to water and the job is a job of the water. */
+    private static boolean matchesPlace(MinecraftServer server, Settlement settlement, Job job) {
+        return (job.nearWater() && settlement.nearWater())
+                || matchesBiome(job, settlement.biome(), biomeHolder(server, settlement.biome()));
     }
 
     private static boolean matchesBiome(Job job, String biomeId, Optional<? extends Holder<Biome>> biome) {
