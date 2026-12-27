@@ -137,7 +137,7 @@ public final class CatalogueVillageBuildingGameTests {
     /**
      * The beds of each family of the catalogue homes, by the start of the building name: the least and the most beds.
      */
-    private static final List<Family> HOME_FAMILIES = List.of(new Family("hut_", 1, 2), new Family("cottage_", 2, 3),
+    private static final List<Family> HOME_FAMILIES = List.of(new Family("hut_", 1, 2), new Family("home_", 2, 4), new Family("cottage_", 2, 3),
             new Family("townhouse_", 4, 6), new Family("longhouse_", 3, 4), new Family("farmhouse_", 3, 4),
             new Family("courtyard_farm", 3, 4), new Family("manor_", 6, 8), new Family("villa_", 6, 8));
 
