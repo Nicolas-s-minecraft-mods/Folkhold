@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -61,6 +62,15 @@ class RaidMarchTest {
         assertEquals(new BlockPos(0, 64, 20), RaidMarch.front(SOUTH));
         assertEquals(NORTH.point(), leg.entering());
         assertEquals(NORTH, leg.forcing());
+    }
+
+    /** The position behind the north gate is 2 blocks inside the middle fence gate. */
+    @Test
+    void thePositionBehindAGateIsInTheWall() {
+        assertEquals(new BlockPos(0, 64, -17), RaidMarch.behind(NORTH));
+        assertEquals(new BlockPos(0, 64, 17), RaidMarch.behind(SOUTH));
+        assertEquals(Optional.of(SOUTH), WALLS.approachAt(SOUTH.point()));
+        assertEquals(Optional.empty(), WALLS.approachAt(HEART));
     }
 
     @Test

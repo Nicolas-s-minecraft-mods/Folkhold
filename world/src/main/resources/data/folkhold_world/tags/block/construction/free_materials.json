@@ -20,6 +20,8 @@
     "folkhold_blocks:building_sign_stables",
     "folkhold_blocks:building_sign_town_hall",
     "folkhold_blocks:job_sign",
-    "minecraft:bell"
+    "minecraft:bell",
+    "minecraft:dirt_path",
+    "minecraft:farmland"
   ]
 }
