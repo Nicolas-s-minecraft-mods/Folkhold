@@ -501,7 +501,7 @@ public final class RaidGameTests {
     }
 
     /**
-     * With the game rule {@code mobGriefing} false, a raider does not break a gate: it only forces it. The setup is
+     * With the game rule {@code mob_griefing} false, a raider does not break a gate: it only forces it. The setup is
      * the setup of {@link #raiderBreaksAGateThatUnitsCloseAgain} with one row of fence gates. The raider forces the
      * gate 3 times or more, and all the fence gates stay during 300 ticks after the first force: more than the
      * time before the break plus the time to break.
@@ -524,7 +524,7 @@ public final class RaidGameTests {
         helper.onEachTick(() -> {
             TestSupport.setDayTimeForTest(helper, MIDNIGHT);
             helper.assertTrue(gates.stream().allMatch(gate -> level.getBlockState(gate).getBlock()
-                    instanceof FenceGateBlock), "With mobGriefing false, the raider must not break the gate");
+                    instanceof FenceGateBlock), "With mob_griefing false, the raider must not break the gate");
             if (raider[0] != null && closeGateOnRaider(level, gates, heartPos, front, raider[0])) {
                 closes[0]++;
             }
@@ -868,7 +868,7 @@ public final class RaidGameTests {
     }
 
     /**
-     * With the game rule {@code mobGriefing} false and no gate that fits, a ravager breaks nothing. The palisade of
+     * With the game rule {@code mob_griefing} false and no gate that fits, a ravager breaks nothing. The palisade of
      * {@link #buildNarrowPalisade} has only gates of one column. The ravager stays at a gate, and all the blocks of
      * the palisade next to the gates stay during 300 ticks: more than the time before the break plus the time to break.
      */
@@ -889,7 +889,7 @@ public final class RaidGameTests {
         helper.onEachTick(() -> {
             TestSupport.setDayTimeForTest(helper, MIDNIGHT);
             helper.assertTrue(walls.stream().noneMatch(wall -> level.getBlockState(wall).isAir()),
-                    "With mobGriefing false, the ravager must not break the palisade");
+                    "With mob_griefing false, the ravager must not break the palisade");
         });
 
         helper.startSequence()

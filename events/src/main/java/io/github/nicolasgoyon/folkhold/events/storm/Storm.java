@@ -85,7 +85,7 @@ import net.minecraft.world.phys.Vec3;
  * in one tick and changes {@link StormSettings#blocksPerTick()} blocks at most in one tick. It does not load chunks: it
  * ignores the columns, the entities and the lightning targets of the chunks that do not tick.
  *
- * <p>Weather: the storm sets the vanilla weather only when the game rule {@code doWeatherCycle} is true. When the rain
+ * <p>Weather: the storm sets the vanilla weather only when the game rule {@code advance_weather} is true. When the rain
  * of the storm stops before the end (a player sleeps, the command {@code /weather clear}, another mod), the storm ends.
  * The extra lightning strikes occur only while it rains.
  */
@@ -339,8 +339,8 @@ public final class Storm implements WorldEvent {
     }
 
     /**
-     * True if the storm sets the weather: the settings ask for it, the game rule {@code doWeatherCycle} is true, and
-     * the dimension has sky light. With {@code doWeatherCycle} false, the weather does not change by itself, so a
+     * True if the storm sets the weather: the settings ask for it, the game rule {@code advance_weather} is true, and
+     * the dimension has sky light. With {@code advance_weather} false, the weather does not change by itself, so a
      * weather of the storm that stays after an error stays for ever.
      */
     private boolean canSetWeather() {

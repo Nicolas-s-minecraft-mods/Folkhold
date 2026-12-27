@@ -656,7 +656,7 @@ public final class WorldConfig {
         RAID_GATE_BREAK_AFTER_SECONDS = builder
                 .comment("A raider that forced a gate open and is still in front of the same closed gate this time",
                         "after its first hit breaks the gate, in seconds. The time starts again when the raider is",
-                        "away from the gate for this time. The break follows the game rule mobGriefing: when it is",
+                        "away from the gate for this time. The break follows the game rule mob_griefing: when it is",
                         "false, the raider only forces the gate.")
                 .translation(KEY_PREFIX + "raidGateBreakAfterSeconds")
                 .defineInRange("gateBreakAfterSeconds", 20, 1, 600);
