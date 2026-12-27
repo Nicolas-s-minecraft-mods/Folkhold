@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:tinker",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/tinker/tinker_lantern_shop",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/tinker/plains/tinker_lantern_shop",
+    "birch": "folkhold_world:catalogue/ashmark/tinker/birch/tinker_lantern_shop",
+    "savanna": "folkhold_world:catalogue/ashmark/tinker/savanna/tinker_lantern_shop",
+    "desert": "folkhold_world:catalogue/ashmark/tinker/desert/tinker_lantern_shop",
+    "swamp": "folkhold_world:catalogue/ashmark/tinker/swamp/tinker_lantern_shop"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

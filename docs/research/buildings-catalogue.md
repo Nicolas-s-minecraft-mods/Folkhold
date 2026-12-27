@@ -132,6 +132,21 @@ The job buildings of the catalogue in the mod (see "Building files" in `docs/des
 - Mason yard: `mason_yard` (base), `mason_quarry` (Valeholm), `mason_arcade` (Sunreach).
 - Fisher hut: `fisher_stilts` (base), `fisher_boathouse` (Valeholm), `fisher_blue_house` (Sunreach).
 - Apiary: `apiary_cottage` (base), `apiary_bee_wall` (Valeholm), `apiary_roof` (Sunreach).
+- Woodcutter lodge: `lumberjack_lodge` (base), `lumberjack_cabin` (Valeholm), `lumberjack_pole_house` (Sunreach).
+- Sawmill: `sawyer_saw_hall` (base), `sawyer_saw_pit` (Valeholm), `sawyer_saw_pergola` (Sunreach).
+- Mine head: `miner_mine_head` (base), `miner_adit` (Valeholm), `miner_winch_tower` (Sunreach).
+- Dig yard: `digger_bay_yard` (base), `digger_turf_hall` (Valeholm), `digger_pot_kiln` (Sunreach).
+- Smeltery: `smelter_furnace_house` (base), `smelter_furnace_mound` (Valeholm), `smelter_twin_kilns` (Sunreach).
+- Tannery: `tanner_drying_loft` (base), `tanner_hide_racks` (Valeholm), `tanner_vat_court` (Sunreach).
+- Dye works: `dyer_cloth_gallery` (base), `dyer_red_house` (Valeholm), `dyer_color_court` (Sunreach).
+- Weaver house: `weaver_loom_house` (base), `weaver_great_loom` (Valeholm), `weaver_shade_court` (Sunreach).
+- Scriptorium: `papermaker_book_house` (base), `papermaker_birch_hall` (Valeholm), `papermaker_paper_terrace` (Sunreach).
+- Bowyer house: `fletcher_arrow_lane` (base), `fletcher_archer_hall` (Valeholm), `fletcher_target_court` (Sunreach).
+- Tinker shop: `tinker_lantern_shop` (base), `tinker_lantern_tree` (Valeholm), `tinker_copper_dome` (Sunreach).
+- Pastry shop: `pastry_cook_gingerbread_house` (base), `pastry_cook_icing_cabin` (Valeholm), `pastry_cook_cake_dome` (Sunreach).
+- Farmstead: `farmer_farmstead` (base), `farmer_turf_farm` (Valeholm), `farmer_terrace_farm` (Sunreach).
+- Market garden: `gardener_trellis_house` (base), `gardener_glass_garden` (Valeholm), `gardener_water_garden` (Sunreach).
+- Sheepfold: `shepherd_fold_house` (base), `shepherd_long_fold` (Valeholm), `shepherd_wool_tent` (Sunreach).
 - Granary (type `storehouse`): `granary_staddle` (base), `granary_stabbur` (Valeholm), `granary_warehouse` (Sunreach).
 - Barracks: `barracks_yard` (base), `barracks_hall` (Valeholm).
 

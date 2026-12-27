@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:gold_smelter",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/smelter/gold_smelter_furnace_house",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/smelter/plains/gold_smelter_furnace_house",
+    "birch": "folkhold_world:catalogue/ashmark/smelter/birch/gold_smelter_furnace_house",
+    "savanna": "folkhold_world:catalogue/ashmark/smelter/savanna/gold_smelter_furnace_house",
+    "desert": "folkhold_world:catalogue/ashmark/smelter/desert/gold_smelter_furnace_house",
+    "swamp": "folkhold_world:catalogue/ashmark/smelter/swamp/gold_smelter_furnace_house"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      5,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        4,
+        2
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
