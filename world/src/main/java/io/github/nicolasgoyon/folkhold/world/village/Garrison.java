@@ -352,10 +352,11 @@ public final class Garrison {
                         tag.getStringOr("Role", ""));
                 continue;
             }
-            if (!tag.read("Id", UUIDUtil.CODEC).isPresent()) {
+            Optional<UUID> id = tag.read("Id", UUIDUtil.CODEC);
+            if (id.isEmpty()) {
                 continue;
             }
-            Entry entry = new Entry(tag.read("Id", UUIDUtil.CODEC).orElseThrow(), role.get());
+            Entry entry = new Entry(id.get(), role.get());
             entry.dead = tag.getBooleanOr("Dead", false);
             entry.deadSince = tag.getLongOr("DeadSince", 0L);
             entry.lastSeen = tag.getLongOr("LastSeen", 0L);

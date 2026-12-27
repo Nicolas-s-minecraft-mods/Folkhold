@@ -30,6 +30,8 @@ import org.slf4j.LoggerFactory;
  *       the measured time of each batch ({@value #TIMES_FILE}), the longest first, each to the shard with the
  *       smallest total time (the first shard for a tie). A batch that the file does not have counts
  *       {@value #DEFAULT_SECONDS} s. The same tests give the same shards.</li>
+ *   <li>The system property {@value #BATCHES_PROPERTY} gives the names of the batches of a run, with commas between
+ *       them. The server runs only these batches, and the shard has no effect.</li>
  *   <li>With the property {@value #REPORT_PROPERTY}, the server writes 2 files in this folder: {@code all-tests.txt}
  *       (the names of all the tests) and {@code shard-tests.txt} (the names of the tests of the shard). The CI
  *       compares them: each test runs in one shard and only one.</li>
@@ -39,6 +41,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class GameTestShards {
     public static final String SHARD_PROPERTY = "folkhold.gametest.shard";
+    public static final String BATCHES_PROPERTY = "folkhold.gametest.batches";
     public static final String REPORT_PROPERTY = "folkhold.gametest.shardReport";
     static final String TIMES_FILE = "folkhold_gametest_times.properties";
     static final double DEFAULT_SECONDS = 1.0;
@@ -48,12 +51,18 @@ public final class GameTestShards {
     }
 
     /**
-     * Keeps the tests of the shard of the run.
+     * Keeps the tests of the batches or of the shard of the run.
      *
      * @param tests all the tests
-     * @return the tests of the shard, or all the tests when the run has no shard
+     * @return the tests of the batches, the tests of the shard, or all the tests when the run has no batches and no
+     *         shard
+     * @throws IllegalArgumentException for a name that is not a batch, or for a shard that is not valid
      */
     static List<TestFunction> select(List<TestFunction> tests) {
+        String batchNames = System.getProperty(BATCHES_PROPERTY, "").trim();
+        if (!batchNames.isEmpty()) {
+            return selectBatches(tests, Set.of(batchNames.split("\\s*,\\s*")));
+        }
         String shard = System.getProperty(SHARD_PROPERTY, "").trim();
         List<String> all = names(tests);
         if (shard.isEmpty()) {
@@ -70,6 +79,19 @@ public final class GameTestShards {
         LOGGER.info("GameTest shard {}: {} of {} tests, {} batches, measured time of the shards {}", shard,
                 mine.size(), all.size(), batches.size(), loads(shards, times));
         report(all, mine);
+        return selected;
+    }
+
+    /** The tests of the batches with these names. */
+    private static List<TestFunction> selectBatches(List<TestFunction> tests, Set<String> batches) {
+        Set<String> unknown = new TreeSet<>(batches);
+        tests.forEach(test -> unknown.remove(test.batchName()));
+        if (!unknown.isEmpty()) {
+            throw new IllegalArgumentException("No GameTest has the batch " + String.join(", ", unknown));
+        }
+        List<TestFunction> selected = tests.stream().filter(test -> batches.contains(test.batchName())).toList();
+        LOGGER.info("GameTest batches {}: {} of {} tests", batches, selected.size(), tests.size());
+        report(names(tests), names(selected));
         return selected;
     }
 

@@ -12,6 +12,8 @@
     "band_street": {"enabled": true},
     "lanes": {"enabled": true, "access_depth": "auto", "max_lanes": 80},
     "building_slope": {"enabled": true, "long_side": 12, "long_step": 4},
+    "gate_rows": {"enabled": true, "reach": 2},
+    "floor_gap": {"enabled": true, "max": 5},
     "small_footprints": {"enabled": true},
     "joined_lanes": {"enabled": true},
     "side_slope": {"enabled": true},

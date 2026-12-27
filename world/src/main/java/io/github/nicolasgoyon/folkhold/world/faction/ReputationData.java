@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.reputation.PlayerReputation;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
@@ -79,7 +80,8 @@ public final class ReputationData extends SavedData {
         ListTag list = tag.getListOrEmpty("Players");
         for (int i = 0; i < list.size(); i++) {
             CompoundTag playerTag = list.getCompoundOrEmpty(i);
-            if (!playerTag.read("Player", UUIDUtil.CODEC).isPresent()) {
+            Optional<UUID> player = playerTag.read("Player", UUIDUtil.CODEC);
+            if (player.isEmpty()) {
                 continue;
             }
             PlayerReputation reputation = new PlayerReputation();
@@ -91,7 +93,7 @@ public final class ReputationData extends SavedData {
             for (String key : villages.keySet()) {
                 reputation.setVillage(key, villages.getIntOr(key, 0));
             }
-            data.players.put(playerTag.read("Player", UUIDUtil.CODEC).orElseThrow(), reputation);
+            data.players.put(player.get(), reputation);
         }
         return data;
     }

@@ -44,7 +44,18 @@ gh api "$R/actions/jobs/<id>/logs" | grep -n -m 20 -E 'error:|FAILED|failed at|W
 
 The log is available only after the job completes. Do not read the full log.
 
-## 4. Test that fails at random
+## 4. Run a failed GameTest on the machine
+
+Find the batch of the test: the value `batch` of its `@GameTest` annotation. Then run only this batch:
+
+```bash
+./gradlew :dev:runGameTestServer -PgametestBatches=<batch> > /tmp/gametest.log 2>&1
+grep -E 'GAME TESTS COMPLETE|required tests|failed at' /tmp/gametest.log
+```
+
+A test that passes alone and fails in its shard possibly depends on the tests before it.
+
+## 5. Test that fails at random
 
 Apply the section "Tests that fail at random" of [`docs/agent-workflow.md`](../../../docs/agent-workflow.md). To find
 an open issue for the test:
@@ -55,9 +66,9 @@ gh api -X GET search/issues \
   --jq '.items[] | {number, title}'
 ```
 
-## 5. Run the failed jobs again
+## 6. Run the failed jobs again
 
-Do this only when the rules of step 4 allow it. The run id (`<run-id>`) is the number after `/actions/runs/` in the `url` of
+Do this only when the rules of step 5 allow it. The run id (`<run-id>`) is the number after `/actions/runs/` in the `url` of
 step 1.
 
 ```bash

@@ -56,7 +56,7 @@ public final class StreetSurface {
     }
 
     /** The height of the ground of a cell, with 1 block of difference from the plaza at most for each cell away from it. */
-    private static int nearPlaza(PlanDraft draft, int cell) {
+    static int nearPlaza(PlanDraft draft, int cell) {
         Plaza plaza = draft.ground.plaza();
         int distance = plaza.distance(cell % draft.site.size(), cell / draft.site.size());
         return Math.clamp(draft.site.height(cell), plaza.height() - distance, plaza.height() + distance);
