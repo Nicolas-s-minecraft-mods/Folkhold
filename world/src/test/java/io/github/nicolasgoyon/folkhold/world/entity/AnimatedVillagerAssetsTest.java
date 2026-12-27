@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Test;
 
 /** The model and the animations of the animated villagers (see {@link AnimatedVillagers}) agree. */
 class AnimatedVillagerAssetsTest {
-    private static final String MODEL = "/assets/folkhold_world/geo/entity/animated_villager.geo.json";
+    private static final String MODEL = "/assets/folkhold_world/geckolib/models/entity/animated_villager.geo.json";
     private static final String ANIMATIONS =
-            "/assets/folkhold_world/animations/entity/animated_villager.animation.json";
+            "/assets/folkhold_world/geckolib/animations/entity/animated_villager.animation.json";
 
     private static JsonObject read(String path) throws IOException {
         InputStream stream = AnimatedVillagerAssetsTest.class.getResourceAsStream(path);
