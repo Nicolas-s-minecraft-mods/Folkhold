@@ -63,12 +63,19 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class GameTestRegistrar {
     /** The time of the day at the start of each batch. */
     static final long NOON = 6000L;
+    /** The game time at the setup of the last batch, when the time of the day became {@link #NOON}. */
+    private static long setupTime;
     /** The setup of each batch with a setup, by the name of the batch. */
     private static final Map<String, Supplier<Runnable>> SETUPS = new ConcurrentHashMap<>();
     @Nullable
     private static List<Entry> tests;
 
     private GameTestRegistrar() {
+    }
+
+    /** The ticks since the setup of the batch: the server loads the chunks of the tests before the first test tick. */
+    static long ticksSinceSetup(ServerLevel level) {
+        return level.getGameTime() - setupTime;
     }
 
     /** A test and the mod of its holder. */
@@ -98,6 +105,7 @@ public final class GameTestRegistrar {
 
         @Override
         public Runnable setup(ServerLevel level) {
+            setupTime = level.getGameTime();
             level.dimensionType().defaultClock()
                     .ifPresent(clock -> level.clockManager().setTotalTicks(clock, NOON));
             return SETUPS.getOrDefault(batch, () -> () -> { }).get();
