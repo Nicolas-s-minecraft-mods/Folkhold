@@ -307,6 +307,9 @@ public final class VillageRingGameTests {
                     if (!generate(level, villages, start).isValid()) {
                         continue;
                     }
+                    // An earlier batch can have a layout of this village with another version.
+                    VillageRings.clear();
+                    generate(level, villages, start);
                     int layouts = VillageRings.layoutCalculations();
                     generate(level, villages, start);
                     helper.assertTrue(VillageRings.layoutCalculations() == layouts,
