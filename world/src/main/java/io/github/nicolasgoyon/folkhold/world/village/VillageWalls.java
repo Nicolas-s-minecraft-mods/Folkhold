@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import net.minecraft.core.BlockPos;
@@ -129,6 +130,16 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
             }
         }
         return List.of();
+    }
+
+    /**
+     * The approach at a position.
+     *
+     * @param point the position of the approach ({@link VillageExits.Approach#point()})
+     * @return the approach, or empty
+     */
+    public Optional<VillageExits.Approach> approachAt(BlockPos point) {
+        return approaches.stream().filter(approach -> approach.point().equals(point)).findFirst();
     }
 
     /**
