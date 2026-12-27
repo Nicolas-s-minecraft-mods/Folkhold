@@ -71,6 +71,7 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
     private static final List<Rule> RULES = List.of(
             new Rule("church", 3, Preference.PLAZA, new Distances(0, 45, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("market", 3, Preference.PLAZA, new Distances(0, 45, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
+            new Rule("town_hall", 3, Preference.PLAZA, new Distances(0, 60, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("tavern", 3, Preference.PLAZA, new Distances(0, 60, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("manor", 3, Preference.PLAZA, Distances.FREE),
             new Rule("stables", 3, Preference.EDGE, new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),

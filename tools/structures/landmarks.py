@@ -510,7 +510,7 @@ def clock_hall():
         t.set(x, 5, 2, v.DARK_LOG, {"axis": "z"})
         t.set(x, 5, 1, "minecraft:dark_oak_stairs", v.stairs("south", "top"))
     v.wood_door(t, 6, 7, 3, "north", "dark_oak")
-    v.building_sign(t, 10, 3, 2, "town_hall", form="board", size="standard")
+    v.building_sign(t, 10, 3, 2, "town_hall", form="board", size="large")
     # The windows.
     glass = "minecraft:glass_pane"
     for x in (2, 10):
@@ -574,12 +574,12 @@ def jarl_hall():
     for x in (4, 8):
         v.log_post(t, x, 2, 1, 5, v.DARK_LOG)
     v.wood_door(t, 6, 7, 3, "north", "dark_oak")
-    v.building_sign(t, 10, 3, 2, "town_hall", form="board", size="standard")
+    v.building_sign(t, 10, 3, 2, "town_hall", form="board", size="large")
     for x in (5, 7):
         t.set(x, 10, 3, "minecraft:glass_pane")
         t.set(x, 7, 15, "minecraft:glass_pane")
         t.set(x, 10, 15, "minecraft:glass_pane")
-    kit.cloths(t, ((3, 2), (9, 2)), 5, ("blue", "blue"), drop=1)
+    kit.lamp(t, 6, 2, 4)
     for z in (5, 9, 13):
         for x, side in ((1, "west"), (11, "east")):
             v.window(t, x, 3, z, side)
@@ -613,11 +613,11 @@ def jarl_hall():
 
 
 def palace_hall():
-    """The palace of the council (Sunreach, 13 x 17): 2 storeys of pale stone with bands of blue tiles. 3 arches open on a
+    """The palace of the council (Sunreach, 13 x 17): 2 storeys of pale stone with sea-green bands. 3 arches open on a
     loggia with the raised door, and a balcony is over them. A round tower with a copper dome stands at each end of the
     front."""
     t = v.open_ground(13, 23, 17)
-    pale, trim, tile = "minecraft:smooth_sandstone", QUARTZ, "minecraft:cyan_terracotta"
+    pale, trim, tile = "minecraft:smooth_sandstone", QUARTZ, SEA
     raised_floor(t, 1, 2, 11, 15, "minecraft:cut_sandstone", "minecraft:smooth_sandstone")
     v.walls(t, 1, 4, 11, 15, 2, 5, lambda x, y, z, corner: trim if corner else pale)
     v.floor_fill(t, 1, 2, 11, 15, 6, lambda p: tile if p[0] in (1, 11) or p[1] in (2, 15) else "minecraft:acacia_planks")
@@ -658,7 +658,7 @@ def palace_hall():
         t.set(x, 0, 1, pale)
         t.set(x, 1, 1, "minecraft:smooth_sandstone_stairs", v.stairs("south"))
     v.wood_door(t, 6, 7, 4, "north", "jungle")
-    v.building_sign(t, 11, 3, 1, "town_hall", form="board", size="standard")
+    v.building_sign(t, 11, 3, 1, "town_hall", form="board", size="large")
     for x in (3, 9):
         t.set(x, 8, 4, "minecraft:glass_pane")
         t.set(x, 9, 4, "minecraft:glass_pane")
