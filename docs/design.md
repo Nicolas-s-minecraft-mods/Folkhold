@@ -874,7 +874,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
   - Limits: only the homes of the village structure grow. The homes that the builders build on the free plots are not pieces of the structure. Only the homes with a piece of a next step grow: the house-workshops, the cottages and the maritime fishing hut (the cave villages have no step pieces).
 - **Pieces of the homes that grow in place** (pieces of the structure script, `add_storey`, `StoreyStyle`, `home_step`, pools `jobs_step2`, `jobs_step3`, `homes_step2` and `homes_step3` of each variant, `VillageGrowth.HOME_STEPS`). A house-workshop has a piece of step 2 (`job_<id>_step2`, a second storey and 4 beds). It also has a piece of step 3 (`job_<id>_step3`, a third storey and 6 beds). A cottage and the fishing hut have the same steps (`house_cottage_step2`): each step gives 2 more beds. These pieces are in the style of its culture and in its biome variants. The maritime villages use the pieces of the base style.
   - Each step keeps the blocks of the step before at the same positions, except the roof and the blocks of the new stair. The job sign, the house sign, the work blocks, the beds and the door do not move. The piece has the width and the depth of the step 1 piece, thus it stays on its plot with its setback. The builders add blocks and remove few.
-  - The new storey has the walls of the ground floor. A wall block takes the place of a door, an opening or a work block. The roof of the house goes up on the new storey. A chimney goes up through the new storeys. A stair in the storey below goes up through a hole in the new floor. Each new storey has 2 beds and a wall torch on each side wall. The storey of a house-workshop and of the fishing hut also has a job post. The job post is the main work block of the job (`main_work_block`) against a wall, with a small job sign on the wall above it (`place_post`). The style gives the storeys:
+  - The new storey has the walls of the ground floor. A wall block takes the place of a door, an opening or a work block. The roof of the house goes up on the new storey. A chimney goes up through the new storeys. A stair in the storey below goes up through a hole in the new floor. Each new storey has 2 beds and a wall torch on each side wall. Its front wall has windows with the block and the layers of the side windows (`front_windows`). The storey of a house-workshop and of the fishing hut also has a job post. The job post is the main work block of the job (`main_work_block`) against a wall, with a small job sign on the wall above it (`place_post`). The style gives the storeys:
 
     | Style | Height of a storey | Floor of the new storey | Stair |
     | --- | --- | --- | --- |
@@ -920,7 +920,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 - **No upgrade**: the plaza, the well, the gates and the walls (palisade, stone wall, towers) have one form only. The streets also have no tier. The market, the bank, the fields, the mill, the barracks, the storehouse and the forge have no tier pieces in this plan.
 - **Level limit**: the tier of the village gives the highest tier of its buildings. A hamlet and a village have tier 1. A town has tier 2. A city and a capital have tier 3. This is the rule of the steps (`BuildingTiers.maxTier`).
 - **House-workshop with a yard**: the stair to the new storey goes up in the yard along the back wall of the shed. In a pen, a fence separates the stair from the animals. The animals of a pen do not reach the stair. The shed and the footprint do not change.
-- **Cliff houses**: `cliff_house_2` (4 beds) and `cliff_house_3` (6 beds) are homes of tier 2 and tier 3 for a plot in front of a rock face. The storeys come from the height of the face, so a cliff house has no tier 1 piece. A cliff house of tier 2 changes to tier 3 only if `cliff_house_3` keeps the blocks of `cliff_house_2`. This is not checked.
+- **Cliff houses**: `cliff_house_2` (4 beds) and `cliff_house_3` (6 beds) are homes of tier 2 and tier 3 for a plot in front of a rock face. The storeys come from the height of the face, so a cliff house has no tier 1 piece. A cliff house does not grow: the face behind it is not higher, and `cliff_house_3` does not keep the blocks of `cliff_house_2`.
 - **Old worlds**: a home that grew in place keeps its step piece (`GrownHomes`). The step piece is the tier piece, so the saved data does not change. The rebuild of old villages to the current plan is #971.
 - **Debug grid**: the command `/folkhold debug buildings <style> [variant]` puts the steps 1, 2 and 3 of each building in its columns. The step of a piece is its tier, thus the columns show the tiers. When a building gets its tier pieces, the grid shows them with no change of the command. The command `/folkhold debug buildings compare <building>` shows one tier piece in all the styles and the biome variants.
 
@@ -931,7 +931,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 | Base | 13 house-workshops in a full house. Food and wood: baker, pastry cook, butcher, sawyer, sawyer (spruce). Craft: mason, smelter, gold smelter, blacksmith, tinker, carpenter, weaver, papermaker | 9 × 9 | Yes, with 1 job post at each tier |
 | Base | 21 house-workshops with a shed and a yard. Land: beekeeper, farmer, forager, gardener, gardener (jungle), rancher, shepherd. Wood and stone: 8 lumberjacks (oak, acacia, birch, cherry, dark oak, jungle, mangrove, spruce), miner, digger. Craft: dyer, fisher, fletcher, tanner | 9 × 9 | Yes, with 1 job post at each tier and the first stair in the yard |
 | Base | Cottage (`house_cottage`, 3 beds) | 9 × 9 | Yes, 5 and 7 beds |
-| Base | Cliff houses (`cliff_house_2`, `cliff_house_3`) | 9 × 9 | Tiers 2 and 3 only |
+| Base | Cliff houses (`cliff_house_2`, `cliff_house_3`) | 9 × 9 | Tiers 2 and 3 only, no upgrade |
 | Base | No tier: bank 9 × 9, market 15 × 9, mill 9 × 8, small field 11 × 12, large field 17 × 12. Also no tier: barracks, storehouse and forge, 9 × 9 each | | |
 | Maritime | The pieces of the base style, with the same footprints and the same step pieces | 9 × 9 | As in the base style |
 | Maritime | Fishing hut (`house_fishing_hut`, 2 beds) | 9 × 9 | Yes, with 1 job post at each tier |
@@ -939,23 +939,22 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 | Maritime | No tier: fish markets 9 × 9, smokehouses 9 × 9 (the shared pieces and 1 of each for each culture) | | |
 | Valeholm | 34 house-workshops (the same jobs as the base style) | 9 × 17 | Yes, with 1 job post at each tier |
 | Valeholm | Cottages (`house_cottage` 9 × 17, `house_cottage_side` 17 × 10, 3 beds each) | | Yes, 5 and 7 beds |
-| Valeholm | Cliff houses | 9 × 9 | Tiers 2 and 3 only |
+| Valeholm | Cliff houses | 9 × 9 | Tiers 2 and 3 only, no upgrade |
 | Valeholm | No tier: bank 9 × 9, market 9 × 15, mill 9 × 8, fields. Also no tier: barracks 9 × 17, storehouses 9 × 17 and 17 × 10, forge 9 × 17 | | |
 | Sunreach | 34 house-workshops | 9 × 13 | Yes, with 1 job post at each tier |
 | Sunreach | Cottages (`house_cottage` 9 × 11, `house_cottage_courtyard` 13 × 13, 3 beds each) | | Yes, 5 and 7 beds |
-| Sunreach | Cliff houses | 9 × 9 | Tiers 2 and 3 only |
+| Sunreach | Cliff houses | 9 × 9 | Tiers 2 and 3 only, no upgrade |
 | Sunreach | No tier: bank 9 × 9, market 15 × 9, mill 9 × 8, fields. Also no tier: barracks 13 × 13, storehouse 13 × 13, forge 9 × 11 | | |
 | Cave | 34 house-workshops and a cottage, no tier pieces (empty step pools) | 9 × 9 | No, out of this plan |
 
 **Pieces to make**:
 
-- Maritime: tiers 2 and 3 of the fishing huts of the cultures.
+- Catalogue: tiers 2 and 3 of the homes and the house-workshops, with the fishing huts of the cultures (#1756).
 
 **Issues** (6 hours at most each, to open after the merge of this section):
 
 | Issue | Content | Estimate |
 | --- | --- | --- |
-| Cliff houses | Check that `cliff_house_3` keeps the blocks of `cliff_house_2`, else no upgrade | 2h |
 | Debug grid | The info sign of the grid gives the tier and the lowest village tier of the piece | 2h |
 
 **Question for the owner**:
