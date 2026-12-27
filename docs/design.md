@@ -2099,7 +2099,7 @@ Training of a low skill (reputation and wealth, with a low skill):
 #### Prices and volumes
 
 - The price comes from the local price of the item (see "Price formula"), so it follows the stock of the village. A sell trade with `materials` has the sum of the local prices of its materials, × 1.25 for the work (start value).
-- The need trades keep their prices: `P × 1.15` to sell and `P × 0.85` to buy. The job trades have a worse price (start values to tune): `P × 1.30` to sell and `P × 0.70` to buy. The discount of a Friend or an Ally applies to both.
+- The need trades keep their prices: `P × 1.15` to sell and `P × 0.85` to buy. The job trades have a worse price (start values to tune): `P × 1.30` to sell and `P × 0.70` to buy. The discount of a Friend or an Ally applies to the sell prices of both. The buy prices are the same for each player.
 - Volume of a sell trade: the smallest of the remaining weekly uses and of the trades that the stock gives now. The stock keeps a reserve: an item that an active job of the village uses as an input keeps half of its stock target.
 - Volume of a buy trade: the smallest of the remaining weekly uses, of the free stock capacity and of the treasury of the faction. A job trade can fill the stock up to 1.5 × its target, above the need of a need trade.
 - Each use changes the stock and the treasury, as a need trade.
