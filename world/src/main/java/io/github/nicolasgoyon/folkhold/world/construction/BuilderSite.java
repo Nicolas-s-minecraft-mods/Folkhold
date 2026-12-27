@@ -118,8 +118,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *   <li>A repair site (see {@link VillageRepairs}) builds only some positions of the structure pieces of its village:
  *       the damaged blocks. Its box is the box of these positions.</li>
  *   <li>In a repair site, a removal of a block that a later placement of the plan replaces waits until the stock has
- *       the materials of all such placements of the plan (see {@link #replacementInStock}). For example, the stone wall (see
- *       {@link io.github.nicolasgoyon.folkhold.world.village.StoneWall}) puts stone in place of the logs of the
+ *       the materials of all such placements of the plan (see {@link #replacementInStock}). For example, the stone wall
+ *       (see {@link io.github.nicolasgoyon.folkhold.world.village.StoneWall}) puts stone in place of the logs of the
  *       palisade. With no stone in the stock, the logs stay: the removals do not open a gap in the wall while the
  *       site waits for its materials.</li>
  *   <li>At the end of a construction site, the repairs of the village keep the blocks of its box (see
@@ -1824,7 +1824,7 @@ public final class BuilderSite {
                 || phase.isEmpty() || !tag.contains("Origin") || !tag.contains("Heart")) {
             return Optional.empty();
         }
-        UUID operator = tag.read("Operator", UUIDUtil.CODEC).isPresent() ? tag.read("Operator", UUIDUtil.CODEC).orElseThrow() : null;
+        UUID operator = tag.read("Operator", UUIDUtil.CODEC).orElse(null);
         VillageReference reference = null;
         Set<BlockPos> positions = new LinkedHashSet<>();
         if (tag.contains("Repair")) {
@@ -1842,7 +1842,7 @@ public final class BuilderSite {
         site.phase = phase.get();
         site.stopping = tag.getBooleanOr("Stopping", false);
         // With no flag in the data, the site clears its trees only before its fences.
-        site.treesCleared = tag.contains("TreesCleared") ? tag.getBooleanOr("TreesCleared", false) : site.phase != Phase.FENCES;
+        site.treesCleared = tag.getBooleanOr("TreesCleared", site.phase != Phase.FENCES);
         site.pendingSteps = Math.clamp(tag.getDoubleOr("PendingSteps", 0.0), 0.0, MAX_PENDING_STEPS);
         for (long pos : tag.getLongArray("Fences").orElse(new long[0])) {
             site.fences.add(BlockPos.of(pos));

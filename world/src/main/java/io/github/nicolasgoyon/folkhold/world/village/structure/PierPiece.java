@@ -116,7 +116,7 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
         this.deckY = tag.getIntOr("DeckY", 0);
         this.blocks = PierBlocks.load(context.registryAccess().lookupOrThrow(Registries.BLOCK),
                 tag.getCompoundOrEmpty("Blocks"));
-        this.lowestStep = tag.contains("LowestStep") ? tag.getIntOr("LowestStep", 0) : NO_STEPS;
+        this.lowestStep = tag.getIntOr("LowestStep", NO_STEPS);
         this.openEnd = tag.getBooleanOr("OpenEnd", false);
     }
 
