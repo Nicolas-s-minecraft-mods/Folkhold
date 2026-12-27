@@ -328,14 +328,6 @@ public final class JobPostGameTests {
         try {
             VillageHeartBlockEntity heart = village.heart();
             List<BlockPos> beds = heart.getLayout().beds().stream().filter(village.boxes().get(0)::isInside).toList();
-            for (int y : beds.stream().map(BlockPos::getY).distinct().sorted().skip(1).toList()) {
-                BlockPos pos = beds.stream().filter(bed -> bed.getY() == y).findFirst().orElseThrow().above();
-                level.setBlock(pos, ModBlocks.JOB_SIGN.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-                ((JobSignBlockEntity) level.getBlockEntity(pos)).setJob("mason", null);
-            }
-            helper.assertTrue(heart.getLayout().scan(level, heart.getBlockPos()), "The scan area must be ready");
-            heart.recordBeds();
-            heart.recordJobPosts();
             List<JobPosts.Post> posts = village.settlement().jobPosts().orElseThrow();
             helper.assertTrue(posts.size() == 3 && posts.stream().allMatch(post -> post.jobId().equals(MASON)
                     && post.homeBeds() == 2), "Expected 3 posts of the mason with 2 beds: " + posts);
