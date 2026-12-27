@@ -12,6 +12,7 @@
     "MoveControlMixin",
     "RaidMixin",
     "RaidsMixin",
+    "ServerLevelMixin",
     "StructureCheckAccessor",
     "StructureManagerAccessor",
     "VillagerGoalPackagesMixin",

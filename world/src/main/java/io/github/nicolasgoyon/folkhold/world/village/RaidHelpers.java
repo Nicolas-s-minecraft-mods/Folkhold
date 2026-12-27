@@ -30,7 +30,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The players who help a faction village during a raid. A raid is at a faction village as in {@link VillageRaids}.
  *
  * <p>Rule: a player helps when, during the raid (before its victory or its loss), the player is in the raid area
- * ({@link #RAID_AREA_RADIUS} blocks or less from the center of the raid) and hurts the raiders of the raid. The player
+ * ({@link #RAID_AREA_RADIUS} blocks or less from the center of the raid, or near the village) and hurts the raiders of the raid. The player
  * helps when one of these conditions is true:
  * <ul>
  *   <li>the player kills {@code raidRewards.minKills} raiders or more.</li>
@@ -189,9 +189,14 @@ public final class RaidHelpers {
         return tracked != null && tracked.raid == raid && checkFall(level, tracked);
     }
 
-    /** True when an entity is in the raid area: {@link #RAID_AREA_RADIUS} blocks or less from the center. */
+    /**
+     * True when an entity is in the raid area: {@link #RAID_AREA_RADIUS} blocks or less from the center, or near the
+     * village of the raid (see {@link VillageRaids#coversVillage}).
+     */
     public static boolean inRaidArea(Raid raid, Entity entity) {
-        return entity.blockPosition().distSqr(raid.getCenter()) <= RAID_AREA_RADIUS * RAID_AREA_RADIUS;
+        return entity.blockPosition().distSqr(raid.getCenter()) <= RAID_AREA_RADIUS * RAID_AREA_RADIUS
+                || (entity.level() instanceof ServerLevel level
+                        && VillageRaids.coversVillage(level, raid, entity.blockPosition()));
     }
 
     /**
