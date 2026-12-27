@@ -7,6 +7,7 @@
   "min_level": 1,
   "weight": 15,
   "biomes": ["#minecraft:is_ocean", "#minecraft:is_beach", "#minecraft:is_river", "minecraft:swamp", "minecraft:mangrove_swamp"],
+  "near_water": true,
   "profession": "minecraft:fisherman",
   "cultures": {"valeholm": 3},
   "trades": [

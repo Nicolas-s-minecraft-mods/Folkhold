@@ -106,7 +106,7 @@ public final class RingWallGameTests {
         heart.setRepairReference(new VillageReference(core.pieces(), core.palisades(), core.area(),
                 core.plots().stream().filter(VillagePlots.Plot::built).toList(), land.homes().unwrapKey()
                         .map(ResourceKey::identifier), core.piers(), core.streetColumns(), core.streets(), core.paths(),
-                core.gateFronts()));
+                core.gateFronts(), core.grounds()));
         heart.ringWall().clear();
         heart.ringWall().setSite(new RingWall.Site(land, start, hamlet.center(), Optional.of(hamlet.village().get(0))));
         Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();

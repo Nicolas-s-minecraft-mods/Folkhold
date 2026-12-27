@@ -16,11 +16,13 @@ import java.util.function.Predicate;
  *
  * <p>The entrance of a plot is on a street or on the plaza, or a path of {@link #MAX_SETBACK} cells or less goes there.
  * The best candidate has the lowest score: the distance that the type prefers, and less with blocked cells around the
- * plot. Thus the plots leave no thin strips of ground.
+ * plot. Thus the plots leave no thin strips of ground. A plot does not go on the rows of a gate of the outer wall.
  */
 final class Placer {
     private static final int MAX_SETBACK = 3;
     private static final int GAP = 1;
+    /** The largest height difference between the floor of a building and the ground of its plot, in blocks. */
+    private static final int MAX_FLOOR_GAP = 5;
     /** The largest distance to the water that counts, in cells. */
     private static final int WATER_REACH = 40;
     /** The score of a plot with no path to the place that the type prefers. */
@@ -70,13 +72,19 @@ final class Placer {
             }
         }
         boolean[] nearWall = Cells.dilate(size, lines, 1);
+        int[] gates = draft.ground.gates().stream().mapToInt(Gate::cell).toArray();
+        boolean[] gateRows = new boolean[site.cells()];
+        for (int gate : gates) {
+            gateRows[gate] = true;
+        }
+        gateRows = Cells.dilate(size, gateRows, WallSurface.GATE_WIDTH / 2);
         Wall outer = draft.ground.outerWall();
         this.blocked = new boolean[site.cells()];
         for (int i = 0; i < blocked.length; i++) {
-            blocked[i] = !outer.inside(i) || site.blocked(i) || nearWall[i] || draft.open(i) || draft.occupied(i);
+            blocked[i] = !outer.inside(i) || site.blocked(i) || nearWall[i] || gateRows[i] || draft.open(i)
+                    || draft.occupied(i);
         }
         this.counts = new CellCounts(size, i -> blocked[i]);
-        int[] gates = draft.ground.gates().stream().mapToInt(Gate::cell).toArray();
         this.gateDistance = Cells.distance(site, gates, outer::inside, false);
         this.waterDistance = waterDistance(site);
     }
@@ -103,12 +111,12 @@ final class Placer {
         int[] edges = draft.cells(this::edge);
         for (Facing facing : Facing.values()) {
             Set<Integer> seen = new HashSet<>();
-            for (int street : edges) {
-                for (int setback = 0; setback <= MAX_SETBACK; setback++) {
+            // A plot can have its entrance in line with 2 edges of a street. The nearest edge gives its path.
+            for (int setback = 0; setback <= MAX_SETBACK; setback++) {
+                for (int street : edges) {
                     int x = street % size - facing.dx() * setback;
                     int z = street / size - facing.dz() * setback;
                     Plot plot = plot(type, footprint, facing, x, z, setback);
-                    // Two streets can give the same plot. The first street in the order of the cells has it.
                     if (seen.add(plot.z() * 2 * size + plot.x())) {
                         addCandidate(found, type, plot, this::onStreet);
                     }
@@ -182,7 +190,8 @@ final class Placer {
     private void addCandidate(List<Candidate> found, BuildingType type, Plot plot,
             Predicate<Plot> entrance) {
         if (counts.count(plot.x(), plot.z(), plot.sizeX(), plot.sizeZ()) > 0 || plot.entrance() < 0
-                || range(plot) > slopeLimit(type, plot) || !entrance.test(plot) || !distancesGood(type, plot)) {
+                || range(plot) > slopeLimit(type, plot) || !entrance.test(plot) || !distancesGood(type, plot)
+                || floorGap(plot) > MAX_FLOOR_GAP) {
             return;
         }
         int around = counts.count(plot.x() - PACK_RING, plot.z() - PACK_RING, plot.sizeX() + 2 * PACK_RING,
@@ -196,6 +205,18 @@ final class Placer {
         int[] windows = ranges.computeIfAbsent(new BuildingType.Footprint(plot.sizeX(), plot.sizeZ()),
                 key -> Cells.ranges(site, plot.sizeX(), plot.sizeZ()));
         return windows[plot.z() * size + plot.x()];
+    }
+
+    /** The largest height difference between the ground of a plot and the street at its entrance. */
+    private int floorGap(Plot plot) {
+        int floor = StreetSurface.nearPlaza(draft, plot.streetCell(site));
+        int gap = 0;
+        for (int z = plot.z(); z < plot.z() + plot.sizeZ(); z++) {
+            for (int x = plot.x(); x < plot.x() + plot.sizeX(); x++) {
+                gap = Math.max(gap, Math.abs(site.height(z * size + x) - floor));
+            }
+        }
+        return gap;
     }
 
     private static int slopeLimit(BuildingType type, Plot plot) {

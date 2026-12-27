@@ -2,12 +2,23 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageOutline;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
+import io.github.nicolasgoyon.folkhold.world.village.VillageGround;
+import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.WallRings;
+import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.BitSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * Tests of the regions of the rings of a village (see {@link WallRings}). The walls are cells of a plan around a heart
@@ -71,6 +82,48 @@ public final class WallRingsGameTests {
                     + pos.toShortString() + " gives " + rings.region(pos));
         }
         helper.succeed();
+    }
+
+    /**
+     * A village with a free outline: its outer wall has no column along a cliff on its west side, and its inner wall has
+     * openings. The grounds give the regions: a position over the cliff is out of the village, and the inner wall
+     * makes no region. The next wall adds a region. The area of the ground traps stops at the cliff.
+     */
+    @GameTest(template = "empty", batch = "wall_rings")
+    public static void groundsGiveTheRegionsOfAFreeOutline(GameTestHelper helper) {
+        BlockPos innerGate = new BlockPos(0, 0, -INNER);
+        BlockPos outerGate = new BlockPos(OUTER, 0, 0);
+        BlockPos nextGate = new BlockPos(0, 0, 2 * OUTER);
+        LongSet gates = new LongOpenHashSet(new long[] {innerGate.asLong(), outerGate.asLong(), nextGate.asLong()});
+        WallRings.Walls walls = (x, z) -> isSquare(x, z, INNER) || (x > -OUTER && isSquare(x, z, OUTER));
+        WallRings rings = new WallRings(walls, gates, BlockPos.ZERO, List.of(ground(OUTER)));
+        helper.assertTrue(rings.region(new BlockPos(-OUTER, 0, 5)) == 0, "The edge of the cliff must be in the village");
+        helper.assertTrue(rings.region(new BlockPos(-OUTER - 1, 0, 5)) == 1, "The foot of the cliff must be outside");
+        helper.assertTrue(rings.region(new BlockPos(0, 0, 15)) == 0, "A wall with openings must make no region");
+        helper.assertTrue(rings.wallOf(innerGate) == 0, "The gate of a wall with openings must have the wall 0");
+        helper.assertTrue(rings.wallOf(outerGate) == 1, "The gate of the outer wall must be on the wall 1");
+        WallRings grown = new WallRings(walls, gates, BlockPos.ZERO, List.of(ground(OUTER), ground(2 * OUTER)));
+        helper.assertTrue(grown.region(new BlockPos(-OUTER - 1, 0, 5)) == 1 && grown.region(new BlockPos(0, 0, 50)) == 2,
+                "The next wall must add a region");
+        helper.assertTrue(grown.wallOf(outerGate) == 1 && grown.wallOf(nextGate) == 2,
+                "The gate of the next wall must be on the wall 2");
+        WallZones zones = WallZones.of(helper.getLevel().getStructureManager(), new VillageReference(List.of(
+                new VillageReference.Piece(Identifier.withDefaultNamespace("empty"), BlockPos.ZERO, Rotation.NONE)))
+                        .withGrounds(List.of(ground(OUTER))));
+        GroundTraps.Area area = GroundTraps.insideOuterWall(zones, gates, BlockPos.ZERO,
+                new BoundingBox(-50, 0, -50, 50, 0, 50));
+        helper.assertTrue(area.contains(-OUTER, 0) && !area.contains(-OUTER - 1, 0) && !area.contains(OUTER + 1, 0),
+                "The area of the ground traps must be the ground in the outer wall");
+        helper.succeed();
+    }
+
+    /** The ground of a square village with this half side around the origin. */
+    private static VillageGround ground(int half) {
+        int size = 2 * half + 1;
+        BitSet cells = new BitSet();
+        cells.set(0, size * size);
+        return new VillageGround(-half, -half, new VillageOutline(size, cells, new Plaza(half - 3, half - 3, 0),
+                List.of()));
     }
 
     /** True if a position is on the square with this half side around the origin. */

@@ -210,6 +210,8 @@ Other tests with the baseline rules and the seeds 1, 2 and 3:
 | `fill_band` | The ground that stays free gets spare plots, until the plots cover 30 % of the walled area. |
 | `small_footprints` | When no plot is free for the footprint of a type, its small footprint takes the place. |
 | `building_slope`, `long_side` | A long building has a higher slope limit. |
+| `gate_rows` | No plot goes on the 3 rows of a gate. |
+| `floor_gap` | The ground of a plot is 5 blocks or less above or below the street at its entrance. |
 | `tiers` | The buildings go up in tier while the beds or the jobs of the level are short. |
 
 ### Result with the building types of the baseline
