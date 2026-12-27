@@ -4,15 +4,25 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.VillageExits;
+import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.WallGates;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 /**
  * In-game tests for the stairs at the gates of a village ({@link VillageExits}). The heart is a position far from
@@ -22,6 +32,9 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class GateStairsGameTests {
     /** The gate line: 3 fence gates side by side, from x = 6 to x = 8, at z = 2. Outside is +z. */
     private static final int GATE_Z = 2;
+
+    /** A stable with 3 stalls: fence gates in front of the troughs. */
+    private static final String STABLE = "catalogue/valeholm/stables/savanna/stables_long";
 
     private GateStairsGameTests() {
     }
@@ -113,6 +126,39 @@ public final class GateStairsGameTests {
         int stairs = VillageExits.build(helper.getLevel(), helper.absolutePos(new BlockPos(7, 1, 0)), gates);
 
         helper.assertTrue(stairs == 0, "A gate near the heart must get no stairs: " + stairs);
+        helper.succeed();
+    }
+
+    /**
+     * The fence gates of the stalls of a stable are not gates of the palisade, also far from the heart: they get no
+     * stairs, and the troughs behind them stay. A fence gate that is not in the template stays a gate of the palisade.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "gate_stairs_yard")
+    public static void yardGatesGetNoStairs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, STABLE);
+        BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
+        WallGates walls = WallGates.of(level, new VillageReference(List.of(
+                new VillageReference.Piece(id, origin, Rotation.NONE))));
+        StructureTemplate template = level.getStructureManager().get(id).orElseThrow();
+        template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(),
+                Block.UPDATE_CLIENTS);
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        BlockPos.betweenClosedStream(template.getBoundingBox(new StructurePlaceSettings(), origin).inflatedBy(1))
+                .forEach(pos -> before.put(pos.immutable(), level.getBlockState(pos)));
+        List<BlockPos> stalls = before.keySet().stream()
+                .filter(pos -> before.get(pos).getBlock() instanceof FenceGateBlock).toList();
+        helper.assertFalse(stalls.isEmpty(), "The stable must have fence gates");
+        BlockPos heart = origin.offset(3 * VillageExits.WALL_DISTANCE, 0, 3 * VillageExits.WALL_DISTANCE);
+
+        int stairs = VillageExits.build(level, heart, stalls, walls);
+
+        List<BlockPos> changed = before.keySet().stream()
+                .filter(pos -> level.getBlockState(pos) != before.get(pos)).toList();
+        helper.assertTrue(stairs == 0 && changed.isEmpty(), "The stalls must get no stairs: " + stairs
+                + " stairs, changed blocks " + changed);
+        helper.assertTrue(stalls.stream().allMatch(walls::isYardGate) && !walls.isYardGate(origin.below(2)),
+                "Only the fence gates of the stable are yard gates");
         helper.succeed();
     }
 }

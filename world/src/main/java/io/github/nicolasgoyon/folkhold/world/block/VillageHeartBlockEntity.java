@@ -1392,7 +1392,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     public WallGates wallGates(ServerLevel serverLevel) {
         if (wallGates == null) {
             wallGates = repairReference(serverLevel)
-                    .map(reference -> WallGates.of(serverLevel.getStructureManager(), reference))
+                    .map(reference -> WallGates.of(serverLevel, reference))
                     .orElse(WallGates.NONE);
         }
         return wallGates;
