@@ -379,11 +379,12 @@ public final class VillageGrowthGameTests {
     }
 
     /**
-     * A village with its post that trades, a post for each job slot and a missing building of its next tier: its builders
-     * start this building on the nearest free plot. The village has a storehouse and a market: a village of the level 1
-     * has the buildings of the next tier, and builds nothing. A village of the level 5 needs a barracks to become a
-     * town: the barracks comes. A town of the level 9 with the barracks needs a second storehouse to become a city: the
-     * storehouse comes on the second plot. The forge is the building of the blacksmith, not a building of a level.
+     * A village with its post that trades, a post for each job slot and a missing building of its next tier: its
+     * builders start this building on the nearest free plot. The village has a storehouse and a market: a village of
+     * the level 1 has the buildings of the next tier, and builds nothing. A village of the level 5 needs a barracks to
+     * become a town: the barracks comes. A town of the level 9 with the barracks needs a second storehouse to become a
+     * city: the storehouse comes on the second plot. The forge is the building of the blacksmith, not a building of a
+     * level.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "village_growth_building")
     public static void buildersStartAMissingBuildingOfTheNextTier(GameTestHelper helper) {
@@ -475,9 +476,9 @@ public final class VillageGrowthGameTests {
      * A town with no free plot and a free post makes one house-workshop larger in place. The village of the level 9
      * has the house-workshop of the baker as a piece of its structure. The growth starts the piece of step 2 of the
      * baker on the piece of the home, with the same origin and the same turn. After the construction, the home has 4
-     * beds and 2 posts of the baker: the first post stays at the same position. And the reference of the repairs has the piece of
-     * step 2: the repairs see no damage in the home. A town permits the step 2 only: the next check makes no home
-     * larger.
+     * beds and 2 posts of the baker: the first post stays at the same position. And the reference of the repairs has
+     * the piece of step 2: the repairs see no damage in the home. A town permits the step 2 only: the next check makes
+     * no home larger.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "village_growth_in_place")
     public static void townMakesAHouseWorkshopLargerInPlace(GameTestHelper helper) {
@@ -485,8 +486,8 @@ public final class VillageGrowthGameTests {
     }
 
     /**
-     * A town makes the fishing hut of a maritime village larger in place, as a house-workshop: the hut has the job sign of
-     * the fisher. The town is next to water: with no water, the fishers get another job.
+     * A town makes the fishing hut of a maritime village larger in place, as a house-workshop: the hut has the job sign
+     * of the fisher. The town is next to water: with no water, the fishers get another job.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "village_growth_in_place_hut")
     public static void townMakesAFishingHutLargerInPlace(GameTestHelper helper) {
@@ -636,11 +637,11 @@ public final class VillageGrowthGameTests {
      * village. The village has the Sunreach plaza and a street to the east of it. The plot to the east of the street is
      * free, and its space is the east end of the village. The north-east corner tower of the wall and its stair go
      * along the east side, in front of this plot. The wall comes from {@link VillageWall#add} with the spaces of
-     * {@link FortifiedVillageStructure#reservedSpaces}: the space of a new home on each free plot connector. The line of the palisade is 5 blocks (the margin of 4 blocks
-     * and 1 block) from the east end of the spaces, and the tower goes 4 blocks inside the line: 1 free block stays
-     * between the tower and the space of the plot. Then the growth (see {@link #grow}) builds a Sunreach
-     * house-workshop on this plot: the tower and its stair are not in its space. A space that is 2 blocks less deep
-     * than the house-workshop puts the tower in the house-workshop.
+     * {@link FortifiedVillageStructure#reservedSpaces}: the space of a new home on each free plot connector. The line
+     * of the palisade is 5 blocks (the margin of 4 blocks and 1 block) from the east end of the spaces, and the tower
+     * goes 4 blocks inside the line: 1 free block stays between the tower and the space of the plot. Then the growth
+     * (see {@link #grow}) builds a Sunreach house-workshop on this plot: the tower and its stair are not in its space.
+     * A space that is 2 blocks less deep than the house-workshop puts the tower in the house-workshop.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_growth_sunreach_wall")
     public static void wallKeepsTheSpaceOfASunreachHouseWorkshop(GameTestHelper helper) {

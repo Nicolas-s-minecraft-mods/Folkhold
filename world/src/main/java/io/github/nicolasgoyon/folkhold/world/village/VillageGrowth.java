@@ -115,8 +115,8 @@ public final class VillageGrowth {
     /**
      * The steps of the homes that grow in place, after the step 1 piece: the piece of a step has a new storey and
      * 2 more beds than the step before. The piece {@code job_<id>_step<step>} of a house-workshop is in the pool
-     * {@code jobs_step<step>} of the variant, and the piece of another home ({@code house_cottage_step<step>}) is in the
-     * pool {@code homes_step<step>}.
+     * {@code jobs_step<step>} of the variant, and the piece of another home ({@code house_cottage_step<step>}) is in
+     * the pool {@code homes_step<step>}.
      */
     public static final List<Integer> HOME_STEPS = List.of(2, 3);
     /** The kinds of the homes that grow in place, by name of their pool: the house-workshops and the other homes. */

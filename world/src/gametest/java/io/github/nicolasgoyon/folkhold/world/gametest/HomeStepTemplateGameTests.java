@@ -62,10 +62,10 @@ public final class HomeStepTemplateGameTests {
     }
 
     /**
-     * In each variant of each style, each piece of a step of a home keeps the ground floor of its step 1 piece: the same
-     * plot (the same width and the same depth), the job sign, the house sign, the work blocks, the doors and the beds
-     * at the same positions. Each step adds 2 beds. Each new storey of a house-workshop has 1 job sign of its job and 1 work
-     * block or more. A worker can walk from the porch to each work block and to each bed (see
+     * In each variant of each style, each piece of a step of a home keeps the ground floor of its step 1 piece: the
+     * same plot (the same width and the same depth), the job sign, the house sign, the work blocks, the doors and the
+     * beds at the same positions. Each step adds 2 beds. Each new storey of a house-workshop has 1 job sign of its job
+     * and 1 work block or more. A worker can walk from the porch to each work block and to each bed (see
      * {@link TemplateReach#unreachable}). Each home with a piece of step 2 has a piece of step 3.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "home_step_templates")
@@ -114,8 +114,8 @@ public final class HomeStepTemplateGameTests {
     }
 
     /**
-     * The pen of the rancher and of the shepherd stays closed in each step, in each style: the pen has a hay block, and no
-     * animal gets onto the stair in the yard or into the walkway of the villagers.
+     * The pen of the rancher and of the shepherd stays closed in each step, in each style: the pen has a hay block, and
+     * no animal gets onto the stair in the yard or into the walkway of the villagers.
      */
     @GameTest(template = "arena_huge", timeoutTicks = 100, batch = "home_step_pens", skyAccess = true)
     public static void pensStayClosedInEachStep(GameTestHelper helper) {
@@ -133,7 +133,8 @@ public final class HomeStepTemplateGameTests {
                     template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
                     BoundingBox box = template.getBoundingBox(settings, origin);
                     List<BlockPos> cells = BlockPos.betweenClosedStream(box)
-                            .filter(pos -> level.getBlockState(pos).is(Blocks.HAY_BLOCK)).map(BlockPos::immutable).toList()
+                            .filter(pos -> level.getBlockState(pos).is(Blocks.HAY_BLOCK))
+                            .map(BlockPos::immutable).toList()
                             .stream().map(pos -> VillagePens.find(level, pos)).filter(found -> !found.isEmpty())
                             .findFirst().orElse(List.of());
                     if (cells.isEmpty()) {
