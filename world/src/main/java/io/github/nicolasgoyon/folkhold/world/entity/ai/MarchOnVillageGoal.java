@@ -9,8 +9,10 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -151,11 +153,10 @@ public class MarchOnVillageGoal extends Goal {
     private final Set<BlockPos> refused = new HashSet<>();
     /** The number of times that the raider refused all the gates. */
     private int rounds;
-    /** The approach with no complete path, or null. */
-    @Nullable
-    private BlockPos farGate;
-    /** The age of the raider at the first incomplete path to {@link #farGate}, in ticks. */
-    private int farGateSince;
+    /** The time that the raider walks to each approach with no complete path, in ticks. */
+    private final Map<BlockPos, Integer> farGates = new HashMap<>();
+    /** The age of the raider at the last incomplete path to an approach, in ticks. */
+    private int farGateCheck;
 
     public MarchOnVillageGoal(Raider raider) {
         this.raider = raider;
@@ -257,6 +258,8 @@ public class MarchOnVillageGoal extends Goal {
         if (!refused.isEmpty() && gatesAhead(walls).stream().noneMatch(fits)) {
             refused.clear();
             if (++rounds >= MAX_ROUNDS && !walls.isInside(raider.blockPosition())) {
+                // A raider that can join a raid joins the raid at its position again.
+                raider.setCanJoinRaid(false);
                 raid.removeFromRaid(level, raider, true);
                 return;
             }
@@ -313,17 +316,15 @@ public class MarchOnVillageGoal extends Goal {
     private boolean refusesFarGate(BlockPos target, BlockPos approach) {
         Path way = raider.getNavigation().createPath(target, 1);
         if (way != null && way.canReach()) {
-            farGate = null;
+            farGates.remove(approach);
             return false;
         }
-        if (!approach.equals(farGate)) {
-            farGate = approach;
-            farGateSince = raider.tickCount;
-        }
-        if (raider.tickCount - farGateSince < FAR_GATE_TICKS) {
+        int elapsed = Math.min(raider.tickCount - farGateCheck, PATH_INTERVAL);
+        farGateCheck = raider.tickCount;
+        if (farGates.merge(approach, elapsed, Integer::sum) < FAR_GATE_TICKS) {
             return false;
         }
-        farGate = null;
+        farGates.remove(approach);
         refused.add(approach);
         entering = null;
         forcing = null;
