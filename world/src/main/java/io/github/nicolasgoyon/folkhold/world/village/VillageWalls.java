@@ -70,6 +70,18 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
     }
 
     /**
+     * True if a raider that was at the heart is out of a wall again. In a village with a free outline, each closed wall
+     * counts, also when the raider is between 2 walls. In another village, only the outer wall counts: the gates of a
+     * wall can be at different distances from the heart.
+     *
+     * @param pos the position of the raider
+     * @return true if the raider must march again, false for a village with no known gates
+     */
+    public boolean isLockedOut(BlockPos pos) {
+        return grounds.isEmpty() ? isOutside(pos) : isGateBetween(pos, heart);
+    }
+
+    /**
      * True if an entity must go through a gate to a target: the target is in a wall, and the entity is out of it.
      *
      * @param from the position of the entity

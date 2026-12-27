@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.village.RaidMarch;
 import io.github.nicolasgoyon.folkhold.world.village.VillageExits;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -54,8 +55,8 @@ import net.neoforged.neoforge.event.EventHooks;
  *       double)}). The raider goes to the nearest gate that fits it with all its fence gates open (see
  *       {@link RaidMarch}).</li>
  *   <li>At {@link #ARRIVAL} blocks from the heart, the raider arrives and the goal stops: the vanilla goals of the
- *       raid move the raider in the village. After the arrival, the goal starts again only when the raider is
- *       outside the palisade.</li>
+ *       raid move the raider in the village. After the arrival, the goal starts again only when a wall is
+ *       between the raider and the heart (see {@link VillageWalls#isLockedOut}).</li>
  *   <li>The navigation crosses the water: the raider swims across a river.</li>
  *   <li>When the raider has a target, the goal stops and the raider attacks. When it loses the target, the goal
  *       starts again. A raider outside the palisade with a target inside the palisade marches: the path to the
@@ -147,7 +148,7 @@ public class MarchOnVillageGoal extends Goal {
         if (!marchesWithTarget(level)) {
             return false;
         }
-        if (arrived && !VillageRaids.walls(level, heart).isOutside(raider.blockPosition())) {
+        if (arrived && !VillageRaids.walls(level, heart).isLockedOut(raider.blockPosition())) {
             return false;
         }
         arrived = isAtHeart();

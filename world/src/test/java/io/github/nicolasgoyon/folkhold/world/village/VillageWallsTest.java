@@ -95,6 +95,16 @@ class VillageWallsTest {
         assertFalse(ONE.isGateBetween(pos(85, 50), pos(50, 52)));
     }
 
+    @Test
+    void aRaiderBetweenTwoWallsIsLockedOut() {
+        assertTrue(TWO.isLockedOut(pos(50, 10)));
+        assertTrue(TWO.isLockedOut(pos(85, 50)));
+        assertFalse(TWO.isLockedOut(pos(50, 52)));
+        assertFalse(ONE.isLockedOut(pos(85, 50)));
+        assertFalse(new VillageWalls(HEART, List.of(NORTH, EAST)).isLockedOut(pos(85, 50)));
+        assertTrue(new VillageWalls(HEART, List.of(NORTH, EAST)).isLockedOut(pos(95, 50)));
+    }
+
     /** The row in front of a gate is in the ground: the wall is 1 block farther in the direction of a gate. */
     @Test
     void theReachIsTheDistanceToTheOuterWall() {
