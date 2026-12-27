@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -34,13 +35,14 @@ import net.minecraft.world.level.block.state.properties.Property;
  *       a water cauldron, a stem with its fruit and with no fruit, grass and dirt, water and ice, cobblestone and mossy
  *       cobblestone. The properties that the two blocks share must have the same values, except the ignored
  *       properties.</li>
+ *   <li>The oxidation of copper: a lightning rod becomes exposed, weathered, then oxidized.</li>
  *   <li>The color of a banner: the village heart gives the color of the faction to the banners.</li>
  *   <li>A brazier in the place of a campfire.</li>
  *   <li>The properties that the data file {@link RepairEquivalents} names: the properties that another mod adds to
  *       the vanilla blocks and changes, for example {@code weathering} of Immersive Weathering.</li>
  *   <li>A missing wild plant: grass, ferns, flowers (tag {@link #WILD_PLANTS}).</li>
- *   <li>The blocks that the weather and the plants add on an empty position: snow, grass, flowers, trees (tag
- *       {@link #NATURAL}).</li>
+ *   <li>The blocks that the weather and the plants add on an empty position: snow, grass, flowers, trees, the plants
+ *       of each biome (tag {@link #NATURAL}).</li>
  *   <li>A fluid that flows on an empty position: it goes away with its source.</li>
  *   <li>The technical blocks of the structures: jigsaw blocks, structure blocks.</li>
  * </ul>
@@ -123,7 +125,7 @@ public final class RepairRules {
         if (isSameFamily(actual, expected)) {
             return false;
         }
-        if (actual.getBlock() != expected.getBlock() && !equivalents.areEquivalent(actual, expected)) {
+        if (!isSameCopper(actual, expected) && !equivalents.areEquivalent(actual, expected)) {
             return true;
         }
         return hasOtherValues(actual, expected, equivalents.ignoredProperties());
@@ -152,6 +154,11 @@ public final class RepairRules {
     /** A block that the generation of a structure removes: a repair never changes it. */
     private static boolean isTechnical(BlockState state) {
         return state.is(Blocks.JIGSAW) || state.is(Blocks.STRUCTURE_BLOCK) || state.is(Blocks.STRUCTURE_VOID);
+    }
+
+    /** The same block, or the same block of copper with another oxidation. A block with wax is another block. */
+    private static boolean isSameCopper(BlockState actual, BlockState expected) {
+        return WeatheringCopper.getFirst(actual.getBlock()) == WeatheringCopper.getFirst(expected.getBlock());
     }
 
     /** Two blocks of one family: a banner of another color, or a brazier for a campfire. */
