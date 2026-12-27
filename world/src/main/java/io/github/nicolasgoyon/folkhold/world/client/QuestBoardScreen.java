@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.core.client.ui.UiOverlay;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiRect;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiReputation;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiScreen;
+import io.github.nicolasgoyon.folkhold.core.client.ui.UiStrings;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTabs;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiText;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTheme;
@@ -36,7 +37,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -159,7 +159,7 @@ public class QuestBoardScreen extends UiScreen {
             int labelWidth = Math.min(Mth.ceil(splitter.stringWidth(line.label())), width / 2);
             int valueWidth = width - labelWidth - LABEL_GAP;
             List<FormattedText> value = Mth.ceil(splitter.stringWidth(line.value())) <= valueWidth
-                    ? List.of(line.value()) : splitter.splitLines(line.value(), valueWidth, Style.EMPTY);
+                    ? List.of(line.value()) : UiText.splitParts(splitter, line.value(), valueWidth);
             rows.add(new PanelRow(line.label(), labelWidth, value));
         }
         return rows;
@@ -288,7 +288,7 @@ public class QuestBoardScreen extends UiScreen {
     }
 
     /**
-     * The lines of the second text of an active quest: the village, the reward, the failure and the progress. The
+     * The lines of the second text of an active quest: the progress, the village, the reward and the failure. The
      * text goes on more lines when it does not fit, so the column cuts no part.
      *
      * @param splitter the splitter of the font
@@ -297,7 +297,7 @@ public class QuestBoardScreen extends UiScreen {
      * @return the lines
      */
     static List<FormattedText> infoLines(StringSplitter splitter, Component info, int width) {
-        return splitter.splitLines(info, width - 8, Style.EMPTY);
+        return UiText.splitParts(splitter, info, width - 8);
     }
 
     /**
@@ -479,7 +479,8 @@ public class QuestBoardScreen extends UiScreen {
 
     @Override
     protected Component footerHint() {
-        return Component.translatable(KEY + "footer", board.offerMinutes());
+        return board.offers().isEmpty() ? UiStrings.HINT_CLOSE
+                : Component.translatable(KEY + "footer", board.offerMinutes());
     }
 
     // ------------------------------------------------------------------ layout and widgets
@@ -735,6 +736,8 @@ public class QuestBoardScreen extends UiScreen {
             UiRect empty = new UiRect(header.x(), header.bottom() + 8, header.width(), UiTheme.CONTROL + 4);
             UiDraw.dashedOutline(graphics, empty, BOARD_TEXT);
             UiText.drawCentered(graphics, font, Component.translatable(KEY + "no_offers"), empty, BOARD_TEXT);
+            UiText.drawWrapped(graphics, font, Component.translatable(KEY + "no_offers.details"),
+                    new UiRect(empty.x(), empty.bottom() + UiTheme.PADDING, empty.width(), 3 * UiTheme.LINE), BOARD_TEXT);
             return;
         }
         Card hovered = null;

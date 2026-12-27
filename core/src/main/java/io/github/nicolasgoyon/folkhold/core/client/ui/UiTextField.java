@@ -32,7 +32,8 @@ public class UiTextField extends EditBox {
         setTextColorUneditable(UiTheme.TEXT_FAINT);
         if (hint != null) {
             // The vanilla field draws the full hint, also out of the frame.
-            setHint(UiText.fit(Minecraft.getInstance().font, hint, rect.width() - 8));
+            setHint(UiText.fit(Minecraft.getInstance().font, hint, rect.width() - 8).copy()
+                    .withColor(UiTheme.TEXT_MUTED));
         }
     }
 

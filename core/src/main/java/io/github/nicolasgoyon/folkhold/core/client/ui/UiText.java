@@ -3,6 +3,8 @@ package io.github.nicolasgoyon.folkhold.core.client.ui;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
@@ -19,6 +21,7 @@ import net.minecraft.util.FormattedCharSequence;
  *   <li>A line of text that is a little too wide is drawn smaller, down to {@link #MIN_SCALE} of its size.</li>
  *   <li>A line that does not fit at this size ends with "…".</li>
  *   <li>A long text can also wrap on more lines ({@link #wrap}, {@link #drawWrapped}).</li>
+ *   <li>A text of parts with "·" between them wraps between its parts ({@link #splitParts}).</li>
  * </ul>
  *
  * <p>All texts are drawn with no shadow.
@@ -28,6 +31,8 @@ public final class UiText {
     public static final String ELLIPSIS = "…";
     /** The smallest size of a line of text that does not fit, as a part of the normal size. */
     public static final float MIN_SCALE = 0.75F;
+    /** The end of a part of a text (see {@link #splitParts}). */
+    private static final String PART_END = "· ";
     /** The height of the letters of the font, in pixels. */
     private static final int GLYPH_HEIGHT = 8;
 
@@ -92,6 +97,56 @@ public final class UiText {
             }
         }
         return result;
+    }
+
+    /**
+     * The lines of a text of parts with "·" between them, for example "24 emeralds · +20 rep. · +5 XP". A line ends
+     * between two parts, with its "·". A part that is wider than a line goes on more lines at its spaces. When
+     * the parts need more lines than a break at each space, the text breaks at its spaces.
+     *
+     * @param splitter the splitter of the font
+     * @param text     the text
+     * @param width    the width in pixels
+     * @return the lines, with the styles of the text
+     */
+    public static List<FormattedText> splitParts(StringSplitter splitter, FormattedText text, int width) {
+        List<FormattedText> shortest = splitter.splitLines(text, Math.max(1, width), Style.EMPTY);
+        List<FormattedText> lines = new ArrayList<>();
+        List<FormattedText> line = new ArrayList<>();
+        for (FormattedText part : parts(text)) {
+            line.add(part);
+            if (line.size() > 1 && splitter.stringWidth(FormattedText.composite(line)) > width) {
+                line.removeLast();
+                lines.addAll(splitter.splitLines(FormattedText.composite(line), Math.max(1, width), Style.EMPTY));
+                line.clear();
+                line.add(part);
+            }
+        }
+        lines.addAll(splitter.splitLines(FormattedText.composite(line), Math.max(1, width), Style.EMPTY));
+        return lines.size() > shortest.size() ? shortest : lines;
+    }
+
+    /** The parts of a text. Each part but the last one ends with its " · ". */
+    private static List<FormattedText> parts(FormattedText text) {
+        List<FormattedText> parts = new ArrayList<>();
+        List<FormattedText> part = new ArrayList<>();
+        text.visit((style, string) -> {
+            int start = 0;
+            for (int end = string.indexOf(PART_END); end >= 0; end = string.indexOf(PART_END, start)) {
+                part.add(FormattedText.of(string.substring(start, end + PART_END.length()), style));
+                parts.add(FormattedText.composite(List.copyOf(part)));
+                part.clear();
+                start = end + PART_END.length();
+            }
+            if (start < string.length()) {
+                part.add(FormattedText.of(string.substring(start), style));
+            }
+            return Optional.empty();
+        }, Style.EMPTY);
+        if (!part.isEmpty()) {
+            parts.add(FormattedText.composite(List.copyOf(part)));
+        }
+        return parts;
     }
 
     /**

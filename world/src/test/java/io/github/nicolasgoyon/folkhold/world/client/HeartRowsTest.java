@@ -20,7 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * The rows of the skill of the jobs in the Economy tab of the heart screen ({@link VillageHeartScreen}), in the wide
+ * The rows of the skill of the jobs in the Jobs tab of the heart screen ({@link VillageHeartScreen}), in the wide
  * layout, in English and in French, at the sizes of {@link GuiSizes}: the label and the value of each row show at
  * the normal size with no "…", on one line or on 2 lines.
  */

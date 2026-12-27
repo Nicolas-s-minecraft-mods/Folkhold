@@ -82,6 +82,7 @@ public final class QuestBoards {
     private static final int INK_MUTED = 0x6B5A43;
     /** Colors of the texts on the wood of the screen. */
     private static final int TEXT_GOOD = 0x9AD07E;
+    private static final int TEXT_PLAIN = 0xA89F8C;
     private static final int TEXT_WARN = 0xE0A635;
     private static final int TEXT_BAD = 0xE8846F;
     /** A player this far outside the village radius can still use the quest screen: the reach of a click. */
@@ -602,7 +603,7 @@ public final class QuestBoards {
             }
             Active active = active(server, player, quest, now, village.get());
             result.add(new JournalPayload.Quest(quest.id(), true, quest.settlementId(), village.get().name(),
-                    active.itemId(), active.name(), active.info(), QuestRewards.describe(quest),
+                    active.itemId(), active.name(), active.progress(), QuestRewards.describe(quest),
                     joined(QuestRewards.risks(quest)), active.secondsLeft(), Component.empty(), List.of(),
                     quest.failureReputation()));
         }
@@ -668,12 +669,6 @@ public final class QuestBoards {
     private static Active active(MinecraftServer server, ServerPlayer player, Quest quest, long now,
             Settlement here) {
         int secondsLeft = (int) Math.max(0, (quest.deadline() - now) / SharedConstants.TICKS_PER_SECOND);
-        MutableComponent info = Component.translatable("quest.folkhold_world.active.info",
-                villageName(server, quest.settlementId()), quest.rewardEmeralds());
-        if (quest.failureReputation() > 0) {
-            info.append(UiStrings.separator())
-                    .append(Component.translatable("quest.folkhold_world.failure", quest.failureReputation()));
-        }
         int action = QuestBoardPayload.ACTION_NONE;
         Optional<Component> blocked = Optional.empty();
         boolean ready = false;
@@ -685,7 +680,7 @@ public final class QuestBoards {
             if (have >= quest.count()) {
                 progress = Component.translatable("quest.folkhold_world.active.done", progress);
             }
-            info.append(UiStrings.separator()).append(progress.withColor(have >= quest.count() ? TEXT_GOOD : 0xA89F8C));
+            progress.withColor(have >= quest.count() ? TEXT_GOOD : TEXT_PLAIN);
             if (Deliveries.canDeliverAt(quest, here)) {
                 action = QuestBoardPayload.ACTION_DELIVER;
                 ready = have >= quest.count();
@@ -700,21 +695,38 @@ public final class QuestBoards {
             return new Active(quest.id(), quest.target(), quest.giverJob().isEmpty()
                     ? Component.translatable("quest.folkhold_world.active.delivery", quest.count(),
                             itemName(quest.target())) : name(server, quest),
-                    info, secondsLeft, action, blocked, ready, quest.failureReputation());
+                    progress, activeInfo(server, quest, progress), secondsLeft, action, blocked, ready, quest.failureReputation());
         }
         if (quest.kind() == QuestKind.HUNT) {
-            info.append(UiStrings.separator()).append(Component.translatable("quest.folkhold_world.active.progress",
-                    Math.min(quest.progress(), quest.count()), quest.count()).withColor(0xA89F8C));
-            return new Active(quest.id(), HUNT_ICON, name(server, quest), info, secondsLeft, action, blocked, false,
+            Component progress = Component.translatable("quest.folkhold_world.active.progress",
+                    Math.min(quest.progress(), quest.count()), quest.count()).withColor(TEXT_PLAIN);
+            return new Active(quest.id(), HUNT_ICON, name(server, quest), progress,
+                    activeInfo(server, quest, progress), secondsLeft, action, blocked, false,
                     quest.failureReputation());
         }
         Optional<MobileGroup> caravan = Escorts.caravan(server, quest);
-        caravan.map(group -> caravanState(group, Escorts.raiders(server.overworld(), group)))
-                .ifPresent(state -> info.append(UiStrings.separator()).append(state));
+        Component state = caravan.<Component>map(
+                group -> caravanState(group, Escorts.raiders(server.overworld(), group))).orElse(Component.empty());
         String destination = caravan.map(MobileGroup::destinationId).orElse("");
         return new Active(quest.id(), ESCORT_ICON,
                 Component.translatable("quest.folkhold_world.active.escort", villageName(server, destination)),
-                info, secondsLeft, action, blocked, false, quest.failureReputation());
+                state, activeInfo(server, quest, state), secondsLeft, action, blocked, false,
+                quest.failureReputation());
+    }
+
+    /** The second text of an active quest: the progress, the village, the reward and the loss of a failure. */
+    private static Component activeInfo(MinecraftServer server, Quest quest, Component progress) {
+        MutableComponent info = Component.empty();
+        if (!progress.getString().isEmpty()) {
+            info.append(progress).append(UiStrings.separator());
+        }
+        info.append(Component.translatable("quest.folkhold_world.active.info",
+                villageName(server, quest.settlementId()), quest.rewardEmeralds()));
+        if (quest.failureReputation() > 0) {
+            info.append(UiStrings.separator())
+                    .append(Component.translatable("quest.folkhold_world.failure", quest.failureReputation()));
+        }
+        return info;
     }
 
     /**
@@ -730,7 +742,7 @@ public final class QuestBoards {
             return Component.translatable("quest.folkhold_world.caravan.ambush", raiders).withColor(TEXT_BAD);
         }
         return switch (group.state()) {
-            case WAITING -> Component.translatable("quest.folkhold_world.caravan.waiting").withColor(0xA89F8C);
+            case WAITING -> Component.translatable("quest.folkhold_world.caravan.waiting").withColor(TEXT_PLAIN);
             case TRAVELING -> Component.translatable("quest.folkhold_world.caravan.traveling",
                     Math.round(group.progress()), Math.round(group.route().length())).withColor(TEXT_GOOD);
             case STOPPED -> Component.translatable("quest.folkhold_world.caravan.stopped").withColor(TEXT_WARN);

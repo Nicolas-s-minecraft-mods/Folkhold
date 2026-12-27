@@ -155,7 +155,12 @@ public class AdminScreen extends UiScreen {
             screen.applyFilters();
             return;
         }
-        Minecraft.getInstance().setScreen(new AdminScreen(payload.settlements()));
+        screen = new AdminScreen(payload.settlements());
+        Minecraft.getInstance().setScreen(screen);
+        if (lastSelected == null && !screen.isCompact() && !screen.visible.isEmpty()) {
+            lastSelected = screen.visible.getFirst().id();
+            screen.applyFilters();
+        }
         if (lastSelected != null) {
             send("details", lastSelected, 0);
         }
@@ -328,7 +333,7 @@ public class AdminScreen extends UiScreen {
                 : Component.translatable(KEY + "filters.count", lastFilters.count());
         x += chip(x, chipY, filters, lastFilters.count() > 0, this::openFilters) + UiTheme.GAP;
         Component sort = Component.translatable(KEY + "sort." + lastSort.name().toLowerCase(Locale.ROOT));
-        chip(x, chipY, sort, false, button -> {
+        chip(x, chipY, inner.right() - x, sort, false, button -> {
             lastSort = next(lastSort);
             rebuild();
         });
@@ -344,7 +349,12 @@ public class AdminScreen extends UiScreen {
 
     /** Adds a filter chip. Returns its width. */
     private int chip(int x, int y, Component label, boolean selected, Consumer<UiButton> action) {
-        int w = font.width(label) + 10;
+        return chip(x, y, Integer.MAX_VALUE, label, selected, action);
+    }
+
+    /** Adds a filter chip with a maximum width. Returns its width. */
+    private int chip(int x, int y, int maxWidth, Component label, boolean selected, Consumer<UiButton> action) {
+        int w = Math.min(font.width(label) + 10, maxWidth);
         addRenderableWidget(new UiButton(new UiRect(x, y, w, CHIP), label,
                 selected ? UiButton.Style.CHIP_SELECTED : UiButton.Style.CHIP, action));
         return w;
