@@ -301,7 +301,7 @@ public final class SettlementData extends SavedData {
                 loadedGates.add(new Settlement.Gate(gates[g], gates[g + 1], gates[g + 2], gates[g + 3]));
             }
             settlement.setGates(loadedGates);
-            settlement.setBeds(entry.contains("Beds") ? entry.getIntOr("Beds", 0) : VillagePlaces.UNKNOWN);
+            settlement.setBeds(entry.getIntOr("Beds", VillagePlaces.UNKNOWN));
             if (entry.contains("Buildings")) {
                 CompoundTag buildings = entry.getCompoundOrEmpty("Buildings");
                 Map<String, Integer> counts = new HashMap<>();
@@ -314,8 +314,7 @@ public final class SettlementData extends SavedData {
             }
             loadSkills(settlement.jobSkills(), entry.getCompoundOrEmpty("JobSkills"));
             loadTradeUses(settlement.jobTradeUses(), entry.getListOrEmpty("JobTradeUses"));
-            settlement.setLastFallPenalty(entry.contains("LastFallPenalty") ? entry.getLongOr("LastFallPenalty", 0L)
-                    : Settlement.NO_FALL_PENALTY);
+            settlement.setLastFallPenalty(entry.getLongOr("LastFallPenalty", Settlement.NO_FALL_PENALTY));
             loadEconomy(settlement.economy(), entry.getCompoundOrEmpty("Economy"));
             if (version < SKILLS_VERSION && !entry.contains("JobSkills") && settlement.economy().isInitialized()) {
                 settlement.jobSkills().giveStart(settlement.jobPosts().orElse(List.of()), settlement.economy().jobs(),
@@ -332,7 +331,7 @@ public final class SettlementData extends SavedData {
             data.treasuries.put(key, treasuryTag.getLongOr(key, 0L));
         }
         data.tickNumber = tag.getLongOr("TickNumber", 0L);
-        data.nextTickAt = tag.contains("NextTickAt") ? tag.getLongOr("NextTickAt", 0L) : -1;
+        data.nextTickAt = tag.getLongOr("NextTickAt", -1);
         for (long key : tag.getLongArray("CheckedRegions").orElse(new long[0])) {
             data.checkedRegions.add(key);
         }
@@ -457,7 +456,7 @@ public final class SettlementData extends SavedData {
         for (String item : stock.keySet()) {
             economy.stock().set(item, stock.getIntOr(item, 0));
         }
-        economy.setLastCycle(tag.contains("JobsWorking") ? tag.getDoubleOr("JobsWorking", 0.0) : 1.0);
+        economy.setLastCycle(tag.getDoubleOr("JobsWorking", 1.0));
         economy.setCycles(tag.getIntOr("Cycles", 0));
     }
 }

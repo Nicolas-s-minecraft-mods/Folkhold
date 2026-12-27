@@ -2113,6 +2113,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
         breaker = player;
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onDestroyed();
+    }
+
     /**
      * Called when the block is removed. The units lose their village.
      *
@@ -2121,11 +2126,6 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *   <li>A living captain: the village becomes ruins when this captain dies.</li>
      * </ul>
      */
-    @Override
-    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-        onDestroyed();
-    }
-
     void onDestroyed() {
         List<FactionUnit> units = getUnits();
         if (level instanceof ServerLevel serverLevel) {
@@ -2313,9 +2313,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         CompoundTag tag = TagValues.read(input);
-        if (tag.read(ID_TAG, UUIDUtil.CODEC).isPresent()) {
-            villageId = tag.read(ID_TAG, UUIDUtil.CODEC).orElseThrow();
-        }
+        tag.read(ID_TAG, UUIDUtil.CODEC).ifPresent(id -> villageId = id);
         alertState = AlertState.fromSerializedName(tag.getStringOr(ALERT_TAG, "")).orElseGet(() -> {
             if (tag.contains(ALERT_TAG)) {
                 FolkholdWorld.LOGGER.warn("Unknown alert state '{}' at {}: the village is calm",
@@ -2346,7 +2344,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 : null;
         landPieces.clear();
         landPieces.addAll(VillageLand.load(tag.getListOrEmpty(LAND_TAG)));
-        lastHomeTick = tag.contains(LAST_HOME_TAG) ? tag.getLongOr(LAST_HOME_TAG, 0L) : -1;
+        lastHomeTick = tag.getLongOr(LAST_HOME_TAG, -1);
         grownHomes.clear();
         grownHomes.addAll(VillageLand.load(tag.getListOrEmpty(GROWN_HOMES_TAG)));
         stoneWall.load(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty(STONE_WALL_TAG));

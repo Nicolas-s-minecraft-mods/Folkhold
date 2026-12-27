@@ -402,9 +402,8 @@ public final class MobileGroupData extends SavedData {
                         entry.getStringOr("Role", ""), group.id());
                 continue;
             }
-            if (entry.read("Id", UUIDUtil.CODEC).isPresent() && group.member(entry.read("Id", UUIDUtil.CODEC).orElseThrow()).isEmpty()) {
-                group.addMember(new GroupMember(entry.read("Id", UUIDUtil.CODEC).orElseThrow(), role.get(), entry.getFloatOr("Health", 0.0F)));
-            }
+            entry.read("Id", UUIDUtil.CODEC).filter(id -> group.member(id).isEmpty()).ifPresent(id -> group.addMember(
+                    new GroupMember(id, role.get(), entry.getFloatOr("Health", 0.0F))));
         }
         return group;
     }
