@@ -17,7 +17,7 @@ def brewing(t, x, z):
 
 def tree_house():
     """The house at the old tree (Valeholm, 9 x 13): a small house of logs with a steep roof of moss stands at the foot
-    of a high tree. The branches are over the roof. Herbs dry under the eave, and mushrooms grow in the garden."""
+    of a high tree. The branches are over the garden. Herbs dry under the eave, and mushrooms grow in the garden."""
     rng = random.Random(3601)
     look = kit.Look("minecraft:mossy_cobblestone", v.STRIPPED, v.SPRUCE_LOG,
                     ("minecraft:mossy_cobblestone_stairs", "minecraft:mossy_cobblestone_slab", "minecraft:moss_block"),
@@ -33,13 +33,13 @@ def tree_house():
             v.log_post(t, x, z, 1, 13, v.SPRUCE_LOG)
     for x, z in ((2, 4), (1, 3), (0, 6)):
         t.set(x, 1, z, v.SPRUCE_LOG, v.LOG_Y)
-    for cx, cz, y, r in ((3, 5, 12, 4.3), (3, 5, 14, 3.2), (2, 5, 16, 1.8)):
+    # The leaves: a wide ring of 1 layer, and a small top. A builder reaches each leaf from a free column at its side.
+    for cx, cz, r, layers in ((1, 4, 3.0, (12,)), (1, 4, 2.3, (13,)), (0.5, 4.5, 1.6, (14, 15)), (4, 3, 1.5, (10,)),
+                              (0.5, 4.5, 0.8, (16,))):
         for x, z in v.disc(cx, cz, r):
-            for level in (y, y + 1):
+            for level in layers:
                 if t.inside(x, level, z) and t.get(x, level, z) == kit.AIR:
                     t.set(x, level, z, "minecraft:spruce_leaves", LEAVES)
-    for x, y, z in ((0, 11, 3), (1, 11, 2), (2, 11, 2), (0, 11, 7), (1, 11, 7), (2, 11, 6), (6, 11, 3), (5, 11, 2)):
-        t.set(x, y, z, "minecraft:spruce_leaves", LEAVES)
     t.set(2, 8, 4, v.SPRUCE_LOG, {"axis": "x"})
     t.set(2, 7, 4, *v.HANGING_LANTERN)
     # The garden: mushrooms and flowers on the 2 sides of the path, a cauldron on a fire.

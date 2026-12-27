@@ -1040,7 +1040,7 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
   - `garden`: a long low cottage at the back of a walled herb garden. It has a steep roof, a dormer, and a porch under a front eave of 2 blocks.
   - `glasshouse`: a narrow cottage with a very steep gable to the street. Its ridge has no full blocks under it: a builder on a scaffolding under the ridge reaches it. A glasshouse of herbs is on the east side, and raised beds are at the back.
   - `tower`: an octagonal tower room with a pointed cap near the street corner, with a stone base and white daub walls. Herbs dry under the brim of the cap. The room is open up to the cap: the builders put a scaffolding in its middle. A low cottage with the beds is behind it.
-  - `tree_house` (Valeholm, 9 x 13, 18 high): a small house of logs with a steep roof of moss at the foot of a high tree. The branches are over the roof.
+  - `tree_house` (Valeholm, 9 x 13, 18 high): a small house of logs with a steep roof of moss at the foot of a high tree. The branches are over the garden: a builder has no place to stand for a leaf over the roof.
   - `roof_garden` (Sunreach, 9 x 9, 13 high): a white house with green bands. Beds of herbs and a pergola with leaves are on its flat roof.
   - In the plan, the herbalists replace `job_forager` of the base style. The job sign of a herbalist shows the emblem `herbalist` (a mortar and a leaf), not the emblem of the forager.
   - Stables (`stables/`, #1335): 3 house-workshops of the rancher, with 2 beds, the smoker and the job sign. Each has stall doors: a closed fence gate under an open trapdoor. Each has a hay loft, a hoist beam with a chain and a hay bale, and a fenced paddock with a gate.

@@ -46,7 +46,7 @@ def hammer_forge(home):
     t.set(4, 1, 5, "minecraft:anvil", {"facing": "north"})
     t.set(7, 1, 5, *v.WATER_CAULDRON)
     kit.materials(t, ((0, 4, 2, "minecraft:coal_block"), (0, 5, 1, "minecraft:raw_iron_block")))
-    kit.jigsaw_door(t, 5, 8)
+    kit.jigsaw_door(t, 5, 8, path="minecraft:stone_bricks")
     for x, side in ((3, "west"), (7, "east")):
         v.window(t, x, 3, 10, side)
     # Inside.
@@ -56,7 +56,7 @@ def hammer_forge(home):
     kit.chest(t, 6, 9, "west")
     kit.barrel(t, 7, 7)
     kit.lamp(t, 5, 10, 3, 3)
-    kit.lamp(t, 5, 6, 3, 4)
+    kit.lamp(t, 5, 4, 2)
     v.forge_signs(t, 7, home)
     return t
 
