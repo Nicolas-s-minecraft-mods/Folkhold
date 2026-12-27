@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.entity.raid.Raider;
+import net.minecraft.world.level.block.Blocks;
 
 /** In-game tests of the moves of the garrison during a raid ({@link RaidHunts}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
@@ -46,6 +47,25 @@ public final class RaidHuntGameTests {
 
         TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(!raider.isAlive(),
                 "The guard must kill the last raider"), guard);
+    }
+
+    /** A raider stands on a lamp post of 2 fences: it has no way down. The guard hits it from the ground. */
+    @GameTest(template = "arena", timeoutTicks = 600, batch = "raid_post")
+    public static void aGuardHitsARaiderOnALampPost(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        helper.setBlock(new BlockPos(8, 1, 8), Blocks.OAK_FENCE);
+        helper.setBlock(new BlockPos(8, 2, 8), Blocks.OAK_FENCE);
+        // The head of the raider goes into the roof of the arena.
+        helper.setBlock(new BlockPos(8, 5, 8), Blocks.AIR);
+        Raider raider = helper.spawn(EntityType.PILLAGER, new BlockPos(8, 3, 8));
+        raider.setNoAi(true);
+        raider.setPos(raider.getX(), raider.getY() + 0.5, raider.getZ());
+        GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
+        guard.setTarget(raider);
+        TestSupport.atTestEnd(helper, raider::discard);
+
+        TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(!raider.isAlive(),
+                "The guard must kill the raider on the post"), guard);
     }
 
     /**
