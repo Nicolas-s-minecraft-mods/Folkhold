@@ -114,10 +114,13 @@ public final class VillageGrowth {
     public static final String STEP_SUFFIX = "_step";
     /**
      * The steps of the homes that grow in place, after the step 1 piece: the piece of a step has a new storey and
-     * {@code 2 * step} beds. The piece {@code job_<id>_step<step>} is in the pool {@code jobs_step<step>} of the
-     * variant.
+     * 2 more beds than the step before. The piece {@code job_<id>_step<step>} of a house-workshop is in the pool
+     * {@code jobs_step<step>} of the variant, and the piece of another home ({@code house_cottage_step<step>}) is in
+     * the pool {@code homes_step<step>}.
      */
     public static final List<Integer> HOME_STEPS = List.of(2, 3);
+    /** The kinds of the homes that grow in place, by name of their pool: the house-workshops and the other homes. */
+    public static final List<String> STEP_KINDS = List.of(VillagePlots.JOBS, "homes");
 
     /** The number of jobs that one check of the growth tries for a house-workshop. */
     public static final int WORKSHOP_JOBS = 3;
@@ -156,7 +159,7 @@ public final class VillageGrowth {
      */
     public static List<Identifier> pools(Identifier homes) {
         List<Identifier> pools = new ArrayList<>(List.of(VillagePlots.sibling(homes, VillagePlots.JOBS)));
-        HOME_STEPS.forEach(step -> pools.add(stepPool(homes, step)));
+        HOME_STEPS.forEach(step -> STEP_KINDS.forEach(kind -> pools.add(stepPool(homes, kind, step))));
         pools.addAll(List.of(VillagePlots.sibling(homes, HOUSES), VillagePlots.sibling(homes, MARKET),
                 VillagePlots.sibling(homes, FIELDS), VillagePlots.sibling(homes, MILLS)));
         return List.copyOf(pools);
@@ -167,11 +170,12 @@ public final class VillageGrowth {
      * variant. A variant with no home that grows in place has an empty pool.
      *
      * @param homes the id of the pool of the homes of the variant
+     * @param kind  the kind of the homes, from {@link #STEP_KINDS}
      * @param step  the step, from {@link #HOME_STEPS}
-     * @return the id of the pool {@code jobs_step<step>}
+     * @return the id of the pool {@code <kind>_step<step>}
      */
-    public static Identifier stepPool(Identifier homes, int step) {
-        return VillagePlots.sibling(homes, VillagePlots.JOBS + STEP_SUFFIX + step);
+    public static Identifier stepPool(Identifier homes, String kind, int step) {
+        return VillagePlots.sibling(homes, kind + STEP_SUFFIX + step);
     }
 
     /**

@@ -66,10 +66,10 @@ public final class VillageTemplateGameTests {
      */
     private static final int CAVE_PIECES = JOBS + 3 + STREET_PIECES + 2;
     /**
-     * The number of the pieces of the steps of the homes that grow in place: for each style, its jobs with homes that
-     * grow in place, in each step and in each biome variant.
+     * The number of the pieces of the steps of the homes that grow in place: for each style, its homes that grow in
+     * place, in each step and in each biome variant.
      */
-    private static final int HOME_STEP_PIECES = HomeStepTemplateGameTests.STEP_JOBS.values().stream()
+    private static final int HOME_STEP_PIECES = HomeStepTemplateGameTests.STEP_HOMES.values().stream()
             .mapToInt(Integer::intValue).sum() * VillageGrowth.HOME_STEPS.size()
             * JobBuildingTemplateGameTests.VARIANTS.size();
     /**
