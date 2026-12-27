@@ -26,11 +26,15 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -254,6 +258,56 @@ public final class VillageGenerateCommandGameTests {
     }
 
     /**
+     * The area around the source has no site of the style: the command tries each start chunk, then it fails. It sends
+     * the progress of the search at regular times. The percentages go up, from 0 to 100.
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_generate_command_search")
+    public static void generateCommandShowsTheProgressOfItsSearch(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<TranslatableContents> messages = new ArrayList<>();
+        CommandSourceStack source = openSource(level).withSource(new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                // A failure is in a red component around its message.
+                Stream.concat(Stream.of(message), message.getSiblings().stream()).map(Component::getContents)
+                        .filter(TranslatableContents.class::isInstance).map(TranslatableContents.class::cast)
+                        .forEach(messages::add);
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        });
+        Set<String> before = new HashSet<>();
+        GameTestSequence sequence = helper.startSequence()
+                .thenExecute(() -> start(helper, source, "village sunreach", before));
+        TestSupport.thenWaitForWorker(helper, sequence, () -> !VillageGeneration.isRunning(),
+                "The search must end")
+                .thenExecute(() -> {
+                    List<Integer> percents = messages.stream().filter(message -> message.getKey()
+                            .endsWith("generate.search")).map(message -> (Integer) message.getArgs()[0]).toList();
+                    FolkholdWorld.LOGGER.info("Village generate test: the progress of the search is {}", percents);
+                    helper.assertTrue(percents.size() > 1 && percents.equals(percents.stream().sorted().toList())
+                            && percents.getFirst() >= 0 && percents.getLast() <= 100,
+                            "The command must show the progress of the search: " + percents);
+                    helper.assertTrue(messages.getLast().getKey().contains("generate.no_site"),
+                            "The command must find no site: " + messages.getLast().getKey());
+                })
+                .thenSucceed();
+    }
+
+    /**
      * The command fails with no village for an unknown tier, an unknown style and a level that is not the Overworld.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_generate_command_failures")
@@ -275,9 +329,13 @@ public final class VillageGenerateCommandGameTests {
     }
 
     private static CommandSourceStack source(ServerLevel level) {
+        return openSource(level).withSuppressedOutput();
+    }
+
+    /** A source that shows the messages of its command. */
+    private static CommandSourceStack openSource(ServerLevel level) {
         return level.getServer().createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
-                        .withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER);
     }
 
     /**
