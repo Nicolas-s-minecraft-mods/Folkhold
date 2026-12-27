@@ -586,7 +586,7 @@ public class JournalScreen extends UiScreen {
             if (!item.visited()) {
                 name.withStyle(ChatFormatting.ITALIC);
             }
-            int color = !item.active() ? UiTheme.TEXT_FAINT : selected ? UiTheme.GOLD : UiTheme.TEXT;
+            int color = !item.active() ? UiTheme.TEXT_MUTED : selected ? UiTheme.GOLD : UiTheme.TEXT;
             UiText.draw(graphics, font, name, text.x(), y, text.width() - infoWidth - UiTheme.PADDING, color);
         }
 
@@ -1025,7 +1025,7 @@ public class JournalScreen extends UiScreen {
                 : village.visited() ? UiTone.GOOD : UiTone.INFO);
         right -= UiTheme.GAP;
         UiText.draw(graphics, font, Component.translatable(KEY + "map.selected", village.name(), village.faction()),
-                header.x(), y, right - header.x(), village.active() ? UiTheme.TEXT : UiTheme.TEXT_FAINT);
+                header.x(), y, right - header.x(), village.active() ? UiTheme.TEXT : UiTheme.TEXT_MUTED);
     }
 
     /**
@@ -1460,7 +1460,7 @@ public class JournalScreen extends UiScreen {
             right -= UiTheme.GAP;
         }
         UiText.draw(graphics, font, Component.literal(village.name()), header.x(), header.y() + 2,
-                right - header.x() - UiTheme.GAP, village.active() ? UiTheme.TEXT : UiTheme.TEXT_FAINT);
+                right - header.x() - UiTheme.GAP, village.active() ? UiTheme.TEXT : UiTheme.TEXT_MUTED);
         UiText.draw(graphics, font, village.faction(), header.x(), header.y() + 14, header.width(),
                 UiTheme.TEXT_MUTED);
     }

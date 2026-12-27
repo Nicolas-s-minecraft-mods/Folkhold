@@ -50,6 +50,18 @@ public final class UiText {
         return Language.getInstance().getVisualOrder(FormattedText.composite(cut, FormattedText.of(ELLIPSIS)));
     }
 
+    /**
+     * The text as a component, cut with "…" at the end if it is wider than the maximum width. It is for a widget of the
+     * game that draws its text with no limit. A cut text loses its style.
+     */
+    static Component fit(Font font, Component text, int maxWidth) {
+        if (!isCut(font, text, maxWidth)) {
+            return text;
+        }
+        int width = Math.max(0, maxWidth - font.width(ELLIPSIS));
+        return Component.literal(font.plainSubstrByWidth(text.getString(), width) + ELLIPSIS);
+    }
+
     /** True if the text is wider than the maximum width. */
     public static boolean isCut(Font font, FormattedText text, int maxWidth) {
         return font.width(text) > maxWidth;

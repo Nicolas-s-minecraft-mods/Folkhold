@@ -140,10 +140,25 @@ public class UiButton extends AbstractButton {
      * {@link #PENDING_TIMEOUT_MILLIS}, when the server does not answer.
      */
     public boolean isPending() {
-        if (pending && System.currentTimeMillis() - pendingSince > PENDING_TIMEOUT_MILLIS) {
+        return pending && !timedOut();
+    }
+
+    private boolean timedOut() {
+        return System.currentTimeMillis() - pendingSince > PENDING_TIMEOUT_MILLIS;
+    }
+
+    /**
+     * Ends the waiting state when the server did not answer in time. The screen calls this method on each game tick,
+     * and tells the player.
+     *
+     * @return true one time for each missing answer
+     */
+    boolean takeTimeout() {
+        if (pending && timedOut()) {
             pending = false;
+            return true;
         }
-        return pending;
+        return false;
     }
 
     /** Shows the waiting state. A waiting button does not accept clicks. */
@@ -200,7 +215,7 @@ public class UiButton extends AbstractButton {
             text = switch (style) {
                 case NORMAL -> {
                     UiDraw.box(graphics, rect, hovered ? UiTheme.WOOD_HOVER : UiTheme.WOOD_RAISED,
-                            hovered ? UiTheme.GOLD : UiTheme.WOOD_EDGE, false);
+                            hovered ? UiTheme.GOLD : UiTheme.CONTROL_EDGE, false);
                     yield hovered ? UiTheme.GOLD : UiTheme.TEXT;
                 }
                 case PRIMARY -> {
@@ -221,7 +236,7 @@ public class UiButton extends AbstractButton {
                 }
                 case CHIP -> {
                     UiDraw.box(graphics, rect, hovered ? UiTheme.WOOD_HOVER : UiTheme.WOOD_RAISED,
-                            hovered ? UiTheme.GOLD : UiTheme.WOOD_EDGE, false);
+                            hovered ? UiTheme.GOLD : UiTheme.CONTROL_EDGE, false);
                     yield UiTheme.TEXT;
                 }
                 case CHIP_SELECTED -> {

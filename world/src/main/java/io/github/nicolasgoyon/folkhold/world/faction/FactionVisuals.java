@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.faction;
 
+import io.github.nicolasgoyon.folkhold.core.client.ui.UiContrast;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiReputation;
+import io.github.nicolasgoyon.folkhold.core.client.ui.UiTheme;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import java.util.Optional;
@@ -55,9 +57,10 @@ public final class FactionVisuals {
         return FactionData.get(server).byId(factionId);
     }
 
-    /** The name of the faction in its color. */
+    /** The name of the faction in its color, lighter if the color is not readable on wood. */
     public static MutableComponent name(FactionSpec faction) {
-        return Component.literal(faction.name()).withStyle(style -> style.withColor(TextColor.fromRgb(faction.color())));
+        return Component.literal(faction.name()).withStyle(style -> style.withColor(
+                TextColor.fromRgb(UiContrast.readable(faction.color(), UiTheme.WOOD_RAISED))));
     }
 
     /**
