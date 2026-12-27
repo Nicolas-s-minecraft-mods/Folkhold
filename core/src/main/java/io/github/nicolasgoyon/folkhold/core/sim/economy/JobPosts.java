@@ -9,15 +9,16 @@ import java.util.function.Predicate;
  * The job posts of a village, as the workstations of the vanilla villages.
  *
  * <ul>
- *   <li>A post is a job sign in a home. A home is a building with 1 home bed or more. A home has 1 post at most. A job
- *       sign in a building with no home bed is not a post.</li>
+ *   <li>A post is a job sign in a home. A home is a building with 1 home bed or more. A home has 1 post for
+ *       each job sign, and 1 post at most for each 2 home beds. The posts of a home share its beds (see
+ *       {@link #shareBeds}). A job sign in a building with no home bed is not a post.</li>
  *   <li>A home with no job sign (a cottage) has no post.</li>
  *   <li>The posts have an order, in 2 groups: first the posts with a job that trades, then the other posts. In a
  *       group, the known posts keep their order, and the new posts come after them in the scan order. Each scan
  *       applies this order (see {@link #order}).</li>
  *   <li>The inhabitants of the homes fill the homes of the valid posts in the order of the posts. A post is valid when
  *       its job is valid (job file, minimum level, biome). A post with a job that is not valid takes no inhabitant.
- *       A post is active when it is valid and its home has 1 inhabitant or more. The economy runs one job slot for
+ *       A post is active when it is valid and has 1 inhabitant or more in its beds. The economy runs one job slot for
  *       each active post.</li>
  *   <li>A village with no list of posts (no scan of the heart) has the job slots of its level (see
  *       {@link JobAssignment}).</li>
@@ -40,7 +41,7 @@ public final class JobPosts {
      * @param x        block X of the job sign
      * @param y        block Y of the job sign
      * @param z        block Z of the job sign
-     * @param homeBeds the number of home beds of the home of the post (1 or more)
+     * @param homeBeds the number of home beds of the post in its home (1 or more)
      */
     public record Post(String jobId, int x, int y, int z, int homeBeds) {
         /** True if the two posts have the same job sign position. */
@@ -62,6 +63,22 @@ public final class JobPosts {
             return job;
         }
         return namespace + ":" + job;
+    }
+
+    /**
+     * The number of home beds of each post of a home. The posts share the beds equally, and the first posts get the
+     * beds that stay.
+     *
+     * @param beds  the home beds of the home
+     * @param posts the posts of the home, not more than the beds
+     * @return the number of beds of each post
+     */
+    public static List<Integer> shareBeds(int beds, int posts) {
+        List<Integer> shares = new ArrayList<>(posts);
+        for (int i = 0; i < posts; i++) {
+            shares.add(beds / posts + (i < beds % posts ? 1 : 0));
+        }
+        return shares;
     }
 
     /**
