@@ -124,6 +124,7 @@ public final class GameTestRegistrar {
                 // lambda with no captured value is one instance), thus each test gets its own function.
                 Consumer<GameTestHelper> function = entry.test().function();
                 registry.register(entry.id(), helper -> {
+                    EarlierBlocks.clear(helper);
                     placeGround(helper);
                     raiseCeiling(helper);
                     function.accept(helper);
