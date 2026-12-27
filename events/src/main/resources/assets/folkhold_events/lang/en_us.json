@@ -1,5 +1,5 @@
 {
-  "fml.menu.mods.info.description.folkhold_events": "Natural events: earthquakes, collapses and storms.",
+  "neoforge.screen.mods.info.description.folkhold_events": "Natural events: earthquakes, collapses and storms.",
   "folkhold_events.earthquake.announce": "The ground rumbles...",
   "subtitles.folkhold_events.event.earthquake.rumble": "Ground rumbles",
   "commands.folkhold_events.earthquake.started": "Earthquake at %s, %s, %s: radius %s, strength %s.",
