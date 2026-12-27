@@ -7,6 +7,7 @@ open a pull request.
 | Page | Use it for |
 |---|---|
 | [village-houses.md](village-houses.md) | The shape, the roof, the front, the materials and the inside of a building |
+| [interfaces.md](interfaces.md) | Screens, HUD panels, toasts, dialogs, colors and texts |
 
 | Tool | Use |
 |---|---|
