@@ -230,11 +230,11 @@ public final class QuestData extends SavedData {
             });
             ReputationTier minTier = ReputationTier.fromSerializedName(entry.getStringOr("MinTier", ""))
                     .orElse(ReputationTier.NEUTRAL);
-            Quest quest = new Quest(id, kind.get(), entry.getStringOr("Settlement", ""), entry.getStringOr("Faction", ""),
-                    entry.getStringOr("Target", ""), entry.getIntOr("Count", 0), entry.getLongOr("RewardEmeralds", 0L),
-                    entry.getIntOr("RewardReputation", 0), minTier, entry.getLongOr("OfferEnd", 0L), entry.getLongOr("Duration", 0L),
-                    entry.getStringOr("Definition", ""));
-            quest.restore(state, entry.read("Player", UUIDUtil.CODEC).isPresent() ? entry.read("Player", UUIDUtil.CODEC).orElseThrow() : null,
+            Quest quest = new Quest(id, kind.get(), entry.getStringOr("Settlement", ""),
+                    entry.getStringOr("Faction", ""), entry.getStringOr("Target", ""), entry.getIntOr("Count", 0), entry.getLongOr("RewardEmeralds", 0L),
+                    entry.getIntOr("RewardReputation", 0), minTier, entry.getLongOr("OfferEnd", 0L),
+                    entry.getLongOr("Duration", 0L), entry.getStringOr("Definition", ""));
+            quest.restore(state, entry.read("Player", UUIDUtil.CODEC).orElse(null),
                     entry.getLongOr("Deadline", 0L));
             quest.setReward(Math.max(0, quest.rewardEmeralds()), Math.max(0, entry.getIntOr("RewardExperience", 0)),
                     loadItems(entry.getListOrEmpty("RewardItems")));
@@ -250,11 +250,12 @@ public final class QuestData extends SavedData {
         ListTag rewards = tag.getListOrEmpty("PendingRewards");
         for (int i = 0; i < rewards.size(); i++) {
             CompoundTag entry = rewards.getCompoundOrEmpty(i);
-            if (!entry.read("Player", UUIDUtil.CODEC).isPresent()) {
+            Optional<UUID> player = entry.read("Player", UUIDUtil.CODEC);
+            if (player.isEmpty()) {
                 continue;
             }
             Component name = fromJson(entry.getStringOr("Name", ""), registries);
-            data.pendingRewards.add(new Reward(entry.read("Player", UUIDUtil.CODEC).orElseThrow(), entry.getStringOr("Faction", ""),
+            data.pendingRewards.add(new Reward(player.get(), entry.getStringOr("Faction", ""),
                     entry.getStringOr("Settlement", ""), entry.getLongOr("Emeralds", 0L), entry.getIntOr("Reputation", 0),
                     name == null ? Component.empty() : name, Math.max(0, entry.getIntOr("Experience", 0)),
                     loadItems(entry.getListOrEmpty("Items"))));

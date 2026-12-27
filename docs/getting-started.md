@@ -63,6 +63,8 @@ Other IDEs: IntelliJ IDEA can also open a dev container. The support depends on 
 
    The server starts, runs all GameTests, then stops. The result is in the console. The GameTest server uses the folder `dev/run-gametest`, with a new world for each run. It does not change the world of the dev server, `dev/run/world`. Each run also starts with the default options. The GameTest server does not watch the options files (`disableConfigWatcher = true` in `dev/run-gametest/config/fml.toml`). A GameTest sets an option in memory, and a reload of the file does not change this value.
 
+   To run only some tests, give the names of their batches: `./gradlew :dev:runGameTestServer -PgametestBatches=journal_map,journal_visit`. The name of the batch of a test is the value `batch` of its `@GameTest` annotation. A name that is not a batch stops the run with an error.
+
    To run one shard of the GameTests, as a job of the CI does, give the shard: `./gradlew :dev:runGameTestServer -PgametestShard=2/4`. See "GameTest shards" in "Continuous integration and releases".
 
    To repeat a failure that depends on the order of the batches, save the log of the job of the CI to a file. Then give the file: `./gradlew :dev:runGameTestServer -PgametestOrder=/tmp/job.log`. The server runs only the batches of the log, in the same order (`GameTestOrder` in the GameTests of core). Remove the lines after the batch that failed for a shorter run.

@@ -5,6 +5,7 @@
 //   ./gradlew :dev:runServer -PdebugPort=5005    same, with a Java debugger on port 5005
 //   ./gradlew :dev:runGameTestServer             runs all GameTests in a new world (folder run-gametest), then stops
 //   ./gradlew :dev:runGameTestServer -PgametestShard=2/4   runs the GameTests of the shard 2 of 4
+//   ./gradlew :dev:runGameTestServer -PgametestBatches=journal_map,journal_visit   runs the GameTests of 2 batches
 //   ./gradlew :dev:runClient                     client (needs a display, not available in the container)
 
 plugins {
@@ -34,6 +35,9 @@ def gametestShard = providers.gradleProperty('gametestShard').getOrNull()
 // The log of a GameTest server, for example -PgametestOrder=/tmp/server.log: the batches of the log run in the same
 // order, and no other batch (see GameTestOrder in the GameTests of core).
 def gametestOrder = providers.gradleProperty('gametestOrder').getOrNull()
+// The names of the batches of the GameTests, for example -PgametestBatches=journal_map,journal_visit. The GameTest
+// server then runs only these batches.
+def gametestBatches = providers.gradleProperty('gametestBatches').getOrNull()
 
 neoForge {
     version = neo_version
@@ -55,6 +59,9 @@ neoForge {
             }
             if (gametestOrder != null) {
                 systemProperty 'folkhold.gametest.order', rootProject.file(gametestOrder).absolutePath
+            }
+            if (gametestBatches != null) {
+                systemProperty 'folkhold.gametest.batches', gametestBatches
             }
         }
 
