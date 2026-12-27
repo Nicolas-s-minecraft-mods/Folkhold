@@ -11351,9 +11351,9 @@ CATALOGUE.update({
 
 
 def longhouse_hall():
-    """Long house A, the hall (Valeholm, 9 x 17): walls of horizontal spruce logs on a mossy plinth, and a spruce
-    roof that comes down to 3 blocks above the ground. The 2 end bays are 1 layer higher than the middle bay: the
-    ridge has a saddle. Crossed horns stand on the 2 gables, and a louvre on the ridge lets out the smoke of the long
+    """Long house A, the hall (Valeholm, 9 x 17): walls of horizontal spruce logs on a mossy plinth, and a thick
+    roof of straw that comes down to 3 blocks above the ground. The 2 end bays are 1 layer higher than the middle bay:
+    the ridge has a saddle. Crossed horns stand on the 2 gables, and a louvre on the ridge lets out the smoke of the long
     hearth. A porch roof shelters the door in the front gable. Beds: 4, on the 2 sides of the hearth."""
     rng = random.Random(3401)
     t = open_ground(9, 11, 17)
@@ -11368,14 +11368,15 @@ def longhouse_hall():
         return SPRUCE_LOG, {"axis": "x" if z in (2, 15) else "z"}
     walls(t, 1, 2, 7, 15, 1, 3, logs)
     # The roof: ridge along z, eaves at the layer 3, 1 block out on all the sides.
-    gable_roof(t, 0, 8, 1, 16, 3, SPRUCE_ROOF)
+    gable_roof(t, 0, 8, 1, 16, 3, THATCH)
+    for z in (1, 16):
+        gable_roof(t, 0, 8, z, z, 3, SPRUCE_ROOF)
     for z in (2, 15):
         gable_wall(t, 0, 8, z, 3, 1, lambda p: (SPRUCE_LOG, {"axis": "x"}))
     # The horns: 2 carved boards cross over the ridge at the 2 gables.
     for z in (1, 16):
-        t.set(3, 8, z, "minecraft:spruce_stairs", stairs("west"))
-        t.set(5, 8, z, "minecraft:spruce_stairs", stairs("east"))
-        t.set(4, 8, z, "minecraft:spruce_fence")
+        t.set(3, 7, z, "minecraft:spruce_stairs", stairs("west"))
+        t.set(5, 7, z, "minecraft:spruce_stairs", stairs("east"))
     # The smoke louvre: an opening of the ridge (z 6..11) and a small roof on posts over its middle (z 7..10). A
     # builder on a scaffolding in the ends of the opening reaches the small roof.
     for z in range(6, 12):
@@ -11391,7 +11392,7 @@ def longhouse_hall():
     for x in (2, 6):
         for y in (1, 2, 3):
             t.set(x, y, 1, "minecraft:spruce_fence")
-    gable_roof(t, 2, 6, 0, 1, 4, SPRUCE_ROOF)
+    gable_roof(t, 2, 6, 0, 1, 4, THATCH)
     front_door(t, 4, 2)
     t.set(4, 3, 2, SPRUCE_LOG, {"axis": "x"})
     t.set(4, 5, 1, *HANGING_LANTERN)
@@ -12186,8 +12187,8 @@ def bakery_bakehouse():
 def bakery_hall():
     """Bakery B, the bake hall (Valeholm, 9 x 17): a large dome oven of fieldstone stands in the front yard, with its
     mouth to the street and a tall chimney of dark bricks at its back. Counters of bread stand at the street on the 2
-    sides of the oven. The house of the baker is behind it: walls of dark logs on a mossy plinth and a steep spruce roof
-    with crossed horns on the gables."""
+    sides of the oven. The house of the baker is behind it: walls of dark logs on a mossy plinth and a steep roof of
+    bricks with crossed horns on the gables."""
     rng = random.Random(1402)
     t = open_ground(9, 15, 17)
     # The yard: a path around the oven, from the street to the door of the house.
@@ -12231,7 +12232,7 @@ def bakery_hall():
     walls(t, 1, 8, 7, 16, 1, 4, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner
           else rubble(rng, 0.5) if y == 1
           else (DARK_STRIPPED, {"axis": "x" if z in (8, 16) else "z"}))
-    top = gable_roof(t, 0, 8, 7, 16, 4, SPRUCE_ROOF, rise=1)
+    top = gable_roof(t, 0, 8, 7, 16, 4, TILE_ROOF, rise=1)
     for z in (8, 16):
         gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None) if p[0] != 4 else (SPRUCE_LOG, LOG_Y))
     # Crossed horns on the 2 gables.
@@ -13054,7 +13055,8 @@ def mason_yard():
 def mason_quarry():
     """Mason B, the quarry yard (Valeholm, 9 x 17): a gantry crane of logs spans the yard, with a block of mossy stone
     on its chain over the stacks of cut blocks. A heap of rough stone is on the other side of the path. The house of
-    the mason behind is of dark stone (cobbled deepslate) with corners of stone bricks, under a spruce hip roof."""
+    the mason behind is of dark stone (cobbled deepslate) with corners of stone bricks, under a light hip roof of stone
+    tiles."""
     rng = random.Random(1702)
     t = open_ground(9, 14, 17)
     floor_fill(t, 0, 1, 8, 9, 0, lambda p: "minecraft:cobblestone" if rng.random() < 0.35 else "minecraft:coarse_dirt")
@@ -13079,11 +13081,11 @@ def mason_quarry():
         for y in range(1, h + 1):
             t.set(x, y, z, rng.choice(("minecraft:cobblestone", "minecraft:andesite", "minecraft:stone",
                                        "minecraft:mossy_cobblestone")))
-    # The house: walls x 1..7, z 10..16 of cobbled deepslate with stone brick corners, a spruce hip roof.
+    # The house: walls x 1..7, z 10..16 of cobbled deepslate with stone brick corners, a hip roof of stone bricks.
     floor_fill(t, 1, 10, 7, 16, 0, "minecraft:spruce_planks")
     walls(t, 1, 10, 7, 16, 1, 4, lambda x, y, z, corner: "minecraft:stone_bricks" if corner
           else "minecraft:cobbled_deepslate" if y < 4 else "minecraft:polished_deepslate")
-    steep_hip_roof(t, 0, 8, 9, 16, 4, SPRUCE_ROOF, rise=1)
+    steep_hip_roof(t, 0, 8, 9, 16, 4, STONE_ROOF, rise=1)
     stack(t, 6, 15, 6, 15, 1, 7, lambda p: "minecraft:cobbled_deepslate")
     wood_door(t, 4, 1, 10, "north")
     t.set(4, 3, 10, "minecraft:polished_deepslate")
@@ -13489,7 +13491,7 @@ def apiary_cottage():
 def apiary_bee_wall():
     """Beekeeper B, the bee wall (Valeholm, 9 x 17): a long wall of fieldstone on the west side of a meadow of
     heather, with hives in its niches under a coping of stone (a bee bole wall). Bee nests stand on log stumps in the
-    meadow. The log house of the beekeeper at the back has a spruce roof with a ridge of honeycomb."""
+    meadow. The log house of the beekeeper at the back has a roof of straw with a ridge of honeycomb."""
     rng = random.Random(1902)
     t = open_ground(9, 13, 17)
     for z in range(0, 11):
@@ -13511,11 +13513,11 @@ def apiary_bee_wall():
     meadow(t, rng, [(x, z) for x in range(2, 9) for z in range(1, 10) if x != 4],
            ("minecraft:allium", "minecraft:cornflower", "minecraft:pink_tulip", "minecraft:oxeye_daisy",
             "minecraft:azure_bluet"), 0.7)
-    # The house: walls x 1..7, z 11..16, spruce logs on a plinth of rubble, a spruce roof with a honeycomb ridge.
+    # The house: walls x 1..7, z 11..16, spruce logs on a plinth of rubble, a roof of straw with a honeycomb ridge.
     floor_fill(t, 1, 11, 7, 16, 0, "minecraft:spruce_planks")
     walls(t, 1, 11, 7, 16, 1, 4, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
           else rubble(rng) if y == 1 else (SPRUCE_LOG, {"axis": "x" if z in (11, 16) else "z"}))
-    top = gable_roof(t, 0, 8, 10, 16, 4, SPRUCE_ROOF, rise=1)
+    top = gable_roof(t, 0, 8, 10, 16, 4, THATCH, rise=1)
     for z in range(10, 17):
         t.set(4, top, z, "minecraft:honeycomb_block")
     for z in (11, 16):
@@ -13669,8 +13671,8 @@ def granary_staddle():
 
 def granary_stabbur():
     """Granary B, the stabbur (Valeholm, 9 x 17): a store on spruce stilts. The upper storey of boards juts out 1 block
-    on all the sides over the lower storey of logs. The steep roof has crossed horns, and a stair goes up from the street
-    to the door, under a hoist with a hay bale. Hay and firewood are at the back."""
+    on all the sides over the lower storey of logs. The roof of turf has crossed horns, and a stair goes up from the
+    street to the door, under a hoist with a hay bale. Hay and firewood are at the back."""
     rng = random.Random(2002)
     t = open_ground(9, 15, 17)
     for z in range(0, 4):
@@ -13693,7 +13695,7 @@ def granary_stabbur():
     for x in (2, 6):
         t.set(x, 7, 4, "minecraft:spruce_trapdoor", {"facing": "north", "half": "bottom", "open": "true",
                                                      "powered": "false", "waterlogged": "false"})
-    top = gable_roof(t, 0, 8, 3, 13, 8, ROOF_DARK, rise=1)
+    top = turf_roof(t, rng, 0, 8, 3, 13, 8)
     for z in (4, 12):
         gable_wall(t, 0, 8, z, 8, 1, lambda p: ("minecraft:spruce_planks", None) if p[0] != 4 else (SPRUCE_LOG, LOG_Y))
     # The hoist out of the front gable, over the stair, with a hay bale on its chain.
@@ -13862,7 +13864,7 @@ def barracks_yard():
 def barracks_hall():
     """Barracks B, the warrior hall (Valeholm, 9 x 17): a drill yard with 3 training dummies, a row of targets on hay
     and racks of spears, inside a low palisade of logs. The banner of the faction hangs on a tall pole at the street.
-    The long hall behind has walls of dark logs, round shields (wall banners) on its front and a steep roof with crossed
+    The long hall behind has walls of dark logs, round shields (wall banners) on its front and a steep gray roof with crossed
     horns. The bunk room has 4 beds."""
     rng = random.Random(2102)
     t = open_ground(9, 14, 17)
@@ -13888,12 +13890,12 @@ def barracks_hall():
         t.set(1, y, 1, "minecraft:spruce_fence")
     t.set(1, 8, 1, "minecraft:spruce_planks")
     t.set(2, 7, 1, WALL_BANNER, {"facing": "east"})
-    # The hall: walls x 1..7, z 9..16 of dark logs on a mossy plinth, a steep spruce roof with crossed horns.
+    # The hall: walls x 1..7, z 9..16 of dark logs on a mossy plinth, a steep roof of tuff with crossed horns.
     floor_fill(t, 1, 9, 7, 16, 0, "minecraft:spruce_planks")
     walls(t, 1, 9, 7, 16, 1, 4, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner
           else rubble(rng, 0.4) if y == 1 else (DARK_STRIPPED, {"axis": "x" if z in (9, 16) else "z"}))
-    top = gable_roof(t, 0, 8, 8, 16, 4, SPRUCE_ROOF, rise=2, hollow_ridge=True)
-    solid_ridge(t, 4, top, 8, 16, SPRUCE_ROOF[2])
+    top = gable_roof(t, 0, 8, 8, 16, 4, TUFF_ROOF, rise=2, hollow_ridge=True)
+    solid_ridge(t, 4, top, 8, 16, TUFF_ROOF[2])
     for z in (9, 16):
         gable_wall(t, 0, 8, z, 4, 2, hollow_ridge=True, block=lambda p: ("minecraft:spruce_planks", None))
     for z in (8, 16):
@@ -14316,8 +14318,9 @@ def main():
         write_json(os.path.join(TEST_BUILDINGS, name + ".json"), meta)
 
 
-# The trade houses import this module by its name: a run as a script gives them the same module.
+# The homes and the trade houses import this module by its name: a run as a script gives them the same module.
 sys.modules.setdefault("village", sys.modules[__name__])
+import homes  # noqa: E402,F401
 import trades  # noqa: E402,F401
 
 if __name__ == "__main__":
