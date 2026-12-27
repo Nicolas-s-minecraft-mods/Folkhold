@@ -109,7 +109,7 @@ def stave_church():
     for x in (4, 8):
         v.log_post(t, x, 1, 1, 3, post)
     kit.jigsaw_door(t, 6, 2, "dark_oak")
-    v.building_sign(t, 6, 3, 0, "church", form="board", size="standard")
+    v.building_sign(t, 6, 3, 0, "church", form="board", size="large")
     for z in (4, 7, 10, 13):
         for x in (1, 11):
             t.set(x, 2, z, "minecraft:glass_pane")
@@ -163,8 +163,9 @@ def mead_hall():
         t.set(x, 5, 4, f"minecraft:{color}_terracotta")
     for x in (3, 5):
         t.set(x, 7, 4, "minecraft:glass_pane")
-    v.building_sign(t, 6, 4, 0, "tavern", form="wall")
-    t.set(6, 4, 1, red, {"axis": "x"})
+    for x in (2, 6):
+        v.log_post(t, x, 1, 6, 7, red)
+    v.tavern_sign(t, 6, 6, 0)
     # The porch: barrels of mead, a bench and a table.
     for x, z, y in ((1, 2, 1), (1, 2, 2), (2, 3, 1)):
         kit.barrel(t, x, z, y, "north")
@@ -276,7 +277,7 @@ def dome_temple():
         t.set(x, 10, 1, PIER)
     kit.entrance(t, 6, 2, PLAIN)
     v.wood_door(t, 6, 1, 2, "north", "jungle")
-    v.building_sign(t, 6, 3, 1, "church", form="board", size="standard")
+    v.building_sign(t, 6, 3, 1, "church", form="board", size="large")
     # The bell tower at the east side of the portal.
     for y in range(1, 13):
         for x in (10, 11, 12):
@@ -351,7 +352,7 @@ def caravan_inn():
     # The front: the door, the awning, the counter, the sign.
     kit.jigsaw_door(t, 6, 2, "jungle", path=PLAIN)
     kit.awning(t, (8, 9, 10, 11), 3, 1, ("orange", "white"))
-    v.building_sign(t, 3, 4, 1, "tavern", form="wall")
+    v.tavern_sign(t, 3, 6, 1)
     for x in (9, 10):
         t.set(x, 1, 2, "minecraft:smooth_quartz_slab", {"type": "top", "waterlogged": "false"})
         t.set(x, 2, 2, AIR)
