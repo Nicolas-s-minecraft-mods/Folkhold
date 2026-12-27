@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -64,9 +65,10 @@ public final class HomeStepTemplateGameTests {
     /**
      * In each variant of each style, each piece of a step of a home keeps the ground floor of its step 1 piece: the
      * same plot (the same width and the same depth), the job sign, the house sign, the work blocks, the doors and the
-     * beds at the same positions. Each step adds 2 beds. Each new storey of a house-workshop has 1 job sign of its job
-     * and 1 work block or more. A worker can walk from the porch to each work block and to each bed (see
-     * {@link TemplateReach#unreachable}). Each home with a piece of step 2 has a piece of step 3.
+     * beds at the same positions. Each step adds 2 beds, and each new storey has a window in its front wall. Each new
+     * storey of a house-workshop has 1 job sign of its job and 1 work block or more. A worker can walk from the porch
+     * to each work block and to each bed (see {@link TemplateReach#unreachable}). Each home with a piece of step 2 has
+     * a piece of step 3.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "home_step_templates")
     public static void eachHomeStepKeepsTheGroundFloor(GameTestHelper helper) {
@@ -184,6 +186,11 @@ public final class HomeStepTemplateGameTests {
                 problems.add(id + " must keep " + state + " at " + block.getKey().toShortString() + ": "
                         + blocks.get(block.getKey()));
             }
+        }
+        int floor = grownSize.getY() - size.getY();
+        if (blocks.entrySet().stream().noneMatch(block -> block.getKey().getZ() == 1 && block.getKey().getY() > floor
+                && block.getValue().getBlock() instanceof IronBarsBlock)) {
+            problems.add(id + " has no window in the front wall of its new storey");
         }
         long expectedBeds = beds(blocks(level, first.get())) + (long) STEP_BEDS * (step - 1);
         if (beds(blocks) != expectedBeds) {

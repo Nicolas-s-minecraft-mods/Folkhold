@@ -3517,6 +3517,7 @@ def add_storey(t, step, style):
                 if entry is None or not is_wall_block(entry[0][0]) or not is_wall_block(name):
                     entry = row_block(t, x, source, z, sx, depth)
                 out.blocks[(x, base + y, z)] = entry
+    front_windows(out, base, depth, style)
     if style.roof_at_floor:
         wall_courtyard(out, t, base, depth, style)
     # The chimneys go up through the new storey and the new roof.
@@ -3553,6 +3554,23 @@ def add_storey(t, step, style):
                 trial.fixed = set(out.fixed)
                 return trial
     raise ValueError(f"no stair and no beds for the step {step}")
+
+
+def is_window(name):
+    return name.endswith(("_pane", "iron_bars"))
+
+
+def front_windows(t, base, depth, style):
+    """Puts windows in the front wall of a new storey with the floor at the layer base: the block and the layers of the
+    windows of its side walls. A window is 2 blocks from each corner, and a wide front also has a window in the
+    middle."""
+    width = t.size[0]
+    sides = {base + y: state_at(t, x, base + y, z) for y in range(1, style.wall_top + 1) for z in range(2, depth - 1)
+             for x in (0, width - 1) if is_window(state_at(t, x, base + y, z)[0])}
+    columns = (2, width // 2, width - 3) if width > W else (2, width - 3)
+    for y, window in sides.items():
+        for x in columns:
+            t.set(x, y, 1, *window)
 
 
 def wall_courtyard(t, before, base, depth, style):
