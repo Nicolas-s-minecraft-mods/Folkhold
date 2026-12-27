@@ -14591,6 +14591,7 @@ def main():
 # The homes and the trade houses import this module by its name: a run as a script gives them the same module.
 sys.modules.setdefault("village", sys.modules[__name__])
 import banks  # noqa: E402,F401
+import capitals  # noqa: E402,F401
 import homes  # noqa: E402,F401
 import landmarks  # noqa: E402,F401
 import trades  # noqa: E402,F401

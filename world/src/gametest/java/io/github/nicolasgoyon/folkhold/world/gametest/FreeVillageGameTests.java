@@ -24,6 +24,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.FreeWalls;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -56,6 +57,8 @@ public final class FreeVillageGameTests {
     private static final int TOWN = 9;
     /** The start level of a city. */
     private static final int CITY = 13;
+    /** The start level of a capital. */
+    private static final int CAPITAL = 17;
     private static final int TOWERS = 4;
     /** The first X of the river, and its width: it is on the east side of the middle of the site. */
     private static final int RIVER = VillageSiteGrid.MAX_RADIUS + 26;
@@ -154,6 +157,35 @@ public final class FreeVillageGameTests {
         }
         helper.assertTrue(problems.isEmpty(), "Problems of the landmarks: " + problems);
         helper.succeed();
+    }
+
+    /** The capital of each culture has the grand town hall. A city, and a capital of an earlier plan version, have not. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void onlyACapitalHasTheGrandTownHall(GameTestHelper helper) {
+        Map<String, String> grand = Map.of("ashmark", "belfry_hall", "valeholm", "high_hall", "sunreach", "crown_palace");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : new int[] {CITY, CAPITAL}) {
+                compareGrandHall(helper.getLevel(), style, villageLevel, grand, villageLevel == CAPITAL, problems);
+                BuildingPlanGameTests.atVersion(PlanVersion.GRAND_TOWN_HALLS - 1, () -> {
+                    compareGrandHall(helper.getLevel(), style, villageLevel, grand, false, problems);
+                    return problems;
+                });
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the grand town halls: " + problems);
+        helper.succeed();
+    }
+
+    /** Adds a problem if the needs of a level have the grand town hall of the culture, or not, against the expected value. */
+    private static void compareGrandHall(ServerLevel level, Style style, int villageLevel, Map<String, String> grand,
+            boolean expected, List<String> problems) {
+        List<String> halls = needs(level, style, villageLevel, Optional.empty()).files().getOrDefault("town_hall", List.of())
+                .stream().map(file -> file.element().toString()).toList();
+        boolean found = halls.stream().anyMatch(hall -> hall.contains(grand.get(style.culture)));
+        if (halls.isEmpty() || found != expected) {
+            problems.add(style.culture + " " + villageLevel + ": " + halls);
+        }
     }
 
     /** Adds a problem if the kinds of the landmarks of the culture in the needs of a level are not the expected kinds. */

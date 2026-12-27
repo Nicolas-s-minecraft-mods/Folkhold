@@ -81,6 +81,7 @@ import java.util.OptionalInt;
  *   <li>{@link #CULTURE_LANDMARKS}: a village of Valeholm or of Sunreach gets the church, the tavern and the market
  *       hall of its culture. A village of an earlier version gets no church, no tavern and an open market square.</li>
  *   <li>{@link #TOWN_HALLS}: a city and a capital get the town hall of their culture.</li>
+ *   <li>{@link #GRAND_TOWN_HALLS}: a capital gets the grand town hall of its culture, of 17 x 21.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -162,8 +163,10 @@ public final class PlanVersion {
     public static final int CULTURE_LANDMARKS = 32;
     /** The version of the town halls. */
     public static final int TOWN_HALLS = 33;
+    /** The version of the grand town halls of the capitals. */
+    public static final int GRAND_TOWN_HALLS = 34;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = TOWN_HALLS;
+    public static final int LATEST = GRAND_TOWN_HALLS;
 
     private PlanVersion() {
     }
