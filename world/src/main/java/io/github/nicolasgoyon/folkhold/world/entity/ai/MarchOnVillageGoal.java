@@ -75,6 +75,8 @@ public class MarchOnVillageGoal extends Goal {
     private static final double RECRUIT_RADIUS = 16.0;
     /** The raider calculates a new path at this interval, in ticks. */
     private static final int PATH_INTERVAL = 40;
+    /** A raider with no way to the heart looks for a way again after this time, or when it opens a gate, in ticks. */
+    private static final int WAY_INTERVAL = 200;
     private static final double SPEED = 1.0;
     /**
      * The length of the path search of the march, in blocks. The way from a gate to the heart goes around the buildings
@@ -131,6 +133,7 @@ public class MarchOnVillageGoal extends Goal {
     private boolean arrived;
     private int nextRecruit;
     private int nextPath;
+    private int nextWay;
 
     public MarchOnVillageGoal(Raider raider) {
         this.raider = raider;
@@ -171,6 +174,7 @@ public class MarchOnVillageGoal extends Goal {
     public void start() {
         raider.getNavigation().setRequiredPathLength(PATH_LENGTH);
         nextPath = 0;
+        nextWay = 0;
         entering = null;
         forcing = null;
     }
@@ -227,12 +231,17 @@ public class MarchOnVillageGoal extends Goal {
         Predicate<VillageExits.Approach> fits = approach -> approach.fits(level, width(), height());
         RaidMarch.Leg leg = RaidMarch.next(walls, isOpen, fits, raider.blockPosition(), entering);
         if (leg.entering() == null && leg.target().equals(heart)) {
-            Path way = raider.getNavigation().createPath(heart, 1);
+            // A search for the heart replaces the target of the navigation: a raider on its way to a gate would start a
+            // new path each time.
+            Path way = raider.tickCount < nextWay ? null : raider.getNavigation().createPath(heart, 1);
             if (way != null && way.canReach()) {
                 entering = null;
                 forcing = null;
                 raider.getNavigation().moveTo(way, SPEED);
                 return;
+            }
+            if (raider.tickCount >= nextWay) {
+                nextWay = raider.tickCount + WAY_INTERVAL;
             }
             leg = RaidMarch.nextInner(walls, isOpen, fits, raider.blockPosition(), entering);
         }
@@ -313,6 +322,7 @@ public class MarchOnVillageGoal extends Goal {
         forceGate = null;
         blockedOpened = true;
         nextPath = 0;
+        nextWay = 0;
         return false;
     }
 
@@ -376,6 +386,7 @@ public class MarchOnVillageGoal extends Goal {
         forceTicks = 0;
         forceGate = null;
         nextPath = 0;
+        nextWay = 0;
         return false;
     }
 

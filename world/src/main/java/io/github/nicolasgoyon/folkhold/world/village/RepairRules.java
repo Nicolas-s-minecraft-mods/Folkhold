@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.block.state.properties.Property;
  *   <li>A missing wild plant: grass, ferns, flowers (tag {@link #WILD_PLANTS}).</li>
  *   <li>The blocks that the weather and the plants add on an empty position: snow, grass, flowers, trees (tag
  *       {@link #NATURAL}).</li>
+ *   <li>A fluid that flows on an empty position: it goes away with its source.</li>
  *   <li>The technical blocks of the structures: jigsaw blocks, structure blocks.</li>
  * </ul>
  *
@@ -110,7 +112,7 @@ public final class RepairRules {
             return false;
         }
         if (expected.isAir()) {
-            return !actual.isAir() && !actual.is(NATURAL);
+            return !actual.isAir() && !actual.is(NATURAL) && !isFlowingFluid(actual);
         }
         if (expected.getBlock() instanceof FarmlandBlock && !actual.hasProperty(BlockStateProperties.MOISTURE)) {
             return true;
@@ -140,6 +142,11 @@ public final class RepairRules {
             }
         }
         return false;
+    }
+
+    /** A block of water or lava that is not a source. */
+    private static boolean isFlowingFluid(BlockState state) {
+        return state.getBlock() instanceof LiquidBlock && !state.getFluidState().isSource();
     }
 
     /** A block that the generation of a structure removes: a repair never changes it. */

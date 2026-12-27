@@ -659,9 +659,15 @@ final class TestSupport {
         setDayTime(level, dayTime);
     }
 
-    /** Sets the time of the default clock of the dimension of the level (the day time in the overworld). */
+    /**
+     * Sets the time of the default clock of the dimension of the level (the day time in the overworld). The level
+     * calculates the light of the sky one time per tick, before the time changes. This method calculates it at once:
+     * {@link ServerLevel#isDarkOutside} is right at the tick 0 of a test that starts after a test at night.
+     */
     static void setDayTime(ServerLevel level, long dayTime) {
         level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().setTotalTicks(clock, dayTime));
+        level.environmentAttributes().invalidateTickCache();
+        level.updateSkyBrightness();
     }
 
     /**

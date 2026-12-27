@@ -46,6 +46,7 @@ import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.Handymen;
 import io.github.nicolasgoyon.folkhold.world.village.HangingGround;
+import io.github.nicolasgoyon.folkhold.world.village.RaidHunts;
 import io.github.nicolasgoyon.folkhold.world.village.RaidShelters;
 import io.github.nicolasgoyon.folkhold.world.village.RingWall;
 import io.github.nicolasgoyon.folkhold.world.village.RoundGuards;
@@ -2258,9 +2259,13 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 VillageLand.check(serverLevel, heart);
             }
         }
-        if (heart.layout.isScanned() && level instanceof ServerLevel serverLevel
-                && RaidShelters.raidAt(serverLevel, pos).isPresent()) {
-            RaidShelters.shelter(serverLevel, VillageFolk.inhabitants(serverLevel, pos), heart.layout.beds());
+        if (heart.layout.isScanned() && level instanceof ServerLevel serverLevel) {
+            RaidShelters.raidAt(serverLevel, pos).ifPresent(raid -> {
+                RaidShelters.shelter(serverLevel, VillageFolk.inhabitants(serverLevel, pos), heart.layout.beds());
+                if (level.getGameTime() - heart.lastThreatTick >= RaidHunts.QUIET_TICKS) {
+                    RaidHunts.hunt(heart.getUnits(), raid);
+                }
+            });
         }
         long calmDelayTicks = WorldConfig.CALM_DELAY_SECONDS.get() * 20L;
         if (heart.alertState != AlertState.CALM && level.getGameTime() - heart.lastBellTick >= BELL_INTERVAL) {

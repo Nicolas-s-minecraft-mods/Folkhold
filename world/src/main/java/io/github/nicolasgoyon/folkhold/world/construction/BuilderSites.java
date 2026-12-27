@@ -1,9 +1,14 @@
 package io.github.nicolasgoyon.folkhold.world.construction;
 
+import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
+import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -11,8 +16,10 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -69,7 +76,45 @@ public final class BuilderSites {
         return BuilderSiteData.get(level).addRepair(heart, reference, positions);
     }
 
-    /** The sites of a village, from the oldest to the newest. */
+    /**
+     * Starts a repair site before another site of the village: the builders do the repair, then they go on with the
+     * other site.
+     *
+     * @param level     the level
+     * @param next      the site that waits for the end of the repair
+     * @param reference the structure pieces of the village
+     * @param positions the damaged positions, 1 or more
+     * @return the site
+     */
+    public static BuilderSite startRepairBefore(ServerLevel level, BuilderSite next, VillageReference reference,
+            Set<BlockPos> positions) {
+        return BuilderSiteData.get(level).addRepairBefore(next, next.heart(), reference, positions);
+    }
+
+    /**
+     * True if the stock of a village has the materials of blocks on empty positions, all together. A repair with free
+     * materials, a village with no economy, and a crop that the repairs replant for free need no materials.
+     *
+     * @param level  the level
+     * @param heart  the village heart
+     * @param blocks the block state at each position
+     * @return true if the builders can place all the blocks now
+     */
+    public static boolean isRepairInStock(ServerLevel level, VillageHeartBlockEntity heart,
+            Map<BlockPos, BlockState> blocks) {
+        if (WorldConfig.CONSTRUCTION_FREE_REPAIRS.get()) {
+            return true;
+        }
+        List<BuilderMaterials.Material> needed = new ArrayList<>();
+        blocks.forEach((pos, state) -> {
+            if (!VillageRepairs.isFreeReplant(state, false)) {
+                needed.addAll(BuilderMaterials.placement(level, pos, state, Blocks.AIR.defaultBlockState()));
+            }
+        });
+        return new SiteMaterials().inStock(needed, BuilderSite.economyOf(level, heart));
+    }
+
+    /** The sites of a village, in the order of the work. */
     public static List<BuilderSite> of(ServerLevel level, BlockPos heart) {
         return all(level).stream().filter(site -> site.heart().equals(heart)).toList();
     }
@@ -88,7 +133,7 @@ public final class BuilderSites {
         return count;
     }
 
-    /** The sites of a level, from the oldest to the newest. */
+    /** The sites of a level, in the order of the work (see {@link BuilderSiteData#sites}). */
     public static List<BuilderSite> all(ServerLevel level) {
         BuilderSiteData data = BuilderSiteData.find(level);
         return data == null ? List.of() : List.copyOf(data.sites());
