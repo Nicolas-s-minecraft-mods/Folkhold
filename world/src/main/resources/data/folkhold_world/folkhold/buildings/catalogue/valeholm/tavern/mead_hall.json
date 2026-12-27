@@ -1,0 +1,49 @@
+{
+  "type": "tavern",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/tavern/mead_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/tavern/plains/mead_hall",
+    "birch": "folkhold_world:catalogue/valeholm/tavern/birch/mead_hall",
+    "savanna": "folkhold_world:catalogue/valeholm/tavern/savanna/mead_hall",
+    "desert": "folkhold_world:catalogue/valeholm/tavern/desert/mead_hall",
+    "swamp": "folkhold_world:catalogue/valeholm/tavern/swamp/mead_hall"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 20,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        6,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall",
+      "size": "large"
+    },
+    "beds": 0,
+    "work_blocks": 10
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

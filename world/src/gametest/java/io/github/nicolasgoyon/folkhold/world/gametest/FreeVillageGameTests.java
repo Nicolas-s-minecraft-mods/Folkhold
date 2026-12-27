@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Building;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
@@ -50,6 +51,9 @@ public final class FreeVillageGameTests {
     private static final int SIZE = 160;
     /** The start level of each tier. */
     private static final List<Integer> LEVELS = List.of(1, 5, 9, 13, 17);
+    /** The start levels of a village and of a town. */
+    private static final int VILLAGE = 5;
+    private static final int TOWN = 9;
     private static final int TOWERS = 4;
     /** The first X of the river, and its width: it is on the east side of the middle of the site. */
     private static final int RIVER = VillageSiteGrid.MAX_RADIUS + 26;
@@ -110,6 +114,47 @@ public final class FreeVillageGameTests {
         }
         helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
         helper.succeed();
+    }
+
+    /**
+     * Each culture has its own landmarks: a church and a tavern from the level of a village, and a market hall from the
+     * level of a town. A village of Valeholm or Sunreach of an earlier plan version has no landmark.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void eachCultureHasItsLandmarks(GameTestHelper helper) {
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : LEVELS) {
+                List<String> expected = new ArrayList<>();
+                if (villageLevel >= VILLAGE) {
+                    expected.addAll(List.of("church", "tavern"));
+                }
+                if (villageLevel >= TOWN) {
+                    expected.add("market");
+                }
+                compareLandmarks(helper.getLevel(), style, villageLevel, expected, problems);
+                if (!style.folder.isEmpty()) {
+                    BuildingPlanGameTests.atVersion(PlanVersion.CULTURE_LANDMARKS - 1, () -> {
+                        compareLandmarks(helper.getLevel(), style, villageLevel, List.of(), problems);
+                        return problems;
+                    });
+                }
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the landmarks: " + problems);
+        helper.succeed();
+    }
+
+    /** Adds a problem if the kinds of the landmarks of the culture in the needs of a level are not the expected kinds. */
+    private static void compareLandmarks(ServerLevel level, Style style, int villageLevel, List<String> expected,
+            List<String> problems) {
+        FreeNeeds needs = needs(level, style, villageLevel, Optional.empty());
+        List<String> found = Stream.of("church", "tavern", "market").filter(kind -> needs.files()
+                .getOrDefault(kind, List.of()).stream().anyMatch(file -> file.element().toString()
+                        .contains("catalogue/" + style.culture + "/" + kind + "/"))).toList();
+        if (!found.equals(expected)) {
+            problems.add(style.culture + " " + villageLevel + ": " + found + " in place of " + expected);
+        }
     }
 
     /**

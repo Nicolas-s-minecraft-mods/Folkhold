@@ -8768,19 +8768,19 @@ CATALOGUE.update({
 # the market square (see market), under a roof on posts. The ground floor is open on all the sides: the arcade is the
 # sign of the type. The workers trade under the roof.
 TILE_ROOF = ("minecraft:brick_stairs", "minecraft:brick_slab", "minecraft:bricks")
-MARKET_CORNERS = ((0, 0), (14, 0), (0, 8), (14, 8))
 
 
-def market_ground(height):
-    """The market square of the wide layout (15 x 9) in a template of a height, with no lamp posts at the corners."""
-    square = market("wide")
+def market_ground(height, layout="wide", culture=None):
+    """The market square of a layout and a culture in a template of a height, with no lamp posts at the corners."""
+    square = market(layout, culture)
     t = Template(square.size[0], height, square.size[2])
     t.fill(0, 1, 0, square.size[0] - 1, height - 1, square.size[2] - 1, "minecraft:air")
     for pos, entry in square.blocks.items():
         t.blocks[pos] = entry
-    for x, z in MARKET_CORNERS:
-        for y in (1, 2, 3):
-            t.set(x, y, z, "minecraft:air")
+    for x in (0, square.size[0] - 1):
+        for z in (0, square.size[2] - 1):
+            for y in (1, 2, 3):
+                t.set(x, y, z, "minecraft:air")
     return t
 
 
@@ -14321,6 +14321,7 @@ def main():
 # The homes and the trade houses import this module by its name: a run as a script gives them the same module.
 sys.modules.setdefault("village", sys.modules[__name__])
 import homes  # noqa: E402,F401
+import landmarks  # noqa: E402,F401
 import trades  # noqa: E402,F401
 
 if __name__ == "__main__":
