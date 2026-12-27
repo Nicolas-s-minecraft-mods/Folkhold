@@ -214,7 +214,7 @@ public final class ClientWorkshop {
         UiDraw.fill(graphics, panel, UiTheme.HUD);
         for (int i = 0; i < lines.size(); i++) {
             boolean last = i == lines.size() - 1;
-            int color = i == 0 ? UiTheme.GOLD : last ? UiTheme.TEXT_FAINT : i >= warnings ? UiTheme.TEXT_URGENT
+            int color = i == 0 ? UiTheme.GOLD : last ? UiTheme.TEXT_MUTED : i >= warnings ? UiTheme.TEXT_URGENT
                     : UiTheme.TEXT;
             UiText.draw(graphics, font, lines.get(i), panel.x() + PAD, panel.y() + PAD + i * step, width, color);
         }
