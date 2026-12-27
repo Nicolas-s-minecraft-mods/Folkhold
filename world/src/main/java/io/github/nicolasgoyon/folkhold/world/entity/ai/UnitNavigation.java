@@ -23,17 +23,30 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
  *   <li>The path finder searches in a radius of at least {@link #MIN_PATH_RANGE} blocks, with
  *       {@link #NODES_MULTIPLIER} times more nodes than a vanilla mob. A unit can go around a wall or through a
  *       gate of the village to reach a target behind the wall.</li>
+ *   <li>A search to a target at {@link #LONG_DISTANCE} blocks or more uses the radius {@link #LONG_PATH_RANGE}, with
+ *       more nodes: a unit goes from wall to wall of a large village. After a long search with no complete path, the
+ *       next searches are short for {@link #FAILED_SEARCH_TICKS} ticks.</li>
  *   <li>The navigation counts its path searches ({@link #searches()}): a search is costly, and the goals of the
  *       units wait between two searches when a path fails.</li>
  * </ul>
  */
 public class UnitNavigation extends GroundPathNavigation {
-    /** Minimum search radius of the path finder, in blocks. The village is 39 blocks wide. */
+    /** Minimum search radius of the path finder, in blocks. */
     public static final float MIN_PATH_RANGE = 64.0F;
     /** Multiplier of the maximum number of nodes that the path finder visits. */
     public static final float NODES_MULTIPLIER = 4.0F;
 
+    /** A search to a target at this distance or farther is long, in blocks. */
+    public static final int LONG_DISTANCE = 32;
+    /** Search radius of a long search, in blocks: from wall to wall of a large village, around its houses. */
+    public static final float LONG_PATH_RANGE = 160.0F;
+    /** The searches are short for this time after a long search with no complete path, in ticks. */
+    public static final int FAILED_SEARCH_TICKS = 100;
+    /** The path length of a vanilla mob. */
+    private static final float VANILLA_PATH_LENGTH = 16.0F;
+
     private long searches;
+    private long shortUntil;
 
     public UnitNavigation(Mob mob, Level level) {
         super(mob, level);
@@ -51,7 +64,20 @@ public class UnitNavigation extends GroundPathNavigation {
     protected Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy,
             float followRange) {
         searches++;
-        return super.createPath(targets, regionOffset, offsetUpward, accuracy, Math.max(followRange, MIN_PATH_RANGE));
+        boolean isLong = level.getGameTime() >= shortUntil
+                && targets.stream().noneMatch(target -> target.closerThan(mob.blockPosition(), LONG_DISTANCE));
+        if (!isLong) {
+            return super.createPath(targets, regionOffset, offsetUpward, accuracy,
+                    Math.max(followRange, MIN_PATH_RANGE));
+        }
+        // The path length gives the maximum number of nodes of the path finder.
+        setRequiredPathLength(LONG_PATH_RANGE);
+        Path path = super.createPath(targets, regionOffset, offsetUpward, accuracy, LONG_PATH_RANGE);
+        setRequiredPathLength(VANILLA_PATH_LENGTH);
+        if (path == null || !path.canReach()) {
+            shortUntil = level.getGameTime() + FAILED_SEARCH_TICKS;
+        }
+        return path;
     }
 
     @Override
