@@ -21,7 +21,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
- * The construction sites of the builders in one level (see {@link BuilderSite}), from the oldest to the newest. Saved
+ * The construction sites of the builders in one level (see {@link BuilderSite}), in the order of the work. Saved
  * in the data of the level ({@code folkhold_builder_sites.dat}).
  */
 public final class BuilderSiteData extends SavedData {
@@ -46,7 +46,7 @@ public final class BuilderSiteData extends SavedData {
         return TagSavedData.find(level, TYPE);
     }
 
-    /** The sites, from the oldest to the newest. */
+    /** The sites, in the order of the work: the sites of one village come one after the other. */
     List<BuilderSite> sites() {
         return Collections.unmodifiableList(sites);
     }
@@ -64,6 +64,15 @@ public final class BuilderSiteData extends SavedData {
     BuilderSite addRepair(BlockPos heart, VillageReference reference, Set<BlockPos> positions) {
         BuilderSite site = BuilderSite.repair(nextId++, heart, reference, positions);
         sites.add(site);
+        setDirty();
+        return site;
+    }
+
+    /** Adds a repair site directly before another site: the builders do the repair first. */
+    BuilderSite addRepairBefore(BuilderSite next, BlockPos heart, VillageReference reference,
+            Set<BlockPos> positions) {
+        BuilderSite site = BuilderSite.repair(nextId++, heart, reference, positions);
+        sites.add(Math.max(0, sites.indexOf(next)), site);
         setDirty();
         return site;
     }
