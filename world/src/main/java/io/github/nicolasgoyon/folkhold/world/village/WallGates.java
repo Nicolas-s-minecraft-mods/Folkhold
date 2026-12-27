@@ -22,6 +22,8 @@ public final class WallGates {
     public static final String GATE = "gate";
     /** No gate: a village with no structure pieces. */
     public static final WallGates NONE = new WallGates(List.of());
+    /** A pier starts at this horizontal distance from the box of its gate or nearer, in blocks. */
+    private static final int PIER_DISTANCE = 2;
 
     private final List<Gate> gates;
 
@@ -70,5 +72,18 @@ public final class WallGates {
      */
     public Optional<Direction> out(BlockPos pos) {
         return gates.stream().filter(gate -> gate.box().isInside(pos)).map(Gate::out).findFirst();
+    }
+
+    /**
+     * The direction of a pier: the direction out of the village at the gate where the pier starts.
+     *
+     * @param pier the box of the pier or of the port
+     * @return the direction, or empty for a pier that does not start at a gate of a wall
+     */
+    public Optional<Direction> outOf(BoundingBox pier) {
+        return gates.stream().filter(gate -> gate.box().inflatedBy(PIER_DISTANCE).intersects(pier))
+                .filter(gate -> pier.getCenter().subtract(gate.box().getCenter()).get(gate.out().getAxis())
+                        * gate.out().getAxisDirection().getStep() > 0)
+                .map(Gate::out).findFirst();
     }
 }
