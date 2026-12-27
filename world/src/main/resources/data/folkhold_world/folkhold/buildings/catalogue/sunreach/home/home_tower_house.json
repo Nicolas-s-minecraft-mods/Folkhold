@@ -1,0 +1,51 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/home/home_tower_house",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/home/plains/home_tower_house",
+    "birch": "folkhold_world:catalogue/sunreach/home/birch/home_tower_house",
+    "savanna": "folkhold_world:catalogue/sunreach/home/savanna/home_tower_house",
+    "desert": "folkhold_world:catalogue/sunreach/home/desert/home_tower_house",
+    "swamp": "folkhold_world:catalogue/sunreach/home/swamp/home_tower_house"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 19,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 4,
+    "work_blocks": 4
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

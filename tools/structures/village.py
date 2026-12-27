@@ -7059,7 +7059,8 @@ def building_files():
             beds = 0 if kind == GARRISON_TYPE else bed_count(t)
             meta["markers"] = {**({"sign": sign} if sign else {}), "beds": beds, "work_blocks": work}
             replaced = style_of(v) == BASE_STYLE and name in CATALOGUE_REPLACES
-            meta["pools"] = {pool_name: 0 for pool_name in pool_weights} if replaced else pool_weights
+            meta["pools"] = {pool_name: 0 for pool_name in pool_weights} if replaced else {
+                **pool_weights, **CATALOGUE_WEIGHTS.get((style_of(v), name), {})}
             meta.update({"author": AUTHOR, "source": SOURCE, "license": LICENSE})
             files[os.path.join(BUILDINGS, *v.path(name).split("/")) + ".json"] = meta
     return files
@@ -7117,6 +7118,9 @@ CATALOGUE = {}
 # The pieces of the base style that a catalogue building replaces: their metadata files keep the pools with a weight
 # of 0. The template pools keep them for the worlds of an earlier plan version.
 CATALOGUE_REPLACES = set()
+# The weights of the plain homes of a style in the building files: the homes of the catalogue have the larger share. The
+# template pools keep the weights of STYLE_HOUSES for the worlds of an earlier plan version.
+CATALOGUE_WEIGHTS = {("sunreach", "house_cottage"): {"houses": 1}, ("sunreach", "house_cottage_courtyard"): {"houses": 1}}
 
 
 def catalogue_path(piece, name, variant=None):
