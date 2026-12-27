@@ -5,6 +5,9 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,8 +34,8 @@ public final class TownRaidGameTests {
     }
 
     /**
-     * A town with its full garrison gets a raid of level {@value #RAID_LEVEL} at noon. Each wave comes, and the raid ends
-     * with a victory of the town: no raider stays blocked at the walls.
+     * A town with its full garrison gets a raid of level {@value #RAID_LEVEL} at noon. Each wave starts out of the
+     * walls, and the raid ends with a victory of the town: no raider stays blocked at the walls.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "town_raid")
     public static void townHoldsAgainstACompleteRaid(GameTestHelper helper) {
@@ -41,6 +44,7 @@ public final class TownRaidGameTests {
         Raid[] raid = {null};
         long[] lastChange = {0L};
         int[] waves = {0};
+        List<String> inWalls = new ArrayList<>();
         List<?>[] lastState = {List.of()};
         helper.onEachTick(() -> {
             if (raid[0] == null) {
@@ -85,6 +89,11 @@ public final class TownRaidGameTests {
                                     waves[0], helper.getTick() - lastChange[0], town.heart().getGarrison().aliveCount(),
                                     VillageFolk.inhabitants(level, town.heart().getBlockPos()).size(),
                                     describe(raid[0], town.heart().getBlockPos()));
+                            VillageWalls walls = VillageRaids.walls(level, town.heart().getBlockPos());
+                            if (!raid[0].getAllRaiders().stream()
+                                    .allMatch(raider -> walls.isOutside(raider.blockPosition()))) {
+                                inWalls.add("wave " + waves[0] + " " + describe(raid[0], walls.heart()));
+                            }
                         }
                         lastState[0] = state;
                         lastChange[0] = helper.getTick();
@@ -92,6 +101,7 @@ public final class TownRaidGameTests {
                     helper.assertTrue(raid[0].isOver() || raid[0].isStopped()
                             || helper.getTick() - lastChange[0] > STALL_TICKS, "Waiting for the end of the raid");
                 })
+                .thenExecute(() -> helper.assertTrue(inWalls.isEmpty(), "Waves with a start in the walls: " + inWalls))
                 .thenExecute(() -> helper.assertTrue(raid[0].isVictory(), "The town must win against the raid: wave "
                         + raid[0].getGroupsSpawned() + ", loss " + raid[0].isLoss() + ", "
                         + town.heart().getGarrison().aliveCount() + " units, raiders: "
