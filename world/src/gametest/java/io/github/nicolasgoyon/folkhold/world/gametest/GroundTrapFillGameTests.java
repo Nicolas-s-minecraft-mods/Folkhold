@@ -102,6 +102,11 @@ public final class GroundTrapFillGameTests {
     /** The box of a building over the north end of the dry cut. The fill does not change it. */
     private static final BoundingBox BUILDING = new BoundingBox(8, 1, 6, 13, DEPTH + 4, 9);
 
+    /** The wide hole: a square hole in the ground. */
+    private static final int WIDE_MIN = 9;
+    private static final int WIDE_SIZE = 18;
+    private static final int WIDE_DEPTH = 7;
+
     private GroundTrapFillGameTests() {
     }
 
@@ -441,6 +446,39 @@ public final class GroundTrapFillGameTests {
             }
         }
         helper.assertTrue(south == 1, "The stair must be one block far from the building: " + south);
+        helper.succeed();
+    }
+
+    /**
+     * The mouth of a wide and deep cave: a hole of {@value #WIDE_SIZE} x {@value #WIDE_SIZE} blocks, {@value #WIDE_DEPTH}
+     * blocks deep. The covers go on across the hole: 1 round closes it at the level of its rim.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_wide", skyAccess = true)
+    public static void wideDeepHoleClosesInOneRound(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, ARENA);
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                boolean hole = x >= WIDE_MIN && x < WIDE_MIN + WIDE_SIZE && z >= WIDE_MIN && z < WIDE_MIN + WIDE_SIZE;
+                for (int y = 1; y <= WIDE_DEPTH && !hole; y++) {
+                    setQuietly(helper, new BlockPos(x, y, z), Blocks.STONE.defaultBlockState());
+                }
+            }
+        }
+        TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosedStream(helper.absolutePos(new BlockPos(0, 1, 0)),
+                helper.absolutePos(new BlockPos(ARENA - 1, WIDE_DEPTH, ARENA - 1))).forEach(pos -> helper.getLevel()
+                        .setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS)));
+        GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(),
+                helper.absolutePos(new BlockPos(3, WIDE_DEPTH + 1, 3)), area(helper), WallZones.NONE, pos -> false,
+                List.of(), true);
+        helper.assertTrue(report.before() == WIDE_SIZE * WIDE_SIZE && report.after() == 0 && report.rounds() == 1
+                && report.covers() == WIDE_SIZE * WIDE_SIZE, "1 round must close the hole: " + report);
+        for (int x = 0; x < WIDE_SIZE; x++) {
+            for (int z = 0; z < WIDE_SIZE; z++) {
+                BlockPos lid = new BlockPos(WIDE_MIN + x, WIDE_DEPTH, WIDE_MIN + z);
+                helper.assertTrue(!helper.getBlockState(lid).isAir() && helper.getBlockState(lid.below()).isAir()
+                        && helper.getBlockState(lid.above()).isAir(), "A cover must be at the level of the rim: " + lid);
+            }
+        }
         helper.succeed();
     }
 
