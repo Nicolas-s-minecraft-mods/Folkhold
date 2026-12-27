@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -50,6 +51,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       changed keeps its blocks, until the mod has the building that the player exported.</li>
  *   <li><b>Export</b>: a look at all the plots, then the file {@code folkhold/exports/buildings-<date>.zip} in the
  *       folder of the game, with the files of the changed plots (see {@link WorkshopArchive}).</li>
+ *   <li>An error on a plot does not stop a job: the log has the error, and the job continues with the next plot.</li>
  *   <li>The players see the progress above their hotbar.</li>
  * </ul>
  *
@@ -80,10 +82,16 @@ public final class WorkshopJobs {
     private abstract static class Job {
         private final Deque<Runnable> steps = new ArrayDeque<>();
         private int total;
+        /** The number of plots with an error. */
+        private int failed;
 
         void add(Runnable step) {
             steps.add(step);
             total++;
+        }
+
+        int failed() {
+            return failed;
         }
 
         /** The name of the job in the progress text. */
@@ -147,7 +155,7 @@ public final class WorkshopJobs {
         long start = Util.getNanos();
         try {
             while (!job.steps.isEmpty() && Util.getNanos() - start < TICK_BUDGET_NANOS) {
-                job.steps.remove().run();
+                runStep(job);
             }
             if (job.steps.isEmpty()) {
                 running = null;
@@ -156,12 +164,21 @@ public final class WorkshopJobs {
                 WorkshopActions.broadcastList(level);
             }
         } catch (RuntimeException e) {
-            running = null;
-            FolkholdWorld.LOGGER.error("[Folkhold] building workshop: the job {} stops", job.name(), e);
+            FolkholdWorld.LOGGER.error("[Folkhold] building workshop: error at the end of the job {}", job.name(), e);
         }
         Component progress = job.steps.isEmpty() ? Component.empty() : Component.translatable(KEY + job.name(),
                 job.total - job.steps.size(), job.total);
         level.players().forEach(player -> player.sendOverlayMessage(progress));
+    }
+
+    /** Does the next step of a job. */
+    private static void runStep(Job job) {
+        try {
+            job.steps.remove().run();
+        } catch (RuntimeException e) {
+            job.failed++;
+            FolkholdWorld.LOGGER.error("[Folkhold] building workshop: error on a plot in the job {}", job.name(), e);
+        }
     }
 
     /** Looks at the plot of a player, and sends its state if it is new. */
@@ -213,7 +230,7 @@ public final class WorkshopJobs {
 
             @Override
             void end() {
-                FolkholdWorld.LOGGER.info("Building workshop: {} plots", data.plots().size());
+                FolkholdWorld.LOGGER.info("Building workshop: {} plots, {} errors", data.plots().size(), failed());
             }
         };
         boolean empty = data.plots().isEmpty();
@@ -271,6 +288,7 @@ public final class WorkshopJobs {
         WorkshopData data = WorkshopData.get(level.getServer());
         WorkshopArchive archive = new WorkshopArchive();
         List<String> warned = new ArrayList<>();
+        Map<Plot, Long> hashes = new LinkedHashMap<>();
         Path file = exports().resolve("buildings-" + LocalDateTime.now(ZoneId.systemDefault()).format(DATE) + ".zip");
         Job job = new Job() {
             @Override
@@ -280,17 +298,21 @@ public final class WorkshopJobs {
 
             @Override
             void end() {
-                finishExport(level.getServer(), player.getUUID(), archive, file, warned);
+                if (finishExport(level.getServer(), player.getUUID(), archive, file, warned.size(), failed())) {
+                    hashes.forEach(Plot::setExportHash);
+                }
             }
         };
         for (Plot plot : List.copyOf(data.plots())) {
-            job.add(() -> exportPlot(level, plot, archive, warned));
+            job.add(() -> exportPlot(level, plot, archive, warned, hashes));
         }
         running = job;
         return true;
     }
 
-    private static void exportPlot(ServerLevel level, Plot plot, WorkshopArchive archive, List<String> warned) {
+    /** Adds a changed plot to the archive. The hashes get the hash of its blocks. */
+    private static void exportPlot(ServerLevel level, Plot plot, WorkshopArchive archive, List<String> warned,
+            Map<Plot, Long> hashes) {
         PlotArea area = Workshop.area(level, plot.index());
         PlotStatus status = Workshop.look(area, plot);
         if (!status.changed()) {
@@ -303,15 +325,22 @@ public final class WorkshopJobs {
         if (export.isPresent()) {
             try {
                 archive.add(export.get(), plot.isCreated(), status.warnings());
-                plot.setExportHash(area.scan().hash());
+                hashes.put(plot, area.scan().hash());
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
         }
     }
 
-    private static void finishExport(MinecraftServer server, UUID playerId, WorkshopArchive archive, Path file,
-            List<String> warned) {
+    /**
+     * Writes the export file and sends the result to the player.
+     *
+     * @param warned the number of exported buildings with a warning
+     * @param failed the number of buildings that the file does not have because of an error
+     * @return true if the file is written
+     */
+    private static boolean finishExport(MinecraftServer server, UUID playerId, WorkshopArchive archive, Path file,
+            int warned, int failed) {
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
         boolean written = false;
         if (archive.count() > 0) {
@@ -324,17 +353,21 @@ public final class WorkshopJobs {
             }
         }
         if (player == null) {
-            return;
+            return written;
         }
-        if (archive.count() == 0) {
+        if (archive.count() == 0 && failed == 0) {
             WorkshopActions.result(player, false, -1, "export_nothing");
         } else if (!written) {
             WorkshopActions.result(player, false, -1, "export_failed", file.toString());
-        } else if (warned.isEmpty()) {
+        } else if (failed > 0) {
+            WorkshopActions.result(player, false, -1, "export_incomplete", archive.count(),
+                    file.getFileName().toString(), failed);
+        } else if (warned == 0) {
             WorkshopActions.result(player, true, -1, "export", archive.count(), file.getFileName().toString());
         } else {
             WorkshopActions.result(player, true, -1, "export_warnings", archive.count(),
-                    file.getFileName().toString(), warned.size());
+                    file.getFileName().toString(), warned);
         }
+        return written;
     }
 }

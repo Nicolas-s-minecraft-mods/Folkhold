@@ -147,9 +147,23 @@ public final class RingWall {
         public Optional<VillageReference> reference(ServerLevel level) {
             if (reference == null) {
                 List<StructurePiece> parts = startedPieces(level);
-                reference = parts.isEmpty() ? null : referenceOf(level, parts);
+                reference = parts.isEmpty() ? null : referenceOf(level, parts).withGrounds(closedGrounds());
             }
             return Optional.ofNullable(reference);
+        }
+
+        /** The ground in each planned wall of a village with a free outline, when all the parts have a site. */
+        private List<VillageGround> closedGrounds() {
+            List<VillageGround> grounds = new ArrayList<>();
+            int open = parts(pieces).stream().mapToInt(Part::first).filter(first -> !started.contains(first)).min()
+                    .orElse(pieces.size());
+            // The outline of a wall is the last piece of its plan.
+            for (StructurePiece piece : pieces.subList(0, open)) {
+                if (piece instanceof FreeOutlinePiece outline) {
+                    grounds.add(outline.ground());
+                }
+            }
+            return grounds;
         }
 
         /**
@@ -355,7 +369,7 @@ public final class RingWall {
         }
         return new VillageReference(templates, palisades, BoundingBox.encapsulatingBoxes(boxes),
                 plots, Optional.empty(), List.of(), streetColumns,
-                Map.of(), List.of(), fronts);
+                Map.of(), List.of(), fronts, List.of());
     }
 
     /**

@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeOutlinePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreePlotPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
@@ -92,11 +93,13 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
  * @param streets   the surface blocks of the streets that the repairs keep (see {@link StreetBlocks})
  * @param paths     the boxes of the paths of the gates
  * @param gateFronts the boxes of the flat terrain of the gates
+ * @param grounds   the ground in each closed wall of a village with a free outline, the inner wall first. The saved data
+ *                  of a reference does not keep them. Another village has none.
  */
 public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Optional<BoundingBox> area,
         List<VillagePlots.Plot> plots, Optional<Identifier> homes, List<BoundingBox> piers,
         List<BlockPos> streetColumns, Map<BlockPos, BlockState> streets, List<BoundingBox> paths,
-        List<BoundingBox> gateFronts) {
+        List<BoundingBox> gateFronts, List<VillageGround> grounds) {
     /** The front of a gate of a village with a free outline goes this number of blocks around the gate. */
     private static final int FREE_GATE_FRONT = 6;
 
@@ -172,13 +175,14 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         streets = Map.copyOf(streets);
         paths = List.copyOf(paths);
         gateFronts = List.copyOf(gateFronts);
+        grounds = List.copyOf(grounds);
     }
 
     /** A reference with no paths and no gate fronts. */
     public VillageReference(List<Piece> pieces, List<Palisade> palisades, Optional<BoundingBox> area,
             List<VillagePlots.Plot> plots, Optional<Identifier> homes, List<BoundingBox> piers,
             List<BlockPos> streetColumns, Map<BlockPos, BlockState> streets) {
-        this(pieces, palisades, area, plots, homes, piers, streetColumns, streets, List.of(), List.of());
+        this(pieces, palisades, area, plots, homes, piers, streetColumns, streets, List.of(), List.of(), List.of());
     }
 
     /** A reference with no streets. */
@@ -203,10 +207,16 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         this(pieces, List.of(), Optional.empty());
     }
 
+    /** This reference with other closed grounds, the inner wall first. */
+    public VillageReference withGrounds(List<VillageGround> others) {
+        return new VillageReference(pieces, palisades, area, plots, homes, piers, streetColumns, streets, paths,
+                gateFronts, others);
+    }
+
     /** This reference with a pool of homes. */
     public VillageReference withHomes(Identifier pool) {
         return new VillageReference(pieces, palisades, area, plots, Optional.of(pool), piers, streetColumns, streets,
-                paths, gateFronts);
+                paths, gateFronts, grounds);
     }
 
     /**
@@ -223,7 +233,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         List<Piece> all = new ArrayList<>(pieces);
         all.addAll(more);
         return new VillageReference(all, palisades, area, plots, homes, piers, streetColumns, streets, paths,
-                gateFronts);
+                gateFronts, grounds);
     }
 
     /**
@@ -245,7 +255,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
                     .findFirst().orElse(piece));
         }
         return new VillageReference(all, palisades, area, plots, homes, piers, streetColumns, streets, paths,
-                gateFronts);
+                gateFronts, grounds);
     }
 
     /**
@@ -268,6 +278,8 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         allPaths.addAll(other.paths);
         List<BoundingBox> allFronts = new ArrayList<>(gateFronts);
         allFronts.addAll(other.gateFronts);
+        List<VillageGround> allGrounds = new ArrayList<>(grounds);
+        allGrounds.addAll(other.grounds);
         Optional<BoundingBox> box = area.isEmpty() ? other.area : other.area.isEmpty() ? area
                 : BoundingBox.encapsulatingBoxes(List.of(area.get(), other.area.get()));
         List<VillagePlots.Plot> allPlots = new ArrayList<>(plots);
@@ -275,25 +287,25 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         List<BlockPos> allColumns = new ArrayList<>(streetColumns);
         allColumns.addAll(other.streetColumns);
         return new VillageReference(allPieces, allPalisades, box, allPlots, homes, allPiers, allColumns, streets,
-                allPaths, allFronts);
+                allPaths, allFronts, allGrounds);
     }
 
     /** This reference with other segments of the palisade, for example the segments of a stone wall. */
     public VillageReference withPalisades(List<Palisade> others) {
         return new VillageReference(pieces, others, area, plots, homes, piers, streetColumns, streets, paths,
-                gateFronts);
+                gateFronts, grounds);
     }
 
     /** This reference with the surface blocks of its streets. */
     public VillageReference withStreets(Map<BlockPos, BlockState> blocks) {
         return new VillageReference(pieces, palisades, area, plots, homes, piers, streetColumns, blocks, paths,
-                gateFronts);
+                gateFronts, grounds);
     }
 
     /** This reference with other boxes of piers. */
     public VillageReference withPiers(List<BoundingBox> boxes) {
         return new VillageReference(pieces, palisades, area, plots, homes, boxes, streetColumns, streets, paths,
-                gateFronts);
+                gateFronts, grounds);
     }
 
     /** The blocks of all the palisades, in the order of the palisades. */
@@ -367,7 +379,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
     /** The same reference with another area. */
     public VillageReference withArea(BoundingBox box) {
         return new VillageReference(pieces, palisades, Optional.of(box), plots, homes, piers, streetColumns, streets,
-                paths, gateFronts);
+                paths, gateFronts, grounds);
     }
 
     /**
@@ -399,6 +411,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         Set<BlockPos> streetColumns = new LinkedHashSet<>();
         List<BoundingBox> paths = new ArrayList<>();
         List<BoundingBox> gateFronts = new ArrayList<>();
+        List<VillageGround> grounds = new ArrayList<>();
         List<VillagePlots.Plot> sparePlots = new ArrayList<>();
         boolean free = false;
         for (StructurePiece piece : pieces) {
@@ -422,6 +435,8 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
                 streetColumns.addAll(streets.streetColumns());
             } else if (piece instanceof FreePlotPiece spare) {
                 sparePlots.add(spare.plot());
+            } else if (piece instanceof FreeOutlinePiece outline) {
+                grounds.add(outline.ground());
             } else if (piece instanceof PalisadePiece palisade) {
                 palisades.add(Palisade.of(palisade));
                 palisadeBoxes.add(palisade.getBoundingBox());
@@ -454,7 +469,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         List<VillagePlots.Plot> plots = new ArrayList<>(VillagePlots.of(level.getStructureManager(), pieces));
         plots.addAll(sparePlots);
         return Optional.of(new VillageReference(templates, palisades, area, plots, Optional.empty(), piers,
-                List.copyOf(streetColumns), Map.of(), paths, gateFronts));
+                List.copyOf(streetColumns), Map.of(), paths, gateFronts, grounds));
     }
 
     /**

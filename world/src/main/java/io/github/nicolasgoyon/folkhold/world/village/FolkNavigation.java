@@ -480,7 +480,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             BlockPos end = lineGate(serverLevel, heart, from, target);
             return end == null ? null : longPath(Set.of(end), regionOffset, offsetUpward, 1, followRange, false);
         }
-        WallRings rings = new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos());
+        WallRings rings = zones.rings(heart.gateSet(), heart.getBlockPos());
         int region = rings.region(from);
         if (region > 0 && rings.region(target) == region && failed != null) {
             Path band = bandPath(targets, rings, heart.getBlockPos(), region, from, target, regionOffset,
@@ -1130,7 +1130,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (zones.hasNoColumn()) {
             return false;
         }
-        WallRings rings = new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos());
+        WallRings rings = zones.rings(heart.gateSet(), heart.getBlockPos());
         int region = rings.region(villager.blockPosition());
         int targetRegion = rings.region(target);
         if (targetRegion == region) {

@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -39,6 +40,9 @@ import net.minecraft.world.level.material.FluidState;
  *   <li>Each other entry gets a cover: a block of ground 1 block below the cell of the entry, in the column of the trap
  *       cell. The column gets the level of the cell of the entry, and the hole under it closes. Thus the mouth of a
  *       cave gets a cover at the level of the street, and a cut gets a floor at the level of its rim.</li>
+ *   <li>The covers of a deep hole go on in the same round: next to a new cover, a column of the same trap with its cell
+ *       {@value #DEEP} blocks or more below the cover also gets a cover, and so on across the hole. Thus the mouth of a
+ *       wide cave closes in one round.</li>
  *   <li>With the column rule, the cover of a water cell fills its column: the water cell and each block above it, up
  *       to the cover, become ground. A cover over water with free blocks under it makes a closed space of water. When
  *       the fill cannot close all the entries of this space, for example under the box of a template piece, a villager
@@ -91,6 +95,8 @@ import net.minecraft.world.level.material.FluidState;
 public final class GroundTrapFill {
     /** The fill checks the village again this number of times at most. */
     public static final int MAX_ROUNDS = 32;
+    /** The covers go on across a hole with this depth or more in one round. */
+    public static final int DEEP = 6;
     /** A body of flowing water with more blocks than this number stays: the fill does not change it. */
     public static final int MAX_BODY = 65536;
     /** A bank of the plaza goes this number of blocks down into the water at most. */
@@ -474,7 +480,9 @@ public final class GroundTrapFill {
                     changes++;
                 }
             }
-            for (GroundTraps.Entry entry : result.entries()) {
+            Deque<GroundTraps.Entry> open = new ArrayDeque<>(result.entries());
+            while (!open.isEmpty()) {
+                GroundTraps.Entry entry = open.remove();
                 int group = result.groupOf(entry.trap());
                 if ((stepped.contains(group) && wetEntries.contains(entry.trap())) || exited.contains(group)) {
                     continue;
@@ -482,6 +490,7 @@ public final class GroundTrapFill {
                 if (cover(level, entry, pieces, columns, solid)) {
                     covers++;
                     changes++;
+                    open.addAll(deepEntries(level, entry, result));
                 }
             }
             if (water) {
@@ -872,6 +881,31 @@ public final class GroundTrapFill {
             return false;
         }
         return put(level, pos, ground(level, from.below()), Block.UPDATE_ALL, solid);
+    }
+
+    /**
+     * The entries of a deep hole next to a new cover: the cell on the cover, and the first trap cell below it in each
+     * column next to it with a free space above, {@value #DEEP} blocks or more below the cell on the cover.
+     *
+     * @param covered the entry of the new cover
+     * @param result  the check of this round
+     * @return the entries
+     */
+    private static List<GroundTraps.Entry> deepEntries(Level level, GroundTraps.Entry covered,
+            GroundTraps.Result result) {
+        List<GroundTraps.Entry> entries = new ArrayList<>();
+        BlockPos from = covered.trap().atY(covered.from().getY());
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos.MutableBlockPos pos = from.relative(direction).mutable();
+            while (pos.getY() > level.getMinY() && !result.isTrap(pos) && level.getFluidState(pos).isEmpty()
+                    && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+                pos.move(Direction.DOWN);
+            }
+            if (from.getY() - pos.getY() >= DEEP && result.isTrap(pos)) {
+                entries.add(new GroundTraps.Entry(from, pos.immutable()));
+            }
+        }
+        return entries;
     }
 
     /**

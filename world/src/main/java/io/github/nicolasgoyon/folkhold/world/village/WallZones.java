@@ -39,6 +39,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       starts {@value #ABOVE_ORIGIN} blocks above its base: on the first log. A gap in the palisade, with no log
  *       above the base, is not a part of the zone.</li>
  *   <li>A position is in a zone when the feet of a villager at this position are in it.</li>
+ *   <li>A village with a free outline also gives the ground in each of its closed walls (see {@link VillageGround}).</li>
  * </ul>
  */
 public final class WallZones {
@@ -47,18 +48,21 @@ public final class WallZones {
     /** The zone of a tower or of a column starts this number of blocks above its origin or its base. */
     public static final int ABOVE_ORIGIN = 2;
     /** No zone: a village with no tower and no palisade. */
-    public static final WallZones NONE = new WallZones(List.of(), List.of(), new Long2IntOpenHashMap());
+    public static final WallZones NONE = new WallZones(List.of(), List.of(), new Long2IntOpenHashMap(), List.of());
 
     private final List<BoundingBox> towers;
     /** The columns of each tower with a block of the template in the zone (see {@link ChunkPos#pack(int, int)}). */
     private final List<LongSet> towerColumns;
     /** The lowest Y of the zone of each palisade column, for each column (see {@link ChunkPos#pack(int, int)}). */
     private final Long2IntMap columns;
+    private final List<VillageGround> grounds;
 
-    private WallZones(List<BoundingBox> towers, List<LongSet> towerColumns, Long2IntMap columns) {
+    private WallZones(List<BoundingBox> towers, List<LongSet> towerColumns, Long2IntMap columns,
+            List<VillageGround> grounds) {
         this.towers = List.copyOf(towers);
         this.towerColumns = List.copyOf(towerColumns);
         this.columns = columns;
+        this.grounds = List.copyOf(grounds);
     }
 
     /**
@@ -97,7 +101,7 @@ public final class WallZones {
                 columns.put(key, Math.min(columns.get(key), bases.get(i) + ABOVE_ORIGIN));
             }
         }
-        return new WallZones(towers, towerColumns, columns);
+        return new WallZones(towers, towerColumns, columns, reference.grounds());
     }
 
     /**
@@ -225,6 +229,22 @@ public final class WallZones {
             }
         }
         return false;
+    }
+
+    /** The ground in each closed wall of a village with a free outline, the inner wall first. Another village has none. */
+    public List<VillageGround> grounds() {
+        return grounds;
+    }
+
+    /**
+     * The rings of the wall of the village.
+     *
+     * @param gates the fence gates of the gates of the village (see {@link BlockPos#asLong})
+     * @param heart the position of the heart
+     * @return the rings
+     */
+    public WallRings rings(LongSet gates, BlockPos heart) {
+        return new WallRings(this::isWall, gates, heart, grounds);
     }
 
     /** True if the village has no column of the palisade. */
