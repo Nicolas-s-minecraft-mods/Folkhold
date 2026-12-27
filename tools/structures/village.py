@@ -7300,9 +7300,30 @@ def unsupported(t):
     return missing
 
 
+def open_water(t):
+    """The water blocks of a template that flow out: a source or a waterlogged block with air next to it or below it."""
+    flows = []
+    for (x, y, z), ((name, props), _) in sorted(t.blocks.items()):
+        props = dict(props)
+        if props.get("waterlogged") != "true" and not (name == "minecraft:water" and props.get("level", "0") == "0"):
+            continue
+        if any((x + dx, y + dy, z + dz) in t.blocks and t.get(x + dx, y + dy, z + dz) in ("minecraft:air", None)
+               for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0))):
+            flows.append(f"{name} {x} {y} {z}")
+    return flows
+
+
+def growing_vines(t):
+    """The hanging vines of a template that grow: a vine of the last age does not grow."""
+    return [f"{name} {x} {y} {z}" for (x, y, z), ((name, props), _) in sorted(t.blocks.items())
+            if name in ("minecraft:weeping_vines", "minecraft:twisting_vines", "minecraft:cave_vines")
+            and dict(props).get("age") != "25"]
+
+
 def check_catalogue_piece(name, t):
     """The checks of a catalogue building: the bed heads and the beds against the walls, the reach of the work blocks
-    and the beds, no dark place in the building, and a support for each attached block. The entrance and the 2
+    and the beds, no dark place in the building, a support for each attached block, no water that flows out and no
+    vine that grows. The entrance and the 2
     positions next to it on the street row stay free on 2 layers: the plot can put the front of the building 1 block
     to a side of the connector. Each problem stops the script."""
     check_bed_heads(t, name)
@@ -7316,6 +7337,12 @@ def check_catalogue_piece(name, t):
     loose = unsupported(t)
     if loose:
         raise SystemExit(f"{name}: blocks with no support {loose}")
+    flows = open_water(t)
+    if flows:
+        raise SystemExit(f"{name}: water that flows out {flows}")
+    vines = growing_vines(t)
+    if vines:
+        raise SystemExit(f"{name}: vines that grow {vines}")
     entrance, _, _, _ = markers(t)
     if entrance:
         x, y, z = entrance["pos"]
@@ -9450,9 +9477,17 @@ def gambrel_wall(t, x0, x1, z, y, block, along="z"):
                 t.set(*pos, *(block(pos) if callable(block) else (block, None)))
 
 
+def closed_trough(t, x, z):
+    """A water trough at (x, 1, z), with a panel (an open trapdoor) on each free side: no water flows out."""
+    t.set(x, 1, z, *WATER_SLAB)
+    for facing, (dx, dz) in SIDES.items():
+        if t.get(x + dx, 1, z + dz) in ("minecraft:air", None):
+            t.set(x + dx, 1, z + dz, *trapdoor("spruce", facing, is_open=True))
+
+
 def paddock(t, x0, z0, x1, z1, gate, hay, trough):
     """A paddock: a fence around x0..x1, z0..z1 at the layer 1 (the sides that are not walls), a fence gate at gate
-    (x, z, facing), the hay block at hay and a water trough at trough. The ground is grass with a path of coarse
+    (x, z, facing), the hay block at hay and a water trough at trough (see closed_trough). The ground is grass with a path of coarse
     dirt."""
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
@@ -9465,7 +9500,7 @@ def paddock(t, x0, z0, x1, z1, gate, hay, trough):
     t.set(gx, 1, gz, "minecraft:spruce_fence_gate",
           {"facing": facing, "in_wall": "false", "open": "false", "powered": "false"})
     t.set(hay[0], 1, hay[1], "minecraft:hay_block", LOG_Y)
-    t.set(trough[0], 1, trough[1], *WATER_SLAB)
+    closed_trough(t, *trough)
 
 
 def stable_barn(home=True):
@@ -9542,7 +9577,7 @@ def stable_barn(home=True):
     for x in (1, 2):
         t.set(x, 1, 6, "minecraft:spruce_fence")
     t.set(1, 1, 5, "minecraft:hay_block", LOG_Y)
-    t.set(1, 1, 7, *WATER_SLAB)
+    closed_trough(t, 1, 7)
     # The stablemaster on the east side: 2 beds and the smoker (the work block).
     if home:
         bed_at(t, 7, 1, 6, HOME_BED_COLOR, "south")
@@ -9721,7 +9756,7 @@ def long_stable(home=True):
         t.set(3, 1, z, "minecraft:spruce_fence")
     for z in (4, 6, 8):
         t.set(3, 1, z, "minecraft:spruce_fence")
-        t.set(2, 1, z, "minecraft:hay_block", LOG_Y) if z == 6 else t.set(2, 1, z, *WATER_SLAB)
+        t.set(2, 1, z, "minecraft:hay_block", LOG_Y) if z == 6 else closed_trough(t, 2, z)
     for z in range(1, 11):
         t.set(0, 0, z, "minecraft:dirt_path")
     for z in (5, 7):
@@ -12555,7 +12590,8 @@ def butcher_smokehouse():
     t.set(1, 11, 2, *LIT_CAMPFIRE)
     t.set(1, 1, 2, *LIT_CAMPFIRE)
     t.set(1, 8, 2, "minecraft:stone_bricks")
-    t.set(1, 7, 2, MEAT[1])
+    # The last age: the vine does not grow.
+    t.set(1, 7, 2, MEAT[1], {"age": "25"})
     t.set(1, 1, 1, "minecraft:smoker", {"facing": "north", "lit": "true"})
     t.set(1, 2, 1, "minecraft:stone_brick_stairs", stairs("south", "top"))
     job_sign_on(t, 1, 5, 0, *BUTCHER, form="wall")
