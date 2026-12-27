@@ -10,7 +10,8 @@ import net.minecraft.resources.Identifier;
 
 /**
  * GeckoLib model of the faction units. One humanoid model and one animation file for all unit types:
- * {@code geo/entity/faction_unit.geo.json} and {@code animations/entity/faction_unit.animation.json}.
+ * {@code geckolib/models/entity/faction_unit.geo.json} and
+ * {@code geckolib/animations/entity/faction_unit.animation.json}.
  *
  * <p>The texture is one of the 9 vanilla player skins, selected from the id of the unit. The model has the
  * same UV layout as the vanilla player model.

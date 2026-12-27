@@ -194,7 +194,8 @@ public final class GroundTraps {
      * them and the heart (see {@link WallRings}). The count of the walls of the outer wall is the largest count from
      * the heart to a gate or to a corner of the box. A column on the outer wall is inside. A village with no wall has
      * all the box. With no gates, a line through a gate counts one wall less: a column just out of a gate can be
-     * inside.
+     * inside. A village with a free outline has the ground in its outer wall (see {@link VillageGround}): a natural
+     * barrier with no column closes a part of it.
      *
      * @param zones the zones of the wall of the village
      * @param gates the fence gates of the gates of the village (see {@link BlockPos#asLong}), or an empty set
@@ -203,6 +204,11 @@ public final class GroundTraps {
      * @return the area
      */
     public static Area insideOuterWall(WallZones zones, LongSet gates, BlockPos heart, BoundingBox box) {
+        if (!zones.grounds().isEmpty()) {
+            VillageGround ground = zones.grounds().getLast();
+            return (x, z) -> x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ()
+                    && ground.contains(x, z);
+        }
         WallRings rings = new WallRings(zones::isWall, gates, heart);
         int walls = 0;
         for (long gate : gates) {
