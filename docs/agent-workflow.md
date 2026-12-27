@@ -98,7 +98,10 @@ The description of each milestone gives its goal and its rule.
 
 1. Do not weaken, skip or remove the test.
 2. If an open `Unstable GameTest` issue names the test, run the failed job again one time.
-3. If no issue names the test, open one. Measure the failure rate with repeated runs. Find the cause.
+3. If no issue names the test, open one. First run the batches of the failed job again in the same order, with the log
+   of the job: `./gradlew :dev:runGameTestServer -PgametestOrder=<log>` (see
+   [`docs/getting-started.md`](getting-started.md)). If the test passes, measure the failure rate with repeated runs.
+   Find the cause.
 4. Find out if the cause is in the game or in the test scene. A cause in the game is a bug for the player.
 
 ## Releases

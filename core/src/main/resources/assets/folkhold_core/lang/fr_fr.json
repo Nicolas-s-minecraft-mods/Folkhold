@@ -1,5 +1,5 @@
 {
-  "fml.menu.mods.info.description.folkhold_core": "Bibliothèque partagée de Folkhold : simulation abstraite, régions et planificateur.",
+  "neoforge.screen.mods.info.description.folkhold_core": "Bibliothèque partagée de Folkhold : simulation abstraite, régions et planificateur.",
   "ui.folkhold_core.waiting": "Envoi…",
   "ui.folkhold_core.no_answer": "Pas de réponse du serveur. Réessayez.",
   "ui.folkhold_core.close": "Fermer",

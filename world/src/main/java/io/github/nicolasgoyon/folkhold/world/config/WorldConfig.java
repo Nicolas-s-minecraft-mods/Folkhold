@@ -281,9 +281,9 @@ public final class WorldConfig {
                 .defineInRange("roundGuardShare", 0.2, 0.0, 1.0);
         CHASE_RADIUS = builder
                 .comment("Radius in blocks of the chase area around the village heart (around the home position for a",
-                        "unit without a village). A unit chases a target only in this area, and not in the territory of",
-                        "another faction. When the unit or its target leaves the area, the unit stops the chase and goes",
-                        "back.")
+                        "unit without a village). The area also covers the wall of a large village and 24 blocks around it.",
+                        "A unit chases a target only in this area, and not in the territory of another faction. When",
+                        "the unit or its target leaves the area, the unit stops the chase and goes back.")
                 .translation(KEY_PREFIX + "chaseRadius")
                 .defineInRange("chaseRadius", 64, 4, 200);
         ALERT_RADIUS = builder
