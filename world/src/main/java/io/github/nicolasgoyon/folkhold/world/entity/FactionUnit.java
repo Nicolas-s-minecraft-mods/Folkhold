@@ -79,6 +79,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -105,6 +106,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>The attributes come from the config of the unit type when the unit spawns.
  */
 public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
+    /** The reach of the melee attack above the head of the unit, in blocks. */
+    private static final double REACH_ABOVE = 1.0;
     private static final RawAnimation SWING = RawAnimation.begin().thenPlay("attack.swing");
     private static final RawAnimation BLOCK = RawAnimation.begin().thenPlay("attack.block");
     private static final RawAnimation DRAW_BOW = RawAnimation.begin().thenPlay("attack.charge");
@@ -1103,5 +1106,14 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         factionId = tag.getString(FACTION_TAG).orElse(null);
         tag.getString(EQUIPMENT_TAG).ifPresent(equipment -> equipmentSet = equipment);
         tridentThrow.load(tag);
+    }
+
+    /**
+     * The attack box of a melee unit also covers {@link #REACH_ABOVE} blocks above its head. Thus a unit hits a target
+     * on a block that it cannot get to, for example a raider on a lamp post.
+     */
+    @Override
+    protected AABB getAttackBoundingBox(double horizontalExpansion) {
+        return super.getAttackBoundingBox(horizontalExpansion).expandTowards(0.0, REACH_ABOVE, 0.0);
     }
 }
