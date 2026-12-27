@@ -106,6 +106,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
@@ -121,6 +122,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -205,6 +207,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private String factionId;
     /** A guard on night watch stays at this distance from the gate, toward the heart. */
     private static final int GATE_WATCH_DISTANCE = 2;
+    /** The largest distance of the job sign of a job of the water to the water, in blocks. */
+    private static final int WATER_REACH = 30;
     /** A faction golem guards a gate at this distance from the middle of the gate, toward the heart. */
     private static final int GOLEM_GATE_DISTANCE = 4;
     /** The first distance of a guard station from a gate or a tower post, toward the heart, in blocks. */
@@ -754,6 +758,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * The posts with a job that trades come first (see {@link JobPosts#order}). A heart with no village structure has
      * no homes to find: its posts stay unknown, and the village keeps the job slots of its level. All the beds of its
      * scan are its home beds.
+     *
+     * <p>In a village with a free outline, a post of a job of the water (see {@link Job#nearWater}) with water near its
+     * sign makes the settlement a settlement next to water, for all its life.
      */
     public void recordJobPosts() {
         if (!(level instanceof ServerLevel serverLevel) || !layout.isScanned()) {
@@ -771,7 +778,23 @@ public class VillageHeartBlockEntity extends BlockEntity {
             if (settlement.setJobPosts(Optional.of(posts))) {
                 SettlementData.get(serverLevel.getServer()).setDirty();
             }
+            if (!settlement.nearWater() && !reference.get().grounds().isEmpty() && posts.stream().anyMatch(post -> isAtWater(serverLevel, post))) {
+                settlement.setNearWater(true);
+                SettlementData.get(serverLevel.getServer()).setDirty();
+            }
         });
+    }
+
+    /** True if a post has a job of the water and the surface of water is {@link #WATER_REACH} blocks from its sign or less. */
+    private static boolean isAtWater(ServerLevel level, JobPosts.Post post) {
+        Job job = EconomyData.jobs().get(post.jobId());
+        if (job == null || !job.nearWater()) {
+            return false;
+        }
+        BlockPos sign = new BlockPos(post.x(), post.y(), post.z());
+        return BlockPos.betweenClosedStream(sign.offset(-WATER_REACH, 0, -WATER_REACH),
+                sign.offset(WATER_REACH, 0, WATER_REACH)).anyMatch(pos -> level.isLoaded(pos) && level.getFluidState(
+                        level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, pos).below()).is(FluidTags.WATER));
     }
 
     /**
