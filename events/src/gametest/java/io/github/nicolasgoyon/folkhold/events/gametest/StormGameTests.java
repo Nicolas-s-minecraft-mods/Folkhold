@@ -465,7 +465,7 @@ public final class StormGameTests {
     }
 
     /**
-     * With the game rule {@code doWeatherCycle} false, the weather does not change by itself: the storm does not set
+     * With the game rule {@code advance_weather} false, the weather does not change by itself: the storm does not set
      * the weather, and the wind, the damage and the lightning stay.
      */
     @GameTest(template = "quake_small", timeoutTicks = 200, batch = "storm_weather_rule")
@@ -482,7 +482,7 @@ public final class StormGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(storm.isDone(), "The storm must end"))
                 .thenExecute(() -> {
-                    helper.assertTrue(!rain[0], "The storm must not set the weather with doWeatherCycle false");
+                    helper.assertTrue(!rain[0], "The storm must not set the weather with advance_weather false");
                 })
                 .thenSucceed();
     }
