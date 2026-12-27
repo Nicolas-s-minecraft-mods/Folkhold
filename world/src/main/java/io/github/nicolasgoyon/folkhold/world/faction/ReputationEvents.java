@@ -75,7 +75,8 @@ public final class ReputationEvents {
         if (villagePos != null && victim.level() instanceof ServerLevel level
                 && level.getBlockEntity(villagePos) instanceof VillageHeartBlockEntity heart
                 && heart.getFactionId() != null) {
-            Reputations.apply(player.level().getServer(), player, heart.getFactionId(), heart.getVillageId().toString(), delta);
+            Reputations.apply(player.level().getServer(), player, heart.getFactionId(),
+                    heart.getVillageId().toString(), delta);
         }
     }
 

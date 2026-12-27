@@ -350,8 +350,8 @@ public final class RiderGameTests {
     }
 
     /**
-     * The middle fence gate of the gate that is the nearest to a position. The fence gates of one gate are side by side:
-     * a horse fits in the middle of the gate, not in a fence gate at the side.
+     * The middle fence gate of the gate that is the nearest to a position. The fence gates of one gate are side by
+     * side: a horse fits in the middle of the gate, not in a fence gate at the side.
      */
     private static BlockPos middleOfNearestGate(List<BlockPos> gates, BlockPos pos) {
         BlockPos nearest = gates.stream().min(Comparator.comparingInt(gate -> gate.distManhattan(pos))).orElseThrow();

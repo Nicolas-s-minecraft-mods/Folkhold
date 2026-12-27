@@ -145,7 +145,8 @@ class VillageSiteGridTest {
                                 Math.abs(cell / grid.size() - VillageSiteGrid.MAX_RADIUS)));
                     }
                 }
-                print("plan | " + site.toShortString() + " | area " + size.area() + " | " + time + " ms | reach " + reach
+                print("plan | " + site.toShortString() + " | area " + size.area() + " | " + time
+                        + " ms | reach " + reach
                         + " | cells " + area);
             }
         }

@@ -18,8 +18,8 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
  * A pier from a water gate of a fortified village: a straight deck of 3 blocks over the water, with rails on its two
- * sides, posts under it and steps down into the water. A bridge between 2 walls is a pier from a gate to the gate of the
- * next ring (see {@link io.github.nicolasgoyon.folkhold.core.sim.village.WaterExit}).
+ * sides, posts under it and steps down into the water. A bridge between 2 walls is a pier from a gate to the gate of
+ * the next ring (see {@link io.github.nicolasgoyon.folkhold.core.sim.village.WaterExit}).
  *
  * <ul>
  *   <li>The deck is at the level of the gate. A block of the deck replaces the block of the level there: the water,
@@ -31,8 +31,8 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *       no rails on its last row: the gate of the next ring opens there.</li>
  *   <li>The steps: a flight of stairs along the side of the deck (the side of the higher X or Z), from the level of the
  *       deck down to the lowest step, one block under the top block of the water. A person in the water climbs onto
- *       the deck there. The flight ends at the last row of a pier, and it is in the middle of a bridge. The rail is open
- *       next to the top step. A pier of an earlier save has no steps.</li>
+ *       the deck there. The flight ends at the last row of a pier, and it is in the middle of a bridge. The rail is
+ *       open next to the top step. A pier of an earlier save has no steps.</li>
  *   <li>A pier with steps has a moored boat on the water next to the row before the top step, on the side of the
  *       steps (see {@link MooredBoats}). A bridge has no boat.</li>
  *   <li>The pier does not change the terrain before the generation of the chunks.</li>

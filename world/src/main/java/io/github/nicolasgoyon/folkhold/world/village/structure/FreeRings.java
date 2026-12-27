@@ -41,7 +41,8 @@ public final class FreeRings {
      * @return the pieces, with the new ground of the village, or empty when the ground has no place for the wall
      */
     public static Optional<List<StructurePiece>> next(StructureTemplateManager templates, FreeOutlinePiece village,
-            WallSettings settings, int band, int towers, IntBinaryOperator height, BiPredicate<Integer, Integer> water) {
+            WallSettings settings, int band, int towers, IntBinaryOperator height,
+            BiPredicate<Integer, Integer> water) {
         BoundingBox box = village.getBoundingBox();
         int reach = band + MARGIN;
         VillageSiteGrid site = VillageSiteGrid.of(box.minX() - reach, box.minZ() - reach,

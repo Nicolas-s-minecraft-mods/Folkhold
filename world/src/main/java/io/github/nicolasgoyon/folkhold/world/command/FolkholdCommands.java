@@ -36,8 +36,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <p>{@link SettlementCommands} adds the commands of the abstract simulation. {@link GroupCommands} adds the
  * commands of the caravans and the quests. {@link ConstructionCommands} adds the commands of the construction plans.
  * {@link PillagerCommands} adds the commands of the pillager faction. {@link JobSkillCommands} adds the commands of
- * the skill of the job posts. {@link DebugCommands} adds the debug commands of the playtests. {@link BuildingCommands} adds the commands of the
- * building files.
+ * the skill of the job posts. {@link DebugCommands} adds the debug commands of the playtests. {@link BuildingCommands}
+ * adds the commands of the building files.
  */
 public final class FolkholdCommands {
     private static final String KEY = "commands.folkhold_world.";
@@ -79,7 +79,8 @@ public final class FolkholdCommands {
     }
 
     private static MutableComponent factionName(FactionSpec faction) {
-        return Component.literal(faction.name()).withStyle(style -> style.withColor(TextColor.fromRgb(faction.color())));
+        return Component.literal(faction.name())
+                .withStyle(style -> style.withColor(TextColor.fromRgb(faction.color())));
     }
 
     private static Component cultureName(FactionSpec faction) {

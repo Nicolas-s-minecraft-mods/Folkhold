@@ -25,7 +25,8 @@ public final class ModItems {
             SpawnEggItem::new, properties -> properties.spawnEgg(ModEntities.HEALER.get()));
 
     public static final DeferredItem<SpawnEggItem> FACTION_GOLEM_SPAWN_EGG = ITEMS.registerItem(
-            "faction_golem_spawn_egg", SpawnEggItem::new, properties -> properties.spawnEgg(ModEntities.FACTION_GOLEM.get()));
+            "faction_golem_spawn_egg", SpawnEggItem::new,
+            properties -> properties.spawnEgg(ModEntities.FACTION_GOLEM.get()));
 
     public static final DeferredItem<SpawnEggItem> RIDER_SPAWN_EGG = ITEMS.registerItem("rider_spawn_egg",
             SpawnEggItem::new, properties -> properties.spawnEgg(ModEntities.RIDER.get()));

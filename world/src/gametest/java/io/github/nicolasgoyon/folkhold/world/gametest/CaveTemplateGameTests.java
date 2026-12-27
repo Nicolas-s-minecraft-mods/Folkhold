@@ -196,8 +196,8 @@ public final class CaveTemplateGameTests {
 
     /**
      * Each job with a house-workshop of all the cultures has a carved room in the cave village, and this room is a
-     * house-workshop: 1 job sign with the job, 1 house sign and {@link #HOME_BEDS} beds or more. A worker can go from the front of the room to each work block and to
-     * each bed (see {@link TemplateReach#unreachable}).
+     * house-workshop: 1 job sign with the job, 1 house sign and {@link #HOME_BEDS} beds or more. A worker can go from
+     * the front of the room to each work block and to each bed (see {@link TemplateReach#unreachable}).
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "cave_templates")
     public static void caveRoomsOfTheJobsAreHouseWorkshops(GameTestHelper helper) {

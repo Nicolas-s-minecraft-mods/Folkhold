@@ -300,7 +300,8 @@ final class SiteMaterials {
      *   <li>The village offers one quest at a time for each item. The quest asks for the quantity that the stock does
      *       not have, up to the maximum quantity of a delivery.</li>
      *   <li>When the quantity that the stock does not have changes, an offered quest of the site changes to the new
-     *       quantity. When the stock has the item, the site withdraws its offer. An accepted quest does not change.</li>
+     *       quantity. When the stock has the item, the site withdraws its offer. An accepted quest does not
+     *       change.</li>
      * </ul>
      *
      * @param server     the server

@@ -60,9 +60,9 @@ public final class TestSupportGameTests {
     }
 
     /**
-     * Each copy builds its floor, then adds a village heart with its settlement and 2 villagers: one on the floor and one
-     * above the top of the arena. Then it waits. The villagers of each copy stay in the level and tick on each tick,
-     * and the settlement stays active.
+     * Each copy builds its floor, then adds a village heart with its settlement and 2 villagers: one on the floor and
+     * one above the top of the arena. Then it waits. The villagers of each copy stay in the level and tick on each
+     * tick, and the settlement stays active.
      */
     private static void cleanupKeepsTheOtherTestsOfTheBatch(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

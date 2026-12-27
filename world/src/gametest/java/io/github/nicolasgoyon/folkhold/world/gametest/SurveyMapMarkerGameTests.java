@@ -82,7 +82,8 @@ public final class SurveyMapMarkerGameTests {
         InteractionResult result = use(player, pos);
 
         helper.assertTrue(markers(level, map).isEmpty(), "A ruin must give no marker: " + markers(level, map));
-        helper.assertTrue(result == InteractionResult.PASS, "A ruin must not open the screen of the village: " + result);
+        helper.assertTrue(result == InteractionResult.PASS,
+                "A ruin must not open the screen of the village: " + result);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         helper.succeed();
     }

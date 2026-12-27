@@ -52,8 +52,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The ferries of the villages: a boat with a ferryman carries a player between 2 piers of a village.
  *
  * <ul>
- *   <li>A village has one ferry when 2 of its piers are on the same water, with a route over the water between them (see
- *       {@link WaterRoute}). The ferry serves the 2 piers that are the farthest from each other. A pier can be a port.
+ *   <li>A village has one ferry when 2 of its piers are on the same water, with a route over the water between them
+ *       (see {@link WaterRoute}). The ferry serves the 2 piers that are the farthest from each other. A pier can be a
+ *       port.
  *       </li>
  *   <li>The ferry is present when a player is near one of the 2 piers. It is not in the save of the world: a ferry that
  *       loads from a save does not join the level.</li>
@@ -206,7 +207,8 @@ public final class Ferries {
     }
 
     private static Optional<VillageHeartBlockEntity> heart(ServerLevel level, BlockPos heart) {
-        return ReadyChunks.isReady(level, heart) && level.getBlockEntity(heart) instanceof VillageHeartBlockEntity entity
+        return ReadyChunks.isReady(level, heart)
+                && level.getBlockEntity(heart) instanceof VillageHeartBlockEntity entity
                 ? Optional.of(entity) : Optional.empty();
     }
 

@@ -60,16 +60,16 @@ import net.minecraft.world.level.material.FluidState;
  *   <li>The block of a cover is the floor block of the cell of the entry when it is natural ground. Else it is
  *       dirt.</li>
  *   <li>With the exit rule, a dry trap with a cover in the box of a template piece first gets a stair out at its far
- *       end: the fill does not change a template, and a cover next to a building can close the side of its stair. The stair
- *       goes up from the floor of the trap to a cell with a walk to the plaza, 1 block for each column, {@value
- *       #MAX_STAIR} blocks high at most. Its columns are trap cells of the group, {@value #STAIR_ROOM} blocks from the
- *       boxes of the template pieces or farther, with 3 free blocks above each step. The fill takes the stair that is
- *       the farthest from the boxes. The block of the stair is the floor block of the trap when it is natural ground,
- *       else dirt. The entries of a trap with a stair get no cover in the same round. A trap with no place for a stair
- *       gets the covers. After the rounds, the check with the dry rule (see {@link GroundTraps}) finds the low places of
- *       dry ground that a villager gets to on the ground, with no walk out on the ground: for example a low bank next to
- *       a wide pond with a step out at its far end. Each of them in the box of a template piece or next to it gets a
- *       stair out in the same way, and no cover. The report counts the trap cells with no dry rule.</li>
+ *       end: the fill does not change a template, and a cover next to a building can close the side of its stair. The
+ *       stair goes up from the floor of the trap to a cell with a walk to the plaza, 1 block for each column,
+ *       {@value #MAX_STAIR} blocks high at most. Its columns are trap cells of the group, {@value #STAIR_ROOM} blocks
+ *       from the boxes of the template pieces or farther, with 3 free blocks above each step. The fill takes the stair
+ *       that is the farthest from the boxes. The block of the stair is the floor block of the trap when it is natural
+ *       ground, else dirt. The entries of a trap with a stair get no cover in the same round. A trap with no place for
+ *       a stair gets the covers. After the rounds, the check with the dry rule (see {@link GroundTraps}) finds the low
+ *       places of dry ground that a villager gets to on the ground, with no walk out on the ground: for example a low
+ *       bank next to a wide pond with a step out at its far end. Each of them in the box of a template piece or next to
+ *       it gets a stair out in the same way, and no cover. The report counts the trap cells with no dry rule.</li>
  *   <li>With the solid rule, a block of the fill does not fall. A block of ground with no support below it (a free
  *       block or water) is a block that does not fall: sandstone in place of sand, red sandstone in place of red sand,
  *       and stone in place of gravel. Thus a cover of sand over a hole, or a column of sand in deep water, stays in
@@ -130,8 +130,8 @@ public final class GroundTrapFill {
     }
 
     /**
-     * The check of the ground traps of a village (see {@link GroundTraps}): the area inside the outer wall of the box of
-     * the village, with the fence gates that are not the gates of a pen.
+     * The check of the ground traps of a village (see {@link GroundTraps}): the area inside the outer wall of the box
+     * of the village, with the fence gates that are not the gates of a pen.
      *
      * @param level     the level
      * @param heart     the position of the heart

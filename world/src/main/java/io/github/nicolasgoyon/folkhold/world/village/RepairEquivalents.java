@@ -46,7 +46,8 @@ import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
  * registry (for example a block of a mod that is not loaded) and writes it to the debug log. A tag that no data pack
  * gives is empty. {@code ignored_properties} (optional) gives the names of the block state properties that the
  * comparison of the repairs ignores, in addition to the properties of {@link RepairRules}: the properties that another
- * mod adds to the vanilla blocks and changes. If the file is missing or not valid, the mod logs the error and uses no group.
+ * mod adds to the vanilla blocks and changes. If the file is missing or not valid, the mod logs the error and uses no
+ * group.
  */
 public final class RepairEquivalents extends SimplePreparableReloadListener<RepairEquivalents.Groups> {
     public static final Identifier FILE =

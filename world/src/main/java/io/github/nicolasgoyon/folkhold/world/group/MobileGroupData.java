@@ -39,7 +39,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class MobileGroupData extends SavedData {
     private static final String FILE_ID = "folkhold_groups";
     private static final SavedDataType<MobileGroupData> TYPE =
-            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, MobileGroupData::new, MobileGroupData::load, MobileGroupData::save);
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, MobileGroupData::new, MobileGroupData::load,
+                    MobileGroupData::save);
     /**
      * The version of the saved format. {@code load} reads the tag of an earlier version (a tag with no version is
      * version 0) and the data saves with the current version. A tag of a later version loads with a warning.
@@ -249,9 +250,11 @@ public final class MobileGroupData extends SavedData {
                 continue;
             }
             Optional<Route> route = routeTag.contains("Points")
-                    ? loadRoute(routeTag.getIntArray("Points").orElse(new int[0]), routeTag.getByteArray("Surfaces").orElse(new byte[0]))
+                    ? loadRoute(routeTag.getIntArray("Points").orElse(new int[0]),
+                            routeTag.getByteArray("Surfaces").orElse(new byte[0]))
                     : Optional.empty();
-            RouteEntry entry = new RouteEntry(routeTag.getStringOr("From", ""), routeTag.getStringOr("To", ""), ends[0], ends[1],
+            RouteEntry entry = new RouteEntry(routeTag.getStringOr("From", ""), routeTag.getStringOr("To", ""),
+                    ends[0], ends[1],
                     ends[2], ends[3], route);
             entries.put(Route.pairKey(entry.fromId(), entry.toId()), entry);
         }
@@ -368,7 +371,8 @@ public final class MobileGroupData extends SavedData {
      */
     @Nullable
     public static MobileGroup loadGroup(CompoundTag tag) {
-        Optional<Route> route = loadRoute(tag.getIntArray("Route").orElse(new int[0]), tag.getByteArray("RouteSurfaces").orElse(new byte[0]));
+        Optional<Route> route = loadRoute(tag.getIntArray("Route").orElse(new int[0]),
+                tag.getByteArray("RouteSurfaces").orElse(new byte[0]));
         if (route.isEmpty()) {
             return null;
         }

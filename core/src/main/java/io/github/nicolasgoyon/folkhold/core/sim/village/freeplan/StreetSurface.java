@@ -10,11 +10,12 @@ import java.util.Optional;
  *
  * <ul>
  *   <li>The plaza is flat. A street goes up or down to it with steps of 1 block.</li>
- *   <li>Each other cell on a center line has the height of the ground. A cell on a side has the height of the center line next to
- *       it. Thus a villager walks on each street with steps of 1 block or less.</li>
- *   <li>A cell with a street cell 1 block higher next to it gets a stair that faces the higher cell. The stair goes along
- *       the street where this is possible.</li>
- *   <li>The lamps stand next to the streets, on free ground, with {@link #LAMP_DISTANCE} cells or more between them.</li>
+ *   <li>Each other cell on a center line has the height of the ground. A cell on a side has the height of the center
+ *       line next to it. Thus a villager walks on each street with steps of 1 block or less.</li>
+ *   <li>A cell with a street cell 1 block higher next to it gets a stair that faces the higher cell. The stair goes
+ *       along the street where this is possible.</li>
+ *   <li>The lamps stand next to the streets, on free ground, with {@link #LAMP_DISTANCE} cells or more between
+ *       them.</li>
  * </ul>
  */
 public final class StreetSurface {
@@ -55,7 +56,9 @@ public final class StreetSurface {
         return new StreetSurface(site, heights, lamps(draft));
     }
 
-    /** The height of the ground of a cell, with 1 block of difference from the plaza at most for each cell away from it. */
+    /**
+     * The height of the ground of a cell, with 1 block of difference from the plaza at most for each cell away from it.
+     */
     static int nearPlaza(PlanDraft draft, int cell) {
         Plaza plaza = draft.ground.plaza();
         int distance = plaza.distance(cell % draft.site.size(), cell / draft.site.size());

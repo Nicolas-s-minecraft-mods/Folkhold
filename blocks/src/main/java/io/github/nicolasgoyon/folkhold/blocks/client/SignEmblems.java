@@ -163,10 +163,10 @@ public final class SignEmblems {
     }
 
     /**
-     * The matrix that moves the end mark of a job sign on a wall (see {@link #END_MARK_SCALE}), in blocks. The end mark is a
-     * small copy of the emblem at the outer end of the emblem under the arm, at the middle of its height. Its front
-     * faces the facing of the sign. A view along the wall sees the emblem under the arm. A view from straight in front
-     * of the wall sees the end mark.
+     * The matrix that moves the end mark of a job sign on a wall (see {@link #END_MARK_SCALE}), in blocks. The end mark
+     * is a small copy of the emblem at the outer end of the emblem under the arm, at the middle of its height. Its
+     * front faces the facing of the sign. A view along the wall sees the emblem under the arm. A view from straight in
+     * front of the wall sees the end mark.
      *
      * @param box    the box of the emblem model (see {@link #bounds})
      * @param facing the facing of the sign

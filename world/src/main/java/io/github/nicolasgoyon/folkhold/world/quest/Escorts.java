@@ -613,7 +613,8 @@ public final class Escorts {
             return;
         }
         String groupId = raider.getPersistentData().getStringOr(ATTACK_TAG, "");
-        if (groupId.isEmpty() || active(level.getServer()).stream().noneMatch(quest -> quest.target().equals(groupId))) {
+        if (groupId.isEmpty() || active(level.getServer()).stream()
+                .noneMatch(quest -> quest.target().equals(groupId))) {
             return;
         }
         Attack old = ATTACKS.get(groupId);

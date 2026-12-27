@@ -57,9 +57,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       records that no free plot holds a new home (see {@link VillageHeartBlockEntity#isHomeNoSpace()}).</li>
  *   <li>From the level 5, a village with no market gets its market first (see {@link VillageBuildings#steps}): the
  *       piece of the pool of the market of the village structure. A village keeps one market. With no free plot for the
- *       market, the village has no market and trades at the plaza (see {@link VillageMarket}). A plot in a chunk that is
- *       not ready can be free: then the state of the market does not change. The growth then goes on
- *       with the next step. The market comes when a plot is free again.</li>
+ *       market, the village has no market and trades at the plaza (see {@link VillageMarket}). A plot in a chunk that
+ *       is not ready can be free: then the state of the market does not change. The growth then goes on with the next
+ *       step. The market comes when a plot is free again.</li>
  *   <li>The heart keeps the plot of its market (see {@link VillageMarket.Plot}). A broken market, or a market with a
  *       site that stopped before its end, gets a new site on this plot with the same piece: the village takes no other
  *       plot. While a chunk of this plot is not ready, or while a block of a player stands at the position of the
@@ -84,8 +84,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       repairs: a repair comes first.</li>
  *   <li>A free plot has no building of the generation. The space of the piece has no piece of the village structure,
  *       no street, no palisade (see {@link #hasRoom}), no earlier construction site and no block of a player. The
- *       nearest free plot to the heart comes first: the spare plots of the plan, in the core first, then in the bands. The wall keeps the space of each house-workshop of the variant on a free plot
- *       (see {@link VillagePlots#reserved}).</li>
+ *       nearest free plot to the heart comes first: the spare plots of the plan, in the core first, then in the bands.
+ *       The wall keeps the space of each house-workshop of the variant on a free plot (see
+ *       {@link VillagePlots#reserved}).</li>
  *   <li>The connector of the building goes in front of the connector of the plot, on the ground of the street.</li>
  *   <li>The construction uses the stock of the village and the delivery quests, as the other sites (see
  *       {@link BuilderSites}). At the end, the heart scans the village again: the new beds give places, and the new
@@ -140,7 +141,9 @@ public final class VillageGrowth {
         int days(ServerLevel level, Settlement settlement);
     }
 
-    /** The source of the surplus of the villages. No resource gives a surplus: the source is {@link SurplusSource#NONE}. */
+    /**
+     * The source of the surplus of the villages. No resource gives a surplus: the source is {@link SurplusSource#NONE}.
+     */
     private static volatile SurplusSource surplus = SurplusSource.NONE;
 
     /**
@@ -279,10 +282,10 @@ public final class VillageGrowth {
     /**
      * Makes one building of the village structure larger in place (see {@link BuildingTiers}): the builders build the
      * piece of the next tier on the piece of the building, with the same origin and the same turn. The building files
-     * give the tier of a piece and its next tier (see {@link BuildingCatalogue#tierOfTemplate}). The tier of the village
-     * gives the highest tier. The building with the lowest tier comes first, then the nearest building to the heart.
-     * The job posts and the households of the building do not change, and the beds of the tier before stay. The heart
-     * records the piece of the tier (see {@link VillageHeartBlockEntity#addGrownHome}).
+     * give the tier of a piece and its next tier (see {@link BuildingCatalogue#tierOfTemplate}). The tier of the
+     * village gives the highest tier. The building with the lowest tier comes first, then the nearest building to the
+     * heart. The job posts and the households of the building do not change, and the beds of the tier before stay. The
+     * heart records the piece of the tier (see {@link VillageHeartBlockEntity#addGrownHome}).
      *
      * @return the construction site, or no site when no building can grow
      */
@@ -373,8 +376,8 @@ public final class VillageGrowth {
     }
 
     /**
-     * Starts the construction of a house-workshop: the job comes from {@link JobAssignment#next}. A job with no piece in
-     * the variant, or with no free plot, gives its place to the next job, {@link #WORKSHOP_JOBS} jobs at most.
+     * Starts the construction of a house-workshop: the job comes from {@link JobAssignment#next}. A job with no piece
+     * in the variant, or with no free plot, gives its place to the next job, {@link #WORKSHOP_JOBS} jobs at most.
      *
      * @return the construction site, or no site when no job of this check has a piece and a free plot
      */

@@ -12,8 +12,8 @@ import java.util.function.IntPredicate;
  *       the deck ({@link #FIRST_ROW}), goes to the shore of this gate: {@link #BRIDGE_SHORE} blocks of land or less
  *       stay before the line of the next ring. The deck goes from one gate to the other.</li>
  *   <li>Port: the wall is the outer wall, the water in front of the gate is open from the first row of the deck to
- *       {@link #PORT_REACH} blocks from the line, and the water across the axis of the gate, at {@link #PORT_DEPTH} blocks from the line, is
- *       {@link #PORT_WIDTH} blocks wide or more.</li>
+ *       {@link #PORT_REACH} blocks from the line, and the water across the axis of the gate, at {@link #PORT_DEPTH}
+ *       blocks from the line, is {@link #PORT_WIDTH} blocks wide or more.</li>
  *   <li>Simple pier: the other water gates, for example on a small lake.</li>
  * </ul>
  */
@@ -49,8 +49,8 @@ public final class WaterExit {
      *                 row of the gate)
      * @param width    the width of the water across the axis of the gate at {@link #PORT_DEPTH} blocks from the line,
      *                 in blocks
-     * @param nextGate the distance from the line of the wall to the line of the next ring, when the next ring has a gate
-     *                 on the same axis
+     * @param nextGate the distance from the line of the wall to the line of the next ring, when the next ring has a
+     *                 gate on the same axis
      * @param outer    true for the outer wall of the village: no ring goes around it
      * @return the kind of the exit
      */

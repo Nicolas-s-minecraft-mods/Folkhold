@@ -21,7 +21,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class ReputationData extends SavedData {
     private static final String FILE_ID = "folkhold_reputation";
     private static final SavedDataType<ReputationData> TYPE =
-            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, ReputationData::new, ReputationData::load, ReputationData::save);
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, ReputationData::new, ReputationData::load,
+                    ReputationData::save);
     /** Grows at each change of the data. The caches of the units compare it to the version of their value. */
     private static long version;
 

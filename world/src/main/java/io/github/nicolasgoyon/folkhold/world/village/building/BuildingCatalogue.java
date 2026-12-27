@@ -199,7 +199,9 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
         return tiers;
     }
 
-    /** Makes the catalogue of all the sources: the packs, with the changes of the preparation, then the player folder. */
+    /**
+     * Makes the catalogue of all the sources: the packs, with the changes of the preparation, then the player folder.
+     */
     private static void merge() {
         Map<Identifier, BuildingMeta> all = new LinkedHashMap<>();
         packBuildings.forEach((id, meta) -> all.put(id, changedBuildings.getOrDefault(id, meta)));

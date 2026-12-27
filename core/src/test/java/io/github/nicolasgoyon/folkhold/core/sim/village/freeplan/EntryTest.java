@@ -55,7 +55,8 @@ class EntryTest {
     @Test
     void cutsTakeTheHighGroundNextToABuilding() {
         SiteGrid site = TestSites.dry(128, (x, z) -> 64 + x / 3);
-        FreePlan plan = FreePlan.of(site, TestSites.catalogue(), new VillageLevel(Map.of(TestSites.catalogue().home().name(), 20), 0.3, List.of(), 0,
+        FreePlan plan = FreePlan.of(site, TestSites.catalogue(),
+                new VillageLevel(Map.of(TestSites.catalogue().home().name(), 20), 0.3, List.of(), 0,
                 0));
         StreetSurface surface = plan.surface();
         List<Entry> entries = new ArrayList<>();

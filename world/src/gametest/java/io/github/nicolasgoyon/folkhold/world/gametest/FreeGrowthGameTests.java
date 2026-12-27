@@ -121,7 +121,8 @@ public final class FreeGrowthGameTests {
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         WallSurface wall = plan.walls(plan.surface(), 0).getLast();
         List<StructurePiece> pieces = new ArrayList<>(FreeBuildings.of(level.getServer().getStructureManager(), site,
-                plan, List.of(wall), FreeSites.MATERIALS, building -> Optional.of(FreeSites.element(level, COTTAGE))).pieces());
+                plan, List.of(wall), FreeSites.MATERIALS, building -> Optional.of(FreeSites.element(level, COTTAGE)))
+                .pieces());
         pieces.addAll(FreeWalls.of(level.getServer().getStructureManager(), site,
                 wall, structure.wall()));
         // The village reads its plan from the saved pieces.
@@ -170,7 +171,8 @@ public final class FreeGrowthGameTests {
             }
             template.placeInWorld(level, site.get().origin(), site.get().origin(),
                     GhostPlacement.settings(site.get().rotation(), Mirror.NONE)
-                            .addProcessor(JigsawReplacementProcessor.INSTANCE), level.getRandom(), Block.UPDATE_CLIENTS);
+                            .addProcessor(JigsawReplacementProcessor.INSTANCE), level.getRandom(),
+                            Block.UPDATE_CLIENTS);
             BuilderSites.stop(level);
             village.block().requestScan();
             village.block().ensureGarrison(level.getGameTime());

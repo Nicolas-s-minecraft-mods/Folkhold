@@ -27,9 +27,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
- * A piece with no blocks of its own that fills the small gaps under the surface of the terrain near a tower or a gate of
- * a village. The terrain adaptation of the village ({@code beard_thin}) adds the boxes of the pieces together. Near a
- * tower or a gate, these boxes are at different levels, and the terrain can get a gap of air under its top block.
+ * A piece with no blocks of its own that fills the small gaps under the surface of the terrain near a tower or a gate
+ * of a village. The terrain adaptation of the village ({@code beard_thin}) adds the boxes of the pieces together. Near
+ * a tower or a gate, these boxes are at different levels, and the terrain can get a gap of air under its top block.
  *
  * <ul>
  *   <li>The box of the piece is the box of the tower or of the gate, with a band of {@link #MARGIN} blocks around it
@@ -133,8 +133,8 @@ public final class GroundFillPiece extends StructurePiece implements PieceBeardi
      * Fills an open hole under a ground in a column: the air and the plants from the ground down to a floor of terrain
      * (see {@link TerrainPiece#isTerrain}) that is 2 blocks or more under the ground, {@link #MAX_HOLE} blocks at most.
      * The blocks of the other pieces in the column stay: for example the base of a column of the palisade. The fill
-     * is the ground block of the floor (see {@link #groundOf}). The top block of the fill at the ground is the soil or the
-     * sand of a column next to it, else the floor block. Water, lava, or no floor in the limit stops the fill.
+     * is the ground block of the floor (see {@link #groundOf}). The top block of the fill at the ground is the soil or
+     * the sand of a column next to it, else the floor block. Water, lava, or no floor in the limit stops the fill.
      *
      * @param level  the level
      * @param pos    a position to use for the reads

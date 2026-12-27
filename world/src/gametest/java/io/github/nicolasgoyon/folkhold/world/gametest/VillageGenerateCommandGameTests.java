@@ -78,8 +78,9 @@ public final class VillageGenerateCommandGameTests {
      * the source, and no 2 boxes overlap. The heart of the plaza binds to the settlement.
      *
      * <p>The work of a run goes over many ticks (see {@link VillageGeneration}): the test waits for the end of each
-     * run with a real-time limit ({@link TestSupport#thenWaitForWorker}), and the tick limit is a safety limit only. A second command during a run fails. The longest work of each run on the server thread in one tick is
-     * below {@link #MAX_TICK_MILLIS} milliseconds.
+     * run with a real-time limit ({@link TestSupport#thenWaitForWorker}), and the tick limit is a safety limit only. A
+     * second command during a run fails. The longest work of each run on the server thread in one tick is below
+     * {@link #MAX_TICK_MILLIS} milliseconds.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_generate_command")
     public static void generateCommandPlacesVillagesApart(GameTestHelper helper) {
@@ -139,8 +140,8 @@ public final class VillageGenerateCommandGameTests {
      * The command places a city with its 2 rings. Each ring district with pieces is a structure start of the ring
      * structure in its anchor chunk. The districts have the 4 gates of each ring, and each gate has its fence gates
      * in the world. The area of the village, its scan area and its territory contain each ring gate (see
-     * {@link #checkAreaOfTheRings}). The origin of this test is far from the origin of the other tests: their villages do not take
-     * the space of the rings.
+     * {@link #checkAreaOfTheRings}). The origin of this test is far from the origin of the other tests: their villages
+     * do not take the space of the rings.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_generate_command_rings")
     public static void generateCommandPlacesTheRingsOfACity(GameTestHelper helper) {
@@ -252,7 +253,9 @@ public final class VillageGenerateCommandGameTests {
                 .thenSucceed();
     }
 
-    /** The command fails with no village for an unknown tier, an unknown style and a level that is not the Overworld. */
+    /**
+     * The command fails with no village for an unknown tier, an unknown style and a level that is not the Overworld.
+     */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_generate_command_failures")
     public static void generateCommandRefusesBadArguments(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

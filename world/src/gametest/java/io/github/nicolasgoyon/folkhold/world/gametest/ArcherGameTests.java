@@ -266,7 +266,8 @@ public final class ArcherGameTests {
                     helper.assertTrue(trader.getHealth() == trader.getMaxHealth(),
                             "An arrow of an archer must not hurt a wandering trader, health: " + trader.getHealth());
                 })
-                .thenExecute(() -> List.of(archer, villager, pillager, zombieShooter, zombie, traderShooter, trader, raider, victim)
+                .thenExecute(() -> List.of(archer, villager, pillager, zombieShooter, zombie, traderShooter, trader,
+                        raider, victim)
                         .forEach(Entity::discard))
                 .thenSucceed();
     }
@@ -335,7 +336,8 @@ public final class ArcherGameTests {
                         "The archer must have its weapon again"))
                 .thenExecute(() -> {
                     archer.discard();
-                    helper.assertTrue(offPlatform[0] == null, "The archer must stay on the platform: " + offPlatform[0]);
+                    helper.assertTrue(offPlatform[0] == null,
+                            "The archer must stay on the platform: " + offPlatform[0]);
                 })
                 .thenSucceed();
     }
@@ -462,7 +464,8 @@ public final class ArcherGameTests {
         StructureTemplate tower = level.getStructureManager()
                 .get(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/tower")).orElseThrow();
         BlockPos origin = helper.absolutePos(TOWER_ORIGIN);
-        tower.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        tower.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(),
+                Block.UPDATE_CLIENTS);
         BlockPos post = helper.absolutePos(TOWER_POST);
         helper.assertBlockPresent(ModBlocks.WATCH_POST.get(), TOWER_POST.below());
         return post;

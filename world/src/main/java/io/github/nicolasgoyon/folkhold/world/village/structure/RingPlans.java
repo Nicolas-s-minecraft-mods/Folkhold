@@ -95,7 +95,8 @@ public final class RingPlans {
                         line.z() + side.alongZ() * (WallLayout.GATE / 2)), piece.origin().getY());
             }
         }
-        // A corner tower: the line does not go on before the tower, on its edge. It covers the end of the edge before it.
+        // A corner tower: the line does not go on before the tower, on its edge. It covers the end of the edge before
+        // it.
         Set<Cell> corners = new HashSet<>();
         for (VillageReference.Piece tower : towers) {
             Side side = side(tower.rotation());

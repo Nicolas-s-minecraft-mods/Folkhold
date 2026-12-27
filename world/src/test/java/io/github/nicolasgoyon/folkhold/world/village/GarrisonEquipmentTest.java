@@ -132,8 +132,8 @@ class GarrisonEquipmentTest {
 
     /**
      * The cultures of the data file: Valeholm has axes and bows, Ashmark crossbows, Sunreach spears (tridents) for all
-     * the roles. The tridents of the Sunreach archers have Loyalty: they come back to the archer. Each culture has a set
-     * for each set of the level table.
+     * the roles. The tridents of the Sunreach archers have Loyalty: they come back to the archer. Each culture has a
+     * set for each set of the level table.
      */
     @Test
     void dataFileHasTheWeaponsOfTheCultures() throws IOException {
@@ -170,7 +170,9 @@ class GarrisonEquipmentTest {
         }
     }
 
-    /** In each culture, the weapon of the guards of a capital is better than in a hamlet: another item or enchantments. */
+    /**
+     * In each culture, the weapon of the guards of a capital is better than in a hamlet: another item or enchantments.
+     */
     @Test
     void capitalWeaponIsBetterInEachCulture() throws IOException {
         Sets sets = dataFile();

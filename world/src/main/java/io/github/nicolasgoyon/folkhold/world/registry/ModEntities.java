@@ -38,7 +38,8 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(key("archer")));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<CaptainEntity>> CAPTAIN = ENTITY_TYPES.register("captain",
+    public static final DeferredHolder<EntityType<?>, EntityType<CaptainEntity>> CAPTAIN =
+            ENTITY_TYPES.register("captain",
             () -> EntityType.Builder.of(CaptainEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F)
                     .clientTrackingRange(10)

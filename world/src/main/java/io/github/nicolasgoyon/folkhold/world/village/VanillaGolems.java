@@ -29,7 +29,8 @@ public final class VanillaGolems {
     }
 
     public static void onPositionCheck(MobSpawnEvent.PositionCheck event) {
-        if (event.getSpawnType() != EntitySpawnReason.MOB_SUMMONED || event.getEntity().getType() != EntityType.IRON_GOLEM) {
+        if (event.getSpawnType() != EntitySpawnReason.MOB_SUMMONED || event.getEntity()
+                .getType() != EntityType.IRON_GOLEM) {
             return;
         }
         ServerLevel level = event.getLevel().getLevel();

@@ -4,8 +4,9 @@ import java.util.function.IntBinaryOperator;
 
 /**
  * The check of the terrain before a village starts. A village does not start on water or on the steepest slopes. A
- * village in a large deep water (an island, a peninsula, a coast) is a maritime village. The streets of the village follow the terrain. The terrain adaptation and the foundations of the
- * structure accept the other slopes. Over shallow water, the buildings stand on stilts and the streets go on planks.
+ * village in a large deep water (an island, a peninsula, a coast) is a maritime village. The streets of the village
+ * follow the terrain. The terrain adaptation and the foundations of the structure accept the other slopes. Over shallow
+ * water, the buildings stand on stilts and the streets go on planks.
  *
  * <p>The check reads the surface of the terrain (the Y of the first free block, water included) on a square grid of
  * {@link #GRID} x {@link #GRID} points, {@link #STEP} blocks apart. The middle of the plaza is the middle of the grid.
@@ -28,8 +29,8 @@ import java.util.function.IntBinaryOperator;
  *   <li>The fine grid: {@link #WET_GRID} x {@link #WET_GRID} points, {@link #WET_STEP} blocks apart (radius 8). A site
  *       with too many wet points is refused: the plaza does not stand in a lake. A shore stays possible: the water can
  *       cover one side of the fine grid when it stays more than {@link #WET_STEP} blocks from the middle.</li>
- *   <li>The wide grid: {@link #WET_GRID} x {@link #WET_GRID} points, {@link #WIDE_STEP} blocks apart (radius 32), with a
- *       higher limit. A land site with too many wet points is refused: the core does not stand across a lake. A
+ *   <li>The wide grid: {@link #WET_GRID} x {@link #WET_GRID} points, {@link #WIDE_STEP} blocks apart (radius 32), with
+ *       a higher limit. A land site with too many wet points is refused: the core does not stand across a lake. A
  *       maritime site has no limit on the wide grid: the sea covers a large part of it.</li>
  * </ul>
  */

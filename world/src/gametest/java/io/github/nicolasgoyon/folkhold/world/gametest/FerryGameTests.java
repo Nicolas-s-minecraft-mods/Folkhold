@@ -133,7 +133,8 @@ public final class FerryGameTests {
                 "A player must not hurt the ferry");
         Pig pig = helper.spawn(EntityType.PIG, new BlockPos(WEST_END - 2, DECK_Y, HEART.getZ()));
         helper.assertFalse(pig.startRiding(boat, true, true), "A mob must not get into the ferry");
-        helper.assertFalse(player.startRiding(boat, true, true), "A player who did not pay must not get into the ferry");
+        helper.assertFalse(player.startRiding(boat, true, true),
+                "A player who did not pay must not get into the ferry");
         pig.discard();
         helper.succeed();
     }
@@ -153,7 +154,8 @@ public final class FerryGameTests {
         PortPiece port = new PortPiece(gate.getX(), gate.getZ(), 0, 1, gate.getY(),
                 gate.getY() - DECK_Y + WATER_TOP - 1, BLOCKS);
         place(helper, port);
-        FerryLanding landing = FerryLanding.of(helper.getLevel(), gate, WallGates.NONE, port.getBoundingBox()).orElseThrow();
+        FerryLanding landing = FerryLanding.of(helper.getLevel(), gate, WallGates.NONE, port.getBoundingBox())
+                .orElseThrow();
         BlockPos deck = helper.absolutePos(new BlockPos(HEART.getX() - PortPiece.JETTY_OFFSET, DECK_Y,
                 2 + PortPiece.REACH));
         helper.assertTrue(landing.deck().equals(deck), "The landing must be at the end of a side jetty: "

@@ -58,7 +58,8 @@ public final class PillagerTerritories {
             }
             ChunkPos startChunk = start.getChunkPos();
             BoundingBox box = start.getBoundingBox();
-            PillagerCamp camp = new PillagerCamp(PillagerCamp.id(startChunk.x(), startChunk.z()), box.getCenter().getX(),
+            PillagerCamp camp = new PillagerCamp(PillagerCamp.id(startChunk.x(), startChunk.z()),
+                    box.getCenter().getX(),
                     box.minY(), box.getCenter().getZ(), WorldConfig.PILLAGER_TERRITORY_RADIUS.get());
             if (PillagerData.get(level.getServer()).setCamp(camp)) {
                 FolkholdWorld.LOGGER.debug("Pillager camp {} at {} {} {}", camp.id(), camp.x(), camp.y(), camp.z());
