@@ -17,7 +17,7 @@ def brewing(t, x, z):
 
 def tree_house():
     """The house at the old tree (Valeholm, 9 x 13): a small house of logs with a steep roof of moss stands at the foot
-    of a high tree. The branches are over the garden. Herbs dry under the eave, and mushrooms grow in the garden."""
+    of a high tree of spruce. The branches are over the garden. Herbs dry under the eave, and mushrooms grow in the garden."""
     rng = random.Random(3601)
     look = kit.Look("minecraft:mossy_cobblestone", v.STRIPPED, v.SPRUCE_LOG,
                     ("minecraft:mossy_cobblestone_stairs", "minecraft:mossy_cobblestone_slab", "minecraft:moss_block"),
@@ -42,6 +42,9 @@ def tree_house():
                     t.set(x, level, z, "minecraft:spruce_leaves", LEAVES)
     t.set(2, 8, 4, v.SPRUCE_LOG, {"axis": "x"})
     t.set(2, 7, 4, *v.HANGING_LANTERN)
+    # The tree keeps its wood in each biome variant: a desert has no trunk of sandstone.
+    t.fixed.update(pos for pos, ((name, _), _) in t.blocks.items() if name == v.SPRUCE_LOG and pos[0] <= 2 and pos[2] <= 6
+                   and pos[1] > 0)
     # The garden: mushrooms and flowers on the 2 sides of the path, a cauldron on a fire.
     for x, z, plant in ((0, 1, "red_mushroom"), (2, 2, "brown_mushroom"), (3, 3, "fern"), (6, 4, "allium"),
                         (7, 5, "fern"), (8, 4, "red_mushroom"), (8, 2, "cornflower"), (3, 5, "lily_of_the_valley")):
