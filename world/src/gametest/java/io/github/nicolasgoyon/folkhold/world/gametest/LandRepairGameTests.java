@@ -7,6 +7,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import io.github.nicolasgoyon.folkhold.world.construction.BuilderMaterials;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSite;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSites;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionRun;
@@ -122,6 +123,8 @@ public final class LandRepairGameTests {
             helper.assertTrue(site.isPresent() && site.get().isRepair(), "The village must start a repair");
             helper.assertTrue(site.get().repairPositions().equals(expected), "The repair must be the damage: "
                     + site.get().repairPositions().stream().map(pos -> pos.subtract(origin)).toList());
+            helper.assertTrue(BuilderMaterials.placement(level, trampled, Blocks.FARMLAND.defaultBlockState(),
+                    level.getBlockState(trampled)).isEmpty(), "The farmland must use no materials");
             Plan plan = site.get().plan(level).orElseThrow();
             helper.assertTrue(plan.warnings().isEmpty(), "The plan of the repair has no warning: " + plan.warnings());
             new ConstructionRun(level, plan, 1).finish();
