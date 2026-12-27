@@ -1,5 +1,5 @@
-"""The taverns, the churches and the market halls of the cultures Valeholm and Sunreach. An import registers them in the
-CATALOGUE of village.py.
+"""The taverns, the churches and the market halls of the cultures Valeholm and Sunreach, and the town halls of the 3
+cultures. An import registers them in the CATALOGUE of village.py.
 
 Each landmark has a shape that no house of its culture has: a player finds the landmark from the gate of the village.
 The size of each landmark is the size of a home of its culture (see StreetStyle in the Java code), or of a class of
@@ -14,6 +14,7 @@ PIER = "minecraft:cut_sandstone"
 PLAIN = "minecraft:smooth_sandstone"
 SEA = "minecraft:waxed_oxidized_cut_copper"
 RED_SAND = "minecraft:smooth_red_sandstone"
+QUARTZ = "minecraft:smooth_quartz"
 BRASS = "minecraft:waxed_copper_block"
 AIR = kit.AIR
 
@@ -418,9 +419,279 @@ def cloth_market():
     return t
 
 
+# ---------------------------------------------------------------- town halls
+
+def raised_floor(t, x0, z0, x1, z1, plinth, floor):
+    """The raised floor of a town hall: a full plinth, with its floor at the layer 1. The feet of a villager are in the
+    layer 2."""
+    v.floor_fill(t, x0, z0, x1, z1, 0, plinth)
+    v.floor_fill(t, x0, z0, x1, z1, 1, lambda p: plinth if p[0] in (x0, x1) or p[1] in (z0, z1) else floor)
+
+
+def raised_door(t, x, z, wood, stair, path):
+    """The door of a raised floor: a stair of 3 blocks goes up to the door at (x, 2, z). See kit.entrance."""
+    v.wood_door(t, x, 2, z, "north", wood)
+    kit.entrance(t, x, z - 1, path)
+    for dx in (-1, 0, 1):
+        t.set(x + dx, 0, z - 1, path)
+        t.set(x + dx, 1, z - 1, stair, v.stairs("south"))
+
+
+def council(t, x0, x1, z, y, wood, cloth):
+    """The room of the council: a long table with a cloth from x0 to x1, and chairs on its 2 long sides."""
+    for x in range(x0, x1 + 1):
+        v.cloth_table(t, x, y, z, wood, f"minecraft:{cloth}_carpet")
+        if (x - x0) % 2 == 0:
+            v.chair(t, x, y, z - 1, "north", wood)
+            v.chair(t, x, y, z + 1, "south", wood)
+
+
+def desk(t, x, y, z, facing="north"):
+    """The desk of the clerk: a lectern between 2 bookshelves."""
+    t.set(x, y, z, "minecraft:lectern", {"facing": facing, "has_book": "false", "powered": "false"})
+    for dx in (-1, 1):
+        t.set(x + dx, y, z, "minecraft:bookshelf")
+
+
+def clock(t, x, y, z):
+    """The face of a clock: a block of light in a frame of 4 dark blocks."""
+    t.set(x, y, z, "minecraft:ochre_froglight", v.LOG_Y)
+    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        t.set(x + dx, y + dy, z, "minecraft:polished_blackstone")
+
+
+def clock_hall():
+    """The town hall with a clock tower (Ashmark, 13 x 17): a ground floor of stone bricks, a storey of timber frame and
+    a roof of red tiles. A square tower stands over the raised door, with a balcony, 3 clock faces and a green spire."""
+    t = v.open_ground(13, 32, 17)
+    stone, log = "minecraft:stone_bricks", v.DARK_LOG
+    raised_floor(t, 1, 3, 11, 15, "minecraft:polished_andesite", "minecraft:spruce_planks")
+    v.walls(t, 1, 3, 11, 15, 2, 5, lambda x, y, z, corner: "minecraft:polished_andesite" if corner or y == 5 else stone)
+    v.floor_fill(t, 2, 4, 10, 14, 6, "minecraft:spruce_planks")
+    v.frame_wall(t, 1, 11, 3, 15, 6, 10, (4, 6, 8, 9, 12), 6)
+    ridge = v.hip_roof(t, 0, 12, 2, 16, 10, v.TILE_ROOF)
+    v.floor_fill(t, 2, 4, 10, 14, 10, "minecraft:spruce_planks")
+    # The tower over the door.
+    x0, z0, x1, z1 = 4, 3, 8, 7
+    top = ridge + 4
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            for y in range(11, top + 1):
+                side = x in (x0, x1) or z in (z0, z1)
+                t.set(x, y, z, "minecraft:polished_andesite" if side and (x in (x0, x1) and z in (z0, z1) or y == top)
+                      else stone if side else kit.AIR)
+    for y in range(2, 11):
+        for x in (x0, x1):
+            t.set(x, y, z0, "minecraft:polished_andesite")
+    clock(t, 6, top - 3, z0)
+    for x in (x0, x1):
+        t.set(x, top - 3, 5, "minecraft:ochre_froglight", v.LOG_Y)
+        for dz, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            t.set(x, top - 3 + dy, 5 + dz, "minecraft:polished_blackstone")
+    skirt(t, x0 - 1, z0 - 1, x1 + 1, z1 + 1, top + 1, 1, v.COPPER_ROOF)
+    spire = top + 1
+    for inset, high in ((0, 1), (1, 2), (2, 4)):
+        for y in range(high):
+            for x in range(x0 + inset, x1 - inset + 1):
+                for z in range(z0 + inset, z1 - inset + 1):
+                    if inset == 2 or x in (x0 + inset, x1 - inset) or z in (z0 + inset, z1 - inset):
+                        t.set(x, spire + y, z, v.COPPER_ROOF[2])
+        spire += high
+    t.set(6, spire, 5, "minecraft:lightning_rod", {"facing": "up", "powered": "false", "waterlogged": "false"})
+    # The door, the balcony over it, the sign.
+    raised_door(t, 6, 3, "dark_oak", "minecraft:polished_andesite_stairs", "minecraft:polished_andesite")
+    for x in range(4, 9):
+        for z in (1, 2):
+            t.set(x, 6, z, "minecraft:dark_oak_planks")
+            if z == 1 or x in (4, 8):
+                t.set(x, 7, z, "minecraft:dark_oak_fence")
+    for x in (4, 8):
+        t.set(x, 5, 2, v.DARK_LOG, {"axis": "z"})
+        t.set(x, 5, 1, "minecraft:dark_oak_stairs", v.stairs("south", "top"))
+    v.wood_door(t, 6, 7, 3, "north", "dark_oak")
+    v.building_sign(t, 10, 3, 2, "town_hall", form="board", size="standard")
+    # The windows.
+    glass = "minecraft:glass_pane"
+    for x in (2, 10):
+        v.window(t, x, 8, 3, "north", height=2)
+        v.window(t, x, 8, 15, "south", height=2)
+    v.window(t, 2, 3, 3, "north", height=2)
+    for z in (5, 7, 10, 13):
+        for x in (1, 11):
+            for y in (3, 4, 8):
+                t.set(x, y, z, glass)
+    for x in (4, 6, 8):
+        t.set(x, 3, 15, glass)
+        t.set(x, 4, 15, glass)
+    # Inside: the hall of the clerk below, the stair at the back, the council above.
+    v.stair_run(t, 10, 2, 8, "south", 5, clear=3)
+    for z in range(4, 12):
+        t.set(6, 2, z, "minecraft:red_carpet")
+    desk(t, 6, 2, 13)
+    for z in (6, 9):
+        t.set(2, 2, z, "minecraft:bookshelf")
+        t.set(2, 3, z, "minecraft:bookshelf")
+    kit.chest(t, 2, 12, "east", y=2)
+    council(t, 4, 8, 11, 7, "dark_oak", "red")
+    kit.chest(t, 2, 13, "east", y=7)
+    for x, z in ((3, 5), (9, 5), (6, 8), (3, 12)):
+        kit.lamp(t, x, z, 3)
+    for x, z in ((3, 5), (9, 5), (3, 11), (9, 13)):
+        kit.lamp(t, x, z, 8)
+    # The attic, dark without these lanterns.
+    for x, z in ((3, 6), (9, 6), (4, 11), (8, 11), (6, 9), (6, 13)):
+        kit.lamp(t, x, z, 11)
+    return t
+
+
+def jarl_hall():
+    """The hall of the chief (Valeholm, 13 x 17): a very wide gable with white edges and a slate roof faces the street, on
+    a plinth of rubble. The gable has white panels between dark beams, a balcony over the raised door, and carved horns.
+    A loft under the roof is the room of the council."""
+    rng = random.Random(3611)
+    t = v.open_ground(13, 24, 17)
+    look = kit.Look("minecraft:cobbled_deepslate", v.DARK_STRIPPED, v.DARK_LOG, v.ROOF_TILES, kit.BIRCH_ROOF, logs=True, gable=v.DAUB)
+    raised_floor(t, 1, 3, 11, 15, "minecraft:cobbled_deepslate", "minecraft:spruce_planks")
+    ridge = kit.house(t, look, 1, 3, 11, 15, 5, rise=2, y0=2, floor=False, posts=((4, 3), (8, 3), (1, 7), (1, 11), (11, 7),
+                                                                                   (11, 11)))
+    t.fixed.update(pos for pos, ((name, _), _) in t.blocks.items() if "birch" in name)
+    kit.horns(t, 6, ridge, 2, "birch")
+    kit.horns(t, 6, ridge, 16, "birch")
+    # The frame of the gable: beams across, and posts between the white panels.
+    for z in (3, 15):
+        for y, half in ((9, 3), (13, 1)):
+            v.log_beam(t, 6 - half, z, 6 + half, z, y, v.DARK_LOG)
+        for x in (4, 8):
+            for y in range(6, 9):
+                t.set(x, y, z, v.DARK_LOG, v.LOG_Y)
+    v.floor_fill(t, 2, 4, 10, 14, 6, "minecraft:spruce_planks")
+    # The door, the balcony, the sign.
+    raised_door(t, 6, 3, "dark_oak", "minecraft:cobbled_deepslate_stairs", "minecraft:cobblestone")
+    for x in range(4, 9):
+        t.set(x, 6, 2, "minecraft:spruce_planks")
+        t.set(x, 7, 2, "minecraft:spruce_fence")
+    for x in (4, 8):
+        v.log_post(t, x, 2, 1, 5, v.DARK_LOG)
+    v.wood_door(t, 6, 7, 3, "north", "dark_oak")
+    v.building_sign(t, 10, 3, 2, "town_hall", form="board", size="standard")
+    for x in (5, 7):
+        t.set(x, 10, 3, "minecraft:glass_pane")
+        t.set(x, 7, 15, "minecraft:glass_pane")
+        t.set(x, 10, 15, "minecraft:glass_pane")
+    kit.cloths(t, ((3, 2), (9, 2)), 5, ("blue", "blue"), drop=1)
+    for z in (5, 9, 13):
+        for x, side in ((1, "west"), (11, "east")):
+            v.window(t, x, 3, z, side)
+    for x in (3, 9):
+        v.window(t, x, 3, 15, "south")
+    # The chimney at the west side.
+    v.stack(t, 0, 9, 0, 9, 1, ridge, lambda p: v.rubble(rng))
+    t.set(0, ridge + 1, 9, *v.LIT_CAMPFIRE)
+    # Inside: the seat of the chief at the end of the hall, the stair, the council in the loft.
+    for z in range(4, 12):
+        t.set(6, 2, z, "minecraft:blue_carpet")
+    for x in (5, 6, 7):
+        t.set(x, 2, 13, "minecraft:spruce_planks" if x != 6 else "minecraft:dark_oak_stairs",
+              None if x != 6 else v.stairs("south"))
+    for x in (5, 7):
+        t.set(x, 3, 13, *v.candle(None, 3))
+    desk(t, 3, 2, 14)
+    t.set(2, 2, 9, "minecraft:furnace", {"facing": "east", "lit": "true"})
+    v.stair_run(t, 10, 2, 5, "south", 5, clear=2)
+    kit.chest(t, 2, 11, "east", y=2)
+    for z in (7, 11):
+        v.cloth_table(t, 4, 2, z, "spruce", "minecraft:white_carpet")
+    council(t, 5, 7, 11, 7, "spruce", "blue")
+    for x, z in ((3, 5), (6, 9), (3, 13), (9, 13)):
+        kit.lamp(t, x, z, 3)
+    for z in (6, 13):
+        v.log_beam(t, 4, z, 8, z, 11, v.DARK_LOG)
+        kit.lamp(t, 6, z, 8, 1)
+    kit.lamp(t, 9, 12, 7)
+    return t
+
+
+def palace_hall():
+    """The palace of the council (Sunreach, 13 x 17): 2 storeys of pale stone with bands of blue tiles. 3 arches open on a
+    loggia with the raised door, and a balcony is over them. A round tower with a copper dome stands at each end of the
+    front."""
+    t = v.open_ground(13, 23, 17)
+    pale, trim, tile = "minecraft:smooth_sandstone", QUARTZ, "minecraft:cyan_terracotta"
+    raised_floor(t, 1, 2, 11, 15, "minecraft:cut_sandstone", "minecraft:smooth_sandstone")
+    v.walls(t, 1, 4, 11, 15, 2, 5, lambda x, y, z, corner: trim if corner else pale)
+    v.floor_fill(t, 1, 2, 11, 15, 6, lambda p: tile if p[0] in (1, 11) or p[1] in (2, 15) else "minecraft:acacia_planks")
+    v.walls(t, 1, 4, 11, 15, 7, 10, lambda x, y, z, corner: trim if corner else WHITE)
+    v.floor_fill(t, 1, 4, 11, 15, 11, lambda p: tile if p[0] in (1, 11) or p[1] in (4, 15) else pale)
+    kit.parapet(t, 1, 4, 11, 15, 12, "merlons", trim)
+    # The loggia: 3 arches, and the balcony on them.
+    for x in (4, 8):
+        for y in (2, 3, 4):
+            t.set(x, y, 2, "minecraft:quartz_pillar", v.LOG_Y)
+    for x in range(3, 10):
+        t.set(x, 5, 2, trim)
+        t.set(x, 7, 2, "minecraft:sandstone_wall")
+    for x, side in ((5, "west"), (7, "east")):
+        t.set(x, 4, 2, "minecraft:smooth_quartz_stairs", v.stairs(side, "top"))
+    # The 2 towers with their domes.
+    for cx in (1, 11):
+        for x in range(cx - 1, cx + 2):
+            for z in (2, 3, 4):
+                for y in range(1, 14):
+                    corner = x != cx and z != 3
+                    t.set(x, y, z, tile if y in (6, 11) else trim if corner or y == 13 else pale)
+                t.set(x, 14, z, BRASS)
+                if x == cx or z == 3:
+                    t.set(x, 15, z, BRASS)
+        for y in (8, 9):
+            t.set(cx, y, 2, "minecraft:light_blue_stained_glass")
+    # The high gate of the roof, with the clock.
+    for x in range(4, 9):
+        for y in range(12, 16):
+            t.set(x, y, 4, trim if x in (4, 8) or y == 15 else pale)
+    clock(t, 6, 13, 4)
+    t.set(6, 16, 4, trim)
+    # The doors and the sign.
+    v.wood_door(t, 6, 2, 4, "north", "jungle")
+    kit.entrance(t, 6, 1, "minecraft:smooth_sandstone")
+    for x in (5, 6, 7):
+        t.set(x, 0, 1, pale)
+        t.set(x, 1, 1, "minecraft:smooth_sandstone_stairs", v.stairs("south"))
+    v.wood_door(t, 6, 7, 4, "north", "jungle")
+    v.building_sign(t, 11, 3, 1, "town_hall", form="board", size="standard")
+    for x in (3, 9):
+        t.set(x, 8, 4, "minecraft:glass_pane")
+        t.set(x, 9, 4, "minecraft:glass_pane")
+    for z in (7, 10, 13):
+        for x, side in ((1, "west"), (11, "east")):
+            v.window(t, x, 3, z, side, height=2)
+            v.window(t, x, 8, z, side, height=2)
+    for x in (4, 6, 8):
+        v.window(t, x, 3, 15, "south", height=2)
+        v.window(t, x, 8, 15, "south", height=2)
+    # Inside: the hall of the clerk below, the stair at the side, the council above.
+    v.stair_run(t, 10, 2, 7, "south", 5, "minecraft:smooth_sandstone_stairs", clear=3)
+    for z in range(5, 12):
+        for x in (5, 6, 7):
+            t.set(x, 2, z, "minecraft:cyan_carpet" if x == 6 else "minecraft:orange_carpet")
+    desk(t, 6, 2, 13)
+    kit.chest(t, 2, 12, "east", y=2)
+    for z in (6, 9):
+        t.set(2, 2, z, "minecraft:decorated_pot", {"facing": "east", "cracked": "false", "waterlogged": "false"})
+    council(t, 4, 8, 11, 7, "acacia", "orange")
+    kit.chest(t, 2, 13, "east", y=7)
+    for x, z in ((3, 6), (8, 6), (3, 12), (8, 12), (6, 3)):
+        kit.lamp(t, x, z, 3)
+        if z != 3:
+            kit.lamp(t, x, z, 8)
+    # The campfire of the watch on the roof.
+    t.set(6, 12, 11, *v.LIT_CAMPFIRE)
+    return t
+
+
 def landmark(kind, build, culture, pools=None):
     """The catalogue entry of a landmark: only the rows of the village plan place it (see village_buildings.json)."""
-    return v.CataloguePiece(kind, lambda: kit.finish(build()), pools or {}, (culture,), culture, type=kind)
+    style = v.BASE_STYLE if culture == v.BASE_CULTURE else culture
+    return v.CataloguePiece(kind, lambda: kit.finish(build()), pools or {}, (style,), culture, type=kind)
 
 
 v.CATALOGUE.update({
@@ -430,4 +701,7 @@ v.CATALOGUE.update({
     "dome_temple": landmark("church", dome_temple, "sunreach"),
     "caravan_inn": landmark("tavern", caravan_inn, "sunreach"),
     "cloth_market": landmark("market", cloth_market, "sunreach", {"market": 0}),
+    "clock_hall": landmark("town_hall", clock_hall, "ashmark"),
+    "jarl_hall": landmark("town_hall", jarl_hall, "valeholm"),
+    "palace_hall": landmark("town_hall", palace_hall, "sunreach"),
 })
