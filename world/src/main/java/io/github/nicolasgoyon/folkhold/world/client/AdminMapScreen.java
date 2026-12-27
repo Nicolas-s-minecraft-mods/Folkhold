@@ -195,7 +195,7 @@ public class AdminMapScreen extends UiScreen {
         Optional<Kind> kind = selectedKind();
         Component line = kind.isEmpty() ? Component.translatable(KEY + "select")
                 : Component.translatable(KEY + "kind." + kind.get().key());
-        UiText.drawWrapped(graphics, font, line, text, kind.isEmpty() ? UiTheme.TEXT_MUTED : UiTheme.INK);
+        UiText.drawWrapped(graphics, font, line, text, kind.isEmpty() ? UiTheme.TEXT_MUTED : UiTheme.TEXT);
     }
 
     @Override
