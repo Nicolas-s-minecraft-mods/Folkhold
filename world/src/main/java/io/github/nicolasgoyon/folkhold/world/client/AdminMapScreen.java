@@ -42,8 +42,8 @@ public class AdminMapScreen extends UiScreen {
     private static final String KEY = "screen.folkhold_world.admin.map.";
     private static final int SIDE = 150;
     private static final int HEADER_BUTTON = 14;
-    /** The background of the frame where no player explored the chunks. */
-    private static final int BACKGROUND = 0xFFFFFFFF;
+    /** The background of the frame where no player explored the chunks: dark, because the labels of the map are white. */
+    private static final int BACKGROUND = UiTheme.WOOD_INPUT;
 
     /** The identifier of the selected marker, or null. */
     @Nullable
@@ -195,7 +195,7 @@ public class AdminMapScreen extends UiScreen {
         Optional<Kind> kind = selectedKind();
         Component line = kind.isEmpty() ? Component.translatable(KEY + "select")
                 : Component.translatable(KEY + "kind." + kind.get().key());
-        UiText.drawWrapped(graphics, font, line, text, kind.isEmpty() ? UiTheme.INK_MUTED : UiTheme.INK);
+        UiText.drawWrapped(graphics, font, line, text, kind.isEmpty() ? UiTheme.TEXT_MUTED : UiTheme.INK);
     }
 
     @Override

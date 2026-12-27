@@ -128,7 +128,7 @@ public final class VillageInfo {
             services.add(shelterService(tier));
             services.add(innService(settlement.get()));
             if (tier.isHostile()) {
-                advice = Component.translatable(KEY + "advice.improve", FactionVisuals.name(faction.get()));
+                advice = Component.translatable(KEY + "advice.improve", faction.get().name());
             } else {
                 advice = Component.translatable(KEY + "advice.avoid");
                 adviceDanger = true;

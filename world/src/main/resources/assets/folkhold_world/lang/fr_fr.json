@@ -533,7 +533,7 @@
   "screen.folkhold_world.admin.action.alert": "Alerte",
   "screen.folkhold_world.admin.action.assault": "Assaut",
   "screen.folkhold_world.admin.action.bells": "Sonner les cloches",
-  "screen.folkhold_world.admin.action.refresh": "⟳ Rafraîchir",
+  "screen.folkhold_world.admin.action.refresh": "⟳ Actualiser",
   "screen.folkhold_world.admin.action.tick_all": "Un tick pour toutes",
   "screen.folkhold_world.admin.action.cycle_all": "Un cycle pour toutes",
   "screen.folkhold_world.admin.entry": "Nv %s · %s",
