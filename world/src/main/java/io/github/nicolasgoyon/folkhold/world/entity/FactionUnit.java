@@ -672,7 +672,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
 
     /**
      * Animation controllers (GeckoLib). The animations are in
-     * {@code assets/folkhold_world/animations/entity/faction_unit.animation.json}.
+     * {@code assets/folkhold_world/geckolib/animations/entity/faction_unit.animation.json}.
      * <ul>
      *   <li>movement: walk or idle (see {@link #movementController()}).</li>
      *   <li>attack: wind-up and swing of the weapon arm, when the unit swings.</li>
