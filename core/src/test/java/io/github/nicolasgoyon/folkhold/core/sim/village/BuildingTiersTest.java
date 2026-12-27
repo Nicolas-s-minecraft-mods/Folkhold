@@ -21,6 +21,15 @@ class BuildingTiersTest {
         assertEquals(3, BuildingTiers.maxTier(TABLE, 20));
     }
 
+    /** The homes of a narrow village have 1 more tier, up to the last tier. */
+    @Test
+    void narrowVillageHasOneMoreTier() {
+        assertEquals(2, BuildingTiers.narrowTier(TABLE, 1));
+        assertEquals(2, BuildingTiers.narrowTier(TABLE, 8));
+        assertEquals(3, BuildingTiers.narrowTier(TABLE, 9));
+        assertEquals(3, BuildingTiers.narrowTier(TABLE, 20));
+    }
+
     /** A home grows only for a need, with no free plot, below the highest tier. */
     @Test
     void homeGrowsWithANeedAndNoFreePlot() {
