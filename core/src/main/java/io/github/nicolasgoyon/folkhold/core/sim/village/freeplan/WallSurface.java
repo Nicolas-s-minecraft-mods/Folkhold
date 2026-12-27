@@ -185,27 +185,41 @@ public final class WallSurface {
 
         /**
          * The height of the floor of an outer gate: the street behind its rows, thus the village side of the gate has no
-         * high step. The ramp in front of the gate takes the difference. A gate at the side of the plaza has no street.
+         * step. The ramp in front of the gate takes the difference. A gate at the side of the plaza has no street.
          */
         private int floor(int cell, Facing out) {
             if (draft.plaza(cell)) {
                 return draft.ground.plaza().height();
             }
-            int behind = shift(cell, out, -1, 0);
-            return behind >= 0 && surface.street(behind) ? surface.height(behind) : surface.height(cell);
+            for (int depth : new int[] {-2, -1}) {
+                int behind = shift(cell, out, depth, 0);
+                if (behind >= 0 && surface.street(behind)) {
+                    return surface.height(behind);
+                }
+            }
+            return surface.height(cell);
         }
 
-        /** True if the flat rows of an inner gate give no step of more than 1 block in the street on its 2 sides. */
+        /** True if the flat rows of an inner gate have no high step to the street on its 2 sides. */
         private boolean isLevel(int cell, Facing out) {
             for (int depth : new int[] {-2, 2}) {
                 for (int along = 1 - HALF; along < HALF; along++) {
                     int i = shift(cell, out, depth, along);
-                    if (i >= 0 && surface.street(i) && Math.abs(surface.height(i) - surface.height(cell)) > 1) {
+                    if (i >= 0 && surface.street(i) && isHighStep(surface.height(cell), i)) {
                         return false;
                     }
                 }
             }
             return true;
+        }
+
+        /**
+         * True if a mob cannot walk from the flat rows of a gate to a street cell next to them: the difference is more
+         * than 1 block, or the cell is 1 block higher and has a stair on it.
+         */
+        private boolean isHighStep(int floor, int street) {
+            int step = surface.height(street) - floor;
+            return Math.abs(step) > 1 || (step == 1 && surface.stair(street).isPresent());
         }
 
         private Facing toward(int cell, int next) {

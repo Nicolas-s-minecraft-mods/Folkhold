@@ -156,7 +156,10 @@ class WallSurfaceTest {
         }
     }
 
-    /** The rows of a gate are flat. The street behind them, and in front of an inner gate, has steps of 1 block or less. */
+    /**
+     * A mob walks from the flat rows of a gate to the street on its 2 sides: a cell 1 block higher has no stair on it.
+     * An outer gate has the height of the street behind it.
+     */
     @ParameterizedTest
     @MethodSource(SITES)
     void streetsHaveNoStepAtAGate(String name) {
@@ -167,9 +170,14 @@ class WallSurfaceTest {
         List<String> steps = new ArrayList<>();
         for (WallSurface wall : walls) {
             for (WallSurface.Gateway gateway : wall.gateways()) {
+                int behind = row(site, gateway, -2).get(WallSurface.GATE_WIDTH / 2);
+                if (wall == walls.getLast() && surface.street(behind) && surface.height(behind) != gateway.height()) {
+                    steps.add(gateway + " has not the height of the street: " + surface.height(behind));
+                }
                 for (int depth : wall == walls.getLast() ? new int[] {-2} : new int[] {-2, 2}) {
                     for (int cell : row(site, gateway, depth).subList(1, WallSurface.GATE_WIDTH - 1)) {
-                        if (surface.street(cell) && Math.abs(surface.height(cell) - gateway.height()) > 1) {
+                        int step = surface.street(cell) ? surface.height(cell) - gateway.height() : 0;
+                        if (Math.abs(step) > 1 || (step == 1 && surface.stair(cell).isPresent())) {
                             steps.add(gateway + " depth " + depth + ": " + surface.height(cell));
                         }
                     }
