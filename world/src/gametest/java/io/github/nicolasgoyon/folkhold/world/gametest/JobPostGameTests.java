@@ -358,7 +358,8 @@ public final class JobPostGameTests {
             ServerLevel level = helper.getLevel();
             BlockPos heartPos = village.heart().getBlockPos();
             helper.assertTrue(Economies.homeInhabitants(village.settlement()) == 5,
-                    "Expected 5 inhabitants of the homes: " + Economies.homeInhabitants(village.settlement()));
+                    "Expected 5 inhabitants of the homes: " + Economies.homeInhabitants(village.settlement())
+                            + ", beds at " + village.heart().getLayout().beds() + ", homes " + village.boxes());
             List<VillagerProfession> professions = VillageFolk.professions(village.settlement(),
                     VillageFolk.inhabitantCount(village.settlement()));
             professions.forEach(profession -> villagers.add(VillageFolk.spawn(level, heartPos, profession)));

@@ -1,5 +1,5 @@
 {
-  "fml.menu.mods.info.description.folkhold_world": "Factions, villages, économie, caravanes et quêtes qui vivent sans le joueur.",
+  "neoforge.screen.mods.info.description.folkhold_world": "Factions, villages, économie, caravanes et quêtes qui vivent sans le joueur.",
   "entity.folkhold_world.guard": "Garde",
   "entity.folkhold_world.ferryman": "Passeur",
   "item.folkhold_world.guard_spawn_egg": "Œuf d'apparition de garde",
