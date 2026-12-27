@@ -95,6 +95,20 @@ class VillageWallsTest {
         assertFalse(ONE.isGateBetween(pos(85, 50), pos(50, 52)));
     }
 
+    /** An inner wall with openings has no ground. Only its closed gates in front of the raider count. */
+    @Test
+    void aRaiderWithNoWayGoesToAClosedInnerGate() {
+        VillageWalls walls = new VillageWalls(HEART, List.of(NORTH, EAST, INNER), ONE.grounds());
+
+        assertEquals(List.of(), walls.nextGates(pos(50, 65)));
+        assertEquals(List.of(INNER), walls.innerGates(pos(50, 65)));
+        assertEquals(List.of(), walls.innerGates(pos(50, 55)));
+        assertEquals(INNER, RaidMarch.nextInner(walls, approach -> false, approach -> true, INNER.point(), null)
+                .forcing());
+        assertEquals(HEART, RaidMarch.nextInner(walls, approach -> true, approach -> true, INNER.point(), null)
+                .target());
+    }
+
     @Test
     void aRaiderBetweenTwoWallsIsLockedOut() {
         assertTrue(TWO.isLockedOut(pos(50, 10)));

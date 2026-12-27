@@ -10,8 +10,8 @@ import net.minecraft.core.BlockPos;
  *
  * <ul>
  *   <li>In a village with a free outline, each closed wall has its {@link VillageGround}. The gates of the wall are the
- *       gates on the edge of this ground. A wall between 2 streets has openings: it stops no raider, and it does not
- *       count.</li>
+ *       gates on the edge of this ground. An inner wall can have an opening for each street that has no gate: it
+ *       closes no ground (see {@link #innerGates}).</li>
  *   <li>In another village, the walls are squares around the heart, and the gates are on the sides of these squares.
  *       The inner square goes through the nearest gate to the heart, and the outer square through the farthest
  *       gate.</li>
@@ -115,6 +115,20 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
     }
 
     /**
+     * The approaches of the gates of the inner walls that are between a position and the inside of these walls. An inner
+     * wall is a wall of a free outline with openings, thus it closes no ground.
+     *
+     * @param pos the position
+     * @return the approaches with the position on their side of the gate
+     */
+    public List<VillageExits.Approach> innerGates(BlockPos pos) {
+        return grounds.isEmpty() ? List.of() : approaches.stream()
+                .filter(approach -> grounds.stream().noneMatch(ground -> isGateOf(approach, ground))
+                        && outward(approach, pos) > 0)
+                .toList();
+    }
+
+    /**
      * The distance from the heart to the outer wall in a direction. A village with no known gates has no wall.
      *
      * @param angle the direction as an angle in radians (0 is east, {@code PI / 2} is south)
@@ -153,9 +167,16 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
     private static boolean isAtFront(VillageExits.Approach approach, BlockPos pos) {
         BlockPos middle = middle(approach);
         BlockPos out = RaidMarch.front(approach).subtract(middle);
-        int front = (pos.getX() - middle.getX()) * out.getX() + (pos.getZ() - middle.getZ()) * out.getZ();
+        int front = outward(approach, pos);
         int side = Math.abs((pos.getX() - middle.getX()) * out.getZ() + (pos.getZ() - middle.getZ()) * out.getX());
         return front >= 0 && front <= GATE_FRONT && side <= approach.gates().size() / 2 + 1;
+    }
+
+    /** The distance of a position from the line of a gate, more than 0 on the outer side. */
+    private static int outward(VillageExits.Approach approach, BlockPos pos) {
+        BlockPos middle = middle(approach);
+        BlockPos out = RaidMarch.front(approach).subtract(middle);
+        return (pos.getX() - middle.getX()) * out.getX() + (pos.getZ() - middle.getZ()) * out.getZ();
     }
 
     private static BlockPos middle(VillageExits.Approach approach) {
