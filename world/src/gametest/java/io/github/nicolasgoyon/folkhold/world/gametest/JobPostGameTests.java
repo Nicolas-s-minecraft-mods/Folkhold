@@ -688,8 +688,8 @@ public final class JobPostGameTests {
 
     /**
      * The jobs section of the heart screen: the active jobs, one row for each post in the order of the posts (job,
-     * state, workers and beds), the homes with no post, and the row for no place for a new home. The economy section
-     * starts with the market rows: a village of level 3 is a hamlet.
+     * state, workers and beds), the homes with no post, the row for no place for a new home, and the skill of the job of
+     * each post. The economy section starts with the market rows: a village of level 3 is a hamlet.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_screen", skyAccess = true)
     public static void heartScreenShowsThePostsAndTheCottages(GameTestHelper helper) {
@@ -709,7 +709,9 @@ public final class JobPostGameTests {
             helper.assertTrue(cottages.value().getString().equals("1"), "Expected 1 home with no post: " + cottages);
             helper.assertTrue(key(row(helper, rows, SCREEN + "new_home").value()).equals(SCREEN + "new_home.no_space"),
                     "Expected the row for no place for a new home");
-            helper.assertTrue(rows.size() == 5, "Expected 5 rows: " + rows);
+            List<Row> skills = VillageLife.skillRows(village.settlement());
+            helper.assertTrue(skills.size() == 3 && rows.size() == 8 && rows.subList(5, 8).equals(skills),
+                    "Expected 5 rows, then the heading and the skill of the 2 posts: " + rows);
 
             village.heart().setHomeNoSpace(false);
             List<Row> after = VillageLife.jobsSection(village.heart(), village.settlement()).rows();
