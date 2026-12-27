@@ -150,6 +150,11 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
      * from the chase area stops this time (see {@link #setLastHurtByMob}).
      */
     public static final int GIVE_UP_TICKS = 100;
+    /**
+     * The chase area goes this number of blocks out of the structure area of the village: the units of a large village
+     * fight in front of its outer wall.
+     */
+    private static final double WALL_CHASE = 24.0;
     /** Water of this depth, in blocks, or more is deep: a unit does not chase a target in it. */
     public static final int DEEP_WATER = 3;
     /** A unit stops the chase after this time with no path to its target and no line of sight to it. */
@@ -531,7 +536,8 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
      * Tells if a position is in the chase area of the unit:
      * <ul>
      *   <li>not farther than the chase radius ({@link #chaseRadius()}) from the center of the chase area
-     *       ({@link #chaseCenter()}).</li>
+     *       ({@link #chaseCenter()}), or not farther than {@link #WALL_CHASE} blocks from the structure area of the
+     *       village when this center is the heart.</li>
      *   <li>not in the territory of another faction, for a unit with a faction.</li>
      *   <li>not in deep water (see {@link #isDeepWater}).</li>
      * </ul>
@@ -560,10 +566,15 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         return true;
     }
 
-    /** True if the position is not farther than the chase radius from the center of the chase area. */
+    /**
+     * True if the position is not farther than the chase radius from the center of the chase area, or if it is near the
+     * structure area of the village (see {@link #isInChaseArea}).
+     */
     private boolean isInChaseRadius(BlockPos pos) {
         double chase = chaseRadius();
-        return pos.getCenter().distanceToSqr(chaseCenter().getCenter()) <= chase * chase;
+        BlockPos center = chaseCenter();
+        return pos.getCenter().distanceToSqr(center.getCenter()) <= chase * chase
+                || (center.equals(villagePos) && VillageHearts.isNearStructure(level(), villagePos, pos, WALL_CHASE));
     }
 
     /** The center of the chase area: the village heart, or the home position for a unit without a village. */
