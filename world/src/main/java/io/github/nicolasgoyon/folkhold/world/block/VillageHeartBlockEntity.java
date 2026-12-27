@@ -64,11 +64,13 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageLand;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillageMarket;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePens;
+import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageTickets;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import io.github.nicolasgoyon.folkhold.world.village.WallGates;
 import io.github.nicolasgoyon.folkhold.world.village.WallRings;
 import io.github.nicolasgoyon.folkhold.world.village.WallStations;
@@ -2274,9 +2276,10 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (heart.layout.isScanned() && level instanceof ServerLevel serverLevel) {
             RaidShelters.raidAt(serverLevel, pos).ifPresent(raid -> {
                 RaidShelters.shelter(serverLevel, VillageFolk.inhabitants(serverLevel, pos), heart.layout.beds());
-                if (level.getGameTime() - heart.lastThreatTick >= RaidHunts.QUIET_TICKS) {
-                    RaidHunts.hunt(heart.getUnits(), raid);
-                }
+                VillageWalls walls = VillageRaids.walls(serverLevel, pos);
+                RaidHunts.gather(heart.getUnits(), walls);
+                RaidHunts.hunt(heart.getUnits(), raid, walls,
+                        level.getGameTime() - heart.lastThreatTick >= RaidHunts.QUIET_TICKS);
             });
         }
         long calmDelayTicks = WorldConfig.CALM_DELAY_SECONDS.get() * 20L;
