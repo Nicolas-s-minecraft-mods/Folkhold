@@ -27,12 +27,18 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
- * The ground of a village with a free outline: a piece with no blocks. The builders read it for the next wall of the
- * village (see {@link FreeRings}).
+ * The ground of a village with a free outline. The builders read it for the next wall of the village (see
+ * {@link FreeRings}).
+ *
+ * <p>The piece has no blocks of its own. It covers the lava at the surface of the ground, as the walls of the plan of
+ * street pieces (see {@link LavaCoverPiece}): the noise of the terrain does not show a lava lake, thus the plan can put
+ * a house next to it.
  */
 public final class FreeOutlinePiece extends StructurePiece implements PieceBeardifierModifier {
     /** The values of a gate in the save: cell, direction, height, length of the span and 1 for a bridge. */
     private static final int GATE_VALUES = 5;
+    /** The piece covers the lava at this number of blocks above or below the plaza, at most. */
+    private static final int LAVA_RANGE = 48;
 
     private final int minX;
     private final int minZ;
@@ -146,10 +152,12 @@ public final class FreeOutlinePiece extends StructurePiece implements PieceBeard
         style.materials().save(tag);
     }
 
-    /** The piece has no blocks. */
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
+        BoundingBox area = new BoundingBox(boundingBox.minX(), boundingBox.minY() - LAVA_RANGE, boundingBox.minZ(),
+                boundingBox.maxX(), boundingBox.maxY() + LAVA_RANGE, boundingBox.maxZ());
+        LavaCoverPiece.cover(level, box, area, ground()::contains, true);
     }
 
     @Override

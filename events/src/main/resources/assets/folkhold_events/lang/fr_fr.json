@@ -1,5 +1,5 @@
 {
-  "fml.menu.mods.info.description.folkhold_events": "Événements naturels : séismes, effondrements et tempêtes.",
+  "neoforge.screen.mods.info.description.folkhold_events": "Événements naturels : séismes, effondrements et tempêtes.",
   "folkhold_events.earthquake.announce": "Le sol gronde...",
   "subtitles.folkhold_events.event.earthquake.rumble": "Le sol gronde",
   "commands.folkhold_events.earthquake.started": "Séisme en %s, %s, %s : rayon %s, force %s.",

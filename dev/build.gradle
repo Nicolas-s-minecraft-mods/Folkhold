@@ -32,6 +32,9 @@ def debugPort = providers.gradleProperty('debugPort').getOrNull()
 // The shard of the GameTests, for example -PgametestShard=2/4 (see GameTestShards in the GameTests of core). With no
 // value, the GameTest server runs all the tests.
 def gametestShard = providers.gradleProperty('gametestShard').getOrNull()
+// The log of a GameTest server, for example -PgametestOrder=/tmp/server.log: the batches of the log run in the same
+// order, and no other batch (see GameTestOrder in the GameTests of core).
+def gametestOrder = providers.gradleProperty('gametestOrder').getOrNull()
 // The names of the batches of the GameTests, for example -PgametestBatches=journal_map,journal_visit. The GameTest
 // server then runs only these batches.
 def gametestBatches = providers.gradleProperty('gametestBatches').getOrNull()
@@ -53,6 +56,9 @@ neoForge {
             systemProperty 'folkhold.gametest.shardReport', project.file('run-gametest/shard-report').absolutePath
             if (gametestShard != null) {
                 systemProperty 'folkhold.gametest.shard', gametestShard
+            }
+            if (gametestOrder != null) {
+                systemProperty 'folkhold.gametest.order', rootProject.file(gametestOrder).absolutePath
             }
             if (gametestBatches != null) {
                 systemProperty 'folkhold.gametest.batches', gametestBatches
