@@ -1,18 +1,16 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
-import java.util.BitSet;
-import java.util.List;
-
-import net.minecraft.core.BlockPos;
-import org.junit.jupiter.api.Test;
-
-import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
-import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageOutline;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageOutline;
+import java.util.BitSet;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import org.junit.jupiter.api.Test;
 
 /**
  * The walls of a village ({@link VillageWalls}). The village with a free outline of the tests has its heart at

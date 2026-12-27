@@ -6,7 +6,6 @@ import io.github.nicolasgoyon.folkhold.world.pillager.PillagerTerritories;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
