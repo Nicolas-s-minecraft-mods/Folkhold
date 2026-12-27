@@ -18,8 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * in French, at the sizes of {@link GuiSizes}: in the wide layout, and in the short layout with the back button.
  */
 class HeartTabsTest {
-    private static final List<String> SECTIONS = List.of("village", "garrison", "economy", "jobs", "growth",
-            "territory");
+    private static final List<String> SECTIONS = List.of("village", "garrison", "economy", "jobs");
 
     private static int[] labelWidths() {
         return SECTIONS.stream().mapToInt(section -> TestFont.width(

@@ -21,14 +21,16 @@ public final class UiTheme {
     public static final int WOOD_HOVER = 0xFF4A3A26;
     /** The active tab. */
     public static final int WOOD_TAB = 0xFF2F2519;
-    /** The border of a button, a line between two parts. */
+    /** A line between two parts, the border of a box that is not a control. */
     public static final int WOOD_EDGE = 0xFF5C4730;
+    /** The border of a control: a button, a chip, a text field. */
+    public static final int CONTROL_EDGE = 0xFF94764F;
     /** A text field and the track of a progress bar. */
     public static final int WOOD_INPUT = 0xFF120D08;
     /** The background of a screen behind its panel. The game stays visible: the screens do not pause it. */
     public static final int SCREEN_DIM = 0x90100C08;
-    /** A panel of the HUD. */
-    public static final int HUD = 0x9E0A0805;
+    /** A panel of the HUD. The second text stays readable above snow. */
+    public static final int HUD = 0xD00A0805;
 
     // ------------------------------------------------------------------ gold
 

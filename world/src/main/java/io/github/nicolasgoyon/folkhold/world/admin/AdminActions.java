@@ -30,6 +30,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.settlement.SimulationTicker;
 import io.github.nicolasgoyon.folkhold.world.village.AlertState;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import io.github.nicolasgoyon.folkhold.world.village.VillageLife;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -368,7 +369,7 @@ public final class AdminActions {
             sections.add(new Section(Component.translatable(KEY + "section.economy"), economyRows));
             if (!jobs.isEmpty()) {
                 List<Row> jobRows = new ArrayList<>();
-                jobs.forEach((job, count) -> jobRows.add(new Row(Component.literal(job),
+                jobs.forEach((job, count) -> jobRows.add(new Row(VillageLife.jobName(job),
                         Component.literal(String.valueOf(count)))));
                 sections.add(new Section(Component.translatable(KEY + "section.jobs"), jobRows));
             }
