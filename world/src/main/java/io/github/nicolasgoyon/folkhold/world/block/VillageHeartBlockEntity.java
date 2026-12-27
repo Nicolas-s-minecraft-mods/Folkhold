@@ -69,6 +69,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageTickets;
 import io.github.nicolasgoyon.folkhold.world.village.WallGates;
+import io.github.nicolasgoyon.folkhold.world.village.WallRings;
 import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
@@ -1714,7 +1715,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *
      * <ul>
      *   <li>A guard with a station watches the gate of the wall of its station that is nearest to its station. The
-     *       wall of a gate and of a station comes from {@link WallStations#walls}. Thus the guard does not go
+     *       wall of a gate and of a station comes from {@link #walls}. Thus the guard does not go
      *       through the gates of the other walls at the start of the night, and the heart can close them.</li>
      *   <li>A guard with no station, or with a station on a wall with no gate, watches the gates of the village in
      *       turn.</li>
@@ -1762,11 +1763,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
             BlockPos middle = gate.get(gate.size() / 2);
             gates.add(middle.atY(gate.stream().mapToInt(BlockPos::getY).min().orElse(middle.getY())));
         }
-        List<BlockPos> sources = new ArrayList<>(stations.stream().map(Station::source).toList());
-        sources.addAll(gates);
-        int[] walls = WallStations.walls(
-                sources.stream().mapToInt(source -> source.getX() - worldPosition.getX()).toArray(),
-                sources.stream().mapToInt(source -> source.getZ() - worldPosition.getZ()).toArray());
+        List<Station> sources = new ArrayList<>(stations);
+        gates.forEach(gate -> sources.add(new Station(gate, gate, true)));
+        int[] walls = walls(sources);
         Map<BlockPos, BlockPos> watches = new HashMap<>();
         for (int i = 0; i < stations.size(); i++) {
             BlockPos station = stations.get(i).pos();
@@ -1787,7 +1786,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *       route is the list of the stations in the order of their angle around the heart (see
      *       {@link #advanceRounds()}). At least one guard keeps a station, and a route has 3 stations or more. A guard
      *       on a round keeps its station of the route, else it starts at its own part of the route.</li>
-     *   <li>The other guards, in the order of their UUIDs, go to the walls: the first wall and each ring. Each wall
+     *   <li>The other guards, in the order of their UUIDs, go to the walls (see {@link #walls}). Each wall
      *       gets a share of the guards in proportion to its stations, and 1 guard at least (see
      *       {@link WallStations}). The guards of a wall share its stations in turn, the gates first: each station of
      *       the wall gets a guard before a station gets a second guard.</li>
@@ -1834,13 +1833,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * The stations of each wall: the first wall, then each ring (see {@link WallStations#walls}). Each list has the
-     * stations of the gates first, then the stations of the towers.
+     * The stations of each wall (see {@link #walls}). Each list has the stations of the gates first, then the stations
+     * of the towers.
      */
     private List<List<Station>> stationWalls(List<Station> stations) {
-        int[] walls = WallStations.walls(
-                stations.stream().mapToInt(station -> station.source().getX() - worldPosition.getX()).toArray(),
-                stations.stream().mapToInt(station -> station.source().getZ() - worldPosition.getZ()).toArray());
+        int[] walls = walls(stations);
         List<List<Station>> result = new ArrayList<>();
         for (int i = 0; i < stations.size(); i++) {
             while (result.size() <= walls[i]) {
@@ -1851,7 +1848,33 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return result;
     }
 
-    /** The stations of each wall, the first wall first (see {@link #assignStations()}). For the tests. */
+    /**
+     * The index of the wall of the gate or the tower of each station.
+     *
+     * <ul>
+     *   <li>In a village with a free outline, 0 is for the inner walls: they have openings, thus they are one group.
+     *       The closed walls have the next indexes, from the heart to the outer wall (see {@link WallRings}).</li>
+     *   <li>In another village, 0 is the first wall, and the rings have the next indexes (see
+     *       {@link WallStations#walls}).</li>
+     * </ul>
+     */
+    private int[] walls(List<Station> stations) {
+        if (level instanceof ServerLevel serverLevel) {
+            WallZones zones = wallZones(serverLevel);
+            int closed = zones.grounds().size();
+            if (closed > 0) {
+                WallRings rings = zones.rings(gateSet(), worldPosition);
+                // A tower stands in the ground of its closed wall.
+                return stations.stream().mapToInt(station -> station.gate() ? rings.wallOf(station.source())
+                        : Math.min(closed, rings.region(station.source()) + 1)).toArray();
+            }
+        }
+        return WallStations.walls(
+                stations.stream().mapToInt(station -> station.source().getX() - worldPosition.getX()).toArray(),
+                stations.stream().mapToInt(station -> station.source().getZ() - worldPosition.getZ()).toArray());
+    }
+
+    /** The stations of each wall, the first wall first (see {@link #walls}). For the tests. */
     public List<List<BlockPos>> guardStationsByWall() {
         return stationWalls(stations()).stream().map(wall -> wall.stream().map(Station::pos).toList()).toList();
     }

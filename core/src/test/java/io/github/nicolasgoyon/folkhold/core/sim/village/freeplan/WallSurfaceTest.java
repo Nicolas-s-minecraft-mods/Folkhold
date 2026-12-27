@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -60,6 +61,26 @@ class WallSurfaceTest {
                         () -> "No street behind " + gateway);
             }
         }
+    }
+
+    /** On a strip of ground as wide as the plaza, the pier starts at the plaza: its gate has the height of the plaza. */
+    @Test
+    void gateAtTheSideOfThePlazaHasItsHeight() {
+        int size = 160;
+        boolean[] water = new boolean[size * size];
+        int[] heights = new int[size * size];
+        for (int i = 0; i < water.length; i++) {
+            water[i] = Math.abs(i % size - size / 2) > Plaza.SIZE / 2;
+            heights[i] = 5;
+        }
+        SiteGrid site = new SiteGrid(size, heights, water, new boolean[size * size]);
+        VillageLevel level = new VillageLevel(Map.of("detached_home", 4), 0.3, List.of(), 0, 0);
+        FreePlan plan = FreePlan.of(site, TestSites.catalogue(), level);
+        Plaza plaza = plan.ground().plaza();
+        List<WallSurface.Gateway> gates = plan.walls(plan.surface(), 0).getLast().gateways().stream()
+                .filter(gate -> plaza.contains(gate.cell() % size, gate.cell() / size)).toList();
+        assertEquals(1, gates.size());
+        assertEquals(plaza.height(), gates.getFirst().height());
     }
 
     /** Nothing walks from the plaza out of the village with the gates closed: only through water or over a cliff. */

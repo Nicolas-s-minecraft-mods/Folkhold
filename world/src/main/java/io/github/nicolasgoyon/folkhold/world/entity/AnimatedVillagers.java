@@ -19,8 +19,8 @@ import net.minecraft.world.entity.npc.villager.VillagerProfession;
  * replaces the vanilla model, which has crossed arms.
  *
  * <ul>
- *   <li>The model and the animations: {@code geo/entity/animated_villager.geo.json} and
- *       {@code animations/entity/animated_villager.animation.json}.</li>
+ *   <li>The model and the animations: {@code geckolib/models/entity/animated_villager.geo.json} and
+ *       {@code geckolib/animations/entity/animated_villager.animation.json}.</li>
  *   <li>The movement controller plays the walk or the idle animation.</li>
  *   <li>The server plays the actions on the clients ({@link #place}, {@link #use}).</li>
  * </ul>
