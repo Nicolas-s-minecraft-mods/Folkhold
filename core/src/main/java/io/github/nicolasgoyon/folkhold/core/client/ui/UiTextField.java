@@ -31,7 +31,8 @@ public class UiTextField extends EditBox {
         setTextColor(UiTheme.TEXT);
         setTextColorUneditable(UiTheme.TEXT_FAINT);
         if (hint != null) {
-            setHint(hint);
+            // The vanilla field draws the full hint, also out of the frame.
+            setHint(UiText.fit(Minecraft.getInstance().font, hint, rect.width() - 8));
         }
     }
 
@@ -50,7 +51,7 @@ public class UiTextField extends EditBox {
         if (!isVisible()) {
             return;
         }
-        UiDraw.box(graphics, frame, UiTheme.WOOD_INPUT, isFocused() ? UiTheme.GOLD : UiTheme.WOOD_EDGE, false);
+        UiDraw.box(graphics, frame, UiTheme.WOOD_INPUT, isFocused() ? UiTheme.GOLD : UiTheme.CONTROL_EDGE, false);
         super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
     }
 }

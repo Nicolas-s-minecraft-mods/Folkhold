@@ -534,7 +534,7 @@ public class AdminScreen extends UiScreen {
                 // A settlement of the discovery: it exists only in the simulation.
                 name.withStyle(ChatFormatting.ITALIC);
             }
-            int color = !item.active() ? UiTheme.TEXT_FAINT : selected ? UiTheme.GOLD : UiTheme.TEXT;
+            int color = !item.active() ? UiTheme.TEXT_MUTED : selected ? UiTheme.GOLD : UiTheme.TEXT;
             UiText.draw(graphics, font, name, x, y, width - infoWidth - UiTheme.PADDING, color);
             UiText.draw(graphics, font, rowDetails(item), x, y + UiTheme.LINE + 2, width, UiTheme.TEXT_MUTED);
         }
@@ -775,7 +775,7 @@ public class AdminScreen extends UiScreen {
             right -= UiTheme.GAP;
         }
         UiText.draw(graphics, font, shown.title(), header.x(), header.y() + 2, right - header.x() - UiTheme.GAP,
-                shown.active() ? UiTheme.TEXT : UiTheme.TEXT_FAINT);
+                shown.active() ? UiTheme.TEXT : UiTheme.TEXT_MUTED);
         Component id = shown.id().length() > 6
                 ? Component.translatable(KEY + "id_short", shown.id().substring(0, 6))
                 : Component.literal(shown.id());
