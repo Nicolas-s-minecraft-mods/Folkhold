@@ -69,8 +69,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       block has a cost at the price {@link WorldConfig#CONSTRUCTION_VALUABLE_PRICE} or more, for example a gold
  *       block. The builders take a rare or a valuable block as it is from the stock: the village asks the players for
  *       it with a quest.</li>
- *   <li>The blocks of the tag {@link #FREE}, for example the blocks of the village library, are free: the village
- *       makes them.</li>
+ *   <li>The blocks of the tag {@link #FREE} are free: the village makes them. Examples: the blocks of the village
+ *       library, and the farmland and the paths that the builders make with a tool.</li>
  *   <li>With the setting {@link WorldConfig#CONSTRUCTION_FREE_MATERIALS}, or with no economy, all the blocks are
  *       free.</li>
  *   <li>The village keeps the blocks that the builders remove, as items of the economy (see
