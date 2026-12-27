@@ -768,5 +768,6 @@ v.CATALOGUE.update({
     "jarl_hall": landmark("town_hall", jarl_hall, "valeholm"),
     "palace_hall": landmark("town_hall", palace_hall, "sunreach"),
 })
-v.CATALOGUE["barracks_citadel"] = landmark("barracks", citadel, "sunreach", {"houses": 1})
-v.CATALOGUE_WEIGHTS[("sunreach", "house_barracks")] = {"houses": 1}
+v.CATALOGUE["barracks_citadel"] = landmark("barracks", citadel, "sunreach", {"houses": 2})
+v.CATALOGUE_WEIGHTS[("sunreach", "house_barracks")] = {"houses": 0}
+v.CATALOGUE_WEIGHTS[("sunreach", "house_storehouse")] = {"houses": 1}
