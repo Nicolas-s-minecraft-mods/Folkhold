@@ -38,6 +38,9 @@ public final class CatalogueVillageBuildingGameTests {
     private static final String CATALOGUE = "catalogue/";
     /** The least number of templates of the catalogue homes: the files of the homes and their biome variants. */
     private static final int HOME_TEMPLATES = 15 * 6;
+    private static final int BANK_CHESTS = 4;
+    /** The least number of blocks of the vault of a bank: the walls and the ceiling of a hall of 9 x 7 blocks. */
+    private static final int VAULT_BLOCKS = 200;
 
     private CatalogueVillageBuildingGameTests() {
     }
@@ -90,6 +93,33 @@ public final class CatalogueVillageBuildingGameTests {
         });
         helper.assertTrue(checked >= 3, "Tavern templates: " + checked);
         helper.assertTrue(problems.isEmpty(), "Problems of the taverns: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * Each bank has the bank sign on a board, the 4 bank chests, and a vault: the walls and the ceiling over the hall are
+     * bank wall blocks, except the door and the iron bars of the windows.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
+    public static void banksHaveAVaultAndFourChests(GameTestHelper helper) {
+        Block sign = ModBlocks.buildingSign(BuildingSignKind.BANK);
+        List<String> problems = new ArrayList<>();
+        int checked = check(helper, "bank", (id, template) -> {
+            if (!hasSign(template, sign, SignForm.BOARD)) {
+                problems.add(id + " has no bank sign, or a bank sign that is not a board on a wall");
+            }
+            int chests = count(template, block -> block == ModBlocks.BANK_CHEST.get());
+            if (chests != BANK_CHESTS) {
+                problems.add(id + " has " + chests + " bank chests");
+            }
+            int walls = count(template, block -> block == ModBlocks.BANK_WALL.get());
+            int bars = count(template, block -> block == Blocks.IRON_BARS);
+            if (walls + bars < VAULT_BLOCKS) {
+                problems.add(id + " has only " + walls + " bank wall blocks and " + bars + " iron bars");
+            }
+        });
+        helper.assertTrue(checked >= 3, "Bank templates: " + checked);
+        helper.assertTrue(problems.isEmpty(), "Problems of the banks: " + problems);
         helper.succeed();
     }
 

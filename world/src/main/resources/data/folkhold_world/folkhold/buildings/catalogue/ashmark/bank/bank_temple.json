@@ -1,0 +1,51 @@
+{
+  "type": "bank",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/bank/bank_temple",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/bank/plains/bank_temple",
+    "birch": "folkhold_world:catalogue/ashmark/bank/birch/bank_temple",
+    "savanna": "folkhold_world:catalogue/ashmark/bank/savanna/bank_temple",
+    "desert": "folkhold_world:catalogue/ashmark/bank/desert/bank_temple",
+    "swamp": "folkhold_world:catalogue/ashmark/bank/swamp/bank_temple"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        3,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board",
+      "size": "large"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {
+    "bank": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

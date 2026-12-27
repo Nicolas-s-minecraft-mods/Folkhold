@@ -1026,6 +1026,10 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - `turf_market` (Valeholm, 9 x 15, 12 high): a long roof of turf on carved posts over the market square of the deep layout. Strips of blue and white cloth hang under the eaves.
     - `cloth_market` (Sunreach, 15 x 9, 14 high): an arcade of sandstone around the market square, under a tent of orange and white cloth. A small sea-green dome stands over the market post.
     - The landmarks of Valeholm and Sunreach are in `tools/structures/landmarks.py`.
+  - Banks (`bank/`, type `bank`, #1774): one building of 9 x 9 for each culture, in `tools/structures/banks.py`. Each bank keeps the vault of the plain bank: the walls and the ceiling of bank wall blocks, the counter and the 4 bank chests. Gold (yellow terracotta) on the front or on the roof is the color of the banks. The plain bank has the weight 0 in the building files of the 3 cultures. The maritime villages keep the plain bank.
+    - `bank_temple` (Ashmark, 14 high): 4 pale columns carry a gable with a gold coin, under a roof of red tiles.
+    - `bank_hoard` (Valeholm, 18 high): a steep roof of dark shingles with gold edges, and a gold shield in the gable.
+    - `bank_dome` (Sunreach, 15 high): a white portal, a white parapet and a gold dome.
   - Town halls (`town_hall/`, type `town_hall`, #1343): one building of 13 x 17 for each culture, in `tools/structures/landmarks.py`. A stair of 1 block goes up to the raised door, and a balcony is over it. The hall of the clerk (a lectern and bookshelves) is on the ground floor, and the room of the council (a long table) is on the upper floor. A town hall has no bed.
     - `clock_hall` (Ashmark, 32 high): a ground floor of stone bricks, a storey of timber frame and a roof of red tiles. A square tower over the door has 3 clock faces of light and a green spire.
     - `jarl_hall` (Valeholm, 24 high): a very wide gable with white edges, white panels between dark beams and a slate roof. The chief has a seat at the end of the hall.
