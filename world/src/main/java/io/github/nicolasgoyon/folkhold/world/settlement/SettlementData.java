@@ -214,6 +214,9 @@ public final class SettlementData extends SavedData {
             entry.putInt("Level", settlement.level());
             entry.putInt("Experience", settlement.experience());
             entry.putString("Biome", settlement.biome());
+            if (settlement.nearWater()) {
+                entry.putBoolean("NearWater", true);
+            }
             if (!settlement.gates().isEmpty()) {
                 int[] gates = new int[settlement.gates().size() * 4];
                 for (int g = 0; g < settlement.gates().size(); g++) {
@@ -295,6 +298,7 @@ public final class SettlementData extends SavedData {
                 settlement.setProgress(Settlements.startLevel(settlement.id()), 0);
             }
             settlement.setBiome(entry.getStringOr("Biome", ""));
+            settlement.setNearWater(entry.getBooleanOr("NearWater", false));
             int[] gates = entry.getIntArray("Gates").orElse(new int[0]);
             List<Settlement.Gate> loadedGates = new ArrayList<>();
             for (int g = 0; g + 3 < gates.length; g += 4) {

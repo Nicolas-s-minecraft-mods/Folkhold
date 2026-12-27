@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Cell;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -124,13 +125,27 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
+        cover(level, box, boundingBox, outline::contains, open);
+    }
+
+    /**
+     * Covers the lava of the columns of an area (see the rules of the class).
+     *
+     * @param level  the level
+     * @param box    the box of the chunk: the method also checks the {@link #REACH} blocks after it
+     * @param area   the box of the area: no block out of it changes
+     * @param inside true for a column (x, z) of the area
+     * @param open   true to cover also the open lava under a surface of terrain
+     */
+    static void cover(WorldGenLevel level, BoundingBox box, BoundingBox area, BiPredicate<Integer, Integer> inside,
+            boolean open) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int maxX = Math.min(box.maxX() + REACH, boundingBox.maxX());
-        int maxZ = Math.min(box.maxZ() + REACH, boundingBox.maxZ());
-        for (int x = Math.max(box.minX(), boundingBox.minX()); x <= maxX; x++) {
-            for (int z = Math.max(box.minZ(), boundingBox.minZ()); z <= maxZ; z++) {
-                if (outline.contains(x, z)) {
-                    coverColumn(level, pos, x, z);
+        int maxX = Math.min(box.maxX() + REACH, area.maxX());
+        int maxZ = Math.min(box.maxZ() + REACH, area.maxZ());
+        for (int x = Math.max(box.minX(), area.minX()); x <= maxX; x++) {
+            for (int z = Math.max(box.minZ(), area.minZ()); z <= maxZ; z++) {
+                if (inside.test(x, z)) {
+                    coverColumn(level, pos, x, z, area, open);
                 }
             }
         }
@@ -140,16 +155,17 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
      * Covers the lava of a column: the lava at its surface, or the open lava under a surface of terrain (see the rules
      * of the class).
      */
-    private void coverColumn(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z) {
-        for (int y = boundingBox.maxY(); y >= boundingBox.minY(); y--) {
+    private static void coverColumn(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int z, BoundingBox area,
+            boolean open) {
+        for (int y = area.maxY(); y >= area.minY(); y--) {
             BlockState state = level.getBlockState(pos.set(x, y, z));
             if (state.isAir() || TerrainPiece.isPlant(state)) {
                 continue;
             }
             if (state.getFluidState().is(FluidTags.LAVA)) {
-                fill(level, pos, x, y, z, topBlock(level, pos, x, y, z));
+                fill(level, pos, x, y, z, area.minY(), topBlock(level, pos, x, y, z));
             } else if (open && TerrainPiece.isTerrain(state)) {
-                coverUnder(level, pos, x, y, z);
+                coverUnder(level, pos, x, y, z, area.minY());
             }
             return;
         }
@@ -159,12 +175,13 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
      * Covers the open lava under the surface of terrain of a column at (x, surface, z): a lava block with air or a
      * plant above it, in the {@link #OPEN_DEPTH} blocks under the surface. The top block of the fill is dirt.
      */
-    private void coverUnder(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int surface, int z) {
+    private static void coverUnder(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int surface, int z,
+            int minY) {
         boolean open = false;
-        for (int y = surface - 1; y >= surface - OPEN_DEPTH && y >= boundingBox.minY(); y--) {
+        for (int y = surface - 1; y >= surface - OPEN_DEPTH && y >= minY; y--) {
             BlockState state = level.getBlockState(pos.set(x, y, z));
             if (open && state.getFluidState().is(FluidTags.LAVA)) {
-                fill(level, pos, x, y, z, Blocks.DIRT.defaultBlockState());
+                fill(level, pos, x, y, z, minY, Blocks.DIRT.defaultBlockState());
                 return;
             }
             open = state.isAir() || TerrainPiece.isPlant(state);
@@ -175,9 +192,10 @@ public final class LavaCoverPiece extends StructurePiece implements PieceBeardif
      * Puts dirt in the lava of a column from (x, y, z) down: {@link #MAX_DEPTH} blocks at most. The block at (x, y, z)
      * gets the top block.
      */
-    private void fill(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int y, int z, BlockState top) {
+    private static void fill(WorldGenLevel level, BlockPos.MutableBlockPos pos, int x, int y, int z, int minY,
+            BlockState top) {
         int bottom = y;
-        while (bottom > y - MAX_DEPTH && bottom > boundingBox.minY()
+        while (bottom > y - MAX_DEPTH && bottom > minY
                 && level.getFluidState(pos.set(x, bottom - 1, z)).is(FluidTags.LAVA)) {
             bottom--;
         }
