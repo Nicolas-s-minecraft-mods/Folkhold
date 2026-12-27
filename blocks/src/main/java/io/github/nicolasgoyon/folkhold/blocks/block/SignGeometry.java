@@ -14,8 +14,8 @@ import org.joml.Vector3f;
  *
  * <p>The models of the frames face north. The game turns a model around the middle of the block for the facing. A
  * sign with a size larger than {@link SignSize#SMALL} grows around the fixed point of its form ({@link #pivot}): the
- * foot of the post, the top of the wall plate, the top of the hanging bar, or the bottom of the board on the wall. Thus a large sign stays on its wall and
- * under its beam, and it goes out into the blocks next to it.
+ * foot of the post, the top of the wall plate, the top of the hanging bar, or the bottom of the board on the wall. Thus
+ * a large sign stays on its wall and under its beam, and it goes out into the blocks next to it.
  */
 public final class SignGeometry {
     /** The outline of each form for a sign that faces north, in pixels: {min x, min y, min z, max x, max y, max z}. */

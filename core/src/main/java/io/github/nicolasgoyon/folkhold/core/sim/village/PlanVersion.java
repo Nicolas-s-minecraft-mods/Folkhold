@@ -71,7 +71,8 @@ import java.util.OptionalInt;
  *   <li>{@link #SOLID_COVERS}: a block of the fill with no support below it is a block that does not fall: for
  *       example sandstone in place of sand. Thus the covers of a village on sand stay in place.</li>
  *   <li>{@link #GROUND_EXITS}: the check of the fill finds a low place of dry ground with no walk out on dry ground,
- *       for example a bank next to a wide pond. A dry trap next to a template piece gets a stair out at its far end.</li>
+ *       for example a bank next to a wide pond. A dry trap next to a template piece gets a stair out at its far
+ *       end.</li>
  *   <li>{@link #FISHING_PORTS}: a maritime village gets the buildings of the fishing port of its culture in place of
  *       the maritime pieces of the same use (the fishing hut, the fish market and the storehouse).</li>
  *   <li>{@link #HANGING_GROUND}: before the fill, the heart holds the natural sand and gravel with no support below:

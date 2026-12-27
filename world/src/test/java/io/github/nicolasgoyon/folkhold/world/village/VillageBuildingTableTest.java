@@ -142,7 +142,9 @@ class VillageBuildingTableTest {
         }
     }
 
-    /** A row reads its levels and its groups of ids. A row with no maximum level has all the levels from its minimum. */
+    /**
+     * A row reads its levels and its groups of ids. A row with no maximum level has all the levels from its minimum.
+     */
     @Test
     void planRowReadsItsLevelsAndGroups() {
         List<VillageBuildingTable.PlanRow> rows = VillageBuildingTable.parsePlan(JsonParser.parseString(

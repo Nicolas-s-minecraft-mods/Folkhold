@@ -49,7 +49,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * The map of the admin screen: the layer {@link #LAYER} of Cartofold, with all the settlements and their territories,
- * all the pillager territories of the world, the caravans and the traveling merchants. The operator selects a marker and teleports to it.
+ * all the pillager territories of the world, the caravans and the traveling merchants. The operator selects a marker
+ * and teleports to it.
  *
  * <ul>
  *   <li>Only the map frames show the layer ({@link MapViewKind#FRAME}). The server sends it only to an operator who

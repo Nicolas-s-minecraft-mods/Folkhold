@@ -15,6 +15,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersio
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -57,6 +58,8 @@ public final class VillageBeds {
     public static final String GARRISON_NAME_SUFFIX = "barracks";
     /** The beds of a cottage: the home of each style. */
     public static final int HOME_BEDS = 3;
+    /** A home has 1 job post at most for each group of this number of home beds: the beds of one storey. */
+    public static final int POST_BEDS = 2;
 
     private VillageBeds() {
     }
@@ -116,10 +119,11 @@ public final class VillageBeds {
      * The job posts of a village (see {@link JobPosts}), in the scan order. The building of a job sign is the template
      * piece of the village structure that holds the sign (not a garrison building), else the box of a construction
      * site of the builders that holds it. The building is a home when it holds 1 home bed or more. A home has 1 post
-     * at most: the first job sign of the scan order with a job, else its first job sign with no job. A job sign with
-     * no job in a home is a post with an empty job id: the heart chooses its job (see
-     * {@link VillageHeartBlockEntity#renewJobPosts}). A job sign in no building, or in a building with no home bed (for
-     * example a forge), is not a post.
+     * for each {@link #POST_BEDS} home beds at most, and 1 post at least when it has a job sign: the job signs with a
+     * job come first, then the job signs with no job, in the scan order. The posts of a home share its beds (see
+     * {@link JobPosts#shareBeds}): the lowest job sign gets the lowest beds. A job sign with no job in a home is a post
+     * with an empty job id: the heart chooses its job (see {@link VillageHeartBlockEntity#renewJobPosts}). A job sign
+     * in no building, or in a building with no home bed (for example a forge), is not a post.
      *
      * @param level     the level
      * @param heart     the position of the village heart
@@ -138,7 +142,7 @@ public final class VillageBeds {
      * the number of homes with no post.
      *
      * @param posts    the posts, in the scan order
-     * @param postBeds the home beds of the home of each post, by the position of its job sign
+     * @param postBeds the home beds of each post, by the position of its job sign
      * @param beds     the head part of each home bed of the village: the beds of the homes with a post and with no
      *                 post, and the beds that are not in a building. The beds of one piece of the village structure
      *                 come one after the other, in the order of the pieces, then the other beds. Each group keeps the
@@ -154,7 +158,7 @@ public final class VillageBeds {
         public static final Homes NONE = new Homes(List.of(), Map.of(), List.of(), 0);
 
         /**
-         * The home beds of the home of a post.
+         * The home beds of a post.
          *
          * @param post the post
          * @return the beds, or an empty list for a post that is not in these homes
@@ -189,26 +193,38 @@ public final class VillageBeds {
                 .filter(bed -> garrison.stream().noneMatch(other -> other.isInside(bed)))
                 .sorted(Comparator.comparingInt(bed -> buildingIndex(pieces, bed))).toList();
         VillageRepairData repairs = VillageRepairData.get(level);
+        Map<BoundingBox, List<VillageLayout.JobSign>> homeSigns = new LinkedHashMap<>();
+        for (VillageLayout.JobSign sign : signs) {
+            pieces.stream().filter(box -> box.isInside(sign.pos())).findFirst()
+                    .or(() -> repairs.constructionAt(heart, sign.pos()))
+                    .ifPresent(box -> homeSigns.computeIfAbsent(box, key -> new ArrayList<>()).add(sign));
+        }
         List<BoundingBox> homes = new ArrayList<>();
         List<JobPosts.Post> posts = new ArrayList<>();
         Map<BlockPos, List<BlockPos>> postBeds = new HashMap<>();
-        List<VillageLayout.JobSign> withJobFirst = new ArrayList<>(signs);
-        withJobFirst.sort(Comparator.comparing(sign -> sign.jobId().isEmpty()));
-        for (VillageLayout.JobSign sign : withJobFirst) {
-            Optional<BoundingBox> building = pieces.stream().filter(box -> box.isInside(sign.pos())).findFirst()
-                    .or(() -> repairs.constructionAt(heart, sign.pos()));
-            if (building.isEmpty() || homes.contains(building.get())) {
-                continue;
+        homeSigns.forEach((box, inBuilding) -> {
+            List<BlockPos> inHome = homeBeds.stream().filter(box::isInside)
+                    .sorted(Comparator.comparingInt(BlockPos::getY)).toList();
+            if (inHome.isEmpty()) {
+                return;
             }
-            BoundingBox box = building.get();
-            List<BlockPos> inHome = homeBeds.stream().filter(box::isInside).toList();
-            if (!inHome.isEmpty()) {
-                homes.add(box);
-                posts.add(new JobPosts.Post(sign.jobId(), sign.pos().getX(), sign.pos().getY(), sign.pos().getZ(),
-                        inHome.size()));
-                postBeds.put(sign.pos().immutable(), inHome);
+            homes.add(box);
+            // The job signs with a job come first when the home has more job signs than posts.
+            List<VillageLayout.JobSign> homePosts = inBuilding.stream()
+                    .sorted(Comparator.comparing(sign -> sign.jobId().isEmpty()))
+                    .limit(Math.max(1, inHome.size() / POST_BEDS))
+                    .sorted(Comparator.comparingInt(sign -> sign.pos().getY())).toList();
+            List<Integer> shares = JobPosts.shareBeds(inHome.size(), homePosts.size());
+            int first = 0;
+            for (int i = 0; i < homePosts.size(); i++) {
+                BlockPos pos = homePosts.get(i).pos();
+                List<BlockPos> bedsOfPost = List.copyOf(inHome.subList(first, first + shares.get(i)));
+                first += shares.get(i);
+                posts.add(new JobPosts.Post(homePosts.get(i).jobId(), pos.getX(), pos.getY(), pos.getZ(),
+                        bedsOfPost.size()));
+                postBeds.put(pos.immutable(), bedsOfPost);
             }
-        }
+        });
         posts.sort(Comparator.comparingInt(post -> signIndex(signs, post)));
         int cottages = (int) homeBeds.stream()
                 .filter(bed -> homes.stream().noneMatch(box -> box.isInside(bed)))

@@ -47,8 +47,8 @@ public final class SiteGrid {
     }
 
     /**
-     * The same ground with a limit for the ground of a new village. The cells out of the limit are not barriers: the walls
-     * and the gates go in front of them.
+     * The same ground with a limit for the ground of a new village. The cells out of the limit are not barriers: the
+     * walls and the gates go in front of them.
      *
      * @param radius the largest distance from the middle of the site, in cells
      * @return the grid with the limit

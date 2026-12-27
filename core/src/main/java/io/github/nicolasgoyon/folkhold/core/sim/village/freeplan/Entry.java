@@ -11,7 +11,8 @@ import java.util.Set;
  * <ul>
  *   <li>The door can be out of the middle of its side. The path then goes along the side, from the cell in front of the
  *       door to the entrance of the plot. It stops at the first cell of a street or of the plaza.</li>
- *   <li>The path and the floor of the building have the height of the street or of the plaza at the end of the path.</li>
+ *   <li>The path and the floor of the building have the height of the street or of the plaza at the end of the
+ *       path.</li>
  * </ul>
  *
  * @param plot   the plot

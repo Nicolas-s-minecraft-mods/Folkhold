@@ -312,6 +312,52 @@ public final class JobPostGameTests {
     }
 
     /**
+     * A house-workshop of tier 3 with 1 job sign on each storey has 3 job posts with 2 beds each. The beds of a post are
+     * on the storey of its job sign. With 6 inhabitants, the 3 posts are active and each worker sleeps in its own bed.
+     * With 3 inhabitants, 2 posts are active.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_storeys", skyAccess = true)
+    public static void eachStoreyWithAJobSignIsAPost(GameTestHelper helper) {
+        TestSupport.setConfigForTest(helper, WorldConfig.BUILDERS, 0);
+        TestSupport.setConfigForTest(helper, WorldConfig.HANDYMEN, 0);
+        ServerLevel level = helper.getLevel();
+        Village village = village(helper, "", List.of("job_mason_step3"), 13, 6, List.of(), false,
+                "minecraft:plains");
+        List<Villager> villagers = new ArrayList<>();
+        TestSupport.atTestEnd(helper, () -> villagers.forEach(Entity::discard));
+        try {
+            VillageHeartBlockEntity heart = village.heart();
+            List<BlockPos> beds = heart.getLayout().beds().stream().filter(village.boxes().get(0)::isInside).toList();
+            List<JobPosts.Post> posts = village.settlement().jobPosts().orElseThrow();
+            helper.assertTrue(posts.size() == 3 && posts.stream().allMatch(post -> post.jobId().equals(MASON)
+                    && post.homeBeds() == 2), "Expected 3 posts of the mason with 2 beds: " + posts);
+            for (JobPosts.Post post : posts) {
+                List<BlockPos> ofPost = heart.homes().orElseThrow().bedsOf(post);
+                helper.assertTrue(ofPost.size() == 2 && ofPost.stream().allMatch(bed -> bed.getY() <= post.y()
+                        && post.y() - bed.getY() < 4), "The beds of " + post + " must be on its storey: " + ofPost);
+            }
+            helper.assertTrue(Economies.activeJobIds(village.settlement()).equals(List.of(MASON, MASON, MASON)),
+                    "6 inhabitants must work at 3 posts: " + Economies.activeJobIds(village.settlement()));
+
+            for (int i = 0; i < 6; i++) {
+                villagers.add(VillageFolk.spawn(level, heart.getBlockPos(), VillageFolk.professionOf(MASON)));
+            }
+            heart.claimHomeBeds();
+            List<BlockPos> homes = homes(level, villagers, VillageFolk.professionOf(MASON));
+            helper.assertTrue(homes.stream().distinct().count() == 6 && homes.stream().allMatch(beds::contains),
+                    "Each worker must have its own bed in the home: " + homes);
+
+            village.settlement().economy().setPopulation(3);
+            helper.assertTrue(Economies.activeJobIds(village.settlement()).equals(List.of(MASON, MASON)),
+                    "3 inhabitants must work at 2 posts: " + Economies.activeJobIds(village.settlement()));
+        } finally {
+            villagers.forEach(Entity::discard);
+            end(helper, village);
+        }
+        helper.succeed();
+    }
+
+    /**
      * A job sign with no job in a cottage (for example a sign that a player places) is a post: the heart chooses its
      * job and writes it on the sign. A job sign with no job out of the homes is not a post and stays empty.
      */

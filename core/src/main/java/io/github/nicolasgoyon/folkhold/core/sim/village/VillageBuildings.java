@@ -8,8 +8,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The buildings that a village needs for its level, for example a storehouse from the level 3. The builders of the village
- * build a missing building on a free plot of its streets.
+ * The buildings that a village needs for its level, for example a storehouse from the level 3. The builders of the
+ * village build a missing building on a free plot of its streets.
  *
  * <ul>
  *   <li>A requirement gives a kind of building and the minimum level. The same kind can be in more than one

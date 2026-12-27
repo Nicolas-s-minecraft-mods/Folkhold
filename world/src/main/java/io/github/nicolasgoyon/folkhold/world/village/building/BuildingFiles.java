@@ -82,7 +82,8 @@ public final class BuildingFiles {
     /** The largest building, in blocks, on each axis. */
     public static final int MAX_SIZE = 64;
     private static final Set<String> FIELDS = Set.of("type", "job", "tier", "steps", "styles", "culture",
-            "replaces", "structure", "variants", "footprint", "height", "entrance", "ground_y", "palette", "palette_keep", "foundation",
+            "replaces", "structure", "variants", "footprint", "height", "entrance", "ground_y", "palette",
+            "palette_keep", "foundation",
             "markers", "pools", "weight", "author", "source", "license");
     private static final Set<String> MARKER_FIELDS = Set.of("sign", "beds", "work_blocks");
     /** The mounts of a sign anchor: the forms of the frame of the sign. */
@@ -286,8 +287,10 @@ public final class BuildingFiles {
         } else if (author.isEmpty() || source.isEmpty() || license.isEmpty()) {
             warnings.accept("no author, source or license");
         }
-        return new BuildingMeta(id, type, job, tier, steps, styles, string(json, "culture"), replaces, structure, variants,
-                width, depth, height, entrance, groundY, palette, paletteKeep, foundation, sign, beds, workBlocks, pools, author, source,
+        return new BuildingMeta(id, type, job, tier, steps, styles, string(json, "culture"), replaces,
+                structure, variants,
+                width, depth, height, entrance, groundY, palette, paletteKeep, foundation, sign, beds, workBlocks,
+                pools, author, source,
                 license);
     }
 

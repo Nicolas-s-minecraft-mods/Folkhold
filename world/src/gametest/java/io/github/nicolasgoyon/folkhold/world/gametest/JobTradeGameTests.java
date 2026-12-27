@@ -56,8 +56,8 @@ public final class JobTradeGameTests {
     }
 
     /**
-     * A sell trade with {@code enchant}: a Master with an Ally gets enchanted items, a Master with a Neutral player gets
-     * fewer, and a Novice gets none. No item has Mending, and the pool of the enchantments has no Mending.
+     * A sell trade with {@code enchant}: a Master with an Ally gets enchanted items, a Master with a Neutral player
+     * gets fewer, and a Novice gets none. No item has Mending, and the pool of the enchantments has no Mending.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "job_trades_enchant")
     public static void skillAndReputationGiveEnchantedItems(GameTestHelper helper) {
@@ -154,6 +154,42 @@ public final class JobTradeGameTests {
         } finally {
             data.addTreasury(faction, treasury - data.treasury(faction));
         }
+        helper.succeed();
+    }
+
+    /**
+     * The reputation gives a discount on the job trades that sell items. A village pays the same emeralds to each
+     * player for the items that it buys.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "job_trades_reputation")
+    public static void reputationChangesOnlyTheSellPrices(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Settlement settlement = settlement("job_trade_reputation_test", 250);
+        settlement.setProgress(20, 0);
+        WorkerSkills.Source source = new WorkerSkills.Source(FORGE, BLACKSMITH);
+        int buys = 0;
+        int discounts = 0;
+        for (long week = 0; week < DRAWS; week++) {
+            List<JobTradeOffers.Quote> neutral = JobTradeOffers.quotes(server, settlement, ReputationTier.NEUTRAL,
+                    source, week);
+            List<JobTradeOffers.Quote> ally = JobTradeOffers.quotes(server, settlement, ReputationTier.ALLY, source,
+                    week);
+            helper.assertTrue(neutral.size() == ally.size(), "The reputation must not change the trades");
+            for (int i = 0; i < neutral.size(); i++) {
+                JobTradeOffers.Quote first = neutral.get(i);
+                JobTradeOffers.Quote second = ally.get(i);
+                if (first.trade().direction() == JobTrade.Direction.BUY) {
+                    buys++;
+                    helper.assertTrue(first.emeralds() == second.emeralds()
+                            && first.use().count() == second.use().count(),
+                            "The village must pay the same to an ally: " + first + " and " + second);
+                } else if (second.emeralds() < first.emeralds()) {
+                    discounts++;
+                }
+            }
+        }
+        helper.assertTrue(buys > 0 && discounts > 0, "The test needs the 2 directions: " + buys + " buy trades, "
+                + discounts + " discounts");
         helper.succeed();
     }
 

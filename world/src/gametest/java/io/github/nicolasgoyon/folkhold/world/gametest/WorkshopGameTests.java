@@ -55,7 +55,8 @@ public final class WorkshopGameTests {
     private static List<BuildingMeta> samples() {
         Map<String, BuildingMeta> samples = new TreeMap<>();
         for (BuildingMeta meta : BuildingCatalogue.all().values()) {
-            if (meta.source().equals(BuildingTemplates.SCRIPT_SOURCE) && !meta.structure().getPath().contains("test/")) {
+            if (meta.source().equals(BuildingTemplates.SCRIPT_SOURCE) && !meta.structure().getPath()
+                    .contains("test/")) {
                 samples.putIfAbsent(meta.styles() + meta.type() + meta.tier(), meta);
             }
         }
@@ -126,7 +127,10 @@ public final class WorkshopGameTests {
         }
     }
 
-    /** A building of 12 × 20 in place of a cottage of 9 × 9: the export has the new size and no problem. */
+    /**
+     * A building of 12 × 20 in place of a cottage of 9 × 9: the export has the new size and no problem. The cottage has
+     * pieces of the tiers 2 and 3, thus the plot has the warning about them.
+     */
     @GameTest(template = "empty", batch = BATCH)
     public static void largerBuildingHasItsSize(GameTestHelper helper) {
         BuildingMeta meta = BuildingCatalogue.all().get(COTTAGE);
@@ -147,7 +151,8 @@ public final class WorkshopGameTests {
         area.setDoor(area.findDoor());
         PlotStatus status = Workshop.look(area, plot);
         helper.assertTrue(status.changed(), "The plot has no change");
-        helper.assertValueEqual(status.warnings(), List.of(Warning.NO_SIGN, Warning.LARGER), "warnings");
+        helper.assertValueEqual(status.warnings(), List.of(Warning.NO_SIGN, Warning.LARGER, Warning.STEPS),
+                "warnings");
         BuildingMeta exported = Workshop.export(area, plot, status).orElseThrow().meta();
         helper.assertValueEqual(new Vec3i(exported.width(), exported.height(), exported.depth()),
                 new Vec3i(12, 4, 20), "size");

@@ -29,7 +29,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * In-game tests for the places of the inhabitants of a village: the beds of the homes (see {@link VillageBeds}). A
- * village has an inhabitant only if it has a bed for it, also for a builder or a handyman. See {@link TestSupport} for the templates and the helpers.
+ * village has an inhabitant only if it has a bed for it, also for a builder or a handyman. See {@link TestSupport} for
+ * the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class VillagePlacesGameTests {
@@ -109,9 +110,9 @@ public final class VillagePlacesGameTests {
     }
 
     /**
-     * A catalogue barracks houses only the garrison: its beds give no place, and no villager of the village has its home
-     * bed in it, also a builder or a handyman. The barracks has a name that does not end with {@code barracks}: the
-     * type of its building file makes it a garrison building.
+     * A catalogue barracks houses only the garrison: its beds give no place, and no villager of the village has its
+     * home bed in it, also a builder or a handyman. The barracks has a name that does not end with {@code barracks}:
+     * the type of its building file makes it a garrison building.
      */
     @GameTest(template = "arena", timeoutTicks = 40, batch = "village_places_catalogue_barracks")
     public static void catalogueBarracksHousesOnlyTheGarrison(GameTestHelper helper) {

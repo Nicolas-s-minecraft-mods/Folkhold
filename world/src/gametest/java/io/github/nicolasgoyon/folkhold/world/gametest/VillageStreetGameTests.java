@@ -75,9 +75,9 @@ public final class VillageStreetGameTests {
     }
 
     /**
-     * Places the pieces of a village layout with no ring district (see {@link FortifiedVillageStructure.Layout#pieces}),
-     * then checks that a walk from the heart, inside the palisade, gets to the front of each building of these pieces.
-     * The walk crosses the setback of each home.
+     * Places the pieces of a village layout with no ring district (see
+     * {@link FortifiedVillageStructure.Layout#pieces}), then checks that a walk from the heart, inside the palisade,
+     * gets to the front of each building of these pieces. The walk crosses the setback of each home.
      *
      * @param helper    the helper of the test
      * @param structure the village structure

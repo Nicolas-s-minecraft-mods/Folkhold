@@ -39,7 +39,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       starts {@value #ABOVE_ORIGIN} blocks above its base: on the first log. A gap in the palisade, with no log
  *       above the base, is not a part of the zone.</li>
  *   <li>A position is in a zone when the feet of a villager at this position are in it.</li>
- *   <li>A village with a free outline also gives the ground in each of its closed walls (see {@link VillageGround}).</li>
+ *   <li>A village with a free outline also gives the ground in each of its closed walls (see
+ *       {@link VillageGround}).</li>
  * </ul>
  */
 public final class WallZones {
@@ -231,7 +232,9 @@ public final class WallZones {
         return false;
     }
 
-    /** The ground in each closed wall of a village with a free outline, the inner wall first. Another village has none. */
+    /**
+     * The ground in each closed wall of a village with a free outline, the inner wall first. Another village has none.
+     */
     public List<VillageGround> grounds() {
         return grounds;
     }

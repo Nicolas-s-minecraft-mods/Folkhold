@@ -52,6 +52,8 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
     private static volatile Map<Identifier, Identifier> preparedTemplates = Map.of();
     /** The building type of each template of the buildings, also of each prepared template. */
     private static volatile Map<Identifier, String> templateTypes = Map.of();
+    /** The tier of each template of the buildings, also of each prepared template. */
+    private static volatile Map<Identifier, TemplateTier> templateTiers = Map.of();
 
     public BuildingCatalogue() {
         super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY));
@@ -69,6 +71,15 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
         public String line() {
             return "building " + id + ": " + (error ? "error: " : "warning: ") + message;
         }
+    }
+
+    /**
+     * The tier of a template (see {@link io.github.nicolasgoyon.folkhold.core.sim.village.BuildingTiers}).
+     *
+     * @param tier the tier of the template
+     * @param next the template of the next tier in the same biome variant, or empty for a building with no next tier
+     */
+    public record TemplateTier(int tier, Optional<Identifier> next) {
     }
 
     public static void onAddReloadListener(AddServerReloadListenersEvent event) {
@@ -153,7 +164,44 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
         return Optional.ofNullable(templateTypes.get(template));
     }
 
-    /** Makes the catalogue of all the sources: the packs, with the changes of the preparation, then the player folder. */
+    /**
+     * The tier of a template and the template of its next tier. The field {@code steps} of the building file gives the
+     * next tier. The building file of the next tier gives its template for each biome variant.
+     *
+     * @param template the id of the template, for example {@code folkhold_world:village/desert/job_baker}
+     * @return the tier, or empty for a template of no building file
+     */
+    public static Optional<TemplateTier> tierOfTemplate(Identifier template) {
+        return Optional.ofNullable(templateTiers.get(template));
+    }
+
+    /** The tiers of the templates of the buildings (see {@link #tierOfTemplate}). */
+    private static Map<Identifier, TemplateTier> tiers(Map<Identifier, BuildingMeta> all) {
+        Map<Identifier, BuildingMeta> byStructure = new HashMap<>();
+        all.values().forEach(meta -> byStructure.put(meta.structure(), meta));
+        Map<Identifier, TemplateTier> tiers = new HashMap<>();
+        // The other tiers of a building with no file of their own have the template of the base biome variant only.
+        for (BuildingMeta meta : all.values()) {
+            meta.steps().forEach((tier, template) -> tiers.putIfAbsent(template, new TemplateTier(tier,
+                    Optional.ofNullable(meta.steps().get(tier + 1)).map(BuildingCatalogue::template))));
+        }
+        for (BuildingMeta meta : all.values()) {
+            // The file of tier 1 gives all its next tiers. The file of a higher tier can have no field steps.
+            Optional<Identifier> next = Optional.ofNullable(meta.steps().get(meta.tier() + 1))
+                    .or(() -> Optional.ofNullable(tiers.get(meta.structure())).flatMap(TemplateTier::next));
+            tiers.put(meta.structure(), new TemplateTier(meta.tier(), next.map(BuildingCatalogue::template)));
+            meta.variants().forEach((variant, template) -> tiers.put(template, new TemplateTier(meta.tier(),
+                    next.map(byStructure::get).map(nextMeta -> nextMeta.variants().get(variant))
+                            .map(BuildingCatalogue::template))));
+        }
+        preparedTemplates.forEach((source, prepared) -> Optional.ofNullable(tiers.get(source))
+                .ifPresent(tier -> tiers.put(prepared, tier)));
+        return tiers;
+    }
+
+    /**
+     * Makes the catalogue of all the sources: the packs, with the changes of the preparation, then the player folder.
+     */
     private static void merge() {
         Map<Identifier, BuildingMeta> all = new LinkedHashMap<>();
         packBuildings.forEach((id, meta) -> all.put(id, changedBuildings.getOrDefault(id, meta)));
@@ -174,6 +222,7 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
         preparedTemplates.forEach((source, prepared) -> Optional.ofNullable(types.get(source))
                 .ifPresent(type -> types.put(prepared, type)));
         templateTypes = Map.copyOf(types);
+        templateTiers = Map.copyOf(tiers(all));
         buildings = Collections.unmodifiableMap(all);
     }
 

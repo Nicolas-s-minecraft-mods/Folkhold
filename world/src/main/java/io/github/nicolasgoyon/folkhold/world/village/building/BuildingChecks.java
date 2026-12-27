@@ -73,7 +73,8 @@ public final class BuildingChecks {
         meta.entrance().ifPresent(entrance -> {
             List<StructureTemplate.StructureBlockInfo> fronts = base.get().filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), Blocks.JIGSAW).stream()
-                    .filter(info -> info.nbt() != null && HOUSE_FRONT.toString().equals(info.nbt().getStringOr("name", "")))
+                    .filter(info -> info.nbt() != null
+                            && HOUSE_FRONT.toString().equals(info.nbt().getStringOr("name", "")))
                     .toList();
             if (fronts.isEmpty()) {
                 problems.add(warning(meta, "no door connector " + HOUSE_FRONT + ": the village plan adds one at the"
@@ -89,7 +90,8 @@ public final class BuildingChecks {
             problems.add(warning(meta, "the template has " + signs.beds() + " beds, the metadata says "
                     + meta.beds()));
         }
-        if (meta.job().isPresent() && !signs.jobs().isEmpty() && !signs.jobs().equals(List.of(meta.job().get()))) {
+        // A building of a higher tier has one job sign of its job on each storey.
+        if (meta.job().isPresent() && !signs.jobs().stream().allMatch(meta.job().get()::equals)) {
             problems.add(warning(meta, "the job signs of the template are " + signs.jobs() + ", the metadata says "
                     + meta.job().get()));
         }

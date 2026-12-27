@@ -82,7 +82,8 @@ class BuildingFilesTest {
         BuildingMeta all = BuildingFiles.parse(BUILT_IN, json(minimal("")), warning -> {
         });
         BuildingMeta port = BuildingFiles.parse(BUILT_IN, json(minimal(", \"styles\": [\"maritime\"],"
-                + " \"culture\": \"sunreach\", \"replaces\": \"folkhold_world:village/maritime/house_x\"")), warning -> {
+                + " \"culture\": \"sunreach\", \"replaces\": \"folkhold_world:village/maritime/house_x\"")),
+                warning -> {
                 });
 
         assertEquals(Optional.empty(), all.culture());

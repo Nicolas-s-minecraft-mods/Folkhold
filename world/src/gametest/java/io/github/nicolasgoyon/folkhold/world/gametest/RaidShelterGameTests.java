@@ -182,7 +182,8 @@ public final class RaidShelterGameTests {
         return villager.getVillagerData().profession().value() + " at " + helper.relativePos(villager.blockPosition())
                 + ", activity " + villager.getBrain().getActiveNonCoreActivity().orElse(null) + ", hiding place "
                 + villager.getBrain().getMemory(MemoryModuleType.HIDING_PLACE)
-                        .map(place -> helper.relativePos(place.pos()) + " " + helper.getLevel().getBlockState(place.pos()))
+                        .map(place -> helper.relativePos(place.pos()) + " " + helper.getLevel()
+                                .getBlockState(place.pos()))
                         .orElse("none")
                 + ", walk target " + villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET)
                         .map(target -> helper.relativePos(target.getTarget().currentBlockPosition())).orElse(null);

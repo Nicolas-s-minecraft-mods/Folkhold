@@ -34,8 +34,8 @@ import net.minecraft.world.phys.Vec3;
  * Firing positions of an archer on a tower of the palisade: a measure over a set of target positions around the
  * tower, at the foot of the tower and farther away. See {@link TestSupport} for the templates and the helpers.
  *
- * <p>The tower is the template {@code folkhold_world:village/tower} in the arena {@code arena_large}. The outside of the
- * template is to the west and to the north. The east side and the south side are the inside of the village.
+ * <p>The tower is the template {@code folkhold_world:village/tower} in the arena {@code arena_large}. The outside of
+ * the template is to the west and to the north. The east side and the south side are the inside of the village.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class ArcherTowerGameTests {
@@ -236,8 +236,8 @@ public final class ArcherTowerGameTests {
         /** The state of the archer and the living entities near it, for the message of a failure. */
         private String describe() {
             Vec3 pos = archer.position().subtract(Vec3.atBottomCenterOf(post));
-            String near = helper.getLevel().getEntitiesOfClass(LivingEntity.class, archer.getBoundingBox().inflate(48.0),
-                    entity -> entity != archer).stream()
+            String near = helper.getLevel().getEntitiesOfClass(LivingEntity.class,
+                    archer.getBoundingBox().inflate(48.0), entity -> entity != archer).stream()
                     .map(entity -> entity.getType().toShortString() + " at " + entity.blockPosition().subtract(post)
                             .toShortString()).toList().toString();
             return "case " + index + ", " + (rest > 0 ? "rest " + rest : "tick " + phaseTick) + ", " + pos
@@ -331,9 +331,9 @@ public final class ArcherTowerGameTests {
 
     /**
      * A husk out of the attack radius of the archer: the archer sees it from its post, and it cannot shoot it. The husk
-     * stands on a column near the level of the platform, thus the parapet does not hide it. The archer does not take the husk as target. Thus the husk goes to an other unit: a guard on the ground
-     * takes it and hits it. With an archer that keeps the husk, the attack goal of the archer drops it after 100 ticks,
-     * and no unit fights the husk.
+     * stands on a column near the level of the platform, thus the parapet does not hide it. The archer does not take
+     * the husk as target. Thus the husk goes to an other unit: a guard on the ground takes it and hits it. With an
+     * archer that keeps the husk, the attack goal of the archer drops it after 100 ticks, and no unit fights the husk.
      */
     @GameTest(template = "arena_large", timeoutTicks = 600, batch = "archer_tower_out_of_range", skyAccess = true)
     public static void towerArcherLeavesATargetOutOfItsRangeToAGuard(GameTestHelper helper) {
@@ -434,7 +434,8 @@ public final class ArcherTowerGameTests {
         BlockPos corner = origin.offset(tower.getSize()).offset(-1, -1, -1);
         TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosed(origin, corner).forEach(pos ->
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS)));
-        tower.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        tower.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(),
+                Block.UPDATE_CLIENTS);
         helper.assertBlockPresent(ModBlocks.WATCH_POST.get(), POST.below());
         return helper.absolutePos(POST);
     }

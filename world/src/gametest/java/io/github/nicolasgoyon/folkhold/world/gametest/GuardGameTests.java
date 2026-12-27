@@ -212,7 +212,8 @@ public final class GuardGameTests {
         Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(10, 1, 10));
 
         TestSupport.succeedWhenAndRemove(helper,
-                () -> helper.assertTrue(!husk.isAlive(), "The guard at the edge of the city must kill the husk"), guard);
+                () -> helper.assertTrue(!husk.isAlive(), "The guard at the edge of the city must kill the husk"),
+                guard);
     }
 
     /**
@@ -459,7 +460,8 @@ public final class GuardGameTests {
     public static void unitHitDoesNotHurtAVillager(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(2, 1, 2));
-        FactionGolemEntity golem = TestSupport.spawnUnit(helper, ModEntities.FACTION_GOLEM.get(), new BlockPos(2, 1, 8));
+        FactionGolemEntity golem = TestSupport.spawnUnit(helper, ModEntities.FACTION_GOLEM.get(),
+                new BlockPos(2, 1, 8));
         Vindicator vindicator = helper.spawn(EntityType.VINDICATOR, new BlockPos(2, 1, 14));
         Villager guarded = helper.spawn(EntityType.VILLAGER, new BlockPos(3, 1, 2));
         Villager near = helper.spawn(EntityType.VILLAGER, new BlockPos(4, 1, 8));

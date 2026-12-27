@@ -133,7 +133,8 @@ public final class StoneWallGameTests {
                     helper.assertTrue(open.isEmpty() && heart.stoneWall().pieces().size() == 2
                             && heart.stoneWall().palisades().size() == 1, "The builders must change the 3 parts: "
                             + sites[0] + " sites, " + open.stream().map(site -> site.phase() + " " + site.status()
-                            + " " + site.appliedSteps() + "/" + site.totalSteps() + " " + site.materialQuests().keySet())
+                            + " " + site.appliedSteps() + "/" + site.totalSteps() + " "
+                            + site.materialQuests().keySet())
                             .toList());
                 })
                 .thenExecute(() -> {

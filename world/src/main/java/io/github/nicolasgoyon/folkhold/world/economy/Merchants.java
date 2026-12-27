@@ -187,7 +187,8 @@ public final class Merchants {
      */
     public static boolean isTrader(ServerLevel level, Villager villager) {
         return settlementOf(level, villager)
-                .filter(settlement -> !tradedJobs(settlement, villager.getVillagerData().profession().value()).isEmpty())
+                .filter(settlement -> !tradedJobs(settlement, villager.getVillagerData().profession().value())
+                        .isEmpty())
                 .isPresent();
     }
 
@@ -318,8 +319,8 @@ public final class Merchants {
     /**
      * A trade with a worker changes the stock and the treasury. A trade that the stock or the treasury cannot pay is
      * canceled. A trade that the village pays gives experience to the post of the worker (see
-     * {@link WorkerSkills#addTrade}). After the trade, the open screens of the workers of the village show what the stock and the treasury
-     * can pay now.
+     * {@link WorkerSkills#addTrade}). After the trade, the open screens of the workers of the village show what the
+     * stock and the treasury can pay now.
      */
     public static void onTrade(TradeWithVillagerEvent event) {
         AbstractVillager villager = event.getAbstractVillager();
@@ -471,7 +472,8 @@ public final class Merchants {
      */
     public static MerchantOffers workerOffers(ServerLevel level, Settlement settlement, ReputationTier tier,
             Villager villager, int extra) {
-        MerchantOffers offers = offers(level.getServer(), settlement, tier, villager.getVillagerData().profession().value(),
+        MerchantOffers offers = offers(level.getServer(), settlement, tier,
+                villager.getVillagerData().profession().value(),
                 extra);
         if (!JobTradeOffers.enabled()) {
             return offers;

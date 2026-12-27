@@ -34,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 public final class DebugBuildingsGameTests {
     /** The north-west corner of the grid: far from the spawn and from the areas of the other tests. */
     private static final BlockPos ORIGIN = new BlockPos(-384_000, -60, 384_000);
-    /** The buildings of the grid: a house-workshop with 3 steps and a cottage with 1 step. */
+    /** The buildings of the grid: a house-workshop and a cottage, with 3 steps each. */
     private static final List<String> BUILDINGS = List.of("job_baker", "house_cottage");
     /** The north-west corner of the grid of the building files. */
     private static final BlockPos FILES_ORIGIN = new BlockPos(-384_000, -60, 385_000);
@@ -55,7 +55,7 @@ public final class DebugBuildingsGameTests {
                 .filter(row -> BUILDINGS.contains(DebugBuildings.buildingOf(name(row.get(0))))).toList();
         helper.assertTrue(rows.size() == BUILDINGS.size(), "The style base must have the rows " + BUILDINGS + ": "
                 + rows);
-        helper.assertTrue(rows.stream().anyMatch(row -> row.size() == 3), "The baker must have 3 steps: " + rows);
+        helper.assertTrue(rows.stream().allMatch(row -> row.size() == 3), "Each building must have 3 steps: " + rows);
         List<Component> messages = new ArrayList<>();
         DebugBuildings.End[] end = {null};
         DebugBuildings.Result[] result = {null};
@@ -111,7 +111,7 @@ public final class DebugBuildingsGameTests {
 
     private static void check(GameTestHelper helper, ServerLevel level, DebugBuildings.Result result) {
         List<DebugBuildings.Cell> cells = result.cells();
-        helper.assertTrue(cells.size() == 4, "The grid must have 4 templates: " + cells);
+        helper.assertTrue(cells.size() == 6, "The grid must have 6 templates: " + cells);
         helper.assertTrue(result.maxTemplatesInTick() >= 1
                 && result.maxTemplatesInTick() <= DebugBuildings.TEMPLATES_PER_TICK,
                 "The grid must place " + DebugBuildings.TEMPLATES_PER_TICK + " templates in one tick at most: "

@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestGenerator;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.gametest.TestFunction;
@@ -32,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class TestSupportGameTests {
+    private static final long MIDNIGHT = 18_000L;
     private static final String BATCH = "test_support_batch";
     /** The number of copies of the test in the batch. */
     private static final int COPIES = 3;
@@ -58,9 +60,9 @@ public final class TestSupportGameTests {
     }
 
     /**
-     * Each copy builds its floor, then adds a village heart with its settlement and 2 villagers: one on the floor and one
-     * above the top of the arena. Then it waits. The villagers of each copy stay in the level and tick on each tick,
-     * and the settlement stays active.
+     * Each copy builds its floor, then adds a village heart with its settlement and 2 villagers: one on the floor and
+     * one above the top of the arena. Then it waits. The villagers of each copy stay in the level and tick on each
+     * tick, and the settlement stays active.
      */
     private static void cleanupKeepsTheOtherTestsOfTheBatch(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -90,6 +92,20 @@ public final class TestSupportGameTests {
                     + settlement.state());
             helper.succeed();
         });
+    }
+
+    /**
+     * The sky is dark or bright in the same tick as the change of the day time. A test that starts after a test at
+     * night sees the day at its tick 0.
+     */
+    @GameTest(template = "empty", batch = "test_day_time")
+    public static void theSkyFollowsTheDayTimeInTheSameTick(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestSupport.setDayTimeForTest(helper, MIDNIGHT);
+        helper.assertTrue(level.isDarkOutside(), "The sky must be dark at midnight");
+        TestSupport.setDayTimeForTest(helper, TestSupport.NOON);
+        helper.assertFalse(level.isDarkOutside(), "The sky must be bright at noon");
+        helper.succeed();
     }
 
     /** Adds a villager with no AI changes to the level, at an absolute position. */

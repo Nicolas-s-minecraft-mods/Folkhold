@@ -201,7 +201,8 @@ public final class CliffHouseTemplateGameTests {
             int doors = 0;
             for (Map.Entry<BlockPos, BlockState> block : states.entrySet()) {
                 BlockState state = block.getValue();
-                if (!(state.getBlock() instanceof DoorBlock) || state.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) {
+                if (!(state.getBlock() instanceof DoorBlock)
+                        || state.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) {
                     continue;
                 }
                 doors++;

@@ -68,6 +68,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -141,6 +142,10 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     private static final String VILLAGE_TAG = "VillagePos";
     private static final String POST_TAG = "PostPos";
     private static final String ROUTED_TAG = "RoutedUntil";
+    /** A rallied unit attacks the raiders at this distance from the rally position or nearer, in blocks. */
+    public static final double RALLY_RANGE = 32.0;
+    /** A rallied unit attacks the raiders at this distance from it or nearer, in blocks. */
+    private static final double RALLY_REACH = 10.0;
     private static final String NIGHT_TAG = "NightPos";
     private static final String STATION_TAG = "StationPos";
     private static final String FACTION_TAG = "Faction";
@@ -197,6 +202,11 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     /** Position of the day station (inside a gate or at the foot of a tower), or null. The village heart sets it. */
     @Nullable
     private BlockPos stationPos;
+    /** Position where the garrison comes together during a raid, or null. The village heart sets it. Not saved. */
+    @Nullable
+    private BlockPos rallyPos;
+    /** Game time until which the unit goes to {@link #rallyPos}. */
+    private long ralliedUntil;
     /** Game time until which the unit is routed (runs away and does not fight). */
     private long routedUntil;
     /** Game time until which the unit ignores all targets, after the end of a chase. Not saved. */
@@ -305,13 +315,16 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     }
 
     /**
-     * The center of the area where the unit must stay now: the post, else the night watch position at night, else the
-     * day station, else the home position.
+     * The center of the area where the unit must stay now: the rally position during a raid (see {@link #rally}),
+     * else the post, else the night watch position at night, else the day station, else the home position.
      *
      * <p>The unit does not use the vanilla home ({@code setHomeTo}): vanilla target goals ignore all
      * targets outside the home area, and a unit on a post must see the targets below its tower.
      */
     public BlockPos getAnchorPos() {
+        if (isRallied()) {
+            return rallyPos;
+        }
         if (postPos != null) {
             return postPos;
         }
@@ -326,6 +339,9 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
 
     /** The radius of the area around {@link #getAnchorPos()}, in blocks. */
     public int getAnchorRadius() {
+        if (isRallied()) {
+            return STATION_RADIUS;
+        }
         if (postPos != null) {
             return POST_RADIUS;
         }
@@ -333,6 +349,31 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
             return NIGHT_RADIUS;
         }
         return stationPos != null ? STATION_RADIUS : WorldConfig.PATROL_RADIUS.get();
+    }
+
+    /**
+     * Calls the unit to a position: with no target, the unit goes there and stays there, also when it has a post. The
+     * unit accepts a raider as target only when the raider is at {@link #RALLY_RANGE} blocks or less from the position,
+     * or at {@link #RALLY_REACH} blocks or less from the unit. Thus the units at the position fight together.
+     *
+     * @param pos   the position
+     * @param ticks the duration of the call in game ticks
+     */
+    public void rally(BlockPos pos, int ticks) {
+        rallyPos = pos.immutable();
+        ralliedUntil = level().getGameTime() + ticks;
+    }
+
+    /** True while the unit goes to its rally position or stays there (see {@link #rally}). */
+    public boolean isRallied() {
+        return rallyPos != null && level().getGameTime() < ralliedUntil;
+    }
+
+    /** True for a target that the unit must leave to the others: a raider far from the rally position. */
+    private boolean isOutOfRally(LivingEntity target) {
+        return target instanceof Raider && isRallied()
+                && target.distanceToSqr(rallyPos.getCenter()) > RALLY_RANGE * RALLY_RANGE
+                && target.distanceToSqr(this) > RALLY_REACH * RALLY_REACH;
     }
 
     /** The night watch position (near a gate), or null. At night, the unit stays near it. */
@@ -523,13 +564,14 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     }
 
     /**
-     * Tells if the target is in the chase area (see {@link #isInChaseArea}).
+     * Tells if the target is in the chase area (see {@link #isInChaseArea}), and not far from the rally position during
+     * a raid (see {@link #rally}).
      *
      * @param target the possible target
      * @return true if the unit can chase this target
      */
     public boolean canTargetFromHome(LivingEntity target) {
-        return isInChaseArea(target.blockPosition());
+        return isInChaseArea(target.blockPosition()) && !isOutOfRally(target);
     }
 
     /**
@@ -612,7 +654,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
      */
     private void updatePostTravel(@Nullable LivingEntity target) {
         BlockPos post = getPostPos();
-        if (post == null || target != null || distanceToSqr(Vec3.atBottomCenterOf(post)) <= POST_ARRIVED_SQR) {
+        if (post == null || target != null || isRallied() || distanceToSqr(Vec3.atBottomCenterOf(post)) <= POST_ARRIVED_SQR) {
             postTravelTicks = 0;
             noPathTicks = 0;
             return;

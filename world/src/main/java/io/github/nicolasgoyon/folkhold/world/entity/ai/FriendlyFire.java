@@ -27,7 +27,8 @@ public final class FriendlyFire {
 
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof FactionUnit attacker
-                && (event.getEntity() instanceof AbstractVillager || isOfVillage(event.getEntity(), attacker.getVillagePos()))) {
+                && (event.getEntity() instanceof AbstractVillager
+                        || isOfVillage(event.getEntity(), attacker.getVillagePos()))) {
             event.setCanceled(true);
         }
     }

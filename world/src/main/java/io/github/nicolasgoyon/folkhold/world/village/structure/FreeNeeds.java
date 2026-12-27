@@ -37,11 +37,12 @@ import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
  *   <li>The buildings of the level ({@link VillageBuildingTable#get()}), the bank and the rows of the plan
  *       ({@link VillageBuildingTable#plan()}) each get one plot with the footprint of their building file.</li>
  *   <li>Each job post gets a plot with the footprint of its house-workshop.</li>
- *   <li>The homes take the other plots of the size of the village, or more plots when the beds need them. Each footprint of the homes of the style is a type. Its share of the homes is
- *       its share of the weights in the pool. The footprint with the largest share is the common home. A plot that is
- *       too small for the common home can get the smallest home.</li>
- *   <li>A job of the water (the fisher) gets a plot near the water. On a site with no water in the outer wall or near it,
- *       another job takes its place (see {@link Jobs}).</li>
+ *   <li>The homes take the other plots of the size of the village, or more plots when the beds need them. Each
+ *       footprint of the homes of the style is a type. Its share of the homes is its share of the weights in the pool.
+ *       The footprint with the largest share is the common home. A plot that is too small for the common home can get
+ *       the smallest home.</li>
+ *   <li>A job of the water (the fisher) gets a plot near the water. On a site with no water in the outer wall or near
+ *       it, another job takes its place (see {@link Jobs}).</li>
  * </ul>
  *
  * @param catalogue the types of building of the plan
@@ -65,7 +66,9 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
     private static final double COVER = 0.25;
     /** The smallest radius of the ground in the first wall, in blocks: the plaza and the buildings around it. */
     private static final double MIN_CORE = 40;
-    /** The width of a band between 2 walls without the depth of its homes: a street and the free ground at the walls. */
+    /**
+     * The width of a band between 2 walls without the depth of its homes: a street and the free ground at the walls.
+     */
     private static final int BAND_MARGIN = 9;
     /** The placement of each kind of building, in the order of the placement. */
     private static final List<Rule> RULES = List.of(
@@ -74,11 +77,15 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             new Rule("town_hall", 3, Preference.PLAZA, new Distances(0, 60, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("tavern", 3, Preference.PLAZA, new Distances(0, 60, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("manor", 3, Preference.PLAZA, Distances.FREE),
-            new Rule("stables", 3, Preference.EDGE, new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
-            new Rule("barracks", 2, Preference.GATE, new Distances(0, BuildingType.NO_LIMIT, 30, BuildingType.NO_LIMIT)),
-            new Rule("storehouse", 2, Preference.GATE, new Distances(0, BuildingType.NO_LIMIT, 45, BuildingType.NO_LIMIT)),
+            new Rule("stables", 3, Preference.EDGE,
+                    new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
+            new Rule("barracks", 2, Preference.GATE,
+                    new Distances(0, BuildingType.NO_LIMIT, 30, BuildingType.NO_LIMIT)),
+            new Rule("storehouse", 2, Preference.GATE,
+                    new Distances(0, BuildingType.NO_LIMIT, 45, BuildingType.NO_LIMIT)),
             new Rule("bank", 3, Preference.PLAZA, new Distances(0, 45, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
-            new Rule("farmhouse", 3, Preference.EDGE, new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
+            new Rule("farmhouse", 3, Preference.EDGE,
+                    new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("townhouse", 3, Preference.PLAZA, Distances.FREE),
             new Rule("job_", 3, Preference.PLAZA, Distances.FREE),
             new Rule("home", 3, Preference.PLAZA, Distances.FREE));
@@ -146,7 +153,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
      * @param random the random source of the choices
      * @return the needs
      */
-    public static FreeNeeds of(BuildingPools pools, int level, VillageSize size, Function<List<String>, Jobs> jobs, int beds,
+    public static FreeNeeds of(BuildingPools pools, int level, VillageSize size,
+            Function<List<String>, Jobs> jobs, int beds,
             RandomSource random) {
         Builder builder = new Builder(pools, random);
         List<String> kinds = new ArrayList<>(VillageBuildings.kinds(VillageBuildingTable.get(), level));
@@ -183,7 +191,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         Map<String, Integer> counts = new HashMap<>(level.counts());
         counts.put(type(jobs.water().get().dry()), counts.getOrDefault(wet, 0));
         counts.put(wet, 0);
-        return new FreeNeeds(catalogue, new VillageLevel(counts, level.cover(), level.shares(), level.beds(), level.jobs()),
+        return new FreeNeeds(catalogue,
+                new VillageLevel(counts, level.cover(), level.shares(), level.beds(), level.jobs()),
                 files, new Jobs(jobs.dry(), Optional.empty()), missing);
     }
 
@@ -201,7 +210,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
 
     /** The needs with another share of the ground under the buildings: a smaller share gives more ground. */
     FreeNeeds withCover(double cover) {
-        return new FreeNeeds(catalogue, new VillageLevel(level.counts(), cover, level.shares(), level.beds(), level.jobs()),
+        return new FreeNeeds(catalogue,
+                new VillageLevel(level.counts(), cover, level.shares(), level.beds(), level.jobs()),
                 files, jobs, missing);
     }
 
@@ -285,7 +295,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         }
 
         Optional<File> first(String pool, Predicate<BuildingMeta> filter) {
-            return pools.shuffled(pool, random).stream().filter(element -> pools.meta(element).filter(filter).isPresent())
+            return pools.shuffled(pool, random).stream()
+                    .filter(element -> pools.meta(element).filter(filter).isPresent())
                     .findFirst().flatMap(this::file);
         }
 
@@ -315,7 +326,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             add(dry, List.of(other.get()), 0, Optional.empty());
             Footprint footprint = file.get().footprint;
             types.add(new BuildingType(wet, footprint, Optional.empty(), priority(JOB), 3, Preference.WATER,
-                    new Distances(0, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, WATER_REACH), BuildingType.Avoid.NONE,
+                    new Distances(0, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, WATER_REACH),
+                    BuildingType.Avoid.NONE,
                     Optional.of(new BuildingType.Replacement(Optional.of(dry))),
                     List.of(new BuildingType.Tier(file.get().beds, 1))));
             files.put(wet, new ArrayList<>(List.of(file.get())));
@@ -324,7 +336,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         }
 
         private static int priority(String prefix) {
-            return IntStream.range(0, RULES.size()).filter(i -> RULES.get(i).prefix.equals(prefix)).findFirst().orElseThrow();
+            return IntStream.range(0, RULES.size()).filter(i -> RULES.get(i).prefix.equals(prefix)).findFirst()
+                    .orElseThrow();
         }
 
         private void add(String name, List<File> list, int count, Optional<Footprint> small) {
@@ -349,7 +362,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             }
             Map<Footprint, List<File>> groups = new LinkedHashMap<>();
             homes.forEach(file -> groups.computeIfAbsent(file.footprint, key -> new ArrayList<>()).add(file));
-            List<List<File>> order = groups.values().stream().sorted(Comparator.comparingInt((List<File> list) -> -list.size())
+            List<List<File>> order = groups.values().stream()
+                    .sorted(Comparator.comparingInt((List<File> list) -> -list.size())
                     .thenComparingInt(list -> list.getFirst().footprint.area())
                     .thenComparingInt(list -> list.getFirst().footprint.width())).toList();
             double meanBeds = homes.stream().mapToInt(File::beds).average().orElse(1);
@@ -377,7 +391,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
          * too little ground for all its rings has fewer rings.
          */
         List<Double> shares(int rings) {
-            double ground = types.stream().mapToInt(type -> type.footprint().area() * counts.get(type.name())).sum() / COVER;
+            double ground = types.stream().mapToInt(type -> type.footprint().area() * counts.get(type.name()))
+                    .sum() / COVER;
             double radius = Math.sqrt(ground / Math.PI);
             int band = files.get(HOME).getFirst().footprint.depth() + BAND_MARGIN;
             List<Double> shares = new ArrayList<>();

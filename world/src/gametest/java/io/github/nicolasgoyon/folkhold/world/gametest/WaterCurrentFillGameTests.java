@@ -105,8 +105,8 @@ public final class WaterCurrentFillGameTests {
      * The plaza in a lake: the ground is 1 block higher than the floor of the plaza, and the east half of the plaza
      * box is in a lake with its surface at the level of the feet on the plaza. The lake covers the east half of the
      * plaza and flows over its west half. The water in the box of a template piece stays with the water rule alone. The
-     * plaza rule makes the plaza dry, and each block of the lake next to the plaza gets a bank. After the fill and after
-     * the water moves, the plaza has no water, and the area has no current and no leak.
+     * plaza rule makes the plaza dry, and each block of the lake next to the plaza gets a bank. After the fill and
+     * after the water moves, the plaza has no water, and the area has no current and no leak.
      */
     @GameTest(template = "arena_large", timeoutTicks = 2 * FLOW_TICKS + 40, batch = "water_current_fill_plaza",
             skyAccess = true)

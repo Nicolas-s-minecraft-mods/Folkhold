@@ -67,7 +67,8 @@ public final class VillageTradeGameTests {
 
     /**
      * A village with a surplus of wheat sends a caravan to a village that needs the wheat for its baker. At the
-     * arrival, the buyer gets the wheat, the seller gets the payment, and the relation between the two factions goes up.
+     * arrival, the buyer gets the wheat, the seller gets the payment, and the relation between the two factions goes
+     * up.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "trade_caravan")
     public static void tradeSendsACaravanAndPaysAtTheArrival(GameTestHelper helper) {

@@ -41,7 +41,7 @@
       "size": "standard"
     },
     "beds": 6,
-    "work_blocks": 6
+    "work_blocks": 8
   },
   "pools": {
     "jobs_step3": 1

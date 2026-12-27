@@ -46,9 +46,10 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
  * <ul>
  *   <li><b>Player folder</b> {@code config/folkhold/buildings/}: each file {@code <name>.json} is a building with the
  *       id {@code folkhold_local:<name>}. Its structure is the file {@code <name>.nbt}, {@code <name>.schem} or
- *       {@code <name>.litematic} next to it. The server reads the folder when it starts, after {@code /reload} and with {@code /folkhold buildings reload}. The game updates an
- *       older structure with the data fixer of its {@code DataVersion}. Limits: {@value #MAX_FILE_BYTES} bytes for a
- *       file, the NBT quota {@value #NBT_QUOTA} bytes, {@value BuildingFiles#MAX_SIZE} blocks on each axis.</li>
+ *       {@code <name>.litematic} next to it. The server reads the folder when it starts, after {@code /reload} and with
+ *       {@code /folkhold buildings reload}. The game updates an older structure with the data fixer of its
+ *       {@code DataVersion}. Limits: {@value #MAX_FILE_BYTES} bytes for a file, the NBT quota {@value #NBT_QUOTA}
+ *       bytes, {@value BuildingFiles#MAX_SIZE} blocks on each axis.</li>
  *   <li><b>Preparation</b>: the template of each building with another source than {@value #SCRIPT_SOURCE} gets these
  *       changes. The forbidden blocks become air and the entities go (see {@link TemplateTags#clean}). The markers of
  *       the structure blocks in the mode DATA give the entrance ({@code folkhold:entrance}) and the sign anchor
@@ -384,7 +385,8 @@ public final class BuildingTemplates {
     public static Optional<String> signKind(String type) {
         return Optional.ofNullable(switch (type) {
             case "home" -> "house";
-            case "storehouse", "barracks", "forge", "market", "bank", "mill", "tavern", "church", "stables", "town_hall" -> type;
+            case "storehouse", "barracks", "forge", "market", "bank", "mill", "tavern", "church", "stables",
+                    "town_hall" -> type;
             case "field" -> "farm";
             default -> null;
         });

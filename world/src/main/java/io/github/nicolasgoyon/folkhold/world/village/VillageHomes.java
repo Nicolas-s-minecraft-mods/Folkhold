@@ -99,9 +99,9 @@ public final class VillageHomes {
      * <ul>
      *   <li>A place of a post gets a bed of the home of the post. A place with no post ({@link JobPosts#NO_POST}) gets
      *       the first free bed of the other homes.</li>
-     *   <li>Then a place with no home of its own ({@link VillageFolk#ANY_BED}) gets the last free bed of the other homes,
-     *       else a free bed of the home of a post. Thus the bed of a builder or a handyman does not change when the
-     *       population grows: a new inhabitant takes a bed from the other end of the list.</li>
+     *   <li>Then a place with no home of its own ({@link VillageFolk#ANY_BED}) gets the last free bed of the other
+     *       homes, else a free bed of the home of a post. Thus the bed of a builder or a handyman does not change when
+     *       the population grows: a new inhabitant takes a bed from the other end of the list.</li>
      * </ul>
      *
      * @param seats the places of the inhabitants
@@ -201,7 +201,8 @@ public final class VillageHomes {
         sorted.sort(Comparator.comparing(Villager::getUUID));
         Map<BlockPos, Villager> owners = new LinkedHashMap<>();
         for (Villager villager : sorted) {
-            home(level, villager).filter(bed -> bedProfessions.get(bed) == villager.getVillagerData().profession().value())
+            home(level, villager)
+                    .filter(bed -> bedProfessions.get(bed) == villager.getVillagerData().profession().value())
                     .filter(bed -> !owners.containsKey(bed)).ifPresent(bed -> owners.put(bed, villager));
         }
         List<BlockPos> freeFirst = new ArrayList<>(bedProfessions.keySet());
@@ -355,8 +356,9 @@ public final class VillageHomes {
      *
      * <ul>
      *   <li>The villager has the activity {@code REST}, is awake and is more than {@value #LIE_DOWN_DISTANCE} blocks
-     *       from its bed. A builder and a handyman do not count: their work can keep them still on a site. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS}
-     *       blocks around a position. A villager that walks to its bed on a long way is not still.</li>
+     *       from its bed. A builder and a handyman do not count: their work can keep them still on a site. It stays for
+     *       {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS} blocks around a position. A villager that
+     *       walks to its bed on a long way is not still.</li>
      *   <li>A bed in an other region of the rings of the village (see {@link WallRings}) keeps its villager while a
      *       gate of the next wall on the way is not a tried gate for this bed (see
      *       {@link FolkNavigation#hasUntriedGate}). The walk through a gate can be much longer than the range of a

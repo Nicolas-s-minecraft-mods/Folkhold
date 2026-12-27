@@ -57,7 +57,8 @@ public final class PathHoleFillGameTests {
             VillagePlanVersion.set(version);
         }
         List<Integer> buried = buriedRows(helper);
-        helper.assertTrue(!buried.isEmpty(), "With the earlier plan version, the fill must bury the ramp: the test needs"
+        helper.assertTrue(!buried.isEmpty(),
+                "With the earlier plan version, the fill must bury the ramp: the test needs"
                 + " this");
         fillScene(helper);
         buried = buriedRows(helper);

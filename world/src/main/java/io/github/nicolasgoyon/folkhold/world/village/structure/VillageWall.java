@@ -55,8 +55,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *
  * <ul>
  *   <li>The first wall has a free outline: the rectangle around the pieces, with the high ground of the site cut out
- *       (see {@link WallLayout#free}). On flat ground, it is the rectangle. A ring is the outline of the wall inside it,
- *       larger by the band, with the high ground of the band cut out (see {@link WallLayout#ring}).</li>
+ *       (see {@link WallLayout#free}). On flat ground, it is the rectangle. A ring is the outline of the wall inside
+ *       it, larger by the band, with the high ground of the band cut out (see {@link WallLayout#ring}).</li>
  *   <li>A gate goes on each of the 4 axes of the start piece, on the first edge of its side that the axis meets: the
  *       streets go out of the start piece on these axes.</li>
  *   <li>The cliff side (see {@link CliffSide}): where the terrain outside the line goes down steeply, the palisade is
@@ -327,8 +327,9 @@ public final class VillageWall {
      * side. On the cliff side, a gate of a ring goes away and does not move (see {@link CliffSide#ringGates}). Each
      * gate of a ring gets a path across the band: a ramp from the ring gate to the level of the gate of the wall inside
      * it (see {@link #bandArm}). The streets and the buildings of a band come from the layout of the village (see
-     * {@link Wall#withBand}). A segment of palisade is cut at the borders of the district cells (see {@link RingDistricts}), thus each piece goes to one district. A ring has a tower next to
-     * each of its gates, and the spare towers of the wall inside it (see {@link Wall#spareTowers}).
+     * {@link Wall#withBand}). A segment of palisade is cut at the borders of the district cells (see
+     * {@link RingDistricts}), thus each piece goes to one district. A ring has a tower next to each of its gates, and
+     * the spare towers of the wall inside it (see {@link Wall#spareTowers}).
      *
      * @param context  the context of the generation
      * @param heights  the terrain cache of the village
@@ -476,8 +477,8 @@ public final class VillageWall {
     }
 
     /**
-     * The lava covers of the rings in a district (see {@link LavaCoverPiece}): for each ring, a piece in the part of the
-     * box of the ring in the cell of the district. A ring that does not go into the cell gets no piece.
+     * The lava covers of the rings in a district (see {@link LavaCoverPiece}): for each ring, a piece in the part of
+     * the box of the ring in the cell of the district. A ring that does not go into the cell gets no piece.
      */
     private static List<LavaCoverPiece> covers(List<Wall> rings, RingDistricts.District district, ChunkPos start) {
         int minX = SectionPos.sectionToBlockCoord(district.anchorX(start.x()) - RingDistricts.CELL / 2);
@@ -775,8 +776,8 @@ public final class VillageWall {
 
     /**
      * The pier of a water gate. It starts after the outer row of the gate and goes out over the water, to the first
-     * position on land. It has {@link PierPiece#MIN_LENGTH} rows at least and {@link PierPiece#MAX_LENGTH} rows at most.
-     * The deck is at the level of the gate. Its steps go down to one block under the top block of the water (see
+     * position on land. It has {@link PierPiece#MIN_LENGTH} rows at least and {@link PierPiece#MAX_LENGTH} rows at
+     * most. The deck is at the level of the gate. Its steps go down to one block under the top block of the water (see
      * {@link #lowestStep}).
      *
      * @param layout   the wall
@@ -832,9 +833,9 @@ public final class VillageWall {
     }
 
     /**
-     * The exit of a water gate (see {@link WaterExit}): a port on large water in front of a gate of the outer wall, else
-     * a pier (see {@link #pier(WallLayout, Gate, int, IntBinaryOperator, int, PierBlocks, BoundingBox)}). A port that
-     * does not fit in the limit gives its place to a pier. The bridges to the next ring come from the ring (see
+     * The exit of a water gate (see {@link WaterExit}): a port on large water in front of a gate of the outer wall,
+     * else a pier (see {@link #pier(WallLayout, Gate, int, IntBinaryOperator, int, PierBlocks, BoundingBox)}). A port
+     * that does not fit in the limit gives its place to a pier. The bridges to the next ring come from the ring (see
      * {@link #bridge}).
      *
      * @param layout   the wall

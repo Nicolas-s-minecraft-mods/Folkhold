@@ -71,8 +71,8 @@ public final class SiteWaterGameTests {
     /**
      * The town of the command in the lake (seed {@code vlqa}, start chunk [0, 259], heart 23 62 4169). With no water
      * rule, the search of the heart moves the plaza into the lake: 13 of the 25 points of the fine grid are wet. With
-     * the rule, the wide grid around the start (14 of 25 wet points) refuses the site: the generation has no start there
-     * and the command gets no plan (see {@link VillageRings#planOfLevel}).
+     * the rule, the wide grid around the start (14 of 25 wet points) refuses the site: the generation has no start
+     * there and the command gets no plan (see {@link VillageRings#planOfLevel}).
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "site_water")
     public static void lakeTownSiteIsRefused(GameTestHelper helper) {

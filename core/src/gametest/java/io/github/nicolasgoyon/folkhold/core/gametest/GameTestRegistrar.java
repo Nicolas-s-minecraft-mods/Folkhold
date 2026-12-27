@@ -54,19 +54,28 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  *   <li>The id of a test is {@code modid:class.method}, in lowercase. Each test function goes to the registry of the
  *       test functions with the same id.</li>
  *   <li>Each batch is a test environment, {@code modid:batch}. The GameTest server runs the tests of one environment
- *       at the same time. An environment does not change the level, but a batch can have its own setup (see
- *       {@link #setUp}).</li>
+ *       at the same time. An environment sets the time of the level to noon, and a batch can have its own setup
+ *       (see {@link #setUp}).</li>
  *   <li>Only the tests of the shard of the run are registered (see {@link GameTestShards}).</li>
  * </ul>
  */
 @EventBusSubscriber(modid = FolkholdCore.MOD_ID)
 public final class GameTestRegistrar {
+    /** The time of the day at the start of each batch. */
+    static final long NOON = 6000L;
+    /** The game time at the setup of the last batch, when the time of the day became {@link #NOON}. */
+    private static long setupTime;
     /** The setup of each batch with a setup, by the name of the batch. */
     private static final Map<String, Supplier<Runnable>> SETUPS = new ConcurrentHashMap<>();
     @Nullable
     private static List<Entry> tests;
 
     private GameTestRegistrar() {
+    }
+
+    /** The ticks since the setup of the batch: the server loads the chunks of the tests before the first test tick. */
+    static long ticksSinceSetup(ServerLevel level) {
+        return level.getGameTime() - setupTime;
     }
 
     /** A test and the mod of its holder. */
@@ -86,13 +95,20 @@ public final class GameTestRegistrar {
         SETUPS.put(batch, setup);
     }
 
-    /** The environment of a batch with a setup. The server sends the environments to the clients. */
+    /**
+     * The environment of a batch. The clock of the level advances during a run, and the order of the batches is random:
+     * the environment sets the time to {@link #NOON}, then it runs the setup of the batch. The server sends the
+     * environments to the clients.
+     */
     private record Setup(String batch) implements TestEnvironmentDefinition<Runnable> {
         private static final MapCodec<Setup> CODEC = Codec.STRING.fieldOf("batch").xmap(Setup::new, Setup::batch);
 
         @Override
         public Runnable setup(ServerLevel level) {
-            return SETUPS.get(batch).get();
+            setupTime = level.getGameTime();
+            level.dimensionType().defaultClock()
+                    .ifPresent(clock -> level.clockManager().setTotalTicks(clock, NOON));
+            return SETUPS.getOrDefault(batch, () -> () -> { }).get();
         }
 
         @Override
@@ -107,7 +123,7 @@ public final class GameTestRegistrar {
     }
 
     private static TestEnvironmentDefinition<?> environment(String batch) {
-        return SETUPS.containsKey(batch) ? new Setup(batch) : new TestEnvironmentDefinition.AllOf(List.of());
+        return new Setup(batch);
     }
 
     /** Registers the test functions. */

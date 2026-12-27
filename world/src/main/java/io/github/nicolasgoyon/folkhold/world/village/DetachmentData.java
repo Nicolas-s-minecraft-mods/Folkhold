@@ -22,7 +22,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class DetachmentData extends SavedData {
     private static final String FILE_ID = "folkhold_detachments";
     private static final SavedDataType<DetachmentData> TYPE =
-            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, DetachmentData::new, DetachmentData::load, DetachmentData::save);
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, DetachmentData::new, DetachmentData::load,
+                    DetachmentData::save);
 
     private final Map<BlockPos, Detachment> detachments = new HashMap<>();
 

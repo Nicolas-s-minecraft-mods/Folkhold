@@ -23,7 +23,8 @@ class BandPlannerTest {
 
     private static VillageOutline village(SiteGrid site) {
         Catalogue catalogue = TestSites.catalogue();
-        FreePlan plan = FreePlan.of(site, catalogue, new VillageLevel(Map.of(catalogue.home().name(), 12), 0.2, List.of(),
+        FreePlan plan = FreePlan.of(site, catalogue,
+                new VillageLevel(Map.of(catalogue.home().name(), 12), 0.2, List.of(),
                 0, 0));
         return plan.outline(plan.walls(plan.surface(), 0).getLast());
     }

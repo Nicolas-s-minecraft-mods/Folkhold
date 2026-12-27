@@ -36,7 +36,8 @@ class PlayerReputationTest {
     @Test
     void effectiveValueMixesVillageAndFaction() {
         PlayerReputation reputation = new PlayerReputation();
-        assertEquals(300, reputation.effective(ally, "v1", SETTINGS), "A village without a value uses the faction value");
+        assertEquals(300, reputation.effective(ally, "v1", SETTINGS),
+                "A village without a value uses the faction value");
         reputation.setVillage("v1", -100);
         // 0.7 × -100 + 0.3 × 300 = 20
         assertEquals(20, reputation.effective(ally, "v1", SETTINGS));

@@ -76,7 +76,8 @@ public final class FreeRingGameTests {
     /**
      * A hamlet gets to the town tier. The builders start one site for each part of the next wall: the wall goes around
      * the village and its first wall stays. With all the blocks in place and the gates open, a walk from the plaza goes
-     * out of each new gate, to each new plot and to the stair of each tower. With the new gates closed, no walk goes out.
+     * out of each new gate, to each new plot and to the stair of each tower. With the new gates closed, no walk goes
+     * out.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "free_ring")
     public static void townBuildsTheNextWallOfAFreeVillage(GameTestHelper helper) {
@@ -140,7 +141,8 @@ public final class FreeRingGameTests {
         }
         FreeOutlinePiece next = heart.ringWall().pieces(level).stream().filter(FreeOutlinePiece.class::isInstance)
                 .map(FreeOutlinePiece.class::cast).findFirst().orElseThrow();
-        helper.assertTrue(sites > 4 && next.style().walls() == 2, "The town must start the sites of its wall: " + sites);
+        helper.assertTrue(sites > 4 && next.style().walls() == 2,
+                "The town must start the sites of its wall: " + sites);
         RingWall.startedBlocks(level, heart).forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS));
 
         VillageReference reference = heart.repairReference(level).orElseThrow();
@@ -182,7 +184,8 @@ public final class FreeRingGameTests {
                 check(reached, plot.front(), "plot", problems);
             }
         }
-        long towers = reference.pieces().stream().filter(piece -> piece.template().getPath().endsWith("/tower")).count();
+        long towers = reference.pieces().stream()
+                .filter(piece -> piece.template().getPath().endsWith("/tower")).count();
         if (plots < 4 || towers < added.size() || heart.getLayout().validPosts().size() != towers) {
             problems.add(plots + " new plots, " + towers + " towers, posts " + heart.getLayout().validPosts());
         }

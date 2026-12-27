@@ -208,7 +208,8 @@ public final class RingWall {
             if (saved != null) {
                 tag.put("Pieces", saved.copy());
             } else if (level != null) {
-                tag.put("Pieces", new PiecesContainer(pieces).save(StructurePieceSerializationContext.fromLevel(level)));
+                tag.put("Pieces", new PiecesContainer(pieces)
+                        .save(StructurePieceSerializationContext.fromLevel(level)));
             }
             tag.put("Started", new IntArrayTag(started.stream().mapToInt(Integer::intValue).toArray()));
             return tag;
@@ -507,9 +508,9 @@ public final class RingWall {
     }
 
     /**
-     * True when the box of a ring, with its flat terrain and its exits ({@link #READY_MARGIN} blocks), touches the pieces
-     * of another village: a faction village with another start chunk, the ring districts of another village, or a
-     * vanilla village. The rule reads the structure references of the chunks of the box.
+     * True when the box of a ring, with its flat terrain and its exits ({@link #READY_MARGIN} blocks), touches the
+     * pieces of another village: a faction village with another start chunk, the ring districts of another village, or
+     * a vanilla village. The rule reads the structure references of the chunks of the box.
      *
      * @param level the level
      * @param box   the box of the outline of the ring

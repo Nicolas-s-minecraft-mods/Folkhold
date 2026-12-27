@@ -204,7 +204,8 @@ public final class ConstructionRun {
         }
         try {
             blockEntity.loadWithComponents(
-                    TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), TagParser.parseCompoundFully(data)));
+                    TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(),
+                            TagParser.parseCompoundFully(data)));
         } catch (CommandSyntaxException e) {
             FolkholdWorld.LOGGER.warn("Construction: data that is not valid at {}: {}", pos, data);
             return;

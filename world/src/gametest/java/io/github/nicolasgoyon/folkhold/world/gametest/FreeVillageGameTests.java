@@ -76,19 +76,24 @@ public final class FreeVillageGameTests {
     private static final List<Style> STYLES = List.of(new Style("", "ashmark"), new Style("valeholm/", "valeholm"),
             new Style("sunreach/", "sunreach"));
 
-    private static FreeNeeds needs(ServerLevel level, Style style, int villageLevel, Optional<FreeNeeds.WaterJob> water) {
+    private static FreeNeeds needs(ServerLevel level, Style style, int villageLevel,
+            Optional<FreeNeeds.WaterJob> water) {
         BuildingPools pools = BuildingPools.of(level.registryAccess(), style.pool("homes"), Optional.of(style.culture))
                 .orElseThrow();
         List<String> jobs = Economies.eligibleJobs(level.registryAccess().lookupOrThrow(Registries.BIOME)
                 .getOrThrow(Biomes.PLAINS), villageLevel, style.culture).stream().map(job -> job.id())
                 .limit(LevelTables.get().traits(villageLevel).jobSlots()).toList();
-        return FreeNeeds.of(pools, villageLevel, VillageSizes.forLevel(villageLevel), given -> new FreeNeeds.Jobs(Stream.concat(given.stream(),
-                        jobs.stream().filter(job -> !given.contains(job))).limit(Math.max(given.size(), jobs.size())).map(job -> water.filter(other -> other.dry().equals(job))
+        return FreeNeeds.of(pools, villageLevel, VillageSizes.forLevel(villageLevel),
+                given -> new FreeNeeds.Jobs(Stream.concat(given.stream(),
+                        jobs.stream().filter(job -> !given.contains(job))).limit(Math.max(given.size(), jobs.size()))
+                        .map(job -> water.filter(other -> other.dry().equals(job))
                                 .map(FreeNeeds.WaterJob::job).orElse(job)).toList(), water),
                 VillageBeds.planBeds(LevelTables.get().traits(villageLevel).maxPopulation()), RandomSource.create(1));
     }
 
-    /** Each building that a level needs has a building file and a plot on flat ground, in each culture and each tier. */
+    /**
+     * Each building that a level needs has a building file and a plot on flat ground, in each culture and each tier.
+     */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village")
     public static void eachBuildingFileGetsAPlot(GameTestHelper helper) {
         int size = 2 * VillageSiteGrid.MAX_RADIUS;
@@ -101,7 +106,8 @@ public final class FreeVillageGameTests {
                 String name = style.culture + " " + villageLevel + ": ";
                 needs.missing().forEach(kind -> problems.add(name + "no file of " + kind));
                 needs.level().counts().forEach((type, count) -> {
-                    long placed = plan.buildings().stream().filter(building -> building.plot().type().equals(type)).count();
+                    long placed = plan.buildings().stream()
+                            .filter(building -> building.plot().type().equals(type)).count();
                     if (placed < count) {
                         problems.add(name + placed + " of " + count + " " + type + " "
                                 + needs.catalogue().type(type).footprint());
@@ -190,7 +196,8 @@ public final class FreeVillageGameTests {
                     if (plots.size() != (wet ? 1 : 0) || farmers != (wet ? 0 : 1) || plots.stream()
                             .anyMatch(plot -> Math.max(RIVER - plot.x() - plot.sizeX(), plot.x() - RIVER - RIVER_WIDTH)
                                     > FISHER_REACH)) {
-                        problems.add(style.culture + " " + villageLevel + (wet ? " river" : " dry") + ": " + plots + ", "
+                        problems.add(style.culture + " " + villageLevel + (wet ? " river" : " dry") + ": "
+                                + plots + ", "
                                 + farmers + " farmers");
                     }
                 }
@@ -201,8 +208,8 @@ public final class FreeVillageGameTests {
     }
 
     /**
-     * A village of each culture on a hill: the heart in the middle of the plaza finds the beds, the job signs, the bank and
-     * the gates. A villager walks from the plaza to each door, and from the door to each bed.
+     * A village of each culture on a hill: the heart in the middle of the plaza finds the beds, the job signs, the bank
+     * and the gates. A villager walks from the plaza to each door, and from the door to each bed.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "free_village_hill")
     public static void heartFindsTheBuildingsOfAVillage(GameTestHelper helper) {
@@ -217,7 +224,8 @@ public final class FreeVillageGameTests {
     /** True if a path goes to a bed: to the floor next to it, or to its top when no floor is next to its head. */
     private static boolean walksTo(ServerLevel level, BlockPos from, BlockPos bed) {
         BlockPos foot = bed.relative(level.getBlockState(bed).getValue(BedBlock.FACING).getOpposite());
-        return Stream.of(bed, foot).flatMap(part -> Direction.Plane.HORIZONTAL.stream().map(part::relative)).anyMatch(side -> {
+        return Stream.of(bed, foot).flatMap(part -> Direction.Plane.HORIZONTAL.stream().map(part::relative))
+                .anyMatch(side -> {
             Path path = level.getBlockState(side).isAir() ? FreeSites.path(level, from, side) : null;
             return path != null && path.canReach();
         });
@@ -234,7 +242,8 @@ public final class FreeVillageGameTests {
         StructurePoolElement plaza = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
                 .getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, style.pool("plaza"))).value()
                 .getRandomTemplate(level.getRandom());
-        FreeBuildings.Result village = FreeBuildings.of(templates, site, plan, walls, FreeSites.MATERIALS, needs::element);
+        FreeBuildings.Result village = FreeBuildings.of(templates, site, plan, walls, FreeSites.MATERIALS,
+                needs::element);
         village.missing().forEach(building -> problems.add(style.culture + ": no piece for " + building.plot()));
         List<StructurePiece> pieces = new ArrayList<>(village.pieces());
         pieces.add(FreeBuildings.plaza(templates, site, plan, plaza));
@@ -250,16 +259,20 @@ public final class FreeVillageGameTests {
                 * needs.files().get(entry.getKey()).stream().mapToInt(FreeNeeds.File::beds).min().orElse(0)).sum();
         if (layout.beds().size() < beds || layout.jobSigns().size() < jobs || layout.bankChests().isEmpty()
                 || layout.gates().isEmpty()) {
-            problems.add(style.culture + ": " + layout.beds().size() + " beds of " + beds + ", " + layout.jobSigns().size()
-                    + " job signs of " + jobs + ", " + layout.bankChests().size() + " bank chests, " + layout.gates().size() + " gates");
+            problems.add(style.culture + ": " + layout.beds().size() + " beds of " + beds + ", "
+                    + layout.jobSigns().size()
+                    + " job signs of " + jobs + ", " + layout.bankChests().size() + " bank chests, "
+                    + layout.gates().size() + " gates");
         }
         for (int i = 0; i < village.buildings().size(); i++) {
             PoolElementStructurePiece piece = village.buildings().get(i);
             BoundingBox box = piece.getBoundingBox();
-            BlockPos door = FreeSites.feet(site, plan.buildings().get(i).plot().entrance(), box.minY() + piece.getGroundLevelDelta());
+            BlockPos door = FreeSites.feet(site, plan.buildings().get(i).plot().entrance(),
+                    box.minY() + piece.getGroundLevelDelta());
             Path path = FreeSites.path(level, heart.south(2), door);
             if (path == null || !path.canReach()) {
-                problems.add(style.culture + ": no path from the plaza to the door of " + piece.getElement() + " " + box);
+                problems.add(style.culture + ": no path from the plaza to the door of " + piece.getElement()
+                        + " " + box);
             }
             layout.beds().stream().filter(bed -> box.isInside(bed) && !walksTo(level, door, bed))
                     .forEach(bed -> problems.add(style.culture + ": no path from the door to the bed at "

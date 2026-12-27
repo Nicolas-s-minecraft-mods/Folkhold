@@ -12,8 +12,8 @@ import java.util.Set;
 
 /**
  * The line of a wall from its blocks: the blocks of the columns of the palisade, of the towers and of the gates on the
- * line. A closed line gives the corners of the outline of the wall (see {@link WallLayout#traced}). The calculation uses
- * the horizontal plane only (block X and Z).
+ * line. A closed line gives the corners of the outline of the wall (see {@link WallLayout#traced}). The calculation
+ * uses the horizontal plane only (block X and Z).
  *
  * <ul>
  *   <li>The blocks of the walls of a village make one group for each wall: the blocks that touch on a side (see

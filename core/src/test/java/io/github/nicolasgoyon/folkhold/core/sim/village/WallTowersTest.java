@@ -75,7 +75,8 @@ class WallTowersTest {
             assertEquals(length - 2, last.to(), "The palisade of " + side + " stops before the next corner");
         }
         assertClosed(wall);
-        assertEquals(wall.towers(), square().withTowers(4, WallTowersTest::flat, WallTowersTest::anywhere).towers(), "The rule is deterministic");
+        assertEquals(wall.towers(), square().withTowers(4, WallTowersTest::flat, WallTowersTest::anywhere).towers(),
+                "The rule is deterministic");
     }
 
     /** A gate tower that has no space after the gate goes before it: here, it is the corner tower of the side. */
@@ -106,7 +107,8 @@ class WallTowersTest {
         assertFalse(flat.hasCornerTower(Side.EAST) || flat.hasCornerTower(Side.WEST), "The towers: " + flat.towers());
         assertClosed(flat);
 
-        WallLayout view = square().withTowers(5, corner -> corner.side() == Side.WEST ? 10 : 0, WallTowersTest::anywhere);
+        WallLayout view = square()
+                .withTowers(5, corner -> corner.side() == Side.WEST ? 10 : 0, WallTowersTest::anywhere);
         assertTrue(view.hasCornerTower(Side.WEST), "The corner with the largest view has a tower: " + view.towers());
         assertEquals(5, view.towers().size());
         assertClosed(view);
@@ -151,7 +153,8 @@ class WallTowersTest {
     /** With a count of 0, the wall keeps a tower next to each gate: the towers of the gates of a ring. */
     @Test
     void eachGateKeepsItsTower() {
-        WallLayout ring = WallLayout.ring(square(), WallLayout.MIN_BAND).withTowers(0, WallTowersTest::flat, WallTowersTest::anywhere);
+        WallLayout ring = WallLayout.ring(square(), WallLayout.MIN_BAND)
+                .withTowers(0, WallTowersTest::flat, WallTowersTest::anywhere);
 
         assertEquals(4, ring.towers().size(), "The towers: " + ring.towers());
         assertClosed(ring);
@@ -205,7 +208,8 @@ class WallTowersTest {
         int[] cover = new int[wall.ringSize()];
         for (Tower tower : wall.towers()) {
             int from = tower.along() == 0 ? -(WallLayout.TOWER - 1) : 0;
-            for (int along = tower.along() + from; along < tower.along() + WallLayout.TOWER + WallLayout.STAIR; along++) {
+            for (int along = tower.along() + from; along < tower.along() + WallLayout.TOWER
+                    + WallLayout.STAIR; along++) {
                 cover[wall.ringIndex(tower.side(), along)]++;
             }
         }

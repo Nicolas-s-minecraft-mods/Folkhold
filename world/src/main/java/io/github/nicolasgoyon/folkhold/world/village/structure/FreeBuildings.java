@@ -78,7 +78,8 @@ public final class FreeBuildings {
      * @return the pieces
      */
     public static Result of(StructureTemplateManager templates, VillageSiteGrid site, FreePlan plan,
-            List<WallSurface> walls, FreeStreetPiece.Materials materials, Function<Building, Optional<StructurePoolElement>> elements) {
+            List<WallSurface> walls, FreeStreetPiece.Materials materials,
+            Function<Building, Optional<StructurePoolElement>> elements) {
         StreetSurface surface = plan.surface();
         List<PoolElementStructurePiece> pieces = new ArrayList<>();
         List<Entry> entries = new ArrayList<>();
@@ -109,8 +110,8 @@ public final class FreeBuildings {
     }
 
     /**
-     * Makes the piece of the plaza, with the heart of the village in its middle. Its floor is at the height of the plaza
-     * of the plan.
+     * Makes the piece of the plaza, with the heart of the village in its middle. Its floor is at the height of the
+     * plaza of the plan.
      *
      * @param templates the structure templates of the server
      * @param site      the site of the plan
@@ -118,7 +119,8 @@ public final class FreeBuildings {
      * @param plaza     the plaza of the style
      * @return the piece
      */
-    public static PoolElementStructurePiece plaza(StructureTemplateManager templates, VillageSiteGrid site, FreePlan plan,
+    public static PoolElementStructurePiece plaza(StructureTemplateManager templates, VillageSiteGrid site,
+            FreePlan plan,
             StructurePoolElement plaza) {
         Plaza place = plan.ground().plaza();
         return new CavePiece(templates, plaza, new BlockPos(site.minX() + place.x(), place.height() - 1,

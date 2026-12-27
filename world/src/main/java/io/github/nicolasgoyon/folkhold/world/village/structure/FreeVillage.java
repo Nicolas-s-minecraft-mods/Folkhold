@@ -108,7 +108,8 @@ final class FreeVillage {
     }
 
     /** Makes the layout, with no job of the water when {@code dry} is true. */
-    private static FortifiedVillageStructure.Layout layout(GenerationContext context, FortifiedVillageStructure.Start start,
+    private static FortifiedVillageStructure.Layout layout(GenerationContext context,
+            FortifiedVillageStructure.Start start,
             int level, boolean dry) {
         StructureTemplateManager templates = context.structureTemplateManager();
         FortifiedVillageStructure.Variant variant = start.variant();
@@ -116,7 +117,8 @@ final class FreeVillage {
         long seed = VillagePlanPieces.seed(context.seed(), context.chunkPos());
         VillagePlanPieces.Posts posts = FortifiedVillageStructure.posts(context, start.center(), level, seed);
         int beds = VillageBeds.planBeds(LevelTables.get().traits(level).maxPopulation());
-        FreeNeeds needs = FreeNeeds.of(pools(context, variant, start.center()).orElseThrow(), level, size, given -> jobs(posts, given, level), beds,
+        FreeNeeds needs = FreeNeeds.of(pools(context, variant, start.center()).orElseThrow(), level, size,
+                given -> jobs(posts, given, level), beds,
                 RandomSource.create(seed));
         if (dry) {
             needs = needs.dry();
@@ -151,19 +153,21 @@ final class FreeVillage {
         ground.add(new FreeOutlinePiece(site, plan.outline(walls.getLast()), new FreeOutlinePiece.Style(walls.size(),
                 needs.homeFootprint(), materials)));
 
-        List<String> problems = new ArrayList<>(needs.missing().stream().map(kind -> "no building of " + kind).toList());
+        List<String> problems =
+                new ArrayList<>(needs.missing().stream().map(kind -> "no building of " + kind).toList());
         buildings.missing().forEach(building -> problems.add("no building for the plot " + building.plot()));
         int needed = plan.counts().values().stream().mapToInt(Integer::intValue).sum();
         if (!problems.isEmpty() || missing > 0) {
-            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing buildings of {} and"
-                    + " these problems: {}", level, context.chunkPos(), missing, needed, problems);
+            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing buildings of "
+                    + "{} and these problems: {}", level, context.chunkPos(), missing, needed, problems);
         }
         VillagePlan none = new VillagePlan(List.of(), List.of(), needed, missing, 0, Map.of(), 0,
                 VillagePlan.Rules.NONE);
         return new FortifiedVillageStructure.Layout(level, size, FortifiedVillageStructure.styleOf(variant), none,
                 center(site, plan.ground().plaza()), village,
                 buildings.spare().stream().map(StructurePiece::getBoundingBox).toList(), wallPieces,
-                buildings.buildings().size(), buildings.spare().size(), needs.posts(plan), problems, null, List.of(), List.of(),
+                buildings.buildings().size(), buildings.spare().size(), needs.posts(plan), problems, null,
+                List.of(), List.of(),
                 ground);
     }
 

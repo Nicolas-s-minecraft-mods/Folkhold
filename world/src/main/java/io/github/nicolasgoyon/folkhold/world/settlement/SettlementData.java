@@ -43,7 +43,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 public final class SettlementData extends SavedData {
     private static final String FILE_ID = "folkhold_settlements";
     private static final SavedDataType<SettlementData> TYPE =
-            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, SettlementData::new, SettlementData::load, SettlementData::save);
+            TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, SettlementData::new, SettlementData::load,
+                    SettlementData::save);
     /**
      * The version of the saved format. {@code load} reads the tag of an earlier version (a tag with no version is
      * version 0) and the data saves with the current version. A tag of a later version loads with a warning.
@@ -293,7 +294,8 @@ public final class SettlementData extends SavedData {
                 return SettlementState.ACTIVE;
             }));
             if (entry.contains("Level")) {
-                settlement.setProgress(Math.max(1, entry.getIntOr("Level", 0)), Math.max(0, entry.getIntOr("Experience", 0)));
+                settlement.setProgress(Math.max(1, entry.getIntOr("Level", 0)),
+                        Math.max(0, entry.getIntOr("Experience", 0)));
             } else {
                 settlement.setProgress(Settlements.startLevel(settlement.id()), 0);
             }
@@ -424,7 +426,8 @@ public final class SettlementData extends SavedData {
             counts.keySet().forEach(key -> values.put(key, Math.max(0, counts.getIntOr(key, 0))));
             String source = sourceTag.getStringOr("Source", "");
             if (!source.isEmpty()) {
-                uses.set(source, new JobTradeUses.Week(sourceTag.getStringOr("Job", ""), sourceTag.getLongOr("Week", 0L), values));
+                uses.set(source, new JobTradeUses.Week(sourceTag.getStringOr("Job", ""),
+                        sourceTag.getLongOr("Week", 0L), values));
             }
         }
     }
