@@ -45,6 +45,8 @@
      "buildings": ["folkhold_world:catalogue/ashmark/tavern/post_house", "folkhold_world:catalogue/valeholm/tavern/guest_hall", "folkhold_world:catalogue/sunreach/tavern/caravanserai",
                    "folkhold_world:catalogue/ashmark/tavern/inn_courtyard", "folkhold_world:catalogue/valeholm/tavern/mead_hall", "folkhold_world:catalogue/sunreach/tavern/caravan_inn",
                    "folkhold_world:catalogue/ashmark/tavern/tavern_alehouse"]},
+    {"kind": "church", "min_level": 5, "max_level": 8, "min_plan_version": 36, "plaza": true,
+     "buildings": ["folkhold_world:catalogue/valeholm/church/turf_chapel", "folkhold_world:catalogue/sunreach/church/blue_chapel"]},
     {"kind": "farmhouse", "min_level": 5,
      "buildings": ["folkhold_world:catalogue/ashmark/home/farmhouse_byre"]},
     {"kind": "townhouse", "min_level": 9,

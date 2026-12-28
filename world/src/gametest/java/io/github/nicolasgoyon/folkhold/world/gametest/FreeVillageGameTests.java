@@ -196,6 +196,30 @@ public final class FreeVillageGameTests {
     }
 
     /**
+     * A village of Valeholm and of Sunreach has the chapel of its culture. A town, and a village of an earlier version,
+     * have the church.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void aVillageHasTheChapelOfItsCulture(GameTestHelper helper) {
+        Map<String, String> chapels = Map.of("ashmark", "chapel_", "valeholm", "turf_chapel", "sunreach", "blue_chapel");
+        Map<String, String> churches = Map.of("ashmark", "chapel_", "valeholm", "stave_church", "sunreach",
+                "dome_temple");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            compareKind(helper.getLevel(), style, VILLAGE, "church", chapels, true, problems);
+            BuildingPlanGameTests.atVersion(PlanVersion.CULTURE_CHAPELS - 1, () -> {
+                compareKind(helper.getLevel(), style, VILLAGE, "church", churches, true, problems);
+                return problems;
+            });
+            if (!style.culture.equals("ashmark")) {
+                compareKind(helper.getLevel(), style, TOWN, "church", churches, true, problems);
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the chapels: " + problems);
+        helper.succeed();
+    }
+
+    /**
      * Adds a problem if the needs of a level have the building of the culture for a kind, or not, against the expected
      * value.
      */

@@ -85,6 +85,8 @@ import java.util.OptionalInt;
  *   <li>{@link #COACHING_INNS}: a city and a capital get the coaching inn of their culture, of 17 x 21.</li>
  *   <li>{@link #NARROW_STOREYS}: in a village whose ground does not hold all its buildings, the homes have more
  *       storeys.</li>
+ *   <li>{@link #CULTURE_CHAPELS}: a village of Valeholm or of Sunreach below the level of a town gets the chapel of its
+ *       culture in place of the church.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -172,8 +174,10 @@ public final class PlanVersion {
     public static final int COACHING_INNS = 35;
     /** The version of the homes with more storeys in a village whose ground holds fewer plots than its level needs. */
     public static final int NARROW_STOREYS = 35;
+    /** The version of the chapels of the cultures Valeholm and Sunreach. */
+    public static final int CULTURE_CHAPELS = 36;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = NARROW_STOREYS;
+    public static final int LATEST = CULTURE_CHAPELS;
 
     private PlanVersion() {
     }
