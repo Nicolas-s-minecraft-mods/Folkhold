@@ -1,8 +1,10 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Bridge;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Facing;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.GroundPlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Tower;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import java.util.ArrayList;
@@ -32,6 +34,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   <li>A bridge and a pier are a {@link PierPiece} at the level of the gate. A bridge goes to the last cell in front
  *       of the other bank. The deck starts after the outer row of the gate. The bridges and the piers come before the
  *       palisade: a column at the side of a deck replaces the rail there.</li>
+ *   <li>The bridge of a village on 2 banks is a wide {@link PierPiece} in the main street (see {@link #bridge}).</li>
  * </ul>
  */
 public final class FreeWalls {
@@ -123,6 +126,19 @@ public final class FreeWalls {
             case SOUTH -> Rotation.CLOCKWISE_180;
             case WEST -> Rotation.COUNTERCLOCKWISE_90;
         };
+    }
+
+    /**
+     * The bridge in a village on the 2 banks of a river.
+     *
+     * @param site   the site of the plan
+     * @param ground the ground of the plan
+     * @param blocks the blocks of the bridge
+     * @return the piece, empty for a village on one bank
+     */
+    public static Optional<PierPiece> bridge(VillageSiteGrid site, GroundPlan ground, PierBlocks blocks) {
+        return ground.bridge().map(bridge -> PierPiece.street(site.x(bridge.cell()), site.z(bridge.cell()),
+                bridge.out().dx(), bridge.out().dz(), bridge.rows(), bridge.height() - 1, blocks, Bridge.WIDTH / 2));
     }
 
     /** The deck of a bridge or of a pier, empty for a land gate. The outer row of the gate is on the first cell. */

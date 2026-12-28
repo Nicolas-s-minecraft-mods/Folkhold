@@ -75,16 +75,18 @@ Each step is one function. Each rule is data in a rules file, and a person can t
 4. **Gates.** A gate is on the palisade of the outer wall. A street from the plaza must reach it. The ground out of the
    gate must be walkable for 8 cells. The gates are 60 degrees apart or more, as seen from the plaza. (draft) Each new
    gate goes where it makes the walk from the ground to a gate the shortest. A gate can also be a bridge.
-5. **Main streets.** A path search goes from the plaza to each gate, with steps of 1 block or less and a cost for each
+5. **Second bank.** (draft) A village next to a river gets one bridge and ground on the other bank. The region, the walls
+   and the gates start again on the ground with the deck.
+6. **Main streets.** A path search goes from the plaza to each gate, with steps of 1 block or less and a cost for each
    turn.
-6. **Large plots.** (draft) The large buildings take their plots before the lanes cut the ground.
-7. **Streets.** A ring street goes in the band between 2 walls, or (draft) a band street connects the main streets. Then
+7. **Large plots.** (draft) The large buildings take their plots before the lanes cut the ground.
+8. **Streets.** A ring street goes in the band between 2 walls, or (draft) a band street connects the main streets. Then
    lanes go from the ground that is far from all streets.
-8. **Buildings.** The types go in the order of priority. The entrance is on a street, or a path of 3 cells or less goes
+9. **Buildings.** The types go in the order of priority. The entrance is on a street, or a path of 3 cells or less goes
    to a street. A candidate with more blocked cells around it comes first, so the buildings pack against the streets
    and the walls.
-9. **Prune.** The lane ends that serve no building go away.
-10. **Tiers.** (draft) The buildings go up in tier until the village has the beds and the jobs of its level.
+10. **Prune.** The lane ends that serve no building go away.
+11. **Tiers.** (draft) The buildings go up in tier until the village has the beds and the jobs of its level.
 
 ![The town on the mountain site, seed 3, baseline rules](greedy-2d-prototype/result-mountain.png)
 
@@ -202,6 +204,7 @@ Other tests with the baseline rules and the seeds 1, 2 and 3:
 | `large_plots` | A type is large when its footprint is 1.5 times the footprint of the home or more. It takes its plot before the lanes. When no street has a free plot, it takes free ground, and a lane goes to its entrance. |
 | `band_street` | A path search connects each main street to the next one in the band. It obeys the slope limit and goes around the cliffs. |
 | `water_gates` | A side along a river or a crevasse can have a bridge gate, when the other bank is 24 cells or less away. A village at the sea with no bridge gets a pier. |
+| `two_banks` | A bridge goes from the bank of the plaza to the other bank, at the shortest way from the plaza. The deck is flat and 5 cells wide: 3 cells of street and 2 cells of rails. It has 24 cells or less. The other bank needs 1200 cells of ground or more, and it gets a land gate. A village with no such place stays on one bank. |
 | `gate_spread` | Each new gate goes where it makes the mean walk to a gate the shortest. |
 | `joined_lanes` | The prune keeps each junction between 2 lanes. |
 | `side_slope` | A street gets no side cell with a step of 2 blocks or more. A lane can end on a side cell, thus this cell needs a walk to the center line. |
@@ -365,14 +368,16 @@ These rules give no clear gain on these sites:
 - **#1186 and #1146 (town fill).** The cover of the outer band is 0.09 to 0.23 with the baseline rules, and 0.18 to 0.26
   with the draft rules. The limit is the street frontage, not the area.
 - **#970 and #1011 (tiers).** The plan counts the beds and the jobs of each tier on a fixed footprint.
-- **#1057 (bridges).** A bridge starts at a gate. The region does not cross the river, so no bridge is inside the
-  village.
+- **#1057 (bridges).** A bridge at a gate goes out of the village. The bridge of the rule `two_banks` is in the village,
+  between its 2 banks. On the 8 river sites of the seeds 1 to 8, each city has ground on the 2 banks: 2,200 to 3,200
+  cells on the other bank, a bridge of 7 to 15 cells and all its 52 buildings. The villages and the towns of these sites
+  stay on one bank.
 - **#1626 (fishing huts).** The distance to the water is a placement rule in the data.
 
 ## Decisions and questions
 
 - **Look.** The owner accepts the shape of the mountain villages of the draft.
-- **River.** The village stays on one bank, with bridges at its gates. This is the default choice of the draft.
+- **River.** A village can have ground on the 2 banks of a river. The owner made this decision (#1057).
 - **Small ground.** A smaller home takes the place of a large home that does not fit.
 - **Question: spare plots.** What stands on a spare plot: nothing, a garden or an outbuilding?
 

@@ -9,6 +9,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import banks  # noqa: E402
 import measures  # noqa: E402
 import placement  # noqa: E402
 import planner  # noqa: E402
@@ -85,6 +86,21 @@ class DraftTest(unittest.TestCase):
         self.assertEqual(len(homes), plan.targets_by_type["detached_home"])
         self.assertTrue(all(sorted((b["w"], b["h"])) == [12, 20] for b in homes))
         self.assertEqual(measures.street_parts(plan), 1)
+
+
+class TwoBanksTest(unittest.TestCase):
+    def test_a_city_has_ground_and_a_land_gate_on_the_other_bank(self):
+        plan = make("river", 5, "city")
+        far = plan.bridge.far
+        self.assertTrue(plan.inside[far])
+        for name, target in plan.targets_by_type.items():
+            self.assertGreaterEqual(count(plan, name), target, name)
+        self.assertEqual(measures.street_parts(plan), 1)
+        bank = banks.far_bank(plan)
+        self.assertTrue(any(bank[g] and i["kind"] == "land" for g, i in plan.gate_info.items()))
+
+    def test_a_town_with_a_small_other_bank_stays_on_one_bank(self):
+        self.assertIsNone(make("river", 1).bridge)
 
 
 class SteepGroundTest(unittest.TestCase):

@@ -1,5 +1,8 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
+import java.util.Optional;
+import java.util.Set;
+
 /**
  * The ground of the site of a village: a square grid of columns, one cell for each block. The index of the cell (x, z)
  * is {@code z * size + x}.
@@ -17,6 +20,9 @@ public final class SiteGrid {
     private final boolean[] crevasse;
     private final boolean[] blocked;
     private final double reach;
+    private final boolean twoBanks;
+    private final Optional<Bridge> bridge;
+    private final Set<Integer> deck;
 
     /**
      * Makes a grid.
@@ -27,10 +33,6 @@ public final class SiteGrid {
      * @param crevasse the cells of a crevasse
      */
     public SiteGrid(int size, int[] heights, boolean[] water, boolean[] crevasse) {
-        this(size, heights, water, crevasse, Double.POSITIVE_INFINITY);
-    }
-
-    private SiteGrid(int size, int[] heights, boolean[] water, boolean[] crevasse, double reach) {
         int cells = size * size;
         if (heights.length != cells || water.length != cells || crevasse.length != cells) {
             throw new IllegalArgumentException("The site needs " + cells + " cells");
@@ -39,10 +41,32 @@ public final class SiteGrid {
         this.heights = heights.clone();
         this.water = water.clone();
         this.crevasse = crevasse.clone();
-        this.reach = reach;
+        this.reach = Double.POSITIVE_INFINITY;
+        this.twoBanks = false;
+        this.bridge = Optional.empty();
+        this.deck = Set.of();
         this.blocked = new boolean[cells];
         for (int i = 0; i < cells; i++) {
             blocked[i] = water[i] || crevasse[i] || cliff(i);
+        }
+    }
+
+    /** The same ground with other rules for a new village. */
+    private SiteGrid(SiteGrid ground, double reach, boolean twoBanks, Optional<Bridge> bridge) {
+        this.size = ground.size;
+        this.heights = ground.heights.clone();
+        this.water = ground.water.clone();
+        this.crevasse = ground.crevasse.clone();
+        this.blocked = ground.blocked.clone();
+        this.reach = reach;
+        this.twoBanks = twoBanks;
+        this.bridge = bridge;
+        this.deck = bridge.map(found -> Set.copyOf(found.cells(size))).orElse(Set.of());
+        for (int cell : deck) {
+            heights[cell] = bridge.orElseThrow().height();
+            water[cell] = false;
+            crevasse[cell] = false;
+            blocked[cell] = false;
         }
     }
 
@@ -54,7 +78,32 @@ public final class SiteGrid {
      * @return the grid with the limit
      */
     public SiteGrid within(double radius) {
-        return new SiteGrid(size, heights, water, crevasse, radius);
+        return new SiteGrid(this, radius, twoBanks, bridge);
+    }
+
+    /** The same ground for a village that can have ground on the 2 banks of a river, with a bridge between them. */
+    public SiteGrid withTwoBanks() {
+        return new SiteGrid(this, reach, true, bridge);
+    }
+
+    /** True if a new village can have ground on the 2 banks of a river. */
+    boolean twoBanks() {
+        return twoBanks;
+    }
+
+    /** The same ground with the deck of a bridge: its cells are flat ground with no water. */
+    SiteGrid withDeck(Bridge other) {
+        return new SiteGrid(this, reach, twoBanks, Optional.of(other));
+    }
+
+    /** The bridge of the village on this ground. */
+    Optional<Bridge> bridge() {
+        return bridge;
+    }
+
+    /** True if a cell is on the deck of the bridge. */
+    boolean deck(int cell) {
+        return deck.contains(cell);
     }
 
     /** True if a new village can take the cell (see {@link #within}). */

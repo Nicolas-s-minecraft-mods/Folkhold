@@ -43,11 +43,10 @@ public final class FreePlan {
      */
     public static FreePlan of(SiteGrid site, Catalogue catalogue, VillageLevel level) {
         GroundPlan.Size size = level.size(catalogue);
-        Plaza plaza = Plaza.find(site);
-        Region region = new Region(site, plaza);
-        GroundPlan ground = GroundPlan.of(site, plaza, region, size);
-        PlanDraft draft = new PlanDraft(site, ground, region, catalogue);
-        Map<String, Integer> counts = counts(site, ground.outerWall(), catalogue, level);
+        Ground planned = Ground.of(site, size);
+        GroundPlan ground = planned.plan();
+        PlanDraft draft = new PlanDraft(planned.site(), ground, planned.region(), catalogue);
+        Map<String, Integer> counts = counts(planned.site(), ground.outerWall(), catalogue, level);
         StreetPlanner streets = new StreetPlanner(draft);
         streets.layMainStreets();
         new LargePlots(draft).reserve(counts);
@@ -189,7 +188,7 @@ public final class FreePlan {
                 for (int x = plot.x() - CUT_MARGIN; x < plot.x() + plot.sizeX() + CUT_MARGIN; x++) {
                     int cell = z * site.size() + x;
                     if (x < 0 || z < 0 || x >= site.size() || z >= site.size() || draft.open(cell)
-                            || draft.occupied(cell) || site.blocked(cell) || paths.contains(cell)
+                            || draft.occupied(cell) || site.deck(cell) || site.blocked(cell) || paths.contains(cell)
                             || draft.ground.walls().stream().anyMatch(wall -> wall.line(cell))) {
                         continue;
                     }

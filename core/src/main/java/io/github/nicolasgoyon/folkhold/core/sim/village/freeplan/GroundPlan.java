@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The ground of a village on a site: its plaza, its walls and its gates. The shape follows the terrain. The study
@@ -11,8 +12,9 @@ import java.util.List;
  * @param plaza the plaza
  * @param walls the walls, the inner wall first
  * @param gates the gates of the outer wall
+ * @param bridge the bridge in the village, empty for a village on one bank
  */
-public record GroundPlan(Plaza plaza, List<Wall> walls, List<Gate> gates) {
+public record GroundPlan(Plaza plaza, List<Wall> walls, List<Gate> gates, Optional<Bridge> bridge) {
     /**
      * The size of a village.
      *
@@ -43,8 +45,7 @@ public record GroundPlan(Plaza plaza, List<Wall> walls, List<Gate> gates) {
      * @return the plan
      */
     public static GroundPlan of(SiteGrid site, Size size) {
-        Plaza plaza = Plaza.find(site);
-        return of(site, plaza, new Region(site, plaza), size);
+        return Ground.of(site, size).plan();
     }
 
     /** Plans the walls and the gates of a village with a plaza. */
@@ -55,7 +56,7 @@ public record GroundPlan(Plaza plaza, List<Wall> walls, List<Gate> gates) {
             cells[k] = region.cellsFor((int) (size.area() * share));
         }
         List<Wall> walls = Wall.around(site, region, plaza, cells);
-        return new GroundPlan(plaza, walls, GateFinder.find(site, plaza, region, walls.getLast()));
+        return new GroundPlan(plaza, walls, GateFinder.find(site, plaza, region, walls.getLast()), site.bridge());
     }
 
     /** The outer wall. */

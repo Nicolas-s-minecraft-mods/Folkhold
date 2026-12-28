@@ -87,7 +87,8 @@ public final class StreetSurface {
 
     /** True if a cell is free ground of the village: no street, no plot, no plaza and no line of a wall. */
     private static boolean lampGround(PlanDraft draft, int cell) {
-        return draft.ground.outerWall().inside(cell) && !draft.site.blocked(cell) && !draft.open(cell)
+        return draft.ground.outerWall().inside(cell) && !draft.site.blocked(cell) && !draft.site.deck(cell)
+                && !draft.open(cell)
                 && !draft.occupied(cell) && draft.ground.walls().stream().noneMatch(wall -> wall.line(cell));
     }
 

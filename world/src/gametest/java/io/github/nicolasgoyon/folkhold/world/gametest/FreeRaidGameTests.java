@@ -10,7 +10,9 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageLevel;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
+import io.github.nicolasgoyon.folkhold.world.entity.GuardEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.ai.MarchOnVillageGoal;
+import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageExits;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
@@ -36,7 +38,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.illager.Vindicator;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.level.ChunkPos;
@@ -60,6 +61,10 @@ public final class FreeRaidGameTests {
     private static final int WEST_RIVER = 36;
     private static final int EAST_RIVER = 104;
     private static final int RIVER_WIDTH = 8;
+    /** The site of the village on 2 banks: its distance, its size and the first X of its river. */
+    private static final int BANKS_DISTANCE = 1200;
+    private static final int BANKS_SIZE = 208;
+    private static final int MIDDLE_RIVER = 118;
     private static final int TOWERS = 6;
     private static final long MIDNIGHT = 18_000L;
     private static final Identifier COTTAGE = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
@@ -76,21 +81,42 @@ public final class FreeRaidGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 8000, batch = "free_raid")
     public static void raidersForceTheGatesOfAFreeVillage(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
-        ChunkPos middle = new ChunkPos(start.x() + SIZE / 32, start.z() + SIZE / 32);
-        int radius = SIZE / 32 + 3;
-        level.getChunkSource().addTicketWithRadius(TestTickets.raidTrial(), middle, radius);
-        VillageSiteGrid site = FreeSites.river(level, start, SIZE, x -> RISE,
-                x -> (x >= WEST_RIVER && x < WEST_RIVER + RIVER_WIDTH)
+        VillageSiteGrid site = FreeSites.river(helper.getLevel(), TestSupport.villageStart(DISTANCE, DISTANCE), SIZE,
+                x -> RISE, x -> (x >= WEST_RIVER && x < WEST_RIVER + RIVER_WIDTH)
                         || (x >= EAST_RIVER && x < EAST_RIVER + RIVER_WIDTH));
-        FreePlan plan = FreePlan.of(site.grid(), new Catalogue(List.of(FreeSites.type("home", 9, 9, 1)), "home"),
-                new VillageLevel(Map.of("home", 12), 0.2, List.of(), 0, 0));
+        raid(helper, site, plan(site, 12, 0.2));
+    }
+
+    /**
+     * The same raid on a village with ground on the 2 banks of a river. A guard walks over the bridge to the stations and
+     * to the archer posts of the other bank, and the vindicators of the other bank walk over it to the heart.
+     */
+    @GameTest(template = "empty", timeoutTicks = 8000, batch = "free_raid_banks")
+    public static void raidersCrossTheBridgeOfAVillageOnTwoBanks(GameTestHelper helper) {
+        VillageSiteGrid site = FreeSites.river(helper.getLevel(),
+                TestSupport.villageStart(BANKS_DISTANCE, BANKS_DISTANCE), BANKS_SIZE, x -> RISE,
+                x -> x >= MIDDLE_RIVER && x < MIDDLE_RIVER + RIVER_WIDTH).withTwoBanks();
+        FreePlan plan = plan(site, 70, 0.3);
+        helper.assertTrue(plan.ground().bridge().isPresent(), "The village must have a bridge");
+        raid(helper, site, plan);
+    }
+
+    private static FreePlan plan(VillageSiteGrid site, int homes, double cover) {
+        return FreePlan.of(site.grid(), new Catalogue(List.of(FreeSites.type("home", 9, 9, 1)), "home"),
+                new VillageLevel(Map.of("home", homes), cover, List.of(), 0, 0));
+    }
+
+    private static void raid(GameTestHelper helper, VillageSiteGrid site, FreePlan plan) {
+        ServerLevel level = helper.getLevel();
+        int size = site.grid().size();
+        ChunkPos middle = new ChunkPos((site.minX() >> 4) + size / 32, (site.minZ() >> 4) + size / 32);
+        int radius = size / 32 + 3;
+        level.getChunkSource().addTicketWithRadius(TestTickets.raidTrial(), middle, radius);
         WallSurface wall = plan.walls(plan.surface(), TOWERS, 12).getLast();
         List<StructurePiece> pieces = pieces(level, site, plan, wall);
         pieces.forEach(piece -> FreeSites.build(level, piece));
 
-        int plaza = plan.ground().plaza().centerZ() * SIZE + plan.ground().plaza().centerX();
+        int plaza = plan.ground().plaza().centerZ() * size + plan.ground().plaza().centerX();
         BlockPos heartPos = FreeSites.feet(site, plaza, site.grid().height(plaza));
         level.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get().defaultBlockState(), Block.UPDATE_ALL);
         VillageHeartBlockEntity heart = (VillageHeartBlockEntity) level.getBlockEntity(heartPos);
@@ -180,6 +206,7 @@ public final class FreeRaidGameTests {
         List<StructurePiece> pieces = new ArrayList<>(FreeBuildings.of(level.getServer().getStructureManager(), site,
                 plan, List.of(wall), FreeSites.MATERIALS, building -> Optional.of(FreeSites.element(level, COTTAGE)))
                 .pieces());
+        FreeWalls.bridge(site, plan.ground(), structure.wall().pier()).ifPresent(pieces::add);
         pieces.addAll(FreeWalls.of(level.getServer().getStructureManager(), site, wall, structure.wall()));
         return pieces;
     }
@@ -206,12 +233,11 @@ public final class FreeRaidGameTests {
         return problems;
     }
 
-    /** A vindicator has the size of a guard. */
+    /** A guard has a way with the range of its own navigation. */
     private static void checkWay(ServerLevel level, BlockPos from, BlockPos to, List<String> problems) {
-        Vindicator walker = EntityType.VINDICATOR.create(level, EntitySpawnReason.EVENT);
+        GuardEntity walker = ModEntities.GUARD.get().create(level, EntitySpawnReason.EVENT);
         walker.setPos(from.getBottomCenter());
         walker.setOnGround(true);
-        walker.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(SIZE);
         Path path = walker.getNavigation().createPath(to, 0);
         if (path == null || !path.canReach()) {
             problems.add("no way from " + from.toShortString() + " to " + to.toShortString());

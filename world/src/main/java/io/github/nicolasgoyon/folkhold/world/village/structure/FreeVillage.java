@@ -127,6 +127,9 @@ final class FreeVillage {
         }
         VillageSiteGrid site = VillageSiteGrid.read(start.terrain(), context.chunkPos().getMiddleBlockX(),
                 context.chunkPos().getMiddleBlockZ(), VillageSiteGrid.MAX_RADIUS);
+        if (VillagePlanVersion.atLeast(PlanVersion.TWO_BANKS)) {
+            site = site.withTwoBanks();
+        }
         FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
         int missing = needs.missing(plan, beds);
         for (int i = 0; i < COVERS.size() && missing > 0; i++) {
@@ -153,7 +156,10 @@ final class FreeVillage {
                 center(site, plan.ground().plaza()), level, posts.count(), beds);
         buildings.buildings().stream().map(homes::piece).forEach(village::add);
         List<StructurePiece> wallPieces = new ArrayList<>();
-        walls.forEach(wall -> wallPieces.addAll(FreeWalls.of(templates, site, wall, variant.wall())));
+        FreeWalls.bridge(site, plan.ground(), variant.wall().pier()).ifPresent(wallPieces::add);
+        for (WallSurface wall : walls) {
+            wallPieces.addAll(FreeWalls.of(templates, site, wall, variant.wall()));
+        }
         List<StructurePiece> ground = new ArrayList<>(buildings.streets());
         ground.addAll(buildings.spare());
         ground.add(new FreeOutlinePiece(site, plan.outline(walls.getLast()), new FreeOutlinePiece.Style(walls.size(),

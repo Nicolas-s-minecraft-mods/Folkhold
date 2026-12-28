@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
@@ -170,9 +171,11 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
         int size = site.grid().size();
         // The height of a cell is the Y of the first free block above the ground.
         Map<Integer, Column> columns = new TreeMap<>();
+        // The piece of the bridge gives its deck.
+        Set<Integer> deck = plan.ground().bridge().map(bridge -> Set.copyOf(bridge.cells(size))).orElse(Set.of());
         for (int cell = 0; cell < site.grid().cells(); cell++) {
             // The piece of the plaza gives its ground.
-            if (surface.street(cell) && !plan.ground().plaza().contains(cell % size, cell / size)) {
+            if (surface.street(cell) && !deck.contains(cell) && !plan.ground().plaza().contains(cell % size, cell / size)) {
                 columns.put(cell, new Column(site.x(cell), site.z(cell), surface.height(cell) - 1,
                         surface.stair(cell).map(FreeStreetPiece::direction), Use.PATH));
             }

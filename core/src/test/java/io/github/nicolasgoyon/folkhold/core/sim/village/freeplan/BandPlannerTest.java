@@ -110,6 +110,38 @@ class BandPlannerTest {
         assertTrue(inside > 0);
     }
 
+    /** The next wall of a village on the 2 banks of a river has a new gate, streets and plots on each bank. */
+    @Test
+    void villageOnTwoBanksGrowsOnEachBank() {
+        int size = 256;
+        int river = 134;
+        boolean[] water = new boolean[size * size];
+        for (int i = 0; i < water.length; i++) {
+            water[i] = i % size >= river && i % size < river + 8;
+        }
+        SiteGrid site = new SiteGrid(size, new int[size * size], water, new boolean[size * size]).within(116)
+                .withTwoBanks();
+        Catalogue catalogue = TestSites.catalogue();
+        FreePlan first = FreePlan.of(site, catalogue,
+                new VillageLevel(Map.of(catalogue.home().name(), 70), 0.3, List.of(), 0, 0));
+        VillageOutline village = first.outline(first.walls(first.surface(), 0, 6).getLast());
+        // The deck of the bridge is the top of the terrain in the world.
+        first.ground().bridge().orElseThrow().cells(size).forEach(cell -> {
+            assertTrue(village.contains(cell));
+            water[cell] = false;
+        });
+        FreePlan plan = next(new SiteGrid(size, new int[size * size], water, new boolean[size * size]), village)
+                .orElseThrow();
+        List<Integer> gates = plan.walls(plan.surface(), 0, 6).getFirst().gateways().stream()
+                .map(WallSurface.Gateway::cell).toList();
+        for (boolean east : new boolean[] {false, true}) {
+            assertTrue(gates.stream().anyMatch(cell -> cell % size > river == east), "No new gate: " + east);
+            assertTrue(plan.sparePlots().stream().anyMatch(plot -> plot.x() > river == east), "No plot: " + east);
+        }
+        assertTrue(plan.sparePlots().stream().flatMap(plot -> plot.cells(site).stream())
+                .noneMatch(cell -> water[cell]));
+    }
+
     /** A village on an island that it fills has no next wall. */
     @Test
     void villageWithNoGroundAroundItHasNoNextWall() {
