@@ -64,7 +64,8 @@ final class BandPlanner {
             List<Gate> gates = GateFinder.find(site, starts, i -> !standing[i],
                     gate -> gate.kind() == Gate.Kind.LAND && !near[gate.cell()], region, wall);
             if (!dropParts(ground, wall, starts, gates)) {
-                PlanDraft draft = draft(new GroundPlan(village.plaza(), List.of(Wall.of(site, standing), wall), gates),
+                PlanDraft draft = draft(new GroundPlan(village.plaza(), List.of(Wall.of(site, standing), wall), gates,
+                        Optional.empty()),
                         region, catalogue, counts, starts);
                 return draft.plots.isEmpty() ? Optional.empty() : Optional.of(draft);
             }

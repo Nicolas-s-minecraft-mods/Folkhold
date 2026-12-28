@@ -113,6 +113,11 @@ final class Region {
         return cells;
     }
 
+    /** The number of cells with a path from the plaza. */
+    int size() {
+        return count;
+    }
+
     /** The cell at a rank: the rank 0 has the lowest cost. */
     int ranked(int rank) {
         return ranked[rank];

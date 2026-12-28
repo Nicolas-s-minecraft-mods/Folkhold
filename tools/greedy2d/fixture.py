@@ -23,7 +23,8 @@ import planner  # noqa: E402
 import terrain  # noqa: E402
 
 SITES = (("flat", 1, "village"), ("slope", 1, "town"), ("mountain", 1, "town"), ("river", 1, "town"),
-         ("coast", 1, "town"), ("crevasse", 3, "city"))
+         ("coast", 1, "town"), ("crevasse", 3, "city"),
+         ("river", 5, "city"))
 SIZE = 240
 CATALOGUE = os.path.join(HERE, "catalogue.json")
 KINDS = {"main": 1, "band": 2, "lane": 3}
@@ -65,6 +66,7 @@ def ground(plan):
                   "height": plan.plaza_height - min(plan.site.heights)},
         "walls": walls,
         "gates": [dict(plan.gate_info[g], cell=g) for g in plan.gates],
+        "bridge": {"near": plan.bridge.near, "far": plan.bridge.far, "rows": plan.bridge.rows} if plan.bridge else None,
     }
 
 

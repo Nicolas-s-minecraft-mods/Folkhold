@@ -1,6 +1,7 @@
 {
  "coast-1": {
   "area": 14801,
+  "bridge": null,
   "gates": [
    {
     "cell": 32002,
@@ -143,6 +144,7 @@
  },
  "crevasse-3": {
   "area": 20638,
+  "bridge": null,
   "gates": [
    {
     "cell": 33208,
@@ -313,6 +315,7 @@
  },
  "flat-1": {
   "area": 9065,
+  "bridge": null,
   "gates": [
    {
     "cell": 26469,
@@ -397,6 +400,7 @@
  },
  "mountain-1": {
   "area": 14801,
+  "bridge": null,
   "gates": [
    {
     "cell": 24605,
@@ -577,6 +581,7 @@
  },
  "river-1": {
   "area": 14801,
+  "bridge": null,
   "gates": [
    {
     "cell": 25839,
@@ -716,8 +721,180 @@
    }
   ]
  },
+ "river-5": {
+  "area": 20638,
+  "bridge": {
+   "far": 26967,
+   "near": 26978,
+   "rows": 10
+  },
+  "gates": [
+   {
+    "cell": 37540,
+    "kind": "bridge",
+    "span": [
+     37539,
+     37538,
+     37537,
+     37536,
+     37535,
+     37534,
+     37533
+    ]
+   },
+   {
+    "cell": 21823,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 48658,
+    "kind": "land",
+    "span": []
+   },
+   {
+    "cell": 24293,
+    "kind": "land",
+    "span": []
+   }
+  ],
+  "level": "city",
+  "network": {
+   "inner_gates": [
+    32500,
+    37540,
+    27782,
+    27808,
+    35934,
+    43134,
+    27697,
+    19599,
+    13839,
+    26738,
+    27086,
+    46209,
+    15783,
+    21051
+   ],
+   "plots": [
+    "church 116 104 13 21 S 30122 0 1",
+    "town_hall 144 118 13 13 N 28230 0 1",
+    "market_hall 129 128 13 17 N 30615 0 1",
+    "inn 131 96 13 17 S 27257 0 1",
+    "inn 145 97 13 17 S 27511 0 1",
+    "manor 111 129 17 21 N 30839 0 1",
+    "stables 152 191 21 13 E 47453 0 1",
+    "barracks 210 87 11 15 E 22781 1 1",
+    "barracks 55 104 15 11 N 24782 1 1",
+    "warehouse 176 184 9 15 W 46015 0 1",
+    "warehouse 59 91 15 9 S 24066 0 1",
+    "farmhouse 220 117 9 17 N 28064 1 1",
+    "farmhouse 67 116 9 17 N 27671 3 1",
+    "farmhouse 78 93 9 17 S 26482 0 1",
+    "watermill 78 76 9 13 N 18082 0 1",
+    "fishing_hut 99 116 9 9 S 30103 0 1",
+    "fishing_hut 118 194 9 9 E 47647 1 1",
+    "bank 149 138 9 9 E 34238 0 1",
+    "townhouse 158 118 9 13 N 28242 0 1",
+    "townhouse 161 101 9 13 S 27525 0 1",
+    "townhouse 107 93 13 9 E 23400 0 1",
+    "townhouse 161 138 9 13 N 33045 0 1",
+    "townhouse 184 117 9 13 N 28028 0 1",
+    "townhouse 135 168 13 9 W 41414 0 1",
+    "workshop 106 106 9 9 W 26505 2 1",
+    "workshop 161 89 9 9 N 21285 0 1",
+    "workshop 123 168 9 9 E 41412 0 1",
+    "workshop 140 66 9 9 N 15744 3 1",
+    "workshop 161 72 9 9 W 18400 0 1",
+    "workshop 164 159 9 9 E 39293 0 1",
+    "workshop 176 150 9 9 E 37145 3 1",
+    "workshop 172 77 9 9 S 20816 0 1",
+    "workshop 129 66 9 9 N 15733 3 1",
+    "detached_home 112 164 9 9 W 40431 3 1",
+    "detached_home 182 131 9 9 E 32591 3 1",
+    "detached_home 112 70 9 9 N 16676 1 1",
+    "detached_home 188 105 9 9 S 27552 0 1",
+    "detached_home 149 166 9 9 S 42153 3 1",
+    "detached_home 131 181 9 9 N 43335 0 1",
+    "detached_home 188 95 9 9 W 23947 0 1",
+    "detached_home 161 62 9 9 W 16000 0 1",
+    "detached_home 197 117 9 9 N 28041 0 1",
+    "detached_home 173 67 9 9 E 17222 0 1",
+    "detached_home 131 194 9 9 W 47650 0 1",
+    "detached_home 202 151 9 9 E 37411 2 1",
+    "detached_home 185 56 9 9 N 13389 0 1",
+    "detached_home 208 137 9 9 E 34057 0 1",
+    "detached_home 192 172 9 9 S 43636 0 1",
+    "detached_home 209 104 9 9 S 27333 1 1",
+    "detached_home 197 72 9 9 S 19641 3 1",
+    "detached_home 202 161 9 9 E 39811 1 1",
+    "detached_home 142 196 9 9 S 49346 3 1",
+    "detached_home 186 184 9 9 N 44110 0",
+    "detached_home 66 81 9 9 E 20475 0",
+    "detached_home 201 62 9 9 W 16040 0"
+   ],
+   "streets": {
+    "cells": 3109,
+    "crc": 4237381322
+   }
+  },
+  "plaza": {
+   "height": 4,
+   "x": 129,
+   "z": 113
+  },
+  "shares": [
+   0.3,
+   0.62
+  ],
+  "walls": [
+   {
+    "inside": {
+     "cells": 6235,
+     "crc": 3573002177
+    },
+    "natural": {
+     "cells": 4,
+     "crc": 3083355751
+    },
+    "palisade": {
+     "cells": 265,
+     "crc": 3125395157
+    }
+   },
+   {
+    "inside": {
+     "cells": 12625,
+     "crc": 2130363599
+    },
+    "natural": {
+     "cells": 148,
+     "crc": 2670239805
+    },
+    "palisade": {
+     "cells": 239,
+     "crc": 503695521
+    }
+   },
+   {
+    "inside": {
+     "cells": 21243,
+     "crc": 500147788
+    },
+    "natural": {
+     "cells": 319,
+     "crc": 2097113763
+    },
+    "palisade": {
+     "cells": 391,
+     "crc": 1521400778
+    }
+   }
+  ]
+ },
  "slope-1": {
   "area": 14801,
+  "bridge": null,
   "gates": [
    {
     "cell": 43100,
