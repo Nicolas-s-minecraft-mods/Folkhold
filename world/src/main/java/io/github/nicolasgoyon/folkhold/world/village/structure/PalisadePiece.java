@@ -196,14 +196,14 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
     /**
      * The Y of the highest ground block under a column of the palisade, from a top to a bottom (see {@link #isGround}).
      * A block of a natural feature (an ice spike, see {@link VillageClearing#NATURAL_FEATURES}) is not a ground block
-     * here: the column keeps its height in an ice spike, and the foundation replaces the ice under its base. If no
-     * ground block is there, bottom - 1.
+     * here: the column keeps its height in an ice spike, and the foundation replaces the ice under its base. A fence is
+     * not a ground block: the column keeps its height at the rail of a bridge. If no ground block is there, bottom - 1.
      */
     static int columnGround(BlockGetter level, BlockPos.MutableBlockPos pos, int x, int z, int top, int bottom) {
         for (int y = top; y >= bottom; y--) {
             pos.set(x, y, z);
             BlockState state = level.getBlockState(pos);
-            if (isGround(level, pos, state) && !VillageClearing.isFeature(state)) {
+            if (isGround(level, pos, state) && !state.is(BlockTags.FENCES) && !VillageClearing.isFeature(state)) {
                 return y;
             }
         }

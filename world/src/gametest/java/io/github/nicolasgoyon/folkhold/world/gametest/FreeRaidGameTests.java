@@ -166,6 +166,8 @@ public final class FreeRaidGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(raiders.getLast().getCurrentRaid() == null,
                         "The vindicator in the cage must leave the raid"))
+                .thenExecuteFor(100, () -> helper.assertTrue(raiders.getLast().getCurrentRaid() == null,
+                        "The vindicator in the cage must not join the raid again"))
                 .thenExecute(() -> helper.assertTrue(raiders.getFirst().getCurrentRaid() != null,
                         "The raiders in the village must stay in the raid"))
                 .thenSucceed();
