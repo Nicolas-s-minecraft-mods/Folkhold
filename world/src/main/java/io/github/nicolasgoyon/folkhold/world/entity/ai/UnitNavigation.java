@@ -26,6 +26,8 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
  *   <li>A search to a target at {@link #LONG_DISTANCE} blocks or more uses the radius {@link #LONG_PATH_RANGE}, with
  *       more nodes: a unit goes from wall to wall of a large village. After a long search with no complete path, the
  *       next searches are short for {@link #FAILED_SEARCH_TICKS} ticks.</li>
+ *   <li>A search to a target of an attack that is nearer also becomes long when the short search has no complete path:
+ *       the target can be behind a wall of a large village, with the gate far from the unit.</li>
  *   <li>The navigation counts its path searches ({@link #searches()}): a search is costly, and the goals of the
  *       units wait between two searches when a path fails.</li>
  * </ul>
@@ -64,11 +66,14 @@ public class UnitNavigation extends GroundPathNavigation {
     protected Path createPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy,
             float followRange) {
         searches++;
-        boolean isLong = level.getGameTime() >= shortUntil
-                && targets.stream().noneMatch(target -> target.closerThan(mob.blockPosition(), LONG_DISTANCE));
-        if (!isLong) {
-            return super.createPath(targets, regionOffset, offsetUpward, accuracy,
+        boolean canBeLong = level.getGameTime() >= shortUntil;
+        boolean isNear = targets.stream().anyMatch(target -> target.closerThan(mob.blockPosition(), LONG_DISTANCE));
+        if (isNear || !canBeLong) {
+            Path near = super.createPath(targets, regionOffset, offsetUpward, accuracy,
                     Math.max(followRange, MIN_PATH_RANGE));
+            if (!canBeLong || mob.getTarget() == null || near == null || near.canReach()) {
+                return near;
+            }
         }
         // The path length gives the maximum number of nodes of the path finder.
         setRequiredPathLength(LONG_PATH_RANGE);

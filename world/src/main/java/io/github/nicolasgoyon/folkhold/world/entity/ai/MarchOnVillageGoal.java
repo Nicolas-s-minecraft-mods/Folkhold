@@ -9,8 +9,10 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -149,13 +151,16 @@ public class MarchOnVillageGoal extends Goal {
     private int nextWay;
     /** The approaches of the gates with no path for the raider. */
     private final Set<BlockPos> refused = new HashSet<>();
+    /** The age of the raider at the next check of the way to its target, in ticks. */
+    private int nextTargetCheck;
+    /** The result of the last check: a closed inner gate can be on the way to the target. */
+    private boolean targetBehindWall;
     /** The number of times that the raider refused all the gates. */
     private int rounds;
-    /** The approach with no complete path, or null. */
-    @Nullable
-    private BlockPos farGate;
-    /** The age of the raider at the first incomplete path to {@link #farGate}, in ticks. */
-    private int farGateSince;
+    /** The time that the raider walks to each approach with no complete path, in ticks. */
+    private final Map<BlockPos, Integer> farGates = new HashMap<>();
+    /** The age of the raider at the last incomplete path to an approach, in ticks. */
+    private int farGateCheck;
 
     public MarchOnVillageGoal(Raider raider) {
         this.raider = raider;
@@ -216,7 +221,8 @@ public class MarchOnVillageGoal extends Goal {
 
     /**
      * True if the target of the raider lets it march: the raider has no target, or the raider is outside a wall and its
-     * target is inside this wall. The raider then marches to a gate, and forces it when it is closed. In the other
+     * target is inside this wall. An inner wall that closes no ground counts when the raider does not see its target and
+     * has no complete path to it. The raider then marches to a gate, and forces it when it is closed. In the other
      * cases, the vanilla goals attack the target.
      */
     private boolean marchesWithTarget(ServerLevel level) {
@@ -224,7 +230,29 @@ public class MarchOnVillageGoal extends Goal {
         if (target == null) {
             return true;
         }
-        return VillageRaids.walls(level, heart).isGateBetween(raider.blockPosition(), target.blockPosition());
+        VillageWalls walls = VillageRaids.walls(level, heart);
+        return walls.isGateBetween(raider.blockPosition(), target.blockPosition())
+                || isBehindInnerWall(level, walls, target);
+    }
+
+    /** True if a closed gate of an inner wall can be on the way to a target. The check runs each {@link #WAY_INTERVAL}. */
+    private boolean isBehindInnerWall(ServerLevel level, VillageWalls walls, LivingEntity target) {
+        if (raider.getSensing().hasLineOfSight(target)) {
+            nextTargetCheck = 0;
+            targetBehindWall = false;
+            return false;
+        }
+        if (raider.tickCount >= nextTargetCheck) {
+            nextTargetCheck = raider.tickCount + WAY_INTERVAL;
+            targetBehindWall = walls.innerGates(raider.blockPosition()).stream()
+                    .anyMatch(approach -> !approach.isOpen(level, width(), height())) && !hasWayTo(target);
+        }
+        return targetBehindWall;
+    }
+
+    private boolean hasWayTo(LivingEntity target) {
+        Path way = raider.getNavigation().createPath(target, 1);
+        return way != null && way.canReach();
     }
 
     @Override
@@ -257,6 +285,8 @@ public class MarchOnVillageGoal extends Goal {
         if (!refused.isEmpty() && gatesAhead(walls).stream().noneMatch(fits)) {
             refused.clear();
             if (++rounds >= MAX_ROUNDS && !walls.isInside(raider.blockPosition())) {
+                // A raider that can join a raid joins the raid at its position again.
+                raider.setCanJoinRaid(false);
                 raid.removeFromRaid(level, raider, true);
                 return;
             }
@@ -313,17 +343,15 @@ public class MarchOnVillageGoal extends Goal {
     private boolean refusesFarGate(BlockPos target, BlockPos approach) {
         Path way = raider.getNavigation().createPath(target, 1);
         if (way != null && way.canReach()) {
-            farGate = null;
+            farGates.remove(approach);
             return false;
         }
-        if (!approach.equals(farGate)) {
-            farGate = approach;
-            farGateSince = raider.tickCount;
-        }
-        if (raider.tickCount - farGateSince < FAR_GATE_TICKS) {
+        int elapsed = Math.min(raider.tickCount - farGateCheck, PATH_INTERVAL);
+        farGateCheck = raider.tickCount;
+        if (farGates.merge(approach, elapsed, Integer::sum) < FAR_GATE_TICKS) {
             return false;
         }
-        farGate = null;
+        farGates.remove(approach);
         refused.add(approach);
         entering = null;
         forcing = null;
