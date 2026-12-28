@@ -61,6 +61,20 @@ public final class BuilderSiteData extends SavedData {
         return site;
     }
 
+    /**
+     * Adds a site that also clears the blocks above its template, before the other sites of the village (see
+     * {@link BuilderSites#startReplacement}).
+     */
+    BuilderSite addReplacement(Identifier template, BlockPos origin, Rotation rotation, BlockPos heart,
+            int clearAbove) {
+        BuilderSite site = BuilderSite.replacement(nextId++, template, origin, rotation, heart, clearAbove);
+        int index = sites.stream().filter(other -> other.heart().equals(heart)).findFirst().map(sites::indexOf)
+                .orElse(sites.size());
+        sites.add(index, site);
+        setDirty();
+        return site;
+    }
+
     /** Adds a repair site after the other sites (see {@link BuilderSite#repair}). */
     BuilderSite addRepair(BlockPos heart, VillageReference reference, Set<BlockPos> positions) {
         BuilderSite site = BuilderSite.repair(nextId++, heart, reference, positions);

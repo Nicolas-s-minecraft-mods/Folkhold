@@ -52,6 +52,8 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
     private static volatile Map<Identifier, Identifier> preparedTemplates = Map.of();
     /** The building type of each template of the buildings, also of each prepared template. */
     private static volatile Map<Identifier, String> templateTypes = Map.of();
+    /** The building of each template that a building file gives, also of each prepared template. */
+    private static volatile Map<Identifier, BuildingMeta> templateBuildings = Map.of();
     /** The tier of each template of the buildings, also of each prepared template. */
     private static volatile Map<Identifier, TemplateTier> templateTiers = Map.of();
 
@@ -165,6 +167,17 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
     }
 
     /**
+     * The building of a template: the building file that has the template as its structure or as a biome variant, or
+     * as the source of a prepared template.
+     *
+     * @param template the id of the template, for example {@code folkhold_world:village/desert/job_baker}
+     * @return the building, or empty for a template of no building file
+     */
+    public static Optional<BuildingMeta> buildingOfTemplate(Identifier template) {
+        return Optional.ofNullable(templateBuildings.get(template));
+    }
+
+    /**
      * The tier of a template and the template of its next tier. The field {@code steps} of the building file gives the
      * next tier. The building file of the next tier gives its template for each biome variant.
      *
@@ -222,6 +235,14 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
         preparedTemplates.forEach((source, prepared) -> Optional.ofNullable(types.get(source))
                 .ifPresent(type -> types.put(prepared, type)));
         templateTypes = Map.copyOf(types);
+        Map<Identifier, BuildingMeta> byTemplate = new HashMap<>();
+        for (BuildingMeta meta : all.values()) {
+            byTemplate.put(meta.structure(), meta);
+            meta.variants().values().forEach(template -> byTemplate.put(template, meta));
+        }
+        preparedTemplates.forEach((source, prepared) -> Optional.ofNullable(byTemplate.get(source))
+                .ifPresent(meta -> byTemplate.put(prepared, meta)));
+        templateBuildings = Map.copyOf(byTemplate);
         templateTiers = Map.copyOf(tiers(all));
         buildings = Collections.unmodifiableMap(all);
     }

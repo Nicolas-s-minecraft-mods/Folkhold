@@ -220,6 +220,8 @@ public final class WorldConfig {
     public static final ModConfigSpec.IntValue CONSTRUCTION_CATCH_UP_STEPS;
     public static final ModConfigSpec.BooleanValue CONSTRUCTION_GROWTH;
     public static final ModConfigSpec.IntValue CONSTRUCTION_GROWTH_SURPLUS_DAYS;
+    public static final ModConfigSpec.BooleanValue CONSTRUCTION_REBUILD;
+    public static final ModConfigSpec.IntValue CONSTRUCTION_REBUILD_DELAY_DAYS;
     public static final ModConfigSpec.IntValue CONSTRUCTION_GROWTH_HOME_DELAY_DAYS;
     public static final ModConfigSpec.BooleanValue CONSTRUCTION_LAND;
 
@@ -1260,6 +1262,18 @@ public final class WorldConfig {
                         "a surplus. A job slot with no job post does not wait.")
                 .translation(KEY_PREFIX + "constructionGrowthHomeDelayDays")
                 .defineInRange("growthHomeDelayDays", 2, 0, 365);
+        CONSTRUCTION_REBUILD = builder
+                .comment("True: in a world of an earlier plan version, the builders of a village replace the homes",
+                        "and the house-workshops of the first set with buildings of the catalogue, one at a time,",
+                        "on the same plot. A building with a block, an item or an animal of a player stays.",
+                        "Make a copy of the world first: a replaced building does not come back.",
+                        "False (default): the buildings stay.")
+                .translation(KEY_PREFIX + "constructionRebuild")
+                .define("rebuild", false);
+        CONSTRUCTION_REBUILD_DELAY_DAYS = builder
+                .comment("After the start of a rebuild, a village waits this number of days before the next one.")
+                .translation(KEY_PREFIX + "constructionRebuildDelayDays")
+                .defineInRange("rebuildDelayDays", 3, 0, 365);
         CONSTRUCTION_LAND = builder
                 .comment("True: the builders of a village build the fields and the mills of its level outside its",
                         "palisade, in the territory of the village. The village looks for a site after the check of",

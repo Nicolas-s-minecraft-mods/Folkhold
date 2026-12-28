@@ -928,14 +928,22 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
     | Village | Beds that the village needs | Base | Valeholm | Sunreach |
     | --- | --- | --- | --- | --- |
     | Village | 44 | 44 (38) | 44 (32) | 45 (37) |
-    | Town | 64 | 46 (28) | 64 (38) | 56 (32) |
-    | City | 84 | 44 (32) | 56 (40) | 67 (43) |
-    | Capital | 104 | 30 (30) | 46 (38) | 75 (51) |
+    | Town | 64 | 54 (28) | 64 (38) | 56 (32) |
+    | City | 84 | 52 (32) | 56 (40) | 67 (43) |
+    | Capital | 104 | 38 (30) | 46 (38) | 75 (51) |
 
-    The ground holds 14 to 38 fewer buildings than a town, a city or a capital needs. Thus the beds of a city and of a capital stay below their need. The homes of the Ashmark capital are manors, town houses and other houses with 1 tier: they get no storey.
+    The ground holds 14 to 38 fewer buildings than a town, a city or a capital needs. Thus the beds of a city and of a capital stay below their need. Many homes of the Ashmark capital are manors and town houses with 1 tier: they get no storey.
 - **House-workshop with a yard**: the stair to the new storey goes up in the yard along the back wall of the shed. In a pen, a fence separates the stair from the animals. The animals of a pen do not reach the stair. The shed and the footprint do not change.
 - **Cliff houses**: `cliff_house_2` (4 beds) and `cliff_house_3` (6 beds) are homes of tier 2 and tier 3 for a plot in front of a rock face. The storeys come from the height of the face, so a cliff house has no tier 1 piece. A cliff house does not grow: the face behind it is not higher, and `cliff_house_3` does not keep the blocks of `cliff_house_2`.
-- **Old worlds**: a home that grew in place keeps its step piece (`GrownHomes`). The step piece is the tier piece, so the saved data does not change. The rebuild of old villages building by building is #971: see the proposal in [Rebuild of the villages of an old world](research/old-world-rebuild.md).
+- **Old worlds**: a home that grew in place keeps its step piece (`GrownHomes`). The step piece is the tier piece, so the saved data does not change.
+- **Rebuild of an old village** (`VillageRebuild`, `BuildingRebuild` in core, settings `construction.rebuild` and `construction.rebuildDelayDays`): in a world of an earlier plan version, the builders replace the old homes and house-workshops, one at a time. The setting is false by default: a replaced building does not come back.
+  - An old building is a building of the first set (folder `village/` of the building files). It gets a building of the catalogue from the pools of a new village of the same style and biome, with their weights. The new building has the same use, tier, footprint, entrance and floor level, and the same number of beds or more. Thus the plan does not change.
+  - The homes come before the house-workshops, then the lowest tier, then the nearest building to the heart. The next rebuild starts 3 game days or more after the start of the last one. The heart saves this time (`LastRebuildTick`). An alert or another site of the village stops the start. A repair that waits for materials does not stop it: the builders do the rebuild before the repair. A building with a block in this repair stays for now.
+  - A building stays in these cases: it has a block, an item, an armor stand, a painting, an item frame, a vehicle or an animal of a player; its job sign has another job; it is a cliff house; its job has a pen; no building of the catalogue fits.
+  - The site uses no materials. All the 283 pairs of an old and a new building need items that the start stock of a town does not have. A site that waits for materials would leave a household with no home.
+  - The households of the building have no bed during the site. They take the beds of the new building after it. The posts keep their skill.
+  - The saved data of the grown homes (`GrownHomes`) keeps the new piece: the repairs know it.
+  - The limits and the numbers are in [Rebuild of the villages of an old world](research/old-world-rebuild.md).
 - **Debug grid**: the command `/folkhold debug buildings <style> [variant]` puts the steps 1, 2 and 3 of each building in its columns. The step of a piece is its tier, thus the columns show the tiers. When a building gets its tier pieces, the grid shows them with no change of the command. The command `/folkhold debug buildings compare <building>` shows one tier piece in all the styles and the biome variants.
 
 **Pieces of each style** (folder of the taiga variant, footprint as width × depth in blocks). The structure script makes the 5 other biome variants from the same builders. "Tiers 2 and 3" means that the step pieces exist.
