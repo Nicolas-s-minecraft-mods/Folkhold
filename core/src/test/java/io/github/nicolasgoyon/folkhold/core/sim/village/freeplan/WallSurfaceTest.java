@@ -35,6 +35,21 @@ class WallSurfaceTest {
         return row;
     }
 
+    /** A column can touch the side of a bridge or of a pier, but it does not stand on the walkway. */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void walkwaysHaveNoColumn(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        List<WallSurface> walls = plan.walls(plan.surface(), 0);
+        for (WallSurface.Gateway gateway : walls.getLast().gateways()) {
+            for (WallSurface wall : walls) {
+                assertTrue(gateway.span().stream().noneMatch(cell -> wall.columns().containsKey(cell)),
+                        () -> "A column on the walkway of " + gateway);
+            }
+        }
+    }
+
     /** The outer wall has all the gates of the plan. A gate has no plot in its rows, and a street behind it. */
     @ParameterizedTest
     @MethodSource(SITES)
@@ -154,6 +169,37 @@ class WallSurfaceTest {
                 assertTrue(used.add(cell), () -> "2 walls at " + cell % site.size() + " " + cell / site.size());
             }
         }
+    }
+
+    /**
+     * A mob walks from the flat rows of a gate to the street on its 2 sides: a cell 1 block higher has no stair on it.
+     * An outer gate has the height of the street behind it.
+     */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void streetsHaveNoStepAtAGate(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        StreetSurface surface = plan.surface();
+        List<WallSurface> walls = plan.walls(surface, 0);
+        List<String> steps = new ArrayList<>();
+        for (WallSurface wall : walls) {
+            for (WallSurface.Gateway gateway : wall.gateways()) {
+                int behind = row(site, gateway, -2).get(WallSurface.GATE_WIDTH / 2);
+                if (wall == walls.getLast() && surface.street(behind) && surface.height(behind) != gateway.height()) {
+                    steps.add(gateway + " has not the height of the street: " + surface.height(behind));
+                }
+                for (int depth : wall == walls.getLast() ? new int[] {-2} : new int[] {-2, 2}) {
+                    for (int cell : row(site, gateway, depth).subList(1, WallSurface.GATE_WIDTH - 1)) {
+                        int step = surface.street(cell) ? surface.height(cell) - gateway.height() : 0;
+                        if (Math.abs(step) > 1 || (step == 1 && surface.stair(cell).isPresent())) {
+                            steps.add(gateway + " depth " + depth + ": " + surface.height(cell));
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), steps);
     }
 
     /** The way in front of a land gate and at the end of a bridge has steps of 1 block or less. */
