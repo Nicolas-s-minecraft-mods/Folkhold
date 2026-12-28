@@ -7,6 +7,7 @@ from landmarks import AIR, BRASS, PLAIN, altar, landmark
 from trades import kit
 
 WHITE = "minecraft:calcite"
+PLASTER = "minecraft:white_concrete"
 BLUE = "minecraft:light_blue_concrete"
 
 
@@ -74,20 +75,20 @@ def blue_chapel():
     x0, z0, x1, z1 = 1, 4, 7, 12
     v.floor_fill(t, 0, 0, 8, 3, 0, lambda p: "minecraft:cut_sandstone" if sum(p) % 2 else PLAIN)
     v.floor_fill(t, x0, z0, x1, z1, 0, PLAIN)
-    v.walls(t, x0, z0, x1, z1, 1, 5, lambda x, y, z, corner: BLUE if y == 1 else WHITE)
-    drum = v.disc(4, 8, 2.9)
+    v.walls(t, x0, z0, x1, z1, 1, 5, lambda x, y, z, corner: BLUE if y == 1 else PLASTER)
+    drum = v.disc(4, 8, 3.2)
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             if (x, z) not in drum - v.edge(drum):
-                t.set(x, 6, z, WHITE)
+                t.set(x, 6, z, PLASTER)
     for x, z in v.edge(drum):
-        t.set(x, 7, z, "minecraft:light_blue_stained_glass" if x == 4 or z == 8 else WHITE)
-    top = v.dome(t, drum, 8, BLUE, rises=(2, 1), cap=BLUE)
+        t.set(x, 7, z, "minecraft:light_blue_stained_glass" if x == 4 or z == 8 else PLASTER)
+    top = v.dome(t, drum, 8, BLUE, rises=(2, 1, 1), cap=BLUE)
     t.set(4, top + 1, 8, BRASS)
     # The wall of the bells over the door.
     for y, half in ((7, 3), (8, 3), (9, 3), (10, 2), (11, 1), (12, 1), (13, 0)):
         for x in range(4 - half, 5 + half):
-            t.set(x, y, z0, WHITE)
+            t.set(x, y, z0, PLASTER)
     for x, y in ((3, 7), (5, 7), (4, 9)):
         t.set(x, y, z0, AIR)
         t.set(x, y + 1, z0, AIR)
@@ -100,14 +101,17 @@ def blue_chapel():
         for y in (1, 2, 3):
             t.set(x, y, z0, BLUE)
     t.set(4, 3, z0, BLUE)
+    t.set(4, 5, z0, "minecraft:light_blue_stained_glass")
+    for x, y in ((3, 5), (5, 5), (4, 6)):
+        t.set(x, y, z0, BLUE)
     kit.jigsaw_door(t, 4, z0, "warped", path=PLAIN)
     v.building_sign(t, 6, 4, 3, "church", form="wall", size="standard")
     for z in range(1, 4):
         for x in (0, 8):
-            t.set(x, 1, z, WHITE)
+            t.set(x, 1, z, PLASTER)
             t.set(x, 2, z, *v.slab("minecraft:quartz_slab"))
     for x in (1, 7):
-        t.set(x, 1, 1, WHITE)
+        t.set(x, 1, 1, PLASTER)
         t.set(x, 2, 1, *v.slab("minecraft:quartz_slab"))
         t.set(x, 0, 2, *v.GRASS)
         t.set(x, 1, 2, "minecraft:azalea")
