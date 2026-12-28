@@ -88,6 +88,7 @@ import java.util.OptionalInt;
  *   <li>{@link #CLOSED_PALISADE}: the palisade of a free outline has no short space on a steep side.</li>
  *   <li>{@link #CULTURE_CHAPELS}: a village of Valeholm or of Sunreach below the level of a town gets the chapel of its
  *       culture in place of the church.</li>
+ *   <li>{@link #WATERMILLS}: a town, a city and a capital next to water get the watermill of their culture.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -179,8 +180,10 @@ public final class PlanVersion {
     public static final int CLOSED_PALISADE = 35;
     /** The version of the chapels of the cultures Valeholm and Sunreach. */
     public static final int CULTURE_CHAPELS = 36;
+    /** The version of the watermills. */
+    public static final int WATERMILLS = 37;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = CULTURE_CHAPELS;
+    public static final int LATEST = WATERMILLS;
 
     private PlanVersion() {
     }
