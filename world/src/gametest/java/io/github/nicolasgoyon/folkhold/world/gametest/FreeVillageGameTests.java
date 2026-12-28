@@ -108,7 +108,7 @@ public final class FreeVillageGameTests {
                 FreePlan plan = FreePlan.of(flat, needs.catalogue(), needs.level());
                 String name = style.culture + " " + villageLevel + ": ";
                 needs.missing().forEach(kind -> problems.add(name + "no file of " + kind));
-                needs.level().counts().forEach((type, count) -> {
+                plan.counts().forEach((type, count) -> {
                     long placed = plan.buildings().stream()
                             .filter(building -> building.plot().type().equals(type)).count();
                     if (placed < count) {
@@ -282,6 +282,53 @@ public final class FreeVillageGameTests {
         }
         helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
         helper.succeed();
+    }
+
+    /**
+     * A town, a city and a capital next to a river have the watermill of their culture near the water. A village, a town
+     * on dry ground and a town of an earlier plan version have not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village_water")
+    public static void aTownNextToARiverHasAWatermill(GameTestHelper helper) {
+        int size = 2 * VillageSiteGrid.MAX_RADIUS;
+        boolean[] river = new boolean[size * size];
+        for (int cell = 0; cell < river.length; cell++) {
+            river[cell] = cell % size >= RIVER && cell % size < RIVER + RIVER_WIDTH;
+        }
+        Map<String, String> mills = Map.of("ashmark", "timber_watermill", "valeholm", "turf_watermill", "sunreach",
+                "noria_mill");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : LEVELS) {
+                for (boolean[] water : List.of(river, new boolean[river.length])) {
+                    compareMills(helper.getLevel(), style, villageLevel, water, mills,
+                            villageLevel >= TOWN && water == river ? 1 : 0, problems);
+                }
+            }
+            BuildingPlanGameTests.atVersion(PlanVersion.WATERMILLS - 1, () -> {
+                compareMills(helper.getLevel(), style, TOWN, river, mills, 0, problems);
+                return problems;
+            });
+        }
+        helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
+        helper.succeed();
+    }
+
+    /** Adds a problem if the plan of a level on a flat site has not the expected number of watermills near the water. */
+    private static void compareMills(ServerLevel level, Style style, int villageLevel, boolean[] water,
+            Map<String, String> mills, int expected, List<String> problems) {
+        FreeNeeds needs = needs(level, style, villageLevel, Optional.empty());
+        FreePlan plan = FreePlan.of(new SiteGrid(2 * VillageSiteGrid.MAX_RADIUS, new int[water.length], water,
+                new boolean[water.length]), needs.catalogue(), needs.level());
+        List<Building> found = plan.buildings().stream()
+                .filter(building -> building.plot().type().equals("watermill")).toList();
+        boolean near = found.stream().map(Building::plot).allMatch(plot -> Math.max(RIVER - plot.x() - plot.sizeX(),
+                plot.x() - RIVER - RIVER_WIDTH) <= FISHER_REACH);
+        boolean own = found.stream().allMatch(building -> needs.element(building)
+                .filter(element -> element.toString().contains(mills.get(style.culture))).isPresent());
+        if (found.size() != expected || !near || !own) {
+            problems.add(style.culture + " " + villageLevel + ": " + found);
+        }
     }
 
     /**

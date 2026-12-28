@@ -161,7 +161,7 @@ final class FreeVillage {
         List<String> problems =
                 new ArrayList<>(needs.missing().stream().map(kind -> "no building of " + kind).toList());
         buildings.missing().forEach(building -> problems.add("no building for the plot " + building.plot()));
-        int needed = plan.counts().values().stream().mapToInt(Integer::intValue).sum();
+        int needed = needs.needed(plan);
         if (!problems.isEmpty() || missing > 0) {
             FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing buildings of "
                     + "{} and these problems: {}", level, context.chunkPos(), missing, needed, problems);
