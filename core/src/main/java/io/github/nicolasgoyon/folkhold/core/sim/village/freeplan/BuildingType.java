@@ -110,6 +110,17 @@ public record BuildingType(String name, Footprint footprint, Optional<Footprint>
         }
     }
 
+    /**
+     * The same type with no limit for its distances to the plaza and to a gate. A type of the water stays near the
+     * water.
+     *
+     * @param slope the smallest value of {@link #maxSlope}, in blocks
+     */
+    BuildingType onAnyGround(int slope) {
+        return new BuildingType(name, footprint, smallFootprint, priority, Math.max(maxSlope, slope), prefer,
+                new Distances(0, NO_LIMIT, NO_LIMIT, distances.maxWater()), avoid, withoutWater, tiers);
+    }
+
     /** All the footprints, the large footprint first. */
     List<Footprint> footprints() {
         return smallFootprint.map(small -> List.of(footprint, small)).orElse(List.of(footprint));

@@ -30,6 +30,7 @@
     "large_plots": {"enabled": false, "factor": 1.5, "reach": 40},
     "band_street": {"enabled": false, "offset": "auto", "off_line": 0.15},
     "small_footprints": {"enabled": false},
+    "any_ground": {"enabled": false},
     "joined_lanes": {"enabled": false},
     "side_slope": {"enabled": false, "max_step": 1},
     "tiers": {"enabled": false, "max_tier": 3}

@@ -277,16 +277,46 @@ class Placer:
                                     "entrance": e, "setback": setback, "spare": spare, "tier": 1})
 
 
+def _all_candidates(placer, name, small):
+    """The candidates of a type. With `small`, the small plots come after all the large plots."""
+    found = placer.candidates(name)
+    if small and "small_footprint" in placer.types[name]:
+        found += placer.candidates(name, placer.types[name]["small_footprint"])
+    return found
+
+
+def _place_first(placer, name, found, count):
+    """Place `count` buildings or less on the first candidates that fit. Give the number of buildings."""
+    placed = 0
+    for cand in found:
+        if placed >= count:
+            break
+        if placer.fits(name, cand):
+            placer.place(name, cand)
+            placed += 1
+    return placed
+
+
+def _on_any_ground(t, max_slope):
+    """The type with no limit for its distances to the plaza and to a gate, and with a higher slope limit."""
+    limits = ("min_plaza_distance", "max_plaza_distance", "max_gate_distance")
+    rules = {key: value for key, value in t.get("rules", {}).items() if key not in limits}
+    return dict(t, rules=rules, max_slope=max(t.get("max_slope", 3), max_slope))
+
+
 def place_buildings(plan):
     """Place the buildings that have no plot yet, type by type, in the order of priority.
 
     The planner sorts the candidates by the preference of the type and places the first candidates that fit.
     Rule `small_footprints`: when no plot is free for the footprint of a type, its `small_footprint` takes the place.
+    Rule `any_ground`: when no plot is free in the limits of a type, the best plot out of these limits takes its place.
+    The height range of this plot is `max_slope` of the rule or less. A type of the water stays near the water.
     Rule `fill_band`: after the targets, add plots of the filler type until the plots cover `cover` of the walled area.
     """
     data = plan.buildings_data
     fill = plan.rule("fill_band")
     small = plan.rule("small_footprints")
+    loose = plan.rule("any_ground")
     placer = Placer(plan)
     filler = data.get("filler")
     pool = []
@@ -295,18 +325,16 @@ def place_buildings(plan):
         placed = sum(1 for b in plan.buildings if b["type"] == name)
         if placed >= want and name != filler:
             continue
-        found = placer.candidates(name)
-        if small and "small_footprint" in data["types"][name]:
-            # The small plots come after all the large plots.
-            found += placer.candidates(name, data["types"][name]["small_footprint"])
+        found = _all_candidates(placer, name, small)
         if name == filler:
             pool = found
-        for cand in found:
-            if placed >= want:
-                break
-            if placer.fits(name, cand):
-                placer.place(name, cand)
-                placed += 1
+        placed += _place_first(placer, name, found, want - placed)
+        if loose and placed < want:
+            limits = placer.types
+            placer.types = dict(limits, **{name: _on_any_ground(limits[name], loose["max_slope"])})
+            found = _all_candidates(placer, name, small)
+            placer.types = limits
+            placed += _place_first(placer, name, found, want - placed)
         if placed < want:
             plan.note("buildings: %s %d of %d" % (name, placed, want))
     if fill and filler:

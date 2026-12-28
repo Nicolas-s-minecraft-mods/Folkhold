@@ -95,6 +95,19 @@ class SteepGroundTest(unittest.TestCase):
         self.assertIn([12, 20], homes)
         self.assertIn([9, 9], homes)
 
+    def test_a_building_with_no_plot_in_its_limits_gets_another_plot(self):
+        for limit in ({"max_slope": -1}, {"rules": {"max_gate_distance": -1}}):
+            for off, missing in (((), 0), (("any_ground",), 1)):
+                with self.subTest(limit=limit, off=off):
+                    rules = planner.load_rules(os.path.join(HERE, "rules", "draft.json"))
+                    for rule in off:
+                        planner.set_rule(rules, rule, False)
+                    data = planner.load_buildings(CATALOGUE)
+                    data["types"]["barracks"].update(limit)
+                    plan = planner.plan_village(terrain.generate("mountain", 1, 240), rules, data, "town")
+                    placed = sum(1 for b in plan.buildings if b["type"] == "barracks")
+                    self.assertEqual(plan.targets_by_type["barracks"] - placed, missing)
+
     def test_a_long_building_has_a_higher_slope_limit(self):
         plan = planner.Plan(terrain.generate("flat", 1, 96), planner.load_rules(
             os.path.join(HERE, "rules", "draft.json")), planner.load_buildings(CATALOGUE), "hamlet")
