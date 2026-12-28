@@ -135,10 +135,11 @@ def homes():
 
 def add_cellars():
     """Adds the homes with a cellar to the catalogue: <name of the home>_cellar. The field cellar of the metadata of the
-    home gives the piece."""
+    home gives the piece. The piece of a large house (weight 0, see CATALOGUE) also has the weight 0."""
     names = homes()
     for name, t in zip(names, v.in_parallel(cellar_of, names)):
         if t is not None:
+            piece = v.CATALOGUE[name]
             v.CATALOGUE[f"{name}{SUFFIX}"] = dataclasses.replace(
-                v.CATALOGUE[name], build=lambda t=t: s.copy(t), pools={POOL: 1}, replaces=None, first=None,
-                cellar_of=name)
+                piece, build=lambda t=t: s.copy(t), pools={POOL: int(any(piece.pools.values()))}, replaces=None,
+                first=None, cellar_of=name)

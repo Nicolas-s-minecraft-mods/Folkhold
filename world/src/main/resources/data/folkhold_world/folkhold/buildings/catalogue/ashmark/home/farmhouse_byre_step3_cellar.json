@@ -43,7 +43,7 @@
     "work_blocks": 2
   },
   "pools": {
-    "homes_cellar": 1
+    "homes_cellar": 0
   },
   "author": "nicolas-goyon",
   "source": "tools/structures/village.py",
