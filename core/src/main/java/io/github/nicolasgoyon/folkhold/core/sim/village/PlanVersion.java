@@ -90,6 +90,8 @@ import java.util.OptionalInt;
  *       culture in place of the church.</li>
  *   <li>{@link #WATERMILLS}: a town, a city and a capital next to water get the watermill of their culture.</li>
  *   <li>{@link #GREAT_CHURCHES}: a capital gets the great church of its culture, of 17 x 25.</li>
+ *   <li>{@link #CELLARS}: in a village whose ground does not hold all its buildings, the homes that get no more storey
+ *       have a cellar with beds.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -185,8 +187,10 @@ public final class PlanVersion {
     public static final int WATERMILLS = 37;
     /** The version of the great churches of the capitals. */
     public static final int GREAT_CHURCHES = 38;
+    /** The version of the homes with a cellar in a village whose homes with more storeys do not give all the beds. */
+    public static final int CELLARS = 39;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = GREAT_CHURCHES;
+    public static final int LATEST = CELLARS;
 
     private PlanVersion() {
     }

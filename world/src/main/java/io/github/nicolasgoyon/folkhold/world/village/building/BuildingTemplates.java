@@ -317,7 +317,7 @@ public final class BuildingTemplates {
         }
         sign.ifPresent(anchor -> placeSign(meta, tag, anchor, problems));
         BuildingMeta ready = new BuildingMeta(meta.id(), meta.type(), meta.job(), meta.tier(), meta.steps(),
-                meta.styles(), meta.culture(), meta.replaces(), meta.structure(), meta.variants(), meta.width(),
+                meta.cellar(), meta.styles(), meta.culture(), meta.replaces(), meta.structure(), meta.variants(), meta.width(),
                 meta.depth(), meta.height(), entrance,
                 entrance.map(value -> value.pos().getY()).orElse(meta.groundY()), meta.palette(), meta.paletteKeep(),
                 meta.foundation(), sign,

@@ -3239,7 +3239,7 @@ def check_bed_walls(t, name):
 
 
 def reach(t, closed=()):
-    """The positions of a template that a walk from the front row reaches. A step goes 1 block to a side, at the same
+    """The positions of a template that a walk from the front row at the layer of the street reaches. A step goes 1 block to a side, at the same
     level or 1 block higher or lower. A step 1 block higher needs a free block 2 blocks above the start. The walk does
     not go on a bed: a villager can sleep in it. The walk does not go where a villager does not fit (see
     free_height), and not through the closed positions."""
@@ -3252,7 +3252,8 @@ def reach(t, closed=()):
                 and walk(below) == "on" and not below[0].endswith("_bed") and free_height(t, p) >= VILLAGER_HEIGHT)
 
     reached = set()
-    todo = [(x, 1, 0) for x in range(sx) if reach_free(t, (x, 1, 0)) and reach_free(t, (x, 2, 0))]
+    y = front_level(t)
+    todo = [(x, y, 0) for x in range(sx) if reach_free(t, (x, y, 0)) and reach_free(t, (x, y + 1, 0))]
     reached.update(todo)
     while todo:
         x, y, z = todo.pop()
@@ -7361,6 +7362,7 @@ class CataloguePiece:
     - replaces: the path of the building that this building takes the place of in the villages of its culture, or None.
     - tier: the tier of the piece. first: the name of the piece of tier 1, for a piece of tier 2 or 3 (see
       storeys.add_tiers).
+    - cellar_of: the name of the home with no cellar, for a home with a cellar (see cellars.add_cellars).
     """
     kind: str
     build: Callable
@@ -7372,6 +7374,7 @@ class CataloguePiece:
     replaces: str | None = None
     tier: int = 1
     first: str | None = None
+    cellar_of: str | None = None
 
 
 # The catalogue buildings by name (see CataloguePiece).
@@ -7525,6 +7528,8 @@ def catalogue_dark_places(t):
 
 def catalogue_template(piece, variant):
     """The template of a catalogue building for a biome variant, with the beds against the walls."""
+    if piece.cellar_of:
+        return cellars.under(catalogue_template(CATALOGUE[piece.cellar_of], variant), variant.apply(piece.build()))
     name = next(name for name, other in CATALOGUE.items() if other is piece)
     family = [other for key, other in CATALOGUE.items()
               if other is not piece and (piece.first or name) in (key, other.first)]
@@ -7663,11 +7668,14 @@ def catalogue_files():
         meta = {"type": piece.type or building_type(name, t)}
         steps = {str(other.tier): f"{NS}:{catalogue_path(other, key)}" for key, other in CATALOGUE.items()
                  if other.first == name}
+        cellar = next((f"{NS}:{catalogue_path(other, key)}" for key, other in CATALOGUE.items()
+                       if other.cellar_of == name), None)
         if job:
             meta["job"] = job
         meta.update({
             "tier": piece.tier,
             **({"steps": steps} if steps else {}),
+            **({"cellar": cellar} if cellar else {}),
             "styles": list(piece.styles),
             **({"culture": piece.only} if piece.only else {}),
             **({"replaces": f"{NS}:{piece.replaces}"} if piece.replaces else {}),
@@ -14624,6 +14632,7 @@ def write_village_piece(item):
 def main():
     imported = imported_files()
     storeys.add_tiers()
+    cellars.add_cellars()
     check_home_steps()
     check_cliff_houses()
     check_stone_pieces()
@@ -14663,6 +14672,7 @@ import chapels  # noqa: E402,F401
 import homes  # noqa: E402,F401
 import inns  # noqa: E402,F401
 import landmarks  # noqa: E402,F401
+import cellars  # noqa: E402
 import stores  # noqa: E402,F401
 import watermills  # noqa: E402,F401
 import storeys  # noqa: E402

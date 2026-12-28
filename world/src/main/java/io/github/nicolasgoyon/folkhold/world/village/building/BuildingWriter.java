@@ -30,6 +30,7 @@ public final class BuildingWriter {
             new TreeMap<>(meta.steps()).forEach((step, id) -> steps.addProperty(String.valueOf(step), id.toString()));
             json.add("steps", steps);
         }
+        meta.cellar().ifPresent(id -> json.addProperty("cellar", id.toString()));
         if (!meta.styles().isEmpty()) {
             JsonArray styles = new JsonArray();
             meta.styles().forEach(styles::add);

@@ -203,8 +203,8 @@ public final class CatalogueVillageBuildingGameTests {
     }
 
     /**
-     * Each catalogue home belongs to a family and has the beds of its family and of its tier, the house sign, a
-     * door and a lit campfire (the hearth or the smoke of the chimney).
+     * Each catalogue home belongs to a family and has the beds of its family, of its tier and of its cellar, the house
+     * sign, a door and a lit campfire (the hearth or the smoke of the chimney).
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
     public static void homesHaveTheBedsOfTheirFamilyAndAFire(GameTestHelper helper) {
@@ -218,7 +218,7 @@ public final class CatalogueVillageBuildingGameTests {
                 return;
             }
             int beds = count(template, block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
-            int added = STOREY_BEDS * (tier - 1);
+            int added = STOREY_BEDS * (tier - 1) + (name.endsWith("_cellar") ? STOREY_BEDS : 0);
             if (beds < family.get().leastBeds() + added || beds > family.get().mostBeds() + added) {
                 problems.add(id + " has " + beds + " beds");
             }

@@ -281,7 +281,8 @@ public final class BuildingCatalogueGameTests {
         BuildingMeta meta = catalogue.get(cottage);
         Map<Identifier, BuildingMeta> test = new LinkedHashMap<>(catalogue);
         test.put(cottage, new BuildingMeta(cottage, meta.type(), meta.job(), 1,
-                Map.of(2, id("village/job_baker_step2")), meta.styles(), meta.culture(), meta.replaces(),
+                Map.of(2, id("village/job_baker_step2")), meta.cellar(), meta.styles(), meta.culture(),
+                meta.replaces(),
                 meta.structure(), meta.variants(), meta.width(), meta.depth(), meta.height(), meta.entrance(),
                 meta.groundY(), meta.palette(), meta.paletteKeep(), meta.foundation(), meta.sign(), meta.beds(),
                 meta.workBlocks(), meta.pools(), meta.author(), meta.source(), meta.license()));

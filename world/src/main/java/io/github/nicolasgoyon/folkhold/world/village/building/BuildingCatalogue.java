@@ -56,6 +56,8 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
     private static volatile Map<Identifier, BuildingMeta> templateBuildings = Map.of();
     /** The tier of each template of the buildings, also of each prepared template. */
     private static volatile Map<Identifier, TemplateTier> templateTiers = Map.of();
+    /** The template with a cellar of each template of a building with the field {@code cellar}. */
+    private static volatile Map<Identifier, Identifier> templateCellars = Map.of();
 
     public BuildingCatalogue() {
         super(ExtraCodecs.JSON, FileToIdConverter.json(DIRECTORY));
@@ -188,6 +190,35 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
         return Optional.ofNullable(templateTiers.get(template));
     }
 
+    /**
+     * The template of a building with a cellar, in the same biome variant. The template has the same footprint. The
+     * layers of the cellar are below the building: the building file of the template has a higher {@code ground_y}.
+     *
+     * @param template the id of the template of the building with no cellar
+     * @return the template with a cellar, or empty for a building with no such template
+     */
+    public static Optional<Identifier> cellarOfTemplate(Identifier template) {
+        return Optional.ofNullable(templateCellars.get(template));
+    }
+
+    /** The templates with a cellar (see {@link #cellarOfTemplate}). */
+    private static Map<Identifier, Identifier> cellars(Map<Identifier, BuildingMeta> all) {
+        Map<Identifier, BuildingMeta> byStructure = new HashMap<>();
+        all.values().forEach(meta -> byStructure.put(meta.structure(), meta));
+        Map<Identifier, Identifier> cellars = new HashMap<>();
+        for (BuildingMeta meta : all.values()) {
+            Optional<BuildingMeta> cellar = meta.cellar().map(byStructure::get);
+            cellar.ifPresent(found -> {
+                cellars.put(meta.structure(), template(found.structure()));
+                meta.variants().forEach((variant, template) -> Optional.ofNullable(found.variants().get(variant))
+                        .ifPresent(id -> cellars.put(template, template(id))));
+            });
+        }
+        preparedTemplates.forEach((source, prepared) -> Optional.ofNullable(cellars.get(source))
+                .ifPresent(cellar -> cellars.put(prepared, cellar)));
+        return cellars;
+    }
+
     /** The tiers of the templates of the buildings (see {@link #tierOfTemplate}). */
     private static Map<Identifier, TemplateTier> tiers(Map<Identifier, BuildingMeta> all) {
         Map<Identifier, BuildingMeta> byStructure = new HashMap<>();
@@ -244,6 +275,7 @@ public final class BuildingCatalogue extends SimpleJsonResourceReloadListener<Js
                 .ifPresent(meta -> byTemplate.put(prepared, meta)));
         templateBuildings = Map.copyOf(byTemplate);
         templateTiers = Map.copyOf(tiers(all));
+        templateCellars = Map.copyOf(cellars(all));
         buildings = Collections.unmodifiableMap(all);
     }
 

@@ -1,6 +1,7 @@
 {
   "type": "home",
   "tier": 3,
+  "cellar": "folkhold_world:catalogue/valeholm/home/home_stave_house_step3_cellar",
   "styles": [
     "valeholm"
   ],

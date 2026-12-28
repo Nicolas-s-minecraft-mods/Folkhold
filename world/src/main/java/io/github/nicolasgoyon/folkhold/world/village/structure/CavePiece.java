@@ -34,7 +34,21 @@ public final class CavePiece extends PoolElementStructurePiece implements PieceB
      */
     public CavePiece(StructureTemplateManager templates, StructurePoolElement element, BlockPos origin,
             Rotation rotation) {
-        super(templates, element, origin, element.getGroundLevelDelta(), rotation,
+        this(templates, element, origin, element.getGroundLevelDelta(), rotation);
+    }
+
+    /**
+     * Makes a piece with layers below the ground, for example a cellar.
+     *
+     * @param templates the structure templates of the server
+     * @param element   the pool element
+     * @param origin    the position of the origin of the template
+     * @param ground    the number of layers of the template from its origin to the ground
+     * @param rotation  the turn of the template
+     */
+    public CavePiece(StructureTemplateManager templates, StructurePoolElement element, BlockPos origin,
+            int ground, Rotation rotation) {
+        super(templates, element, origin, ground, rotation,
                 element.getBoundingBox(templates, origin, rotation), LiquidSettings.IGNORE_WATERLOGGING);
     }
 

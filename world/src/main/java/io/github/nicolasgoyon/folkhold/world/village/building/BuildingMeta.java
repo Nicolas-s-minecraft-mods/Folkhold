@@ -16,6 +16,8 @@ import net.minecraft.resources.Identifier;
  * @param job        the job id of the job sign of the building, or empty for a building with no job
  * @param tier       the tier of the piece: 1, or the step 2 or 3 of a home that grows in place
  * @param steps      the ids of the templates of the next steps, by step
+ * @param cellar     the id of the template of the building with a cellar (see {@link BuildingCatalogue#cellarOfTemplate}),
+ *                   or empty for a building with no such template
  * @param styles     the village styles that use the building: {@code base}, a culture with a style, or
  *                   {@code maritime}. Empty: all the land styles.
  * @param culture    the culture of the villages that use the building, or empty for all the cultures of the styles
@@ -42,7 +44,7 @@ import net.minecraft.resources.Identifier;
  * @param license    the SPDX id of the license of the building
  */
 public record BuildingMeta(Identifier id, String type, Optional<String> job, int tier,
-        Map<Integer, Identifier> steps, List<String> styles, Optional<String> culture,
+        Map<Integer, Identifier> steps, Optional<Identifier> cellar, List<String> styles, Optional<String> culture,
         Optional<Identifier> replaces, Identifier structure, Map<String, Identifier> variants, int width, int depth,
         int height, Optional<Entrance> entrance, int groundY, Optional<Identifier> palette, List<BlockPos> paletteKeep,
         Foundation foundation,
