@@ -337,6 +337,7 @@ public final class WallSurface {
             SortedMap<Integer, Integer> bases = new TreeMap<>();
             for (int i = 0; i < inside.length; i++) {
                 if (inside[i] && !built[i] && !taken[i] && !draft.standing(i) && !site.blocked(i)
+                        && !site.deck(i)
                         && (outer || !draft.open(i)) && palisade(i)) {
                     bases.put(i, base(i));
                 }
@@ -390,7 +391,7 @@ public final class WallSurface {
         /** True for a dry cell at the border of the wall with no column, no gate and no tower. */
         private boolean isSpace(int cell, Set<Integer> columns) {
             if (!inside[cell] || built[cell] || taken[cell] || columns.contains(cell) || draft.standing(cell)
-                    || site.water(cell) || site.crevasse(cell) || (!outer && draft.open(cell))) {
+                    || site.water(cell) || site.crevasse(cell) || site.deck(cell) || (!outer && draft.open(cell))) {
                 return false;
             }
             return IntStream.range(0, Cells.SIDES).map(side -> site.neighbor(cell, side))

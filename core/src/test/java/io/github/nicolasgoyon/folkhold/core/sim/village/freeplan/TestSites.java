@@ -54,7 +54,7 @@ final class TestSites {
         }
     }
 
-    /** The site of a file. */
+    /** The site of a file, for a village that can have ground on 2 banks. */
     static SiteGrid site(String name) {
         try (InputStream in = open(name + ".png")) {
             Raster raster = ImageIO.read(in).getRaster();
@@ -68,7 +68,7 @@ final class TestSites {
                 water[i] = ground == WATER;
                 crevasse[i] = ground == CREVASSE;
             }
-            return new SiteGrid(size, heights, water, crevasse);
+            return new SiteGrid(size, heights, water, crevasse).withTwoBanks();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

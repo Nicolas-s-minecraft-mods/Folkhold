@@ -189,8 +189,10 @@ public final class PlanVersion {
     public static final int GREAT_CHURCHES = 38;
     /** The version of the homes with a cellar in a village whose homes with more storeys do not give all the beds. */
     public static final int CELLARS = 39;
+    /** The version of the villages with ground on the 2 banks of a river and a bridge in the village. */
+    public static final int TWO_BANKS = 40;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = CELLARS;
+    public static final int LATEST = TWO_BANKS;
 
     private PlanVersion() {
     }

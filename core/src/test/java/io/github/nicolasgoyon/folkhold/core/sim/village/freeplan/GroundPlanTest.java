@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.time.Duration;
 import java.util.List;
@@ -47,6 +48,37 @@ class GroundPlanTest {
                     .toList());
         }).toList();
         assertEquals(gates, plan.gates());
+        JsonElement bridge = expected.get("bridge");
+        assertEquals(!bridge.isJsonNull(), plan.bridge().isPresent());
+        plan.bridge().ifPresent(found -> {
+            JsonObject cells = bridge.getAsJsonObject();
+            assertEquals(cells.get("near").getAsInt(), found.near(site.size()));
+            assertEquals(cells.get("far").getAsInt(), found.far(site.size()));
+            assertEquals(cells.get("rows").getAsInt(), found.rows());
+        });
+    }
+
+    /** A river in the middle of the ground gets a bridge only when the village can have the 2 banks. */
+    @Test
+    void onlyAVillageOnTwoBanksHasABridge() {
+        int size = 208;
+        int river = 118;
+        boolean[] water = new boolean[size * size];
+        for (int i = 0; i < water.length; i++) {
+            water[i] = i % size >= river && i % size < river + 8;
+        }
+        SiteGrid site = new SiteGrid(size, new int[size * size], water, new boolean[size * size]);
+        GroundPlan.Size city = new GroundPlan.Size(20_000, List.of());
+        GroundPlan one = GroundPlan.of(site, city);
+        GroundPlan two = GroundPlan.of(site.withTwoBanks(), city);
+        int far = 104 * size + river + 12;
+
+        assertTrue(one.bridge().isEmpty());
+        assertFalse(one.outerWall().inside(far));
+        assertEquals(8, two.bridge().orElseThrow().rows());
+        assertTrue(two.outerWall().inside(far));
+        assertTrue(two.gates().stream().anyMatch(gate -> gate.kind() == Gate.Kind.LAND
+                && gate.cell() % size > river == two.plaza().centerX() < river));
     }
 
     private static void assertCells(JsonObject expected, SiteGrid site, IntPredicate cells) {

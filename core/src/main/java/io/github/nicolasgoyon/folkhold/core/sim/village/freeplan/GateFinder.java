@@ -19,7 +19,8 @@ import java.util.stream.IntStream;
  *
  * <p>A gate needs a street from the plaza with steps of {@link Region#MAX_STEP} blocks or less. A gate in the palisade
  * needs walkable ground out of the wall. A natural barrier can have a bridge to the other bank. A village with no
- * bridge gets one pier, if it is next to wide water.
+ * bridge gets one pier, if it is next to wide water. In a village with 2 banks, one land gate or more is on the other
+ * bank: the last gate goes there when no other gate does.
  */
 final class GateFinder {
     /** The largest number of gates. The pier is not in this number. */
@@ -55,6 +56,8 @@ final class GateFinder {
     private final Wall wall;
     private final Predicate<Gate> allowed;
     private final boolean[] reach;
+    /** The cells of the village on the other bank. */
+    private final boolean[] far;
 
     private record Candidate(double score, Gate gate) {
     }
@@ -77,6 +80,7 @@ final class GateFinder {
         this.wall = wall;
         this.allowed = allowed;
         this.reach = reach(sources, ground);
+        this.far = wall.farBank(site);
     }
 
     /**
@@ -191,21 +195,14 @@ final class GateFinder {
         Arrays.fill(best, SAMPLE_STEP * site.size());
         List<Gate> gates = new ArrayList<>();
         while (!walks.isEmpty() && gates.size() < MAX_GATES) {
-            long before = Arrays.stream(best).asLongStream().sum();
-            Walk next = null;
-            long total = Long.MAX_VALUE;
-            for (Walk walk : walks) {
-                long sum = 0;
-                for (int k = 0; k < best.length; k++) {
-                    sum += Math.min(best[k], walk.distance[k]);
+            List<Walk> missing = gates.stream().anyMatch(this::isFarGate) ? List.of()
+                    : walks.stream().filter(walk -> isFarGate(walk.candidate.gate)).toList();
+            Walk next = shortest(!missing.isEmpty() && gates.size() == MAX_GATES - 1 ? missing : walks, best);
+            if (total(next, best) > (1 - MIN_GAIN) * Arrays.stream(best).asLongStream().sum()) {
+                if (missing.isEmpty()) {
+                    break;
                 }
-                if (sum < total) {
-                    total = sum;
-                    next = walk;
-                }
-            }
-            if (next == null || total > (1 - MIN_GAIN) * before) {
-                break;
+                next = shortest(missing, best);
             }
             walks.remove(next);
             gates.add(next.candidate.gate);
@@ -214,6 +211,24 @@ final class GateFinder {
             }
         }
         return gates;
+    }
+
+    private boolean isFarGate(Gate gate) {
+        return gate.kind() == Gate.Kind.LAND && far[gate.cell()];
+    }
+
+    /** The first gate that makes the sum of the walks the shortest. */
+    private static Walk shortest(List<Walk> walks, int[] best) {
+        return Collections.min(walks, Comparator.comparingLong(walk -> total(walk, best)));
+    }
+
+    /** The sum of the walks with one more gate. */
+    private static long total(Walk walk, int[] best) {
+        long sum = 0;
+        for (int k = 0; k < best.length; k++) {
+            sum += Math.min(best[k], walk.distance[k]);
+        }
+        return sum;
     }
 
     private int[] sample() {
@@ -259,8 +274,16 @@ final class GateFinder {
         return false;
     }
 
-    /** The bridge gate or the pier gate of a natural barrier to one side, or null when no crossing is possible. */
+    /**
+     * The bridge gate or the pier gate of a natural barrier to one side, or null when no crossing is possible or when no
+     * street can come straight to the gate.
+     */
     private Gate crossing(int cell, int side) {
+        // The sides of an axis are a pair: the street comes from the other side of the gate.
+        int behind = site.neighbor(cell, side ^ 1);
+        if (behind < 0 || !reach[behind] || wall.line(behind)) {
+            return null;
+        }
         List<Integer> span = new ArrayList<>();
         int j = site.neighbor(cell, side);
         while (j >= 0 && span.size() <= MAX_SPAN) {

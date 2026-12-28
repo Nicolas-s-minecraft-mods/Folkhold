@@ -10,6 +10,8 @@ import java.util.List;
  */
 public final class Wall {
     private static final int SMOOTH_RADIUS = 3;
+    /** The ground at this distance from the 2 ends of a bridge, in cells, stays in the wall. */
+    private static final int APPROACH = 4;
     /** The cells with a lower cost stay in the wall: the plaza has free ground around it. */
     private static final double PLAZA_MARGIN = 8.0;
 
@@ -76,7 +78,44 @@ public final class Wall {
         for (int k = 0; k < cells && region.cost(region.ranked(k)) < PLAZA_MARGIN; k++) {
             mask[region.ranked(k)] = true;
         }
-        return Cells.fillHoles(site, Cells.component(site, mask, plaza.centerZ() * size + plaza.centerX()));
+        int start = plaza.centerZ() * size + plaza.centerX();
+        return Cells.fillHoles(site, site.bridge().map(bridge -> joinBanks(site, region, mask, cells, bridge, start))
+                .orElseGet(() -> Cells.component(site, mask, start)));
+    }
+
+    /**
+     * The part of a mask with the plaza, with the deck and the other bank when the mask has
+     * {@link RiverCrossing#MIN_BANK} cells or more there. The ground in front of the 2 ends of the deck is in it.
+     */
+    private static boolean[] joinBanks(SiteGrid site, Region region, boolean[] mask, int cells, Bridge bridge,
+            int start) {
+        int size = site.size();
+        bridge.cells(size).forEach(cell -> mask[cell] = false);
+        boolean[] near = Cells.component(site, mask, start);
+        boolean[] ends = new boolean[mask.length];
+        ends[bridge.near(size)] = true;
+        ends[bridge.far(size)] = true;
+        ends = Cells.dilate(size, ends, APPROACH);
+        for (int k = 0; k < cells; k++) {
+            mask[region.ranked(k)] |= ends[region.ranked(k)];
+        }
+        bridge.cells(size).forEach(cell -> mask[cell] = true);
+        boolean[] both = Cells.component(site, mask, start);
+        int far = 0;
+        for (int i = 0; i < both.length; i++) {
+            far += both[i] && !near[i] && !site.deck(i) ? 1 : 0;
+        }
+        return far >= RiverCrossing.MIN_BANK ? both : near;
+    }
+
+    /** The cells in the wall on the other side of the bridge of a site, none on a site with no bridge. */
+    boolean[] farBank(SiteGrid site) {
+        boolean[] bank = new boolean[parts.length];
+        for (int i = 0; i < bank.length; i++) {
+            bank[i] = inside(i) && !site.deck(i);
+        }
+        return site.bridge().map(bridge -> bridge.far(site.size())).filter(far -> bank[far])
+                .map(far -> Cells.component(site, bank, far)).orElseGet(() -> new boolean[bank.length]);
     }
 
     /** The first cells of a region with a smooth border, with no blocked cell. */

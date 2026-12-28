@@ -71,6 +71,7 @@ Each step of the plan is one function, so you can change one rule alone.
 | File | Content |
 |---|---|
 | `planner.py` | the order of the steps, the plaza, the region, the walls, the gates and the tiers |
+| `banks.py` | the bridge between the 2 banks of a river, and the ground of the other bank |
 | `streets.py` | the main streets, the plots of the large buildings, the streets of the bands, the lanes and the prune |
 | `placement.py` | the candidates of a building type and their plots |
 | `grid.py` | distances, masks and counts on the grid |
@@ -82,12 +83,13 @@ Each step of the plan is one function, so you can change one rule alone.
    barrier and gets no palisade.
 4. `place_gates`: the gates of the outer wall, with walkable ground out of the gate, and the bridges and the piers.
    Then `resolve_targets` gives the number of buildings of each type for the site.
-5. `lay_main_streets`: a path search from the plaza to each gate with a slope limit.
-6. `reserve_large_plots`: the plots of the large buildings.
-7. `lay_streets`: a street in each band, then lanes to the ground that is far from the streets.
-8. `place_buildings`: the other buildings type by type. The entrance is on a street, or a short path of 3 cells or
+5. `cross_river`: the bridge to the other bank of a river. The region, the walls and the gates start again with its deck.
+6. `lay_main_streets`: a path search from the plaza to each gate with a slope limit.
+7. `reserve_large_plots`: the plots of the large buildings.
+8. `lay_streets`: a street in each band, then lanes to the ground that is far from the streets.
+9. `place_buildings`: the other buildings type by type. The entrance is on a street, or a short path of 3 cells or
    less goes to a street.
-9. `prune_streets`: the lane ends that serve no building go away.
+10. `prune_streets`: the lane ends that serve no building go away.
 10. `assign_tiers`: the tier of each building.
 
 ## Commands
