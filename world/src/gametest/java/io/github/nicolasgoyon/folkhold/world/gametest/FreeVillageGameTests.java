@@ -166,9 +166,9 @@ public final class FreeVillageGameTests {
         List<String> problems = new ArrayList<>();
         for (Style style : STYLES) {
             for (int villageLevel : new int[] {CITY, CAPITAL}) {
-                compareGrandHall(helper.getLevel(), style, villageLevel, grand, villageLevel == CAPITAL, problems);
+                compareKind(helper.getLevel(), style, villageLevel, "town_hall", grand, villageLevel == CAPITAL, problems);
                 BuildingPlanGameTests.atVersion(PlanVersion.GRAND_TOWN_HALLS - 1, () -> {
-                    compareGrandHall(helper.getLevel(), style, villageLevel, grand, false, problems);
+                    compareKind(helper.getLevel(), style, villageLevel, "town_hall", grand, false, problems);
                     return problems;
                 });
             }
@@ -177,14 +177,35 @@ public final class FreeVillageGameTests {
         helper.succeed();
     }
 
-    /** Adds a problem if the needs of a level have the grand town hall of the culture, or not, against the expected value. */
-    private static void compareGrandHall(ServerLevel level, Style style, int villageLevel, Map<String, String> grand,
-            boolean expected, List<String> problems) {
-        List<String> halls = needs(level, style, villageLevel, Optional.empty()).files().getOrDefault("town_hall", List.of())
+    /** A city and a capital have the coaching inn of their culture. A town, and a city of an earlier version, have not. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void aCityHasTheCoachingInn(GameTestHelper helper) {
+        Map<String, String> inns = Map.of("ashmark", "post_house", "valeholm", "guest_hall", "sunreach", "caravanserai");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : new int[] {TOWN, CITY, CAPITAL}) {
+                compareKind(helper.getLevel(), style, villageLevel, "tavern", inns, villageLevel != TOWN, problems);
+                BuildingPlanGameTests.atVersion(PlanVersion.COACHING_INNS - 1, () -> {
+                    compareKind(helper.getLevel(), style, villageLevel, "tavern", inns, false, problems);
+                    return problems;
+                });
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the coaching inns: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * Adds a problem if the needs of a level have the building of the culture for a kind, or not, against the expected
+     * value.
+     */
+    private static void compareKind(ServerLevel level, Style style, int villageLevel, String kind,
+            Map<String, String> buildings, boolean expected, List<String> problems) {
+        List<String> files = needs(level, style, villageLevel, Optional.empty()).files().getOrDefault(kind, List.of())
                 .stream().map(file -> file.element().toString()).toList();
-        boolean found = halls.stream().anyMatch(hall -> hall.contains(grand.get(style.culture)));
-        if (halls.isEmpty() || found != expected) {
-            problems.add(style.culture + " " + villageLevel + ": " + halls);
+        boolean found = files.stream().anyMatch(file -> file.contains(buildings.get(style.culture)));
+        if (files.isEmpty() || found != expected) {
+            problems.add(style.culture + " " + villageLevel + ": " + files);
         }
     }
 

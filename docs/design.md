@@ -1047,6 +1047,10 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - `belfry_hall` (Ashmark, 34 high): 2 storeys of red bricks and gray stone between 2 stepped gables. A clock tower with a green spire stands over the door, with an arcade and a balcony on each side.
     - `high_hall` (Valeholm, 32 high): a very steep roof of slate with white edges, a porch with its own gable, a turret on the ridge and 2 chimneys. The hall is open up to the roof.
     - `crown_palace` (Sunreach, 30 high): 2 storeys of pale stone, a loggia of 3 arches, 4 corner towers with copper tops, and a large green dome over the room of the council.
+  - Coaching inns (`tavern/`, type `tavern`, #1341): one building of 17 x 21 for a city and a capital of each culture, in `tools/structures/inns.py`. Each one has a yard, 3 stalls with hay and water, a kitchen, a bar and pallets for the guests. No coaching inn has a bed.
+    - `post_house` (Ashmark, 22 high): 2 gables with a dark frame and white panels at the street, with a carriage arch between them. The yard has a gallery with the doors of the rooms, a stable and a coach.
+    - `guest_hall` (Valeholm, 26 high): a high hall with a roof of straw across the back of a yard, and 2 houses from the hall to the street. A red gate closes the yard.
+    - `caravanserai` (Sunreach, 24 high): 4 closed ranges around a court with a pool. A white portal stands between 2 round towers with copper domes.
   - Herbalists (`herbalist/`, #1334): 3 cottages of 9 x 9 in the base style, and 1 house for each of Valeholm and Sunreach, for the forager (`herbalist_<form>`, 2 beds, pool `jobs`). Herbs dry under a deep eave (hanging roots and spore blossoms). Raised beds have 12 herbs and flowers on podzol. Inside are a brewing stand and a water cauldron.
   - `garden`: a long low cottage at the back of a walled herb garden. It has a steep roof, a dormer, and a porch under a front eave of 2 blocks.
   - `glasshouse`: a narrow cottage with a very steep gable to the street. Its ridge has no full blocks under it: a builder on a scaffolding under the ridge reaches it. A glasshouse of herbs is on the east side, and raised beds are at the back.
@@ -1241,6 +1245,7 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - The rows of Valeholm and Sunreach (plan version 32 `CULTURE_LANDMARKS`): `stave_church` or `dome_temple` on the plaza plot, and `mead_hall` or `caravan_inn`, from the level 5. `turf_market` or `cloth_market` from the level 9. In a world of an earlier version, the villages of these 2 cultures have no church, no tavern and an open market square. The GameTest `FreeVillageGameTests.eachCultureHasItsLandmarks` checks the 3 cultures at each tier.
     - The row `town_hall` (plan version 33 `TOWN_HALLS`) gives the town hall of the culture to a village from the level 13: a city and a capital.
     - The second row `town_hall` (plan version 34 `GRAND_TOWN_HALLS`) gives the grand town hall of the culture to a capital (level 17 and above). The town hall of 13 x 17 follows in the list, for a plan with no place of 17 x 21.
+    - The last row `tavern` (plan version 35 `COACHING_INNS`) gives the coaching inn of the culture to a city and a capital (level 13 and above). The smaller tavern follows in the list, for a plan with no place of 17 x 21.
     - The rows of the large homes of the mod. Each row has its own kind, because a row gives one building of its kind. A home of a row gives its beds to the village, as a home of the pool.
 
       | Kind | Levels | Buildings | Class |
