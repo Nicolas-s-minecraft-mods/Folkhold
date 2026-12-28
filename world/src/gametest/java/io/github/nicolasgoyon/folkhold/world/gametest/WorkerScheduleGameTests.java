@@ -45,9 +45,12 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -97,6 +100,8 @@ public final class WorkerScheduleGameTests {
     private static final BlockPos CELL = new BlockPos(3, 1, 8);
     private static final BlockPos CELL_MARKET_SIGN = new BlockPos(13, 1, 4);
     private static final BlockPos CELL_JOB_SIGN = new BlockPos(13, 1, 12);
+    /** The head of a bed outside the cell. The foot is to the west. */
+    private static final BlockPos CELL_BED = new BlockPos(13, 1, 6);
     /**
      * The age of the memory {@code CANT_REACH_WALK_TARGET_SINCE} in the tests of the places, in ticks: more than the
      * limit of the vanilla walk to the meeting point (200 ticks) and to the job site (1200 ticks).
@@ -414,6 +419,37 @@ public final class WorkerScheduleGameTests {
     }
 
     /**
+     * Two villagers of a faction village with the activity {@code REST}, with no player near and no heart. The memory
+     * {@code CANT_REACH_WALK_TARGET_SINCE} is older than the limit of the vanilla walk to the bed. The first villager
+     * is awake in a cell with no path out, the second villager sleeps in its bed. Each villager keeps its bed.
+     */
+    @GameTest(template = "arena", timeoutTicks = 600, batch = "villager_keeps_bed")
+    public static void villagerKeepsItsBedAfterALongWalk(GameTestHelper helper) {
+        cellPlaces(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos farBed = placeBed(helper, CELL_BED);
+        BlockPos ownBed = placeBed(helper, CELL_BED.south(2));
+        Villager awake = cellVillager(helper, true, 1);
+        Villager asleep = cellVillager(helper, true, 1);
+        awake.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), farBed));
+        asleep.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), ownBed));
+        helper.startSequence()
+                .thenExecute(() -> {
+                    unreachable(helper, awake, Activity.REST);
+                    unreachable(helper, asleep, Activity.REST);
+                    asleep.startSleeping(ownBed);
+                })
+                .thenExecuteFor(BRAIN_TICKS, () -> {
+                    helper.assertTrue(VillageHomes.home(level, asleep).filter(ownBed::equals).isPresent(),
+                            "The villager must keep the bed in which it sleeps");
+                    helper.assertTrue(VillageHomes.home(level, awake).filter(farBed::equals).isPresent(),
+                            "The villager must keep its bed after a long walk with no path to it");
+                    helper.assertTrue(asleep.isSleeping(), "The villager must stay asleep");
+                })
+                .thenSucceed();
+    }
+
+    /**
      * A worker with no experience, in a cell with no path out, with no player near and no heart. It keeps its
      * profession when the memory {@code CANT_REACH_WALK_TARGET_SINCE} is older than the limit of the vanilla walk to
      * the job site, and also with no job site.
@@ -491,6 +527,23 @@ public final class WorkerScheduleGameTests {
         helper.assertTrue(level.getPoiManager().exists(job, type -> type.is(ModPoiTypes.JOB_SIGN_KEY)),
                 "The job sign must have its point of interest");
         return new Places(GlobalPos.of(level.dimension(), market), GlobalPos.of(level.dimension(), job));
+    }
+
+    /**
+     * Builds a bed with its foot to the west, and removes it at the end of the test.
+     *
+     * @param head the relative position of the head of the bed
+     * @return the position of the head in the level
+     */
+    private static BlockPos placeBed(GameTestHelper helper, BlockPos head) {
+        BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST);
+        helper.setBlock(head.west(), bed.setValue(BedBlock.PART, BedPart.FOOT));
+        helper.setBlock(head, bed.setValue(BedBlock.PART, BedPart.HEAD));
+        TestSupport.atTestEnd(helper, () -> {
+            helper.setBlock(head, Blocks.AIR);
+            helper.setBlock(head.west(), Blocks.AIR);
+        });
+        return helper.absolutePos(head);
     }
 
     /**

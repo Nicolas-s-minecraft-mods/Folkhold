@@ -322,12 +322,33 @@ public final class WorkerBrains {
      * example to a gate. Then the villager crosses the limit again and again, and it walks to and fro all night. Thus a
      * villager of a faction village walks to its bed from each distance.
      *
-     * @param vanilla the vanilla walk
-     * @param noLimit the vanilla walk with no limit of distance
+     * <p>The vanilla walk also has a limit of time. When the memory {@code CANT_REACH_WALK_TARGET_SINCE} is older than
+     * this limit, the walk erases the memory {@code HOME} and releases the ticket of the bed, also for a villager that
+     * sleeps in this bed. For a villager of a faction village, the memory gets the current time, and the villager keeps
+     * its bed. {@link io.github.nicolasgoyon.folkhold.world.village.VillageHomes#reroute} gives an other bed to a
+     * villager with no way to its bed.
+     *
+     * @param vanilla          the vanilla walk
+     * @param noLimit          the vanilla walk with no limit of distance
+     * @param unreachableTicks the limit of time of the vanilla walk, in ticks
      * @return the walk with no limit for a villager of a faction village, else the vanilla walk
      */
-    public static OneShot<Villager> fromEachDistance(OneShot<Villager> vanilla, OneShot<Villager> noLimit) {
-        return new FromEachDistance(vanilla, noLimit);
+    public static OneShot<Villager> fromEachDistance(OneShot<Villager> vanilla, OneShot<Villager> noLimit,
+            int unreachableTicks) {
+        return new FromEachDistance(vanilla, noLimit, unreachableTicks);
+    }
+
+    /**
+     * Gives the current time to the memory {@code CANT_REACH_WALK_TARGET_SINCE} when it is older than the limit of a
+     * walk that can start now. The vanilla walk then sets a walk target, and does not erase the place.
+     */
+    private static void renewUnreachableTime(Villager villager, long gameTime, int unreachableTicks) {
+        Brain<Villager> brain = villager.getBrain();
+        if (!brain.hasMemoryValue(MemoryModuleType.WALK_TARGET)
+                && brain.getMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE)
+                        .filter(since -> gameTime - since > unreachableTicks).isPresent()) {
+            brain.setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, gameTime);
+        }
     }
 
     /**
@@ -393,10 +414,12 @@ public final class WorkerBrains {
     private static final class FromEachDistance extends OneShot<Villager> {
         private final OneShot<Villager> vanilla;
         private final OneShot<Villager> noLimit;
+        private final int unreachableTicks;
 
-        FromEachDistance(OneShot<Villager> vanilla, OneShot<Villager> noLimit) {
+        FromEachDistance(OneShot<Villager> vanilla, OneShot<Villager> noLimit, int unreachableTicks) {
             this.vanilla = vanilla;
             this.noLimit = noLimit;
+            this.unreachableTicks = unreachableTicks;
         }
 
         @Override
@@ -406,7 +429,13 @@ public final class WorkerBrains {
 
         @Override
         public boolean trigger(ServerLevel level, Villager villager, long gameTime) {
-            return (VillageFolk.isVillageFolk(villager) ? noLimit : vanilla).trigger(level, villager, gameTime);
+            if (!VillageFolk.isVillageFolk(villager)) {
+                return vanilla.trigger(level, villager, gameTime);
+            }
+            if (villager.getBrain().hasMemoryValue(MemoryModuleType.HOME)) {
+                renewUnreachableTime(villager, gameTime, unreachableTicks);
+            }
+            return noLimit.trigger(level, villager, gameTime);
         }
 
         @Override
@@ -447,11 +476,7 @@ public final class WorkerBrains {
             if (kept.get().equals(restored) && gameTime < nextTry) {
                 return false;
             }
-            if (!brain.hasMemoryValue(MemoryModuleType.WALK_TARGET)
-                    && brain.getMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE)
-                            .filter(since -> gameTime - since > unreachableTicks).isPresent()) {
-                brain.setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, gameTime);
-            }
+            renewUnreachableTime(villager, gameTime, unreachableTicks);
             boolean started = walk.trigger(level, villager, gameTime);
             if (!brain.hasMemoryValue(place)) {
                 brain.setMemory(place, kept.get());
