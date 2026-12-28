@@ -1,3 +1,23 @@
 {
-  "parent": "folkhold_blocks:emblem/mill"
+  "parent": "folkhold_blocks:emblem/mill",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0.0,
+        3.409,
+        0
+      ],
+      "scale": [
+        1.364,
+        1.364,
+        1.364
+      ]
+    }
+  }
 }

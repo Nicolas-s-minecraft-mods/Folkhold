@@ -36,8 +36,7 @@
       ],
       "facing": "north",
       "form": "building",
-      "mount": "board",
-      "size": "large"
+      "mount": "board"
     },
     "beds": 0,
     "work_blocks": 0

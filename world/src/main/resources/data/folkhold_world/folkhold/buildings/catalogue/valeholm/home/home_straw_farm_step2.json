@@ -35,8 +35,7 @@
         0
       ],
       "facing": "north",
-      "form": "building",
-      "size": "standard"
+      "form": "building"
     },
     "beds": 5,
     "work_blocks": 6

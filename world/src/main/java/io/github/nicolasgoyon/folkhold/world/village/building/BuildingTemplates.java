@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -328,18 +327,14 @@ public final class BuildingTemplates {
     /**
      * Puts the job sign or the building sign of a building at its anchor, when the template has no such sign. The
      * mount of the anchor gives the form of the sign, and the style of the building gives the frame (see
-     * {@link #signFrame}). The size of the anchor goes on the sign, also on a sign of the template. A new sign with no
-     * size in the anchor gets the size of the building type (see {@link BuildingFiles#defaultSignSize}).
+     * {@link #signFrame}).
      */
     private static void placeSign(BuildingMeta meta, CompoundTag tag, BuildingMeta.Sign anchor,
             Consumer<BuildingCatalogue.Problem> problems) {
-        Map<String, String> facing = new HashMap<>(Map.of("facing", anchor.facing().getSerializedName(), "form",
-                anchor.mount(), "frame", signFrame(meta.styles())));
-        facing.put("size", anchor.size().orElse(BuildingFiles.defaultSignSize(meta.type())));
+        Map<String, String> properties = Map.of("facing", anchor.facing().getSerializedName(), "form", anchor.mount(),
+                "frame", signFrame(meta.styles()));
         if (meta.job().isPresent()) {
-            List<BlockPos> signs = TemplateTags.find(tag, JOB_SIGN);
-            if (!signs.isEmpty()) {
-                anchor.size().ifPresent(size -> signs.forEach(pos -> TemplateTags.setProperty(tag, pos, "size", size)));
+            if (!TemplateTags.find(tag, JOB_SIGN).isEmpty()) {
                 return;
             }
             CompoundTag nbt = new CompoundTag();
@@ -349,7 +344,7 @@ public final class BuildingTemplates {
             if (job != null && !job.recipe().outputs().isEmpty()) {
                 nbt.putString("icon", job.recipe().outputs().get(0).item());
             }
-            TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(JOB_SIGN, facing), nbt);
+            TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(JOB_SIGN, properties), nbt);
             return;
         }
         Optional<String> kind = signKind(meta.type());
@@ -359,11 +354,8 @@ public final class BuildingTemplates {
             return;
         }
         String block = BUILDING_SIGN + kind.get();
-        List<BlockPos> signs = TemplateTags.find(tag, block);
-        if (signs.isEmpty()) {
-            TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(block, facing), null);
-        } else {
-            anchor.size().ifPresent(size -> signs.forEach(pos -> TemplateTags.setProperty(tag, pos, "size", size)));
+        if (TemplateTags.find(tag, block).isEmpty()) {
+            TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(block, properties), null);
         }
     }
 

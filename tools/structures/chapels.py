@@ -51,7 +51,7 @@ def turf_chapel():
     for x, z, plant in ((1, 3, "fern"), (1, 4, "cornflower"), (6, 3, "oxeye_daisy"), (7, 4, "fern"), (6, 5, "cornflower")):
         t.set(x, 1, z, f"minecraft:{plant}")
     kit.jigsaw_door(t, 4, 6, "mangrove", path="minecraft:gravel")
-    v.building_sign(t, 4, 3, 5, "church", form="board", size="large")
+    v.building_sign(t, 4, 3, 5, "church", form="board")
     v.window(t, 6, 2, 6, "north")
     # Inside: the aisle, the benches, the altar and the light.
     for z in range(7, 13):
@@ -105,7 +105,7 @@ def blue_chapel():
     for x, y in ((3, 5), (5, 5), (4, 6)):
         t.set(x, y, z0, BLUE)
     kit.jigsaw_door(t, 4, z0, "warped", path=PLAIN)
-    v.building_sign(t, 4, 3, 3, "church", form="board", size="large")
+    v.building_sign(t, 4, 3, 3, "church", form="board")
     for z in range(1, 4):
         for x in (0, 8):
             t.set(x, 1, z, PLASTER)
