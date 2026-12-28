@@ -1,0 +1,51 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/townhouse_jettied_cellar",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/townhouse_jettied_cellar",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/townhouse_jettied_cellar",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/townhouse_jettied_cellar",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/townhouse_jettied_cellar",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/townhouse_jettied_cellar"
+  },
+  "footprint": [
+    7,
+    13
+  ],
+  "height": 27,
+  "entrance": {
+    "pos": [
+      3,
+      5,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 5,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        8,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 6,
+    "work_blocks": 5
+  },
+  "pools": {
+    "homes_cellar": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

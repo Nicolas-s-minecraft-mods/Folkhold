@@ -1,0 +1,51 @@
+{
+  "type": "home",
+  "tier": 3,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/home/courtyard_farm_step3_cellar",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/home/plains/courtyard_farm_step3_cellar",
+    "birch": "folkhold_world:catalogue/sunreach/home/birch/courtyard_farm_step3_cellar",
+    "savanna": "folkhold_world:catalogue/sunreach/home/savanna/courtyard_farm_step3_cellar",
+    "desert": "folkhold_world:catalogue/sunreach/home/desert/courtyard_farm_step3_cellar",
+    "swamp": "folkhold_world:catalogue/sunreach/home/swamp/courtyard_farm_step3_cellar"
+  },
+  "footprint": [
+    13,
+    13
+  ],
+  "height": 22,
+  "entrance": {
+    "pos": [
+      6,
+      5,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 5,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        8,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 10,
+    "work_blocks": 5
+  },
+  "pools": {
+    "homes_cellar": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

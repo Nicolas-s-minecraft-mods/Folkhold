@@ -1,0 +1,50 @@
+{
+  "type": "home",
+  "tier": 3,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/home/cottage_terrace_step3_cellar",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/home/plains/cottage_terrace_step3_cellar",
+    "birch": "folkhold_world:catalogue/sunreach/home/birch/cottage_terrace_step3_cellar",
+    "savanna": "folkhold_world:catalogue/sunreach/home/savanna/cottage_terrace_step3_cellar",
+    "desert": "folkhold_world:catalogue/sunreach/home/desert/cottage_terrace_step3_cellar",
+    "swamp": "folkhold_world:catalogue/sunreach/home/swamp/cottage_terrace_step3_cellar"
+  },
+  "footprint": [
+    9,
+    11
+  ],
+  "height": 26,
+  "entrance": {
+    "pos": [
+      4,
+      5,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 5,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        5,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "size": "standard"
+    },
+    "beds": 9,
+    "work_blocks": 2
+  },
+  "pools": {
+    "homes_cellar": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

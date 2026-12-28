@@ -5,7 +5,9 @@ import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.BuildBlock;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.LevelView;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.PlanWarning;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
@@ -281,7 +283,8 @@ public final class BuildingCatalogueGameTests {
         BuildingMeta meta = catalogue.get(cottage);
         Map<Identifier, BuildingMeta> test = new LinkedHashMap<>(catalogue);
         test.put(cottage, new BuildingMeta(cottage, meta.type(), meta.job(), 1,
-                Map.of(2, id("village/job_baker_step2")), meta.styles(), meta.culture(), meta.replaces(),
+                Map.of(2, id("village/job_baker_step2")), meta.cellar(), meta.styles(), meta.culture(),
+                meta.replaces(),
                 meta.structure(), meta.variants(), meta.width(), meta.depth(), meta.height(), meta.entrance(),
                 meta.groundY(), meta.palette(), meta.paletteKeep(), meta.foundation(), meta.sign(), meta.beds(),
                 meta.workBlocks(), meta.pools(), meta.author(), meta.source(), meta.license()));
@@ -371,8 +374,8 @@ public final class BuildingCatalogueGameTests {
      *
      * <ul>
      *   <li>The builders can build each template of the building, in each biome variant: the construction plan on a
-     *       flat floor has no warning. The builders can have no position to stand for some blocks of the roof of a large
-     *       home.</li>
+     *       flat ground has no warning. The layers of a cellar are in the ground. The builders can have no position to
+     *       stand for some blocks of the roof of a large home.</li>
      *   <li>After the placement of the template of the base variant, the entrance is free (the door connector becomes
      *       air), the sign anchor has the job sign or the building sign of the metadata, and the box has the beds and
      *       the work blocks of the metadata. The metadata of a garrison building gives 0 home beds, and its box has
@@ -400,7 +403,8 @@ public final class BuildingCatalogueGameTests {
                     continue;
                 }
                 Plan plan = ConstructionPlanner.plan(ConstructionTargets.fromTemplate(level, template.get(), origin,
-                        new StructurePlaceSettings()), ConstructionTargets.view(level), Reach.DEFAULT);
+                        new StructurePlaceSettings()), groundView(level, origin.getY() + meta.groundY() - 1),
+                        Reach.DEFAULT);
                 List<PlanWarning> warnings = plan.warnings().stream()
                         .filter(warning -> inPool(meta) || warning.problem() != PlanWarning.Problem.NO_STAND).toList();
                 if (!warnings.isEmpty()) {
@@ -416,6 +420,13 @@ public final class BuildingCatalogueGameTests {
         helper.assertTrue(!buildings.isEmpty(), "The catalogue must have buildings in the folder " + CATALOGUE_FOLDER);
         helper.assertTrue(problems.isEmpty(), "Problems of the catalogue buildings: " + problems);
         helper.succeed();
+    }
+
+    /** A view of the level with ground below a height. */
+    private static LevelView groundView(ServerLevel level, int top) {
+        LevelView view = ConstructionTargets.view(level);
+        BuildBlock ground = BuildBlock.solid("minecraft:dirt");
+        return pos -> pos.y() < top ? ground : view.blockAt(pos);
     }
 
     /** Places the template of a building, checks its markers, and removes it. */

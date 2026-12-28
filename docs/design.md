@@ -922,17 +922,18 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 - **Narrow village** (`TallerHomes`, plan version 35 `PlanVersion.NARROW_STOREYS`): the ground of a new village can hold fewer buildings than its level needs. The homes then get storeys in place of the missing buildings, at the generation of the village.
   - First, a house-workshop gets a storey for each missing job post. Then the homes with no job sign get storeys for the missing home beds. The house-workshops give the last beds.
   - The home with the lowest tier comes first, then the nearest home to the middle of the village. The highest tier is 1 tier above the level limit (`BuildingTiers.narrowTier`): tier 2 in a hamlet and a village, tier 3 in the other villages.
+  - When no home can get a storey and home beds are missing, the homes with no job sign get a cellar with 2 beds, the nearest home to the middle of the village first (plan version 39, `PlanVersion.CELLARS`). See "Cellars" below.
   - The footprint does not change, so the plan does not change. The homes of a cave village get no storey: the rock is above them. A building with no step piece gets no storey.
-  - Measure (`PlanBedsGameTests`, seed 783, a plateau 60 blocks wide). Each cell gives the home beds with the storeys and, between parentheses, the home beds with no storey:
+  - Measure (`PlanBedsGameTests`, seed 783, a plateau 60 blocks wide). Each cell gives the home beds with the storeys and the cellars and, between parentheses, the home beds with no storey and no cellar:
 
     | Village | Beds that the village needs | Base | Valeholm | Sunreach |
     | --- | --- | --- | --- | --- |
-    | Village | 44 | 44 (38) | 44 (32) | 45 (37) |
-    | Town | 64 | 54 (28) | 64 (38) | 56 (32) |
-    | City | 84 | 52 (32) | 56 (40) | 67 (43) |
-    | Capital | 104 | 38 (30) | 46 (38) | 75 (51) |
+    | Village | 44 | 44 (42) | 44 (34) | 45 (37) |
+    | Town | 64 | 56 (28) | 64 (36) | 64 (32) |
+    | City | 84 | 61 (32) | 84 (38) | 85 (43) |
+    | Capital | 104 | 63 (30) | 74 (38) | 91 (51) |
 
-    The ground holds 14 to 38 fewer buildings than a town, a city or a capital needs. Thus the beds of a city and of a capital stay below their need. Many homes of the Ashmark capital are manors and town houses with 1 tier: they get no storey.
+    The ground holds 14 to 38 fewer buildings than a town, a city or a capital needs. Thus the beds of a capital stay below their need. Many homes of the Ashmark city and capital are manors and town houses with 1 tier: they get no storey.
 - **House-workshop with a yard**: the stair to the new storey goes up in the yard along the back wall of the shed. In a pen, a fence separates the stair from the animals. The animals of a pen do not reach the stair. The shed and the footprint do not change.
 - **Cliff houses**: `cliff_house_2` (4 beds) and `cliff_house_3` (6 beds) are homes of tier 2 and tier 3 for a plot in front of a rock face. The storeys come from the height of the face, so a cliff house has no tier 1 piece. A cliff house does not grow: the face behind it is not higher, and `cliff_house_3` does not keep the blocks of `cliff_house_2`.
 - **Old worlds**: a home that grew in place keeps its step piece (`GrownHomes`). The step piece is the tier piece, so the saved data does not change.
@@ -979,6 +980,14 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 - **Homes with 1 tier** (`ONE_TIER`, `SMALL`): the huts, the town houses (they have 2 upper storeys), the manors, and the houses with no space for a stair next to the beds and the work blocks. Four small houses have the tiers 1 and 2 only (`TWO_TIERS`).
 - **Jobs that grow**: each job has a house-workshop with 3 tiers in each style. When no catalogue house of a job in the base style has 3 tiers, the shared house `job_<id>` stays in the pool with the weight 1. The catalogue house then has the weight 4.
 
+**Cellars** (`tools/structures/cellars.py`): the script makes a piece with a cellar for a home with no job sign, from its piece of the highest tier. The name is `<name>_cellar`, in the pool `homes_cellar`. The village plan does not place the piece. The field `cellar` of the building file of the home gives it (`BuildingCatalogue.cellarOfTemplate`).
+
+- **Room**: the cellar is under the house body. It has stone walls and a stone floor, 3 layers of air, 2 beds and a light. The ground floor of the home is its ceiling.
+- **Stair**: a stair goes down from the ground floor. The hole is under free positions, so no block of the ground floor moves. A villager walks down to the bed.
+- **Ground**: the blocks of the home stay at the same place. The origin of the piece is 4 layers lower, and `ground_y` is 5. The template has no block out of the cellar walls, so the soil stays there.
+- **Checks**: the checks of the tiers apply. The GameTest `CellarTemplateGameTests` compares each piece with its home, and checks that the walls close the cellar.
+- **Homes with no cellar**: a home with no space for the stair on its ground floor gets none.
+
 **Issues** (6 hours at most each, to open after the merge of this section):
 
 | Issue | Content | Estimate |
@@ -997,6 +1006,7 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
 - **Fields** (`BuildingFiles`, `BuildingMeta`):
   - `type`: `home`, `job_post`, `storehouse`, `barracks`, `forge`, `market`, `bank`, `field`, `mill`, `church`, `tavern`, `town_hall` or `stables`. `job`: the job id, necessary for `job_post`.
   - `tier` and `steps`: the tier of the piece and the templates of the next steps.
+  - `cellar`: the template of the building with a cellar. It has its own metadata file.
   - `styles`: `base`, `valeholm`, `sunreach` or `maritime`. With no value, the building is for all the land styles.
   - `culture`: the culture of the villages that use the building (`ashmark`, `valeholm` or `sunreach`), for a style that all the cultures share. With no value, the building is for all the cultures of its styles. `replaces`: the id of a building that this building replaces in these villages. The village plan reads the 2 fields from the plan version 29.
   - `structure`: the template of the base biome variant. With no value, the id of the file. `variants`: the template of each other biome variant.

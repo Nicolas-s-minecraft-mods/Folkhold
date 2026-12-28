@@ -1,6 +1,7 @@
 {
   "type": "home",
   "tier": 3,
+  "cellar": "folkhold_world:catalogue/sunreach/home/cottage_terrace_step3_cellar",
   "styles": [
     "sunreach"
   ],

@@ -1,6 +1,7 @@
 {
   "type": "home",
   "tier": 1,
+  "cellar": "folkhold_world:catalogue/valeholm/home/hut_turf_cellar",
   "styles": [
     "valeholm"
   ],

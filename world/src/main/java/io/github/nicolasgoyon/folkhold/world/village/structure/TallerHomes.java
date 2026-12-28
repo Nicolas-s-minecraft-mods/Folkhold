@@ -16,14 +16,15 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 /**
- * The homes with more storeys of a narrow village: a village whose ground does not hold the job posts and the home beds
- * of its level (plan version {@link PlanVersion#NARROW_STOREYS}).
+ * The homes with more storeys and with a cellar of a narrow village: a village whose ground does not hold the job
+ * posts and the home beds of its level (plan version {@link PlanVersion#NARROW_STOREYS}).
  *
  * <ul>
  *   <li>A home gets the piece of its next tier (see {@link BuildingCatalogue#tierOfTemplate}) with the same origin and
@@ -34,7 +35,10 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       can get a storey.</li>
  *   <li>The home with the lowest tier comes first, then the nearest home to the middle of the village. The highest tier
  *       is {@link BuildingTiers#narrowTier}.</li>
- *   <li>A home with no piece of a next tier keeps its piece, for example a cliff house.</li>
+ *   <li>When no home can get a storey and home beds are missing, the homes with no job sign get a cellar, the nearest
+ *       home first (plan version {@link PlanVersion#CELLARS}, see {@link BuildingCatalogue#cellarOfTemplate}). The
+ *       cellar has 2 beds. The piece has the home at the same place: its origin is lower.</li>
+ *   <li>A home with no piece of a next tier and no piece with a cellar keeps its piece, for example a cliff house.</li>
  *   <li>The homes of a cave village keep their piece: the rock is above them.</li>
  * </ul>
  */
@@ -45,10 +49,10 @@ final class TallerHomes {
     /** The elements of the buildings of the variant, by template. */
     private final Map<Identifier, StructurePoolElement> elements = new HashMap<>();
     private final IdentityHashMap<StructurePoolElement, TemplateSigns> signs = new IdentityHashMap<>();
-    /** The piece of each home with more storeys. */
+    /** The piece of each home with more storeys or with a cellar. */
     private final IdentityHashMap<PoolElementStructurePiece, PoolElementStructurePiece> taller =
             new IdentityHashMap<>();
-    /** The job posts and the home beds of the buildings, with the new storeys. */
+    /** The job posts and the home beds of the buildings, with the new storeys and the cellars. */
     private int posts;
     private int beds;
 
@@ -62,7 +66,7 @@ final class TallerHomes {
     }
 
     /**
-     * Gives more storeys to the homes of a village.
+     * Gives more storeys and cellars to the homes of a village.
      *
      * @param registries   the registries of the server
      * @param templates    the structure templates of the server
@@ -72,7 +76,7 @@ final class TallerHomes {
      * @param level        the level of the village
      * @param postTarget   the job posts of the level
      * @param bedTarget    the home beds that the village needs
-     * @return the homes with more storeys
+     * @return the homes with more storeys and with a cellar
      */
     static TallerHomes of(RegistryAccess registries, StructureTemplateManager templates, BuildingPools pools,
             List<PoolElementStructurePiece> buildings, BlockPos center, int level, int postTarget, int bedTarget) {
@@ -98,10 +102,16 @@ final class TallerHomes {
         while (grows && result.beds < bedTarget) {
             grows = result.addStorey(nearest, false) || result.addStorey(nearest, true);
         }
+        if (VillagePlanVersion.atLeast(PlanVersion.CELLARS)) {
+            buildings.stream()
+                    .sorted(Comparator.comparingDouble(piece -> piece.getBoundingBox().getCenter().distSqr(center)))
+                    .takeWhile(piece -> result.beds < bedTarget)
+                    .forEach(result::addCellar);
+        }
         return result;
     }
 
-    /** The piece of a building with its new storeys, or the piece itself. */
+    /** The piece of a building with its new storeys and its cellar, or the piece itself. */
     PoolElementStructurePiece piece(PoolElementStructurePiece building) {
         return taller.getOrDefault(building, building);
     }
@@ -123,16 +133,40 @@ final class TallerHomes {
         }
         PoolElementStructurePiece before = piece(lowest.get());
         StructurePoolElement element = next(before).orElseThrow();
-        PoolElementStructurePiece after = before instanceof CavePiece
-                ? new CavePiece(templates, element, before.getPosition(), before.getRotation())
-                : new PoolElementStructurePiece(templates, element, before.getPosition(),
-                        before.getGroundLevelDelta(), before.getRotation(), element.getBoundingBox(templates,
-                                before.getPosition(), before.getRotation()), LiquidSettings.APPLY_WATERLOGGING);
+        replace(lowest.get(), lowered(before, element, 0));
+        return true;
+    }
+
+    /** Gives a cellar to a home at its highest tier, when the home has a piece with a cellar. */
+    private void addCellar(PoolElementStructurePiece home) {
+        PoolElementStructurePiece before = piece(home);
+        Optional<Identifier> cellar = next(before).isPresent() ? Optional.empty()
+                : VillageReference.templateOf(registries, before.getElement())
+                        .flatMap(BuildingCatalogue::cellarOfTemplate);
+        cellar.map(elements::get).ifPresent(element -> replace(home, lowered(before, element,
+                element.getBoundingBox(templates, BlockPos.ZERO, Rotation.NONE).getYSpan()
+                        - before.getBoundingBox().getYSpan())));
+    }
+
+    /** The piece of an element with its origin a number of layers below a piece, and with the ground of this piece. */
+    private PoolElementStructurePiece lowered(PoolElementStructurePiece before, StructurePoolElement element,
+            int layers) {
+        BlockPos origin = before.getPosition().below(layers);
+        int ground = before.getGroundLevelDelta() + layers;
+        if (before instanceof CavePiece) {
+            return new CavePiece(templates, element, origin, ground, before.getRotation());
+        }
+        return new PoolElementStructurePiece(templates, element, origin, ground, before.getRotation(),
+                element.getBoundingBox(templates, origin, before.getRotation()), LiquidSettings.APPLY_WATERLOGGING);
+    }
+
+    /** Puts a piece in the place of a home, and counts its new job posts and home beds. */
+    private void replace(PoolElementStructurePiece home, PoolElementStructurePiece after) {
+        PoolElementStructurePiece before = piece(home);
         before.getJunctions().forEach(after::addJunction);
-        taller.put(lowest.get(), after);
+        taller.put(home, after);
         posts += signs(after).jobs().size() - signs(before).jobs().size();
         beds += signs(after).beds() - signs(before).beds();
-        return true;
     }
 
     private TemplateSigns signs(PoolElementStructurePiece piece) {
