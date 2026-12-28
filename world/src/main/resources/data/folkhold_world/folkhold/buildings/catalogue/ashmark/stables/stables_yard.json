@@ -41,8 +41,7 @@
       ],
       "facing": "north",
       "form": "job",
-      "mount": "board",
-      "size": "large"
+      "mount": "board"
     },
     "beds": 2,
     "work_blocks": 3

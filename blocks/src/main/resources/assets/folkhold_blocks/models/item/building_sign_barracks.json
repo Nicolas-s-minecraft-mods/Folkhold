@@ -1,3 +1,23 @@
 {
-  "parent": "folkhold_blocks:emblem/barracks"
+  "parent": "folkhold_blocks:emblem/barracks",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0.0,
+        3.75,
+        0
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ]
+    }
+  }
 }

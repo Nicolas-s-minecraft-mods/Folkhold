@@ -1,3 +1,23 @@
 {
-  "parent": "folkhold_blocks:emblem/tavern"
+  "parent": "folkhold_blocks:emblem/tavern",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        -0.341,
+        3.409,
+        0
+      ],
+      "scale": [
+        1.364,
+        1.364,
+        1.364
+      ]
+    }
+  }
 }

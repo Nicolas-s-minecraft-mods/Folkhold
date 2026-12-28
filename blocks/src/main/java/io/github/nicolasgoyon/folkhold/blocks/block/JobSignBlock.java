@@ -8,8 +8,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The sign of the building of a job: the frame of a {@link BuildingSignBlock} with the emblem of the job under its
- * arm. The {@link JobSignBlockEntity} keeps the job id, the icon item and the emblem. A job with no emblem model shows
+ * The sign of the building of a job: the plaque of a {@link BuildingSignBlock} with the emblem of the job. The {@link JobSignBlockEntity} keeps the job id, the icon item and the emblem. A job with no emblem model shows
  * a blank shield with the icon item on it. One block serves all the jobs.
  *
  * <p>The library does not read the job id. The world mod reads it.

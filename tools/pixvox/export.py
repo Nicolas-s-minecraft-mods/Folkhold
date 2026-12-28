@@ -8,7 +8,7 @@ Output (in blocks/src/main/resources/assets/folkhold_blocks):
 - models/block/<asset>.json: the model of the asset.
 - textures/block/<asset>/: the textures of the asset. The script makes this folder again at each run.
 - An asset emblem_<name> (see sign_emblems.py) is a sign emblem: its model goes to models/emblem/<name>.json and its
-  textures to textures/block/emblem/<name>/. Its faces have no cull face: the game moves the emblem under the arm of a
+  textures to textures/block/emblem/<name>/. Its faces have no cull face: the game puts the emblem on the plaque of a
   sign frame.
 
 The block states and the item models of the mod do not change. PixVox writes the formats of Minecraft 1.21.4 and

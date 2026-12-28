@@ -36,8 +36,7 @@
       ],
       "facing": "north",
       "form": "building",
-      "mount": "wall",
-      "size": "standard"
+      "mount": "wall"
     },
     "beds": 9,
     "work_blocks": 5

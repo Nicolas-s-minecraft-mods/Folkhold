@@ -215,7 +215,7 @@ public record PlotExport(BuildingMeta meta, Map<Identifier, CompoundTag> structu
             Direction facing = Optional.ofNullable(Direction.byName(properties.getStringOr("facing", "")))
                     .orElse(Direction.NORTH);
             return new BuildingMeta.Sign(pos, facing, definition.job().isPresent() ? "job" : "building",
-                    properties.getStringOr("form", BuildingMeta.Sign.POST), properties.getString("size"));
+                    properties.getStringOr("form", BuildingMeta.Sign.POST));
         });
     }
 

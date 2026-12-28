@@ -22,10 +22,10 @@ def vault(height):
 
 
 def front(t, wood, path):
-    """The door, the lights at its sides and the bank sign on a board over it."""
+    """The door, the lights at its sides and the bank sign over it."""
     v.wood_door(t, 4, 1, 2, "north", wood)
     kit.entrance(t, 4, 2, path)
-    v.building_sign(t, 4, 3, 1, "bank", form="board", size="large")
+    v.building_sign(t, 4, 3, 1, "bank", form="board")
     for x in (2, 6):
         t.set(x, 4, 1, *v.wall_torch("north"))
 

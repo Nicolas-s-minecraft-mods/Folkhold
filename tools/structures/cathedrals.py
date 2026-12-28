@@ -107,7 +107,7 @@ def twin_cathedral():
             if x != mid:
                 t.set(x, y, 3, "minecraft:polished_andesite")
     kit.jigsaw_door(t, mid, 3, "dark_oak", path="minecraft:stone_bricks")
-    v.building_sign(t, mid, 4, 2, "church", form="board", size="large")
+    v.building_sign(t, mid, 4, 2, "church", form="board")
     # Inside: the aisle, the benches, the altar, the light on the beams.
     for z in range(5, 20):
         t.set(mid, 1, z, "minecraft:red_carpet")
@@ -191,7 +191,7 @@ def great_stave_church():
     for x in (5, 11):
         v.log_post(t, x, 1, 1, 3, post)
     kit.jigsaw_door(t, mid, 2, "dark_oak")
-    v.building_sign(t, mid, 3, 0, "church", form="board", size="large")
+    v.building_sign(t, mid, 3, 0, "church", form="board")
     for z in (4, 8, 12, 16, 20):
         for x in (1, 15):
             t.set(x, 2, z, "minecraft:glass_pane")
@@ -284,7 +284,7 @@ def great_dome():
     for z in range(1, 4):
         t.set(8, 0, z, PLAIN)
     v.wood_door(t, 8, 1, 10, "north", "jungle")
-    v.building_sign(t, 8, 4, 9, "church", form="board", size="large")
+    v.building_sign(t, 8, 4, 9, "church", form="board")
     # The 2 towers with the bells.
     for cx in (2, 14):
         for y in range(1, 19):
