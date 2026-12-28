@@ -10412,8 +10412,7 @@ def stable_hall():
     t.set(4, 1, 16, *SMOKER)
     t.set(2, 1, 14, *BARREL)
     t.set(2, 2, 14, "minecraft:brown_carpet")
-    t.set(3, 2, z1, "minecraft:tripwire_hook", {"facing": "north", "attached": "false", "powered": "false"})
-    t.set(5, 2, z1, "minecraft:tripwire_hook", {"facing": "north", "attached": "false", "powered": "false"})
+    t.set(4, 2, z1 - 1, "minecraft:tripwire_hook", {"facing": "north", "attached": "false", "powered": "false"})
     # ---- the west lane under the eave, and the hay stack and the dung heap behind the hall.
     for z in range(1, 18):
         t.set(0, 0, z, "minecraft:dirt_path" if z % 4 else "minecraft:coarse_dirt")
