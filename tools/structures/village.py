@@ -54,6 +54,7 @@ import dataclasses
 import functools
 import json
 import math
+import multiprocessing
 import os
 import random
 import sys
@@ -3380,22 +3381,50 @@ def traps(t):
     return sorted(reached - out), sorted(dead)
 
 
+def in_parallel(work, items):
+    """The results of work(item) for each item, in the order of the items. The processes are copies of this one: work
+    can read the tables of the script, but its changes to them stay in its process. work is a function of a module, and
+    the items and the results are simple data. A system with no fork does the work in this process."""
+    if "fork" not in multiprocessing.get_all_start_methods():
+        return [work(item) for item in items]
+    sys.stdout.flush()
+    with multiprocessing.get_context("fork").Pool() as pool:
+        results = pool.map(functools.partial(guarded, work), items, chunksize=1)
+    problems = [problem for _, problem in results if problem is not None]
+    if problems:
+        raise SystemExit("\n".join(problems))
+    return [result for result, _ in results]
+
+
+def guarded(work, item):
+    """The result of work(item) and no problem, or no result and the message of the check that stops the script. A
+    process of a pool must not stop: the pool then waits for its result with no end."""
+    try:
+        return work(item), None
+    except SystemExit as problem:
+        return None, str(problem)
+
+
+def trap_problems(path):
+    """The traps in the templates of a building file."""
+    problems = []
+    with open(path, encoding="utf-8") as f:
+        meta = json.load(f)
+    for template in [meta["structure"], *sorted(meta.get("variants", {}).values())]:
+        cells, ladders = traps(read_template(os.path.join(DATA, "structure", *template.split(":")[1].split("/"))
+                                             + ".nbt"))
+        if cells or ladders:
+            problems.append(f"{template}: trap positions {cells[:8]}{' ...' if len(cells) > 8 else ''}, "
+                            f"tops of ladders with no way off {ladders}")
+    return problems
+
+
 def check_traps():
     """Each building file of the mod has no trap (see traps), in each template of the file: a villager that gets into
     a building can always walk out of it. The check reads the structure files. Each problem stops the script."""
-    problems = []
-    for folder, _, files in sorted(os.walk(BUILDINGS)):
-        for file in sorted(files):
-            if not file.endswith(".json"):
-                continue
-            with open(os.path.join(folder, file), encoding="utf-8") as f:
-                meta = json.load(f)
-            for template in [meta["structure"], *sorted(meta.get("variants", {}).values())]:
-                path = os.path.join(DATA, "structure", *template.split(":")[1].split("/")) + ".nbt"
-                cells, ladders = traps(read_template(path))
-                if cells or ladders:
-                    problems.append(f"{template}: trap positions {cells[:8]}{' ...' if len(cells) > 8 else ''}, "
-                                    f"tops of ladders with no way off {ladders}")
+    files = [os.path.join(folder, file) for folder, _, names in sorted(os.walk(BUILDINGS)) for file in sorted(names)
+             if file.endswith(".json")]
+    problems = [problem for found in in_parallel(trap_problems, files) for problem in found]
     if problems:
         raise SystemExit("A villager can get to a place in these buildings and not walk out:\n" + "\n".join(problems))
 
@@ -7114,6 +7143,7 @@ def structure():
     }
 
 
+@functools.cache
 def imported_files():
     """The files on the disk that this script does not write: the building files with another source than this script
     (the buildings that scripts/buildings.py imports), and their templates."""
@@ -7599,19 +7629,28 @@ def check_catalogue_piece(name, t):
             raise SystemExit(f"{name}: blocks next to the entrance on the street row {blocked}")
 
 
-def write_catalogue(imported):
-    """Writes the template of each catalogue building for each biome variant of the base style. The files of imported
-    stay as they are (see imported_files)."""
-    for name, piece in CATALOGUE.items():
-        for v in VARIANTS:
-            t = catalogue_template(piece, v)
-            check_catalogue_piece(catalogue_path(piece, name, v), t)
-            check_sign_space(t, catalogue_path(piece, name, v))
-            path = os.path.join(DATA, "structure", *catalogue_path(piece, name, v).split("/")) + ".nbt"
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            if path in imported:
-                continue
+def write_catalogue_piece(name):
+    """Writes the template of a catalogue building for each biome variant. Returns the paths of the files."""
+    piece = CATALOGUE[name]
+    imported = imported_files()
+    paths = []
+    for v in VARIANTS:
+        t = catalogue_template(piece, v)
+        check_catalogue_piece(catalogue_path(piece, name, v), t)
+        check_sign_space(t, catalogue_path(piece, name, v))
+        path = os.path.join(DATA, "structure", *catalogue_path(piece, name, v).split("/")) + ".nbt"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if path not in imported:
             t.write(path)
+            paths.append(path)
+    return paths
+
+
+def write_catalogue():
+    """Writes the template of each catalogue building for each biome variant of the base style. The files of an
+    imported building stay as they are (see imported_files)."""
+    for paths in in_parallel(write_catalogue_piece, list(CATALOGUE)):
+        for path in paths:
             print("wrote", os.path.normpath(path))
 
 
@@ -14563,34 +14602,42 @@ for _piece, _weight, _type, _builds in (
                                                     _culture, _type, _culture, f"village/maritime/{_piece}")
 
 
+def write_village_piece(item):
+    """Writes a piece of a variant: item is the index of the variant in all_variants() + [CAVE] and the name of the
+    piece. Returns the path of the file, or None for the piece of an imported building."""
+    index, name = item
+    v = (all_variants() + [CAVE])[index]
+    build = v.pieces[name]
+    path = os.path.join(DATA, "structure", *v.path("").split("/"), *(name + ".nbt").split("/"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    raw = build() if name in STEP_NAMES else wall_beds(build())
+    t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture, blades=not v.cave,
+               others=() if v.cave else step_family(v, name))
+    check_bed_heads(t, v.path(name))
+    check_sign_space(t, v.path(name))
+    check_bed_walls(t, v.path(name))
+    if path in imported_files():
+        return None
+    t.write(path)
+    return path
+
+
 def main():
     imported = imported_files()
     storeys.add_tiers()
     check_home_steps()
     check_cliff_houses()
     check_stone_pieces()
-    for v in all_variants() + [CAVE]:
-        folder = os.path.join(DATA, "structure", *v.path("").split("/"))
-        os.makedirs(folder, exist_ok=True)
-        for name, build in v.pieces.items():
-            path = os.path.join(folder, *(name + ".nbt").split("/"))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            raw = build() if name in STEP_NAMES else wall_beds(build())
-            t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture, blades=not v.cave,
-                       others=() if v.cave else step_family(v, name))
-            check_bed_heads(t, v.path(name))
-            check_sign_space(t, v.path(name))
-            check_bed_walls(t, v.path(name))
-            if path in imported:
-                continue
-            t.write(path)
-            print("wrote", os.path.normpath(path))
+    for index, v in enumerate(all_variants() + [CAVE]):
+        for path in in_parallel(write_village_piece, [(index, name) for name in v.pieces]):
+            if path is not None:
+                print("wrote", os.path.normpath(path))
         for name, data in pools(v).items():
             write_json(os.path.join(WORLDGEN, "template_pool", *v.path(name).split("/")) + ".json", data)
         for name, data in processor_lists(v).items():
             write_json(os.path.join(WORLDGEN, "processor_list", *v.path(name).split("/")) + ".json", data)
     write_json(os.path.join(WORLDGEN, "structure", "village.json"), structure())
-    write_catalogue(imported)
+    write_catalogue()
     for path, meta in {**building_files(), **catalogue_files()}.items():
         if path not in imported:
             write_json(path, meta)

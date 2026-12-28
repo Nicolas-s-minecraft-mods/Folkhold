@@ -557,6 +557,11 @@ def tiers(name, piece):
     return pieces
 
 
+def tiers_of(name):
+    """The pieces of the tiers 2 and 3 of the catalogue building with this name."""
+    return tiers(name, v.CATALOGUE[name])
+
+
 def add_tiers():
     """Adds the pieces of the tiers 2 and 3 of the homes and the house-workshops to the catalogue: <name>_step<tier>.
     They are in the pools jobs_step<tier> and homes_step<tier>: the village plan does not place them.
@@ -564,10 +569,11 @@ def add_tiers():
     A house of a job in the base style takes the place of the shared house of the job only when it has 3 tiers. Else the
     shared house stays in the pool with a weight of 1, and the house of the catalogue has a weight of SMALL_WEIGHT:
     a village then has houses of the job that grow in place."""
-    for name, piece in list(v.CATALOGUE.items()):
-        if piece.tier > 1 or name in ONE_TIER | SMALL or not is_home(name, piece):
-            continue
-        for tier, t in enumerate(tiers(name, piece), start=2):
+    names = [name for name, piece in v.CATALOGUE.items()
+             if piece.tier == 1 and name not in ONE_TIER | SMALL and is_home(name, piece)]
+    for name, pieces in zip(names, v.in_parallel(tiers_of, names)):
+        piece = v.CATALOGUE[name]
+        for tier, t in enumerate(pieces, start=2):
             pool = f"{'jobs' if v.has_job(t) else 'homes'}_step{tier}"
             v.CATALOGUE[f"{name}_step{tier}"] = dataclasses.replace(
                 piece, build=lambda t=t: copy(t), pools={pool: 1}, replaces=None, tier=tier, first=name)
