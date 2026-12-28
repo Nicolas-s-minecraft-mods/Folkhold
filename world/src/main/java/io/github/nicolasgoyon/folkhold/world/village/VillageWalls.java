@@ -25,6 +25,8 @@ import net.minecraft.core.BlockPos;
 public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approaches, List<VillageGround> grounds) {
     /** A position in front of a gate, at this distance from its line or nearer, is not in the wall of the gate. */
     private static final int GATE_FRONT = 2;
+    /** The outline of an inner wall can be nearer to the heart than its gates by this distance, in blocks. */
+    private static final int INNER_MARGIN = 4;
 
     /** Copies the lists. */
     public VillageWalls {
@@ -143,16 +145,18 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
     }
 
     /**
-     * The approaches of the gates of the inner walls that are between a position and the inside of these walls. An
-     * inner wall is a wall of a free outline with openings, thus it closes no ground.
+     * The approaches of the gates of the inner walls that a position can be out of. An inner wall is a wall of a free
+     * outline that closes no ground: it can have openings, and its gates can close it. A position is in front of such a
+     * gate, or at its distance from the heart or farther (less {@link #INNER_MARGIN} blocks): the walls are round.
      *
      * @param pos the position
-     * @return the approaches with the position on their side of the gate
+     * @return the approaches
      */
     public List<VillageExits.Approach> innerGates(BlockPos pos) {
         return grounds.isEmpty() ? List.of() : approaches.stream()
                 .filter(approach -> grounds.stream().noneMatch(ground -> isGateOf(approach, ground))
-                        && outward(approach, pos) > 0)
+                        && (outward(approach, pos) > 0
+                                || distance(pos) >= distance(middle(approach)) - INNER_MARGIN))
                 .toList();
     }
 
@@ -198,6 +202,11 @@ public record VillageWalls(BlockPos heart, List<VillageExits.Approach> approache
         int front = outward(approach, pos);
         int side = Math.abs((pos.getX() - middle.getX()) * out.getZ() + (pos.getZ() - middle.getZ()) * out.getX());
         return front >= 0 && front <= GATE_FRONT && side <= approach.gates().size() / 2 + 1;
+    }
+
+    /** The horizontal distance of a position from the heart. */
+    private double distance(BlockPos pos) {
+        return Math.hypot(pos.getX() - heart.getX(), pos.getZ() - heart.getZ());
     }
 
     /** The distance of a position from the line of a gate, more than 0 on the outer side. */
