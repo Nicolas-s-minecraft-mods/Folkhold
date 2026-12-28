@@ -8,10 +8,10 @@ import random
 import village as v
 from trades import kit
 
-FARMER = ("farmer", "minecraft:wheat")
-GARDENER = ("gardener", "minecraft:pumpkin")
-JUNGLE_GARDENER = ("gardener_jungle", "minecraft:cocoa_beans")
-SHEPHERD = ("shepherd", "minecraft:shears")
+FARMER = "farmer"
+GARDENER = "gardener"
+JUNGLE_GARDENER = "gardener_jungle"
+SHEPHERD = "shepherd"
 
 
 def field(t, rng, x0, x1, z0, z1, crops, water):
@@ -103,7 +103,7 @@ def farmstead():
     kit.barrel(t, 6, 5)
     kit.chest(t, 2, 5, "east")
     kit.lamp(t, 4, 6, 3)
-    v.job_sign_on(t, 5, 1, 0, *FARMER)
+    v.job_sign_on(t, 5, 1, 0, FARMER)
     return t
 
 
@@ -145,7 +145,7 @@ def turf_farm():
     kit.barrel(t, 6, 11)
     v.cloth_table(t, 6, 1, 12)
     kit.lamp(t, 4, 12, 3, 1)
-    v.job_sign_on(t, 2, 1, 0, *FARMER)
+    v.job_sign_on(t, 2, 1, 0, FARMER)
     return t
 
 
@@ -186,7 +186,7 @@ def terrace_farm():
     kit.chest(t, 4, 11, "north")
     kit.barrel(t, 2, 7)
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 6, 1, 0, *FARMER)
+    v.job_sign_on(t, 6, 1, 0, FARMER)
     return t
 
 
@@ -246,7 +246,7 @@ def trellis_house(jungle):
     kit.chest(t, 4, 7, "north")
     # The lamp is over the chest: the builder of the ridge stands in the free columns next to it.
     kit.lamp(t, 4, 7, 3, 2)
-    v.job_sign_on(t, 5, 1, 0, *(JUNGLE_GARDENER if jungle else GARDENER))
+    v.job_sign_on(t, 5, 1, 0, JUNGLE_GARDENER if jungle else GARDENER)
     return t
 
 
@@ -320,7 +320,7 @@ def glass_garden(jungle):
     kit.barrel(t, 2, 11)
     kit.chest(t, 6, 11, "west")
     kit.lamp(t, 4, 13, 3, 1)
-    v.job_sign_on(t, 5, 1, 0, *(JUNGLE_GARDENER if jungle else GARDENER))
+    v.job_sign_on(t, 5, 1, 0, JUNGLE_GARDENER if jungle else GARDENER)
     return t
 
 
@@ -376,7 +376,7 @@ def water_garden(jungle):
     kit.barrel(t, 2, 8)
     kit.chest(t, 4, 11, "north")
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 5, 1, 0, *(JUNGLE_GARDENER if jungle else GARDENER))
+    v.job_sign_on(t, 5, 1, 0, JUNGLE_GARDENER if jungle else GARDENER)
     return t
 
 
@@ -412,7 +412,7 @@ def fold_house():
     kit.lamp(t, 4, 6, 2)
     kit.lamp(t, 6, 6, 2)
     v.path_to_door(t, 6, 5)
-    v.job_sign_on(t, 6, 1, 0, *SHEPHERD)
+    v.job_sign_on(t, 6, 1, 0, SHEPHERD)
     return t
 
 
@@ -448,7 +448,7 @@ def long_fold():
     kit.barrel(t, 4, 14)
     kit.beds(t, (2, 13, "south"), (6, 13, "south"))
     kit.lamp(t, 4, 12, 3, 3)
-    v.job_sign_on(t, 8, 1, 0, *SHEPHERD)
+    v.job_sign_on(t, 8, 1, 0, SHEPHERD)
     return t
 
 
@@ -491,7 +491,7 @@ def wool_tent():
     kit.barrel(t, 6, 8)
     kit.chest(t, 6, 9, "west")
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 7, 1, 0, *SHEPHERD)
+    v.job_sign_on(t, 7, 1, 0, SHEPHERD)
     return t
 
 

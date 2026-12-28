@@ -288,9 +288,9 @@ python3 tools/pixvox/export.py            # models/block/<model>.json and textur
 python3 tools/pixvox/export.py --review   # also the review boards, in build/pixvox
 ```
 
-A description can make more than one model. The brazier has a lit model (`brazier_lit`) and a model that does not burn (`brazier`). The building signs have a model for each kind of building (`building_sign_<kind>`). The quest board has a model for the board, a model for each paper and a model with all the papers for the item. The block states and the item models do not come from PixVox. Two descriptions also run as scripts and write the other resources of their blocks:
+A description can make more than one model. The brazier has a lit model (`brazier_lit`) and a model that does not burn (`brazier`). The signs have a model for each form and culture (`sign_frame_<culture>_<form>`), and each emblem has its own description in `tools/pixvox/emblems`. The quest board has a model for the board, a model for each paper and a model with all the papers for the item. The block states and the item models do not come from PixVox. Two descriptions also run as scripts and write the other resources of their blocks:
 
-- `building_signs.py`: the block states, the item models, the loot tables, the tag and the names of the signs.
+- `building_signs.py`: the block states, the items, the loot tables, the tags and the names of the signs. Each sign is one block.
 - `quest_board.py`: the multipart block state of the 9 parts of the board, the model of the other parts and the item model.
 
 ```bash

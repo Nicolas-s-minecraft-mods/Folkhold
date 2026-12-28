@@ -12,8 +12,8 @@ and #968 (greedy village plan). The note changes no code.
   roof line, thus a player names the type from 16 blocks.
 - A plot has a size class from XS (7 x 7) to XXL (21 x 29). The classes up to the wide plots of today fit the current
   plan. The larger classes need #1258.
-- A job sign shows an emblem of its job: a cut-out shape on an iron or wood bracket. One block serves all the jobs.
-  The emblem comes from the job file.
+- A job sign shows an emblem of its job: a cut-out shape on an iron or wood bracket. Each job has its own
+  block.
 - A building is a structure file with a metadata file. The files come from the mod, from data packs, or from a
   folder of the player. The mod reads `.nbt`, `.schem` (Sponge) and `.litematic` files.
 - A file of another person ships in the mod only under CC0 or CC BY with the attribution. The folder of the player is
@@ -29,8 +29,6 @@ and #968 (greedy village plan). The note changes no code.
   houses (17 x 10).
 - The village buildings are the bank, the storehouse, the barracks, the forge, the market and the windmill (9 x 8).
   The villages have no church, no tavern, no stables, no town hall and no watermill.
-- The job sign (`folkhold_blocks:job_sign`) is a stand with a square plaque. The block entity keeps the job and an icon
-  item. The renderer shows the icon item on a field of 8 x 8 pixels. All the jobs have the same outline.
 - The images of the playtests show rows of houses with the same gable, the same roof and the same width.
 
 ## Inspiration and sources
@@ -224,17 +222,17 @@ the market.
 
 ### Block and models
 
-- The block `folkhold_blocks:job_sign` and its block entity stay. The saved job and the saved icon stay.
-- New block state properties: `form` (`wall`, `post`, `hanging`) and `frame` (`valeholm`, `ashmark`, `sunreach`). A
-  saved sign with no value gets `post` and `ashmark`: it keeps the look of a stand.
-- The job file gets an optional field `emblem`, for example `"emblem": "folkhold_blocks:anvil"`. With no field, the
-  emblem is `folkhold_blocks:<job path>` when this model exists. Else the sign shows a blank shield with the icon item.
-- Each emblem is a model in `assets/<namespace>/models/emblem/<id>.json`. The client loads all the models of this
-  folder. Thus a resource pack adds an emblem with no code.
-- A baked model adds the quads of the emblem to the quads of the frame. The block entity gives the emblem id as model
-  data. Thus the emblem is in the chunk mesh, and the sign has no cost on each frame.
-- One block with an emblem from the job is better than one block for each job. A data pack job gets a sign, the saved
-  signs do not change, and the item list stays short.
+- Each job of the mod has its own block `folkhold_blocks:job_sign_<job>`, and the block gives the job. The buildings
+  contain these blocks.
+- The block `folkhold_blocks:job_sign` is a blank sign for the jobs with no block, for example a job of a data pack.
+  Its block entity keeps the job.
+- The block state properties are `facing`, `form` (`wall`, `post`, `hanging`, `board`) and `frame` (`valeholm`,
+  `ashmark`, `sunreach`). A saved sign with no value gets `post` and `ashmark`.
+- Each emblem is a PixVox script in `tools/pixvox/emblems`. PixVox makes the models before the runtime.
+- The block states select the model of the frame and the model of the emblem. The signs have no client code.
+- One block for each job is better than one block with the job in its data: each sign is a simple block that a
+  resource pack or a structure file uses as any other block. The cost is a longer item list, and a job of a data pack
+  has no emblem.
 
 ### Emblems
 
@@ -266,17 +264,16 @@ the market.
 | tanner | Hide on a frame |
 | weaver | Spindle with thread |
 | tinker | Lantern |
-| no job or unknown job | Blank shield with the icon item |
+| no job or unknown job | Blank shield |
 
 The church, the tavern, the stables and the town hall get building sign kinds with the same 3 forms: a bell, a mug, a
 horseshoe on a door and a key.
 
 ### Textures and checks
 
-- The script `tools/pixvox/job_emblems.py` paints each emblem as a voxel volume of 16 x 16 x 2 with the palette of
-  `tools/pixvox/_palette.py`. The script `tools/pixvox/export.py` writes the models and the textures. The scripts make
-  all the textures.
-- A JUnit test checks that each job file has an emblem model, or the fallback on purpose.
+- The scripts of `tools/pixvox/emblems` paint each emblem as a voxel volume with 32 pixels for each block. The script
+  `tools/pixvox/export.py` writes the models and the textures. The scripts make all the textures.
+- A JUnit test checks that each job file has a job sign block.
 - A debug command places each emblem in the 3 forms and the 3 frames, with labels. A HeadlessPlaytest scenario takes
   images at 4, 8 and 16 blocks, at noon and at night, at 854 x 480 and 1280 x 720 pixels.
 - The agent looks at each image and names each emblem at 16 blocks before it reads the labels.

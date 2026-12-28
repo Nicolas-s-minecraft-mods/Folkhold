@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
@@ -141,7 +142,7 @@ public final class FishingPortGameTests {
     public static void eachBuildingHasItsSignature(GameTestHelper helper) {
         Map<String, Map<Block, Integer>> needs = Map.of(
                 "fishing_hut", Map.of(Blocks.COBWEB, 2, Blocks.BARREL, 1, Blocks.SMOKER, 1,
-                        ModBlocks.JOB_SIGN.get(), 1),
+                        ModBlocks.jobSign(JobSignKind.FISHER), 1),
                 "fish_market", Map.of(ModBlocks.buildingSign(BuildingSignKind.MARKET), 1, Blocks.BARREL, 1),
                 "smokehouse", Map.of(ModBlocks.buildingSign(BuildingSignKind.STOREHOUSE), 1, Blocks.SMOKER, 1,
                         Blocks.BARREL, 1, Blocks.CAMPFIRE, 1));

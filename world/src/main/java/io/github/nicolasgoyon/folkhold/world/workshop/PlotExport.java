@@ -1,14 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.workshop;
 
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
-import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
-import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingChecks;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingStubs;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.building.PaletteProcessor;
 import io.github.nicolasgoyon.folkhold.world.village.building.TemplateTags;
 import java.util.ArrayList;
@@ -179,38 +177,26 @@ public record PlotExport(BuildingMeta meta, Map<Identifier, CompoundTag> structu
         return Optional.of((box.minX() + box.maxX()) / 2);
     }
 
-    /** Gives each job sign the job of the building, with the icon of the job. */
+    /** Gives each job sign the job of the building. A sign of the same job stays. */
     private static void setJob(CompoundTag tag, Definition definition) {
         if (definition.job().isEmpty()) {
             return;
         }
         String id = definition.job().get();
-        Job job = EconomyData.jobs().get(id);
         for (TemplateTags.Entry entry : TemplateTags.entries(tag)) {
-            if (!entry.state().getStringOr("Name", "").equals(BuildingTemplates.JOB_SIGN)) {
+            String block = entry.state().getStringOr("Name", "");
+            if (!JobSigns.isJobSign(block) || JobSigns.job(block, entry.nbt()).equals(id)) {
                 continue;
             }
-            CompoundTag nbt = entry.nbt() == null ? new CompoundTag() : entry.nbt().copy();
-            if (nbt.getStringOr(JobSignBlockEntity.JOB, "").equals(id)) {
-                continue;
-            }
-            nbt.putString("id", BuildingTemplates.JOB_SIGN);
-            nbt.putString(JobSignBlockEntity.JOB, id);
-            nbt.remove(JobSignBlockEntity.ICON);
-            if (job != null && !job.recipe().outputs().isEmpty()) {
-                nbt.putString(JobSignBlockEntity.ICON, job.recipe().outputs().get(0).item());
-            }
-            TemplateTags.setBlock(tag, entry.pos(), entry.state(), nbt);
+            CompoundTag state = entry.state().copy();
+            state.putString("Name", JobSigns.blockId(id));
+            TemplateTags.setBlock(tag, entry.pos(), state, JobSigns.data(id));
         }
     }
 
     /** The anchor of the first sign of the job or of the type, or empty for a building with no such sign. */
     private static Optional<BuildingMeta.Sign> sign(CompoundTag tag, Definition definition) {
-        Optional<String> block = signBlock(definition);
-        if (block.isEmpty()) {
-            return Optional.empty();
-        }
-        return TemplateTags.find(tag, block.get()).stream().findFirst().map(pos -> {
+        return signs(tag, definition).stream().findFirst().map(pos -> {
             CompoundTag properties = TemplateTags.blockState(tag, pos).getCompoundOrEmpty("Properties");
             Direction facing = Optional.ofNullable(Direction.byName(properties.getStringOr("facing", "")))
                     .orElse(Direction.NORTH);
@@ -219,9 +205,17 @@ public record PlotExport(BuildingMeta meta, Map<Identifier, CompoundTag> structu
         });
     }
 
-    /** The id of the sign block of a building: the job sign, or the building sign of its type. */
+    /** The positions of the job signs of a building with a job, or of the building signs of its type. */
+    private static List<BlockPos> signs(CompoundTag tag, Definition definition) {
+        if (definition.job().isPresent()) {
+            return TemplateTags.find(tag, JobSigns::isJobSign);
+        }
+        return signBlock(definition).map(block -> TemplateTags.find(tag, block)).orElse(List.of());
+    }
+
+    /** The id of the sign block of a building: the sign of its job, or the building sign of its type. */
     static Optional<String> signBlock(Definition definition) {
-        return definition.job().isPresent() ? Optional.of(BuildingTemplates.JOB_SIGN)
+        return definition.job().isPresent() ? definition.job().map(JobSigns::blockId)
                 : BuildingTemplates.signKind(definition.type()).map(kind -> BuildingTemplates.BUILDING_SIGN + kind);
     }
 

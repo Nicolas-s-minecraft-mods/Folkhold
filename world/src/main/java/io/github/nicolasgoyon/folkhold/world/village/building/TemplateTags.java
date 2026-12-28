@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -201,9 +202,20 @@ public final class TemplateTags {
      * @return the positions, in the order of the blocks
      */
     public static List<BlockPos> find(CompoundTag tag, String name) {
+        return find(tag, name::equals);
+    }
+
+    /**
+     * The positions of the blocks with a name that a test accepts.
+     *
+     * @param tag  the structure tag
+     * @param name the test of the block id
+     * @return the positions, in the order of the blocks
+     */
+    public static List<BlockPos> find(CompoundTag tag, Predicate<String> name) {
         List<BlockPos> found = new ArrayList<>();
         for (CompoundTag block : blocks(tag)) {
-            if (palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", "").equals(name)) {
+            if (name.test(palette(tag).getCompoundOrEmpty(block.getIntOr("state", 0)).getStringOr("Name", ""))) {
                 found.add(pos(block));
             }
         }

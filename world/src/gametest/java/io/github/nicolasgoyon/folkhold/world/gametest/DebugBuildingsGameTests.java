@@ -1,6 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
-import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -133,7 +133,7 @@ public final class DebugBuildingsGameTests {
                 BlockState state = level.getBlockState(pos);
                 if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD) {
                     beds++;
-                } else if (state.is(ModBlocks.JOB_SIGN.get())) {
+                } else if (JobSignBlock.isJobSign(state)) {
                     jobSigns++;
                 }
             }

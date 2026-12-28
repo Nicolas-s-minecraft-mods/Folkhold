@@ -13,3 +13,10 @@
 *.litematic binary
 *.png binary
 *.mrpack binary
+
+# Generated files (see "Blocks from PixVox" and the workflow "Generated files"): GitHub hides them in a pull request.
+blocks/src/main/resources/assets/folkhold_blocks/models/** linguist-generated
+blocks/src/main/resources/assets/folkhold_blocks/blockstates/** linguist-generated
+blocks/src/main/resources/assets/folkhold_blocks/textures/** linguist-generated
+world/src/main/resources/data/folkhold_world/structure/** linguist-generated
+world/src/main/resources/data/folkhold_world/folkhold/buildings/** linguist-generated

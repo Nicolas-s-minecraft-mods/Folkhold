@@ -3,16 +3,15 @@ package io.github.nicolasgoyon.folkhold.world.command;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignFrame;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
-import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.TreeMap;
-import javax.annotation.Nullable;
+import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -35,15 +34,12 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * behind, and the wall form on a bar out of a stone brick wall at the back. The hanging and wall signs leave 2 free
  * blocks under them. The board form is on the back of the wall: look at it from the south. An oak sign on the wall
  * gives the name of the sign. A lantern stands between the columns for the night views.
- * The columns: the building signs of each kind, the job sign of each job, and the job signs with another emblem
- * ({@link #EXTRA_EMBLEMS}).
+ * The columns: the building sign of each kind, the job sign of each kind, and the blank job sign of each job with no
+ * kind (a job of a data pack).
  *
  * <p>The row changes the blocks of its box with no undo: use it in a test world.
  */
 public final class DebugSigns {
-    /** The job signs with an emblem that is not the emblem of the job: the herbalist cottage of the forager. */
-    static final List<String> EXTRA_EMBLEMS = List.of("folkhold_blocks:herbalist");
-
     /** The distance between two columns, in blocks. */
     private static final int STEP = 2;
     /** The Z of the beam and of the hanging signs under it, in blocks from the origin. */
@@ -56,25 +52,23 @@ public final class DebugSigns {
     private DebugSigns() {
     }
 
-    /** One column of the row: a building sign kind, or a job with an optional emblem. */
-    record Column(String label, @Nullable BuildingSignKind kind, String job, @Nullable Identifier emblem,
-            @Nullable Identifier icon) {
+    /** One column of the row: a sign block, with the job for a blank job sign (else an empty string). */
+    record Column(String label, Block block, String job) {
     }
 
-    /** The columns of the row: the building signs, then the jobs in the order of their ids, then the extra emblems. */
+    /** The columns of the row: the building signs, the job signs, then the blank signs of the jobs with no kind. */
     static List<Column> columns() {
         List<Column> columns = new ArrayList<>();
         for (BuildingSignKind kind : BuildingSignKind.values()) {
-            columns.add(new Column(kind.serializedName(), kind, "", null, null));
+            columns.add(new Column(kind.serializedName(), ModBlocks.buildingSign(kind), ""));
         }
-        for (Job job : new TreeMap<>(EconomyData.jobs()).values()) {
-            Identifier icon = job.recipe().outputs().isEmpty() ? null
-                    : Identifier.tryParse(job.recipe().outputs().get(0).item());
-            columns.add(new Column(Identifier.parse(job.id()).getPath(), null, job.id(), null, icon));
+        for (JobSignKind kind : JobSignKind.values()) {
+            columns.add(new Column(kind.getSerializedName(), ModBlocks.jobSign(kind), ""));
         }
-        for (String emblem : EXTRA_EMBLEMS) {
-            Identifier id = Identifier.parse(emblem);
-            columns.add(new Column(id.getPath(), null, "forager", id, null));
+        for (String job : new TreeSet<>(EconomyData.jobs().keySet())) {
+            if (JobSignKind.ofJob(job).isEmpty()) {
+                columns.add(new Column(Identifier.parse(job).getPath(), ModBlocks.JOB_SIGN.get(), job));
+            }
         }
         return columns;
     }
@@ -120,13 +114,11 @@ public final class DebugSigns {
 
     private static void sign(ServerLevel level, BlockPos pos, Column column, SignForm form, SignFrame frame,
             Direction facing) {
-        Block block = column.kind() != null ? ModBlocks.buildingSign(column.kind()) : ModBlocks.JOB_SIGN.get();
-        BlockState state = block.defaultBlockState().setValue(BuildingSignBlock.FACING, facing)
+        BlockState state = column.block().defaultBlockState().setValue(BuildingSignBlock.FACING, facing)
                 .setValue(BuildingSignBlock.FORM, form).setValue(BuildingSignBlock.FRAME, frame);
         level.setBlock(pos, state, Block.UPDATE_CLIENTS);
-        if (column.kind() == null && level.getBlockEntity(pos) instanceof JobSignBlockEntity sign) {
-            sign.setJob(column.job(), column.icon());
-            sign.setEmblem(column.emblem());
+        if (level.getBlockEntity(pos) instanceof JobSignBlockEntity sign) {
+            sign.setJob(column.job());
         }
     }
 

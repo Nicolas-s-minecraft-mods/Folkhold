@@ -8,7 +8,7 @@ LEAVES = {"distance": "7", "persistent": "true", "waterlogged": "false"}
 
 
 def herb_sign(t, x, z=0):
-    v.job_sign(t, x, 1, z, *v.FORAGER, emblem=v.HERBALIST)
+    v.job_sign(t, x, 1, z, v.HERBALIST)
 
 
 def brewing(t, x, z):

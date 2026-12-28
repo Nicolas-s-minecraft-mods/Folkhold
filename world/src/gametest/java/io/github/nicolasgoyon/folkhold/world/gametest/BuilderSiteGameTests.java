@@ -1,7 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
@@ -39,6 +39,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -54,7 +55,6 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -119,7 +119,7 @@ public final class BuilderSiteGameTests {
     private static final String PLANKS = "minecraft:oak_planks";
     private static final String CALCITE = "minecraft:calcite";
     /** The job of the job sign of the tests. */
-    private static final String JOB = "blacksmith";
+    private static final String PACK_JOB = "test_pack:potter";
     /** The number of blocks of the wall of the tests: 4 × 2. */
     private static final int WALL_BLOCKS = 8;
     private static final int CALCITE_BLOCKS = 4;
@@ -223,29 +223,14 @@ public final class BuilderSiteGameTests {
         return id;
     }
 
-    /** The job sign at a position of the test. */
-    private static JobSignBlockEntity jobSign(GameTestHelper helper, BlockPos pos) {
-        if (helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof JobSignBlockEntity sign) {
-            return sign;
-        }
-        throw helper.assertionException(Component.literal("No job sign at " + helper.absolutePos(pos)));
-    }
-
-    /** Checks the block, the job id and the icon of the job sign at a position of the test. */
-    private static void checkJobSign(GameTestHelper helper, BlockPos pos, Identifier icon, String when) {
-        helper.assertTrue(helper.getBlockState(pos).getValue(JobSignBlock.FACING) == Direction.EAST,
-                "The job sign must face east " + when);
-        JobSignBlockEntity sign = jobSign(helper, pos);
-        helper.assertTrue(sign.job().equals(JOB), "The job sign must keep its job " + when + ": " + sign.job());
-        helper.assertTrue(sign.icon().equals(Optional.of(icon)),
-                "The job sign must keep its icon " + when + ": " + sign.icon());
-        helper.assertTrue(sign.iconStack().is(BuiltInRegistries.ITEM.getValue(icon)),
-                "The job sign must give the icon item " + when + ": " + sign.iconStack());
-        // The data for the clients.
-        CompoundTag update = sign.getUpdateTag(helper.getLevel().registryAccess());
-        helper.assertTrue(update.getStringOr(JobSignBlockEntity.JOB, "").equals(JOB)
-                && update.getStringOr(JobSignBlockEntity.ICON, "").equals(icon.toString()),
-                "The update of the clients must have the job and the icon " + when + ": " + update);
+    /** Checks the block and the job of the blank job sign at a position of the test. */
+    private static void checkBlankSign(GameTestHelper helper, BlockPos pos, String when) {
+        BlockState state = helper.getBlockState(pos);
+        helper.assertTrue(state.is(ModBlocks.JOB_SIGN.get())
+                && state.getValue(BuildingSignBlock.FACING) == Direction.EAST,
+                "The blank job sign must face east " + when + ": " + state);
+        Optional<String> job = JobSigns.jobAt(helper.getLevel(), helper.absolutePos(pos));
+        helper.assertTrue(job.equals(Optional.of(PACK_JOB)), "The job sign must keep its job " + when + ": " + job);
     }
 
     /**
@@ -384,7 +369,7 @@ public final class BuilderSiteGameTests {
     }
 
     /**
-     * A job sign keeps its job id and its icon in a structure template. The test captures a job sign as a template.
+     * A blank job sign keeps its job id in a structure template. The test captures a job sign as a template.
      * The placement of the template gives the data, and the builders of the village build the sign with its data.
      */
     @GameTest(template = "arena_large", timeoutTicks = 2400, batch = "builder_site_job_sign", skyAccess = true)
@@ -393,10 +378,9 @@ public final class BuilderSiteGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos from = new BlockPos(14, 1, 16);
         BlockPos placed = new BlockPos(14, 1, 24);
-        Identifier icon = Identifier.withDefaultNamespace("anvil");
-        helper.setBlock(from, ModBlocks.JOB_SIGN.get().defaultBlockState().setValue(JobSignBlock.FACING,
+        helper.setBlock(from, ModBlocks.JOB_SIGN.get().defaultBlockState().setValue(BuildingSignBlock.FACING,
                 Direction.EAST));
-        jobSign(helper, from).setJob(JOB, icon);
+        JobSignBlock.setJob(level, helper.absolutePos(from), PACK_JOB);
         Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "test/job_sign");
         StructureTemplate template = level.getStructureManager().getOrCreate(id);
         BlockPos origin = helper.absolutePos(from);
@@ -406,7 +390,7 @@ public final class BuilderSiteGameTests {
         BlockPos placedOrigin = helper.absolutePos(placed);
         template.placeInWorld(level, placedOrigin, placedOrigin, new StructurePlaceSettings(), level.getRandom(),
                 Block.UPDATE_CLIENTS);
-        checkJobSign(helper, placed, icon, "after the placement of the template");
+        checkBlankSign(helper, placed, "after the placement of the template");
         helper.setBlock(placed, Blocks.AIR);
 
         BoundingBox box = BoundingBox.fromCorners(origin, origin);
@@ -419,7 +403,7 @@ public final class BuilderSiteGameTests {
                         "The site must end: " + site.phase() + " " + site.status() + " " + site.appliedSteps() + "/"
                                 + site.totalSteps()))
                 .thenExecute(() -> {
-                    checkJobSign(helper, from, icon, "after the construction of the builders");
+                    checkBlankSign(helper, from, "after the construction of the builders");
                     cleanUp(helper, builders, from, from);
                 })
                 .thenSucceed();

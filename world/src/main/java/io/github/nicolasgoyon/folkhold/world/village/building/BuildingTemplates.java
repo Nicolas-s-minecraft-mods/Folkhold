@@ -1,9 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village.building;
 
 import com.google.gson.JsonParser;
-import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
-import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -79,8 +77,6 @@ public final class BuildingTemplates {
     private static final String LITEMATIC = ".litematic";
     /** The extensions of the structure files of the player folder, in the order of the search. */
     private static final List<String> EXTENSIONS = List.of(NBT, SCHEM, LITEMATIC);
-    /** The job sign block. */
-    public static final String JOB_SIGN = "folkhold_blocks:job_sign";
     /** The start of the id of a building sign block. */
     public static final String BUILDING_SIGN = "folkhold_blocks:building_sign_";
 
@@ -334,17 +330,11 @@ public final class BuildingTemplates {
         Map<String, String> properties = Map.of("facing", anchor.facing().getSerializedName(), "form", anchor.mount(),
                 "frame", signFrame(meta.styles()));
         if (meta.job().isPresent()) {
-            if (!TemplateTags.find(tag, JOB_SIGN).isEmpty()) {
-                return;
+            if (TemplateTags.find(tag, JobSigns::isJobSign).isEmpty()) {
+                String job = meta.job().get();
+                TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(JobSigns.blockId(job), properties),
+                        JobSigns.data(job));
             }
-            CompoundTag nbt = new CompoundTag();
-            nbt.putString("id", JOB_SIGN);
-            nbt.putString("job", meta.job().get());
-            Job job = EconomyData.jobs().get(meta.job().get());
-            if (job != null && !job.recipe().outputs().isEmpty()) {
-                nbt.putString("icon", job.recipe().outputs().get(0).item());
-            }
-            TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(JOB_SIGN, properties), nbt);
             return;
         }
         Optional<String> kind = signKind(meta.type());
