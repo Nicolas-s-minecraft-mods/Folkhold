@@ -121,7 +121,17 @@ public final class VillageCommands {
         }
         BlockPos origin = BlockPos.containing(source.getPosition());
         boolean started = VillageGeneration.start(level, structure, origin, tier.get().maxLevel(), style,
-                percent -> source.sendSuccess(() -> Component.translatable(KEY + "progress", percent), false),
+                new VillageGeneration.Progress() {
+                    @Override
+                    public void search(int percent) {
+                        source.sendSuccess(() -> Component.translatable(KEY + "search", percent), false);
+                    }
+
+                    @Override
+                    public void chunks(int percent) {
+                        source.sendSuccess(() -> Component.translatable(KEY + "progress", percent), false);
+                    }
+                },
                 (end, village, wetSites) -> sendEnd(source, tierId, origin, end, village, wetSites));
         if (!started) {
             source.sendFailure(Component.translatable(KEY + "busy"));
