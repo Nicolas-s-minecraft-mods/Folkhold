@@ -10,6 +10,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.faction.VillageNames;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.GarrisonTraits;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.PostAssignment;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.BuildingRebuild;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSize;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -65,6 +66,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillageMarket;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePens;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
+import io.github.nicolasgoyon.folkhold.world.village.VillageRebuild;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
@@ -198,6 +200,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private static final String MARKET_PLOT_TAG = "MarketPlot";
     private static final String LAND_TAG = "LandPieces";
     private static final String LAST_HOME_TAG = "LastHomeTick";
+    private static final String LAST_REBUILD_TAG = "LastRebuildTick";
     private static final String GROWN_HOMES_TAG = "GrownHomes";
     private static final String STONE_WALL_TAG = "StoneWall";
     private static final String RING_WALL_TAG = "RingWall";
@@ -292,6 +295,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private final RingWall.State ringWall = new RingWall.State();
     /** The game time of the start of the last new home of the growth, or -1 with no such home. */
     private long lastHomeTick = -1;
+    private long lastRebuildTick = BuildingRebuild.NEVER;
     /**
      * The fields and the mills that the builders of the village started outside the palisade (see {@link VillageLand}).
      */
@@ -1293,8 +1297,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         Optional<VillageReference> rings = ringWall.reference(serverLevel);
         return Optional.ofNullable(repairReference)
-                .map(reference -> stoneWall.apply(reference.withReplaced(grownHomes)))
-                .map(reference -> rings.map(reference::with).orElse(reference));
+                .map(stoneWall::apply)
+                .map(reference -> rings.map(reference::with).orElse(reference))
+                .map(reference -> reference.withReplaced(grownHomes));
     }
 
     /**
@@ -1336,20 +1341,21 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * The homes of the village structure that grow in place: the piece of the step of each home (see
-     * {@link VillageGrowth}). The reference of the repairs has these pieces (see {@link #repairReference}).
+     * The homes of the village structure with another piece: the piece of the step of each home that grows in place
+     * (see {@link VillageGrowth}), and the new piece of each rebuilt building (see {@link VillageRebuild}). The
+     * reference of the repairs has these pieces (see {@link #repairReference}).
      *
-     * @return the pieces, in the order of their first growth
+     * @return the pieces, in the order of their last change
      */
     public List<VillageReference.Piece> grownHomes() {
         return Collections.unmodifiableList(grownHomes);
     }
 
     /**
-     * Records the piece of the next step of a home that grows in place. The piece takes the place of the piece of the
-     * home with the same origin and the same turn.
+     * Records the piece of the next step of a home that grows in place, or the new piece of a rebuilt building. The
+     * piece takes the place of the piece with the same origin and the same turn.
      *
-     * @param piece the piece of the step
+     * @param piece the new piece
      */
     public void addGrownHome(VillageReference.Piece piece) {
         grownHomes.removeIf(found -> found.origin().equals(piece.origin()) && found.rotation() == piece.rotation());
@@ -1497,6 +1503,21 @@ public class VillageHeartBlockEntity extends BlockEntity {
      */
     public long lastHomeTick() {
         return lastHomeTick;
+    }
+
+    /**
+     * The game time of the start of the last rebuild of a building (see {@link VillageRebuild}).
+     *
+     * @return the game time, or {@link BuildingRebuild#NEVER}
+     */
+    public long lastRebuildTick() {
+        return lastRebuildTick;
+    }
+
+    /** Records the start of a rebuild. */
+    public void setLastRebuildTick(long tick) {
+        lastRebuildTick = tick;
+        setChanged();
     }
 
     /** Records the start of a new home of the growth. */
@@ -2269,8 +2290,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
                     && VillageRepairs.check(serverLevel, heart).isEmpty()
                     && VillageGrowth.check(serverLevel, heart).isEmpty()
                     && StoneWall.check(serverLevel, heart).isEmpty()
-                    && RingWall.check(serverLevel, heart).isEmpty()) {
-                VillageLand.check(serverLevel, heart);
+                    && RingWall.check(serverLevel, heart).isEmpty()
+                    && VillageLand.check(serverLevel, heart).isEmpty()) {
+                VillageRebuild.check(serverLevel, heart);
             }
         }
         if (heart.layout.isScanned() && level instanceof ServerLevel serverLevel) {
@@ -2364,6 +2386,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (lastHomeTick >= 0) {
             tag.putLong(LAST_HOME_TAG, lastHomeTick);
         }
+        if (lastRebuildTick >= 0) {
+            tag.putLong(LAST_REBUILD_TAG, lastRebuildTick);
+        }
         if (!stoneWall.isEmpty()) {
             tag.put(STONE_WALL_TAG, stoneWall.save());
         }
@@ -2412,6 +2437,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         landPieces.clear();
         landPieces.addAll(VillageLand.load(tag.getListOrEmpty(LAND_TAG)));
         lastHomeTick = tag.getLongOr(LAST_HOME_TAG, -1);
+        lastRebuildTick = tag.getLongOr(LAST_REBUILD_TAG, BuildingRebuild.NEVER);
         grownHomes.clear();
         grownHomes.addAll(VillageLand.load(tag.getListOrEmpty(GROWN_HOMES_TAG)));
         stoneWall.load(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty(STONE_WALL_TAG));

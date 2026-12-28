@@ -63,6 +63,25 @@ public final class BuilderSites {
     }
 
     /**
+     * Starts a construction site that replaces a building: the builders remove the blocks of the old building that are
+     * not blocks of the new one. The two buildings have the same origin, the same turn and the same footprint. The
+     * site uses no materials, and the village does not keep the items of the old building.
+     * It comes before the other sites of the village.
+     *
+     * @param level      the level
+     * @param template   the id of the structure template of the new building
+     * @param origin     the position of the origin of the two templates
+     * @param rotation   the turn of the two templates
+     * @param heart      the position of the heart of the village of the builders
+     * @param clearAbove the number of layers of the old building above the new one, 0 or more
+     * @return the site
+     */
+    public static BuilderSite startReplacement(ServerLevel level, Identifier template, BlockPos origin,
+            Rotation rotation, BlockPos heart, int clearAbove) {
+        return BuilderSiteData.get(level).addReplacement(template, origin, rotation, heart, clearAbove);
+    }
+
+    /**
      * Starts a repair site (see {@link BuilderSite#repair}). The site comes after the other sites of the village.
      *
      * @param level     the level
