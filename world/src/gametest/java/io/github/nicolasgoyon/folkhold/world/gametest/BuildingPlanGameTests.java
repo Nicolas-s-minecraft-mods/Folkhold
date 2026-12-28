@@ -105,8 +105,8 @@ public final class BuildingPlanGameTests {
         helper.assertTrue(cliff != null, "No building file " + CLIFF_HOUSE);
         Map<Identifier, BuildingMeta> test = new LinkedHashMap<>(catalogue);
         test.put(TEST_BUILDING, new BuildingMeta(TEST_BUILDING, "home", Optional.empty(), 1, Map.of(),
-                Optional.empty(), List.of("base"), Optional.empty(), Optional.empty(), cliff.structure(), Map.of(), cliff.width(),
-                cliff.depth(), cliff.height(),
+                Optional.empty(), List.of("base"), Optional.empty(), Optional.empty(), cliff.structure(), Map.of(),
+                cliff.width(), cliff.depth(), cliff.height(),
                 cliff.entrance(), cliff.groundY(), Optional.empty(), List.of(), cliff.foundation(), cliff.sign(),
                 cliff.beds(), cliff.workBlocks(), Map.of("houses", 1000), "test", "test", "CC0-1.0"));
         List<Identifier> buildings;
