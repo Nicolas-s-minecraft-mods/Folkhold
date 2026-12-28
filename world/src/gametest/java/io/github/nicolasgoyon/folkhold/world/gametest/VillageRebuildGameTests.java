@@ -40,6 +40,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -58,6 +59,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.LevelData;
 
 /** The rebuild of the villages of an old world (see {@link VillageRebuild}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
@@ -210,7 +212,10 @@ public final class VillageRebuildGameTests {
         helper.succeed();
     }
 
-    /** A building with a thing of a player stays: a block, an item in a barrel, an armor stand, an animal. */
+    /**
+     * A building with a thing of a player stays: a block in it or on its wall, an item in a barrel, an armor stand, an
+     * animal. It also stays with a block that only the repairs know.
+     */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "village_rebuild_player")
     public static void buildingWithAThingOfAPlayerStays(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -222,6 +227,23 @@ public final class VillageRebuildGameTests {
             data.addPlayerBlock(heart.getBlockPos(), inside);
             helper.assertTrue(check(level, heart, PlanVersion.FIRST).isEmpty(), "A block of a player must stay");
             data.removePlayerBlock(heart.getBlockPos(), inside);
+
+            BlockPos besideWall = village.origin().offset(-1, 3, 4);
+            data.addPlayerBlock(heart.getBlockPos(), besideWall);
+            helper.assertTrue(check(level, heart, PlanVersion.FIRST).isEmpty(),
+                    "A building with a block of a player on its wall must stay");
+            data.removePlayerBlock(heart.getBlockPos(), besideWall);
+
+            level.setBlock(inside, Blocks.BIRCH_PLANKS.defaultBlockState(), Block.UPDATE_CLIENTS);
+            data.addOldBlocks(heart.getBlockPos(), Set.of(inside));
+            helper.assertTrue(check(level, heart, PlanVersion.FIRST).isEmpty(),
+                    "A block that is not in the template and that the repairs keep must stay");
+            data.removeOldBlocks(heart.getBlockPos(), Set.of(inside));
+
+            BoundingBox box = new BoundingBox(inside);
+            helper.assertTrue(VillageRebuild.isRespawnPoint(level, box, respawn(level, inside))
+                    && !VillageRebuild.isRespawnPoint(level, box, respawn(level, inside.above()))
+                    && !VillageRebuild.isRespawnPoint(level, box, null), "The respawn point must be in the box");
 
             level.setBlock(inside, Blocks.BARREL.defaultBlockState(), Block.UPDATE_CLIENTS);
             BarrelBlockEntity barrel = (BarrelBlockEntity) level.getBlockEntity(inside);
@@ -465,5 +487,9 @@ public final class VillageRebuildGameTests {
         helper.setBlock(HEART, Blocks.AIR);
         BlockPos.betweenClosedStream(village.box().inflatedBy(2)).filter(pos -> pos.getY() >= village.box().minY())
                 .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+    }
+
+    private static ServerPlayer.RespawnConfig respawn(ServerLevel level, BlockPos pos) {
+        return new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(), pos, 0, 0), false);
     }
 }
