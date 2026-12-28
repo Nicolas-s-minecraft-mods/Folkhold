@@ -88,6 +88,7 @@ import java.util.OptionalInt;
  *   <li>{@link #CULTURE_CHAPELS}: a village of Valeholm or of Sunreach below the level of a town gets the chapel of its
  *       culture in place of the church.</li>
  *   <li>{@link #WATERMILLS}: a town, a city and a capital next to water get the watermill of their culture.</li>
+ *   <li>{@link #GREAT_CHURCHES}: a capital gets the great church of its culture, of 17 x 25.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -179,8 +180,10 @@ public final class PlanVersion {
     public static final int CULTURE_CHAPELS = 36;
     /** The version of the watermills. */
     public static final int WATERMILLS = 37;
+    /** The version of the great churches of the capitals. */
+    public static final int GREAT_CHURCHES = 38;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = WATERMILLS;
+    public static final int LATEST = GREAT_CHURCHES;
 
     private PlanVersion() {
     }

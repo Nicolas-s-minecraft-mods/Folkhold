@@ -14658,6 +14658,7 @@ def main():
 sys.modules.setdefault("village", sys.modules[__name__])
 import banks  # noqa: E402,F401
 import capitals  # noqa: E402,F401
+import cathedrals  # noqa: E402,F401
 import chapels  # noqa: E402,F401
 import homes  # noqa: E402,F401
 import inns  # noqa: E402,F401
