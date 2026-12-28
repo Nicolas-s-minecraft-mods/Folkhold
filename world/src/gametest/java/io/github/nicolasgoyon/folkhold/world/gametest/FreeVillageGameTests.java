@@ -177,6 +177,25 @@ public final class FreeVillageGameTests {
         helper.succeed();
     }
 
+    /** The capital of each culture has the great church. A city, and a capital of an earlier plan version, have not. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void onlyACapitalHasTheGreatChurch(GameTestHelper helper) {
+        Map<String, String> great = Map.of("ashmark", "twin_cathedral", "valeholm", "great_stave_church", "sunreach",
+                "great_dome");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : new int[] {CITY, CAPITAL}) {
+                compareKind(helper.getLevel(), style, villageLevel, "church", great, villageLevel == CAPITAL, problems);
+                BuildingPlanGameTests.atVersion(PlanVersion.GREAT_CHURCHES - 1, () -> {
+                    compareKind(helper.getLevel(), style, villageLevel, "church", great, false, problems);
+                    return problems;
+                });
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the great churches: " + problems);
+        helper.succeed();
+    }
+
     /** A city and a capital have the coaching inn of their culture. A town, and a city of an earlier version, have not. */
     @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
     public static void aCityHasTheCoachingInn(GameTestHelper helper) {

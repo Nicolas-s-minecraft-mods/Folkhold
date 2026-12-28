@@ -1,0 +1,49 @@
+{
+  "type": "church",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/church/great_dome",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/church/plains/great_dome",
+    "birch": "folkhold_world:catalogue/sunreach/church/birch/great_dome",
+    "savanna": "folkhold_world:catalogue/sunreach/church/savanna/great_dome",
+    "desert": "folkhold_world:catalogue/sunreach/church/desert/great_dome",
+    "swamp": "folkhold_world:catalogue/sunreach/church/swamp/great_dome"
+  },
+  "footprint": [
+    17,
+    25
+  ],
+  "height": 25,
+  "entrance": {
+    "pos": [
+      8,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        4,
+        9
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board",
+      "size": "large"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
