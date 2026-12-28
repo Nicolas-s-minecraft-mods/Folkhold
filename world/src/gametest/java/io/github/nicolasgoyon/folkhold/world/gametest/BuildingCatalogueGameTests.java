@@ -7,6 +7,7 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.PlanWarning;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -359,13 +360,19 @@ public final class BuildingCatalogueGameTests {
         helper.succeed();
     }
 
+    /** True if a pool of the building has a weight above 0. */
+    private static boolean inPool(BuildingMeta meta) {
+        return meta.pools().values().stream().anyMatch(weight -> weight > 0);
+    }
+
     /**
      * Each catalogue building of the mod that the village plan places (the building files in the folder
-     * {@code catalogue/} with a pool of a weight above 0) places with its markers.
+     * {@code catalogue/} with a pool of a weight above 0), and each large home (weight 0) places with its markers.
      *
      * <ul>
      *   <li>The builders can build each template of the building, in each biome variant: the construction plan on a
-     *       flat floor has no warning.</li>
+     *       flat floor has no warning. The builders can have no position to stand for some blocks of the roof of a large
+     *       home.</li>
      *   <li>After the placement of the template of the base variant, the entrance is free (the door connector becomes
      *       air), the sign anchor has the job sign or the building sign of the metadata, and the box has the beds and
      *       the work blocks of the metadata. The metadata of a garrison building gives 0 home beds, and its box has
@@ -381,7 +388,7 @@ public final class BuildingCatalogueGameTests {
         List<BuildingMeta> buildings = BuildingCatalogue.all().values().stream()
                 .filter(meta -> meta.id().getNamespace().equals(FolkholdWorld.MOD_ID)
                         && meta.id().getPath().startsWith(CATALOGUE_FOLDER)
-                        && meta.pools().values().stream().anyMatch(weight -> weight > 0))
+                        && (inPool(meta) || meta.beds() > 0))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
             List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
@@ -394,9 +401,11 @@ public final class BuildingCatalogueGameTests {
                 }
                 Plan plan = ConstructionPlanner.plan(ConstructionTargets.fromTemplate(level, template.get(), origin,
                         new StructurePlaceSettings()), ConstructionTargets.view(level), Reach.DEFAULT);
-                if (!plan.warnings().isEmpty()) {
-                    var first = plan.warnings().get(0);
-                    problems.add(id + ": " + plan.warnings().size() + " warnings, first " + first.problem() + " at "
+                List<PlanWarning> warnings = plan.warnings().stream()
+                        .filter(warning -> inPool(meta) || warning.problem() != PlanWarning.Problem.NO_STAND).toList();
+                if (!warnings.isEmpty()) {
+                    var first = warnings.get(0);
+                    problems.add(id + ": " + warnings.size() + " warnings, first " + first.problem() + " at "
                             + (first.pos().x() - origin.getX()) + " " + (first.pos().y() - origin.getY()) + " "
                             + (first.pos().z() - origin.getZ()));
                 }

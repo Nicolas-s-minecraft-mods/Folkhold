@@ -527,7 +527,7 @@ def storeys(t, body, floor, stair, support, last=None):
 def is_home(name, piece):
     """True for a home or a house-workshop of the catalogue that the village plan can place."""
     t = piece.build()
-    return any(piece.pools.values()) and bool(v.bed_count(t)) \
+    return bool(v.bed_count(t)) \
         and (piece.type or v.building_type(name, t)) in ("home", "job_post")
 
 
@@ -565,6 +565,7 @@ def tiers_of(name):
 def add_tiers():
     """Adds the pieces of the tiers 2 and 3 of the homes and the house-workshops to the catalogue: <name>_step<tier>.
     They are in the pools jobs_step<tier> and homes_step<tier>: the village plan does not place them.
+    The pieces of a large house (weight 0, see CATALOGUE) also have the weight 0.
 
     A house of a job in the base style takes the place of the shared house of the job only when it has 3 tiers. Else the
     shared house stays in the pool with a weight of 1, and the house of the catalogue has a weight of SMALL_WEIGHT:
@@ -576,7 +577,7 @@ def add_tiers():
         for tier, t in enumerate(pieces, start=2):
             pool = f"{'jobs' if v.has_job(t) else 'homes'}_step{tier}"
             v.CATALOGUE[f"{name}_step{tier}"] = dataclasses.replace(
-                piece, build=lambda t=t: copy(t), pools={pool: 1}, replaces=None, tier=tier, first=name)
+                piece, build=lambda t=t: copy(t), pools={pool: int(any(piece.pools.values()))}, replaces=None, tier=tier, first=name)
     growing = {job_of(piece) for piece in v.CATALOGUE.values() if piece.tier == 3 and v.BASE_STYLE in piece.styles}
     for name in sorted(SMALL | TWO_TIERS):
         piece = v.CATALOGUE[name]

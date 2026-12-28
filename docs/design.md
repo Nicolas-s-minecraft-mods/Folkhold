@@ -954,7 +954,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 - **Walls**: the storey has the walls of the storey below, with a wall block in the place of a door, an opening or a work block. A storey with no window in its front wall gets 2 windows.
 - **Stair**: the stair goes up on free cells of the storey below. In a small house, the stair of tier 3 goes above the stair of tier 2. In a house with a loft, the new storey goes below the loft, with a copy of the stair of the loft.
 - **Checks**: a walk from the street reaches each work block and each bed, the building has no trap and no dark place, and each attached block has a support.
-- **Homes with 1 tier** (`ONE_TIER`, `SMALL`): the huts, the town houses (they have 2 upper storeys), the manors, the buildings that the village plan does not place (weight 0), and the houses with no space for a stair next to the beds and the work blocks. Four small houses have the tiers 1 and 2 only (`TWO_TIERS`).
+- **Homes with 1 tier** (`ONE_TIER`, `SMALL`): the huts, the town houses (they have 2 upper storeys), the manors, and the houses with no space for a stair next to the beds and the work blocks. Four small houses have the tiers 1 and 2 only (`TWO_TIERS`).
 - **Jobs that grow**: each job has a house-workshop with 3 tiers in each style. When no catalogue house of a job in the base style has 3 tiers, the shared house `job_<id>` stays in the pool with the weight 1. The catalogue house then has the weight 4.
 
 **Issues** (6 hours at most each, to open after the merge of this section):
