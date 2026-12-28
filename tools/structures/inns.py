@@ -200,13 +200,13 @@ def guest_hall():
     # The yard.
     v.floor_fill(t, 6, 1, 10, 10, 0, lambda p: "minecraft:gravel" if sum(p) % 4 == 0 else COBBLE)
     kit.jigsaw_door(t, 8, 11, "mangrove")
-    # The gate of the yard: 2 red posts with a beam and the sign.
+    # The gate of the yard: 2 red posts with a beam. The sign is on the front of the house of the guests.
     for x in (6, 10):
         v.log_post(t, x, 2, 1, 5, red)
     v.log_beam(t, 6, 2, 10, 2, 6, red)
     kit.horns(t, 8, 7, 2, "mangrove")
     t.set(8, 7, 2, red, v.LOG_Y)
-    v.building_sign(t, 8, 5, 2, "tavern", form="hanging", size="large")
+    v.tavern_sign(t, 12, 6, 2)
     # The gable over the door of the hall, and the shields on it.
     for x, color in ((6, "red"), (7, "white"), (9, "white"), (10, "red")):
         t.set(x, 4, 11, f"minecraft:{color}_terracotta")
@@ -334,7 +334,7 @@ def caravanserai():
     kit.jigsaw_door(t, 8, 2, "jungle", path=PLAIN)
     for x in (7, 9):
         v.window(t, x, 8, 2, "north")
-    v.building_sign(t, 8, 5, 1, "tavern", form="board", size="large")
+    v.tavern_sign(t, 11, 6, 0)
     # The 2 towers at the corners of the front.
     for cx in (2, 14):
         cells = v.disc(cx, 3, 2.3)
