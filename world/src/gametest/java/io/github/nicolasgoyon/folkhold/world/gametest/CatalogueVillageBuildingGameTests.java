@@ -46,7 +46,7 @@ public final class CatalogueVillageBuildingGameTests {
     }
 
     /**
-     * Each church has a bell, a door, the church sign on a board over the door and no bed: a church gives no home
+     * Each church has a bell, a door, the church sign flat on the wall over the door and no bed: a church gives no home
      * places.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
@@ -55,7 +55,7 @@ public final class CatalogueVillageBuildingGameTests {
         List<String> problems = new ArrayList<>();
         int checked = check(helper, "church", (id, tier, template) -> {
             if (!hasSign(template, churchSign, SignForm.BOARD)) {
-                problems.add(id + " has no church sign, or a church sign that is not a board on a wall");
+                problems.add(id + " has no church sign, or a church sign that is not flat on a wall");
             }
             if (count(template, block -> block == Blocks.BELL) == 0) {
                 problems.add(id + " has no bell");
@@ -73,7 +73,7 @@ public final class CatalogueVillageBuildingGameTests {
     }
 
     /**
-     * Each tavern has a tavern sign on an arm out of a wall (the form {@link SignForm#WALL}), 3 barrels or more and no
+     * Each tavern has a tavern sign on a bar out of a wall (the form {@link SignForm#WALL}), 3 barrels or more and no
      * bed: the guest rooms have straw pallets, and a tavern gives no home places.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
@@ -97,7 +97,7 @@ public final class CatalogueVillageBuildingGameTests {
     }
 
     /**
-     * Each bank has the bank sign on a board, the 4 bank chests, and a vault: the walls and the ceiling over the hall are
+     * Each bank has the bank sign flat on a wall, the 4 bank chests, and a vault: the walls and the ceiling over the hall are
      * bank wall blocks, except the door and the iron bars of the windows.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
@@ -106,7 +106,7 @@ public final class CatalogueVillageBuildingGameTests {
         List<String> problems = new ArrayList<>();
         int checked = check(helper, "bank", (id, tier, template) -> {
             if (!hasSign(template, sign, SignForm.BOARD)) {
-                problems.add(id + " has no bank sign, or a bank sign that is not a board on a wall");
+                problems.add(id + " has no bank sign, or a bank sign that is not flat on a wall");
             }
             int chests = count(template, block -> block == ModBlocks.BANK_CHEST.get());
             if (chests != BANK_CHESTS) {
@@ -123,14 +123,14 @@ public final class CatalogueVillageBuildingGameTests {
         helper.succeed();
     }
 
-    /** Each town hall has the town hall sign on a board, a door, the lectern of the clerk and no bed. */
+    /** Each town hall has the town hall sign flat on a wall, a door, the lectern of the clerk and no bed. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
     public static void townHallsHaveASignALecternAndNoBed(GameTestHelper helper) {
         Block sign = ModBlocks.buildingSign(BuildingSignKind.TOWN_HALL);
         List<String> problems = new ArrayList<>();
         int checked = check(helper, "town_hall", (id, tier, template) -> {
             if (!hasSign(template, sign, SignForm.BOARD)) {
-                problems.add(id + " has no town hall sign, or a town hall sign that is not a board on a wall");
+                problems.add(id + " has no town hall sign, or a town hall sign that is not flat on a wall");
             }
             if (count(template, block -> block.defaultBlockState().is(BlockTags.WOODEN_DOORS)) == 0) {
                 problems.add(id + " has no door");

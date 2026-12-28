@@ -1,3 +1,23 @@
 {
-  "parent": "folkhold_blocks:emblem/house"
+  "parent": "folkhold_blocks:emblem/house",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        -0.357,
+        3.929,
+        0
+      ],
+      "scale": [
+        1.429,
+        1.429,
+        1.429
+      ]
+    }
+  }
 }

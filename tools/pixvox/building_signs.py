@@ -1,14 +1,13 @@
 """Building signs of the villages: the sign of each kind of building, and the job sign.
 
-Each sign is a frame of a form and a culture (see sign_frames.py) with an emblem under the arm (see sign_emblems.py).
+Each sign is a frame of a form and a culture (see sign_frames.py) with an emblem on the plaque (see sign_emblems.py).
 The game adds the emblem to the frame (SignEmblemModel in the Java code). The emblem of a kind is the emblem with the
 name of the kind. The block states select the frame model by the properties facing, form and frame.
 
-paint() paints the wood, the stone and the metal of the frames.
-
 Run this file to write the other resources of the signs, in blocks/src/main/resources:
 - assets/folkhold_blocks/blockstates/building_sign_<kind>.json and job_sign.json
-- assets/folkhold_blocks/models/item/building_sign_<kind>.json and job_sign.json: the emblem
+- assets/folkhold_blocks/models/item/building_sign_<kind>.json and job_sign.json: the emblem, and its place in an
+  inventory slot
 - data/folkhold_blocks/loot_table/blocks/building_sign_<kind>.json
 - the block ids in data/minecraft/tags/block/mineable/axe.json
 - the block names in assets/folkhold_blocks/lang/en_us.json and fr_fr.json
@@ -21,13 +20,10 @@ file and export.py.
 import json
 import os
 
-from _palette import (ANDESITE, BLACKSTONE, BRICK, DARK_OAK, GOLD, MORTAR, OAK, OAK_BARK, SPRUCE, SPRUCE_DARK,
-                      STONE)
-from sign_emblems import EMBLEMS
+from sign_emblems import EMBLEMS, pixels
 
 NS = "folkhold_blocks"
 RESOURCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blocks", "src", "main", "resources")
-LIGHT = (-0.5, 1.0, -0.35)
 
 
 # The names of the block of each kind.
@@ -46,49 +42,6 @@ KINDS = {
     "stables": {"en": "Stables Sign", "fr": "Panneau d'écurie"},
     "town_hall": {"en": "Town Hall Sign", "fr": "Panneau d'hôtel de ville"},
 }
-
-# The materials of the stands: the style of the surface and the colors.
-MATERIALS = {
-    "spruce_log": ("bark", SPRUCE_DARK),
-    "stripped_spruce": ("grain", SPRUCE),
-    "spruce_planks": ("grain", SPRUCE),
-    "oak_log": ("bark", OAK_BARK),
-    "stripped_oak": ("grain", OAK),
-    "oak_planks": ("grain", OAK),
-    "dark_oak_planks": ("grain", DARK_OAK),
-    "stone_bricks": ("stone_bricks", STONE),
-    "bricks": ("bricks", BRICK),
-    "stone": ("rough", STONE),
-    "polished_andesite": ("polished", ANDESITE),
-    "polished_blackstone": ("polished", BLACKSTONE),
-    "gold": ("metal", GOLD),
-}
-
-
-def paint(v, mask, material, *, seed, along="y"):
-    """Paints a part of the stand with a material of MATERIALS. The wood grain goes along the axis "x" or "y"."""
-    style, colors = MATERIALS[material]
-    v.set(mask, colors[2])
-    if style == "bark":
-        v.noise(colors, cells=(8, 2, 8), octaves=2, seed=seed, mask=mask, weights=[2, 3, 3, 2, 0])
-    elif style == "grain":
-        cells = (1, 8, 8) if along == "x" else (8, 1, 8)
-        v.noise(colors, cells=cells, octaves=2, seed=seed, mask=mask, weights=[0, 2, 4, 3, 1])
-    elif style in ("stone_bricks", "bricks"):
-        # Courses of 4 voxels: a joint under each course. The joints of the bricks are grey mortar.
-        v.noise(colors, cells=4, octaves=2, seed=seed, mask=mask, weights=[0, 2, 4, 2, 0])
-        v.set(mask & ((v.Y + 1) % 4 == 0), colors[0] if style == "stone_bricks" else MORTAR[0])
-    elif style == "rough":
-        v.noise(colors, cells=4, octaves=3, seed=seed, mask=mask)
-    elif style == "polished":
-        v.noise(colors, cells=(4, 6, 4), octaves=1, seed=seed, mask=mask, weights=[0, 1, 6, 1, 0])
-    elif style == "metal":
-        v.shade(mask, colors, light=LIGHT, contrast=1.2, bias=0.1)
-    else:
-        raise ValueError(f"Unknown style of material: {style}")
-    if style != "metal":
-        # The tops catch the light.
-        v.shift_ramp(mask & v.m_exposed("up"), colors, 1)
 
 
 def build():
@@ -148,6 +101,25 @@ def frame_states():
     }
 
 
+# The width or the height of the emblem in an inventory slot, in pixels of the slot (16 x 16).
+ICON = 15
+
+
+def item_model(emblem):
+    """The item model of a sign: the emblem from its front, in the middle of the slot. The emblem has 2 voxels for each
+    pixel of a block model (see emblem_volume in sign_emblems.py)."""
+    rows = pixels(emblem)
+    cells = [(u, row) for row, line in enumerate(rows) for u, color in enumerate(line) if color]
+    (left, right), (top, bottom) = ((min(c), max(c) + 1) for c in zip(*cells))
+    scale = ICON / (max(right - left, bottom - top) / 2)
+    x = (left + right - len(rows[0])) / 4
+    y = (len(rows) - (top + bottom) / 2) / 2 - 8
+    return {"parent": f"{NS}:emblem/{emblem}", "gui_light": "front",
+            "display": {"gui": {"rotation": [0, 180, 0],
+                                "translation": [round(-x * scale, 3) + 0.0, round(-y * scale, 3) + 0.0, 0],
+                                "scale": [round(scale, 3)] * 3}}}
+
+
 def write_resources():
     """Writes the resources of the signs that do not come from PixVox."""
     assets = os.path.join(RESOURCES, "assets", NS)
@@ -156,7 +128,7 @@ def write_resources():
         name = block_id(kind)
         if kind not in EMBLEMS:
             raise SystemExit(f"The kind {kind} has no emblem in sign_emblems.py")
-        write_json(os.path.join(assets, "models", "item", name + ".json"), {"parent": f"{NS}:emblem/{kind}"})
+        write_json(os.path.join(assets, "models", "item", name + ".json"), item_model(kind))
         write_json(os.path.join(assets, "blockstates", name + ".json"), frame_states())
         write_json(os.path.join(data, NS, "loot_table", "blocks", name + ".json"), {
             "type": "minecraft:block",
@@ -173,7 +145,7 @@ def write_resources():
         update_lang(os.path.join(assets, "lang", file_name),
                     {f"block.{NS}.{block_id(kind)}": spec[language] for kind, spec in KINDS.items()})
     # The job sign: the emblem comes from the job (JobSignBlockEntity). The item shows the generic emblem.
-    write_json(os.path.join(assets, "models", "item", "job_sign.json"), {"parent": f"{NS}:emblem/generic"})
+    write_json(os.path.join(assets, "models", "item", "job_sign.json"), item_model("generic"))
     write_json(os.path.join(assets, "blockstates", "job_sign.json"), frame_states())
     print(f"wrote the resources of {len(KINDS)} building signs and of the job sign")
 

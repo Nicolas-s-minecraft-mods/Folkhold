@@ -109,7 +109,7 @@ def stave_church():
     for x in (4, 8):
         v.log_post(t, x, 1, 1, 3, post)
     kit.jigsaw_door(t, 6, 2, "dark_oak")
-    v.building_sign(t, 6, 3, 0, "church", form="board", size="large")
+    v.building_sign(t, 6, 3, 0, "church", form="board")
     for z in (4, 7, 10, 13):
         for x in (1, 11):
             t.set(x, 2, z, "minecraft:glass_pane")
@@ -277,7 +277,7 @@ def dome_temple():
         t.set(x, 10, 1, PIER)
     kit.entrance(t, 6, 2, PLAIN)
     v.wood_door(t, 6, 1, 2, "north", "jungle")
-    v.building_sign(t, 6, 3, 1, "church", form="board", size="large")
+    v.building_sign(t, 6, 3, 1, "church", form="board")
     # The bell tower at the east side of the portal.
     for y in range(1, 13):
         for x in (10, 11, 12):
@@ -510,7 +510,7 @@ def clock_hall():
         t.set(x, 5, 2, v.DARK_LOG, {"axis": "z"})
         t.set(x, 5, 1, "minecraft:dark_oak_stairs", v.stairs("south", "top"))
     v.wood_door(t, 6, 7, 3, "north", "dark_oak")
-    v.building_sign(t, 10, 3, 2, "town_hall", form="board", size="large")
+    v.building_sign(t, 10, 3, 2, "town_hall", form="board")
     # The windows.
     glass = "minecraft:glass_pane"
     for x in (2, 10):
@@ -574,7 +574,7 @@ def jarl_hall():
     for x in (4, 8):
         v.log_post(t, x, 2, 1, 5, v.DARK_LOG)
     v.wood_door(t, 6, 7, 3, "north", "dark_oak")
-    v.building_sign(t, 10, 3, 2, "town_hall", form="board", size="large")
+    v.building_sign(t, 10, 3, 2, "town_hall", form="board")
     for x in (5, 7):
         t.set(x, 10, 3, "minecraft:glass_pane")
         t.set(x, 7, 15, "minecraft:glass_pane")
@@ -658,7 +658,7 @@ def palace_hall():
         t.set(x, 0, 1, pale)
         t.set(x, 1, 1, "minecraft:smooth_sandstone_stairs", v.stairs("south"))
     v.wood_door(t, 6, 7, 4, "north", "jungle")
-    v.building_sign(t, 11, 3, 1, "town_hall", form="board", size="large")
+    v.building_sign(t, 11, 3, 1, "town_hall", form="board")
     for x in (3, 9):
         t.set(x, 8, 4, "minecraft:glass_pane")
         t.set(x, 9, 4, "minecraft:glass_pane")

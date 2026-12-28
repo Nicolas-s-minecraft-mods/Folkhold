@@ -75,23 +75,16 @@ public record BuildingMeta(Identifier id, String type, Optional<String> job, int
      * @param facing the direction of the face of the sign. For the mounts {@code wall} and {@code board}, the direction
      *               away from the wall
      * @param form   {@code job} for a job sign, {@code building} for a building sign
-     * @param mount  the form of the frame of the sign (see {@code SignForm} of the blocks library): a sign on the
-     *               ground ({@value #POST}), on an arm out of a wall, under the block above, or a board on a wall
-     * @param size   the size of the sign (see {@code SignSize} of the blocks library): {@code small},
-     *               {@code standard} or {@code large}. Empty: the sign of the template keeps its size.
+     * @param mount  the form of the sign (see {@code SignForm} of the blocks library): a sign on the
+     *               ground ({@value #POST}), on a bar out of a wall, under the block above, or flat on a wall
      */
-    public record Sign(BlockPos pos, Direction facing, String form, String mount, Optional<String> size) {
+    public record Sign(BlockPos pos, Direction facing, String form, String mount) {
         /** The mount of a sign on the ground. */
         public static final String POST = "post";
 
-        /** An anchor with the mount {@value #POST} and no size. */
+        /** An anchor with the mount {@value #POST}. */
         public Sign(BlockPos pos, Direction facing, String form) {
             this(pos, facing, form, POST);
-        }
-
-        /** An anchor with no size. */
-        public Sign(BlockPos pos, Direction facing, String form, String mount) {
-            this(pos, facing, form, mount, Optional.empty());
         }
     }
 

@@ -1,3 +1,23 @@
 {
-  "parent": "folkhold_blocks:emblem/bank"
+  "parent": "folkhold_blocks:emblem/bank",
+  "gui_light": "front",
+  "display": {
+    "gui": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        -0.714,
+        3.929,
+        0
+      ],
+      "scale": [
+        1.429,
+        1.429,
+        1.429
+      ]
+    }
+  }
 }

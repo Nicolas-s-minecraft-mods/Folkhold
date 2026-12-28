@@ -81,7 +81,6 @@ public final class BuildingWriter {
             anchor.addProperty("facing", value.facing().getSerializedName());
             anchor.addProperty("form", value.form());
             anchor.addProperty("mount", value.mount());
-            value.size().ifPresent(size -> anchor.addProperty("size", size));
             markers.add("sign", anchor);
         });
         markers.addProperty("beds", meta.beds());
