@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:digger",
+  "tier": 3,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/digger/digger_pot_kiln_step3",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/digger/plains/digger_pot_kiln_step3",
+    "birch": "folkhold_world:catalogue/sunreach/digger/birch/digger_pot_kiln_step3",
+    "savanna": "folkhold_world:catalogue/sunreach/digger/savanna/digger_pot_kiln_step3",
+    "desert": "folkhold_world:catalogue/sunreach/digger/desert/digger_pot_kiln_step3",
+    "swamp": "folkhold_world:catalogue/sunreach/digger/swamp/digger_pot_kiln_step3"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 22,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 6,
+    "work_blocks": 6
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

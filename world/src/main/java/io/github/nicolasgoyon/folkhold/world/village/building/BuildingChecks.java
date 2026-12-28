@@ -66,6 +66,8 @@ public final class BuildingChecks {
                 problems.add(error(meta, "no template " + step + " for a step"));
             }
         }
+        meta.cellar().filter(cellar -> templates.get(cellar).isEmpty())
+                .ifPresent(cellar -> problems.add(error(meta, "no template " + cellar + " for the cellar")));
         if (meta.job().isPresent() && !EconomyData.jobs().isEmpty()
                 && !EconomyData.jobs().containsKey(meta.job().get())) {
             problems.add(error(meta, "unknown job " + meta.job().get()));

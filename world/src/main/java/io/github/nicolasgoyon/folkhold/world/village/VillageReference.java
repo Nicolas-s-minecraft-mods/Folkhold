@@ -239,7 +239,7 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
     /**
      * This reference with other templates for some of its pieces: each piece with the origin and the turn of a new
      * piece gets the template of the new piece. For example, a home that grows in place gets the piece of its step
-     * (see {@link VillageGrowth}).
+     * (see {@link VillageGrowth}), and a rebuilt building gets its new piece (see {@link VillageRebuild}).
      *
      * @param replaced the new pieces
      * @return the reference
@@ -248,11 +248,12 @@ public record VillageReference(List<Piece> pieces, List<Palisade> palisades, Opt
         if (replaced.isEmpty()) {
             return this;
         }
+        Map<BlockPos, Piece> byOrigin = new HashMap<>();
+        replaced.forEach(piece -> byOrigin.put(piece.origin(), piece));
         List<Piece> all = new ArrayList<>(pieces.size());
         for (Piece piece : pieces) {
-            all.add(replaced.stream()
-                    .filter(found -> found.origin().equals(piece.origin()) && found.rotation() == piece.rotation())
-                    .findFirst().orElse(piece));
+            Piece found = byOrigin.get(piece.origin());
+            all.add(found != null && found.rotation() == piece.rotation() ? found : piece);
         }
         return new VillageReference(all, palisades, area, plots, homes, piers, streetColumns, streets, paths,
                 gateFronts, grounds);

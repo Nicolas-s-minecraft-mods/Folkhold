@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:gardener_jungle",
+  "tier": 2,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/gardener/gardener_jungle_glass_garden_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/gardener/plains/gardener_jungle_glass_garden_step2",
+    "birch": "folkhold_world:catalogue/valeholm/gardener/birch/gardener_jungle_glass_garden_step2",
+    "savanna": "folkhold_world:catalogue/valeholm/gardener/savanna/gardener_jungle_glass_garden_step2",
+    "desert": "folkhold_world:catalogue/valeholm/gardener/desert/gardener_jungle_glass_garden_step2",
+    "swamp": "folkhold_world:catalogue/valeholm/gardener/swamp/gardener_jungle_glass_garden_step2"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        1
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 4,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

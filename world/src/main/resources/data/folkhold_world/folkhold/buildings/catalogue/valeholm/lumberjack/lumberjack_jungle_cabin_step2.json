@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:lumberjack_jungle",
+  "tier": 2,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/lumberjack/lumberjack_jungle_cabin_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/lumberjack/plains/lumberjack_jungle_cabin_step2",
+    "birch": "folkhold_world:catalogue/valeholm/lumberjack/birch/lumberjack_jungle_cabin_step2",
+    "savanna": "folkhold_world:catalogue/valeholm/lumberjack/savanna/lumberjack_jungle_cabin_step2",
+    "desert": "folkhold_world:catalogue/valeholm/lumberjack/desert/lumberjack_jungle_cabin_step2",
+    "swamp": "folkhold_world:catalogue/valeholm/lumberjack/swamp/lumberjack_jungle_cabin_step2"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 17,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 4,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

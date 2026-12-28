@@ -515,8 +515,7 @@ public final class FortifiedVillageGameTests {
             VillageReference reference = VillageReference.of(level, layout.get().allPieces()).orElseThrow();
             BoundingBox area = reference.area().orElseThrow();
             long houses = reference.pieces().stream().map(VillageReference.Piece::template)
-                    .filter(template -> HOUSES.contains(name(template)) || name(template).startsWith("job_")
-                            || template.getPath().startsWith(CATALOGUE)).count();
+                    .filter(FortifiedVillageGameTests::hasPlot).count();
             long built = reference.plots().stream().filter(VillagePlots.Plot::built).count();
             helper.assertTrue(built == houses && built == layout.get().built(), "Each house must have its plot: "
                     + houses + " houses, " + built + " built plots in " + chunk);
@@ -696,7 +695,7 @@ public final class FortifiedVillageGameTests {
         }
         BlockPos house = null;
         for (int i = 0; i < reference.pieces().size() && house == null; i++) {
-            if (!HOUSES.contains(name(reference.pieces().get(i).template()))) {
+            if (!hasPlot(reference.pieces().get(i).template())) {
                 continue;
             }
             BoundingBox box = pieces.get(i);
@@ -826,7 +825,7 @@ public final class FortifiedVillageGameTests {
         // A house: the middle of its box.
         BoundingBox house = null;
         for (int i = 0; i < reference.pieces().size() && house == null; i++) {
-            if (HOUSES.contains(name(reference.pieces().get(i).template()))) {
+            if (hasPlot(reference.pieces().get(i).template())) {
                 house = pieces.get(i);
             }
         }
@@ -1292,6 +1291,12 @@ public final class FortifiedVillageGameTests {
         String path = template.getPath();
         return path.startsWith("village/" + variant + "/")
                 || (path.startsWith(CATALOGUE) && path.contains("/" + variant + "/"));
+    }
+
+    /** True if a template has a plot: a house, a house-workshop or a catalogue building. */
+    private static boolean hasPlot(Identifier template) {
+        return HOUSES.contains(name(template)) || name(template).startsWith("job_")
+                || template.getPath().startsWith(CATALOGUE);
     }
 
     /** The name of a template with no folder, for example {@code tower} for {@code village/plains/tower}. */

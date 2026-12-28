@@ -85,7 +85,9 @@ public final class DebugBuildingsGameTests {
         ServerLevel level = helper.getLevel();
         DebugBuildings.CatalogueGrid grid = DebugBuildings.catalogueRows(BuildingCatalogue.all().values(), "bank",
                 Optional.empty());
-        List<String> labels = List.of("bank", "maritime/bank", "sunreach/bank", "valeholm/bank");
+        List<String> labels = List.of("catalogue/ashmark/bank/bank_temple",
+                "catalogue/sunreach/bank/bank_dome", "catalogue/valeholm/bank/bank_hoard", "bank", "maritime/bank",
+                "sunreach/bank", "valeholm/bank");
         helper.assertTrue(grid.rows().size() == 1 && grid.rows().get(0).size() == labels.size(),
                 "The filter bank must give one row of " + labels.size() + " buildings: " + grid.rows());
         DebugBuildings.End[] end = {null};

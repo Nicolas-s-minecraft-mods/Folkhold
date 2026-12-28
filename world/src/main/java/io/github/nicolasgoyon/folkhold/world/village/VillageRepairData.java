@@ -200,7 +200,7 @@ public final class VillageRepairData extends SavedData {
     }
 
     /** Forgets the positions of a new piece of a village: its blocks are the blocks of its template. */
-    void removeOldBlocks(BlockPos heart, Set<BlockPos> positions) {
+    public void removeOldBlocks(BlockPos heart, Set<BlockPos> positions) {
         LongSet blocks = oldBlocks.get(heart.asLong());
         if (blocks != null && blocks.removeIf(pos -> positions.contains(BlockPos.of(pos)))) {
             if (blocks.isEmpty()) {

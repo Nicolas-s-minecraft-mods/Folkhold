@@ -132,8 +132,25 @@ The job buildings of the catalogue in the mod (see "Building files" in `docs/des
 - Mason yard: `mason_yard` (base), `mason_quarry` (Valeholm), `mason_arcade` (Sunreach).
 - Fisher hut: `fisher_stilts` (base), `fisher_boathouse` (Valeholm), `fisher_blue_house` (Sunreach).
 - Apiary: `apiary_cottage` (base), `apiary_bee_wall` (Valeholm), `apiary_roof` (Sunreach).
-- Granary (type `storehouse`): `granary_staddle` (base), `granary_stabbur` (Valeholm), `granary_warehouse` (Sunreach).
-- Barracks: `barracks_yard` (base), `barracks_hall` (Valeholm).
+- Woodcutter lodge: `lumberjack_lodge` (base), `lumberjack_cabin` (Valeholm), `lumberjack_pole_house` (Sunreach).
+- Sawmill: `sawyer_saw_hall` (base), `sawyer_saw_pit` (Valeholm), `sawyer_saw_pergola` (Sunreach).
+- Mine head: `miner_mine_head` (base), `miner_adit` (Valeholm), `miner_winch_tower` (Sunreach).
+- Dig yard: `digger_bay_yard` (base), `digger_turf_hall` (Valeholm), `digger_pot_kiln` (Sunreach).
+- Smeltery: `smelter_furnace_house` (base), `smelter_furnace_mound` (Valeholm), `smelter_twin_kilns` (Sunreach).
+- Tannery: `tanner_drying_loft` (base), `tanner_hide_racks` (Valeholm), `tanner_vat_court` (Sunreach).
+- Dye works: `dyer_cloth_gallery` (base), `dyer_red_house` (Valeholm), `dyer_color_court` (Sunreach).
+- Weaver house: `weaver_loom_house` (base), `weaver_great_loom` (Valeholm), `weaver_shade_court` (Sunreach).
+- Scriptorium: `papermaker_book_house` (base), `papermaker_birch_hall` (Valeholm), `papermaker_paper_terrace` (Sunreach).
+- Bowyer house: `fletcher_arrow_lane` (base), `fletcher_archer_hall` (Valeholm), `fletcher_target_court` (Sunreach).
+- Tinker shop: `tinker_lantern_shop` (base), `tinker_lantern_tree` (Valeholm), `tinker_copper_dome` (Sunreach).
+- Pastry shop: `pastry_cook_gingerbread_house` (base), `pastry_cook_icing_cabin` (Valeholm), `pastry_cook_cake_dome` (Sunreach).
+- Farmstead: `farmer_farmstead` (base), `farmer_turf_farm` (Valeholm), `farmer_terrace_farm` (Sunreach).
+- Market garden: `gardener_trellis_house` (base), `gardener_glass_garden` (Valeholm), `gardener_water_garden` (Sunreach).
+- Sheepfold: `shepherd_fold_house` (base), `shepherd_long_fold` (Valeholm), `shepherd_wool_tent` (Sunreach).
+- Granary (type `storehouse`): `granary_staddle` and `granary_stepped_store` (base), `granary_stabbur` and `granary_quay_store` (Valeholm), `granary_warehouse` (Sunreach).
+- Barracks: `barracks_yard` (base), `barracks_hall` (Valeholm), `barracks_citadel` (Sunreach).
+- Forge: `blacksmith_hammer` (Valeholm), `blacksmith_fire_tower` (Sunreach).
+- Herbalist: `herbalist_tree_house` (Valeholm), `herbalist_roof_garden` (Sunreach).
 
 ### Village buildings
 
@@ -166,6 +183,11 @@ the market.
   is tall and narrow, a long house is long and low, and a manor is wide and tall.
 - Each family can hold a job sign. Then the home is a job post. The job buildings above are the first choice for a job.
 - The homes of the mod (folder `catalogue/<culture>/home/`, see "Building files" in `docs/design.md`):
+  - Homes of Ashmark (#1793): `home_stepped_house`, `home_straw_cottage`, `home_turret_house` and `home_twin_house` (9 x 9).
+  - Homes of Valeholm (#1744): `home_red_cabin`, `home_stave_house` (9 x 9), `home_loft_house` and `home_straw_farm`
+    (9 x 17).
+  - Homes of Sunreach (#1755): `home_tower_house` (9 x 9), `home_white_house`, `home_wind_house`, `home_tile_house`
+    and `home_palm_house` (9 x 13).
   - Huts (#1344): `hut_turf` (Valeholm, A-frame with a turf roof, 7 x 9), `hut_wattle` (all the cultures, round
     wattle hut with a cone of hay, 9 x 9), `hut_dome` (Sunreach, sandstone dome, 7 x 8).
   - Cottages (#1345): `cottage_stone` (all the cultures, fieldstone with the gable to the street, 9 x 9),

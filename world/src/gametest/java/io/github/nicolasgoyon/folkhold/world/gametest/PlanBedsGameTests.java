@@ -3,21 +3,29 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.level.Tier;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
+import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
@@ -55,14 +63,17 @@ public final class PlanBedsGameTests {
      * and the handymen included. The measure takes the first {@link #SITES} natural sites of each seed: the start
      * chunks of the placement where the check of the site accepts a village. At each site, it makes the village of
      * the top level of each tier in each style. Each plan with no missing plot must have the home beds of the maximum
-     * population. Each tier and style must have one plan with no missing plot at least. The log has a line
-     * {@code Plan beds |} for each village.
+     * population. Each tier and style must have one plan with no missing plot at least. A plan with missing plots is a
+     * narrow village: its homes have more storeys, and one narrow village at least has more home beds than with no new
+     * storey. One narrow village at least has a home with a cellar. The log has a line {@code Plan beds |} for each village.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plan_beds_sites")
     public static void planOfEachTierAndStyleHasABedForEachVillager(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         List<String> problems = new ArrayList<>();
         Map<String, Integer> checked = new LinkedHashMap<>();
+        int narrow = 0;
+        int cellars = 0;
         List<Tier> tiers = LevelTables.get().tiers();
         for (long seed : SEEDS) {
             Terrain terrain = new Terrain(level, seed);
@@ -88,6 +99,17 @@ public final class PlanBedsGameTests {
                                 + "population {} | missing plots {} |", seed, context.chunkPos(), tier.id(),
                                 style.getKey(), tier.maxLevel(), beds, population, missing);
                         if (missing > 0) {
+                            int flat = bedsWithNoStorey(level, terrain, context, style.getValue(), tier);
+                            narrow += beds > flat ? 1 : 0;
+                            long homes = cellars(level, layout.get());
+                            cellars += homes > 0 ? 1 : 0;
+                            FolkholdWorld.LOGGER.info("Narrow village | {} | {} | {} | {} | home beds {} | with no new"
+                                    + " storey {} | cellars {} | maximum population {} |", seed, context.chunkPos(),
+                                    tier.id(), style.getKey(), beds, flat, homes, population);
+                            if (beds < flat) {
+                                problems.add("seed " + seed + " chunk " + context.chunkPos() + " " + key + ": " + beds
+                                        + " home beds, and " + flat + " with no new storey");
+                            }
                             continue;
                         }
                         checked.merge(key, 1, Integer::sum);
@@ -99,6 +121,12 @@ public final class PlanBedsGameTests {
                 }
             }
         }
+        if (narrow == 0) {
+            problems.add("no narrow village has more home beds with the new storeys");
+        }
+        if (cellars == 0) {
+            problems.add("no narrow village has a home with a cellar");
+        }
         checked.forEach((key, count) -> {
             if (count == 0) {
                 problems.add(key + ": no plan with all its plots");
@@ -106,6 +134,28 @@ public final class PlanBedsGameTests {
         });
         helper.assertTrue(problems.isEmpty(), "Each plan must have a home bed for each villager: " + problems);
         helper.succeed();
+    }
+
+    /** The number of homes with a cellar of a village (see {@link BuildingCatalogue#cellarOfTemplate}). */
+    private static long cellars(ServerLevel level, FortifiedVillageStructure.Layout layout) {
+        Set<Identifier> templates = BuildingCatalogue.packs().values().stream()
+                .flatMap(meta -> Stream.concat(Stream.of(meta.structure()), meta.variants().values().stream()))
+                .flatMap(id -> BuildingCatalogue.cellarOfTemplate(id).stream()).collect(Collectors.toSet());
+        return layout.buildings().stream()
+                .flatMap(piece -> VillageReference.templateOf(level, piece.getElement()).stream())
+                .filter(templates::contains).count();
+    }
+
+    /** The home beds of the village of a site in a world of the plan version before the new storeys. */
+    private static int bedsWithNoStorey(ServerLevel level, Terrain terrain, Structure.GenerationContext context,
+            FortifiedVillageStructure.Variant variant, Tier tier) {
+        VillagePlanVersion.set(PlanVersion.NARROW_STOREYS - 1);
+        try {
+            return VillagePlanGameTests.homeBeds(level, terrain.structure.layout(context, variant, variant.maritime(),
+                    tier.maxLevel()).orElseThrow());
+        } finally {
+            VillagePlanVersion.set(PlanVersion.LATEST);
+        }
     }
 
     /** The variant of each style with no biome: the base style, the styles of the cultures and the maritime style. */

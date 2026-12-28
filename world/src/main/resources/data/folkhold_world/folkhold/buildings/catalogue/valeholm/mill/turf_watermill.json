@@ -1,0 +1,48 @@
+{
+  "type": "mill",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/mill/turf_watermill",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/mill/plains/turf_watermill",
+    "birch": "folkhold_world:catalogue/valeholm/mill/birch/turf_watermill",
+    "savanna": "folkhold_world:catalogue/valeholm/mill/savanna/turf_watermill",
+    "desert": "folkhold_world:catalogue/valeholm/mill/desert/turf_watermill",
+    "swamp": "folkhold_world:catalogue/valeholm/mill/swamp/turf_watermill"
+  },
+  "footprint": [
+    13,
+    17
+  ],
+  "height": 20,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        1,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "size": "standard"
+    },
+    "beds": 0,
+    "work_blocks": 3
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

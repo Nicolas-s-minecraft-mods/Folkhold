@@ -57,6 +57,9 @@ public final class VillagePenGameTests {
     private static final List<String> FOLDERS = List.of("", "desert/", "swamp/", "valeholm/", "valeholm/desert/",
             "sunreach/", "sunreach/swamp/");
     private static final List<String> JOBS = List.of("rancher", "shepherd");
+    /** The sheepfolds of the catalogue, one for each culture. */
+    private static final List<String> SHEEPFOLDS = List.of("ashmark/shepherd/shepherd_fold_house",
+            "valeholm/shepherd/shepherd_long_fold", "sunreach/shepherd/shepherd_wool_tent");
     /** The position of the source of the command of the generated village: far from the areas of the other tests. */
     private static final BlockPos GENERATED_ORIGIN = new BlockPos(40000, 0, 40000);
     /** The noon: the day time of the days of the test. */
@@ -113,6 +116,34 @@ public final class VillagePenGameTests {
         loaded.check(level, signs, 2000L);
         helper.assertTrue(cows(level, area).size() == count && loaded.animals(helper.absolutePos(SIGN)) == count,
                 "A loaded state must keep the cows and add no cow: " + cows(level, area).size());
+        helper.succeed();
+    }
+
+    /**
+     * The sheepfolds of the catalogue have a closed pen with one fence gate, and no other bale of hay gives a yard:
+     * the sheep go into the pen, and not on a roof.
+     */
+    @GameTest(template = "arena_huge", timeoutTicks = 40, batch = "village_pen_styles", skyAccess = true)
+    public static void eachSheepfoldHasOneClosedPen(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, HUGE);
+        ServerLevel level = helper.getLevel();
+        for (String path : SHEEPFOLDS) {
+            BoundingBox box = place(helper, "catalogue/" + path);
+            try {
+                List<BlockPos> hay = BlockPos.betweenClosedStream(box)
+                        .filter(pos -> !VillagePens.find(level, pos).isEmpty()).map(BlockPos::immutable).toList();
+                helper.assertTrue(hay.size() == 1, path + " must have one bale of hay with a closed pen: " + hay);
+                List<BlockPos> cells = VillagePens.find(level, hay.get(0));
+                // An animal can also stand on the bale and on the salt lick.
+                helper.assertTrue(cells.stream().allMatch(cell -> cell.getY() - box.minY() <= 2),
+                        "The pen of " + path + " must be on the ground: " + cells);
+                long gates = BlockPos.betweenClosedStream(box).filter(pos -> level.getBlockState(pos)
+                        .getBlock() instanceof FenceGateBlock).count();
+                helper.assertTrue(gates == 1, path + " must have one pen gate: " + gates);
+            } finally {
+                clear(level, box);
+            }
+        }
         helper.succeed();
     }
 
@@ -281,9 +312,14 @@ public final class VillagePenGameTests {
 
     /** Places the job building of a job from a folder of the pieces. Returns its box. */
     private static BoundingBox place(GameTestHelper helper, String folder, String job) {
+        return place(helper, "village/" + folder + "job_" + job);
+    }
+
+    /** Places a template of the mod, with the final blocks of its jigsaw blocks. */
+    private static BoundingBox place(GameTestHelper helper, String path) {
         ServerLevel level = helper.getLevel();
         StructureTemplate template = level.getStructureManager().get(Identifier.fromNamespaceAndPath(
-                FolkholdWorld.MOD_ID, "village/" + folder + "job_" + job)).orElseThrow();
+                FolkholdWorld.MOD_ID, path)).orElseThrow();
         StructurePlaceSettings settings = new StructurePlaceSettings()
                 .addProcessor(JigsawReplacementProcessor.INSTANCE).setKnownShape(true);
         BlockPos origin = helper.absolutePos(ORIGIN);

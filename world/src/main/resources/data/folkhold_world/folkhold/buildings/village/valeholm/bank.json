@@ -43,7 +43,7 @@
     "work_blocks": 0
   },
   "pools": {
-    "bank": 1
+    "bank": 0
   },
   "author": "nicolas-goyon",
   "source": "tools/structures/village.py",

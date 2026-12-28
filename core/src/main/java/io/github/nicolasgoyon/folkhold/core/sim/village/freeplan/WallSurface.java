@@ -5,12 +5,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
 
 /**
  * The columns of the palisade of a wall and its gates.
@@ -20,6 +25,8 @@ import java.util.TreeMap;
  *       it. The line of the wall is straight there: the rows of the gate move the cells of the outline.</li>
  *   <li>A cell of the line with walkable ground out of it has a column. A cell with a natural barrier on all its open
  *       sides has none. The columns touch on a side or on a corner, thus nothing walks between them.</li>
+ *   <li>A short space between 2 columns also has columns: a run of cells at a natural barrier, as long as the limit of
+ *       the plan or shorter. Else a side with steps of different heights has single posts.</li>
  *   <li>The base of a column is the ground. It is 1 block or less under the ground in a band of {@link #NEAR} cells. A
  *       mob on this ground cannot jump onto the palisade. The bases of 2 columns that touch have a difference of 1
  *       block or less.</li>
@@ -39,6 +46,8 @@ public final class WallSurface {
     public static final int GATE_WIDTH = 5;
     /** The band around the line with the ground that a column obeys, in cells. */
     static final int NEAR = 2;
+    /** The largest difference of the ground in a short space that gets columns, in blocks. */
+    private static final int MAX_RISE = 10;
     /** The longest ramp in front of a gate, in cells. */
     static final int FRONT = 8;
     /** The shortest ramp in front of a gate, in cells. */
@@ -89,11 +98,12 @@ public final class WallSurface {
     }
 
     /** The walls of a plan, the inner wall first. */
-    static List<WallSurface> of(PlanDraft draft, List<Plot> built, StreetSurface surface, int towers) {
+    static List<WallSurface> of(PlanDraft draft, List<Plot> built, StreetSurface surface, int towers,
+            int shortSpace) {
         Deque<WallSurface> walls = new ArrayDeque<>();
         boolean[] taken = new boolean[draft.site.cells()];
         for (Wall wall : draft.newWalls().reversed()) {
-            WallSurface next = new Builder(draft, surface, wall, taken).build(built, towers);
+            WallSurface next = new Builder(draft, surface, wall, taken, shortSpace).build(built, towers);
             next.columns.keySet().forEach(cell -> taken[cell] = true);
             next.gateways.forEach(gateway -> gateway.cells(draft.site.size()).forEach(cell -> taken[cell] = true));
             next.towers.forEach(tower -> tower.cells(draft.site).forEach(cell -> taken[cell] = true));
@@ -129,6 +139,8 @@ public final class WallSurface {
         private final StreetSurface surface;
         private final Wall wall;
         private final boolean outer;
+        /** The longest space between 2 columns that gets columns, in cells. */
+        private final int shortSpace;
         /** The cells of the columns, of the gates and of the towers of the walls around this one. */
         private final boolean[] taken;
         private final boolean[] inside;
@@ -140,12 +152,14 @@ public final class WallSurface {
         private final int[] ground;
         private final List<Gateway> gateways = new ArrayList<>();
 
-        Builder(PlanDraft draft, StreetSurface surface, Wall wall, boolean[] taken) {
+        Builder(PlanDraft draft, StreetSurface surface, Wall wall, boolean[] taken,
+                int shortSpace) {
             this.draft = draft;
             this.site = draft.site;
             this.surface = surface;
             this.wall = wall;
             this.taken = taken;
+            this.shortSpace = shortSpace;
             this.outer = wall == draft.ground.outerWall();
             this.inside = new boolean[site.cells()];
             this.gate = new boolean[site.cells()];
@@ -327,6 +341,7 @@ public final class WallSurface {
                     bases.put(i, base(i));
                 }
             }
+            shortSpaces(bases.keySet()).forEach(cell -> bases.put(cell, base(cell)));
             // The columns next to a gate go up to its floor.
             Map<Integer, Integer> fixed = new TreeMap<>(bases);
             for (Gateway gateway : gateways) {
@@ -351,6 +366,61 @@ public final class WallSurface {
                 }
             }
             return false;
+        }
+
+        /** The cells of the short spaces between the columns. */
+        private Set<Integer> shortSpaces(Set<Integer> columns) {
+            Set<Integer> found = new TreeSet<>();
+            boolean[] seen = new boolean[inside.length];
+            for (int i = 0; i < inside.length && shortSpace > 0; i++) {
+                if (seen[i] || !isSpace(i, columns)) {
+                    continue;
+                }
+                Set<Integer> run = group(i, cell -> isSpace(cell, columns));
+                run.forEach(cell -> seen[cell] = true);
+                IntSummaryStatistics heights = run.stream().mapToInt(cell -> ground[cell]).summaryStatistics();
+                if (run.size() <= shortSpace && heights.getMax() - heights.getMin() <= MAX_RISE
+                        && isBetween(run, columns)) {
+                    found.addAll(run);
+                }
+            }
+            return found;
+        }
+
+        /** True for a dry cell at the border of the wall with no column, no gate and no tower. */
+        private boolean isSpace(int cell, Set<Integer> columns) {
+            if (!inside[cell] || built[cell] || taken[cell] || columns.contains(cell) || draft.standing(cell)
+                    || site.water(cell) || site.crevasse(cell) || (!outer && draft.open(cell))) {
+                return false;
+            }
+            return IntStream.range(0, Cells.SIDES).map(side -> site.neighbor(cell, side))
+                    .anyMatch(j -> j < 0 || !inside[j]);
+        }
+
+        /** True if the columns and the gate posts around a run do not touch each other: the run is the space. */
+        private boolean isBetween(Set<Integer> run, Set<Integer> columns) {
+            Set<Integer> ends = new TreeSet<>();
+            run.forEach(cell -> around(cell).filter(j -> columns.contains(j) || built[j]).forEach(ends::add));
+            return !ends.isEmpty() && group(ends.iterator().next(), ends::contains).size() < ends.size();
+        }
+
+        /** The cells that touch a cell, in one group: on a side or on a corner. */
+        private Set<Integer> group(int start, IntPredicate test) {
+            Set<Integer> group = new TreeSet<>(Set.of(start));
+            Deque<Integer> queue = new ArrayDeque<>(group);
+            while (!queue.isEmpty()) {
+                around(queue.remove()).filter(test).filter(group::add).forEach(queue::add);
+            }
+            return group;
+        }
+
+        /** The 8 cells around a cell. */
+        private IntStream around(int cell) {
+            int x = cell % site.size();
+            int z = cell / site.size();
+            return IntStream.range(0, 9).filter(k -> k != 4 && x + k % 3 > 0 && x + k % 3 <= site.size()
+                    && z + k / 3 > 0 && z + k / 3 <= site.size())
+                    .map(k -> (z + k / 3 - 1) * site.size() + x + k % 3 - 1);
         }
 
         private int base(int cell) {

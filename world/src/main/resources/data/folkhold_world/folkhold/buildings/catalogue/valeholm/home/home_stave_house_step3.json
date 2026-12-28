@@ -1,0 +1,51 @@
+{
+  "type": "home",
+  "tier": 3,
+  "cellar": "folkhold_world:catalogue/valeholm/home/home_stave_house_step3_cellar",
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/home/home_stave_house_step3",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/home/plains/home_stave_house_step3",
+    "birch": "folkhold_world:catalogue/valeholm/home/birch/home_stave_house_step3",
+    "savanna": "folkhold_world:catalogue/valeholm/home/savanna/home_stave_house_step3",
+    "desert": "folkhold_world:catalogue/valeholm/home/desert/home_stave_house_step3",
+    "swamp": "folkhold_world:catalogue/valeholm/home/swamp/home_stave_house_step3"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 25,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "size": "standard"
+    },
+    "beds": 6,
+    "work_blocks": 3
+  },
+  "pools": {
+    "homes_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -40,8 +40,8 @@ public class UnitNavigation extends GroundPathNavigation {
 
     /** A search to a target at this distance or farther is long, in blocks. */
     public static final int LONG_DISTANCE = 32;
-    /** Search radius of a long search, in blocks: from wall to wall of a large village, around its houses. */
-    public static final float LONG_PATH_RANGE = 160.0F;
+    /** Search radius of a long search, in blocks: from wall to wall of a large town, around its houses. */
+    public static final float LONG_PATH_RANGE = 192.0F;
     /** The searches are short for this time after a long search with no complete path, in ticks. */
     public static final int FAILED_SEARCH_TICKS = 100;
     /** The path length of a vanilla mob. */

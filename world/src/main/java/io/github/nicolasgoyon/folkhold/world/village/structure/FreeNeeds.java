@@ -74,6 +74,7 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
     private static final List<Rule> RULES = List.of(
             new Rule("church", 3, Preference.PLAZA, new Distances(0, 45, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("market", 3, Preference.PLAZA, new Distances(0, 45, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
+            new Rule("town_hall", 3, Preference.PLAZA, new Distances(0, 60, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("tavern", 3, Preference.PLAZA, new Distances(0, 60, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("manor", 3, Preference.PLAZA, Distances.FREE),
             new Rule("stables", 3, Preference.EDGE,
@@ -160,8 +161,12 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         kinds.add(BANK);
         Map<String, File> planned = builder.planned(level);
         planned.forEach((kind, file) -> {
-            kinds.remove(kind);
-            builder.add(kind, file);
+            if (atWater(kind)) {
+                builder.addOptionalAtWater(kind, file);
+            } else {
+                kinds.remove(kind);
+                builder.add(kind, file);
+            }
         });
         kinds.forEach(kind -> builder.add(kind, builder.ofKind(kind)));
         List<String> given = builder.files.values().stream().flatMap(List::stream).flatMap(file -> file.job.stream())
@@ -175,6 +180,11 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
         builder.addHomes(beds, size.plots() - size.sparePlots(size.plots()));
         return new FreeNeeds(new Catalogue(builder.types, HOME), new VillageLevel(builder.counts, COVER,
                 builder.shares(size.rings()), 0, 0), builder.files, posts, builder.missing);
+    }
+
+    /** True for the kind of a building that a village has only near the water, for example a watermill. */
+    private static boolean atWater(String kind) {
+        return VillageBuildingTable.plan().stream().anyMatch(row -> row.water() && row.kind().equals(kind));
     }
 
     private static String type(String job) {
@@ -216,7 +226,7 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
 
     /**
      * The number of buildings that a plan does not have: the buildings with a use, and the homes for the beds that the
-     * plan does not have.
+     * plan does not have. A building that a village has only near the water is not missing.
      *
      * @param plan the plan of these needs
      * @param beds the number of home beds of the village
@@ -224,11 +234,19 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
     int missing(FreePlan plan, int beds) {
         Map<String, Long> placed = plan.buildings().stream()
                 .collect(Collectors.groupingBy(building -> building.plot().type(), Collectors.counting()));
-        int missing = plan.counts().entrySet().stream().filter(entry -> !entry.getKey().startsWith(HOME))
+        int missing = plan.counts().entrySet().stream().filter(entry -> !entry.getKey().startsWith(HOME)
+                        && !atWater(entry.getKey()))
                 .mapToInt(entry -> (int) Math.max(0, entry.getValue() - placed.getOrDefault(entry.getKey(), 0L))).sum();
         int found = plan.buildings().stream().mapToInt(building -> file(building).map(File::beds).orElse(0)).sum();
         int common = files.get(HOME).getFirst().beds;
         return missing + Math.ceilDiv(Math.max(0, beds - found), Math.max(1, common));
+    }
+
+    /** The number of buildings that a plan of these needs must have. */
+    int needed(FreePlan plan) {
+        return plan.counts().entrySet().stream().filter(entry -> !atWater(entry.getKey())
+                || plan.buildings().stream().anyMatch(building -> building.plot().type().equals(entry.getKey())))
+                .mapToInt(Map.Entry::getValue).sum();
     }
 
     /** The footprint of the common home. */
@@ -332,6 +350,16 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             files.put(wet, new ArrayList<>(List.of(file.get())));
             counts.put(wet, 1);
             beds += Math.min(file.get().beds, other.get().beds);
+        }
+
+        /** Adds a building near the water. On a site with no water, no building takes its place. */
+        void addOptionalAtWater(String kind, File file) {
+            types.add(new BuildingType(kind, file.footprint, Optional.empty(), priority(JOB), 3, Preference.WATER,
+                    new Distances(0, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, WATER_REACH),
+                    BuildingType.Avoid.NONE, Optional.of(new BuildingType.Replacement(Optional.empty())),
+                    List.of(new BuildingType.Tier(file.beds, 0))));
+            files.put(kind, List.of(file));
+            counts.put(kind, 1);
         }
 
         private static int priority(String prefix) {

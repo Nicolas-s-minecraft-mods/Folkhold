@@ -573,8 +573,8 @@ public final class VillageGrowthGameTests {
             heart.ensureGarrison(level.getGameTime());
             Optional<BuilderSite> site = VillageGrowth.check(level, heart);
             List<VillageGrowthInfo.Need> needs = VillageGrowthInfo.nextTier(heart, settlement);
-            VillageInfoPayload.Section section = VillageGrowthInfo.growthSection(heart, settlement);
-            List<String> keys = section.rows().stream().flatMap(row -> java.util.stream.Stream.of(row.label(),
+            List<VillageInfoPayload.Row> rows = VillageGrowthInfo.growthRows(heart, settlement);
+            List<String> keys = rows.stream().flatMap(row -> java.util.stream.Stream.of(row.label(),
                     row.value())).map(VillageGrowthGameTests::key).toList();
             VillageFolk.of(level, heart.getBlockPos(), ModProfessions.BUILDER.get()).forEach(Entity::discard);
             List<VillageGrowthInfo.Need> noBuilder = VillageGrowthInfo.nextTier(heart, settlement);

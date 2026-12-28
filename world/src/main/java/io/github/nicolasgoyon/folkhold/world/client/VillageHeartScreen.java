@@ -411,12 +411,14 @@ public class VillageHeartScreen extends UiScreen {
         }
         ReputationTier tier = tier();
         if (hostile()) {
-            UiRect band = new UiRect(playerRect.x(), playerRect.y(), playerRect.width(), 36);
+            UiRect band = new UiRect(playerRect.x(), playerRect.y(), playerRect.width(), 41);
             UiDraw.fill(graphics, band, BAND_COLOR);
-            UiRect text = band.inset(7, 5).beforeRight(CHIP_AREA, 4);
-            UiText.draw(graphics, font, heart.welcome(), text.x(), text.y(), text.width(), UiTheme.DANGER_TEXT);
-            UiText.draw(graphics, font, Component.translatable(KEY + "hostile_warning"), text.x(), text.y() + 12,
-                    text.width(), 0xFFF2B8AC);
+            UiRect text = band.inset(7, 5);
+            // The welcome wraps next to the chip, and the warning has the full width: the player reads all of it.
+            UiText.drawWrapped(graphics, font, heart.welcome(), text.beforeRight(CHIP_AREA, 4).top(2 * UiTheme.LINE),
+                    UiTheme.DANGER_TEXT);
+            UiText.draw(graphics, font, Component.translatable(KEY + "hostile_warning"), text.x(),
+                    text.y() + 2 * UiTheme.LINE + 3, text.width(), 0xFFF2B8AC);
             renderChip(graphics, tier, band.inset(7, 5).rightPart(CHIP_AREA).x(), band.y() + 5, false);
         } else {
             UiRect welcome = new UiRect(inner.x(), inner.y(), inner.width() - CHIP_AREA - 4, 2 * UiTheme.LINE);

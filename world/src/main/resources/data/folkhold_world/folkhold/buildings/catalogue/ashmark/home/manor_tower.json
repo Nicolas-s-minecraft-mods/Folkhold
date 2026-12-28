@@ -1,6 +1,7 @@
 {
   "type": "home",
   "tier": 1,
+  "cellar": "folkhold_world:catalogue/ashmark/home/manor_tower_cellar",
   "styles": [
     "base"
   ],

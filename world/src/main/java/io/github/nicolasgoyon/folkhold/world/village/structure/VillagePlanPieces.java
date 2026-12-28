@@ -278,7 +278,7 @@ final class VillagePlanPieces {
             }
             for (int i = 0; i < rows.size(); i++) {
                 VillageBuildingTable.PlanRow row = rows.get(i);
-                if (!row.applies(level, VillagePlanVersion.current())) {
+                if (row.water() || !row.applies(level, VillagePlanVersion.current())) {
                     continue;
                 }
                 RandomSource random = RandomSource.create(seed + i);

@@ -161,7 +161,8 @@ public final class BuildingFolderGameTests {
                         + " building: " + grid);
         Map<Identifier, BuildingMeta> catalogue = BuildingCatalogue.all();
         Map<Identifier, BuildingMeta> test = new LinkedHashMap<>(catalogue);
-        test.put(id, new BuildingMeta(id, meta.type(), meta.job(), meta.tier(), meta.steps(), List.of("base"),
+        test.put(id, new BuildingMeta(id, meta.type(), meta.job(), meta.tier(), meta.steps(), meta.cellar(),
+                List.of("base"),
                 meta.culture(), meta.replaces(), meta.structure(), meta.variants(), meta.width(), meta.depth(),
                 meta.height(), meta.entrance(),
                 meta.groundY(), meta.palette(), meta.paletteKeep(), meta.foundation(), meta.sign(), meta.beds(),

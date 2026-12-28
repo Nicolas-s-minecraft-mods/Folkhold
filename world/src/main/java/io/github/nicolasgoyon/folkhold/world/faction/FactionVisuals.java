@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.faction;
 
+import io.github.nicolasgoyon.folkhold.core.client.ui.UiContrast;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiReputation;
+import io.github.nicolasgoyon.folkhold.core.client.ui.UiTheme;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import java.util.Optional;
@@ -12,7 +14,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -55,9 +56,26 @@ public final class FactionVisuals {
         return FactionData.get(server).byId(factionId);
     }
 
-    /** The name of the faction in its color. */
+    /** The name of the faction in its color, lighter if the color is too dark for a text. */
     public static MutableComponent name(FactionSpec faction) {
-        return Component.literal(faction.name()).withStyle(style -> style.withColor(TextColor.fromRgb(faction.color())));
+        return name(faction.name(), faction.color());
+    }
+
+    /** A name in the color of its faction, lighter if the color is too dark for a text. */
+    public static MutableComponent name(String name, int color) {
+        return Component.literal(name).withColor(textColor(color));
+    }
+
+    /**
+     * The color of a text for the color of a faction. A dark color gets lighter until it is readable on wood and on a
+     * panel of the HUD above snow. The banners, the tabards and the areas of the maps keep the color of the faction.
+     *
+     * @param color the RGB color of the faction
+     * @return the RGB color of the text
+     */
+    public static int textColor(int color) {
+        return UiContrast.readable(UiContrast.readable(color, UiTheme.WOOD_RAISED),
+                UiContrast.over(UiTheme.HUD, 0xFFFFFF));
     }
 
     /**

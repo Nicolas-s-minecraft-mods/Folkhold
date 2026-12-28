@@ -26,7 +26,7 @@ class BandPlannerTest {
         FreePlan plan = FreePlan.of(site, catalogue,
                 new VillageLevel(Map.of(catalogue.home().name(), 12), 0.2, List.of(),
                 0, 0));
-        return plan.outline(plan.walls(plan.surface(), 0).getLast());
+        return plan.outline(plan.walls(plan.surface(), 0, 6).getLast());
     }
 
     private static Optional<FreePlan> next(SiteGrid site, VillageOutline village) {
@@ -41,7 +41,7 @@ class BandPlannerTest {
         VillageOutline village = village(site);
         FreePlan plan = next(site, village).orElseThrow();
         StreetSurface surface = plan.surface();
-        List<WallSurface> walls = plan.walls(surface, 0);
+        List<WallSurface> walls = plan.walls(surface, 0, 6);
         assertEquals(1, walls.size());
         WallSurface wall = walls.getFirst();
         VillageOutline grown = plan.outline(wall);
@@ -68,7 +68,7 @@ class BandPlannerTest {
         VillageOutline village = village(site);
         FreePlan plan = next(site, village).orElseThrow();
         StreetSurface surface = plan.surface();
-        WallSurface wall = plan.walls(surface, 0).getFirst();
+        WallSurface wall = plan.walls(surface, 0, 6).getFirst();
         Set<Integer> closed = new HashSet<>(wall.columns().keySet());
         wall.gateways().forEach(gateway -> closed.addAll(gateway.cells(site.size())));
         Deque<Integer> queue = new ArrayDeque<>(IntStream.range(0, site.cells())
@@ -95,7 +95,7 @@ class BandPlannerTest {
         SiteGrid site = TestSites.site(name);
         VillageOutline village = village(site);
         FreePlan plan = next(site, village).orElseThrow();
-        WallSurface wall = plan.walls(plan.surface(), 0).getFirst();
+        WallSurface wall = plan.walls(plan.surface(), 0, 6).getFirst();
         StreetSurface surface = plan.surface();
         int[] walk = Cells.distance(site, wall.gateways().stream().mapToInt(WallSurface.Gateway::cell).toArray(),
                 surface::street, true);

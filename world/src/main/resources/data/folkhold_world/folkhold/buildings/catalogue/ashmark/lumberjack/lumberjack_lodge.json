@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:lumberjack",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/lumberjack/lumberjack_lodge",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/lumberjack/plains/lumberjack_lodge",
+    "birch": "folkhold_world:catalogue/ashmark/lumberjack/birch/lumberjack_lodge",
+    "savanna": "folkhold_world:catalogue/ashmark/lumberjack/savanna/lumberjack_lodge",
+    "desert": "folkhold_world:catalogue/ashmark/lumberjack/desert/lumberjack_lodge",
+    "swamp": "folkhold_world:catalogue/ashmark/lumberjack/swamp/lumberjack_lodge"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        3,
+        4,
+        2
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -245,6 +245,10 @@ public final class BuilderSite {
     private final VillageReference repairReference;
     /** The damaged positions of a repair site. Empty for a construction site. */
     private final Set<BlockPos> repairPositions;
+    /** True for a site that builds in the place of an old building (see {@link #replacement}). */
+    private boolean replacement;
+    /** The number of layers that the site clears above its template (see {@link #replacement}). */
+    private int clearAbove;
     private Phase phase = Phase.FENCES;
     private boolean stopping;
     /** True after the site removed the trees of its work zone (see {@link #clearTrees}). */
@@ -324,6 +328,27 @@ public final class BuilderSite {
                 .map(box -> new BlockPos(box.minX(), box.minY(), box.minZ()))
                 .orElseThrow(() -> new IllegalArgumentException("A repair site needs positions"));
         return new BuilderSite(id, REPAIR, min, Rotation.NONE, Mirror.NONE, heart, null, reference, positions);
+    }
+
+    /**
+     * A site that builds a template in the place of an old building with the same footprint. The site also removes the
+     * blocks of the layers of the old building above the template. It uses no materials: no stock has all the materials
+     * of a building, and a site that waits would leave a household with no home.
+     *
+     * @param id         the id of the site in its level
+     * @param template   the id of the structure template
+     * @param origin     the position of the origin of the template
+     * @param rotation   the turn of the template
+     * @param heart      the position of the village heart
+     * @param clearAbove the number of layers to clear above the template, 0 or more
+     * @return the site
+     */
+    static BuilderSite replacement(int id, Identifier template, BlockPos origin, Rotation rotation, BlockPos heart,
+            int clearAbove) {
+        BuilderSite site = new BuilderSite(id, template, origin, rotation, Mirror.NONE, heart, null);
+        site.replacement = true;
+        site.clearAbove = Math.max(0, clearAbove);
+        return site;
     }
 
     /** True for a repair site (see {@link VillageRepairs}). */
@@ -596,8 +621,7 @@ public final class BuilderSite {
     private List<BuilderMaterials.Material> materialsOf(ServerLevel level, int index, boolean absolute) {
         Step step = stepAt(index);
         ConstructionRun plan = run;
-        if (phase != Phase.BUILD || step.type() != StepType.PLACE || plan == null
-                || (isRepair() && WorldConfig.CONSTRUCTION_FREE_REPAIRS.get())) {
+        if (phase != Phase.BUILD || step.type() != StepType.PLACE || plan == null || isFree()) {
             return List.of();
         }
         BlockPos pos = BlockKinds.toBlockPos(step.pos());
@@ -613,11 +637,16 @@ public final class BuilderSite {
 
     /**
      * True if the village keeps the items of a change at a position: a village with an economy, out of the fences and
-     * the scaffolding of the site, and not a repair with free materials.
+     * the scaffolding of the site, and not a site with free materials.
      */
     private boolean keepsItems(BlockPos pos) {
         return settlement != null && !fences.contains(pos) && !scaffolding.contains(pos)
-                && !(isRepair() && WorldConfig.CONSTRUCTION_FREE_REPAIRS.get());
+                && !isFree();
+    }
+
+    /** True for a site that uses no materials: a replacement, or a repair with free materials in the settings. */
+    private boolean isFree() {
+        return replacement || (isRepair() && WorldConfig.CONSTRUCTION_FREE_REPAIRS.get());
     }
 
     /** True if the stock of the village has the materials of a step (see {@link SiteMaterials}). */
@@ -724,7 +753,9 @@ public final class BuilderSite {
         if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) {
             return false;
         }
-        box = GhostPlacement.box(size, rotation, mirror, origin);
+        BoundingBox built = GhostPlacement.box(size, rotation, mirror, origin);
+        box = new BoundingBox(built.minX(), built.minY(), built.minZ(), built.maxX(), built.maxY() + clearAbove,
+                built.maxZ());
         reach = WorldConfig.constructionReach();
         zone = new WorkZone(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ(),
                 reach.horizontal());
@@ -992,6 +1023,14 @@ public final class BuilderSite {
             }
             target = ConstructionTargets.fromTemplate(level, found.get(), origin,
                     GhostPlacement.settings(rotation, mirror));
+            BoundingBox current = box;
+            if (clearAbove > 0 && current != null) {
+                Map<BuildPos, BuildBlock> blocks = new HashMap<>(target.blocks());
+                BlockPos.betweenClosedStream(current.minX(), current.maxY() - clearAbove + 1, current.minZ(),
+                        current.maxX(), current.maxY(), current.maxZ())
+                        .forEach(pos -> blocks.put(BlockKinds.toBuildPos(pos), BuildBlock.AIR));
+                target = new Target(blocks);
+            }
         }
         Set<BuildPos> placedBefore = new HashSet<>();
         for (BlockPos pos : planBlocks) {
@@ -1695,7 +1734,8 @@ public final class BuilderSite {
         if (repairReference != null) {
             VillageRepairs.onRepairEnded(level, heart, repairPositions);
         } else if (box != null) {
-            VillageRepairData.get(level).addConstruction(heart, box);
+            VillageRepairData.get(level).addConstruction(heart, new BoundingBox(box.minX(), box.minY(), box.minZ(),
+                    box.maxX(), box.maxY() - clearAbove, box.maxZ()));
         }
         UUID player = operator;
         ServerPlayer online = player == null ? null : level.getServer().getPlayerList().getPlayer(player);
@@ -1796,6 +1836,10 @@ public final class BuilderSite {
         if (operator != null) {
             tag.store("Operator", UUIDUtil.CODEC, operator);
         }
+        if (replacement) {
+            tag.putBoolean("Replacement", true);
+            tag.putInt("ClearAbove", clearAbove);
+        }
         tag.putString("Phase", phase.serializedName());
         tag.putBoolean("Stopping", stopping);
         tag.putBoolean("TreesCleared", treesCleared);
@@ -1846,6 +1890,8 @@ public final class BuilderSite {
         BuilderSite site = new BuilderSite(tag.getIntOr("Id", 0), template, BlockPos.of(tag.getLongOr("Origin", 0L)),
                 rotation.get(), mirror.get(), BlockPos.of(tag.getLongOr("Heart", 0L)), operator, reference, positions);
         site.phase = phase.get();
+        site.replacement = tag.getBooleanOr("Replacement", false);
+        site.clearAbove = Math.max(0, tag.getIntOr("ClearAbove", 0));
         site.stopping = tag.getBooleanOr("Stopping", false);
         // With no flag in the data, the site clears its trees only before its fences.
         site.treesCleared = tag.getBooleanOr("TreesCleared", site.phase != Phase.FENCES);

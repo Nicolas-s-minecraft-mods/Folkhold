@@ -1,0 +1,50 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/home/hut_dome_cellar",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/home/plains/hut_dome_cellar",
+    "birch": "folkhold_world:catalogue/sunreach/home/birch/hut_dome_cellar",
+    "savanna": "folkhold_world:catalogue/sunreach/home/savanna/hut_dome_cellar",
+    "desert": "folkhold_world:catalogue/sunreach/home/desert/hut_dome_cellar",
+    "swamp": "folkhold_world:catalogue/sunreach/home/swamp/hut_dome_cellar"
+  },
+  "footprint": [
+    7,
+    8
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      3,
+      5,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 5,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        5,
+        1
+      ],
+      "facing": "south",
+      "form": "building",
+      "size": "standard"
+    },
+    "beds": 4,
+    "work_blocks": 4
+  },
+  "pools": {
+    "homes_cellar": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

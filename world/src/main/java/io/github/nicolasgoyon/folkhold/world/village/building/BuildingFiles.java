@@ -26,6 +26,7 @@ import net.minecraft.resources.Identifier;
  *   "job": "folkhold_world:baker",
  *   "tier": 1,
  *   "steps": {"2": "folkhold_world:village/job_baker_step2"},
+ *   "cellar": "folkhold_world:village/job_baker_cellar",
  *   "styles": ["base"],
  *   "structure": "folkhold_world:village/job_baker",
  *   "variants": {"plains": "folkhold_world:village/plains/job_baker"},
@@ -52,6 +53,8 @@ import net.minecraft.resources.Identifier;
  *   <li>{@code palette}: the palette rule set of the biome variants with no template in {@code variants}. No
  *       palette, or {@code none}: the building keeps its blocks in all the biomes. {@code palette_keep}: the
  *       positions that keep their blocks.</li>
+ *   <li>{@code cellar}: the template of the building with a cellar. It has its own metadata file. Its {@code ground_y}
+ *       is higher: the layers of the cellar are below the building. By default, no cellar.</li>
  *   <li>{@code tier}: 1 by default. {@code styles}: all the land styles by default. {@code ground_y}: the Y of the
  *       entrance, else 1. {@code foundation}: {@code fill} by default.</li>
  *   <li>{@code culture}: the culture of the villages that use the building, for example {@code sunreach} for a
@@ -81,8 +84,8 @@ public final class BuildingFiles {
     public static final Set<String> LICENSES = Set.of("CC0-1.0", "CC-BY-4.0");
     /** The largest building, in blocks, on each axis. */
     public static final int MAX_SIZE = 64;
-    private static final Set<String> FIELDS = Set.of("type", "job", "tier", "steps", "styles", "culture",
-            "replaces", "structure", "variants", "footprint", "height", "entrance", "ground_y", "palette",
+    private static final Set<String> FIELDS = Set.of("type", "job", "tier", "steps", "cellar", "styles",
+            "culture", "replaces", "structure", "variants", "footprint", "height", "entrance", "ground_y", "palette",
             "palette_keep", "foundation",
             "markers", "pools", "weight", "author", "source", "license");
     private static final Set<String> MARKER_FIELDS = Set.of("sign", "beds", "work_blocks");
@@ -179,6 +182,8 @@ public final class BuildingFiles {
                 }
             }
         }
+        Optional<Identifier> cellar = json.has("cellar")
+                ? Optional.of(location(json.get("cellar"), "cellar")) : Optional.empty();
         List<String> styles = new ArrayList<>();
         if (json.has("styles")) {
             for (JsonElement style : array(json, "styles")) {
@@ -287,8 +292,8 @@ public final class BuildingFiles {
         } else if (author.isEmpty() || source.isEmpty() || license.isEmpty()) {
             warnings.accept("no author, source or license");
         }
-        return new BuildingMeta(id, type, job, tier, steps, styles, string(json, "culture"), replaces,
-                structure, variants,
+        return new BuildingMeta(id, type, job, tier, steps, cellar, styles, string(json, "culture"),
+                replaces, structure, variants,
                 width, depth, height, entrance, groundY, palette, paletteKeep, foundation, sign, beds, workBlocks,
                 pools, author, source,
                 license);

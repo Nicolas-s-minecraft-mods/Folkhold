@@ -17,6 +17,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.territory.TerritoryClaims;
 import io.github.nicolasgoyon.folkhold.core.sim.territory.TerritoryClaims.Claimant;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionData;
+import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.network.TerritoryMapPayload;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerData;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerFaction;
@@ -35,7 +36,6 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -294,8 +294,7 @@ public final class CartofoldMaps {
             if (chunks.isEmpty()) {
                 continue;
             }
-            Component faction = Component.literal(village.faction())
-                    .withStyle(style -> style.withColor(TextColor.fromRgb(village.color())));
+            Component faction = FactionVisuals.name(village.faction(), village.color());
             areas.add(ChunkArea.of(village.id(), Level.OVERWORLD, chunks, 0x40000000 | village.color(),
                     0xCC000000 | village.color(), Component.literal(village.name()),
                     List.of(Component.translatable("folkhold_world.map.territory", village.name(), faction))));
@@ -384,8 +383,7 @@ public final class CartofoldMaps {
                     ? Component.translatable("screen.folkhold_world.journal.ruins_suffix", mark.name())
                     : Component.literal(mark.name());
             Component tooltip = Component.translatable("folkhold_world.map.village",
-                    Component.literal(mark.faction()).withStyle(style -> style.withColor(
-                            TextColor.fromRgb(mark.color()))),
+                    FactionVisuals.name(mark.faction(), mark.color()),
                     Component.translatable("screen.folkhold_world.journal."
                             + mark.state().name().toLowerCase(Locale.ROOT)));
             markers.add(new MapMarker(mark.id(), Level.OVERWORLD, mark.pos(), mark.color(),

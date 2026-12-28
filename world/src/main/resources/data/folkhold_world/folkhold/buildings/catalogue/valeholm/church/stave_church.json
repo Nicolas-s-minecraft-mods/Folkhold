@@ -1,0 +1,49 @@
+{
+  "type": "church",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/church/stave_church",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/church/plains/stave_church",
+    "birch": "folkhold_world:catalogue/valeholm/church/birch/stave_church",
+    "savanna": "folkhold_world:catalogue/valeholm/church/savanna/stave_church",
+    "desert": "folkhold_world:catalogue/valeholm/church/desert/stave_church",
+    "swamp": "folkhold_world:catalogue/valeholm/church/swamp/stave_church"
+  },
+  "footprint": [
+    13,
+    17
+  ],
+  "height": 28,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        3,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board",
+      "size": "large"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

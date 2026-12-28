@@ -1,0 +1,50 @@
+{
+  "type": "home",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/hut_wattle_cellar",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/hut_wattle_cellar",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/hut_wattle_cellar",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/hut_wattle_cellar",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/hut_wattle_cellar",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/hut_wattle_cellar"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      4,
+      5,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 5,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        5,
+        1
+      ],
+      "facing": "south",
+      "form": "building",
+      "size": "standard"
+    },
+    "beds": 4,
+    "work_blocks": 4
+  },
+  "pools": {
+    "homes_cellar": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

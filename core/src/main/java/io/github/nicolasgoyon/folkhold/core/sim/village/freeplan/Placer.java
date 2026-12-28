@@ -22,7 +22,7 @@ final class Placer {
     private static final int MAX_SETBACK = 3;
     private static final int GAP = 1;
     /** The largest height difference between the floor of a building and the ground of its plot, in blocks. */
-    private static final int MAX_FLOOR_GAP = 5;
+    static final int MAX_FLOOR_GAP = 5;
     /** The largest distance to the water that counts, in cells. */
     private static final int WATER_REACH = 40;
     /** The score of a plot with no path to the place that the type prefers. */

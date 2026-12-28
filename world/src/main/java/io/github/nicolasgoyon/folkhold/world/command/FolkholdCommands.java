@@ -11,6 +11,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.reputation.PlayerReputation;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.world.faction.Cultures;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionData;
+import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.faction.ReputationData;
 import java.util.List;
 import java.util.Locale;
@@ -21,7 +22,6 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -79,8 +79,7 @@ public final class FolkholdCommands {
     }
 
     private static MutableComponent factionName(FactionSpec faction) {
-        return Component.literal(faction.name())
-                .withStyle(style -> style.withColor(TextColor.fromRgb(faction.color())));
+        return FactionVisuals.name(faction);
     }
 
     private static Component cultureName(FactionSpec faction) {

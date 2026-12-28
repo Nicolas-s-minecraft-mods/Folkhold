@@ -1,0 +1,49 @@
+{
+  "type": "church",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/church/dome_temple",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/church/plains/dome_temple",
+    "birch": "folkhold_world:catalogue/sunreach/church/birch/dome_temple",
+    "savanna": "folkhold_world:catalogue/sunreach/church/savanna/dome_temple",
+    "desert": "folkhold_world:catalogue/sunreach/church/desert/dome_temple",
+    "swamp": "folkhold_world:catalogue/sunreach/church/swamp/dome_temple"
+  },
+  "footprint": [
+    13,
+    13
+  ],
+  "height": 21,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        3,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board",
+      "size": "large"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

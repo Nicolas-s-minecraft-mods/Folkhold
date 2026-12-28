@@ -1,0 +1,56 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:blacksmith",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/sunreach/forge/blacksmith_fire_tower_step2",
+    "3": "folkhold_world:catalogue/sunreach/forge/blacksmith_fire_tower_step3"
+  },
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/forge/blacksmith_fire_tower",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/forge/plains/blacksmith_fire_tower",
+    "birch": "folkhold_world:catalogue/sunreach/forge/birch/blacksmith_fire_tower",
+    "savanna": "folkhold_world:catalogue/sunreach/forge/savanna/blacksmith_fire_tower",
+    "desert": "folkhold_world:catalogue/sunreach/forge/desert/blacksmith_fire_tower",
+    "swamp": "folkhold_world:catalogue/sunreach/forge/swamp/blacksmith_fire_tower"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        4,
+        1
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 9
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

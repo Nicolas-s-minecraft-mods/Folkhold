@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.village.building;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -218,6 +219,11 @@ public final class BuildingPools {
      */
     public Optional<StructurePoolElement> building(Identifier id) {
         return Optional.ofNullable(byId.get(id));
+    }
+
+    /** The elements of the buildings of the style with an entrance, also of the buildings with no list. */
+    public Collection<StructurePoolElement> elements() {
+        return byId.values();
     }
 
     /** The building of an element of the lists, or empty for another element. */

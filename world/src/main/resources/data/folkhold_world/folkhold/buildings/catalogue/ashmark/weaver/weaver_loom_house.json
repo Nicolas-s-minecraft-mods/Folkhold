@@ -1,0 +1,56 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:weaver",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/ashmark/weaver/weaver_loom_house_step2",
+    "3": "folkhold_world:catalogue/ashmark/weaver/weaver_loom_house_step3"
+  },
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/weaver/weaver_loom_house",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/weaver/plains/weaver_loom_house",
+    "birch": "folkhold_world:catalogue/ashmark/weaver/birch/weaver_loom_house",
+    "savanna": "folkhold_world:catalogue/ashmark/weaver/savanna/weaver_loom_house",
+    "desert": "folkhold_world:catalogue/ashmark/weaver/desert/weaver_loom_house",
+    "swamp": "folkhold_world:catalogue/ashmark/weaver/swamp/weaver_loom_house"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        2
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

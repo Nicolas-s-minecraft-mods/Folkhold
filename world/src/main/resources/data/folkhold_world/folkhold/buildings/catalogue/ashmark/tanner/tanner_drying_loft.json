@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:tanner",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/tanner/tanner_drying_loft",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/tanner/plains/tanner_drying_loft",
+    "birch": "folkhold_world:catalogue/ashmark/tanner/birch/tanner_drying_loft",
+    "savanna": "folkhold_world:catalogue/ashmark/tanner/savanna/tanner_drying_loft",
+    "desert": "folkhold_world:catalogue/ashmark/tanner/desert/tanner_drying_loft",
+    "swamp": "folkhold_world:catalogue/ashmark/tanner/swamp/tanner_drying_loft"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 13,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        2
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

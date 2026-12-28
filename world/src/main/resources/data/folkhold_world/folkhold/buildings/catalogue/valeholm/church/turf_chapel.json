@@ -1,0 +1,49 @@
+{
+  "type": "church",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/church/turf_chapel",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/church/plains/turf_chapel",
+    "birch": "folkhold_world:catalogue/valeholm/church/birch/turf_chapel",
+    "savanna": "folkhold_world:catalogue/valeholm/church/savanna/turf_chapel",
+    "desert": "folkhold_world:catalogue/valeholm/church/desert/turf_chapel",
+    "swamp": "folkhold_world:catalogue/valeholm/church/swamp/turf_chapel"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 17,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        3,
+        5
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board",
+      "size": "large"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

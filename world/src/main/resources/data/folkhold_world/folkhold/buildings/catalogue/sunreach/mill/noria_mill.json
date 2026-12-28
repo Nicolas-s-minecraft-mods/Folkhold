@@ -1,0 +1,48 @@
+{
+  "type": "mill",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/mill/noria_mill",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/mill/plains/noria_mill",
+    "birch": "folkhold_world:catalogue/sunreach/mill/birch/noria_mill",
+    "savanna": "folkhold_world:catalogue/sunreach/mill/savanna/noria_mill",
+    "desert": "folkhold_world:catalogue/sunreach/mill/desert/noria_mill",
+    "swamp": "folkhold_world:catalogue/sunreach/mill/swamp/noria_mill"
+  },
+  "footprint": [
+    13,
+    17
+  ],
+  "height": 18,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        8,
+        1,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "size": "standard"
+    },
+    "beds": 0,
+    "work_blocks": 3
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

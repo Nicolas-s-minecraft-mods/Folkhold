@@ -125,12 +125,13 @@ class VillageBuildingTableTest {
 
             assertTrue(rows.stream().noneMatch(row -> row.applies(4)), "A hamlet gets no row: " + rows);
             assertEquals(List.of("church", "tavern", "farmhouse"), kinds(rows, 5));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse", "stables"),
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "watermill", "farmhouse", "townhouse",
+                    "stables"),
                     kinds(rows, 9));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse",
-                    "townhouse_2", "manor", "stables"), kinds(rows, 13));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse",
-                    "townhouse_2", "manor", "manor_2", "stables"), kinds(rows, 20));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "town_hall", "watermill", "farmhouse",
+                    "townhouse", "townhouse_2", "manor", "stables"), kinds(rows, 13));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "town_hall", "watermill", "farmhouse",
+                    "townhouse", "townhouse_2", "manor", "manor_2", "stables"), kinds(rows, 20));
             assertEquals("plot_l_deep_edge", rows.stream().filter(row -> row.kind().equals("stables")).findFirst()
                     .orElseThrow().plot());
             for (VillageBuildingTable.PlanRow row : rows) {

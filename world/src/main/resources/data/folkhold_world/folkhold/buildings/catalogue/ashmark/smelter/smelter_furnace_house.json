@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:smelter",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/smelter/smelter_furnace_house",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/smelter/plains/smelter_furnace_house",
+    "birch": "folkhold_world:catalogue/ashmark/smelter/birch/smelter_furnace_house",
+    "savanna": "folkhold_world:catalogue/ashmark/smelter/savanna/smelter_furnace_house",
+    "desert": "folkhold_world:catalogue/ashmark/smelter/desert/smelter_furnace_house",
+    "swamp": "folkhold_world:catalogue/ashmark/smelter/swamp/smelter_furnace_house"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        4,
+        2
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

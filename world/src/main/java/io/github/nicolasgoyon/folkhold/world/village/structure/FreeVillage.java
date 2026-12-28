@@ -39,6 +39,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   <li>A cave village, a maritime village and a village with no catalogue of buildings keep the plan of street
  *       pieces.</li>
  *   <li>The plaza goes to the best flat ground near the middle of the start chunk (see {@link Plaza}).</li>
+ *   <li>When the ground does not hold all the buildings, the homes get more storeys (see {@link TallerHomes}).</li>
  *   <li>All the walls and all the bands are in the pieces of the village structure: the village has no ring
  *       district.</li>
  * </ul>
@@ -63,7 +64,8 @@ final class FreeVillage {
                 && pools(context, start.variant(), start.center()).isPresent();
     }
 
-    private static Optional<BuildingPools> pools(GenerationContext context, FortifiedVillageStructure.Variant variant,
+    /** The buildings of the catalogue for a variant, in the culture of the middle of the village. */
+    static Optional<BuildingPools> pools(GenerationContext context, FortifiedVillageStructure.Variant variant,
             BlockPos center) {
         Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
         String culture = new CultureMap(context.seed(), context.biomeSource(), context.randomState().sampler())
@@ -138,14 +140,18 @@ final class FreeVillage {
         if (needs.missesWater(plan)) {
             return layout(context, start, level, true);
         }
-        List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size));
+        List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size),
+                FreeWalls.shortSpace());
         FreeStreetPiece.Materials materials = new FreeStreetPiece.Materials(variant.wall().streetStairs(),
                 variant.wall().pier().rail(), Blocks.LANTERN.defaultBlockState());
         FreeBuildings.Result buildings = FreeBuildings.of(templates, site, plan, walls, materials, needs::element);
 
         List<PoolElementStructurePiece> village = new ArrayList<>();
         village.add(FreeBuildings.plaza(templates, site, plan, start.plaza().getElement()));
-        village.addAll(buildings.buildings());
+        TallerHomes homes = TallerHomes.of(context.registryAccess(), templates,
+                pools(context, variant, start.center()).orElseThrow(), buildings.buildings(),
+                center(site, plan.ground().plaza()), level, posts.count(), beds);
+        buildings.buildings().stream().map(homes::piece).forEach(village::add);
         List<StructurePiece> wallPieces = new ArrayList<>();
         walls.forEach(wall -> wallPieces.addAll(FreeWalls.of(templates, site, wall, variant.wall())));
         List<StructurePiece> ground = new ArrayList<>(buildings.streets());
@@ -156,7 +162,7 @@ final class FreeVillage {
         List<String> problems =
                 new ArrayList<>(needs.missing().stream().map(kind -> "no building of " + kind).toList());
         buildings.missing().forEach(building -> problems.add("no building for the plot " + building.plot()));
-        int needed = plan.counts().values().stream().mapToInt(Integer::intValue).sum();
+        int needed = needs.needed(plan);
         if (!problems.isEmpty() || missing > 0) {
             FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing buildings of "
                     + "{} and these problems: {}", level, context.chunkPos(), missing, needed, problems);

@@ -184,6 +184,7 @@ public final class VillageLife {
             rows.add(new Row(Component.translatable(KEY + "new_home"),
                     Component.translatable(KEY + "new_home.no_space").withColor(TEXT_BAD)));
         }
+        rows.addAll(skillRows(settlement));
         return new Section(Component.translatable(KEY + "jobs"), rows);
     }
 

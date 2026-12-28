@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Building;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
@@ -23,6 +24,7 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.FreeWalls;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -50,6 +52,13 @@ public final class FreeVillageGameTests {
     private static final int SIZE = 160;
     /** The start level of each tier. */
     private static final List<Integer> LEVELS = List.of(1, 5, 9, 13, 17);
+    /** The start levels of a village and of a town. */
+    private static final int VILLAGE = 5;
+    private static final int TOWN = 9;
+    /** The start level of a city. */
+    private static final int CITY = 13;
+    /** The start level of a capital. */
+    private static final int CAPITAL = 17;
     private static final int TOWERS = 4;
     /** The first X of the river, and its width: it is on the east side of the middle of the site. */
     private static final int RIVER = VillageSiteGrid.MAX_RADIUS + 26;
@@ -99,7 +108,7 @@ public final class FreeVillageGameTests {
                 FreePlan plan = FreePlan.of(flat, needs.catalogue(), needs.level());
                 String name = style.culture + " " + villageLevel + ": ";
                 needs.missing().forEach(kind -> problems.add(name + "no file of " + kind));
-                needs.level().counts().forEach((type, count) -> {
+                plan.counts().forEach((type, count) -> {
                     long placed = plan.buildings().stream()
                             .filter(building -> building.plot().type().equals(type)).count();
                     if (placed < count) {
@@ -116,6 +125,143 @@ public final class FreeVillageGameTests {
         }
         helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
         helper.succeed();
+    }
+
+    /**
+     * Each culture has its own landmarks: a church and a tavern from the level of a village, a market hall from the level
+     * of a town, and a town hall from the level of a city. A village of Valeholm or Sunreach of an earlier plan version has no landmark.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void eachCultureHasItsLandmarks(GameTestHelper helper) {
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : LEVELS) {
+                List<String> expected = new ArrayList<>();
+                if (villageLevel >= VILLAGE) {
+                    expected.addAll(List.of("church", "tavern"));
+                }
+                if (villageLevel >= TOWN) {
+                    expected.add("market");
+                }
+                if (villageLevel >= CITY) {
+                    expected.add("town_hall");
+                }
+                compareLandmarks(helper.getLevel(), style, villageLevel, expected, problems);
+                if (!style.folder.isEmpty()) {
+                    BuildingPlanGameTests.atVersion(PlanVersion.CULTURE_LANDMARKS - 1, () -> {
+                        compareLandmarks(helper.getLevel(), style, villageLevel, List.of(), problems);
+                        return problems;
+                    });
+                }
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the landmarks: " + problems);
+        helper.succeed();
+    }
+
+    /** The capital of each culture has the grand town hall. A city, and a capital of an earlier plan version, have not. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void onlyACapitalHasTheGrandTownHall(GameTestHelper helper) {
+        Map<String, String> grand = Map.of("ashmark", "belfry_hall", "valeholm", "high_hall", "sunreach", "crown_palace");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : new int[] {CITY, CAPITAL}) {
+                compareKind(helper.getLevel(), style, villageLevel, "town_hall", grand, villageLevel == CAPITAL, problems);
+                BuildingPlanGameTests.atVersion(PlanVersion.GRAND_TOWN_HALLS - 1, () -> {
+                    compareKind(helper.getLevel(), style, villageLevel, "town_hall", grand, false, problems);
+                    return problems;
+                });
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the grand town halls: " + problems);
+        helper.succeed();
+    }
+
+    /** The capital of each culture has the great church. A city, and a capital of an earlier plan version, have not. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void onlyACapitalHasTheGreatChurch(GameTestHelper helper) {
+        Map<String, String> great = Map.of("ashmark", "twin_cathedral", "valeholm", "great_stave_church", "sunreach",
+                "great_dome");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : new int[] {CITY, CAPITAL}) {
+                compareKind(helper.getLevel(), style, villageLevel, "church", great, villageLevel == CAPITAL, problems);
+                BuildingPlanGameTests.atVersion(PlanVersion.GREAT_CHURCHES - 1, () -> {
+                    compareKind(helper.getLevel(), style, villageLevel, "church", great, false, problems);
+                    return problems;
+                });
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the great churches: " + problems);
+        helper.succeed();
+    }
+
+    /** A city and a capital have the coaching inn of their culture. A town, and a city of an earlier version, have not. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void aCityHasTheCoachingInn(GameTestHelper helper) {
+        Map<String, String> inns = Map.of("ashmark", "post_house", "valeholm", "guest_hall", "sunreach", "caravanserai");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : new int[] {TOWN, CITY, CAPITAL}) {
+                compareKind(helper.getLevel(), style, villageLevel, "tavern", inns, villageLevel != TOWN, problems);
+                BuildingPlanGameTests.atVersion(PlanVersion.COACHING_INNS - 1, () -> {
+                    compareKind(helper.getLevel(), style, villageLevel, "tavern", inns, false, problems);
+                    return problems;
+                });
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the coaching inns: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * A village of Valeholm and of Sunreach has the chapel of its culture. A town, and a village of an earlier version,
+     * have the church.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
+    public static void aVillageHasTheChapelOfItsCulture(GameTestHelper helper) {
+        Map<String, String> chapels = Map.of("ashmark", "chapel_", "valeholm", "turf_chapel", "sunreach", "blue_chapel");
+        Map<String, String> churches = Map.of("ashmark", "chapel_", "valeholm", "stave_church", "sunreach",
+                "dome_temple");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            compareKind(helper.getLevel(), style, VILLAGE, "church", chapels, true, problems);
+            BuildingPlanGameTests.atVersion(PlanVersion.CULTURE_CHAPELS - 1, () -> {
+                compareKind(helper.getLevel(), style, VILLAGE, "church", churches, true, problems);
+                return problems;
+            });
+            if (!style.culture.equals("ashmark")) {
+                compareKind(helper.getLevel(), style, TOWN, "church", churches, true, problems);
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the chapels: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * Adds a problem if the needs of a level have the building of the culture for a kind, or not, against the expected
+     * value.
+     */
+    private static void compareKind(ServerLevel level, Style style, int villageLevel, String kind,
+            Map<String, String> buildings, boolean expected, List<String> problems) {
+        List<String> files = needs(level, style, villageLevel, Optional.empty()).files().getOrDefault(kind, List.of())
+                .stream().map(file -> file.element().toString()).toList();
+        boolean found = files.stream().anyMatch(file -> file.contains(buildings.get(style.culture)));
+        if (files.isEmpty() || found != expected) {
+            problems.add(style.culture + " " + villageLevel + ": " + files);
+        }
+    }
+
+    /** Adds a problem if the kinds of the landmarks of the culture in the needs of a level are not the expected kinds. */
+    private static void compareLandmarks(ServerLevel level, Style style, int villageLevel, List<String> expected,
+            List<String> problems) {
+        FreeNeeds needs = needs(level, style, villageLevel, Optional.empty());
+        List<String> found = Stream.of("church", "tavern", "market", "town_hall").filter(kind -> needs.files()
+                .getOrDefault(kind, List.of()).stream().anyMatch(file -> file.element().toString()
+                        .contains("catalogue/" + style.culture + "/" + kind + "/"))).toList();
+        if (!found.equals(expected)) {
+            problems.add(style.culture + " " + villageLevel + ": " + found + " in place of " + expected);
+        }
     }
 
     /**
@@ -158,6 +304,53 @@ public final class FreeVillageGameTests {
     }
 
     /**
+     * A town, a city and a capital next to a river have the watermill of their culture near the water. A village, a town
+     * on dry ground and a town of an earlier plan version have not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village_water")
+    public static void aTownNextToARiverHasAWatermill(GameTestHelper helper) {
+        int size = 2 * VillageSiteGrid.MAX_RADIUS;
+        boolean[] river = new boolean[size * size];
+        for (int cell = 0; cell < river.length; cell++) {
+            river[cell] = cell % size >= RIVER && cell % size < RIVER + RIVER_WIDTH;
+        }
+        Map<String, String> mills = Map.of("ashmark", "timber_watermill", "valeholm", "turf_watermill", "sunreach",
+                "noria_mill");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : LEVELS) {
+                for (boolean[] water : List.of(river, new boolean[river.length])) {
+                    compareMills(helper.getLevel(), style, villageLevel, water, mills,
+                            villageLevel >= TOWN && water == river ? 1 : 0, problems);
+                }
+            }
+            BuildingPlanGameTests.atVersion(PlanVersion.WATERMILLS - 1, () -> {
+                compareMills(helper.getLevel(), style, TOWN, river, mills, 0, problems);
+                return problems;
+            });
+        }
+        helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
+        helper.succeed();
+    }
+
+    /** Adds a problem if the plan of a level on a flat site has not the expected number of watermills near the water. */
+    private static void compareMills(ServerLevel level, Style style, int villageLevel, boolean[] water,
+            Map<String, String> mills, int expected, List<String> problems) {
+        FreeNeeds needs = needs(level, style, villageLevel, Optional.empty());
+        FreePlan plan = FreePlan.of(new SiteGrid(2 * VillageSiteGrid.MAX_RADIUS, new int[water.length], water,
+                new boolean[water.length]), needs.catalogue(), needs.level());
+        List<Building> found = plan.buildings().stream()
+                .filter(building -> building.plot().type().equals("watermill")).toList();
+        boolean near = found.stream().map(Building::plot).allMatch(plot -> Math.max(RIVER - plot.x() - plot.sizeX(),
+                plot.x() - RIVER - RIVER_WIDTH) <= FISHER_REACH);
+        boolean own = found.stream().allMatch(building -> needs.element(building)
+                .filter(element -> element.toString().contains(mills.get(style.culture))).isPresent());
+        if (found.size() != expected || !near || !own) {
+            problems.add(style.culture + " " + villageLevel + ": " + found);
+        }
+    }
+
+    /**
      * A village of each culture on a hill: the heart in the middle of the plaza finds the beds, the job signs, the bank
      * and the gates. A villager walks from the plaza to each door, and from the door to each bed.
      */
@@ -185,7 +378,7 @@ public final class FreeVillageGameTests {
         VillageSiteGrid site = FreeSites.hill(level, TestSupport.villageStart(chunk.x(), chunk.z()), SIZE, x -> x / 12);
         FreeNeeds needs = needs(level, style, 5, Optional.empty());
         FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
-        List<WallSurface> walls = plan.walls(plan.surface(), TOWERS);
+        List<WallSurface> walls = plan.walls(plan.surface(), TOWERS, 12);
         var templates = level.getServer().getStructureManager();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();

@@ -1,0 +1,50 @@
+{
+  "type": "forge",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/forge/forge_fire_tower",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/forge/plains/forge_fire_tower",
+    "birch": "folkhold_world:catalogue/sunreach/forge/birch/forge_fire_tower",
+    "savanna": "folkhold_world:catalogue/sunreach/forge/savanna/forge_fire_tower",
+    "desert": "folkhold_world:catalogue/sunreach/forge/desert/forge_fire_tower",
+    "swamp": "folkhold_world:catalogue/sunreach/forge/swamp/forge_fire_tower"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building",
+      "size": "standard"
+    },
+    "beds": 0,
+    "work_blocks": 9
+  },
+  "pools": {
+    "houses": 2
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

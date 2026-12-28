@@ -860,6 +860,14 @@ public final class FortifiedVillageStructure extends Structure {
         }
         List<PoolElementStructurePiece> corePieces = new ArrayList<>(List.of(start.plaza()));
         corePieces.addAll(core.pieces());
+        FreeVillage.pools(context, start.variant(), start.center()).ifPresent(catalogue -> {
+            TallerHomes homes = TallerHomes.of(context.registryAccess(), context.structureTemplateManager(), catalogue,
+                    pieces.pieces(), start.center(), level, posts.count(),
+                    VillageBeds.planBeds(LevelTables.get().traits(level).maxPopulation()));
+            corePieces.replaceAll(homes::piece);
+            rings.replaceAll(ring -> ring.withBand(ring.band().stream().map(piece -> piece
+                    instanceof PoolElementStructurePiece building ? homes.piece(building) : piece).toList()));
+        });
         if (VillagePlanVersion.atLeast(PlanVersion.KEEP_BUILDINGS)) {
             keepBuildings(corePieces, wallPieces, streets, rings);
         }

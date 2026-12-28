@@ -54,6 +54,7 @@ import dataclasses
 import functools
 import json
 import math
+import multiprocessing
 import os
 import random
 import sys
@@ -3238,7 +3239,7 @@ def check_bed_walls(t, name):
 
 
 def reach(t, closed=()):
-    """The positions of a template that a walk from the front row reaches. A step goes 1 block to a side, at the same
+    """The positions of a template that a walk from the front row at the layer of the street reaches. A step goes 1 block to a side, at the same
     level or 1 block higher or lower. A step 1 block higher needs a free block 2 blocks above the start. The walk does
     not go on a bed: a villager can sleep in it. The walk does not go where a villager does not fit (see
     free_height), and not through the closed positions."""
@@ -3251,7 +3252,8 @@ def reach(t, closed=()):
                 and walk(below) == "on" and not below[0].endswith("_bed") and free_height(t, p) >= VILLAGER_HEIGHT)
 
     reached = set()
-    todo = [(x, 1, 0) for x in range(sx) if reach_free(t, (x, 1, 0)) and reach_free(t, (x, 2, 0))]
+    y = front_level(t)
+    todo = [(x, y, 0) for x in range(sx) if reach_free(t, (x, y, 0)) and reach_free(t, (x, y + 1, 0))]
     reached.update(todo)
     while todo:
         x, y, z = todo.pop()
@@ -3380,22 +3382,50 @@ def traps(t):
     return sorted(reached - out), sorted(dead)
 
 
+def in_parallel(work, items):
+    """The results of work(item) for each item, in the order of the items. The processes are copies of this one: work
+    can read the tables of the script, but its changes to them stay in its process. work is a function of a module, and
+    the items and the results are simple data. A system with no fork does the work in this process."""
+    if "fork" not in multiprocessing.get_all_start_methods():
+        return [work(item) for item in items]
+    sys.stdout.flush()
+    with multiprocessing.get_context("fork").Pool() as pool:
+        results = pool.map(functools.partial(guarded, work), items, chunksize=1)
+    problems = [problem for _, problem in results if problem is not None]
+    if problems:
+        raise SystemExit("\n".join(problems))
+    return [result for result, _ in results]
+
+
+def guarded(work, item):
+    """The result of work(item) and no problem, or no result and the message of the check that stops the script. A
+    process of a pool must not stop: the pool then waits for its result with no end."""
+    try:
+        return work(item), None
+    except SystemExit as problem:
+        return None, str(problem)
+
+
+def trap_problems(path):
+    """The traps in the templates of a building file."""
+    problems = []
+    with open(path, encoding="utf-8") as f:
+        meta = json.load(f)
+    for template in [meta["structure"], *sorted(meta.get("variants", {}).values())]:
+        cells, ladders = traps(read_template(os.path.join(DATA, "structure", *template.split(":")[1].split("/"))
+                                             + ".nbt"))
+        if cells or ladders:
+            problems.append(f"{template}: trap positions {cells[:8]}{' ...' if len(cells) > 8 else ''}, "
+                            f"tops of ladders with no way off {ladders}")
+    return problems
+
+
 def check_traps():
     """Each building file of the mod has no trap (see traps), in each template of the file: a villager that gets into
     a building can always walk out of it. The check reads the structure files. Each problem stops the script."""
-    problems = []
-    for folder, _, files in sorted(os.walk(BUILDINGS)):
-        for file in sorted(files):
-            if not file.endswith(".json"):
-                continue
-            with open(os.path.join(folder, file), encoding="utf-8") as f:
-                meta = json.load(f)
-            for template in [meta["structure"], *sorted(meta.get("variants", {}).values())]:
-                path = os.path.join(DATA, "structure", *template.split(":")[1].split("/")) + ".nbt"
-                cells, ladders = traps(read_template(path))
-                if cells or ladders:
-                    problems.append(f"{template}: trap positions {cells[:8]}{' ...' if len(cells) > 8 else ''}, "
-                                    f"tops of ladders with no way off {ladders}")
+    files = [os.path.join(folder, file) for folder, _, names in sorted(os.walk(BUILDINGS)) for file in sorted(names)
+             if file.endswith(".json")]
+    problems = [problem for found in in_parallel(trap_problems, files) for problem in found]
     if problems:
         raise SystemExit("A villager can get to a place in these buildings and not walk out:\n" + "\n".join(problems))
 
@@ -7114,6 +7144,7 @@ def structure():
     }
 
 
+@functools.cache
 def imported_files():
     """The files on the disk that this script does not write: the building files with another source than this script
     (the buildings that scripts/buildings.py imports), and their templates."""
@@ -7286,7 +7317,8 @@ def building_files():
             beds = 0 if kind == GARRISON_TYPE else bed_count(t)
             meta["markers"] = {**({"sign": sign} if sign else {}), "beds": beds, "work_blocks": work}
             replaced = style_of(v) == BASE_STYLE and name in CATALOGUE_REPLACES
-            meta["pools"] = {pool_name: 0 for pool_name in pool_weights} if replaced else pool_weights
+            meta["pools"] = {pool_name: 0 for pool_name in pool_weights} if replaced else {
+                **pool_weights, **CATALOGUE_WEIGHTS.get((style_of(v), name), {})}
             meta.update({"author": AUTHOR, "source": SOURCE, "license": LICENSE})
             files[os.path.join(BUILDINGS, *v.path(name).split("/")) + ".json"] = meta
     return files
@@ -7328,6 +7360,9 @@ class CataloguePiece:
     - only: the culture of the villages of the building, or None for all the cultures with its styles. A building with a
       culture is in the plan from the plan version FISHING_PORTS.
     - replaces: the path of the building that this building takes the place of in the villages of its culture, or None.
+    - tier: the tier of the piece. first: the name of the piece of tier 1, for a piece of tier 2 or 3 (see
+      storeys.add_tiers).
+    - cellar_of: the name of the home with no cellar, for a home with a cellar (see cellars.add_cellars).
     """
     kind: str
     build: Callable
@@ -7337,6 +7372,9 @@ class CataloguePiece:
     type: str | None = None
     only: str | None = None
     replaces: str | None = None
+    tier: int = 1
+    first: str | None = None
+    cellar_of: str | None = None
 
 
 # The catalogue buildings by name (see CataloguePiece).
@@ -7344,6 +7382,12 @@ CATALOGUE = {}
 # The pieces of the base style that a catalogue building replaces: their metadata files keep the pools with a weight
 # of 0. The template pools keep them for the worlds of an earlier plan version.
 CATALOGUE_REPLACES = set()
+# The weights of the plain homes of a style in the building files: the homes of the catalogue have the larger share. The
+# template pools keep the weights of STYLE_HOUSES for the worlds of an earlier plan version.
+CATALOGUE_WEIGHTS = {
+    **{(style, name): {"houses": 1} for style, name in (
+        ("sunreach", "house_cottage"), ("sunreach", "house_cottage_courtyard"), ("valeholm", "house_cottage"),
+        ("valeholm", "house_cottage_side"), (BASE_STYLE, "house_cottage"), (BASE_STYLE, "house_storehouse"))}}
 
 
 def catalogue_path(piece, name, variant=None):
@@ -7484,7 +7528,19 @@ def catalogue_dark_places(t):
 
 def catalogue_template(piece, variant):
     """The template of a catalogue building for a biome variant, with the beds against the walls."""
-    return framed(variant.apply(wall_beds(piece.build())), piece.culture)
+    if piece.cellar_of:
+        return cellars.under(catalogue_template(CATALOGUE[piece.cellar_of], variant), variant.apply(piece.build()))
+    name = next(name for name, other in CATALOGUE.items() if other is piece)
+    family = [other for key, other in CATALOGUE.items()
+              if other is not piece and (piece.first or name) in (key, other.first)]
+    return framed(variant.apply(catalogue_raw(piece)), piece.culture,
+                  others=[variant.apply(catalogue_raw(other)) for other in family])
+
+
+def catalogue_raw(piece):
+    """The blocks of a catalogue building before the changes of the biome variant. The pieces of the tiers 2 and 3 have
+    the beds of tier 1 at their places."""
+    return wall_beds(piece.build()) if piece.tier == 1 else piece.build()
 
 
 # The plants that need the block below them, as the bushes of the game (BlockKinds of the world mod).
@@ -7578,19 +7634,28 @@ def check_catalogue_piece(name, t):
             raise SystemExit(f"{name}: blocks next to the entrance on the street row {blocked}")
 
 
-def write_catalogue(imported):
-    """Writes the template of each catalogue building for each biome variant of the base style. The files of imported
-    stay as they are (see imported_files)."""
-    for name, piece in CATALOGUE.items():
-        for v in VARIANTS:
-            t = catalogue_template(piece, v)
-            check_catalogue_piece(catalogue_path(piece, name, v), t)
-            check_sign_space(t, catalogue_path(piece, name, v))
-            path = os.path.join(DATA, "structure", *catalogue_path(piece, name, v).split("/")) + ".nbt"
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            if path in imported:
-                continue
+def write_catalogue_piece(name):
+    """Writes the template of a catalogue building for each biome variant. Returns the paths of the files."""
+    piece = CATALOGUE[name]
+    imported = imported_files()
+    paths = []
+    for v in VARIANTS:
+        t = catalogue_template(piece, v)
+        check_catalogue_piece(catalogue_path(piece, name, v), t)
+        check_sign_space(t, catalogue_path(piece, name, v))
+        path = os.path.join(DATA, "structure", *catalogue_path(piece, name, v).split("/")) + ".nbt"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if path not in imported:
             t.write(path)
+            paths.append(path)
+    return paths
+
+
+def write_catalogue():
+    """Writes the template of each catalogue building for each biome variant of the base style. The files of an
+    imported building stay as they are (see imported_files)."""
+    for paths in in_parallel(write_catalogue_piece, list(CATALOGUE)):
+        for path in paths:
             print("wrote", os.path.normpath(path))
 
 
@@ -7601,10 +7666,16 @@ def catalogue_files():
         t = catalogue_template(piece, BASE)
         entrance, sign, job, work = markers(t)
         meta = {"type": piece.type or building_type(name, t)}
+        steps = {str(other.tier): f"{NS}:{catalogue_path(other, key)}" for key, other in CATALOGUE.items()
+                 if other.first == name}
+        cellar = next((f"{NS}:{catalogue_path(other, key)}" for key, other in CATALOGUE.items()
+                       if other.cellar_of == name), None)
         if job:
             meta["job"] = job
         meta.update({
-            "tier": 1,
+            "tier": piece.tier,
+            **({"steps": steps} if steps else {}),
+            **({"cellar": cellar} if cellar else {}),
             "styles": list(piece.styles),
             **({"culture": piece.only} if piece.only else {}),
             **({"replaces": f"{NS}:{piece.replaces}"} if piece.replaces else {}),
@@ -9022,19 +9093,19 @@ CATALOGUE.update({
 # the market square (see market), under a roof on posts. The ground floor is open on all the sides: the arcade is the
 # sign of the type. The workers trade under the roof.
 TILE_ROOF = ("minecraft:brick_stairs", "minecraft:brick_slab", "minecraft:bricks")
-MARKET_CORNERS = ((0, 0), (14, 0), (0, 8), (14, 8))
 
 
-def market_ground(height):
-    """The market square of the wide layout (15 x 9) in a template of a height, with no lamp posts at the corners."""
-    square = market("wide")
+def market_ground(height, layout="wide", culture=None):
+    """The market square of a layout and a culture in a template of a height, with no lamp posts at the corners."""
+    square = market(layout, culture)
     t = Template(square.size[0], height, square.size[2])
     t.fill(0, 1, 0, square.size[0] - 1, height - 1, square.size[2] - 1, "minecraft:air")
     for pos, entry in square.blocks.items():
         t.blocks[pos] = entry
-    for x, z in MARKET_CORNERS:
-        for y in (1, 2, 3):
-            t.set(x, y, z, "minecraft:air")
+    for x in (0, square.size[0] - 1):
+        for z in (0, square.size[2] - 1):
+            for y in (1, 2, 3):
+                t.set(x, y, z, "minecraft:air")
     return t
 
 
@@ -10349,8 +10420,7 @@ def stable_hall():
     t.set(4, 1, 16, *SMOKER)
     t.set(2, 1, 14, *BARREL)
     t.set(2, 2, 14, "minecraft:brown_carpet")
-    t.set(3, 2, z1, "minecraft:tripwire_hook", {"facing": "north", "attached": "false", "powered": "false"})
-    t.set(5, 2, z1, "minecraft:tripwire_hook", {"facing": "north", "attached": "false", "powered": "false"})
+    t.set(4, 2, z1 - 1, "minecraft:tripwire_hook", {"facing": "north", "attached": "false", "powered": "false"})
     # ---- the west lane under the eave, and the hay stack and the dung heap behind the hall.
     for z in range(1, 18):
         t.set(0, 0, z, "minecraft:dirt_path" if z % 4 else "minecraft:coarse_dirt")
@@ -10647,7 +10717,9 @@ def floor_fill(t, x0, z0, x1, z1, y, block):
 
 def walls(t, x0, z0, x1, z1, y0, y1, block):
     """The walls of the box x0..x1, z0..z1 from the layer y0 to the layer y1. block is a state or a function of
-    (x, y, z, corner) that returns a state, or None for no block."""
+    (x, y, z, corner) that returns a state, or None for no block. The template keeps the box: it can be the house body of
+    a home that gets storeys (see storeys.body_of)."""
+    t.bodies.append((x0, z0, x1, z1, y0, y1))
     for x, z in ring(x0, z0, x1, z1):
         corner = x in (x0, x1) and z in (z0, z1)
         for y in range(y0, y1 + 1):
@@ -11613,9 +11685,9 @@ CATALOGUE.update({
 
 
 def longhouse_hall():
-    """Long house A, the hall (Valeholm, 9 x 17): walls of horizontal spruce logs on a mossy plinth, and a spruce
-    roof that comes down to 3 blocks above the ground. The 2 end bays are 1 layer higher than the middle bay: the
-    ridge has a saddle. Crossed horns stand on the 2 gables, and a louvre on the ridge lets out the smoke of the long
+    """Long house A, the hall (Valeholm, 9 x 17): walls of horizontal spruce logs on a mossy plinth, and a thick
+    roof of straw that comes down to 3 blocks above the ground. The 2 end bays are 1 layer higher than the middle bay:
+    the ridge has a saddle. Crossed horns stand on the 2 gables, and a louvre on the ridge lets out the smoke of the long
     hearth. A porch roof shelters the door in the front gable. Beds: 4, on the 2 sides of the hearth."""
     rng = random.Random(3401)
     t = open_ground(9, 11, 17)
@@ -11630,14 +11702,15 @@ def longhouse_hall():
         return SPRUCE_LOG, {"axis": "x" if z in (2, 15) else "z"}
     walls(t, 1, 2, 7, 15, 1, 3, logs)
     # The roof: ridge along z, eaves at the layer 3, 1 block out on all the sides.
-    gable_roof(t, 0, 8, 1, 16, 3, SPRUCE_ROOF)
+    gable_roof(t, 0, 8, 1, 16, 3, THATCH)
+    for z in (1, 16):
+        gable_roof(t, 0, 8, z, z, 3, SPRUCE_ROOF)
     for z in (2, 15):
         gable_wall(t, 0, 8, z, 3, 1, lambda p: (SPRUCE_LOG, {"axis": "x"}))
     # The horns: 2 carved boards cross over the ridge at the 2 gables.
     for z in (1, 16):
-        t.set(3, 8, z, "minecraft:spruce_stairs", stairs("west"))
-        t.set(5, 8, z, "minecraft:spruce_stairs", stairs("east"))
-        t.set(4, 8, z, "minecraft:spruce_fence")
+        t.set(3, 7, z, "minecraft:spruce_stairs", stairs("west"))
+        t.set(5, 7, z, "minecraft:spruce_stairs", stairs("east"))
     # The smoke louvre: an opening of the ridge (z 6..11) and a small roof on posts over its middle (z 7..10). A
     # builder on a scaffolding in the ends of the opening reaches the small roof.
     for z in range(6, 12):
@@ -11653,7 +11726,7 @@ def longhouse_hall():
     for x in (2, 6):
         for y in (1, 2, 3):
             t.set(x, y, 1, "minecraft:spruce_fence")
-    gable_roof(t, 2, 6, 0, 1, 4, SPRUCE_ROOF)
+    gable_roof(t, 2, 6, 0, 1, 4, THATCH)
     front_door(t, 4, 2)
     t.set(4, 3, 2, SPRUCE_LOG, {"axis": "x"})
     t.set(4, 5, 1, *HANGING_LANTERN)
@@ -12448,8 +12521,8 @@ def bakery_bakehouse():
 def bakery_hall():
     """Bakery B, the bake hall (Valeholm, 9 x 17): a large dome oven of fieldstone stands in the front yard, with its
     mouth to the street and a tall chimney of dark bricks at its back. Counters of bread stand at the street on the 2
-    sides of the oven. The house of the baker is behind it: walls of dark logs on a mossy plinth and a steep spruce roof
-    with crossed horns on the gables."""
+    sides of the oven. The house of the baker is behind it: walls of dark logs on a mossy plinth and a steep roof of
+    bricks with crossed horns on the gables."""
     rng = random.Random(1402)
     t = open_ground(9, 15, 17)
     # The yard: a path around the oven, from the street to the door of the house.
@@ -12493,7 +12566,7 @@ def bakery_hall():
     walls(t, 1, 8, 7, 16, 1, 4, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner
           else rubble(rng, 0.5) if y == 1
           else (DARK_STRIPPED, {"axis": "x" if z in (8, 16) else "z"}))
-    top = gable_roof(t, 0, 8, 7, 16, 4, SPRUCE_ROOF, rise=1)
+    top = gable_roof(t, 0, 8, 7, 16, 4, TILE_ROOF, rise=1)
     for z in (8, 16):
         gable_wall(t, 0, 8, z, 4, 1, lambda p: ("minecraft:spruce_planks", None) if p[0] != 4 else (SPRUCE_LOG, LOG_Y))
     # Crossed horns on the 2 gables.
@@ -13317,7 +13390,8 @@ def mason_yard():
 def mason_quarry():
     """Mason B, the quarry yard (Valeholm, 9 x 17): a gantry crane of logs spans the yard, with a block of mossy stone
     on its chain over the stacks of cut blocks. A heap of rough stone is on the other side of the path. The house of
-    the mason behind is of dark stone (cobbled deepslate) with corners of stone bricks, under a spruce hip roof."""
+    the mason behind is of dark stone (cobbled deepslate) with corners of stone bricks, under a light hip roof of stone
+    tiles."""
     rng = random.Random(1702)
     t = open_ground(9, 14, 17)
     floor_fill(t, 0, 1, 8, 9, 0, lambda p: "minecraft:cobblestone" if rng.random() < 0.35 else "minecraft:coarse_dirt")
@@ -13342,11 +13416,11 @@ def mason_quarry():
         for y in range(1, h + 1):
             t.set(x, y, z, rng.choice(("minecraft:cobblestone", "minecraft:andesite", "minecraft:stone",
                                        "minecraft:mossy_cobblestone")))
-    # The house: walls x 1..7, z 10..16 of cobbled deepslate with stone brick corners, a spruce hip roof.
+    # The house: walls x 1..7, z 10..16 of cobbled deepslate with stone brick corners, a hip roof of stone bricks.
     floor_fill(t, 1, 10, 7, 16, 0, "minecraft:spruce_planks")
     walls(t, 1, 10, 7, 16, 1, 4, lambda x, y, z, corner: "minecraft:stone_bricks" if corner
           else "minecraft:cobbled_deepslate" if y < 4 else "minecraft:polished_deepslate")
-    steep_hip_roof(t, 0, 8, 9, 16, 4, SPRUCE_ROOF, rise=1)
+    steep_hip_roof(t, 0, 8, 9, 16, 4, STONE_ROOF, rise=1)
     stack(t, 6, 15, 6, 15, 1, 7, lambda p: "minecraft:cobbled_deepslate")
     wood_door(t, 4, 1, 10, "north")
     t.set(4, 3, 10, "minecraft:polished_deepslate")
@@ -13752,7 +13826,7 @@ def apiary_cottage():
 def apiary_bee_wall():
     """Beekeeper B, the bee wall (Valeholm, 9 x 17): a long wall of fieldstone on the west side of a meadow of
     heather, with hives in its niches under a coping of stone (a bee bole wall). Bee nests stand on log stumps in the
-    meadow. The log house of the beekeeper at the back has a spruce roof with a ridge of honeycomb."""
+    meadow. The log house of the beekeeper at the back has a roof of straw with a ridge of honeycomb."""
     rng = random.Random(1902)
     t = open_ground(9, 13, 17)
     for z in range(0, 11):
@@ -13774,11 +13848,11 @@ def apiary_bee_wall():
     meadow(t, rng, [(x, z) for x in range(2, 9) for z in range(1, 10) if x != 4],
            ("minecraft:allium", "minecraft:cornflower", "minecraft:pink_tulip", "minecraft:oxeye_daisy",
             "minecraft:azure_bluet"), 0.7)
-    # The house: walls x 1..7, z 11..16, spruce logs on a plinth of rubble, a spruce roof with a honeycomb ridge.
+    # The house: walls x 1..7, z 11..16, spruce logs on a plinth of rubble, a roof of straw with a honeycomb ridge.
     floor_fill(t, 1, 11, 7, 16, 0, "minecraft:spruce_planks")
     walls(t, 1, 11, 7, 16, 1, 4, lambda x, y, z, corner: (SPRUCE_LOG, LOG_Y) if corner
           else rubble(rng) if y == 1 else (SPRUCE_LOG, {"axis": "x" if z in (11, 16) else "z"}))
-    top = gable_roof(t, 0, 8, 10, 16, 4, SPRUCE_ROOF, rise=1)
+    top = gable_roof(t, 0, 8, 10, 16, 4, THATCH, rise=1)
     for z in range(10, 17):
         t.set(4, top, z, "minecraft:honeycomb_block")
     for z in (11, 16):
@@ -13932,8 +14006,8 @@ def granary_staddle():
 
 def granary_stabbur():
     """Granary B, the stabbur (Valeholm, 9 x 17): a store on spruce stilts. The upper storey of boards juts out 1 block
-    on all the sides over the lower storey of logs. The steep roof has crossed horns, and a stair goes up from the street
-    to the door, under a hoist with a hay bale. Hay and firewood are at the back."""
+    on all the sides over the lower storey of logs. The roof of turf has crossed horns, and a stair goes up from the
+    street to the door, under a hoist with a hay bale. Hay and firewood are at the back."""
     rng = random.Random(2002)
     t = open_ground(9, 15, 17)
     for z in range(0, 4):
@@ -13956,7 +14030,7 @@ def granary_stabbur():
     for x in (2, 6):
         t.set(x, 7, 4, "minecraft:spruce_trapdoor", {"facing": "north", "half": "bottom", "open": "true",
                                                      "powered": "false", "waterlogged": "false"})
-    top = gable_roof(t, 0, 8, 3, 13, 8, ROOF_DARK, rise=1)
+    top = turf_roof(t, rng, 0, 8, 3, 13, 8)
     for z in (4, 12):
         gable_wall(t, 0, 8, z, 8, 1, lambda p: ("minecraft:spruce_planks", None) if p[0] != 4 else (SPRUCE_LOG, LOG_Y))
     # The hoist out of the front gable, over the stair, with a hay bale on its chain.
@@ -14125,7 +14199,7 @@ def barracks_yard():
 def barracks_hall():
     """Barracks B, the warrior hall (Valeholm, 9 x 17): a drill yard with 3 training dummies, a row of targets on hay
     and racks of spears, inside a low palisade of logs. The banner of the faction hangs on a tall pole at the street.
-    The long hall behind has walls of dark logs, round shields (wall banners) on its front and a steep roof with crossed
+    The long hall behind has walls of dark logs, round shields (wall banners) on its front and a steep gray roof with crossed
     horns. The bunk room has 4 beds."""
     rng = random.Random(2102)
     t = open_ground(9, 14, 17)
@@ -14151,12 +14225,12 @@ def barracks_hall():
         t.set(1, y, 1, "minecraft:spruce_fence")
     t.set(1, 8, 1, "minecraft:spruce_planks")
     t.set(2, 7, 1, WALL_BANNER, {"facing": "east"})
-    # The hall: walls x 1..7, z 9..16 of dark logs on a mossy plinth, a steep spruce roof with crossed horns.
+    # The hall: walls x 1..7, z 9..16 of dark logs on a mossy plinth, a steep roof of tuff with crossed horns.
     floor_fill(t, 1, 9, 7, 16, 0, "minecraft:spruce_planks")
     walls(t, 1, 9, 7, 16, 1, 4, lambda x, y, z, corner: (DARK_STRIPPED, LOG_Y) if corner
           else rubble(rng, 0.4) if y == 1 else (DARK_STRIPPED, {"axis": "x" if z in (9, 16) else "z"}))
-    top = gable_roof(t, 0, 8, 8, 16, 4, SPRUCE_ROOF, rise=2, hollow_ridge=True)
-    solid_ridge(t, 4, top, 8, 16, SPRUCE_ROOF[2])
+    top = gable_roof(t, 0, 8, 8, 16, 4, TUFF_ROOF, rise=2, hollow_ridge=True)
+    solid_ridge(t, 4, top, 8, 16, TUFF_ROOF[2])
     for z in (9, 16):
         gable_wall(t, 0, 8, z, 4, 2, hollow_ridge=True, block=lambda p: ("minecraft:spruce_planks", None))
     for z in (8, 16):
@@ -14535,33 +14609,43 @@ for _piece, _weight, _type, _builds in (
                                                     _culture, _type, _culture, f"village/maritime/{_piece}")
 
 
+def write_village_piece(item):
+    """Writes a piece of a variant: item is the index of the variant in all_variants() + [CAVE] and the name of the
+    piece. Returns the path of the file, or None for the piece of an imported building."""
+    index, name = item
+    v = (all_variants() + [CAVE])[index]
+    build = v.pieces[name]
+    path = os.path.join(DATA, "structure", *v.path("").split("/"), *(name + ".nbt").split("/"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    raw = build() if name in STEP_NAMES else wall_beds(build())
+    t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture, blades=not v.cave,
+               others=() if v.cave else step_family(v, name))
+    check_bed_heads(t, v.path(name))
+    check_sign_space(t, v.path(name))
+    check_bed_walls(t, v.path(name))
+    if path in imported_files():
+        return None
+    t.write(path)
+    return path
+
+
 def main():
     imported = imported_files()
+    storeys.add_tiers()
+    cellars.add_cellars()
     check_home_steps()
     check_cliff_houses()
     check_stone_pieces()
-    for v in all_variants() + [CAVE]:
-        folder = os.path.join(DATA, "structure", *v.path("").split("/"))
-        os.makedirs(folder, exist_ok=True)
-        for name, build in v.pieces.items():
-            path = os.path.join(folder, *(name + ".nbt").split("/"))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            raw = build() if name in STEP_NAMES else wall_beds(build())
-            t = framed(v.apply(cave_lit(raw, name) if v.cave else raw), v.culture, blades=not v.cave,
-                       others=() if v.cave else step_family(v, name))
-            check_bed_heads(t, v.path(name))
-            check_sign_space(t, v.path(name))
-            check_bed_walls(t, v.path(name))
-            if path in imported:
-                continue
-            t.write(path)
-            print("wrote", os.path.normpath(path))
+    for index, v in enumerate(all_variants() + [CAVE]):
+        for path in in_parallel(write_village_piece, [(index, name) for name in v.pieces]):
+            if path is not None:
+                print("wrote", os.path.normpath(path))
         for name, data in pools(v).items():
             write_json(os.path.join(WORLDGEN, "template_pool", *v.path(name).split("/")) + ".json", data)
         for name, data in processor_lists(v).items():
             write_json(os.path.join(WORLDGEN, "processor_list", *v.path(name).split("/")) + ".json", data)
     write_json(os.path.join(WORLDGEN, "structure", "village.json"), structure())
-    write_catalogue(imported)
+    write_catalogue()
     for path, meta in {**building_files(), **catalogue_files()}.items():
         if path not in imported:
             write_json(path, meta)
@@ -14578,6 +14662,21 @@ def main():
     for name, meta in TEST_BUILDING_FILES.items():
         write_json(os.path.join(TEST_BUILDINGS, name + ".json"), meta)
 
+
+# The homes and the trade houses import this module by its name: a run as a script gives them the same module.
+sys.modules.setdefault("village", sys.modules[__name__])
+import banks  # noqa: E402,F401
+import capitals  # noqa: E402,F401
+import cathedrals  # noqa: E402,F401
+import chapels  # noqa: E402,F401
+import homes  # noqa: E402,F401
+import inns  # noqa: E402,F401
+import landmarks  # noqa: E402,F401
+import cellars  # noqa: E402
+import stores  # noqa: E402,F401
+import watermills  # noqa: E402,F401
+import storeys  # noqa: E402
+import trades  # noqa: E402,F401
 
 if __name__ == "__main__":
     main()

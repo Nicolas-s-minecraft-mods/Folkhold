@@ -17,6 +17,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class WallSurfaceTest {
     private static final int TOWERS = 6;
+    private static final int SHORT_SPACE = 12;
+    /** The short spaces of the site {@code mountain-1} have more cells than this number. */
+    private static final int MIN_CLOSED = 30;
     private static final String SITES
             = "io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.TestSites#names";
 
@@ -41,7 +44,7 @@ class WallSurfaceTest {
     void walkwaysHaveNoColumn(String name) {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
-        List<WallSurface> walls = plan.walls(plan.surface(), 0);
+        List<WallSurface> walls = plan.walls(plan.surface(), 0, SHORT_SPACE);
         for (WallSurface.Gateway gateway : walls.getLast().gateways()) {
             for (WallSurface wall : walls) {
                 assertTrue(gateway.span().stream().noneMatch(cell -> wall.columns().containsKey(cell)),
@@ -57,7 +60,7 @@ class WallSurfaceTest {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
         StreetSurface surface = plan.surface();
-        List<WallSurface> walls = plan.walls(surface, 0);
+        List<WallSurface> walls = plan.walls(surface, 0, SHORT_SPACE);
         assertEquals(plan.ground().walls().size(), walls.size());
         assertEquals(plan.ground().gates().stream().map(Gate::cell).toList(),
                 walls.getLast().gateways().stream().map(WallSurface.Gateway::cell).toList());
@@ -95,7 +98,7 @@ class WallSurfaceTest {
         VillageLevel level = new VillageLevel(Map.of("detached_home", 4), 0.3, List.of(), 0, 0);
         FreePlan plan = FreePlan.of(site, TestSites.catalogue(), level);
         Plaza plaza = plan.ground().plaza();
-        List<WallSurface.Gateway> gates = plan.walls(plan.surface(), 0).getLast().gateways().stream()
+        List<WallSurface.Gateway> gates = plan.walls(plan.surface(), 0, SHORT_SPACE).getLast().gateways().stream()
                 .filter(gate -> plaza.contains(gate.cell() % size, gate.cell() / size)).toList();
         assertEquals(1, gates.size());
         assertEquals(plaza.height(), gates.getFirst().height());
@@ -108,7 +111,7 @@ class WallSurfaceTest {
         SiteGrid site = TestSites.site(name);
         int size = site.size();
         FreePlan plan = plan(site, name);
-        WallSurface wall = plan.walls(plan.surface(), 0).getLast();
+        WallSurface wall = plan.walls(plan.surface(), 0, SHORT_SPACE).getLast();
         Set<Integer> closed = new HashSet<>(wall.columns().keySet());
         wall.gateways().forEach(gateway -> closed.addAll(row(site, gateway, 0)));
         boolean[] seen = new boolean[site.cells()];
@@ -130,13 +133,31 @@ class WallSurfaceTest {
         }
     }
 
+    /** The short spaces get columns, the other columns stay, and the long natural barriers have no column. */
+    @ParameterizedTest
+    @MethodSource(SITES)
+    void shortSpacesGetColumns(String name) {
+        SiteGrid site = TestSites.site(name);
+        FreePlan plan = plan(site, name);
+        Set<Integer> open = plan.walls(plan.surface(), 0, 0).getLast().columns().keySet();
+        Set<Integer> closed = new HashSet<>(plan.walls(plan.surface(), 0, SHORT_SPACE).getLast().columns().keySet());
+        assertTrue(closed.containsAll(open));
+        closed.removeAll(open);
+        for (int cell : closed) {
+            assertTrue(plan.ground().outerWall().inside(cell) && !site.water(cell) && !site.crevasse(cell));
+        }
+        if (name.equals("mountain-1")) {
+            assertTrue(closed.size() > MIN_CLOSED, () -> "The steep side has " + closed.size() + " new columns");
+        }
+    }
+
     /** The columns that touch have a step of 1 block or less, and no column is under the ground. */
     @ParameterizedTest
     @MethodSource(SITES)
     void columnsHaveSmallSteps(String name) {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
-        List<WallSurface> walls = plan.walls(plan.surface(), 0);
+        List<WallSurface> walls = plan.walls(plan.surface(), 0, SHORT_SPACE);
         assertTrue(walls.getLast().columns().size() > 100);
         for (WallSurface wall : walls) {
             Map<Integer, Integer> columns = wall.columns();
@@ -161,7 +182,7 @@ class WallSurfaceTest {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
         Set<Integer> used = new HashSet<>();
-        for (WallSurface wall : plan.walls(plan.surface(), TOWERS)) {
+        for (WallSurface wall : plan.walls(plan.surface(), TOWERS, SHORT_SPACE)) {
             Set<Integer> cells = new HashSet<>(wall.columns().keySet());
             wall.gateways().forEach(gateway -> cells.addAll(row(site, gateway, 0)));
             wall.towers().forEach(tower -> cells.addAll(tower.cells(site)));
@@ -181,7 +202,7 @@ class WallSurfaceTest {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
         StreetSurface surface = plan.surface();
-        List<WallSurface> walls = plan.walls(surface, 0);
+        List<WallSurface> walls = plan.walls(surface, 0, SHORT_SPACE);
         List<String> steps = new ArrayList<>();
         for (WallSurface wall : walls) {
             for (WallSurface.Gateway gateway : wall.gateways()) {
@@ -208,7 +229,7 @@ class WallSurfaceTest {
     void frontsAreRamps(String name) {
         SiteGrid site = TestSites.site(name);
         FreePlan plan = plan(site, name);
-        WallSurface wall = plan.walls(plan.surface(), 0).getLast();
+        WallSurface wall = plan.walls(plan.surface(), 0, SHORT_SPACE).getLast();
         for (WallSurface.Gateway gateway : wall.gateways()) {
             if (!gateway.bridge() && !gateway.span().isEmpty()) {
                 continue;
@@ -242,7 +263,7 @@ class WallSurfaceTest {
         int size = site.size();
         FreePlan plan = plan(site, name);
         StreetSurface surface = plan.surface();
-        List<WallSurface> walls = plan.walls(surface, TOWERS);
+        List<WallSurface> walls = plan.walls(surface, TOWERS, SHORT_SPACE);
         WallSurface wall = walls.getLast();
         List<Tower> towers = wall.towers();
         assertEquals(TOWERS, towers.size());

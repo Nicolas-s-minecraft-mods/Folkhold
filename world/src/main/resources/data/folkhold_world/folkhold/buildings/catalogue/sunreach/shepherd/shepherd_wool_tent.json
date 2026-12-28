@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:shepherd",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/shepherd/shepherd_wool_tent",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/shepherd/plains/shepherd_wool_tent",
+    "birch": "folkhold_world:catalogue/sunreach/shepherd/birch/shepherd_wool_tent",
+    "savanna": "folkhold_world:catalogue/sunreach/shepherd/savanna/shepherd_wool_tent",
+    "desert": "folkhold_world:catalogue/sunreach/shepherd/desert/shepherd_wool_tent",
+    "swamp": "folkhold_world:catalogue/sunreach/shepherd/swamp/shepherd_wool_tent"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 10,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall",
+      "size": "standard"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
