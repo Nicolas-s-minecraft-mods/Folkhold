@@ -140,7 +140,8 @@ final class FreeVillage {
         if (needs.missesWater(plan)) {
             return layout(context, start, level, true);
         }
-        List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size));
+        List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size),
+                FreeWalls.shortSpace());
         FreeStreetPiece.Materials materials = new FreeStreetPiece.Materials(variant.wall().streetStairs(),
                 variant.wall().pier().rail(), Blocks.LANTERN.defaultBlockState());
         FreeBuildings.Result buildings = FreeBuildings.of(templates, site, plan, walls, materials, needs::element);

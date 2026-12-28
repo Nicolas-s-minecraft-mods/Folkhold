@@ -88,7 +88,7 @@ public final class FreeRingGameTests {
                 new VillageLevel(Map.of("home", 8), 0.2, List.of(), 0, 0));
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
-        WallSurface wall = plan.walls(plan.surface(), 0).getLast();
+        WallSurface wall = plan.walls(plan.surface(), 0, 12).getLast();
         List<StructurePiece> pieces = new ArrayList<>(FreeBuildings.of(level.getServer().getStructureManager(), site,
                 plan, List.of(wall), FreeSites.MATERIALS, building -> Optional.of(FreeSites.element(level, COTTAGE)))
                 .pieces());

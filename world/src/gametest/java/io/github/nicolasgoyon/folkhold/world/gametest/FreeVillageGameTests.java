@@ -378,7 +378,7 @@ public final class FreeVillageGameTests {
         VillageSiteGrid site = FreeSites.hill(level, TestSupport.villageStart(chunk.x(), chunk.z()), SIZE, x -> x / 12);
         FreeNeeds needs = needs(level, style, 5, Optional.empty());
         FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
-        List<WallSurface> walls = plan.walls(plan.surface(), TOWERS);
+        List<WallSurface> walls = plan.walls(plan.surface(), TOWERS, 12);
         var templates = level.getServer().getStructureManager();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
