@@ -71,9 +71,10 @@ public final class FreeRaidGameTests {
     /**
      * The heart finds the gates and the towers of the plan. A guard has a way from the plaza to each station and to
      * each archer post. At midnight the gates are closed. One vindicator starts at the approach of each gate, also at
-     * the end of a bridge: it forces the gate and goes to the heart.
+     * the end of a bridge: it forces the gate and goes to the heart. Then a vindicator in a cage out of the walls has no
+     * path to a gate: it leaves the raid.
      */
-    @GameTest(template = "empty", timeoutTicks = 2400, batch = "free_raid")
+    @GameTest(template = "empty", timeoutTicks = 8000, batch = "free_raid")
     public static void raidersForceTheGatesOfAFreeVillage(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
@@ -149,6 +150,26 @@ public final class FreeRaidGameTests {
                                 .map(raider -> raider.blockPosition().toShortString()).toList()))
                 .thenExecute(() -> helper.assertTrue(forced.size() == approaches.size(),
                         "Forced gates: " + forced + " of " + approaches))
+                .thenExecute(() -> {
+                    Raid raid = raiders.getFirst().getCurrentRaid();
+                    BlockPos cage = approaches.getFirst().point();
+                    BlockPos.betweenClosed(cage.offset(-1, 0, -1), cage.offset(1, 2, 1)).forEach(pos -> level.setBlock(pos,
+                            pos.getX() == cage.getX() && pos.getZ() == cage.getZ() && pos.getY() < cage.getY() + 2
+                                    ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(),
+                            Block.UPDATE_CLIENTS));
+                    Vindicator raider = EntityType.VINDICATOR.create(level, EntitySpawnReason.EVENT);
+                    raider.setPos(cage.getBottomCenter());
+                    level.addFreshEntity(raider);
+                    raid.joinRaid(level, 1, raider, null, true);
+                    raiders.add(raider);
+                    helper.assertTrue(raider.getCurrentRaid() == raid, "The vindicator in the cage must join the raid");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(raiders.getLast().getCurrentRaid() == null,
+                        "The vindicator in the cage must leave the raid"))
+                .thenExecuteFor(100, () -> helper.assertTrue(raiders.getLast().getCurrentRaid() == null,
+                        "The vindicator in the cage must not join the raid again"))
+                .thenExecute(() -> helper.assertTrue(raiders.getFirst().getCurrentRaid() != null,
+                        "The raiders in the village must stay in the raid"))
                 .thenSucceed();
     }
 

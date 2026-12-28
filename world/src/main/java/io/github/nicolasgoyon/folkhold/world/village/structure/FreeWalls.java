@@ -28,7 +28,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       its foundation.</li>
  *   <li>A tower is the tower template of the wall on its flat ground (see {@link FreeStreetPiece}).</li>
  *   <li>A bridge and a pier are a {@link PierPiece} at the level of the gate. A bridge goes to the last cell in front
- *       of the other bank. The deck starts after the outer row of the gate.</li>
+ *       of the other bank. The deck starts after the outer row of the gate. The bridges and the piers come before the
+ *       palisade: a column at the side of a deck replaces the rail there.</li>
  * </ul>
  */
 public final class FreeWalls {
@@ -46,10 +47,13 @@ public final class FreeWalls {
      */
     public static List<StructurePiece> of(StructureTemplateManager templates, VillageSiteGrid site, WallSurface wall,
             WallSettings settings) {
-        List<StructurePiece> pieces = new ArrayList<>(palisades(site, wall.columns(), settings.palisade()));
+        List<StructurePiece> pieces = new ArrayList<>();
+        for (WallSurface.Gateway gateway : wall.gateways()) {
+            deck(site, gateway, settings.pier()).ifPresent(pieces::add);
+        }
+        pieces.addAll(palisades(site, wall.columns(), settings.palisade()));
         for (WallSurface.Gateway gateway : wall.gateways()) {
             pieces.add(gate(templates, site, gateway, settings));
-            deck(site, gateway, settings.pier()).ifPresent(pieces::add);
         }
         for (Tower tower : wall.towers()) {
             pieces.add(template(templates, settings, settings.tower(), new BlockPos(site.x(tower.cell()),

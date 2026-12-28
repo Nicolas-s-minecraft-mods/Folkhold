@@ -18,7 +18,8 @@ import net.minecraft.core.BlockPos;
  *       is inside the wall.</li>
  *   <li>At the approach of a closed gate, the raider walks to the front of the gate and forces the gate (see
  *       {@code MarchOnVillageGoal}). When the gate opens, the raider goes through it to the heart. A gate that
- *       closes again in front of the raider is forced again.</li>
+ *       closes again in front of the raider is forced again. A raider with no complete path to the heart walks to the
+ *       position behind the gate first. With no path through the gate, it goes to another gate.</li>
  *   <li>Inside all the closed walls, an inner wall of a free outline can stop the raider: it has openings, but its
  *       gates can be closed. A raider with no way to the heart goes to the nearest closed gate of an inner wall and
  *       forces it.</li>
@@ -128,10 +129,25 @@ public final class RaidMarch {
      * @return the position
      */
     public static BlockPos front(VillageExits.Approach approach) {
+        return onAxis(approach, 1);
+    }
+
+    /**
+     * The position behind a gate, in the wall: 2 blocks from the middle fence gate, away from the approach.
+     *
+     * @param approach the approach of the gate
+     * @return the position
+     */
+    public static BlockPos behind(VillageExits.Approach approach) {
+        return onAxis(approach, -2);
+    }
+
+    /** The position at a distance from the middle fence gate, on the side of the approach when it is more than 0. */
+    private static BlockPos onAxis(VillageExits.Approach approach, int distance) {
         BlockPos middle = approach.gates().get(approach.gates().size() / 2);
         int dx = approach.point().getX() - middle.getX();
         int dz = approach.point().getZ() - middle.getZ();
-        return Math.abs(dx) >= Math.abs(dz) ? middle.offset(Integer.signum(dx), 0, 0)
-                : middle.offset(0, 0, Integer.signum(dz));
+        return Math.abs(dx) >= Math.abs(dz) ? middle.offset(distance * Integer.signum(dx), 0, 0)
+                : middle.offset(0, 0, distance * Integer.signum(dz));
     }
 }

@@ -185,7 +185,7 @@ public final class FerryGameTests {
                 start.getY() - DECK_Y + WATER_TOP - 1, false);
         place(helper, pier);
         // The first row of the gate is its outer row, next to the pier.
-        WallGates gates = WallGates.of(helper.getLevel().getStructureManager(), new VillageReference(List.of(
+        WallGates gates = WallGates.of(helper.getLevel(), new VillageReference(List.of(
                 new VillageReference.Piece(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/birch/gate"),
                         start.offset(-1, 0, -(WallSurface.GATE_WIDTH / 2)), Rotation.CLOCKWISE_90))));
         BlockPos heart = helper.absolutePos(new BlockPos(WEST_START, DECK_Y, SIZE - 4));
