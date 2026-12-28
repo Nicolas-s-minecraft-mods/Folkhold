@@ -97,6 +97,9 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
      *   <li>{@code min_plan_version} is optional, 1 by default: the row applies only from this plan version (see
      *       {@link io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion}). Thus a new row changes no village
      *       of an old world. A later row of the same kind gives the building in place of an earlier row.</li>
+     *   <li>{@code water} is optional, false by default: true for a building near the water, for example a watermill. A
+     *       village with no free place near the water has no such building. Only a village with a free outline reads
+     *       this row.</li>
      * </ul>
      *
      * @param kind      the kind of the building, for example {@code church}
@@ -106,9 +109,10 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
      * @param plot      the name of the plot class of the building, or an empty text
      * @param plaza     true for the building of the plaza
      * @param minVersion the first plan version of the row
+     * @param water     true for a building near the water
      */
     public record PlanRow(String kind, int minLevel, int maxLevel, List<List<Identifier>> buildings,
-            String plot, boolean plaza, int minVersion) {
+            String plot, boolean plaza, int minVersion, boolean water) {
         public PlanRow {
             Objects.requireNonNull(kind, "kind");
             Objects.requireNonNull(plot, "plot");
@@ -132,7 +136,7 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
         /** A row of all the plan versions. */
         public PlanRow(String kind, int minLevel, int maxLevel, List<List<Identifier>> buildings, String plot,
                 boolean plaza) {
-            this(kind, minLevel, maxLevel, buildings, plot, plaza, 1);
+            this(kind, minLevel, maxLevel, buildings, plot, plaza, 1, false);
         }
 
         /** True if the row names a plot class. */
@@ -273,7 +277,8 @@ public final class VillageBuildingTable extends SimplePreparableReloadListener<V
             rows.add(new PlanRow(GsonHelper.getAsString(row, "kind"), GsonHelper.getAsInt(row, "min_level"),
                     GsonHelper.getAsInt(row, "max_level", Integer.MAX_VALUE), groups,
                     GsonHelper.getAsString(row, "plot", ""), GsonHelper.getAsBoolean(row, "plaza", false),
-                    GsonHelper.getAsInt(row, "min_plan_version", 1)));
+                    GsonHelper.getAsInt(row, "min_plan_version", 1),
+                    GsonHelper.getAsBoolean(row, "water", false)));
         }
         return List.copyOf(rows);
     }

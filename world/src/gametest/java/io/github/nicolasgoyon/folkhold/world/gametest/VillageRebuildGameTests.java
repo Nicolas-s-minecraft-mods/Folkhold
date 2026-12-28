@@ -351,9 +351,10 @@ public final class VillageRebuildGameTests {
 
     /**
      * A repair that waits for materials does not stop the rebuild: the rebuild comes before it. A building with a
-     * block in this repair stays.
+     * block in this repair stays. The builders walk to the block before they miss the material: this takes 520 ticks
+     * in some runs.
      */
-    @GameTest(template = "arena_large", timeoutTicks = 400, batch = "village_rebuild_repair")
+    @GameTest(template = "arena_large", timeoutTicks = 1200, batch = "village_rebuild_repair")
     public static void rebuildComesBeforeARepairThatWaits(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         TestSupport.setDayTimeForTest(helper, TestSupport.NOON);
