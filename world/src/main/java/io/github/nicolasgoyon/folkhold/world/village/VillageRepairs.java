@@ -13,17 +13,21 @@ import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
 import io.github.nicolasgoyon.folkhold.world.construction.GhostPlacement;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
+import it.unimi.dsi.fastutil.HashCommon;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.CropBlock;
@@ -52,6 +56,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       {@link RepairRules}).</li>
  *   <li>The repairs keep the blocks that the players placed, the blocks of the construction sites of the village (see
  *       {@link VillageRepairData}), the village heart, and the work zones of the sites of the other villages.</li>
+ *   <li>The repairs keep the blocks of the generation when a new version of the mod has another template (see
+ *       {@link TemplateChanges}).</li>
  *   <li>The damaged blocks make groups (see {@link Clusters}). The builders repair the largest group first, with a
  *       repair site (see {@link BuilderSite#repair}): fences around the work zone, materials of the stock, quests for
  *       the rare blocks.</li>
@@ -77,6 +83,8 @@ public final class VillageRepairs {
     public static final long RETRY_TICKS = 20L * 60L * 20L;
     /** The blocks of the templates, in the coordinates of the templates. The keys are the templates of the server. */
     private static final Map<StructureTemplate, List<ConstructionTargets.TemplateBlock>> BLOCKS = new WeakHashMap<>();
+    /** The contents of the templates (see {@link #content}). The keys are the templates of the server. */
+    private static final Map<StructureTemplate, Integer> CONTENTS = new WeakHashMap<>();
 
     private VillageRepairs() {
     }
@@ -105,6 +113,7 @@ public final class VillageRepairs {
         if (reference.isEmpty()) {
             return Optional.empty();
         }
+        TemplateChanges.record(level, heart, reference.get());
         Set<BlockPos> damaged = damaged(level, heart, reference.get());
         if (damaged.isEmpty()) {
             return Optional.empty();
@@ -189,7 +198,7 @@ public final class VillageRepairs {
             boolean kept = landOnly
                     ? data.isPlayerBlock(heartPos, pos) || (entry.getValue().isAir() && !actual.isAir())
                     : data.keeps(heartPos, pos);
-            if (!pos.equals(heartPos) && !kept && !heart.isRecentlyRepaired(pos, now)
+            if (!pos.equals(heartPos) && !kept && !data.isOldBlock(heartPos, pos) && !heart.isRecentlyRepaired(pos, now)
                     && zones.stream().noneMatch(zone -> isInZone(zone, pos))
                     && RepairRules.isDamaged(actual, entry.getValue())) {
                 damaged.add(pos);
@@ -305,6 +314,24 @@ public final class VillageRepairs {
         return state.getBlock() instanceof CropBlock && !inStock && WorldConfig.CONSTRUCTION_FREE_REPLANT.get();
     }
 
+    /**
+     * The content of a template: a number of its positions and its block states. Two templates with the same blocks
+     * have the same number, in any order of the blocks.
+     *
+     * @param level the level
+     * @param id    the id of the template
+     * @return the number, or empty with no template
+     */
+    static OptionalInt content(ServerLevel level, Identifier id) {
+        Optional<StructureTemplate> template = level.getStructureManager().get(id);
+        if (template.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(CONTENTS.computeIfAbsent(template.get(), key -> blocks(level, key).stream()
+                .mapToInt(block -> 31 * block.pos().hashCode() + BlockStateParser.serialize(block.state()).hashCode())
+                .map(HashCommon::mix).sum()));
+    }
+
     /** The blocks of a template. The method keeps them for the next checks. */
     private static List<ConstructionTargets.TemplateBlock> blocks(ServerLevel level, StructureTemplate template) {
         return BLOCKS.computeIfAbsent(template, key -> new ArrayList<>(ConstructionTargets.templateBlocks(level,
@@ -362,8 +389,9 @@ public final class VillageRepairs {
         });
     }
 
-    /** Forgets the blocks of the templates. */
+    /** Forgets the blocks and the contents of the templates. */
     public static void onServerStopped(ServerStoppedEvent event) {
         BLOCKS.clear();
+        CONTENTS.clear();
     }
 }
