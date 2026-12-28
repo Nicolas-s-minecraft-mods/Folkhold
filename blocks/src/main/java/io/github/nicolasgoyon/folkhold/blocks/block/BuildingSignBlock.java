@@ -17,19 +17,17 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The sign of a building of the village: a frame with the emblem of the kind (see {@link BuildingSignKind}) under its
- * arm. The frame has a {@link #FORM} and the style of a culture ({@link #FRAME}). The emblem faces the {@link #FACING}
- * direction.
+ * The sign of a building of the village: a wooden plaque with the emblem of the kind (see {@link BuildingSignKind}),
+ * under a bar. The plaque and its bar have a {@link #FORM} and the style of a culture ({@link #FRAME}). The emblem faces
+ * the {@link #FACING} direction.
  *
- * <p>The default state is the form {@link SignForm#POST}, the frame {@link SignFrame#ASHMARK} and the size
- * {@link SignSize#SMALL}. A saved sign with no form, no frame and no size gets the default state: it stays a sign on
- * the ground of one block. A sign that a player places gets the size {@link SignSize#STANDARD}.
+ * <p>The default state is the form {@link SignForm#POST} and the frame {@link SignFrame#ASHMARK}. A saved sign with no
+ * form and no frame gets the default state: a sign on the ground.
  *
- * <p>The {@link #SIZE} scales the sign (see {@link SignGeometry}): a large sign goes out into the blocks next to it.
- * The outline shape covers the full sign. The collision box of the post form is its post in its own block, 1.5 blocks
- * high, as a fence. The path finders do not go through it. A mob cannot jump over it. The wall, hanging and board
- * forms have no collision box: a player walks under them. The {@link BlockFeature} of the block
- * can add actions.
+ * <p>The sign stays in its block, and the stand of the post form is 1.4 blocks high (see {@link SignGeometry}). The
+ * collision box of the post form is 1.5 blocks high, as a fence. The path finders do not go through it. A mob cannot
+ * jump over it. The wall, hanging and board forms have no collision box: a player walks under them. The
+ * {@link BlockFeature} of the block can add actions.
  */
 public class BuildingSignBlock extends HorizontalFeatureBlock {
     public static final MapCodec<BuildingSignBlock> CODEC = simpleCodec(BuildingSignBlock::new);
@@ -38,13 +36,10 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
     /** The style of the frame. */
     public static final EnumProperty<SignFrame> FRAME = EnumProperty.create("frame", SignFrame.class);
 
-    /** The size of the sign: the scale of the frame and of the emblem. */
-    public static final EnumProperty<SignSize> SIZE = EnumProperty.create("size", SignSize.class);
-
     public BuildingSignBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FORM, SignForm.POST)
-                .setValue(FRAME, SignFrame.ASHMARK).setValue(SIZE, SignSize.SMALL));
+                .setValue(FRAME, SignFrame.ASHMARK));
     }
 
     @Override
@@ -54,26 +49,26 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, FORM, FRAME, SIZE);
+        builder.add(FACING, FORM, FRAME);
     }
 
     /**
-     * The form comes from the clicked face. A click on the side of a block gives the wall form: the emblem hangs from
-     * an arm out of that block. The same click with the sneak key gives the board form: a flat board on that block.
-     * A click on the bottom of a block gives the hanging form. Else the sign gets the post form. The emblem of the
-     * post and hanging forms faces the player.
+     * The form comes from the clicked face. A click on the side of a block gives the wall form: the plaque hangs from
+     * a bar out of that block. The same click with the sneak key gives the board form: the plaque is flat on that
+     * block. A click on the bottom of a block gives the hanging form. Else the sign gets the post form. The emblem of
+     * the post and hanging forms faces the player.
      */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction clicked = context.getClickedFace();
         if (clicked.getAxis().isHorizontal()) {
             boolean board = context.getPlayer() != null && context.getPlayer().isShiftKeyDown();
-            return defaultBlockState().setValue(FACING, clicked).setValue(FORM, board ? SignForm.BOARD
-                    : SignForm.WALL).setValue(SIZE, SignSize.STANDARD);
+            return defaultBlockState().setValue(FACING, clicked).setValue(FORM,
+                    board ? SignForm.BOARD : SignForm.WALL);
         }
         SignForm form = clicked == Direction.DOWN ? SignForm.HANGING : SignForm.POST;
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(FORM, form).setValue(SIZE, SignSize.STANDARD);
+                .setValue(FORM, form);
     }
 
     /**
@@ -87,7 +82,7 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SignGeometry.shape(state.getValue(FORM), state.getValue(FACING), state.getValue(SIZE));
+        return SignGeometry.shape(state.getValue(FORM), state.getValue(FACING));
     }
 
     @Override
@@ -97,16 +92,11 @@ public class BuildingSignBlock extends HorizontalFeatureBlock {
     }
 
     /**
-     * The arm of the wall form holds a lantern on its top (see {@link SignGeometry#support}): the street blades of the
-     * village buildings have a lantern on the arm. The arm has no collision box.
+     * The bar of the wall form holds a lantern on its top (see {@link SignGeometry#support}): the street blades of the
+     * village buildings have a lantern on the bar. The bar has no collision box.
      */
     @Override
     protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
         return SignGeometry.support(state.getValue(FORM), state.getValue(FACING));
-    }
-
-    /** The light level of a sign: the lantern of a large sign gives light (see {@link SignSize#light()}). */
-    public static int lightLevel(BlockState state) {
-        return state.hasProperty(SIZE) ? state.getValue(SIZE).light() : 0;
     }
 }

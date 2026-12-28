@@ -70,8 +70,7 @@
       ],
       "facing": "north",
       "form": "job",
-      "mount": "wall",
-      "size": "standard"
+      "mount": "wall"
     },
     "beds": 4,
     "work_blocks": 6

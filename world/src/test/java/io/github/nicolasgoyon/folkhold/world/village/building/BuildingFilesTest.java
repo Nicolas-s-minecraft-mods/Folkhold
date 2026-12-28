@@ -111,19 +111,13 @@ class BuildingFilesTest {
     }
 
     @Test
-    void signAnchorKeepsItsSize() {
+    void unknownFieldOfASignAnchorGivesAWarning() {
+        List<String> warnings = new ArrayList<>();
         BuildingMeta meta = BuildingFiles.parse(PACK, json(minimal(", \"markers\": {\"sign\": {\"pos\": [1, 1, 0],"
-                + " \"facing\": \"north\", \"size\": \"large\"}}")), warning -> {
-                });
+                + " \"facing\": \"north\", \"size\": \"large\"}}")), warnings::add);
 
-        assertEquals(Optional.of("large"), meta.sign().get().size());
-        assertEquals(Optional.empty(), BuildingFiles.parse(BUILT_IN, json(minimal(", \"markers\": {\"sign\":"
-                + " {\"pos\": [1, 1, 0], \"facing\": \"north\"}}")), warning -> {
-                }).sign().get().size());
-        assertThrows(BuildingFiles.BuildingFileException.class, () -> BuildingFiles.parse(PACK, json(minimal(
-                ", \"markers\": {\"sign\": {\"pos\": [1, 1, 0], \"facing\": \"north\", \"size\": \"huge\"}}")),
-                warning -> {
-                }));
+        assertEquals(new BlockPos(1, 1, 0), meta.sign().get().pos());
+        assertTrue(warnings.contains("unknown field \"markers.sign.size\""), warnings.toString());
     }
 
     @Test
@@ -226,9 +220,9 @@ class BuildingFilesTest {
         }
     }
 
-    /** Each sign anchor of the mod has a size. The taverns and the churches have large signs. */
+    /** Each sign anchor of the mod has a known mount. The signs of the taverns and of the churches hang under a bar. */
     @Test
-    void eachSignOfTheModHasASize() throws IOException, URISyntaxException {
+    void eachSignOfTheModHasAKnownMount() throws IOException, URISyntaxException {
         Path files = Path.of(Objects.requireNonNull(BuildingFilesTest.class.getResource(
                 "/data/folkhold_world/folkhold/buildings/village/bank.json")).toURI()).getParent().getParent();
         List<Path> paths;
@@ -244,20 +238,12 @@ class BuildingFilesTest {
                 continue;
             }
             signs++;
-            Optional<String> size = meta.sign().get().size();
-            assertTrue(size.isPresent(), path + " has a sign with no size");
+            String mount = meta.sign().get().mount();
+            assertTrue(List.of("post", "wall", "board", "hanging").contains(mount), path + " has the mount " + mount);
             if (meta.type().equals("tavern") || meta.type().equals("church")) {
-                assertEquals(Optional.of("large"), size, path.toString());
+                assertTrue(List.of("wall", "board").contains(mount), path + " has the mount " + mount);
             }
         }
         assertTrue(signs > 300, "signs: " + signs);
-    }
-
-    @Test
-    void largeFacadesGetALargeSignByDefault() {
-        assertEquals("large", BuildingFiles.defaultSignSize("tavern"));
-        assertEquals("large", BuildingFiles.defaultSignSize("church"));
-        assertEquals("standard", BuildingFiles.defaultSignSize("job_post"));
-        assertEquals("standard", BuildingFiles.defaultSignSize("home"));
     }
 }

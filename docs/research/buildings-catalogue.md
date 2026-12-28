@@ -214,12 +214,13 @@ the market.
 
 ### Look
 
-- The emblem of a job is a cut-out shape with a dark outline and 2 or 3 flat colours. It is 12 to 14 pixels of a block
-  of 16 pixels. The emblem is the sign: no square plaque is behind it.
-- The sign has 3 forms. The wall form hangs from an arm out of a wall, as the sign of a medieval shop. The post form is
-  a stand, for a field or a yard. The hanging form hangs under a beam or an eave.
-- The frame shows the culture. Valeholm has a carved spruce arm with a dragon head. Ashmark has a black iron arm with
-  scrolls. Sunreach has a brass arm with a round end.
+- The emblem of a job is a picture in relief with a dark outline and shades. It is on the two faces of a small wooden
+  plaque. The signs have 32 pixels for each block, two times finer than a vanilla block.
+- The sign has 4 forms. The post form is a stand on the ground. The wall form hangs under a bar out of a wall, as the
+  sign of a medieval shop. The board form hangs under a bar flat on a wall. The hanging form hangs under a beam or an
+  eave.
+- The frame shows the culture. Valeholm has spruce, dragon heads and a blue field. Ashmark has dark oak, black iron
+  scrolls and a green field. Sunreach has birch and oak, brass and a light field.
 
 ### Block and models
 

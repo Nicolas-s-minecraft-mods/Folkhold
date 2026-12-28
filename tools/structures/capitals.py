@@ -104,7 +104,8 @@ def belfry_hall():
         v.wood_door(t, x, 7, z0, "north", "dark_oak")
         kit.lamp(t, x, 4, 3)
     raised_door(t, 8, b0, "dark_oak", "minecraft:polished_andesite_stairs", ANDESITE)
-    v.building_sign(t, 12, 3, 2, "town_hall", form="board", size="large")
+    # The sign is on a pier of the arcade.
+    v.building_sign(t, 13, 4, 2, "town_hall", form="board")
     # The windows.
     for x in (2, 4, 12, 14):
         v.window(t, x, 3, z0, "north", height=2)
@@ -180,7 +181,7 @@ def high_hall():
         t.set(8, y, 13, "minecraft:deepslate_tiles")
     # The door in the porch, the sign and the windows.
     raised_door(t, 8, 3, "dark_oak", "minecraft:cobbled_deepslate_stairs", "minecraft:cobblestone")
-    v.building_sign(t, 13, 3, 5, "town_hall", form="board", size="large")
+    v.building_sign(t, 13, 3, 5, "town_hall", form="board")
     for x in (6, 10):
         v.window(t, x, 3, 3, "north", height=2)
     for z in (8, 12, 16):
@@ -270,7 +271,7 @@ def crown_palace():
         t.set(x, 0, 1, PLAIN)
         t.set(x, 1, 1, "minecraft:smooth_sandstone_stairs", v.stairs("south"))
     v.wood_door(t, 8, 7, z0, "north", "jungle")
-    v.building_sign(t, 15, 4, 1, "town_hall", form="board", size="large")
+    v.building_sign(t, 15, 4, 1, "town_hall", form="board")
     for x in (4, 6, 10, 12):
         for y in (3, 8):
             v.window(t, x, y, z0, "north", height=2)

@@ -441,7 +441,7 @@ def place_post(t, body, taken):
             if body.inside(x + dx, z + dz) or v.collision(*v.state_at(t, x + dx, y + 1, z + dz)) != v.FULL:
                 continue
             t.set(x, y, z, work, {**props, "facing": v.TOWARD[side]} if props.get("facing") in v.TOWARD else props)
-            t.set(x, y + 1, z, sign, {"facing": v.TOWARD[side], "form": "wall", "size": "small"}, dict(nbt))
+            t.set(x, y + 1, z, sign, {"facing": v.TOWARD[side], "form": "wall"}, dict(nbt))
             if not lost(t):
                 return True
             for dy in (0, 1):
