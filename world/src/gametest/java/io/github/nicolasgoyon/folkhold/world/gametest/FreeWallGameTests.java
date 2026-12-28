@@ -34,6 +34,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.pathfinder.Path;
 
 /**
@@ -160,6 +161,9 @@ public final class FreeWallGameTests {
                 FreeSites.MATERIALS));
         FreeWalls.bridge(site, plan.ground(), structure.wall().pier()).ifPresent(pieces::add);
         pieces.addAll(FreeWalls.of(level.getServer().getStructureManager(), site, wall, structure.wall()));
+        // A bridge from the save of a chunk has the same blocks.
+        StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(level);
+        pieces.replaceAll(piece -> piece instanceof PierPiece ? new PierPiece(context, piece.createTag(context)) : piece);
         pieces.forEach(piece -> FreeSites.build(level, piece));
         if (wall.gateways().size() < 2 || wall.gateways().stream().noneMatch(WallSurface.Gateway::bridge)) {
             problems.add("wrong gates: " + wall.gateways());
