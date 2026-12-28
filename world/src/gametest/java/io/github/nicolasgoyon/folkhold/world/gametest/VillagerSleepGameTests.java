@@ -1001,7 +1001,9 @@ public final class VillagerSleepGameTests {
         // The heart rings the bells each 5 seconds in an alert: the wait covers some rings.
         sequence.thenWaitUntil(() -> helper.assertTrue(heart.getUnits().stream().anyMatch(
                         VillagerSleepGameTests::isOnTower), "An archer must be on its tower"))
-                .thenExecute(() -> {
+                // The first archer on its tower can have no line of fire: the step waits for the other archers.
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(helper.getTick() % 20 == 0, "Waiting for the next search of a place");
                     zombie[0] = monsterNearATower(helper, level, heart);
                     monsters.add(zombie[0]);
                 })
