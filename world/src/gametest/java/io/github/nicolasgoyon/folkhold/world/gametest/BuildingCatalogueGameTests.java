@@ -2,7 +2,6 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
-import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.BuildBlock;
@@ -21,6 +20,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
 import java.util.ArrayList;
@@ -337,8 +337,7 @@ public final class BuildingCatalogueGameTests {
                 List<Identifier> templates = new ArrayList<>(List.of(next.structure()));
                 templates.addAll(next.variants().values());
                 for (Identifier id : templates) {
-                    int found = level.getStructureManager().get(id).orElseThrow().filterBlocks(BlockPos.ZERO,
-                            new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get()).size();
+                    int found = JobSigns.of(level.getStructureManager().get(id).orElseThrow()).size();
                     if (found != signs) {
                         problems.add(id + " has " + found + " job signs");
                     }
@@ -444,11 +443,11 @@ public final class BuildingCatalogueGameTests {
                 }
             });
             meta.sign().ifPresent(sign -> {
-                Block block = level.getBlockState(origin.offset(sign.pos())).getBlock();
+                BlockState state = level.getBlockState(origin.offset(sign.pos()));
                 boolean job = sign.form().equals("job");
-                if (job ? !(block instanceof JobSignBlock)
-                        : !(block instanceof BuildingSignBlock) || block instanceof JobSignBlock) {
-                    problems.add(meta.id() + ": no " + sign.form() + " sign at the anchor, found " + block);
+                if (job ? !JobSignBlock.isJobSign(state)
+                        : !(state.getBlock() instanceof BuildingSignBlock) || JobSignBlock.isJobSign(state)) {
+                    problems.add(meta.id() + ": no " + sign.form() + " sign at the anchor, found " + state);
                 }
             });
             int[] counts = new int[2];

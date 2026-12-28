@@ -383,7 +383,7 @@ def sign_places(t):
     """The positions of the job signs on the walls in a house, and of their lanterns above them (see
     village.street_blades): a villager does not climb over a work block there."""
     signs = [pos for pos, ((name, props), _) in t.blocks.items()
-             if name == v.JOB_SIGN and dict(props).get("form") == "wall" and pos[2] > 1]
+             if v.is_job_sign(name) and dict(props).get("form") == "wall" and pos[2] > 1]
     return {(x, y + dy, z) for x, y, z in signs for dy in (0, 1)}
 
 
@@ -431,7 +431,7 @@ def place_post(t, body, taken):
     """Puts the job post of the new storey: the main work block of the job next to a wall, and a job sign on the wall
     above it. Returns False when no position fits."""
     y = body.base + 1
-    (sign, _), nbt = next(entry for _, entry in sorted(t.blocks.items()) if entry[0][0] == v.JOB_SIGN)
+    (sign, _), _nbt = next(entry for _, entry in sorted(t.blocks.items()) if v.is_job_sign(entry[0][0]))
     work, props = v.main_work_block(t)
     for x, z in body.cells():
         if (x, z) in taken or v.walk(v.state_at(t, x, body.base, z)) != "on" \
@@ -441,7 +441,7 @@ def place_post(t, body, taken):
             if body.inside(x + dx, z + dz) or v.collision(*v.state_at(t, x + dx, y + 1, z + dz)) != v.FULL:
                 continue
             t.set(x, y, z, work, {**props, "facing": v.TOWARD[side]} if props.get("facing") in v.TOWARD else props)
-            t.set(x, y + 1, z, sign, {"facing": v.TOWARD[side], "form": "wall"}, dict(nbt))
+            t.set(x, y + 1, z, sign, {"facing": v.TOWARD[side], "form": "wall"})
             if not lost(t):
                 return True
             for dy in (0, 1):

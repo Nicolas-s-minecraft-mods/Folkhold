@@ -16,6 +16,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -111,7 +112,7 @@ public final class MarketGameTests {
                 StructurePlaceSettings settings = new StructurePlaceSettings();
                 List<StructureTemplate.StructureBlockInfo> signs = template.get().filterBlocks(BlockPos.ZERO,
                         settings, marketSign);
-                int jobSigns = template.get().filterBlocks(BlockPos.ZERO, settings, ModBlocks.JOB_SIGN.get()).size();
+                int jobSigns = JobSigns.of(template.get()).size();
                 if (signs.size() != 1 || jobSigns != 0) {
                     problems.add(id + " has " + signs.size() + " market signs and " + jobSigns + " job signs");
                 } else if (!hasPost(template.get(), signs.get(0))) {

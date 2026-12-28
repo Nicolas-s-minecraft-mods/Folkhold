@@ -8,9 +8,9 @@ import random
 import village as v
 from trades import kit
 
-TANNER = ("tanner", "minecraft:leather")
-DYER = ("dyer", "minecraft:red_dye")
-WEAVER = ("weaver", "minecraft:white_carpet")
+TANNER = "tanner"
+DYER = "dyer"
+WEAVER = "weaver"
 HIDES = ("brown", "orange", "white", "brown", "light_gray", "brown")
 
 
@@ -72,7 +72,7 @@ def drying_loft():
     kit.beds(t, (2, 6, "south"), (6, 6, "south"))
     kit.chest(t, 4, 7, "north")
     kit.lamp(t, 4, 6, 2)
-    v.job_sign_on(t, 5, 1, 0, *TANNER)
+    v.job_sign_on(t, 5, 1, 0, TANNER)
     return t
 
 
@@ -120,7 +120,7 @@ def hide_racks():
     t.set(6, 1, 11, "minecraft:furnace", {"facing": "west", "lit": "false"})
     kit.barrel(t, 4, 15)
     kit.lamp(t, 4, 12, 3, 2)
-    v.job_sign_on(t, 5, 1, 0, *TANNER)
+    v.job_sign_on(t, 5, 1, 0, TANNER)
     return t
 
 
@@ -154,7 +154,7 @@ def vat_court():
     kit.barrel(t, 3, 7)
     kit.chest(t, 6, 7, "west")
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 5, 1, 0, *TANNER)
+    v.job_sign_on(t, 5, 1, 0, TANNER)
     return t
 
 
@@ -193,7 +193,7 @@ def cloth_gallery():
         t.set(4, y, 7, f"minecraft:{color}_wool")
     kit.barrel(t, 2, 5)
     kit.lamp(t, 4, 6, 3, 1)
-    v.job_sign_on(t, 5, 1, 0, *DYER)
+    v.job_sign_on(t, 5, 1, 0, DYER)
     return t
 
 
@@ -234,7 +234,7 @@ def red_house():
     kit.barrel(t, 2, 11)
     kit.chest(t, 4, 14, "north")
     kit.lamp(t, 4, 12, 3, 3)
-    v.job_sign_on(t, 5, 1, 0, *DYER)
+    v.job_sign_on(t, 5, 1, 0, DYER)
     return t
 
 
@@ -281,7 +281,7 @@ def color_court():
     kit.lamp(t, 4, 9, 3)
     for x, flower in ((1, "poppy"), (7, "cornflower")):
         t.set(x, 1, 6, f"minecraft:potted_{flower}")
-    v.job_sign_on(t, 5, 1, 0, *DYER)
+    v.job_sign_on(t, 5, 1, 0, DYER)
     return t
 
 
@@ -330,7 +330,7 @@ def loom_house():
     kit.beds(t, (2, 6, "south"), (4, 6, "south"), y=5)
     kit.lamp(t, 4, 5, 6)
     kit.lamp(t, 3, 5, 2)
-    v.job_sign_on(t, 5, 1, 0, *WEAVER)
+    v.job_sign_on(t, 5, 1, 0, WEAVER)
     return t
 
 
@@ -376,7 +376,7 @@ def great_loom():
     t.set(4, 1, 13, "minecraft:red_carpet")
     kit.chest(t, 4, 15, "north")
     kit.lamp(t, 4, 12, 3, 1)
-    v.job_sign_on(t, 6, 1, 0, *WEAVER)
+    v.job_sign_on(t, 6, 1, 0, WEAVER)
     return t
 
 
@@ -416,7 +416,7 @@ def shade_court():
     kit.barrel(t, 6, 8)
     kit.chest(t, 4, 11, "north")
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 5, 1, 0, *WEAVER)
+    v.job_sign_on(t, 5, 1, 0, WEAVER)
     return t
 
 

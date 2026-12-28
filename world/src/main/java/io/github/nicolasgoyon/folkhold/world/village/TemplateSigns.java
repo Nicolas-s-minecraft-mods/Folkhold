@@ -2,11 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
-import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
-import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
-import java.util.ArrayList;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -104,12 +101,7 @@ public record TemplateSigns(Map<String, Integer> kinds, List<String> jobs, int b
                 }
             }
         }
-        List<String> jobs = new ArrayList<>();
-        for (StructureTemplate.StructureBlockInfo info : template.filterBlocks(BlockPos.ZERO, settings,
-                ModBlocks.JOB_SIGN.get())) {
-            jobs.add(JobPosts.jobId(info.nbt() == null ? "" : info.nbt().getStringOr(JobSignBlockEntity.JOB, ""),
-                    FolkholdWorld.MOD_ID));
-        }
+        List<String> jobs = JobSigns.of(template).stream().map(JobSigns::job).toList();
         int beds = 0;
         if (!garrison.test(id)) {
             for (Holder<Block> bed : BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.BEDS)) {

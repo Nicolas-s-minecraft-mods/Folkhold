@@ -9,8 +9,8 @@ import random
 import village as v
 from trades import kit
 
-MINER = ("miner", "minecraft:iron_pickaxe")
-DIGGER = ("digger", "minecraft:iron_shovel")
+MINER = "miner"
+DIGGER = "digger"
 ROCK = ("minecraft:stone", "minecraft:stone", "minecraft:andesite", "minecraft:cobblestone", "minecraft:tuff")
 ORES = ("minecraft:coal_ore", "minecraft:iron_ore", "minecraft:copper_ore")
 
@@ -70,7 +70,7 @@ def mine_head():
     kit.beds(t, (3, 7, "west"), (5, 7, "east"))
     t.set(4, 1, 7, "minecraft:smithing_table")
     kit.lamp(t, 4, 6, 3, 1)
-    v.job_sign_on(t, 7, 1, 0, *MINER)
+    v.job_sign_on(t, 7, 1, 0, MINER)
     return t
 
 
@@ -132,7 +132,7 @@ def adit():
     t.set(2, 1, 12, "minecraft:furnace", {"facing": "east", "lit": "false"})
     kit.chest(t, 2, 11, "south")
     kit.lamp(t, 4, 12, 3, 3)
-    v.job_sign_on(t, 5, 1, 0, *MINER)
+    v.job_sign_on(t, 5, 1, 0, MINER)
     return t
 
 
@@ -177,7 +177,7 @@ def winch_tower():
     kit.barrel(t, 2, 7)
     kit.chest(t, 6, 8, "west")
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 7, 1, 0, *MINER)
+    v.job_sign_on(t, 7, 1, 0, MINER)
     return t
 
 
@@ -220,7 +220,7 @@ def bay_yard():
     kit.barrel(t, 2, 5)
     kit.chest(t, 6, 5, "west")
     kit.lamp(t, 4, 6, 3, 1)
-    v.job_sign_on(t, 5, 1, 0, *DIGGER)
+    v.job_sign_on(t, 5, 1, 0, DIGGER)
     return t
 
 
@@ -261,7 +261,7 @@ def turf_hall():
     kit.chest(t, 6, 11, "west")
     t.set(6, 1, 12, "minecraft:furnace", {"facing": "west", "lit": "false"})
     kit.lamp(t, 4, 12, 2, 1)
-    v.job_sign_on(t, 2, 1, 0, *DIGGER)
+    v.job_sign_on(t, 2, 1, 0, DIGGER)
     return t
 
 
@@ -295,7 +295,7 @@ def pot_kiln():
     kit.barrel(t, 2, 7)
     kit.chest(t, 6, 7, "west")
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 6, 1, 0, *DIGGER)
+    v.job_sign_on(t, 6, 1, 0, DIGGER)
     return t
 
 
@@ -312,7 +312,7 @@ def furnace(t, x, z, facing, kind="blast_furnace", lit=True, y=1):
 def furnace_house(job):
     """The furnace house (Ashmark, 9 x 9): a tower of bricks with a fire at its foot and smoke on its top stands at the
     side of a narrow house. The smelter of iron has walls of bricks, the smelter of gold has walls of ochre daub."""
-    icon, ores, plate = v.SMELTERS[job]
+    ores, plate = v.SMELTERS[job]
     gold = job == "gold_smelter"
     look = kit.Look("minecraft:stone_bricks", v.OCHRE if gold else "minecraft:bricks", v.DARK_STRIPPED,
                     kit.BRICK_ROOF if gold else kit.DARK_ROOF, kit.DARK_ROOF if gold else kit.SPRUCE_ROOF,
@@ -351,14 +351,14 @@ def furnace_house(job):
     kit.beds(t, (4, 6, "south"), (6, 6, "south"))
     kit.barrel(t, 6, 5)
     kit.lamp(t, 5, 5, 3, 1)
-    v.job_sign_on(t, 5, 1, 0, job, icon)
+    v.job_sign_on(t, 5, 1, 0, job)
     return t
 
 
 def furnace_mound(job):
     """The furnace mound (Valeholm, 9 x 17): a high stepped furnace of stone with moss on its steps, and a shed for the
     casts on its side. A house of stone and logs with a steep roof stands behind it."""
-    icon, ores, plate = v.SMELTERS[job]
+    ores, plate = v.SMELTERS[job]
     gold = job == "gold_smelter"
     look = kit.Look("minecraft:cobblestone", v.DAUB if gold else v.STRIPPED, v.SPRUCE_LOG, kit.DARK_ROOF,
                     kit.SPRUCE_ROOF, logs=not gold)
@@ -406,14 +406,14 @@ def furnace_mound(job):
     furnace(t, 2, 11, "east", "furnace", False)
     kit.chest(t, 6, 13, "west")
     kit.lamp(t, 4, 12, 3, 3)
-    v.job_sign_on(t, 7, 1, 0, job, icon)
+    v.job_sign_on(t, 7, 1, 0, job)
     return t
 
 
 def twin_kilns(job):
     """The twin kilns (Sunreach, 9 x 13): 2 round furnaces with high chimneys stand on the 2 sides of the path, one
     higher than the other. The house behind is white with a band of the color of the metal."""
-    icon, ores, plate = v.SMELTERS[job]
+    ores, plate = v.SMELTERS[job]
     gold = job == "gold_smelter"
     band = "minecraft:yellow_terracotta" if gold else "minecraft:red_terracotta"
     brick = "minecraft:mud_bricks" if gold else "minecraft:bricks"
@@ -443,7 +443,7 @@ def twin_kilns(job):
     furnace(t, 6, 7, "west", "furnace", False)
     kit.chest(t, 4, 11, "north")
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 5, 1, 0, job, icon)
+    v.job_sign_on(t, 5, 1, 0, job)
     return t
 
 

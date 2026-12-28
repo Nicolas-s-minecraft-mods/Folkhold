@@ -1,7 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -179,7 +178,7 @@ public final class HomeStepTemplateGameTests {
         Map<BlockPos, BlockState> blocks = blocks(level, grown.get());
         for (Map.Entry<BlockPos, BlockState> block : blocks(level, first.get()).entrySet()) {
             BlockState state = block.getValue();
-            boolean kept = state.getBlock() instanceof JobSignBlock || state.getBlock() instanceof BuildingSignBlock
+            boolean kept = state.getBlock() instanceof BuildingSignBlock
                     || state.getBlock() instanceof DoorBlock || state.getBlock() instanceof BedBlock
                     || TemplateReach.isWorkBlock(state);
             if (kept && !state.equals(blocks.get(block.getKey()))) {

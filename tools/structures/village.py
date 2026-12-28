@@ -243,7 +243,7 @@ def collision(name, props):
     if name == "minecraft:composter":
         return tuple(box(*b) for b in ((0, 0, 0, 16, 2, 16), (0, 0, 0, 2, 16, 16), (14, 0, 0, 16, 16, 16),
                                        (0, 0, 0, 16, 16, 2), (0, 0, 14, 16, 16, 16)))
-    if name.startswith("folkhold_blocks:building_sign_") or name == "folkhold_blocks:job_sign":
+    if name.startswith(("folkhold_blocks:building_sign_", "folkhold_blocks:job_sign_")):
         if props.get("form", "post") != "post":
             return ()
         return (box(0, 0, 6, 16, 24, 10) if props["facing"] in ("north", "south") else box(6, 0, 0, 10, 24, 16),)
@@ -1181,7 +1181,7 @@ def barracks():
 
 
 # The job sign of the blacksmith, on its house-workshop (the piece job_blacksmith).
-BLACKSMITH = ("blacksmith", "minecraft:anvil")
+BLACKSMITH = "blacksmith"
 
 
 def forge(home=False):
@@ -1195,7 +1195,7 @@ def forge(home=False):
     rng = random.Random(4)
     t = house_shell(rng, cobble, cobble, "house" if home else "forge", wide_front=True)
     if home:
-        job_sign(t, 1, 1, 0, *BLACKSMITH)
+        job_sign(t, 1, 1, 0, BLACKSMITH)
     t.set(2, 1, 5, "minecraft:anvil", {"facing": "east"})
     t.set(5, 1, 7, "minecraft:blast_furnace", {"facing": "north", "lit": "false"})
     t.set(6, 1, 7, "minecraft:furnace", {"facing": "north", "lit": "false"})
@@ -1864,7 +1864,7 @@ def fishing_hut():
     lantern(t, 4, 1, 7)
     lantern(t, 1, 1, 2)
     stone_base(t)
-    job_sign(t, 1, 1, 0, "fisher", "minecraft:cod")
+    job_sign(t, 1, 1, 0, "fisher")
     return t
 
 
@@ -1908,6 +1908,7 @@ def smokehouse():
 
 # ---------------------------------------------------------------- job buildings
 
+# The start of the block id of each job sign: the name of its kind comes after it.
 JOB_SIGN = f"{BLOCKS}:job_sign"
 # A job building: a shed on the street (z = 0 is the porch, z = 1..SHED_DEPTH - 1 is the body) and a garden behind it,
 # with a fence around the garden.
@@ -1935,11 +1936,19 @@ def home_beds(t, *feet, facing="south"):
         bed(t, foot[0], foot[1], HOME_BED_COLOR, foot[2] if len(foot) > 2 else facing)
 
 
-def job_sign(t, x, y, z, job, icon, facing="north", emblem=None):
-    """The job sign of a building: the job id (the name of the job file), the icon item and, for a building with an
-    emblem that is not the emblem of the job, the emblem id (see JobSignBlockEntity)."""
-    t.set(x, y, z, JOB_SIGN, {"facing": facing},
-          {"id": JOB_SIGN, "job": job, "icon": icon, **({"emblem": emblem} if emblem else {})})
+# The job of each kind of job sign with a name that is not the name of its job (JobSignKind in the Java code).
+SIGN_JOBS = {"herbalist": "forager", "stables": "rancher"}
+
+
+def job_sign(t, x, y, z, kind, facing="north"):
+    """The job sign of a building: the block of its kind. The kind is the name of the job file, or a kind of
+    SIGN_JOBS."""
+    t.set(x, y, z, f"{JOB_SIGN}_{kind}", {"facing": facing})
+
+
+def is_job_sign(name):
+    """True for the block of a job sign of any kind."""
+    return name.startswith(f"{JOB_SIGN}_")
 
 
 # The frame of the signs of the pieces of each culture (BuildingSignBlock.FRAME, see tools/pixvox/sign_frames.py). The
@@ -1957,7 +1966,7 @@ def framed(t, culture, blades=True, others=()):
     if frame is None:
         return t
     for pos, ((name, props), nbt) in list(t.blocks.items()):
-        if name == JOB_SIGN or name.startswith(f"{BLOCKS}:building_sign_"):
+        if is_job_sign(name) or name.startswith(f"{BLOCKS}:building_sign_"):
             t.blocks[pos] = ((name, tuple(sorted({**dict(props), "frame": frame}.items()))), nbt)
     return t
 
@@ -1969,7 +1978,7 @@ AIR_BLOCKS = ("minecraft:air", "minecraft:cave_air", "minecraft:structure_void")
 
 def is_sign(name):
     """True for a job sign and for a building sign."""
-    return name == JOB_SIGN or name.startswith(BUILDING_SIGN)
+    return is_job_sign(name) or name.startswith(BUILDING_SIGN)
 
 
 def sign_space_problems(t, ground):
@@ -2122,12 +2131,12 @@ def street_blades(t, ground, culture=None, others=()):
     wood = POLE_WOODS.get(culture, "dark_oak")
     templates = [t, *others]
     for origin, ((name, props), nbt) in sorted(t.blocks.items()):
-        if name != JOB_SIGN and (name != BUILDING_SIGN + HOME_SIGN or JOB_SIGN in names):
+        if not is_job_sign(name) and (name != BUILDING_SIGN + HOME_SIGN or any(map(is_job_sign, names))):
             continue
         props = dict(props)
         x0, y0, z0 = origin
         form = props.get("form", "post")
-        if form == "wall" and name == JOB_SIGN:
+        if form == "wall" and is_job_sign(name):
             if t.inside(x0, y0 + 1, z0) and state_at(t, x0, y0 + 1, z0)[0] == "minecraft:air":
                 t.set(x0, y0 + 1, z0, *BLADE_LANTERN)
             continue
@@ -2177,7 +2186,7 @@ def block(entry):
     return entry if isinstance(entry, tuple) else (entry, None)
 
 
-def job_building(rng, job, icon, ground, plants, work=("minecraft:composter", {"level": "0"})):
+def job_building(rng, job, ground, plants, work=("minecraft:composter", {"level": "0"})):
     """The house-workshop of a job of the fields and the gardens: a timber frame shed and a garden behind it.
 
     - The shed: the house shell (see house_shell) with a body of SHED_DEPTH - 1 rows, a door on the street and a back
@@ -2202,7 +2211,7 @@ def job_building(rng, job, icon, ground, plants, work=("minecraft:composter", {"
     # The lantern stands on the barrel: the head of each bed has a free floor block next to it.
     lantern(t, mid - 1, 2, 2)
     home_beds(t, (mid + 2, 2), (mid + 2, 3), facing="west")
-    job_sign(t, 1, 1, 0, job, icon)
+    job_sign(t, 1, 1, 0, job)
     for x in range(W):
         for z in range(SHED_DEPTH, D):
             if x in GARDEN_X and z in GARDEN_Z:
@@ -2247,7 +2256,7 @@ def farm():
             return None
         return crop(f"minecraft:{rows[x]}", rng, 3 if rows[x] == "beetroots" else 7)
 
-    t = job_building(rng, "farmer", "minecraft:wheat", field_ground, plants)
+    t = job_building(rng, "farmer", field_ground, plants)
     for (x, y) in ((1, 1), (2, 1), (1, 2)):
         t.set(x, y, 2, "minecraft:hay_block", LOG_Y)
     return t
@@ -2285,7 +2294,7 @@ def garden():
             return f"minecraft:attached_{fruit}_stem", {"facing": "west" if side < 0 else "east"}
         return None
 
-    t = job_building(rng, "gardener", "minecraft:pumpkin", ground, plants)
+    t = job_building(rng, "gardener", ground, plants)
     t.set(1, 1, 2, "minecraft:pumpkin")
     t.set(2, 1, 2, "minecraft:melon")
     return t
@@ -2315,7 +2324,7 @@ def jungle_garden():
             return None
         return "minecraft:fern" if rng.random() < 0.5 else None
 
-    t = job_building(rng, "gardener_jungle", "minecraft:cocoa_beans", ground, plants)
+    t = job_building(rng, "gardener_jungle", ground, plants)
     # The posts: 3 jungle logs high, with a cocoa pod on each side. A pod faces its log.
     for px, pz in posts:
         for y in (2, 3):
@@ -2349,7 +2358,7 @@ def forage_plants(x, z, width=W):
 def forager_hut():
     """The building of the forager: mushrooms on podzol, wild flowers on grass, and the finds in a barrel."""
     rng = random.Random(54)
-    t = job_building(rng, "forager", "minecraft:red_mushroom", forage_ground, forage_plants)
+    t = job_building(rng, "forager", forage_ground, forage_plants)
     t.set(1, 1, 2, "minecraft:moss_block")
     t.set(2, 1, 2, "minecraft:barrel", {"facing": "up", "open": "false"})
     return t
@@ -2369,19 +2378,19 @@ def apiary():
                                           "waterlogged": "false"}
         return flowers[rng.randrange(len(flowers))] if (x + z) % 2 == 0 else None
 
-    t = job_building(rng, "beekeeper", "minecraft:honeycomb", lambda x, z: GRASS, plants)
+    t = job_building(rng, "beekeeper", lambda x, z: GRASS, plants)
     for x, z in hives:
         t.set(x, 2, z, "minecraft:beehive", {"facing": "south", "honey_level": str(rng.randint(2, 5))})
     return t
 
 
-def job_house(rng, job, icon, wall_upper, beds, wide_front=False):
+def job_house(rng, job, wall_upper, beds, wide_front=False):
     """The house-workshop of a job in a house: the house shell with a door on the street, or an open shop front. The
     job sign stands on the porch next to the west porch post, and the house sign next to the east porch post. beds
     gives the foot of each bed of the home (see home_beds): the head is 1 block to the back wall."""
     t = house_shell(rng, cobble, wall_upper, "house", wide_front=wide_front)
     home_beds(t, *beds)
-    job_sign(t, 1, 1, 0, job, icon)
+    job_sign(t, 1, 1, 0, job)
     return t
 
 
@@ -2405,7 +2414,7 @@ def bakery():
     """The building of the baker: a brick oven, a crafting table to knead the dough, barrels of flour, the wheat on
     hay bales and a cake on the counter."""
     rng = random.Random(56)
-    t = job_house(rng, "baker", "minecraft:bread", planks, ((1, 3), (7, 3)))
+    t = job_house(rng, "baker", planks, ((1, 3), (7, 3)))
     oven(t, 4)
     t.set(1, 1, 7, "minecraft:crafting_table")
     for x, z in ((1, 5), (2, 7)):
@@ -2422,7 +2431,7 @@ def pastry_shop():
     """The building of the pastry cook: an open shop front, a counter with cakes, a brick oven, pumpkins and barrels
     of sugar."""
     rng = random.Random(57)
-    t = job_house(rng, "pastry_cook", "minecraft:pumpkin_pie", calcite, ((2, 5), (6, 4)), wide_front=True)
+    t = job_house(rng, "pastry_cook", calcite, ((2, 5), (6, 4)), wide_front=True)
     oven(t, 4)
     # The counter behind the open front, with a free passage in the middle.
     for x in (1, 2, 6, 7):
@@ -2441,7 +2450,7 @@ def butchery():
     """The building of the butcher: 2 smokers (the work block of the vanilla butcher), a block of coal, a chopping
     block, and a rack of chains on a beam across the room. The chains leave 2 blocks of space under them."""
     rng = random.Random(58)
-    t = job_house(rng, "butcher", "minecraft:cooked_beef", planks, ((1, 4), (7, 4)))
+    t = job_house(rng, "butcher", planks, ((1, 4), (7, 4)))
     for x in (5, 6):
         t.set(x, 1, 7, "minecraft:smoker", {"facing": "north", "lit": "false"})
     t.set(7, 1, 7, "minecraft:coal_block")
@@ -2485,7 +2494,7 @@ def ranch():
             return "minecraft:water_cauldron", {"level": "3"}
         return None
 
-    t = job_building(rng, "rancher", "minecraft:lead", ground, plants,
+    t = job_building(rng, "rancher", ground, plants,
                      work=("minecraft:smoker", {"facing": "east", "lit": "false"}))
     t.set(1, 1, 2, "minecraft:hay_block", LOG_Y)
     pen_gate(t, W, D)
@@ -2508,7 +2517,7 @@ def fisher_hut():
     def plants(x, z):
         return BARREL if (x, z) in ((2, SHED_DEPTH), (W - 3, SHED_DEPTH)) else None
 
-    t = job_building(rng, "fisher", "minecraft:cod", ground, plants, work=BARREL)
+    t = job_building(rng, "fisher", ground, plants, work=BARREL)
     t.set(1, 1, 2, "minecraft:water_cauldron", {"level": "3"})
     # The nets: cobwebs high on the east side wall, over the free floor next to the heads of the beds. A player on the
     # floor walks under them. No net is over a block that a player stands on (the barrel, the tub).
@@ -2545,7 +2554,7 @@ def lumber_yard(job, wood):
     def ground(x, z):
         return GRASS if x in (1, 2, W - 2) else "minecraft:coarse_dirt"
 
-    t = job_building(rng, job, log, ground, lambda x, z: None,
+    t = job_building(rng, job, ground, lambda x, z: None,
                      work=("minecraft:grindstone", {"face": "floor", "facing": "north"}))
     t.set(1, 1, 2, POTTED.get(wood, f"minecraft:potted_{wood}_sapling"))
     # The west pile: 2 rows of logs along the fence, the row on the fence 2 logs high.
@@ -2568,7 +2577,7 @@ def sawmill(job, wood):
     All the sawyers have this shape. Only the wood of the logs, the planks and the slabs changes.
     """
     rng = random.Random(62)
-    t = job_house(rng, job, f"minecraft:{wood}_planks", planks, ((2, 3), (6, 3)))
+    t = job_house(rng, job, planks, ((2, 3), (6, 3)))
     bench = 5
     for x in (2, 3):
         job_material(t, x, 1, bench, f"minecraft:{wood}_log", {"axis": "x"})
@@ -2603,7 +2612,7 @@ def mine():
     def plants(x, z):
         return ("minecraft:rail", {"shape": "north_south", "waterlogged": "false"}) if x == mid else None
 
-    t = job_building(rng, "miner", "minecraft:iron_pickaxe", ground, plants, work=("minecraft:smithing_table", None))
+    t = job_building(rng, "miner", ground, plants, work=("minecraft:smithing_table", None))
     rock = {1: ("minecraft:stone", "minecraft:andesite"), 2: ("minecraft:coal_ore", "minecraft:stone"),
             W - 3: ("minecraft:iron_ore", "minecraft:stone"), W - 2: ("minecraft:andesite", "minecraft:copper_ore")}
     for x, column in rock.items():
@@ -2635,7 +2644,7 @@ def dig_yard():
     def plants(x, z):
         return f"minecraft:{heaps[(x, z)]}" if (x, z) in heaps else None
 
-    t = job_building(rng, "digger", "minecraft:iron_shovel", lambda x, z: "minecraft:coarse_dirt", plants,
+    t = job_building(rng, "digger", lambda x, z: "minecraft:coarse_dirt", plants,
                      work=("minecraft:stonecutter", {"facing": "east"}))
     t.set(1, 2, D - 2, "minecraft:sand")
     t.set(W - 2, 2, D - 2, "minecraft:dirt")
@@ -2652,7 +2661,7 @@ def mason_workshop():
     a block of stone to cut, a brick kiln on the back wall, and stacks of stone bricks, bricks, smooth stone and
     terracotta. The stacks of stone bricks stay stone bricks in all the variants."""
     rng = random.Random(65)
-    t = job_house(rng, "mason", "minecraft:stone_bricks", stone_bricks, ((1, 4), (6, 4)))
+    t = job_house(rng, "mason", stone_bricks, ((1, 4), (6, 4)))
     oven(t, 4)
     for x, y, z in ((1, 1, D - 2), (1, 2, D - 2), (2, 1, D - 2), (1, 1, D - 3)):
         job_material(t, x, y, z, "minecraft:stone_bricks")
@@ -2670,9 +2679,9 @@ def mason_workshop():
 
 # The metals of the smelters: the raw blocks of the ores, and the weighted pressure plate that shows the ingots.
 SMELTERS = {
-    "smelter": ("minecraft:iron_ingot", ("minecraft:raw_iron_block", "minecraft:raw_copper_block"),
+    "smelter": (("minecraft:raw_iron_block", "minecraft:raw_copper_block"),
                 "minecraft:heavy_weighted_pressure_plate"),
-    "gold_smelter": ("minecraft:gold_ingot", ("minecraft:raw_gold_block", "minecraft:raw_gold_block"),
+    "gold_smelter": (("minecraft:raw_gold_block", "minecraft:raw_gold_block"),
                      "minecraft:light_weighted_pressure_plate"),
 }
 
@@ -2685,9 +2694,9 @@ def smeltery(job):
     All the smelters have this shape. Only the ore and the ingots change: the weighted pressure plates show the
     ingots (iron for the smelter, gold for the smelter of gold).
     """
-    icon, ores, plate = SMELTERS[job]
+    ores, plate = SMELTERS[job]
     rng = random.Random(66)
-    t = job_house(rng, job, icon, lambda r: "minecraft:bricks", ((1, 3), (7, 4)))
+    t = job_house(rng, job, lambda r: "minecraft:bricks", ((1, 3), (7, 4)))
     oven(t, 4)
     for x in (2, W - 3):
         t.set(x, 1, D - 2, "minecraft:blast_furnace", {"facing": "north", "lit": "false"})
@@ -2709,7 +2718,7 @@ def tinker_workshop():
     iron and copper, a crafting table, a short track of rails, and a counter with lanterns and a lightning rod (the
     goods of the job)."""
     rng = random.Random(67)
-    t = job_house(rng, "tinker", "minecraft:bucket", planks, ((2, 5), (7, 2)))
+    t = job_house(rng, "tinker", planks, ((2, 5), (7, 2)))
     t.set(W - 3, 1, D - 2, "minecraft:smithing_table")
     t.set(1, 1, D - 2, "minecraft:iron_block")
     t.set(1, 2, D - 2, "minecraft:waxed_copper_block")
@@ -2743,7 +2752,7 @@ def fletcher_range():
             return "minecraft:hay_block", LOG_Y
         return "minecraft:gravel" if (x, z) == (1, D - 2) else None
 
-    t = job_building(rng, "fletcher", "minecraft:arrow", ground, plants, work=("minecraft:fletching_table", None))
+    t = job_building(rng, "fletcher", ground, plants, work=("minecraft:fletching_table", None))
     for x in targets:
         t.set(x, 2, row, "minecraft:target", {"power": "0"})
     t.set(1, 1, 2, *BARREL)
@@ -2754,7 +2763,7 @@ def carpenter_workshop():
     """The building of the carpenter: a house with 2 crafting tables, a bench of oak slabs, a stack of oak planks, and
     chests and barrels (the goods of the job). The oak planks and the oak slabs stay oak in all the variants."""
     rng = random.Random(69)
-    t = job_house(rng, "carpenter", "minecraft:crafting_table", planks, ((2, 5), (6, 5)))
+    t = job_house(rng, "carpenter", planks, ((2, 5), (6, 5)))
     t.set(2, 1, 4, "minecraft:crafting_table")
     t.set(W - 3, 1, 4, "minecraft:crafting_table")
     for x in (3, W - 2):
@@ -2785,7 +2794,7 @@ def tannery():
             return "minecraft:water_cauldron", {"level": "3"}
         return "minecraft:spruce_fence" if (x, z) in rack else None
 
-    t = job_building(rng, "tanner", "minecraft:leather", ground, plants, work=("minecraft:cauldron", None))
+    t = job_building(rng, "tanner", ground, plants, work=("minecraft:cauldron", None))
     for x, z in rack:
         t.set(x, 2, z, "minecraft:brown_carpet")
     t.set(1, 1, 2, *BARREL)
@@ -2811,7 +2820,7 @@ def sheepfold():
         return {(2, row): ("minecraft:hay_block", LOG_Y), (W - 3, row): WATER_CAULDRON,
                 (W // 2, row): "minecraft:calcite"}.get((x, z))
 
-    t = job_building(rng, "shepherd", "minecraft:shears", ground, plants, work=LOOM)
+    t = job_building(rng, "shepherd", ground, plants, work=LOOM)
     t.set(1, 1, 2, "minecraft:white_wool")
     t.set(1, 2, 2, "minecraft:white_wool")
     t.set(2, 1, 2, "minecraft:white_wool")
@@ -2823,7 +2832,7 @@ def weaving_house():
     """The building of the weaver: a house with 2 looms (the work block of the vanilla shepherd), stacks of white wool,
     a crafting table for the beds, a barrel, and a counter with rolls of cloth (white carpets)."""
     rng = random.Random(72)
-    t = job_house(rng, "weaver", "minecraft:white_carpet", planks, ((1, 3), (2, 3)))
+    t = job_house(rng, "weaver", planks, ((1, 3), (2, 3)))
     for x in (2, W - 3):
         t.set(x, 1, D - 2, *LOOM)
     for x, y, z in ((1, 1, D - 2), (1, 2, D - 2), (1, 1, D - 3)):
@@ -2852,7 +2861,7 @@ def dye_works():
     def plants(x, z):
         return WATER_CAULDRON if (x, z) in vats else flowers.get(x)
 
-    t = job_building(rng, "dyer", "minecraft:red_dye", ground, plants, work=LOOM)
+    t = job_building(rng, "dyer", ground, plants, work=LOOM)
     t.set(1, 1, 2, "minecraft:red_wool")
     t.set(1, 2, 2, "minecraft:yellow_wool")
     t.set(2, 1, 2, "minecraft:blue_wool")
@@ -2864,7 +2873,7 @@ def paper_mill():
     pulp (water cauldrons), barrels of sugar cane, a crafting table, bookshelves, and a counter with sheets of paper
     to dry (white carpets). The path from the door to the lectern stays free."""
     rng = random.Random(74)
-    t = job_house(rng, "papermaker", "minecraft:paper", planks, ((1, 3, "east"), (7, 4)))
+    t = job_house(rng, "papermaker", planks, ((1, 3, "east"), (7, 4)))
     t.set(W // 2, 1, D - 3, "minecraft:lectern", {"facing": "north", "has_book": "false", "powered": "false"})
     for x in (3, W - 4):
         t.set(x, 1, D - 2, *WATER_CAULDRON)
@@ -3722,7 +3731,7 @@ COMMON_WORK_BLOCKS = ("minecraft:barrel", "minecraft:chest", "minecraft:trapped_
 
 def has_job(t):
     """True if a home has a job sign: a house-workshop."""
-    return any(name == JOB_SIGN for (name, _props), _ in t.blocks.values())
+    return any(is_job_sign(name) for (name, _props), _ in t.blocks.values())
 
 
 def main_work_block(t):
@@ -3738,7 +3747,7 @@ def place_post(t, base, depth, taken):
     the walk from the porch reaches each work block and each bed, and does not climb over the work block. Returns False
     when no position fits."""
     y = base + 1
-    (sign, _), nbt = next(entry for _, entry in sorted(t.blocks.items()) if entry[0][0] == JOB_SIGN)
+    (sign, _), _nbt = next(entry for _, entry in sorted(t.blocks.items()) if is_job_sign(entry[0][0]))
     work, props = main_work_block(t)
     for z in range(depth - 2, 1, -1):
         for x in range(1, t.size[0] - 1):
@@ -3751,7 +3760,7 @@ def place_post(t, base, depth, taken):
                         or collision(*state_at(t, *wall)) != FULL:
                     continue
                 t.set(x, y, z, work, {**props, "facing": TOWARD[side]} if props.get("facing") in TOWARD else props)
-                t.set(x, y + 1, z, sign, {"facing": TOWARD[side], "form": "wall"}, dict(nbt))
+                t.set(x, y + 1, z, sign, {"facing": TOWARD[side], "form": "wall"})
                 if not unreachable(t, {(x, y + 1, z)}):
                     return True
                 for dy in (0, 1):
@@ -3804,7 +3813,7 @@ def check_home_step(style_name, home, step):
         if now not in (style.stair, style.support, "minecraft:air", YARD_GROUND) \
                 or entry[0][0] in REACH_WORK_BLOCKS or pos[1] <= base - style.storey and not yard:
             raise SystemExit(f"{name} changes the block {entry[0][0]} at {pos}")
-    signs = sum(1 for (block_name, _props), _nbt in grown.blocks.values() if block_name == JOB_SIGN)
+    signs = sum(1 for (block_name, _props), _nbt in grown.blocks.values() if is_job_sign(block_name))
     if signs != (step if has_job(before) else 0):
         raise SystemExit(f"{name} has {signs} job signs")
     if bed_count(grown) != bed_count(before) + HOME_BEDS:
@@ -3829,7 +3838,7 @@ NORSE_BEDS = ((1, 10), (LW - 2, 10))
 COMPOSTER = ("minecraft:composter", {"level": "0"})
 
 
-def norse_yard_workshop(rng, job, icon, ground, plants, work=COMPOSTER):
+def norse_yard_workshop(rng, job, ground, plants, work=COMPOSTER):
     """The house-workshop of a job with a yard in the Valeholm style (the beekeeper, the fisher, and the jobs with a
     yard of style_jobs: the farmer, the gardeners, the forager, the rancher, the lumberjacks, the miner, the digger,
     the fletcher, the tanner, the shepherd and the dyer): a short long house on the street and a fenced yard behind
@@ -3858,7 +3867,7 @@ def norse_yard_workshop(rng, job, icon, ground, plants, work=COMPOSTER):
     t.set(mid - 1, 1, 2, *BARREL)
     lantern(t, LW - 2, 1, 2)
     home_beds(t, (mid + 1, back - 3), (mid + 1, back - 2), facing="east")
-    job_sign(t, 1, 1, 0, job, icon)
+    job_sign(t, 1, 1, 0, job)
     for x in range(LW):
         for z in range(NORSE_SHED, LD):
             if x in NORSE_YARD_X and z in NORSE_YARD_Z:
@@ -3892,7 +3901,7 @@ def norse_apiary():
             return None
         return flowers[rng.randrange(len(flowers))]
 
-    t = norse_yard_workshop(rng, "beekeeper", "minecraft:honeycomb", ground, plants)
+    t = norse_yard_workshop(rng, "beekeeper", ground, plants)
     for x, z in hives:
         t.set(x, 2, z, "minecraft:beehive", {"facing": "south", "honey_level": str(rng.randint(2, 5))})
     t.set(1, 1, 2, *BARREL)
@@ -3915,12 +3924,12 @@ def norse_fisher_hut():
     def plants(x, z):
         return BARREL if (x, z) in ((2, NORSE_SHED), (LW - 3, NORSE_SHED)) else None
 
-    t = norse_yard_workshop(rng, "fisher", "minecraft:cod", ground, plants, work=BARREL)
+    t = norse_yard_workshop(rng, "fisher", ground, plants, work=BARREL)
     t.set(1, 1, 2, *WATER_CAULDRON)
     return t
 
 
-def norse_workshop(rng, job, icon, beds=NORSE_BEDS, wide_front=False, wall_lower=cobble):
+def norse_workshop(rng, job, beds=NORSE_BEDS, wide_front=False, wall_lower=cobble):
     """The house-workshop of a job in a Valeholm long house (the baker, the pastry cook, the butcher, and the jobs
     with no yard of style_jobs: the sawyers, the mason, the smelters, the blacksmith, the tinker, the carpenter, the
     weaver and the papermaker): the long house shell with the hearth (see long_house_shell), a door on the street or
@@ -3930,7 +3939,7 @@ def norse_workshop(rng, job, icon, beds=NORSE_BEDS, wide_front=False, wall_lower
     of the job."""
     t = long_house_shell(rng, "house", wall_lower, wide_front=wide_front)
     home_beds(t, *beds)
-    job_sign(t, 1, 1, 0, job, icon)
+    job_sign(t, 1, 1, 0, job)
     return t
 
 
@@ -3952,7 +3961,7 @@ def norse_bakery():
     """The Valeholm building of the baker: a brick oven, a crafting table to knead the dough, barrels of flour, the
     wheat on hay bales and a cake on the counter."""
     rng = random.Random(68)
-    t = norse_workshop(rng, "baker", "minecraft:bread")
+    t = norse_workshop(rng, "baker")
     norse_oven(t)
     t.set(1, 1, LD - 2, "minecraft:crafting_table")
     for x, z in ((1, LD - 4), (2, LD - 2)):
@@ -3969,7 +3978,7 @@ def norse_pastry_shop():
     """The Valeholm building of the pastry cook: an open shop front, a counter with cakes, a brick oven, pumpkins and
     barrels of sugar."""
     rng = random.Random(69)
-    t = norse_workshop(rng, "pastry_cook", "minecraft:pumpkin_pie", wide_front=True)
+    t = norse_workshop(rng, "pastry_cook", wide_front=True)
     norse_oven(t)
     # The counter behind the open front, with a free passage in the middle.
     for x in (1, 2, LW - 3, LW - 2):
@@ -3988,7 +3997,7 @@ def norse_butchery():
     """The Valeholm building of the butcher: 2 smokers (the work block of the vanilla butcher), a block of coal, a
     chopping block, and a rack of chains on a beam across the room. The chains leave 2 blocks of space under them."""
     rng = random.Random(70)
-    t = norse_workshop(rng, "butcher", "minecraft:cooked_beef")
+    t = norse_workshop(rng, "butcher")
     for x in (5, 6):
         t.set(x, 1, LD - 2, "minecraft:smoker", {"facing": "north", "lit": "false"})
     t.set(LW - 2, 1, LD - 2, "minecraft:coal_block")
@@ -4036,8 +4045,8 @@ class WorkshopStyle:
     - shed: the first row of the yard of a house-workshop with a yard. The house is z = 1..shed - 1.
     - water: (x, z) of the water of a field, in the middle of the yard.
     - seed: the builders add it to their seeds, so that each style has its own random blocks.
-    - yard_workshop(rng, job, icon, ground, plants, work): the house and the yard of a job with a yard.
-    - workshop(rng, job, icon, beds, wide_front, wall_lower): the house of a job with no yard.
+    - yard_workshop(rng, job, ground, plants, work): the house and the yard of a job with a yard.
+    - workshop(rng, job, beds, wide_front, wall_lower): the house of a job with no yard.
     - oven(t): a brick oven with a chimney on the back wall of a house with no yard.
     - beds: the foot of each home bed of a house with no yard (see home_beds).
     - sawmill_lantern: (x, y, z) of the lantern of a sawmill after the lantern next to the door.
@@ -4071,7 +4080,7 @@ def style_farm(s):
             return None
         return crop(f"minecraft:{rows[x]}", rng, 3 if rows[x] == "beetroots" else 7)
 
-    t = s.yard_workshop(rng, "farmer", "minecraft:wheat", functools.partial(field_ground, water=s.water), plants)
+    t = s.yard_workshop(rng, "farmer", functools.partial(field_ground, water=s.water), plants)
     for x, y in ((1, 1), (2, 1), (1, 2)):
         t.set(x, y, 2, "minecraft:hay_block", LOG_Y)
     return t
@@ -4102,7 +4111,7 @@ def style_garden(s):
             return f"minecraft:attached_{fruit}_stem", {"facing": "west" if side < 0 else "east"}
         return None
 
-    t = s.yard_workshop(rng, "gardener", "minecraft:pumpkin", ground, plants)
+    t = s.yard_workshop(rng, "gardener", ground, plants)
     t.set(1, 1, 2, "minecraft:pumpkin")
     t.set(2, 1, 2, "minecraft:melon")
     return t
@@ -4134,7 +4143,7 @@ def style_jungle_garden(s):
             return "minecraft:fern" if rng.random() < 0.5 else None
         return None
 
-    t = s.yard_workshop(rng, "gardener_jungle", "minecraft:cocoa_beans", ground, plants)
+    t = s.yard_workshop(rng, "gardener_jungle", ground, plants)
     # The posts: 3 jungle logs high, with a cocoa pod on each side. A pod faces its log.
     for px, pz in posts:
         for y in (2, 3):
@@ -4149,7 +4158,7 @@ def style_forager_hut(s):
     """The building of the forager in the style s: mushrooms on podzol, wild flowers on grass (see forage_plants),
     and the finds in a barrel."""
     rng = random.Random(s.seed + 64)
-    t = s.yard_workshop(rng, "forager", "minecraft:red_mushroom", functools.partial(forage_ground, width=s.width),
+    t = s.yard_workshop(rng, "forager", functools.partial(forage_ground, width=s.width),
                         functools.partial(forage_plants, width=s.width))
     t.set(1, 1, 2, *BARREL)
     t.set(2, 1, 2, "minecraft:moss_block")
@@ -4176,7 +4185,7 @@ def style_ranch(s):
             return WATER_CAULDRON
         return None
 
-    t = s.yard_workshop(rng, "rancher", "minecraft:lead", ground, plants,
+    t = s.yard_workshop(rng, "rancher", ground, plants,
                         work=("minecraft:smoker", {"facing": "east", "lit": "false"}))
     t.set(1, 1, 2, "minecraft:hay_block", LOG_Y)
     pen_gate(t, s.width, s.depth)
@@ -4197,7 +4206,7 @@ def style_lumber_yard(s, job, wood):
     def ground(x, z):
         return GRASS if x in (1, 2, s.width - 2) else "minecraft:coarse_dirt"
 
-    t = s.yard_workshop(rng, job, log, ground, lambda x, z: None,
+    t = s.yard_workshop(rng, job, ground, lambda x, z: None,
                         work=("minecraft:grindstone", {"face": "floor", "facing": "north"}))
     t.set(1, 1, 2, sapling)
     # The west pile: 2 rows of logs along the side of the yard, the row on the side 2 logs high.
@@ -4221,7 +4230,7 @@ def style_sawmill(s, job, wood):
     All the sawyers have this shape. Only the wood of the logs, the planks and the slabs changes.
     """
     rng = random.Random(s.seed + 72)
-    t = s.workshop(rng, job, f"minecraft:{wood}_planks", s.beds)
+    t = s.workshop(rng, job, s.beds)
     w, back = s.width, s.depth - 2
     bench = s.depth - 4
     for x in (2, 3):
@@ -4257,7 +4266,7 @@ def style_mine(s):
     def plants(x, z):
         return RAIL if x == mid else None
 
-    t = s.yard_workshop(rng, "miner", "minecraft:iron_pickaxe", ground, plants,
+    t = s.yard_workshop(rng, "miner", ground, plants,
                         work=("minecraft:smithing_table", None))
     # The rock face: 3 blocks high, with stone at its foot on the 2 sides.
     rock = {1: ("minecraft:stone", "minecraft:andesite", "minecraft:stone"),
@@ -4299,7 +4308,7 @@ def style_dig_yard(s):
     def plants(x, z):
         return f"minecraft:{heaps[(x, z)]}" if (x, z) in heaps else None
 
-    t = s.yard_workshop(rng, "digger", "minecraft:iron_shovel", lambda x, z: "minecraft:coarse_dirt", plants,
+    t = s.yard_workshop(rng, "digger", lambda x, z: "minecraft:coarse_dirt", plants,
                         work=("minecraft:stonecutter", {"facing": "east"}))
     t.set(1, 2, back, "minecraft:sand")
     t.set(w - 2, 2, back, "minecraft:dirt")
@@ -4313,7 +4322,7 @@ def style_mason(s):
     bricks, bricks, smooth stone and terracotta on the back wall (see mason_workshop). In a long house, the lowest layer
     of the walls is stone bricks. The stacks of stone bricks stay stone bricks in all the variants."""
     rng = random.Random(s.seed + 75)
-    t = s.workshop(rng, "mason", "minecraft:stone_bricks", s.beds, wall_lower=stone_bricks)
+    t = s.workshop(rng, "mason", s.beds, wall_lower=stone_bricks)
     s.oven(t)
     w, back = s.width, s.depth - 2
     for x, y, z in ((1, 1, back), (1, 2, back), (2, 1, back), (1, 1, back - 1)):
@@ -4339,10 +4348,10 @@ def style_smeltery(s, job):
 
     All the smelters have this shape. Only the ore and the ingots change.
     """
-    icon, ores, plate = SMELTERS[job]
+    ores, plate = SMELTERS[job]
     rng = random.Random(s.seed + 76)
     layout = s.smeltery
-    t = s.workshop(rng, job, icon, s.beds, wall_lower=lambda r: "minecraft:bricks")
+    t = s.workshop(rng, job, s.beds, wall_lower=lambda r: "minecraft:bricks")
     s.oven(t)
     back = s.depth - 2
     for x in layout.furnaces:
@@ -4367,7 +4376,7 @@ def style_smithy(s):
     """The building of the blacksmith in the style s: a forge (see forge_tools) as a house-workshop, with an open
     front."""
     rng = random.Random(s.seed + 77)
-    t = s.workshop(rng, *BLACKSMITH, s.beds, wide_front=True)
+    t = s.workshop(rng, BLACKSMITH, s.beds, wide_front=True)
     forge_tools(t, s.width, s.depth)
     return t
 
@@ -4377,7 +4386,7 @@ def style_tinker(s):
     toolsmith), blocks of iron and copper, a crafting table, a barrel, a short track of rails, and a counter with a
     lantern and a lightning rod (the goods of the job). See tinker_workshop."""
     rng = random.Random(s.seed + 78)
-    t = s.workshop(rng, "tinker", "minecraft:bucket", s.beds)
+    t = s.workshop(rng, "tinker", s.beds)
     w, back = s.width, s.depth - 2
     t.set(w - 3, 1, back, "minecraft:smithing_table")
     t.set(1, 1, back, "minecraft:iron_block")
@@ -4414,7 +4423,7 @@ def style_fletcher_range(s):
             return "minecraft:hay_block", LOG_Y
         return "minecraft:gravel" if (x, z) == (1, s.depth - 2) else None
 
-    t = s.yard_workshop(rng, "fletcher", "minecraft:arrow", ground, plants, work=("minecraft:fletching_table", None))
+    t = s.yard_workshop(rng, "fletcher", ground, plants, work=("minecraft:fletching_table", None))
     for x in targets:
         t.set(x, 2, row, "minecraft:target", {"power": "0"})
     t.set(1, 1, 2, *BARREL)
@@ -4426,7 +4435,7 @@ def style_carpenter(s):
     door, a stack of oak planks, 2 chests and a barrel on the back wall (see carpenter_workshop). The oak planks and the
     oak slabs stay oak in all the variants."""
     rng = random.Random(s.seed + 80)
-    t = s.workshop(rng, "carpenter", "minecraft:crafting_table", s.beds)
+    t = s.workshop(rng, "carpenter", s.beds)
     w, back = s.width, s.depth - 2
     for x in (2, w - 3):
         t.set(x, 1, 4, "minecraft:crafting_table")
@@ -4459,7 +4468,7 @@ def style_tannery(s):
             return WATER_CAULDRON
         return "minecraft:spruce_fence" if (x, z) in rack else None
 
-    t = s.yard_workshop(rng, "tanner", "minecraft:leather", ground, plants, work=("minecraft:cauldron", None))
+    t = s.yard_workshop(rng, "tanner", ground, plants, work=("minecraft:cauldron", None))
     for x, z in rack:
         t.set(x, 2, z, "minecraft:brown_carpet")
     t.set(1, 1, 2, *BARREL)
@@ -4480,7 +4489,7 @@ def style_sheepfold(s):
     def ground(x, z):
         return "minecraft:coarse_dirt" if (x, z) == (s.width // 2, s.shed) else GRASS
 
-    t = s.yard_workshop(rng, "shepherd", "minecraft:shears", ground, lambda x, z: pen.get((x, z)), work=LOOM)
+    t = s.yard_workshop(rng, "shepherd", ground, lambda x, z: pen.get((x, z)), work=LOOM)
     t.set(1, 1, 2, "minecraft:white_wool")
     t.set(1, 2, 2, "minecraft:white_wool")
     t.set(2, 1, 2, "minecraft:white_wool")
@@ -4493,7 +4502,7 @@ def style_weaving_house(s):
     stacks of white wool on the back wall, a crafting table for the beds, a barrel, and a counter with rolls of cloth
     (white carpets) near the door (see weaving_house)."""
     rng = random.Random(s.seed + 83)
-    t = s.workshop(rng, "weaver", "minecraft:white_carpet", s.beds)
+    t = s.workshop(rng, "weaver", s.beds)
     w, back = s.width, s.depth - 2
     for x in (2, w - 3):
         t.set(x, 1, back, *LOOM)
@@ -4525,7 +4534,7 @@ def style_dye_works(s):
     def plants(x, z):
         return WATER_CAULDRON if (x, z) in vats else flowers.get(x)
 
-    t = s.yard_workshop(rng, "dyer", "minecraft:red_dye", ground, plants, work=LOOM)
+    t = s.yard_workshop(rng, "dyer", ground, plants, work=LOOM)
     t.set(1, 1, 2, "minecraft:red_wool")
     t.set(1, 2, 2, "minecraft:yellow_wool")
     t.set(2, 1, 2, "minecraft:blue_wool")
@@ -4538,7 +4547,7 @@ def style_paper_mill(s):
     sheets of paper to dry (white carpets) near the door (see paper_mill). A free block stays next to each work
     block."""
     rng = random.Random(s.seed + 85)
-    t = s.workshop(rng, "papermaker", "minecraft:paper", s.beds)
+    t = s.workshop(rng, "papermaker", s.beds)
     w, back = s.width, s.depth - 2
     mid = w // 2
     t.set(mid, 1, back - 1, "minecraft:lectern", {"facing": "north", "has_book": "false", "powered": "false"})
@@ -4629,7 +4638,7 @@ def sun_workshop_shell(rng, depth=CD, wide_front=False):
     return t
 
 
-def sun_yard_workshop(rng, job, icon, ground, plants, work=COMPOSTER):
+def sun_yard_workshop(rng, job, ground, plants, work=COMPOSTER):
     """The house-workshop of a job with a yard in the Sunreach style (the beekeeper, the fisher, and the jobs with a
     yard of style_jobs: the farmer, the gardeners, the forager, the rancher, the lumberjacks, the miner, the digger,
     the fletcher, the tanner, the shepherd and the dyer): a flat house on the street and a walled yard behind it.
@@ -4655,7 +4664,7 @@ def sun_yard_workshop(rng, job, icon, ground, plants, work=COMPOSTER):
     t.set(mid - 1, 1, 2, *BARREL)
     lantern(t, FW - 2, 1, 2)
     home_beds(t, (mid + 1, back - 3), (mid + 1, back - 2), facing="east")
-    job_sign(t, mid - 3, 1, 0, job, icon)
+    job_sign(t, mid - 3, 1, 0, job)
     for x in range(FW):
         for z in range(SUN_SHED, CD):
             if x in SUN_YARD_X and z in SUN_YARD_Z:
@@ -4694,7 +4703,7 @@ def sun_apiary():
             return None
         return flowers[rng.randrange(len(flowers))]
 
-    t = sun_yard_workshop(rng, "beekeeper", "minecraft:honeycomb", ground, plants)
+    t = sun_yard_workshop(rng, "beekeeper", ground, plants)
     for x in (1, 2):
         t.set(x, 1, 2, *DECORATED_POT)
     return t
@@ -4716,7 +4725,7 @@ def sun_fisher_hut():
     def plants(x, z):
         return BARREL if (x, z) in ((2, SUN_SHED), (FW - 3, SUN_SHED)) else None
 
-    t = sun_yard_workshop(rng, "fisher", "minecraft:cod", ground, plants, work=BARREL)
+    t = sun_yard_workshop(rng, "fisher", ground, plants, work=BARREL)
     t.set(1, 1, 2, *WATER_CAULDRON)
     # The nets: cobwebs high on the side wall, over the free floor between the tub and the barrel. A player on the
     # floor walks under them. No net is over a block that a player stands on (the barrel, the tub).
@@ -4725,7 +4734,7 @@ def sun_fisher_hut():
     return t
 
 
-def sun_workshop(rng, job, icon, beds, wide_front=False, wall_lower=None):
+def sun_workshop(rng, job, beds, wide_front=False, wall_lower=None):
     """The house-workshop of a job in a Sunreach flat house of FW x CD blocks (the baker, the pastry cook, the butcher,
     and the jobs with no yard of style_jobs: the sawyers, the mason, the smelters, the blacksmith, the tinker, the
     carpenter, the weaver and the papermaker), with a door on the street or an open shop front. The job sign
@@ -4734,7 +4743,7 @@ def sun_workshop(rng, job, icon, beds, wide_front=False, wall_lower=None):
     blocks: the workshop does not use wall_lower. The caller adds the blocks of the job."""
     t = sun_workshop_shell(rng, wide_front=wide_front)
     home_beds(t, *beds)
-    job_sign(t, FW // 2 - 3, 1, 0, job, icon)
+    job_sign(t, FW // 2 - 3, 1, 0, job)
     return t
 
 
@@ -4755,7 +4764,7 @@ def sun_bakery():
     """The Sunreach building of the baker: a brick oven, a crafting table to knead the dough, barrels of flour, the
     wheat on hay bales, pots of grain and a cake on the counter."""
     rng = random.Random(88)
-    t = sun_workshop(rng, "baker", "minecraft:bread", ((1, 3), (FW - 2, 3)))
+    t = sun_workshop(rng, "baker", ((1, 3), (FW - 2, 3)))
     sun_oven(t)
     t.set(1, 1, CD - 2, "minecraft:crafting_table")
     for x, z in ((1, CD - 4), (2, CD - 2)):
@@ -4775,7 +4784,7 @@ def sun_pastry_shop():
     """The Sunreach building of the pastry cook: an open shop front, a counter with cakes, a brick oven, pumpkins and
     barrels of sugar."""
     rng = random.Random(89)
-    t = sun_workshop(rng, "pastry_cook", "minecraft:pumpkin_pie", ((1, 5), (FW - 2, 5)), wide_front=True)
+    t = sun_workshop(rng, "pastry_cook", ((1, 5), (FW - 2, 5)), wide_front=True)
     sun_oven(t)
     # The counter behind the open front, with a free passage in the middle.
     for x in (1, 2, FW - 3, FW - 2):
@@ -4795,7 +4804,7 @@ def sun_butchery():
     """The Sunreach building of the butcher: 2 smokers (the work block of the vanilla butcher), a block of coal, a
     chopping block, and a rack of chains under the roof. The chains leave 2 blocks of space under them."""
     rng = random.Random(90)
-    t = sun_workshop(rng, "butcher", "minecraft:cooked_beef", ((1, 4), (FW - 2, 4)))
+    t = sun_workshop(rng, "butcher", ((1, 4), (FW - 2, 4)))
     for x in (5, 6):
         t.set(x, 1, CD - 2, "minecraft:smoker", {"facing": "north", "lit": "false"})
     t.set(FW - 2, 1, CD - 2, "minecraft:coal_block")
@@ -7100,7 +7109,7 @@ def building_type(name, t):
     if name in ("bank", "market"):
         return name
     names = {block_name for (block_name, _props), _nbt in t.blocks.values()}
-    if JOB_SIGN in names:
+    if any(map(is_job_sign, names)):
         return "job_post"
     kinds = sorted(block_name[len(BUILDING_SIGN):] for block_name in names if block_name.startswith(BUILDING_SIGN))
     if kinds and kinds[0] != HOME_SIGN:
@@ -7126,9 +7135,10 @@ def markers(t):
     for (x, y, z), ((name, props), nbt) in sorted(t.blocks.items()):
         if nbt is not None and nbt.get("id") == "minecraft:jigsaw" and nbt.get("name") == HOUSE_FRONT:
             entrance = {"pos": [x, y, z], "side": dict(props)["orientation"].split("_")[0]}
-        elif name == JOB_SIGN and (job is None or y < sign["pos"][1]):
+        elif is_job_sign(name) and (job is None or y < sign["pos"][1]):
             sign = sign_anchor(x, y, z, props, "job")
-            job = nbt["job"] if ":" in nbt["job"] else f"{NS}:{nbt['job']}"
+            kind = name[len(JOB_SIGN) + 1:]
+            job = f"{NS}:{SIGN_JOBS.get(kind, kind)}"
         elif name.startswith(BUILDING_SIGN) and sign is None:
             sign = sign_anchor(x, y, z, props, "building")
         if name in REACH_WORK_BLOCKS:
@@ -7601,7 +7611,7 @@ FORGE_SIGN = "forge"
 def forge_signs(t, x, home, z=0):
     """The job sign (home) or the forge sign at (x, 1, z), facing the street."""
     if home:
-        job_sign(t, x, 1, z, *BLACKSMITH)
+        job_sign(t, x, 1, z, BLACKSMITH)
     else:
         building_sign(t, x, 1, z, FORGE_SIGN)
 
@@ -9289,9 +9299,9 @@ CATALOGUE.update({
 # The herbalist cottages (the forager): a deep eave with herbs that dry under it (hanging roots and spore blossoms),
 # raised beds of many herbs and flowers in a walled garden, the brewing stand and the cauldron. Each cottage is the
 # house-workshop of the forager: 2 beds and the job sign.
-FORAGER = ("forager", "minecraft:red_mushroom")
-# The emblem of the job sign of the herbalist cottages: a mortar and a leaf, in place of the mushroom of the forager.
-HERBALIST = "folkhold_blocks:herbalist"
+FORAGER = "forager"
+# The kind of the job sign of the herbalist cottages, the homes of a forager: a mortar and a leaf.
+HERBALIST = "herbalist"
 # The herbs of the raised beds, in the order of the beds.
 HERBS = ("minecraft:allium", "minecraft:azure_bluet", "minecraft:cornflower", "minecraft:oxeye_daisy",
          "minecraft:lily_of_the_valley", "minecraft:fern", "minecraft:poppy", "minecraft:dandelion",
@@ -9438,7 +9448,7 @@ def garden_cottage(home=True):
         for z in (7, 8):
             t.set(0, y, z, rubble(rng) if y < 4 else stone_mix(rng))
     # The job sign stands on the garden wall east of the gate: the street sees it over the flowers.
-    job_sign(t, 7, 2, 0, *FORAGER, facing="north", emblem=HERBALIST) if home else None
+    job_sign(t, 7, 2, 0, HERBALIST) if home else None
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -9511,7 +9521,7 @@ def glasshouse_cottage(home=True):
     t.set(4, 1, 3, "minecraft:water_cauldron", {"level": "3"})
     t.set(3, 9, 4, *HANGING_LANTERN)
     if home:
-        job_sign(t, 1, 1, 0, *FORAGER, emblem=HERBALIST)
+        job_sign(t, 1, 1, 0, HERBALIST)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -9598,7 +9608,7 @@ def tower_cottage(home=True):
     t.set(4, 1, 7, *BARREL)
     t.set(3, 4, 7, *HANGING_LANTERN)
     if home:
-        job_sign(t, 7, 1, 0, *FORAGER, emblem=HERBALIST)
+        job_sign(t, 7, 1, 0, HERBALIST)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -9614,7 +9624,7 @@ CATALOGUE_REPLACES.add("job_forager")
 # trapdoor), a hay loft with a hoist beam in the gable, water troughs and a fenced paddock with a gate. The paddock is
 # the pen of the rancher: the hay block in it is under the open sky, and the heart of the village puts the cows in it
 # (see VillagePens). Each stable is the house-workshop of the rancher: 2 beds and the job sign.
-RANCHER = ("rancher", "minecraft:lead")
+RANCHER = "rancher"
 SMOKER = ("minecraft:smoker", {"facing": "east", "lit": "false"})
 
 
@@ -9797,7 +9807,7 @@ def stable_barn(home=True):
         t.set(x, 2, 1, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     # The street row: the sign, a trough and a lantern post.
     if home:
-        job_sign(t, 6, 1, 0, *RANCHER)
+        job_sign(t, 6, 1, 0, RANCHER)
     for x in (0, 8):
         t.set(x, 0, 0, "minecraft:cobblestone")
         t.set(x, 1, 0, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
@@ -9901,7 +9911,7 @@ def side_stable(home=True):
         for z in (7, 8, 9):
             t.set(x, 0, z, "minecraft:coarse_dirt" if (x + z) % 3 else GRASS[0], None if (x + z) % 3 else GRASS[1])
     if home:
-        job_sign(t, 11, 1, 0, *RANCHER)
+        job_sign(t, 11, 1, 0, RANCHER)
     for x in range(0, 12):
         t.set(x, 0, 0, "minecraft:cobblestone" if x % 2 else "minecraft:mossy_cobblestone")
     t.jigsaw(8, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
@@ -9973,7 +9983,7 @@ def long_stable(home=True):
     for x in (0, 8):
         t.set(x, 2, 16, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
     if home:
-        job_sign(t, 6, 1, 0, *RANCHER)
+        job_sign(t, 6, 1, 0, RANCHER)
     # A hitching rail and a water trough on the street row.
     t.set(1, 1, 0, "minecraft:spruce_fence")
     t.set(2, 1, 0, "minecraft:water_cauldron", {"level": "3"})
@@ -9997,7 +10007,7 @@ CATALOGUE_REPLACES.add("job_rancher")
 # paddock, a wide double door under a hay dormer with a hoist, a cupola with a weather vane on the ridge, a tack room
 # and the room of the grooms. The yard has a water trough, a cart and a dung heap. The paddock is the pen of the
 # rancher: the heart of the village puts the cows in it (see VillagePens).
-STABLES_EMBLEM = "folkhold_blocks:stables"
+STABLES_SIGN = "stables"
 STABLE_DAUB = "minecraft:calcite"
 STABLE_YARD_ROOF = ("minecraft:deepslate_tile_stairs", "minecraft:deepslate_tile_slab", "minecraft:deepslate_tiles")
 
@@ -10217,9 +10227,9 @@ def stable_yard(home=True):
     lantern(t, 11, 2, 0)
     for x in (0, 4, 8, 9, 12):
         t.set(x, 0, 0, "minecraft:cobblestone")
-    # The sign: the job sign of the rancher with the stables emblem, flat on the front of the gable over the gateway.
+    # The sign: the job sign of stables, flat on the front of the gable over the gateway.
     if home:
-        job_sign_on(t, 6, 4, 0, *RANCHER, form="board", emblem=STABLES_EMBLEM)
+        job_sign_on(t, 6, 4, 0, STABLES_SIGN, form="board")
     t.jigsaw(6, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -10360,8 +10370,8 @@ def stable_hall():
     for (x, z) in ((9, 16), (11, 11)):
         t.set(x, 0, z, "minecraft:coarse_dirt")
     lantern(t, 12, 2, 20)
-    # ---- the street row: the job sign with the stables emblem on a post, a hitching rail.
-    job_sign_on(t, 9, 1, 0, *RANCHER, emblem=STABLES_EMBLEM)
+    # ---- the street row: the job sign of stables on a post, a hitching rail.
+    job_sign_on(t, 9, 1, 0, STABLES_SIGN)
     for x in (1, 2):
         t.set(x, 1, 0, "minecraft:spruce_fence")
     for x in range(0, 13):
@@ -10413,7 +10423,7 @@ def stable_court():
     for x in (4, 8):
         t.set(x, 5, 1, SUN_WALL)
         lantern(t, x, 6, 1)
-    job_sign_on(t, 6, 4, 0, *RANCHER, form="board", emblem=STABLES_EMBLEM)
+    job_sign_on(t, 6, 4, 0, STABLES_SIGN, form="board")
     # ---- the wing of the grooms (x 0..3, z 1..10): flat roof, a door with an awning on the court.
     floor_fill(t, 0, 2, 3, s0 - 1, 0, "minecraft:smooth_sandstone")
     walls(t, 0, 1, 3, s0 - 1, 1, 4, lambda x, y, z, corner: "minecraft:cut_sandstone" if corner
@@ -12275,16 +12285,16 @@ CATALOGUE.update({
 # each form of a type has its own silhouette and its own materials. Each building is the house-workshop of its job: 2
 # beds and the job sign with the emblem of the job. Form A is in the base style (9 x 9). Form B is in the Valeholm style
 # (9 x 17). Form C is in the Sunreach style (9 x 13).
-BAKER = ("baker", "minecraft:bread")
+BAKER = "baker"
 GRANITE_ROOF = ("minecraft:polished_granite_stairs", "minecraft:polished_granite_slab", "minecraft:polished_granite")
 MUD_ROOF = ("minecraft:mud_brick_stairs", "minecraft:mud_brick_slab", "minecraft:mud_bricks")
 DEEPSLATE_BRICKS = ("minecraft:deepslate_brick_stairs", "minecraft:deepslate_brick_slab", "minecraft:deepslate_bricks")
 LIT_SMOKER = ("minecraft:smoker", {"facing": "north", "lit": "true"})
 
 
-def job_sign_on(t, x, y, z, job, icon, facing="north", form="post", emblem=None):
+def job_sign_on(t, x, y, z, kind, facing="north", form="post"):
     """The job sign of a job building at (x, y, z). The forms: see building_sign."""
-    job_sign(t, x, y, z, job, icon, facing, emblem)
+    job_sign(t, x, y, z, kind, facing)
     if form != "post":
         (name, props), nbt = t.blocks[(x, y, z)]
         t.blocks[(x, y, z)] = ((name, tuple(sorted({**dict(props), "form": form}.items()))), nbt)
@@ -12408,7 +12418,7 @@ def bakery_bakehouse():
     bed_at(t, 3, 1, 6, HOME_BED_COLOR, "south")
     t.set(2, 6, 5, *HANGING_LANTERN)
     t.set(2, 3, 7, *wall_torch("north"))
-    job_sign_on(t, 8, 1, 0, *BAKER)
+    job_sign_on(t, 8, 1, 0, BAKER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -12493,7 +12503,7 @@ def bakery_hall():
         t.set(4, 7, z, *HANGING_LANTERN)
     t.set(2, 5, 7, *HANGING_LANTERN)
     t.set(6, 5, 7, *HANGING_LANTERN)
-    job_sign_on(t, 1, 1, 0, *BAKER)
+    job_sign_on(t, 1, 1, 0, BAKER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -12644,7 +12654,7 @@ def bakery_court():
     merlons(t, 0, 5, 8, 12, 6, "minecraft:calcite", "minecraft:smooth_sandstone_slab")
     merlons(t, 1, 9, 7, 12, 10, "minecraft:calcite")
     trapdoor_awning(t, (2, 4, 6), 3, 4, "acacia", "north")
-    job_sign_on(t, 6, 1, 0, *BAKER)
+    job_sign_on(t, 6, 1, 0, BAKER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -12659,7 +12669,7 @@ CATALOGUE_REPLACES.add("job_baker")
 
 # The butcheries (the butcher): hams that hang at the street (cocoa pods on a meat rail of jungle logs), the hatch of a
 # cold cellar, and the chimney of a smoker. Inside: the smokers, a chopping block, barrels and 2 beds.
-BUTCHER = ("butcher", "minecraft:cooked_beef")
+BUTCHER = "butcher"
 NETHER_ROOF = ("minecraft:nether_brick_stairs", "minecraft:nether_brick_slab", "minecraft:nether_bricks")
 MEAT = ("minecraft:cocoa", "minecraft:weeping_vines")
 MEAT_RAIL = "minecraft:stripped_jungle_log"
@@ -12755,7 +12765,7 @@ def butcher_shambles():
     bed_at(t, 3, 5, 6, HOME_BED_COLOR, "south")
     t.set(1, 5, 2, "minecraft:chest", {"facing": "south", "type": "single", "waterlogged": "false"})
     t.set(4, 10, 4, *HANGING_LANTERN)
-    job_sign_on(t, 0, 4, 0, *BUTCHER, form="wall")
+    job_sign_on(t, 0, 4, 0, BUTCHER, form="wall")
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -12789,7 +12799,7 @@ def butcher_smokehouse():
     t.set(1, 7, 2, MEAT[1], {"age": "25"})
     t.set(1, 1, 1, "minecraft:smoker", {"facing": "north", "lit": "true"})
     t.set(1, 2, 1, "minecraft:stone_brick_stairs", stairs("south", "top"))
-    job_sign_on(t, 1, 5, 0, *BUTCHER, form="wall")
+    job_sign_on(t, 1, 5, 0, BUTCHER, form="wall")
     # The root cellar: a mound of turf on x 6..8, z 1..4 with a stone face and a plank door to the street, and ice.
     for x in range(6, 9):
         for z in range(1, 5):
@@ -12914,7 +12924,7 @@ def butcher_icehouse():
     bed_at(t, 4, 1, 10, HOME_BED_COLOR, "south")
     for z in (5, 9):
         t.set(4, 5, z, *HANGING_LANTERN)
-    job_sign_on(t, 6, 1, 0, *BUTCHER)
+    job_sign_on(t, 6, 1, 0, BUTCHER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -12930,7 +12940,7 @@ CATALOGUE_REPLACES.add("job_butcher")
 # The carpenter shops (the carpenter): an open timber yard at the street, with stacks of logs and a saw frame (a log
 # on 2 trestles, under a frame of posts with the saw). Finished goods stand at the door: barrels, a chest, chairs.
 # Inside: a crafting table, a stonecutter (the saw bench), barrels, a chest and 2 beds.
-CARPENTER = ("carpenter", "minecraft:crafting_table")
+CARPENTER = "carpenter"
 
 
 def log_pile(t, x0, z0, x1, z1, height, wood, axis="x"):
@@ -13022,7 +13032,7 @@ def carpenter_yard():
     bed_at(t, 2, 1, 6, HOME_BED_COLOR, "south")
     bed_at(t, 6, 1, 6, HOME_BED_COLOR, "south")
     t.set(3, 8, 6, *HANGING_LANTERN)
-    job_sign_on(t, 7, 1, 0, *CARPENTER)
+    job_sign_on(t, 7, 1, 0, CARPENTER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13111,7 +13121,7 @@ def carpenter_lumber_yard():
     bed_at(t, 5, 1, 15, HOME_BED_COLOR, "east")
     for z in (12, 14):
         t.set(4, top - 1, z, *HANGING_LANTERN)
-    job_sign_on(t, 2, 1, 0, *CARPENTER)
+    job_sign_on(t, 2, 1, 0, CARPENTER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13178,7 +13188,7 @@ def carpenter_pergola():
         t.set(x, 3, 6, "minecraft:light_blue_terracotta")
     merlons(t, 0, 6, 8, 12, 6, "minecraft:smooth_sandstone", "minecraft:smooth_sandstone_slab")
     trapdoor_awning(t, (3, 4, 5), 3, 5, "jungle", "north")
-    job_sign_on(t, 7, 1, 0, *CARPENTER)
+    job_sign_on(t, 7, 1, 0, CARPENTER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13194,7 +13204,7 @@ CATALOGUE_REPLACES.add("job_carpenter")
 # The mason yards (the mason): a crane at the street (a mast of logs with a jib, a chain and a block of stone that
 # hangs from it), stacks of cut blocks and an arch that is not finished. Inside: a stonecutter, a crafting table,
 # barrels and 2 beds.
-MASON = ("mason", "minecraft:stone_bricks")
+MASON = "mason"
 STONE_ROOF = ("minecraft:stone_brick_stairs", "minecraft:stone_brick_slab", "minecraft:stone_bricks")
 TUFF_ROOF = ("minecraft:tuff_brick_stairs", "minecraft:tuff_brick_slab", "minecraft:tuff_bricks")
 
@@ -13277,7 +13287,7 @@ def mason_yard():
     bed_at(t, 6, 1, 7, HOME_BED_COLOR, "west")
     t.set(2, top - 1, 6, *HANGING_LANTERN)
     t.set(6, top - 1, 6, *HANGING_LANTERN)
-    job_sign_on(t, 2, 1, 0, *MASON)
+    job_sign_on(t, 2, 1, 0, MASON)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13336,7 +13346,7 @@ def mason_quarry():
     bed_at(t, 5, 1, 14, HOME_BED_COLOR, "south")
     for z in (11, 14):
         t.set(4, 5, z, *HANGING_LANTERN)
-    job_sign_on(t, 2, 1, 0, *MASON)
+    job_sign_on(t, 2, 1, 0, MASON)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13404,7 +13414,7 @@ def mason_arcade():
     bed_at(t, 2, 1, 10, HOME_BED_COLOR, "south")
     bed_at(t, 5, 1, 10, HOME_BED_COLOR, "south")
     t.set(4, 5, 10, *HANGING_LANTERN)
-    job_sign_on(t, 7, 1, 0, *MASON)
+    job_sign_on(t, 7, 1, 0, MASON)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13420,7 +13430,7 @@ CATALOGUE_REPLACES.add("job_mason")
 # The fisher huts (the fisher): a boat, nets on tall poles (cobwebs high up, out of the reach of a walk) and racks of
 # drying fish (fences with white and gray cloths, and dried kelp). Inside: barrels of fish, a smoker, a chest and 2
 # beds.
-FISHER = ("fisher", "minecraft:cod")
+FISHER = "fisher"
 PRISMARINE_ROOF = ("minecraft:dark_prismarine_stairs", "minecraft:dark_prismarine_slab", "minecraft:dark_prismarine")
 DEEPSLATE_ROOF = ("minecraft:cobbled_deepslate_stairs", "minecraft:cobbled_deepslate_slab",
                   "minecraft:cobbled_deepslate")
@@ -13531,7 +13541,7 @@ def fisher_stilts():
     bed_at(t, 2, 4, 6, HOME_BED_COLOR, "south")
     bed_at(t, 6, 4, 6, HOME_BED_COLOR, "south")
     t.set(4, 4, 7, *BARREL)
-    job_sign_on(t, 7, 1, 0, *FISHER)
+    job_sign_on(t, 7, 1, 0, FISHER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13591,7 +13601,7 @@ def fisher_boathouse():
     t.set(2, 1, 13, *BARREL)
     t.set(6, 1, 13, "minecraft:smoker", {"facing": "west", "lit": "false"})
     t.set(4, top2 - 1, 14, *HANGING_LANTERN)
-    job_sign_on(t, 3, 1, 1, *FISHER)
+    job_sign_on(t, 3, 1, 1, FISHER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13636,7 +13646,7 @@ def fisher_blue_house():
     cloth_table(t, 4, 1, 10, "birch", "minecraft:light_blue_carpet")
     t.set(4, 1, 11, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"})
     t.set(4, 4, 9, *HANGING_LANTERN)
-    job_sign_on(t, 1, 1, 0, *FISHER)
+    job_sign_on(t, 1, 1, 0, FISHER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13651,7 +13661,7 @@ CATALOGUE_REPLACES.add("job_fisher")
 
 # The apiaries (the beekeeper): rows of hives on stands among many flowers. Inside: barrels of honey, a composter,
 # candles, a crafting table and 2 beds.
-BEEKEEPER = ("beekeeper", "minecraft:honey_bottle")
+BEEKEEPER = "beekeeper"
 ACACIA_ROOF = ("minecraft:acacia_stairs", "minecraft:acacia_slab", "minecraft:acacia_planks")
 MEADOW = ("minecraft:dandelion", "minecraft:cornflower", "minecraft:oxeye_daisy", "minecraft:allium",
           "minecraft:poppy", "minecraft:azure_bluet", "minecraft:blue_orchid", "minecraft:orange_tulip")
@@ -13713,7 +13723,7 @@ def apiary_cottage():
     t.set(4, 1, 7, "minecraft:composter", {"level": "0"})
     t.set(5, 2, 6, "minecraft:candle", {"candles": "3", "lit": "true", "waterlogged": "false"})
     t.set(1, 1, 4, "minecraft:crafting_table")
-    job_sign_on(t, 7, 1, 0, *BEEKEEPER)
+    job_sign_on(t, 7, 1, 0, BEEKEEPER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13768,7 +13778,7 @@ def apiary_bee_wall():
     t.set(6, 1, 13, "minecraft:crafting_table")
     t.set(6, 2, 13, "minecraft:candle", {"candles": "2", "lit": "true", "waterlogged": "false"})
     t.set(3, top - 2, 13, *HANGING_LANTERN)
-    job_sign_on(t, 7, 1, 0, *BEEKEEPER)
+    job_sign_on(t, 7, 1, 0, BEEKEEPER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -13828,7 +13838,7 @@ def apiary_roof():
     cloth_table(t, 5, 1, 8, "acacia", "minecraft:yellow_carpet")
     t.set(4, 4, 7, *HANGING_LANTERN)
     t.set(4, 4, 10, *HANGING_LANTERN)
-    job_sign_on(t, 7, 1, 0, *BEEKEEPER)
+    job_sign_on(t, 7, 1, 0, BEEKEEPER)
     t.jigsaw(4, 1, 0, "north_up", HOUSE_FRONT, "minecraft:empty", "minecraft:empty", "minecraft:air")
     return t
 
@@ -14236,7 +14246,7 @@ def fishing_hut_ashmark():
     fish_rack(t, 5, 8, 2, 1, "dark_oak")
     t.set(8, 1, 3, *BARREL)
     t.set(8, 2, 3, "minecraft:lantern", {"hanging": "false", "waterlogged": "false"})
-    job_sign_on(t, 1, 1, 0, *FISHER)
+    job_sign_on(t, 1, 1, 0, FISHER)
     street_door(t)
     return t
 
@@ -14269,7 +14279,7 @@ def fishing_hut_valeholm():
     for x in (2, 6):
         t.set(x, 3, 3, *wall_torch("north"))
     t.set(8, 1, 3, *BARREL)
-    job_sign_on(t, 7, 1, 0, *FISHER)
+    job_sign_on(t, 7, 1, 0, FISHER)
     street_door(t)
     return t
 
@@ -14300,7 +14310,7 @@ def fishing_hut_sunreach():
     net_poles(t, [(0, 2), (3, 2)], 3, 4, "birch")
     boat(t, 6, 0, 4, 1, "birch")
     t.set(0, 1, 3, *BARREL)
-    job_sign_on(t, 1, 1, 0, *FISHER)
+    job_sign_on(t, 1, 1, 0, FISHER)
     street_door(t)
     return t
 

@@ -1,7 +1,7 @@
 """Sign frames: the plaque of a job sign or of a building sign, and the stand or the bar that holds it.
 
 The frames have 32 voxels for each block, two times finer than a vanilla block. The plaque is a carved and painted
-wooden board of 26 x 26 voxels (13/16 of a block), 2 voxels thick. The game puts the emblem (see sign_emblems.py) at
+wooden board of 26 x 26 voxels (13/16 of a block), 2 voxels thick. The emblem (see _emblem.py) is at
 the middle of the plaque, on its two faces. The plaque hangs from a bar on 2 iron links.
 
 The forms:
@@ -17,10 +17,11 @@ The styles of the cultures:
   shield.
 - valeholm: spruce, a carved bar with a dragon head at its ends, a blue field. The plaque has 3 planks that do not
   have the same length.
-- sunreach: light birch, a brass bar with round ends, a light field. The edge of the plaque is of oak, and its corners are round.
+- sunreach: light birch, a brass bar with round ends, a light field. The edge of the plaque is of oak, and its
+  corners are round.
 
-The models face north. build() makes the models sign_frame_<culture>_<form> for export.py. The middle of the plaque of
-each form is the point where the game puts the emblem (SignEmblems.Anchor in the Java code): keep the two in agreement.
+The models face north. build() makes the models sign_frame_<culture>_<form> for export.py. export.py writes
+each emblem at the middle of the plaques (PLAQUES).
 """
 import numpy as np
 
@@ -29,6 +30,9 @@ from pixvox import Model, Volume, ramp
 
 FORMS = ("post", "wall", "hanging", "board")
 CULTURES = ("ashmark", "valeholm", "sunreach")
+# The middle of the plaque of a sign that faces north, in pixels. A wall sign uses the place "hanging", with a
+# quarter turn.
+PLAQUES = {"post": (8, 13, 8), "hanging": (8, 7, 8), "board": (8, 7, 14.5)}
 # The width and the height of a plaque.
 PLAQUE = 26
 # Black wrought iron.

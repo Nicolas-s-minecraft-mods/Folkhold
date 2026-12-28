@@ -1,7 +1,9 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.blocks.registry.ModItems;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
@@ -35,6 +37,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageGround;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLife;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageSchedule;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,7 +48,6 @@ import java.util.Set;
 import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -72,6 +74,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -242,9 +245,8 @@ public final class JobPostGameTests {
             village.settlement().setProgress(4, 0);
             village.heart().renewJobPosts();
             JobPosts.Post post = village.settlement().jobPosts().orElseThrow().get(0);
-            JobSignBlockEntity sign = (JobSignBlockEntity) helper.getLevel()
-                    .getBlockEntity(new BlockPos(post.x(), post.y(), post.z()));
-            helper.assertTrue(post.jobId().equals(blacksmith) && sign != null && sign.job().equals("blacksmith"),
+            BlockState sign = helper.getLevel().getBlockState(new BlockPos(post.x(), post.y(), post.z()));
+            helper.assertTrue(post.jobId().equals(blacksmith) && sign.is(ModBlocks.jobSign(JobSignKind.BLACKSMITH)),
                     "The post must keep the blacksmith job and sign at level 4: " + post);
             helper.assertTrue(Economies.activeJobIds(village.settlement()).isEmpty(),
                     "The blacksmith must be inactive at level 4: " + Economies.activeJobIds(village.settlement()));
@@ -259,7 +261,7 @@ public final class JobPostGameTests {
 
     /**
      * A fishing hut in a biome that is not a fisher biome: its post gets a valid job at the check of the heart, and
-     * its job sign shows the new job and an icon.
+     * its job sign is the block of the new job.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_renew", skyAccess = true)
     public static void postWithAJobOfAnOtherBiomeGetsAValidJob(GameTestHelper helper) {
@@ -278,7 +280,7 @@ public final class JobPostGameTests {
 
     /**
      * A house-workshop with a second job sign with no job: the sign with a job is the post, and the sign with no job
-     * stays empty. The item of the broken job sign keeps the job.
+     * stays empty. The broken job sign drops the sign of the same job.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_two_signs", skyAccess = true)
     public static void signWithAJobComesBeforeAnEmptySignInAHome(GameTestHelper helper) {
@@ -296,15 +298,13 @@ public final class JobPostGameTests {
             List<JobPosts.Post> posts = village.settlement().jobPosts().orElseThrow();
             helper.assertTrue(posts.size() == 1 && posts.get(0).jobId().equals(FARMER),
                     "Expected the farmer post only: " + posts);
-            JobSignBlockEntity blankSign = (JobSignBlockEntity) helper.getLevel().getBlockEntity(blank);
-            helper.assertTrue(blankSign != null && blankSign.job().isEmpty(), "The second sign must stay empty");
+            helper.assertTrue(JobSigns.jobAt(helper.getLevel(), blank).equals(Optional.of("")),
+                    "The second sign must stay empty");
             BlockPos signPos = new BlockPos(posts.get(0).x(), posts.get(0).y(), posts.get(0).z());
             List<ItemStack> drops = Block.getDrops(helper.getLevel().getBlockState(signPos), helper.getLevel(),
                     signPos, helper.getLevel().getBlockEntity(signPos));
-            helper.assertTrue(drops.size() == 1 && Optional.ofNullable(drops.get(0)
-                    .get(DataComponents.BLOCK_ENTITY_DATA)).map(data -> data.copyTagWithoutId()
-                    .getStringOr(JobSignBlockEntity.JOB, "")).orElse("").equals("farmer"),
-                    "The item of the job sign must keep the job: " + drops);
+            helper.assertTrue(drops.size() == 1 && drops.get(0).is(ModItems.JOB_SIGNS.get(JobSignKind.FARMER)),
+                    "The item of the job sign must be the sign of the farmer: " + drops);
         } finally {
             end(helper, village);
         }
@@ -378,8 +378,8 @@ public final class JobPostGameTests {
             village.heart().recordJobPosts();
             village.heart().renewJobPosts();
             assertValidPostAndSign(helper, village, 1);
-            JobSignBlockEntity sign = (JobSignBlockEntity) helper.getLevel().getBlockEntity(outside);
-            helper.assertTrue(sign != null && sign.job().isEmpty(), "A sign out of the homes must stay empty");
+            helper.assertTrue(JobSigns.jobAt(helper.getLevel(), outside).equals(Optional.of("")),
+                    "A sign out of the homes must stay empty");
             helper.getLevel().setBlock(outside, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         } finally {
             end(helper, village);
@@ -1011,17 +1011,16 @@ public final class JobPostGameTests {
                 .map(villager -> VillageHomes.home(level, villager)).flatMap(Optional::stream).toList();
     }
 
-    /** The village has the posts, each post has a valid job, and its job sign shows this job and an icon. */
+    /** The village has the posts, each post has a valid job, and its job sign is the block of this job. */
     private static void assertValidPostAndSign(GameTestHelper helper, Village village, int count) {
         List<JobPosts.Post> posts = village.settlement().jobPosts().orElseThrow();
         helper.assertTrue(posts.size() == count, "Expected " + count + " posts: " + posts);
         for (JobPosts.Post post : posts) {
             helper.assertTrue(Economies.isValidJob(helper.getLevel().getServer(), village.settlement(), post.jobId()),
                     "The post must have a valid job: " + post);
-            JobSignBlockEntity sign = (JobSignBlockEntity) helper.getLevel()
-                    .getBlockEntity(new BlockPos(post.x(), post.y(), post.z()));
-            helper.assertTrue(sign != null && JobPosts.jobId(sign.job(), FolkholdWorld.MOD_ID).equals(post.jobId())
-                    && !sign.iconStack().isEmpty(), "The job sign must show the job of the post: " + post);
+            BlockState sign = helper.getLevel().getBlockState(new BlockPos(post.x(), post.y(), post.z()));
+            helper.assertTrue(sign.is(ModBlocks.jobSign(post.jobId())) && sign.getBlock() instanceof JobSignBlock,
+                    "The job sign must show the job of the post: " + post);
         }
     }
 

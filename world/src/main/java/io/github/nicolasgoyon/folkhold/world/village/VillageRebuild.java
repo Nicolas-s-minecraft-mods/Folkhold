@@ -1,6 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
-import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobSkills;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
@@ -267,7 +267,7 @@ public final class VillageRebuild {
         List<BlockPos> signs = new ArrayList<>();
         StructurePlaceSettings settings = GhostPlacement.settings(piece.rotation(), Mirror.NONE);
         for (ConstructionTargets.TemplateBlock block : ConstructionTargets.templateBlocks(level, next.get())) {
-            if (block.state().is(ModBlocks.JOB_SIGN.get())) {
+            if (JobSignBlock.isJobSign(block.state())) {
                 signs.add(StructureTemplate.calculateRelativePosition(settings, block.pos()).offset(piece.origin()));
             }
         }

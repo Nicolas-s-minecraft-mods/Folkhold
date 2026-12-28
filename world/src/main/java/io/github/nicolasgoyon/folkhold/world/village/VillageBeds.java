@@ -315,7 +315,7 @@ public final class VillageBeds {
     }
 
     private static void requestScan(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!(state.getBlock() instanceof BedBlock) && !(state.getBlock() instanceof JobSignBlock)) {
+        if (!(state.getBlock() instanceof BedBlock) && !JobSignBlock.isJobSign(state)) {
             return;
         }
         VillageHearts.findAt(level, pos)
