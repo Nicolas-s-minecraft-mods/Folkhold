@@ -15,6 +15,7 @@
     "gate_rows": {"enabled": true, "reach": 2},
     "floor_gap": {"enabled": true, "max": 5},
     "small_footprints": {"enabled": true},
+    "any_ground": {"enabled": true, "max_slope": 5},
     "joined_lanes": {"enabled": true},
     "side_slope": {"enabled": true},
     "fill_band": {"enabled": true, "cover": 0.3},

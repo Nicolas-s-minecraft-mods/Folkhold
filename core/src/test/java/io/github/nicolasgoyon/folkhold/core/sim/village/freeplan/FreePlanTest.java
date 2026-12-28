@@ -129,6 +129,33 @@ class FreePlanTest {
         assertEquals(List.of(81, 240), areas);
     }
 
+    /**
+     * On a slope, no plot obeys the limits of 2 types: the height difference of the guard house, and the distance to a
+     * gate of the store. Each of them gets a plot out of its limits.
+     */
+    @Test
+    void buildingWithNoPlotInItsLimitsGetsAnotherPlot() {
+        int[] heights = new int[SIZE * SIZE];
+        for (int i = 0; i < heights.length; i++) {
+            heights[i] = i % SIZE / 4;
+        }
+        BuildingType.Distances none = BuildingType.Distances.FREE;
+        BuildingType.Distances gate = new BuildingType.Distances(0, BuildingType.NO_LIMIT, 0, BuildingType.NO_LIMIT);
+        Catalogue catalogue = new Catalogue(List.of(squareType("guard_house", 0, 1, none), squareType("store", 1, 3, gate),
+                squareType("home", 2, 3, none)), "home");
+        FreePlan plan = FreePlan.of(new SiteGrid(SIZE, heights, new boolean[SIZE * SIZE], new boolean[SIZE * SIZE]),
+                catalogue, new VillageLevel(Map.of("guard_house", 1, "store", 1, "home", 6), 0.25, List.of(), 0, 0));
+        Map<String, Long> placed = plan.buildings().stream()
+                .collect(Collectors.groupingBy(building -> building.plot().type(), Collectors.counting()));
+        assertEquals(Map.of("guard_house", 1L, "store", 1L, "home", 6L), placed);
+    }
+
+    private static BuildingType squareType(String name, int priority, int slope, BuildingType.Distances distances) {
+        return new BuildingType(name, new BuildingType.Footprint(9, 9), Optional.empty(), priority, slope,
+                BuildingType.Preference.GATE, distances, BuildingType.Avoid.NONE, Optional.empty(),
+                List.of(new BuildingType.Tier(0, 0)));
+    }
+
     private static void assertNeeds(FreePlan plan, VillageLevel level) {
         Map<String, Integer> placed = new HashMap<>();
         plan.counts().keySet().forEach(type -> placed.put(type, 0));
