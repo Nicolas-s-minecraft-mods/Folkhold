@@ -1,20 +1,21 @@
 """Greedy village planner of the 2D prototype.
 
-The plan has 10 steps. Each step is one function that reads the plan and adds its part. After the step 4,
+The plan has 11 steps. Each step is one function that reads the plan and adds its part. After the step 4,
 `resolve_targets` gives the number of buildings of each type for the site.
 
 1. `place_plaza`: the plaza on flat ground near the middle of the site.
 2. `grow_region`: the ground of the village, the nearest good ground first.
 3. `plan_walls`: the walls around the region. A natural barrier replaces the palisade.
 4. `place_gates`: the gates of the outer wall, and the bridge gates and pier gates of the sides with no palisade.
-5. `lay_main_streets`: the streets from the plaza to the gates.
-6. `reserve_large_plots`: the plots of the large buildings, before the lanes cut the ground.
-7. `lay_streets`: the streets of the bands and the lanes.
-8. `place_buildings`: the other buildings along the streets, type by type.
-9. `prune_streets`: the lane ends that serve no building go away.
-10. `assign_tiers`: the tier of each building. A tier changes the beds and the jobs, not the footprint.
+5. `cross_river`: the steps 2 to 4 with a bridge in the village, when the village gets ground on the 2 banks.
+6. `lay_main_streets`: the streets from the plaza to the gates.
+7. `reserve_large_plots`: the plots of the large buildings, before the lanes cut the ground.
+8. `lay_streets`: the streets of the bands and the lanes.
+9. `place_buildings`: the other buildings along the streets, type by type.
+10. `prune_streets`: the lane ends that serve no building go away.
+11. `assign_tiers`: the tier of each building. A tier changes the beds and the jobs, not the footprint.
 
-The steps 1 to 4 and 10 are in this file. The steps of the streets and of the large plots are in `streets.py`, and the
+The steps 1 to 5 and 11 are in this file. The bridge is in `banks.py`. The steps of the streets and of the large plots are in `streets.py`, and the
 step of the buildings is in `placement.py`. The rules come from a rules file (see `rules/`). A rule with
 `"enabled": false` is off. The building types and the level targets come from a data file (`buildings.json` or
 `catalogue.json`). A new building type or a new footprint needs no change in the code.
@@ -24,6 +25,7 @@ import json
 import math
 import os
 
+from banks import far_bank, find_bridge, join_banks, with_deck
 from grid import (INF, bfs_distance, component, corner_ok, dilate, erode, fill_holes, neighbors8, plaza_center,
                   window_range)
 from placement import place_buildings, type_order, water_distance
@@ -88,6 +90,7 @@ class Plan:
         self.inside = None         # mask of the outer wall
         self.gates = []            # cells of the gates of the outer wall
         self.gate_info = {}        # gate cell -> {"kind": "land", "bridge" or "pier", "span": cells out of the gate}
+        self.bridge = None         # the bridge in the village, to the second bank
         self.inner_gates = []      # cells of the gates of the inner walls
         self.streets = set()
         self.street_paths = []     # center lines, for the measures
@@ -300,7 +303,11 @@ def plan_walls(plan):
                 if plan.cost[i] < 8:
                     mask[i] = True
         mask = [m and not site.blocked(i) for i, m in enumerate(mask)]
-        mask = fill_holes(site, component(site, mask, start))
+        if plan.bridge:
+            mask = join_banks(plan, mask, target, start, plan.rule("two_banks")["min_bank"])
+        else:
+            mask = component(site, mask, start)
+        mask = fill_holes(site, mask)
         masks.append(mask)
     for k in range(len(masks) - 2, -1, -1):
         masks[k] = [a and b for a, b in zip(masks[k], masks[k + 1])]
@@ -387,7 +394,11 @@ def place_gates(plan):
     if water:
         for g in outer["natural"] & reach:
             for j in site.neighbors4(g):
-                crossing = None if plan.inside[j] else _crossing(plan, g, j - g, water)
+                # The street comes straight to the gate, from its other side.
+                behind = g - (j - g)
+                if plan.inside[j] or behind not in reach or behind in outer["cells"]:
+                    continue
+                crossing = _crossing(plan, g, j - g, water)
                 if crossing:
                     (piers if crossing[0] == "pier" else found).append((g,) + crossing)
     candidates = []
@@ -470,7 +481,8 @@ def _spread_gates(plan, candidates, good, reach, count, min_gain):
 
     The planner takes the best good candidate of each square of 12 cells. It measures the walk from these candidates to
     a sample of the ground. The search stops at `count` gates, or when a new gate makes the mean walk shorter by less
-    than the share `min_gain`.
+    than the share `min_gain`. In a village with 2 banks, one land gate or more is on the far bank: the last gate goes
+    there when no other gate does.
     """
     site = plan.site
     n = site.size
@@ -486,10 +498,22 @@ def _spread_gates(plan, candidates, good, reach, count, min_gain):
         pool.append((c, [INF if dist[i] is None else dist[i] for i in sample]))
     chosen = []
     walk = [4.0 * n] * len(sample)
+    bank = far_bank(plan) if plan.bridge else None
+
+    def far(c):
+        return bank and bank[c[1]] and c[2] == "land"
+
+    def best(options):
+        return min((sum(map(min, walk, pool[k][1])), k) for k in options)
+
     while pool and len(chosen) < count:
-        total, k = min((sum(map(min, walk, dist)), k) for k, (_, dist) in enumerate(pool))
+        # The gates of the far bank, when the village has 2 banks and no gate there yet.
+        missing = [] if any(map(far, chosen)) else [k for k, (c, _) in enumerate(pool) if far(c)]
+        total, k = best(missing if missing and len(chosen) == count - 1 else range(len(pool)))
         if total > (1 - min_gain) * sum(walk):
-            break
+            if not missing:
+                break
+            _, k = best(missing)
         c, dist = pool.pop(k)
         chosen.append(c)
         walk = list(map(min, walk, dist))
@@ -525,6 +549,34 @@ def _crossing(plan, g, step, rule):
     while wet < len(span) and site.water[span[wet]]:
         wet += 1
     return ("pier", span[:rule["pier"]]) if wet >= rule["pier"] else None
+
+
+# Step 5: second bank
+
+def cross_river(plan):
+    """Rule `two_banks`: the village has ground on the 2 banks of a river, with a bridge in the village.
+
+    The bridge is `max_span` cells long or shorter. The village stays on one bank when the ground in its outer wall on
+    the far bank has less than `min_bank` cells, or when no land gate is there.
+    """
+    rule = plan.rule("two_banks")
+    bridge = find_bridge(plan, rule) if rule else None
+    if not bridge:
+        return
+    fields = ("site", "cost", "ranked", "targets", "walls", "inside", "gates", "gate_info", "bridge")
+    one_bank = {name: getattr(plan, name) for name in fields}
+    plan.bridge = bridge
+    plan.site = with_deck(plan.site, bridge)
+    grow_region(plan)
+    plan_walls(plan)
+    place_gates(plan)
+    bank = far_bank(plan)
+    if any(bank[g] and plan.gate_info[g]["kind"] == "land" for g in plan.gates):
+        plan.note("second bank: a bridge of %d cells" % bridge.rows)
+        return
+    for name, value in one_bank.items():
+        setattr(plan, name, value)
+    plan.note("second bank: too small, or no land gate there")
 
 
 # Targets
@@ -601,6 +653,7 @@ STEPS = (
     ("region", grow_region),
     ("walls", plan_walls),
     ("gates", place_gates),
+    ("second_bank", cross_river),
     ("targets", resolve_targets),
     ("main_streets", lay_main_streets),
     ("large_plots", reserve_large_plots),

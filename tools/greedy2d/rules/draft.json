@@ -8,6 +8,7 @@
     "plaza_frontage": {"enabled": true},
     "gate_spread": {"enabled": true},
     "water_gates": {"enabled": true},
+    "two_banks": {"enabled": true},
     "large_plots": {"enabled": true},
     "band_street": {"enabled": true},
     "lanes": {"enabled": true, "access_depth": "auto", "max_lanes": 80},
