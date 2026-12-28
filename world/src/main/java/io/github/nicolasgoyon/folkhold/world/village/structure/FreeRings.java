@@ -55,7 +55,7 @@ public final class FreeRings {
                 List.of(new BuildingType.Tier(0, 0)))), HOME);
         return FreePlan.around(site.grid(), outline, homes, Map.of(), band).map(plan -> {
             StreetSurface surface = plan.surface();
-            List<WallSurface> walls = plan.walls(surface, towers);
+            List<WallSurface> walls = plan.walls(surface, towers, FreeWalls.shortSpace());
             List<StructurePiece> pieces = new ArrayList<>(FreeBuildings.of(templates, site, plan, walls,
                     style.materials(), _ -> Optional.empty()).pieces());
             walls.forEach(wall -> pieces.addAll(FreeWalls.of(templates, site, wall, settings)));

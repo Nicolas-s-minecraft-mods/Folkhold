@@ -86,7 +86,7 @@ public final class FreeRaidGameTests {
                         || (x >= EAST_RIVER && x < EAST_RIVER + RIVER_WIDTH));
         FreePlan plan = FreePlan.of(site.grid(), new Catalogue(List.of(FreeSites.type("home", 9, 9, 1)), "home"),
                 new VillageLevel(Map.of("home", 12), 0.2, List.of(), 0, 0));
-        WallSurface wall = plan.walls(plan.surface(), TOWERS).getLast();
+        WallSurface wall = plan.walls(plan.surface(), TOWERS, 12).getLast();
         List<StructurePiece> pieces = pieces(level, site, plan, wall);
         pieces.forEach(piece -> FreeSites.build(level, piece));
 

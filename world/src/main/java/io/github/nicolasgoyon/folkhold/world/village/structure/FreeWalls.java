@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Facing;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Tower;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import java.util.ArrayList;
@@ -33,7 +35,15 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * </ul>
  */
 public final class FreeWalls {
+    /** The longest space at a natural barrier that gets columns, in cells. */
+    private static final int SHORT_SPACE = 12;
+
     private FreeWalls() {
+    }
+
+    /** The longest space between 2 columns that gets columns in this world, 0 for none (see {@link FreePlan#walls}). */
+    static int shortSpace() {
+        return VillagePlanVersion.atLeast(PlanVersion.CLOSED_PALISADE) ? SHORT_SPACE : 0;
     }
 
     /**
