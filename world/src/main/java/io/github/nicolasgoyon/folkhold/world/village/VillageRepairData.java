@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,7 +19,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -33,6 +36,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  *       any more. The construction sites of the builders also keep these blocks.</li>
  *   <li>The boxes of the construction sites of the builders: the new buildings of the village.</li>
  *   <li>The surface blocks of the streets (see {@link StreetBlocks}): the heart records them once.</li>
+ *   <li>The content of the template of each piece, and the positions with a block of another content of a template
+ *       (see {@link TemplateChanges}).</li>
  * </ul>
  */
 public final class VillageRepairData extends SavedData {
@@ -47,6 +52,11 @@ public final class VillageRepairData extends SavedData {
     private final Map<Long, List<BoundingBox>> constructions = new HashMap<>();
     /** The surface blocks of the streets, for each village heart. */
     private final Map<Long, Map<BlockPos, BlockState>> streets = new HashMap<>();
+
+    /** The content of the template of each piece, for each village heart. */
+    private final Map<Long, Map<VillageReference.Piece, Integer>> contents = new HashMap<>();
+    /** The positions with a block of another content of a template, for each village heart. */
+    private final Map<Long, LongSet> oldBlocks = new HashMap<>();
 
     private VillageRepairData() {
     }
@@ -157,11 +167,56 @@ public final class VillageRepairData extends SavedData {
         setDirty();
     }
 
+    /** The saved content of the template of each piece of a village (see {@link VillageRepairs#content}). */
+    public Map<VillageReference.Piece, Integer> contents(BlockPos heart) {
+        return Collections.unmodifiableMap(contents.getOrDefault(heart.asLong(), Map.of()));
+    }
+
+    /** Records the content of the templates of some pieces of a village. */
+    public void addContents(BlockPos heart, Map<VillageReference.Piece, Integer> pieces) {
+        contents.computeIfAbsent(heart.asLong(), key -> new HashMap<>()).putAll(pieces);
+        setDirty();
+    }
+
+    /**
+     * True if a position of a village has a block of another content of its template (see {@link TemplateChanges}).
+     *
+     * @param heart the position of the village heart
+     * @param pos   the position
+     * @return true if the repairs do not change the position
+     */
+    public boolean isOldBlock(BlockPos heart, BlockPos pos) {
+        LongSet blocks = oldBlocks.get(heart.asLong());
+        return blocks != null && blocks.contains(pos.asLong());
+    }
+
+    /** Records the positions of a village with a block of another content of a template. */
+    public void addOldBlocks(BlockPos heart, Set<BlockPos> positions) {
+        if (!positions.isEmpty()) {
+            LongSet blocks = oldBlocks.computeIfAbsent(heart.asLong(), key -> new LongOpenHashSet());
+            positions.forEach(pos -> blocks.add(pos.asLong()));
+            setDirty();
+        }
+    }
+
+    /** Forgets the positions of a new piece of a village: its blocks are the blocks of its template. */
+    void removeOldBlocks(BlockPos heart, Set<BlockPos> positions) {
+        LongSet blocks = oldBlocks.get(heart.asLong());
+        if (blocks != null && blocks.removeIf(pos -> positions.contains(BlockPos.of(pos)))) {
+            if (blocks.isEmpty()) {
+                oldBlocks.remove(heart.asLong());
+            }
+            setDirty();
+        }
+    }
+
     /** Forgets the data of a village: the village has no heart any more. */
     public void forget(BlockPos heart) {
         boolean changed = playerBlocks.remove(heart.asLong()) != null;
         changed |= constructions.remove(heart.asLong()) != null;
         changed |= streets.remove(heart.asLong()) != null;
+        changed |= contents.remove(heart.asLong()) != null;
+        changed |= oldBlocks.remove(heart.asLong()) != null;
         if (changed) {
             setDirty();
         }
@@ -193,6 +248,20 @@ public final class VillageRepairData extends SavedData {
                 });
                 village.put("Streets", streetList);
             }
+            LongSet old = oldBlocks.get(heart);
+            if (old != null) {
+                village.putLongArray("OldBlocks", old.toLongArray());
+            }
+            ListTag templates = new ListTag();
+            contents.getOrDefault(heart, Map.of()).forEach((piece, content) -> {
+                CompoundTag template = new CompoundTag();
+                template.putString("Template", piece.template().toString());
+                template.putLong("Origin", piece.origin().asLong());
+                template.putString("Rotation", piece.rotation().name());
+                template.putInt("Content", content);
+                templates.add(template);
+            });
+            village.put("Templates", templates);
             villages.add(village);
         }
         tag.put("Villages", villages);
@@ -203,6 +272,8 @@ public final class VillageRepairData extends SavedData {
         Set<Long> keys = new LinkedHashSet<>(playerBlocks.keySet());
         keys.addAll(constructions.keySet());
         keys.addAll(streets.keySet());
+        keys.addAll(contents.keySet());
+        keys.addAll(oldBlocks.keySet());
         return new ArrayList<>(keys);
     }
 
@@ -233,6 +304,21 @@ public final class VillageRepairData extends SavedData {
                             registries.lookupOrThrow(Registries.BLOCK), street.getCompoundOrEmpty("State")));
                 }
                 data.streets.put(heart, streetBlocks);
+            }
+            long[] old = village.getLongArray("OldBlocks").orElse(new long[0]);
+            if (old.length > 0) {
+                data.oldBlocks.put(heart, new LongOpenHashSet(old));
+            }
+            ListTag templates = village.getListOrEmpty("Templates");
+            for (int j = 0; j < templates.size(); j++) {
+                CompoundTag template = templates.getCompoundOrEmpty(j);
+                Identifier id = Identifier.tryParse(template.getStringOr("Template", ""));
+                if (id != null) {
+                    data.contents.computeIfAbsent(heart, key -> new HashMap<>()).put(new VillageReference.Piece(id,
+                            BlockPos.of(template.getLongOr("Origin", 0L)),
+                            Rotation.valueOf(template.getStringOr("Rotation", Rotation.NONE.name()))),
+                            template.getIntOr("Content", 0));
+                }
             }
         }
         return data;
