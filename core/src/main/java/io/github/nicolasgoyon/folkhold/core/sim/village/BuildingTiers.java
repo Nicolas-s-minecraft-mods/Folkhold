@@ -41,6 +41,18 @@ public final class BuildingTiers {
     }
 
     /**
+     * The highest tier of the homes of a narrow village at its generation: 1 tier above {@link #maxTier}. The ground of
+     * a narrow village does not hold the plots that its level needs: its homes go up in place of the missing homes.
+     *
+     * @param table the level table
+     * @param level the level of the village
+     * @return 2 below the town tier, {@link #LAST} at the town tier and above
+     */
+    public static int narrowTier(LevelTable table, int level) {
+        return Math.min(LAST, maxTier(table, level) + 1);
+    }
+
+    /**
      * True if a village makes a building larger: it needs a home, it has no free plot for a new home, and the building
      * is below the highest tier of the village.
      *

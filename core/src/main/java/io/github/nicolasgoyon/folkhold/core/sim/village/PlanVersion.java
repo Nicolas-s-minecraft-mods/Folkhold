@@ -82,6 +82,8 @@ import java.util.OptionalInt;
  *       hall of its culture. A village of an earlier version gets no church, no tavern and an open market square.</li>
  *   <li>{@link #TOWN_HALLS}: a city and a capital get the town hall of their culture.</li>
  *   <li>{@link #GRAND_TOWN_HALLS}: a capital gets the grand town hall of its culture, of 17 x 21.</li>
+ *   <li>{@link #NARROW_STOREYS}: in a village whose ground does not hold all its buildings, the homes have more
+ *       storeys.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -165,8 +167,10 @@ public final class PlanVersion {
     public static final int TOWN_HALLS = 33;
     /** The version of the grand town halls of the capitals. */
     public static final int GRAND_TOWN_HALLS = 34;
+    /** The version of the homes with more storeys in a village whose ground holds fewer plots than its level needs. */
+    public static final int NARROW_STOREYS = 35;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = GRAND_TOWN_HALLS;
+    public static final int LATEST = NARROW_STOREYS;
 
     private PlanVersion() {
     }

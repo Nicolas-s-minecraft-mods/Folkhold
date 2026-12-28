@@ -39,6 +39,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   <li>A cave village, a maritime village and a village with no catalogue of buildings keep the plan of street
  *       pieces.</li>
  *   <li>The plaza goes to the best flat ground near the middle of the start chunk (see {@link Plaza}).</li>
+ *   <li>When the ground does not hold all the buildings, the homes get more storeys (see {@link TallerHomes}).</li>
  *   <li>All the walls and all the bands are in the pieces of the village structure: the village has no ring
  *       district.</li>
  * </ul>
@@ -63,7 +64,8 @@ final class FreeVillage {
                 && pools(context, start.variant(), start.center()).isPresent();
     }
 
-    private static Optional<BuildingPools> pools(GenerationContext context, FortifiedVillageStructure.Variant variant,
+    /** The buildings of the catalogue for a variant, in the culture of the middle of the village. */
+    static Optional<BuildingPools> pools(GenerationContext context, FortifiedVillageStructure.Variant variant,
             BlockPos center) {
         Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
         String culture = new CultureMap(context.seed(), context.biomeSource(), context.randomState().sampler())
@@ -145,7 +147,10 @@ final class FreeVillage {
 
         List<PoolElementStructurePiece> village = new ArrayList<>();
         village.add(FreeBuildings.plaza(templates, site, plan, start.plaza().getElement()));
-        village.addAll(buildings.buildings());
+        TallerHomes homes = TallerHomes.of(context.registryAccess(), templates,
+                pools(context, variant, start.center()).orElseThrow(), buildings.buildings(),
+                center(site, plan.ground().plaza()), level, posts.count(), beds);
+        buildings.buildings().stream().map(homes::piece).forEach(village::add);
         List<StructurePiece> wallPieces = new ArrayList<>();
         walls.forEach(wall -> wallPieces.addAll(FreeWalls.of(templates, site, wall, variant.wall())));
         List<StructurePiece> ground = new ArrayList<>(buildings.streets());
