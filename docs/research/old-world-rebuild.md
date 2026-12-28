@@ -1,76 +1,67 @@
 # Rebuild of the villages of an old world
 
-Status: proposal for the issue #971. The owner decides the open questions at the end. No code of the mod uses it. The estimates come from a reading of the code, not from a measure.
+The builders of a village replace its old homes and house-workshops with buildings of the catalogue, one at a time (issue #971). The rules are in `VillageRebuild` (`folkhold_world`) and `BuildingRebuild` (`folkhold_core`). The setting `construction.rebuild` is false by default.
 
 ## Summary
 
-- A village keeps its streets, its plots and its walls. The builders replace one building at a time with a building of the current catalogue on the same plot.
-- A complete change to the plan with a free outline is not a replacement piece by piece: its streets, its plots and its walls are at other positions. This proposal does not include it.
-- The rebuild uses the system of the homes that grow in place (`VillageGrowth.enlarge`, `GrownHomes`). The new part is the selection of the replacement, and the move of the villagers and of the items.
-
-## Limits of the current system
-
-| Subject | Current rule | Result for a rebuild |
-| --- | --- | --- |
-| Plan version | One version for the world, from its creation (`PlanVersion`) | The version stays. A rebuild does not change the plan |
-| Reference of the repairs | The pieces of the structure, with the pieces of `GrownHomes` in their place | A replaced building uses the same record |
-| Homes that grow | The next tier keeps the blocks of the tier below | A replacement has other blocks: the site removes most of the old building |
-| Blocks of a player | The builders do not change them | A building with blocks of a player stays as it is |
-| Number of sites | One home at a time | The same limit applies to a rebuild |
+- A village keeps its streets, its plots and its walls. Each new building stands on the plot of the old one.
+- A change to the plan with a free outline is not a replacement piece by piece: its streets, its plots and its walls are at other positions. The rebuild does not do it.
+- The rebuild uses the record of the homes that grow in place (`GrownHomes`), so the repairs know each new building.
 
 ## Rules of a replacement
 
-1. **Candidate**: a home or a house-workshop of the village structure. The catalogue has a building with the same job, the style of the village, a width and a depth that fit in the box of the old building, and the same number of beds or more.
-2. **Entrance**: the new building has its door on the same side, and the level of its ground is the same. The offset of the door stays in the width of the plot, thus the path of the plot reaches it.
-3. **Same tier**: a building of tier 2 gets a replacement of tier 2. The number of the beds does not become smaller.
-4. **Selection**: the weights of the pools and the rule of the neighbors of a new village select the building. The result comes from the position of the plot and from the seed. Thus a restart of the server gives the same result.
+1. **Candidate**: a home or a house-workshop of the first set of buildings (folder `village/`), with an entrance on a street.
+2. **Choice**: a building of the pools `houses` and `jobs` of a new village of the same style, biome and culture. It has the same use, tier, width, depth, entrance and floor level, and the same number of beds or more.
+3. **Selection**: the weights of the pools select the building. The result comes from the position of the plot and from the settlement. Thus a restart of the server gives the same result.
+4. **Order**: the homes come before the house-workshops, because a home has no trade that stops. Then the lowest tier comes first, then the nearest building to the heart.
+5. **Start**: the village is calm, has a builder and has no other site. One repair that waits for materials does not stop the start: the builders do the rebuild before it. A large repair of an old village can wait for many days. The last rebuild started 3 game days ago or more (`construction.rebuildDelayDays`).
 
-The plaza, the streets, the walls, the gates, the fields and the ring districts do not change.
+The plaza, the market, the bank, the storehouse, the streets, the walls, the gates, the fields and the ring districts do not change.
 
-## Order of the work
+## Buildings that stay
 
-1. The repairs, the rescues and the growth come first. A rebuild starts only when they have no work.
-2. The homes come before the house-workshops: a home has no trade that stops.
-3. The building with the lowest tier comes first, then the nearest building to the heart. This is the order of the homes that grow.
-4. One building at a time. After the end of a site, the village waits 3 game days before the next rebuild. A village of 25 buildings then needs about 100 game days (estimated: 3 days of delay and 1 day of work for each building).
+| Case | Reason |
+| --- | --- |
+| A block in a repair that waits for materials | The plan of the repair has the blocks of the old building |
+| A block of a player in the box of the building | The builders do not change the blocks of a player |
+| An item in a container, a book on a lectern, food on a campfire | The site would lose the item |
+| An item frame, a painting, an armor stand, a vehicle, an animal | They can belong to a player |
+| A job sign with another job than the building | The post is not the post of the building file |
+| A cliff house | Its back is the rock |
+| A rancher or a shepherd | The animals of the pen live there |
+| No building of the catalogue fits | See the next table |
 
-A raid or a siege stops the start of a new rebuild. A site that is open continues after the raid.
+## Number of the buildings with a choice
 
-## Villagers and items
+The old homes and house-workshops with one building of the catalogue or more (GameTest `oldBuildingsHaveANewBuilding` for the tier 1):
 
-- **Beds**: the site needs as many free beds in the village as the old building has households. The households take these beds for the time of the site. With too few free beds, the rebuild waits.
-- **Job post**: the post closes during the site. The skill, the trades and the stock of the job stay in the data of the settlement. The villager takes the new post at the end of the site.
-- **Chests and barrels**: the items go to the storehouse of the village. A container that a player placed or opened stops the rebuild of its building.
-- **Animals in a pen**: a building with a pen gets a replacement only when the new building has a pen. The site removes the fence of the pen after it closes the new pen.
-- **Entities on the wall** (item frames, paintings): a building with such an entity stays as it is.
+| Style | Tier 1 |
+| --- | --- |
+| Base | 33 |
+| Valeholm | 31 |
+| Sunreach | 33 |
 
-## Walls and rings
+These buildings have no choice: the cliff houses, the rancher, the shepherd, the forager of Valeholm and Sunreach, and the blacksmith and the side long house of Valeholm. In the base style, fewer buildings of the tiers 2 and 3 have a choice: 15 and 11 of 35. A maritime village has a choice for its fishing hut only.
 
-The missing rings of an old town come from the growth. The rebuild does not touch the pieces of a broken ring of a held village. A building in a ring district follows the same rules as a building of the core.
+## Materials
+
+The site uses no materials, and the village does not keep the items of the old building. The start stock of a town was compared with the materials of each new building: 283 pairs of an old and a new building, 4 styles, 3 tiers. The stock is not sufficient for any pair. Lanterns, glass, wool and barrels are missing most often. Many buildings also have a block with no recipe, for example calcite or podzol. With a cost, a rebuild would never start or would leave an open house.
+
+## Inhabitants
+
+- **Beds**: the households of the building have no bed during the site. With a rule that waits for free beds, a village with all its beds in use would never start.
+- **Job post**: the post closes during the site. The new job signs get the skill of the old posts.
+
+## Trial in the game
+
+A village of the level 8 of the base style, generated with the plan version 9, with a player in the village. The settings were: no delay, and a builder time of 1 tick for each step in place of 20.
+
+- The builders replaced 2 cottages in 3 game days, one after the other. The other buildings, the streets and the wall did not change.
+- A repair of a stone tower waited for stone bricks and charcoal all this time. The rebuild went before it.
+- With the normal builder time, the first site had 217 of 835 steps after the first game day: about 4 game days for each house with 1 or 2 builders. The rebuild of a village of 25 houses then takes about 100 game days (estimated).
+- A village with no player near it does no rebuild, as for the other work of the builders.
 
 ## Tests
 
-- JUnit: the selection of the replacement (size, job, beds, tier, order) in `folkhold_core`.
-- GameTests: the replacement of a home with its 2 households and of a house-workshop with its trades, a building with a block of a player, a site that stops and continues after a load.
-- A measure on a saved village of the plan version 1: the number of the buildings with a replacement in each style.
-
-## Work
-
-| Part | Estimate |
-| --- | --- |
-| Selection of the replacement and its measure | 4h |
-| Free beds, households and job post during the site | 5h |
-| Items, players' blocks, pens and entities on the walls | 4h |
-| Start, delay, setting and text of the heart screen | 3h |
-
-## Risks
-
-- A replacement removes a building that a player knows. The setting must be false by default.
-- The sites need many materials. A poor village makes no rebuild, because its repairs take the materials first.
-- The houses have 1 to 3 tiers. A village with many houses of 1 tier needs more plots later.
-
-## Questions for the owner
-
-1. Start: a setting of the server (`construction.rebuild`, false by default), or an action of the lord of the village in the heart screen? Recommendation: the setting first. The action needs a price and a text in the 2 languages.
-2. Scope: only the homes and the house-workshops, or also the market, the bank and the church? Recommendation: only the homes and the house-workshops. The other buildings have goods and trade places.
-3. Speed: 1 building each 3 game days? The setting can give another delay.
+- JUnit `BuildingRebuildTest`: the fit, the selection and the delay.
+- GameTests `VillageRebuildGameTests`: a bakery, a turned cottage and a Valeholm long house; each pair of tier 1 in the 3 land styles; the removal of the top of a higher building; a farm that the builders replace with an empty stock; a repair that waits for materials; the settings; the things of a player.
