@@ -31,10 +31,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.Entity;
@@ -52,6 +54,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 
+
 /**
  * The rebuild of the villages of an old world: the builders replace the homes and the house-workshops of the first set
  * of buildings with buildings of the catalogue, one at a time (see {@link BuildingRebuild}).
@@ -67,7 +70,8 @@ import net.minecraft.world.phys.AABB;
  *   <li>The homes come before the house-workshops. Then the lowest tier comes first, then the nearest building to the
  *       heart.</li>
  *   <li>A building stays when it has a thing of a player: a block, an item in a container, an entity on a wall, an
- *       armor stand, a vehicle or an animal (see {@link #isUntouched}). A house-workshop with a pen stays: its animals
+ *       armor stand, a vehicle, an animal or the respawn point of a player (see {@link #isUntouched}). It also stays
+ *       with a block of a player next to it: a room against its wall, or a torch on its wall. A house-workshop with a pen stays: its animals
  *       live there.</li>
  *   <li>A house-workshop stays when its post has another job than its building file: its job sign was changed.</li>
  *   <li>The site uses no materials (see {@link BuilderSites#startReplacement}). Thus no house stays open while its
@@ -83,6 +87,8 @@ public final class VillageRebuild {
     private static final String FIRST_SET = "village/";
     /** The pools of the buildings of the catalogue that take the place of an old building. */
     private static final List<String> POOLS = List.of("houses", "jobs");
+    /** A block of a player at this distance from a building keeps the building. */
+    private static final int MARGIN = 1;
     /** The pool of the houses against a cliff. */
     private static final String CLIFF_HOUSES = "cliff_houses";
 
@@ -254,7 +260,8 @@ public final class VillageRebuild {
                 .sorted(Comparator.comparingInt(JobPosts.Post::y)).toList();
         if (posts.stream().anyMatch(post -> !candidate.old().job().equals(Optional.of(post.jobId())))
                 || !ReadyChunks.isAreaReady(level, box.minX(), box.minZ(), box.maxX(), box.maxZ())
-                || isInRepair(level, heartPos, box) || !isUntouched(level, heartPos, box)) {
+                || isInRepair(level, heartPos, box) || !isUntouched(level, heartPos, box)
+                || hasUnknownBlock(level, heartPos, piece)) {
             return Optional.empty();
         }
         List<BlockPos> signs = new ArrayList<>();
@@ -290,9 +297,15 @@ public final class VillageRebuild {
     }
 
     /**
-     * True if a building has no thing of a player: no block of a player, no container with items or with loot, no
-     * lectern with a book and no campfire with food, no entity on a wall, no armor stand, no vehicle and no animal. A
-     * cat of the village does not count.
+     * True if a building has no thing of a player.
+     *
+     * <ul>
+     *   <li>In its box: no container with items or with loot, no lectern with a book, no campfire with food, no armor
+     *       stand, no vehicle, no animal, and no respawn point of a player of the server. A cat of the village does not
+     *       count.</li>
+     *   <li>In its box and at {@value #MARGIN} block around it: no block of a player and no entity on a wall. A torch on
+     *       the outer side of a wall falls when the wall goes, and a room of a player can use the wall.</li>
+     * </ul>
      *
      * @param level the level
      * @param heart the position of the village heart
@@ -301,13 +314,42 @@ public final class VillageRebuild {
      */
     public static boolean isUntouched(ServerLevel level, BlockPos heart, BoundingBox box) {
         VillageRepairData data = VillageRepairData.get(level);
-        for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(),
-                box.maxZ())) {
-            if (data.isPlayerBlock(heart, pos) || hasItems(level.getBlockEntity(pos))) {
+        BoundingBox around = box.inflatedBy(MARGIN);
+        for (BlockPos pos : BlockPos.betweenClosed(around.minX(), around.minY(), around.minZ(), around.maxX(),
+                around.maxY(), around.maxZ())) {
+            if (data.isPlayerBlock(heart, pos) || (box.isInside(pos) && hasItems(level.getBlockEntity(pos)))) {
                 return false;
             }
         }
-        return level.getEntitiesOfClass(Entity.class, AABB.of(box), VillageRebuild::isOfPlayer).isEmpty();
+        return level.getServer().getPlayerList().getPlayers().stream()
+                .noneMatch(player -> isRespawnPoint(level, box, player.getRespawnConfig()))
+                && level.getEntitiesOfClass(Entity.class, AABB.of(box), VillageRebuild::isOfPlayer).isEmpty()
+                && level.getEntitiesOfClass(BlockAttachedEntity.class, AABB.of(around)).isEmpty();
+    }
+
+    /**
+     * True if a respawn point is in a box.
+     *
+     * @param level   the level of the box
+     * @param box     the box
+     * @param respawn the respawn point of a player, or null
+     * @return true if the player comes back in the box
+     */
+    public static boolean isRespawnPoint(ServerLevel level, BoundingBox box, @Nullable ServerPlayer.RespawnConfig respawn) {
+        return respawn != null && respawn.respawnData().dimension().equals(level.dimension())
+                && box.isInside(respawn.respawnData().pos());
+    }
+
+    /**
+     * True if an old building has a block in the place of the air of its template, and the repairs keep this block (see
+     * {@link TemplateChanges}). The block comes from another template or from a player: the data does not tell, thus the
+     * building stays.
+     */
+    private static boolean hasUnknownBlock(ServerLevel level, BlockPos heart, VillageReference.Piece piece) {
+        VillageRepairData data = VillageRepairData.get(level);
+        return VillageRepairs.expectedBlocks(level, new VillageReference(List.of(piece))).entrySet().stream()
+                .anyMatch(block -> block.getValue().isAir() && data.isOldBlock(heart, block.getKey())
+                        && !level.getBlockState(block.getKey()).isAir());
     }
 
     private static boolean hasItems(BlockEntity blockEntity) {
