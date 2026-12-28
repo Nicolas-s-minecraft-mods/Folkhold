@@ -24,7 +24,7 @@ public record Bridge(int cell, Facing out, int rows, int height) {
     }
 
     /** The cells of the deck on a site with a number of cells of a side. */
-    List<Integer> cells(int size) {
+    public List<Integer> cells(int size) {
         int across = out.dx() * size + out.dz();
         return IntStream.range(0, rows * WIDTH)
                 .mapToObj(k -> cell + k / WIDTH * step(size) + (k % WIDTH - WIDTH / 2) * across).toList();

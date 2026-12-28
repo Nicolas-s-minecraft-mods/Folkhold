@@ -97,6 +97,11 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
         return Math.floorDiv(coordinate + TerrainCache.GRID / 2, TerrainCache.GRID) * TerrainCache.GRID;
     }
 
+    /** The same ground for a village that can have ground on the 2 banks of a river. */
+    public VillageSiteGrid withTwoBanks() {
+        return new VillageSiteGrid(grid.withTwoBanks(), minX, minZ);
+    }
+
     /** The X of a cell in the world. */
     public int x(int cell) {
         return minX + cell % grid.size();
