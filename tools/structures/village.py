@@ -2047,16 +2047,18 @@ POLE_WOODS = {None: "dark_oak", "ashmark": "dark_oak", "valeholm": "spruce", "su
 
 
 def blade_hidden(t, x, y, z):
-    """True when a block hides the emblem of a blade at (x, y, z) from a view along the street: a block with a
-    collision box, or a sign, in the BLADE_CLEAR columns on each side of the sign, in the rows from the street edge to
-    the sign, at the layer y (the emblem)."""
-    for row in range(0, z + 1):
-        for bx in range(x - BLADE_CLEAR, x + BLADE_CLEAR + 1):
-            if bx == x or not t.inside(bx, y, row):
-                continue
-            state = state_at(t, bx, y, row)
-            if collision(*state) != () or is_sign(state[0]):
-                return True
+    """True when a block hides the emblem of a blade at (x, y, z) from the street: a block with a collision box, or a
+    sign, in the BLADE_CLEAR columns on each side of the sign, in the rows from the street edge to the sign, at the
+    layer y (the emblem) or at the layer below it. An awning at the layer below hides the emblem from a player under
+    it."""
+    for by in (y - 1, y):
+        for row in range(0, z + 1):
+            for bx in range(x - BLADE_CLEAR, x + BLADE_CLEAR + 1):
+                if (bx, by) == (x, y) or not t.inside(bx, by, row):
+                    continue
+                state = state_at(t, bx, by, row)
+                if collision(*state) != () or is_sign(state[0]):
+                    return True
     return False
 
 

@@ -104,8 +104,8 @@ def belfry_hall():
         v.wood_door(t, x, 7, z0, "north", "dark_oak")
         kit.lamp(t, x, 4, 3)
     raised_door(t, 8, b0, "dark_oak", "minecraft:polished_andesite_stairs", ANDESITE)
-    # The sign hangs in an arch of the arcade.
-    v.building_sign(t, 12, 5, 3, "town_hall", form="hanging")
+    # The sign is on a pier of the arcade.
+    v.building_sign(t, 13, 4, 2, "town_hall", form="board")
     # The windows.
     for x in (2, 4, 12, 14):
         v.window(t, x, 3, z0, "north", height=2)

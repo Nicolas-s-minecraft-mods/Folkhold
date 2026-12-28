@@ -31,9 +31,9 @@
   "markers": {
     "sign": {
       "pos": [
-        7,
+        8,
         4,
-        2
+        0
       ],
       "facing": "north",
       "form": "job",
