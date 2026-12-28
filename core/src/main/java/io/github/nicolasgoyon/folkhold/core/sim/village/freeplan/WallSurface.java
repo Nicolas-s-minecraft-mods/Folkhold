@@ -27,7 +27,9 @@ import java.util.TreeMap;
  *       {@link #FRONT} rows long at most.</li>
  *   <li>The outer wall has the towers of the garrison behind it (see {@link TowerFinder}). The ground of a tower is
  *       flat.</li>
- *   <li>A street through an inner wall has an opening, and a gate where a gate has space.</li>
+ *   <li>The rows of a gate are flat. The floor of an outer gate has the height of the street behind it.</li>
+ *   <li>A street through an inner wall has an opening, and a gate where a gate has space and where the street is not
+ *       steep.</li>
  *   <li>Where 2 walls have the same line, the outer one has the columns and the gates. A cell has one column at
  *       most.</li>
  * </ul>
@@ -163,7 +165,7 @@ public final class WallSurface {
             } else {
                 for (int cell : draft.innerGates()) {
                     if (wall.line(cell)) {
-                        side(cell, false).ifPresent(out -> open(new Gateway(cell, out, surface.height(cell), List.of(),
+                        side(cell, false).filter(out -> isLevel(cell, out)).ifPresent(out -> open(new Gateway(cell, out, surface.height(cell), List.of(),
                                 false)));
                     }
                 }
@@ -178,12 +180,46 @@ public final class WallSurface {
             int cell = planned.cell();
             Facing out = planned.kind() == Gate.Kind.LAND ? side(cell, true).orElseThrow()
                     : toward(cell, planned.span().getFirst());
-            open(new Gateway(cell, out, floor(cell), planned.span(), planned.kind() == Gate.Kind.BRIDGE));
+            open(new Gateway(cell, out, floor(cell, out), planned.span(), planned.kind() == Gate.Kind.BRIDGE));
         }
 
-        /** The height of the floor of an outer gate. A gate at the side of the plaza has no street. */
-        private int floor(int cell) {
-            return draft.plaza(cell) ? draft.ground.plaza().height() : surface.height(cell);
+        /**
+         * The height of the floor of an outer gate: the street behind its rows, thus the village side of the gate has no
+         * step. The ramp in front of the gate takes the difference. A gate at the side of the plaza has no street.
+         */
+        private int floor(int cell, Facing out) {
+            if (draft.plaza(cell)) {
+                return draft.ground.plaza().height();
+            }
+            for (int depth : new int[] {-2, -1}) {
+                int behind = shift(cell, out, depth, 0);
+                if (behind >= 0 && surface.street(behind)) {
+                    return surface.height(behind);
+                }
+            }
+            return surface.height(cell);
+        }
+
+        /** True if the flat rows of an inner gate have no high step to the street on its 2 sides. */
+        private boolean isLevel(int cell, Facing out) {
+            for (int depth : new int[] {-2, 2}) {
+                for (int along = 1 - HALF; along < HALF; along++) {
+                    int i = shift(cell, out, depth, along);
+                    if (i >= 0 && surface.street(i) && isHighStep(surface.height(cell), i)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        /**
+         * True if a mob cannot walk from the flat rows of a gate to a street cell next to them: the difference is more
+         * than 1 block, or the cell is 1 block higher and has a stair on it.
+         */
+        private boolean isHighStep(int floor, int street) {
+            int step = surface.height(street) - floor;
+            return Math.abs(step) > 1 || (step == 1 && surface.stair(street).isPresent());
         }
 
         private Facing toward(int cell, int next) {
