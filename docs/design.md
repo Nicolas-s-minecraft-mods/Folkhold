@@ -982,7 +982,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 
 **Cellars** (`tools/structures/cellars.py`): the script makes a piece with a cellar for a home with no job sign, from its piece of the highest tier. The name is `<name>_cellar`, in the pool `homes_cellar`. The village plan does not place the piece. The field `cellar` of the building file of the home gives it (`BuildingCatalogue.cellarOfTemplate`).
 
-- **Room**: the cellar is under the house body. It has stone walls and a stone floor, 3 layers of air, 2 beds and a light. The ground floor of the home is its ceiling.
+- **Room**: the cellar is under the house body. It has stone walls and a stone floor (sandstone for Sunreach, cobblestone and stone bricks for the other cultures), 3 layers of air, 2 beds, a light and barrels against the walls: one for each 10 cells of the floor. The ground floor of the home is its ceiling.
 - **Stair**: a stair goes down from the ground floor. The hole is under free positions, so no block of the ground floor moves. A villager walks down to the bed.
 - **Ground**: the blocks of the home stay at the same place. The origin of the piece is 4 layers lower, and `ground_y` is 5. The template has no block out of the cellar walls, so the soil stays there.
 - **Checks**: the checks of the tiers apply. The GameTest `CellarTemplateGameTests` compares each piece with its home, and checks that the walls close the cellar.
