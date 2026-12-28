@@ -768,6 +768,7 @@
   "commands.folkhold_world.village.generate.unknown_tier": "Rang inconnu : %s",
   "commands.folkhold_world.village.generate.unknown_style": "Style inconnu : %s",
   "commands.folkhold_world.village.generate.started": "Génération d'un village : %s. Le résultat arrive dans un prochain message",
+  "commands.folkhold_world.village.generate.search": "Recherche d'un site de village : %s %% de la zone est faite",
   "commands.folkhold_world.village.generate.progress": "Génération du village : %s %% des chunks sont prêts",
   "commands.folkhold_world.village.generate.busy": "Une génération de village est déjà en cours. Attendez son résultat",
   "commands.folkhold_world.village.generate.timeout": "Les chunks du village n'étaient pas prêts après %s secondes",

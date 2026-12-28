@@ -9,14 +9,12 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageS
 import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -42,7 +40,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <ol>
  *   <li>{@link Phase#SEARCH}: it looks for the next start chunk that is far from the other villages (see
  *       {@link VillageCommands#farFromVillages}), the nearest first, for {@link #TICK_BUDGET_NANOS} at most in a
- *       tick.</li>
+ *       tick. The source gets the progress of the search each {@link #SEARCH_TICKS} ticks.</li>
  *   <li>{@link Phase#LAYOUT}: a background thread calculates the layout of the village at this start chunk and the
  *       rings of its tier (see {@link VillageRings#planOfLevel}), as a worker thread of the world generation does.
  *       The layout reads the noise of the terrain and no chunk. With no layout, or with a box that contains the
@@ -76,6 +74,8 @@ public final class VillageGeneration {
     static final int TIMEOUT_SECONDS = 300;
     /** The source gets the progress of the chunks each time this number of ticks passes. */
     static final int PROGRESS_TICKS = 100;
+    /** The source gets the progress of the search each time this number of ticks passes. */
+    static final int SEARCH_TICKS = 200;
     /** The distance of the ticket: 0 gives the full status to the chunk of the ticket only. */
     private static final int TICKET_DISTANCE = 0;
 
@@ -118,6 +118,23 @@ public final class VillageGeneration {
     /** The end of a generation: a village, no site, the time limit of the chunks, or an error. */
     enum End { PLACED, NO_SITE, TIMEOUT, FAILED }
 
+    /** Gets the progress of a generation. */
+    interface Progress {
+        /**
+         * Gets the progress of the search for a site.
+         *
+         * @param percent the share of the start chunks that the search used, in percent
+         */
+        void search(int percent);
+
+        /**
+         * Gets the progress of the wait for the chunks of the village.
+         *
+         * @param percent the share of the ready chunks of the box, in percent
+         */
+        void chunks(int percent);
+    }
+
     /** Gets the end of a generation. */
     @FunctionalInterface
     interface Ended {
@@ -149,11 +166,14 @@ public final class VillageGeneration {
     private final BlockPos origin;
     private final int startLevel;
     private final Optional<String> style;
-    private final IntConsumer progress;
+    private final Progress progress;
     private final Ended ended;
-    private final Iterator<ChunkPos> candidates;
+    private final List<ChunkPos> candidates;
     private final boolean structures;
     private Phase phase = Phase.SEARCH;
+    /** The index of the next start chunk of the search. */
+    private int candidate;
+    private int searchTicks;
     private ChunkPos startChunk;
     private CompletableFuture<Tried> layoutTask;
     /** The number of the tried start chunks that the water rule of the heart refuses. */
@@ -173,7 +193,7 @@ public final class VillageGeneration {
     private long longestTickNanos;
 
     private VillageGeneration(ServerLevel level, FortifiedVillageStructure structure, BlockPos origin, int startLevel,
-            Optional<String> style, IntConsumer progress, Ended ended) {
+            Optional<String> style, Progress progress, Ended ended) {
         this.level = level;
         this.structure = structure;
         this.origin = origin;
@@ -183,7 +203,7 @@ public final class VillageGeneration {
         this.ended = ended;
         this.ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getValue(VillageRings.STRUCTURE);
-        this.candidates = VillageCommands.candidates(ChunkPos.containing(origin)).iterator();
+        this.candidates = VillageCommands.candidates(ChunkPos.containing(origin));
         // With no structures in the world settings, the world generation places no pieces: this class does it.
         this.structures = level.structureManager().shouldGenerateStructures();
     }
@@ -206,13 +226,13 @@ public final class VillageGeneration {
      * @param origin     the position of the source: the box of the village does not contain it
      * @param startLevel the start level
      * @param style      the name of the style, or empty for the style of the site
-     * @param progress   gets the share of the ready chunks of the box, in percent, during the wait for the chunks
+     * @param progress   gets the progress of the search and of the wait for the chunks
      * @param ended      gets the end of the generation, the village if the generation places one, and the number of
      *                   the sites that the water rule of the heart refuses
      * @return false if a generation runs already: this generation does not start
      */
     static boolean start(ServerLevel level, FortifiedVillageStructure structure, BlockPos origin, int startLevel,
-            Optional<String> style, IntConsumer progress, Ended ended) {
+            Optional<String> style, Progress progress, Ended ended) {
         if (running != null) {
             return false;
         }
@@ -248,6 +268,9 @@ public final class VillageGeneration {
     }
 
     private void tick(long startNanos) {
+        if ((phase == Phase.SEARCH || phase == Phase.LAYOUT) && ++searchTicks % SEARCH_TICKS == 0) {
+            progress.search(candidate * 100 / candidates.size());
+        }
         switch (phase) {
             case SEARCH -> search(startNanos);
             case LAYOUT -> readLayout();
@@ -264,8 +287,8 @@ public final class VillageGeneration {
 
     /** Looks for the next start chunk that is far from the other villages, and starts the layout of its village. */
     private void search(long startNanos) {
-        while (candidates.hasNext()) {
-            ChunkPos chunk = candidates.next();
+        while (candidate < candidates.size()) {
+            ChunkPos chunk = candidates.get(candidate++);
             if (VillageCommands.farFromVillages(level, structure, chunk, startLevel)) {
                 startChunk = chunk;
                 Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(),
@@ -397,7 +420,7 @@ public final class VillageGeneration {
                     + " {} of {}", startChunk, TIMEOUT_SECONDS, ready, chunks.size());
             end(End.TIMEOUT, Optional.empty());
         } else if (++waitTicks % PROGRESS_TICKS == 0) {
-            progress.accept(ready * 100 / chunks.size());
+            progress.chunks(ready * 100 / chunks.size());
         }
     }
 

@@ -17,6 +17,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestNeed;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestState;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quests;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -37,6 +38,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -545,6 +547,76 @@ public final class VillageRepairGameTests {
                     level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A village keeps the blocks of its generation when a template has another content: a different block is not
+     * damage, and the repairs find the damage after this change. In a world of an earlier plan version, a village with
+     * no saved content gets the same rule. The signs are not kept. A new piece in the place of the old one has no kept
+     * blocks.
+     */
+    @GameTest(template = "village/center", timeoutTicks = 200, batch = "village_repair_templates")
+    public static void repairsKeepTheBlocksOfAnotherTemplate(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = TestSupport.findHeart(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos heartPos = heart.getBlockPos();
+        BuilderSites.stop(level);
+        VillageHearts.register(level, heartPos);
+        helper.assertTrue(heart.getLayout().scan(level, heartPos), "The heart must scan the village");
+        BlockPos origin = templateOrigin(helper, heartPos);
+        VillageReference.Piece piece = new VillageReference.Piece(CENTER, origin, Rotation.NONE);
+        VillageReference reference = new VillageReference(List.of(piece));
+        heart.setRepairReference(reference);
+        Villager builder = VillageFolk.spawn(level, heartPos, ModProfessions.BUILDER.get());
+        helper.assertTrue(builder != null, "The builder must spawn");
+        VillageRepairData data = VillageRepairData.get(level);
+        BlockPos old = origin.offset(WALL.get(0));
+        BlockPos torch = origin.offset(TORCH);
+
+        level.setBlock(old, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        data.addContents(heartPos, Map.of(piece, 0));
+        helper.assertTrue(VillageRepairs.check(level, heart).isEmpty(),
+                "A block of another template must not start a repair");
+        helper.assertTrue(data.isOldBlock(heartPos, old), "The village must keep the block of the other template");
+        helper.assertTrue(data.contents(heartPos).get(piece) != 0, "The village must save the content of the template");
+
+        level.setBlock(torch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        Optional<BuilderSite> site = VillageRepairs.check(level, heart);
+        helper.assertTrue(site.isPresent() && site.get().repairPositions().equals(Set.of(torch)),
+                "The repair must be the torch only: " + site.map(BuilderSite::repairPositions));
+        BuilderSites.stop(level);
+
+        data.forget(heartPos);
+        int plan = VillagePlanVersion.current();
+        VillagePlanVersion.set(PlanVersion.FIRST);
+        try {
+            helper.assertTrue(VillageRepairs.check(level, heart).isEmpty(),
+                    "The first check of a village of an earlier plan version must not start a repair");
+        } finally {
+            VillagePlanVersion.set(plan);
+        }
+        helper.assertTrue(data.isOldBlock(heartPos, old), "The village of an earlier plan version must keep its blocks");
+
+        data.forget(heartPos);
+        level.setBlock(old, ModBlocks.JOB_SIGN.get().defaultBlockState(), Block.UPDATE_ALL);
+        data.addContents(heartPos, Map.of(piece, 0));
+        site = VillageRepairs.check(level, heart);
+        helper.assertTrue(site.isPresent() && !data.isOldBlock(heartPos, old),
+                "The repairs must move a sign to its place in the template");
+        BuilderSites.stop(level);
+
+        data.forget(heartPos);
+        VillageReference.Piece other = new VillageReference.Piece(CENTER, origin.above(100), Rotation.NONE);
+        data.addContents(heartPos, Map.of(other, 0));
+        data.addOldBlocks(heartPos, Set.of(old));
+        level.setBlock(origin.offset(WALL.get(1)), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(VillageRepairs.check(level, heart).isPresent() && !data.isOldBlock(heartPos, old),
+                "A new piece must have no kept blocks");
+        BuilderSites.stop(level);
+        data.forget(heartPos);
+        builder.discard();
+        level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.succeed();
     }
 
     /**
