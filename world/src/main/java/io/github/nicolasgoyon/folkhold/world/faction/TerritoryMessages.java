@@ -199,7 +199,7 @@ public final class TerritoryMessages {
         // A second key for a name that starts with a vowel: some languages change the word before it ("d'").
         boolean vowel = !faction.name().isEmpty() && VOWELS.indexOf(faction.name().charAt(0)) >= 0;
         Component title = Component.translatable("message.folkhold_world.territory_title" + (vowel ? ".vowel" : ""),
-                faction.name()).withColor(faction.color());
+                faction.name()).withColor(FactionVisuals.textColor(faction.color()));
         showTitle(player, title, Component.translatable("message.folkhold_world.territory_entry", tier),
                 faction.color());
     }
@@ -208,7 +208,7 @@ public final class TerritoryMessages {
     private static void showPillagerTitle(ServerPlayer player) {
         Component tier = tierLabel(PillagerFaction.tier(player.level().getServer(), player.getUUID()));
         Component title = Component.translatable("message.folkhold_world.pillager_territory_title")
-                .withColor(PillagerFaction.COLOR);
+                .withColor(FactionVisuals.textColor(PillagerFaction.COLOR));
         showTitle(player, title, Component.translatable("message.folkhold_world.territory_entry", tier),
                 PillagerFaction.COLOR);
     }

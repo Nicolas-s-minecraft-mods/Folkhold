@@ -2,10 +2,10 @@ package io.github.nicolasgoyon.folkhold.world.pillager;
 
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerReputation;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
+import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 
 /**
@@ -32,9 +32,9 @@ public final class PillagerFaction {
     private PillagerFaction() {
     }
 
-    /** The name of the faction in its color: "Pillagers". */
+    /** The name of the faction in its color, lighter for a text: "Pillagers". */
     public static MutableComponent name() {
-        return Component.translatable(NAME_KEY).withStyle(style -> style.withColor(TextColor.fromRgb(COLOR)));
+        return Component.translatable(NAME_KEY).withColor(FactionVisuals.textColor(COLOR));
     }
 
     /** The reputation of a player with the pillagers. */
