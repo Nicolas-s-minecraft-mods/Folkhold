@@ -90,7 +90,9 @@ public final class CellarTemplateGameTests {
         helper.succeed();
     }
 
-    /** At night, a villager in the street walks into its home, goes down the stair and sleeps in its bed in the cellar. */
+    /**
+     * At night, a villager in the street walks into its home, goes down the stair and sleeps in its bed in the cellar.
+     */
     @GameTest(template = "arena_large", timeoutTicks = SLEEP_TICKS, batch = "cellar_sleep", skyAccess = true)
     public static void villagerSleepsInTheCellar(GameTestHelper helper) {
         TestSupport.buildFloor(helper, GROUND);

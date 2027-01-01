@@ -14,8 +14,9 @@ import net.minecraft.util.FormattedCharSequence;
  * A toast: a small parchment note at the top right of the screen for some seconds, in place of a chat message for
  * an important event (a warning of a guard, the result of a quest).
  *
- * <p>A mark at the left gives the tone with its color and its glyph. The title has at most {@link #TITLE_LINES} lines, the second text
- * at most {@link #DETAIL_LINES} lines. The texts of the notices fit in these lines in each language of the mod.
+ * <p>A mark at the left gives the tone with its color and its glyph. The title has at most {@link #TITLE_LINES} lines,
+ * the second text at most {@link #DETAIL_LINES} lines. The texts of the notices fit in these lines in each language of
+ * the mod.
  */
 public class UiToast implements Toast {
     private static final int WIDTH = 194;

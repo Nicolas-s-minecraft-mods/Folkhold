@@ -185,7 +185,8 @@ public final class VillageWorkers {
         meetingBlock = place.market() ? ModBlocks.buildingSign(BuildingSignKind.MARKET) : Blocks.BELL;
         if (place.market()) {
             return ensurePoi(level, place.point(), ModPoiTypes.MARKET_SIGN_KEY, ModPoiTypes.MARKET_SIGN,
-                    state -> state.is(ModBlocks.buildingSign(BuildingSignKind.MARKET))) ? Optional.of(place.point()) : Optional.empty();
+                    state -> state.is(ModBlocks.buildingSign(BuildingSignKind.MARKET)))
+                    ? Optional.of(place.point()) : Optional.empty();
         }
         List<BlockPos> bells = heart.getLayout().bells();
         Optional<BlockPos> bell = bells.stream().filter(place.area()::isInside).findFirst()

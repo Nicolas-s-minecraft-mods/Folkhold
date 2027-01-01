@@ -128,8 +128,9 @@ public final class FreeVillageGameTests {
     }
 
     /**
-     * Each culture has its own landmarks: a church and a tavern from the level of a village, a market hall from the level
-     * of a town, and a town hall from the level of a city. A village of Valeholm or Sunreach of an earlier plan version has no landmark.
+     * Each culture has its own landmarks: a church and a tavern from the level of a village, a market hall from the
+     * level of a town, and a town hall from the level of a city. A village of Valeholm or Sunreach of an earlier plan
+     * version has no landmark.
      */
     @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
     public static void eachCultureHasItsLandmarks(GameTestHelper helper) {
@@ -159,14 +160,18 @@ public final class FreeVillageGameTests {
         helper.succeed();
     }
 
-    /** The capital of each culture has the grand town hall. A city, and a capital of an earlier plan version, have not. */
+    /**
+     * The capital of each culture has the grand town hall. A city, and a capital of an earlier plan version, have not.
+     */
     @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
     public static void onlyACapitalHasTheGrandTownHall(GameTestHelper helper) {
-        Map<String, String> grand = Map.of("ashmark", "belfry_hall", "valeholm", "high_hall", "sunreach", "crown_palace");
+        Map<String, String> grand = Map.of("ashmark", "belfry_hall", "valeholm", "high_hall", "sunreach",
+                "crown_palace");
         List<String> problems = new ArrayList<>();
         for (Style style : STYLES) {
             for (int villageLevel : new int[] {CITY, CAPITAL}) {
-                compareKind(helper.getLevel(), style, villageLevel, "town_hall", grand, villageLevel == CAPITAL, problems);
+                compareKind(helper.getLevel(), style, villageLevel, "town_hall", grand,
+                        villageLevel == CAPITAL, problems);
                 BuildingPlanGameTests.atVersion(PlanVersion.GRAND_TOWN_HALLS - 1, () -> {
                     compareKind(helper.getLevel(), style, villageLevel, "town_hall", grand, false, problems);
                     return problems;
@@ -196,10 +201,13 @@ public final class FreeVillageGameTests {
         helper.succeed();
     }
 
-    /** A city and a capital have the coaching inn of their culture. A town, and a city of an earlier version, have not. */
+    /**
+     * A city and a capital have the coaching inn of their culture. A town, and a city of an earlier version, have not.
+     */
     @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
     public static void aCityHasTheCoachingInn(GameTestHelper helper) {
-        Map<String, String> inns = Map.of("ashmark", "post_house", "valeholm", "guest_hall", "sunreach", "caravanserai");
+        Map<String, String> inns = Map.of("ashmark", "post_house", "valeholm", "guest_hall", "sunreach",
+                "caravanserai");
         List<String> problems = new ArrayList<>();
         for (Style style : STYLES) {
             for (int villageLevel : new int[] {TOWN, CITY, CAPITAL}) {
@@ -220,7 +228,8 @@ public final class FreeVillageGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 40, batch = "free_village")
     public static void aVillageHasTheChapelOfItsCulture(GameTestHelper helper) {
-        Map<String, String> chapels = Map.of("ashmark", "chapel_", "valeholm", "turf_chapel", "sunreach", "blue_chapel");
+        Map<String, String> chapels = Map.of("ashmark", "chapel_", "valeholm", "turf_chapel", "sunreach",
+                "blue_chapel");
         Map<String, String> churches = Map.of("ashmark", "chapel_", "valeholm", "stave_church", "sunreach",
                 "dome_temple");
         List<String> problems = new ArrayList<>();
@@ -252,7 +261,9 @@ public final class FreeVillageGameTests {
         }
     }
 
-    /** Adds a problem if the kinds of the landmarks of the culture in the needs of a level are not the expected kinds. */
+    /**
+     * Adds a problem if the kinds of the landmarks of the culture in the needs of a level are not the expected kinds.
+     */
     private static void compareLandmarks(ServerLevel level, Style style, int villageLevel, List<String> expected,
             List<String> problems) {
         FreeNeeds needs = needs(level, style, villageLevel, Optional.empty());
@@ -304,8 +315,8 @@ public final class FreeVillageGameTests {
     }
 
     /**
-     * A town, a city and a capital next to a river have the watermill of their culture near the water. A village, a town
-     * on dry ground and a town of an earlier plan version have not.
+     * A town, a city and a capital next to a river have the watermill of their culture near the water. A village, a
+     * town on dry ground and a town of an earlier plan version have not.
      */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village_water")
     public static void aTownNextToARiverHasAWatermill(GameTestHelper helper) {
@@ -333,7 +344,9 @@ public final class FreeVillageGameTests {
         helper.succeed();
     }
 
-    /** Adds a problem if the plan of a level on a flat site has not the expected number of watermills near the water. */
+    /**
+     * Adds a problem if the plan of a level on a flat site has not the expected number of watermills near the water.
+     */
     private static void compareMills(ServerLevel level, Style style, int villageLevel, boolean[] water,
             Map<String, String> mills, int expected, List<String> problems) {
         FreeNeeds needs = needs(level, style, villageLevel, Optional.empty());

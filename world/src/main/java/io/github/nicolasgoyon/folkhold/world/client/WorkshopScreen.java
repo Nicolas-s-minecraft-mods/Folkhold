@@ -201,7 +201,8 @@ public class WorkshopScreen extends UiScreen {
     /** The styles of a building, and its culture when the building is for one culture of these styles only. */
     private static Component cultures(Definition definition) {
         Component names = styleNames(definition.styles());
-        return definition.cultureStyle().map(culture -> (Component) names.copy().append(", ").append(styleName(culture)))
+        return definition.cultureStyle()
+                .map(culture -> (Component) names.copy().append(", ").append(styleName(culture)))
                 .orElse(names);
     }
 
@@ -646,8 +647,9 @@ public class WorkshopScreen extends UiScreen {
     private static void define(WorkshopEntry entry, String type, Optional<String> job, int tier, List<String> styles,
             boolean palette) {
         Definition now = entry.definition();
-        ClientWorkshop.send("define", entry.index(), new Definition(now.id(), type, job, tier, styles, now.culture(), now.pools(),
-                palette, now.author(), now.source(), now.license()).save());
+        ClientWorkshop.send("define", entry.index(),
+                new Definition(now.id(), type, job, tier, styles, now.culture(), now.pools(),
+                        palette, now.author(), now.source(), now.license()).save());
     }
 
     private static void origin(WorkshopEntry entry, String author, String source, String license) {
@@ -666,8 +668,8 @@ public class WorkshopScreen extends UiScreen {
                                     : filters.type();
                     Definition definition = new Definition(Identifier.withDefaultNamespace("new"), type, job,
                             Math.max(1, filters.tier()), List.of(filters.culture() == null ? BuildingFiles.BASE
-                                    : filters.culture()), Optional.empty(), Map.of(), false, ClientWorkshop.author(), Definition.SOURCE,
-                            "CC-BY-4.0");
+                                    : filters.culture()), Optional.empty(), Map.of(), false, ClientWorkshop.author(),
+                            Definition.SOURCE, "CC-BY-4.0");
                     CompoundTag data = new CompoundTag();
                     data.putString("Name", values.get(0));
                     data.put("Definition", definition.save());
