@@ -595,7 +595,8 @@ public final class VillageRepairGameTests {
         } finally {
             VillagePlanVersion.set(plan);
         }
-        helper.assertTrue(data.isOldBlock(heartPos, old), "The village of an earlier plan version must keep its blocks");
+        helper.assertTrue(data.isOldBlock(heartPos, old),
+                "The village of an earlier plan version must keep its blocks");
 
         data.forget(heartPos);
         level.setBlock(old, ModBlocks.JOB_SIGN.get().defaultBlockState(), Block.UPDATE_ALL);

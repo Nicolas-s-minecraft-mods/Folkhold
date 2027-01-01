@@ -38,8 +38,8 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.minecraft.world.level.pathfinder.Path;
 
 /**
- * In-game test of the walls of a plan with a free outline (see {@link FreeWalls}): a small village between 2 rivers, and
- * a village on the 2 banks of a river. Each test makes its site far from the other tests.
+ * In-game test of the walls of a plan with a free outline (see {@link FreeWalls}): a small village between 2 rivers,
+ * and a village on the 2 banks of a river. Each test makes its site far from the other tests.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class FreeWallGameTests {
@@ -85,9 +85,9 @@ public final class FreeWallGameTests {
     }
 
     /**
-     * A village with a river in its middle has ground on the 2 banks, a bridge with a wide deck and a gate on each bank.
-     * With the gates closed, a villager has a path over the bridge to the street behind each gate of the other bank.
-     * The raids find an approach for each gate, with a path to the plaza.
+     * A village with a river in its middle has ground on the 2 banks, a bridge with a wide deck and a gate on each
+     * bank. With the gates closed, a villager has a path over the bridge to the street behind each gate of the other
+     * bank. The raids find an approach for each gate, with a path to the plaza.
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "free_walls_banks")
     public static void villageOnTwoBanksHasABridge(GameTestHelper helper) {
@@ -163,7 +163,8 @@ public final class FreeWallGameTests {
         pieces.addAll(FreeWalls.of(level.getServer().getStructureManager(), site, wall, structure.wall()));
         // A bridge from the save of a chunk has the same blocks.
         StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(level);
-        pieces.replaceAll(piece -> piece instanceof PierPiece ? new PierPiece(context, piece.createTag(context)) : piece);
+        pieces.replaceAll(piece -> piece instanceof PierPiece
+                ? new PierPiece(context, piece.createTag(context)) : piece);
         pieces.forEach(piece -> FreeSites.build(level, piece));
         if (wall.gateways().size() < 2 || wall.gateways().stream().noneMatch(WallSurface.Gateway::bridge)) {
             problems.add("wrong gates: " + wall.gateways());

@@ -40,6 +40,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -112,6 +113,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       The move control does not follow a diagonal line: the villager slides along the block of the step. Thus a
  *       diagonal jump onto a water cauldron next to a corner under an eave stops under the eave, and the villager
  *       jumps there all night.</li>
+ *   <li>A villager of a faction village has room for its head on each step between 2 floors of different heights (see
+ *       {@code Evaluator.hasStepRoom}). A path from a low block, for example a flower pot, starts on the top of the
+ *       block. A flower pot is next to a cloth that is 2 blocks above the floor at the front of a dye works: a
+ *       villager on the pot goes off it on another side.</li>
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
@@ -232,6 +237,8 @@ public final class FolkNavigation extends GroundPathNavigation {
      * feet and at the head, as in the vanilla check of a jump: a box that only touches a block has no collision.
      */
     private static final double COLLISION_MARGIN = 0.001;
+    /** The feet of a villager on a low block are at the top of the block, with this margin in blocks. */
+    private static final double LOW_BLOCK_MARGIN = 0.01;
 
     /**
      * After a long search with no complete path, the searches to the same targets give the failed path again for this
@@ -1673,10 +1680,15 @@ public final class FolkNavigation extends GroundPathNavigation {
          * example a barrel. Then the corner on this side is in the cell of the block next to the box. This cell can
          * be across a corner of 2 blocks, for example a fence post and a barrel. The mob cannot walk to it, and it
          * stays in the corner. This rule makes the box smaller by a very small margin, and takes the first corner of
-         * this box that is a start.
+         * this box that is a start. A villager of a faction village on a low block, for example a flower pot, starts
+         * on the top of this block (see {@link #isOnLowBlock}).
          */
         @Override
         public Node getStart() {
+            BlockPos above = mob.blockPosition().above();
+            if (folk && isOnLowBlock() && canStartAt(above)) {
+                return getStartNode(above);
+            }
             Node start = super.getStart();
             AABB box = mob.getBoundingBox().deflate(BOX_MARGIN, 0.0, BOX_MARGIN);
             if (isUnder(box, start.x, start.z)) {
@@ -1692,6 +1704,20 @@ public final class FolkNavigation extends GroundPathNavigation {
                 }
             }
             return start;
+        }
+
+        /**
+         * True if the mob stands on a block in its own cell that is not a start, for example a flower pot or a bed.
+         * The paths of other mobs onto this block end at the cell above it. With a vanilla start in a cell next to the
+         * block, the first step has no check of the room for the head of the villager.
+         */
+        private boolean isOnLowBlock() {
+            BlockPos feet = mob.blockPosition();
+            CollisionGetter level = currentContext.level();
+            VoxelShape shape = level.getBlockState(feet).getCollisionShape(level, feet);
+            return mob.onGround() && !shape.isEmpty()
+                    && Math.abs(feet.getY() + shape.max(Direction.Axis.Y) - mob.getY()) < LOW_BLOCK_MARGIN
+                    && !canStartAt(feet);
         }
 
         private static boolean isUnder(AABB box, int x, int z) {
@@ -1742,7 +1768,8 @@ public final class FolkNavigation extends GroundPathNavigation {
         protected Node findAcceptedNode(int x, int y, int z, int verticalDeltaLimit, double nodeFloorLevel,
                 Direction direction, PathType pathType) {
             Node node = super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, pathType);
-            if (node != null && folk && node.type == PathType.WALKABLE && (!fits(node) || !hasJumpRoom(node))) {
+            if (node != null && folk && node.type == PathType.WALKABLE && (!fits(node) || !hasJumpRoom(node)
+                    || !hasStepRoom(node))) {
                 return null;
             }
             if (node != null && folk && crossesOpenTrapdoor(node)) {
@@ -1837,6 +1864,39 @@ public final class FolkNavigation extends GroundPathNavigation {
                     floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half,
                     Math.max(from.x, node.x) + 0.5 + half, floor + mob.getBbHeight() - COLLISION_MARGIN,
                     Math.max(from.z, node.z) + 0.5 + half));
+        }
+
+        /**
+         * True if the villager has room for a step between 2 floors of different heights. The villager goes over the
+         * side between the 2 nodes at the height of the higher floor. Thus its box at this height, over the 2 nodes,
+         * must touch no block. For example, a villager on a flower pot is 0.375 blocks higher than the floor: its head
+         * touches a block that is 2 blocks above the floor next to the pot, and the villager stays on the pot. A stair
+         * has 2 heights in its cell: this rule does not apply to it. A jump has its own rule (see
+         * {@link #hasJumpRoom}).
+         */
+        private boolean hasStepRoom(Node node) {
+            Node from = expanded;
+            if (from == null || isOnStair(from) || isOnStair(node)) {
+                return true;
+            }
+            double start = getFloorLevel(new BlockPos(from.x, from.y, from.z));
+            double end = getFloorLevel(new BlockPos(node.x, node.y, node.z));
+            if (start == end || end - start > mob.maxUpStep()) {
+                return true;
+            }
+            double floor = Math.max(start, end);
+            double half = mob.getBbWidth() / 2.0;
+            return currentContext.level().noCollision(new AABB(Math.min(from.x, node.x) + 0.5 - half,
+                    floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half,
+                    Math.max(from.x, node.x) + 0.5 + half, floor + mob.getBbHeight() - COLLISION_MARGIN,
+                    Math.max(from.z, node.z) + 0.5 + half));
+        }
+
+        /** True if a node is in the cell of a stair or on a stair. */
+        private boolean isOnStair(Node node) {
+            BlockPos pos = new BlockPos(node.x, node.y, node.z);
+            return currentContext.getBlockState(pos).getBlock() instanceof StairBlock
+                    || currentContext.getBlockState(pos.below()).getBlock() instanceof StairBlock;
         }
 
         /**

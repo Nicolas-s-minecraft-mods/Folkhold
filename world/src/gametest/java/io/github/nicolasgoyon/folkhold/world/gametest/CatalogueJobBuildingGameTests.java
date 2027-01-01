@@ -111,7 +111,8 @@ public final class CatalogueJobBuildingGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_job_buildings")
     public static void apiariesHaveRowsOfHivesAndFlowers(GameTestHelper helper) {
-        checkJob(helper, "beekeeper", List.of(new Need("hive", block -> block == Blocks.BEEHIVE || block == Blocks.BEE_NEST, 6),
+        checkJob(helper, "beekeeper",
+                List.of(new Need("hive", block -> block == Blocks.BEEHIVE || block == Blocks.BEE_NEST, 6),
                 new Need("flower", block -> block.defaultBlockState().is(BlockTags.SMALL_FLOWERS)
                         || block.defaultBlockState().is(BlockTags.FLOWER_POTS), 4),
                 new Need("barrel", block -> block == Blocks.BARREL, 1)));

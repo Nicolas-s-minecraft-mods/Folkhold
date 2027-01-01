@@ -69,7 +69,8 @@ public final class SignEmblemGameTests {
             helper.assertTrue(jobs.contains(FolkholdWorld.MOD_ID + ":" + kind.job()), kind + " has no job file");
         }
         for (String job : List.of("test_pack:potter", "test_pack:baker", TEST_JOB)) {
-            helper.assertTrue(ModBlocks.jobSign(job) == ModBlocks.JOB_SIGN.get(), "The sign of " + job + " is not blank");
+            helper.assertTrue(ModBlocks.jobSign(job) == ModBlocks.JOB_SIGN.get(),
+                    "The sign of " + job + " is not blank");
         }
         helper.succeed();
     }
@@ -96,7 +97,8 @@ public final class SignEmblemGameTests {
         helper.runAfterDelay(5, () -> {
             expected.forEach((pos, block) -> {
                 BlockState state = helper.getBlockState(pos);
-                helper.assertTrue(state.equals(block.withPropertiesOf(blank)), "Expected " + block + ", found " + state);
+                helper.assertTrue(state.equals(block.withPropertiesOf(blank)),
+                        "Expected " + block + ", found " + state);
                 helper.assertTrue(helper.getLevel().getPoiManager().exists(helper.absolutePos(pos),
                         type -> type.is(ModPoiTypes.JOB_SIGN_KEY)), "No point of interest for " + state);
                 boolean data = helper.getLevel().getBlockEntity(helper.absolutePos(pos)) != null;
@@ -151,8 +153,8 @@ public final class SignEmblemGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void anOldSignLoadsAsAPost(GameTestHelper helper) {
-        for (String block : new String[] {"folkhold_blocks:job_sign", "folkhold_blocks:job_sign_baker", "folkhold_blocks:building_sign_forge",
-            "folkhold_blocks:building_sign_house"}) {
+        for (String block : new String[] {"folkhold_blocks:job_sign", "folkhold_blocks:job_sign_baker",
+                "folkhold_blocks:building_sign_forge", "folkhold_blocks:building_sign_house"}) {
             CompoundTag tag = new CompoundTag();
             tag.putString("Name", block);
             CompoundTag properties = new CompoundTag();
@@ -183,8 +185,8 @@ public final class SignEmblemGameTests {
     }
 
     /**
-     * A sign is small: a suspended sign stays in its block, and a sign on the ground is less than 1.5 blocks high in the
-     * column of its block. The collision box of the post form is 1.5 blocks high.
+     * A sign is small: a suspended sign stays in its block, and a sign on the ground is less than 1.5 blocks high in
+     * the column of its block. The collision box of the post form is 1.5 blocks high.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void aSignStaysInItsBlock(GameTestHelper helper) {
@@ -213,10 +215,10 @@ public final class SignEmblemGameTests {
     public static void largeFacadesHaveTheirSignOverTheDoor(GameTestHelper helper) {
         frame(helper, "catalogue/ashmark/church/church_tower", ModBlocks.buildingSign(BuildingSignKind.CHURCH),
                 SignFrame.ASHMARK, SignForm.BOARD);
-        frame(helper, "catalogue/ashmark/stables/stables_yard", ModBlocks.jobSign(JobSignKind.STABLES), SignFrame.ASHMARK,
-                SignForm.BOARD);
-        frame(helper, "catalogue/sunreach/stables/stables_court", ModBlocks.jobSign(JobSignKind.STABLES), SignFrame.SUNREACH,
-                SignForm.BOARD);
+        frame(helper, "catalogue/ashmark/stables/stables_yard", ModBlocks.jobSign(JobSignKind.STABLES),
+                SignFrame.ASHMARK, SignForm.BOARD);
+        frame(helper, "catalogue/sunreach/stables/stables_court", ModBlocks.jobSign(JobSignKind.STABLES),
+                SignFrame.SUNREACH, SignForm.BOARD);
         helper.succeed();
     }
 
@@ -227,8 +229,10 @@ public final class SignEmblemGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void piecesHaveTheFrameOfTheirCulture(GameTestHelper helper) {
         frame(helper, "village/job_baker", ModBlocks.jobSign(JobSignKind.BAKER), SignFrame.ASHMARK, SignForm.WALL);
-        frame(helper, "village/valeholm/job_baker", ModBlocks.jobSign(JobSignKind.BAKER), SignFrame.VALEHOLM, SignForm.POST);
-        frame(helper, "village/sunreach/job_baker", ModBlocks.jobSign(JobSignKind.BAKER), SignFrame.SUNREACH, SignForm.POST);
+        frame(helper, "village/valeholm/job_baker", ModBlocks.jobSign(JobSignKind.BAKER), SignFrame.VALEHOLM,
+                SignForm.POST);
+        frame(helper, "village/sunreach/job_baker", ModBlocks.jobSign(JobSignKind.BAKER), SignFrame.SUNREACH,
+                SignForm.POST);
         frame(helper, "catalogue/ashmark/tavern/tavern_tall", ModBlocks.buildingSign(BuildingSignKind.TAVERN),
                 SignFrame.ASHMARK, SignForm.WALL);
         helper.succeed();
@@ -247,8 +251,8 @@ public final class SignEmblemGameTests {
 
     /**
      * The job sign of each house-workshop of the base style hangs on a bar out of the front wall (a street blade): a
-     * player who walks along the street sees its emblem. The middle of the emblem is 2.5 to 4 blocks over the street layer
-     * (y = 1), and a lantern stands on the bar.
+     * player who walks along the street sees its emblem. The middle of the emblem is 2.5 to 4 blocks over the street
+     * layer (y = 1), and a lantern stands on the bar.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void jobSignsHangOverTheStreet(GameTestHelper helper) {

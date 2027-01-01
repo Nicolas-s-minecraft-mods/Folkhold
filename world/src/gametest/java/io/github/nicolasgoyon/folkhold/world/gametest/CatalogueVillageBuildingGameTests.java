@@ -30,8 +30,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 /**
- * In-game tests of the village buildings of the catalogue with no job (folder {@code catalogue/} of the building files, see {@code tools/structures/village.py}). Each test reads the
- * template of the base variant and of each biome variant of each file of the type.
+ * In-game tests of the village buildings of the catalogue with no job (folder {@code catalogue/} of the building files,
+ * see {@code tools/structures/village.py}). Each test reads the template of the base variant and of each biome variant
+ * of each file of the type.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class CatalogueVillageBuildingGameTests {
@@ -98,8 +99,8 @@ public final class CatalogueVillageBuildingGameTests {
     }
 
     /**
-     * Each bank has the bank sign flat on a wall, the 4 bank chests, and a vault: the walls and the ceiling over the hall are
-     * bank wall blocks, except the door and the iron bars of the windows.
+     * Each bank has the bank sign flat on a wall, the 4 bank chests, and a vault: the walls and the ceiling over the
+     * hall are bank wall blocks, except the door and the iron bars of the windows.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "catalogue_village_buildings")
     public static void banksHaveAVaultAndFourChests(GameTestHelper helper) {
@@ -195,7 +196,8 @@ public final class CatalogueVillageBuildingGameTests {
      * The beds of each family of the catalogue homes at the tier 1, by the start of the building name: the least and
      * the most beds.
      */
-    private static final List<Family> HOME_FAMILIES = List.of(new Family("hut_", 1, 2), new Family("home_", 2, 4), new Family("cottage_", 2, 3),
+    private static final List<Family> HOME_FAMILIES = List.of(new Family("hut_", 1, 2), new Family("home_", 2, 4),
+            new Family("cottage_", 2, 3),
             new Family("townhouse_", 4, 6), new Family("longhouse_", 3, 4), new Family("farmhouse_", 3, 4),
             new Family("courtyard_farm", 3, 4), new Family("manor_", 6, 8), new Family("villa_", 6, 8));
 
