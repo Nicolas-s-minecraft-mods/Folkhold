@@ -212,6 +212,34 @@ public final class VillagerSleepGameTests {
     }
 
     /**
+     * 2 beds have the state of an occupied bed, and a villager sleeps in one of them. The heart frees the other bed
+     * only (see {@link VillageHomes#freeEmptyBeds}).
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, batch = "villager_sleep_empty_bed")
+    public static void occupiedBedWithNoSleeperBecomesFree(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos empty = new BlockPos(3, 1, 3);
+        BlockPos used = new BlockPos(6, 1, 6);
+        for (BlockPos head : List.of(empty, used)) {
+            helper.setBlock(head.west(), Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST)
+                    .setValue(BedBlock.PART, BedPart.FOOT));
+            helper.setBlock(head, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST)
+                    .setValue(BedBlock.PART, BedPart.HEAD).setValue(BedBlock.OCCUPIED, true));
+        }
+        Villager sleeper = helper.spawn(EntityType.VILLAGER, used);
+        TestSupport.atTestEnd(helper, sleeper::discard);
+        sleeper.startSleeping(helper.absolutePos(used));
+        int freed = VillageHomes.freeEmptyBeds(level, helper.absolutePos(empty), List.of(helper.absolutePos(empty),
+                helper.absolutePos(used)));
+        helper.assertTrue(freed == 1, "One bed must become free, not " + freed);
+        helper.assertFalse(helper.getBlockState(empty).getValue(BedBlock.OCCUPIED), "The empty bed must be free");
+        helper.assertTrue(helper.getBlockState(used).getValue(BedBlock.OCCUPIED) && sleeper.isSleeping(),
+                "The villager must keep its bed");
+        helper.succeed();
+    }
+
+    /**
      * The bed of a villager is {@value #FAR_BED} blocks away, more than the limit of the vanilla walk to the bed (150
      * blocks). The walk of the rest package gives a villager of a faction village the bed as its walk target (see
      * {@link WorkerBrains#fromEachDistance}). A villager with no village does not walk to the bed itself.
