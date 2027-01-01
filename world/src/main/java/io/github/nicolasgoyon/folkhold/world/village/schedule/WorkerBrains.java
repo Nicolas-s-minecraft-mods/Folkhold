@@ -161,13 +161,17 @@ public final class WorkerBrains {
      * and the activity of this schedule at once. An other villager loses a job sign as its job site (see
      * {@link #forgetJobSign}).
      *
+     * <p>A villager that the game loads is not in the level. The first build of its brain goals comes before the read
+     * of its profession, so a worker looks like a villager with no job. Thus a villager that is not in the level
+     * keeps its job site, and the check of the heart erases a wrong job sign.
+     *
      * @param villager the villager
      * @param brain    the new brain of the villager
      */
     public static void onBrainGoals(Villager villager, Brain<Villager> brain) {
         if (isWorker(villager)) {
             setSchedule(villager, brain, scheduleOf(villager));
-        } else {
+        } else if (villager.isAddedToLevel()) {
             forgetJobSign(villager, brain, null);
         }
     }
@@ -325,7 +329,7 @@ public final class WorkerBrains {
      * <p>The vanilla walk also has a limit of time. When the memory {@code CANT_REACH_WALK_TARGET_SINCE} is older than
      * this limit, the walk erases the memory {@code HOME} and releases the ticket of the bed, also for a villager that
      * sleeps in this bed. For a villager of a faction village, the memory gets the current time, and the villager keeps
-     * its bed. {@link io.github.nicolasgoyon.folkhold.world.village.VillageHomes#reroute} gives an other bed to a
+     * its bed. {@link io.github.nicolasgoyon.folkhold.world.village.VillageHomes#reroute} gives another bed to a
      * villager with no way to its bed.
      *
      * @param vanilla          the vanilla walk

@@ -1,6 +1,6 @@
 # Exploratory study: fill a walled town and make it grow in stages
 
-Issue: #1186. This study changes no code. The pictures have French labels: see [Labels of the pictures](#labels-of-the-pictures).
+Issue: #1186. This study changes no code.
 
 ## 1. The problem
 
@@ -18,7 +18,7 @@ solution must come mostly from the layout, not from more inhabitants.
 The picture below shows this state with the script of the study (56 buildings, 4 walls). The measured coverage is 15 %
 in the core, then 7 %, 5 % and 4 % in the bands.
 
-![Current state: empty enclosures](img/s0_actuel.png)
+![Current state: empty enclosures](img/s0_current.png)
 
 All the pictures of the study use the same final town of 56 buildings and the same seed. Thus the strategies stay
 comparable. The numbers are orders of magnitude for the pictures, not final settings.
@@ -163,7 +163,7 @@ and the convent are outside. 60 %: the new wall encloses the suburbs, the market
 has gardens, orchards and fields. 80 %: the band fills near the gates and along the street of the rampart. 100 %: new
 suburbs come in front of the gates of the second wall.
 
-![Strategy 1 – sheet of the stages](img/s1_planche.png)
+![Strategy 1 – sheet of the stages](img/s1_sheet.png)
 
 **Strengths.** The map shows the history of the town. The density is where the player expects it. The final coverage
 is about 15 % of the enclosed ground, and 6 % in the current state. The number of walls follows the real density, not
@@ -191,7 +191,7 @@ fish pond, a fairground near a gate. This is the model of Cologne or Florence.
 enclosed countryside. The buildings have the same distribution by band as the current state (10, 13, 16, 17): only the
 layout and the decoration change.
 
-![Strategy 2 – sheet of the stages](img/s2_planche.png)
+![Strategy 2 – sheet of the stages](img/s2_sheet.png)
 
 **Strengths.** A minimal change of the generator. The rank keeps its identity (number of walls). A solid historical
 model. The enclosed ground can hold a system of food or production.
@@ -213,7 +213,7 @@ wall again, a new segment comes. The old end wall stays as an inner wall.
 **What the player sees.** A core, then walled arms that extend along the main roads, the most important road first. The
 final silhouette is a cross.
 
-![Strategy 3 – sheet of the stages](img/s3_planche.png)
+![Strategy 3 – sheet of the stages](img/s3_sheet.png)
 
 **Strengths.** Very compact: 16 to 23 % of built ground at all the stages. No large empty area. A strong and
 recognizable silhouette. Each arm is a district with its gate, thus each road has an identity.
@@ -237,7 +237,7 @@ with its limits.
 **What the player sees.** A core, then a large wall cut into green plots. The houses appear first near the gates, then
 everywhere, then at the back of the plots.
 
-![Strategy 4 – sheet of the stages](img/s4_planche.png)
+![Strategy 4 – sheet of the stages](img/s4_sheet.png)
 
 **Strengths.** Deterministic and simple. The empty space reads as a planned development, thus as an intention. Final
 coverage of about 18 %. Near to the planned new towns, as the New Town of Prague [18].
@@ -253,11 +253,11 @@ coverage of about 18 %. Near to the planned new towns, as the New Town of Prague
 At 40 % of the population, the strategies show very different stages: suburbs in front of the gates (S1), a large wall
 that is almost farmland (S2), the first arms (S3), empty plots of a planned development (S4).
 
-![Comparison at 40 %](img/comparaison_40.png)
+![Comparison at 40 %](img/comparison_40.png)
 
 At 100 %, with the current state for reference:
 
-![Comparison at 100 %](img/comparaison_100.png)
+![Comparison at 100 %](img/comparison_100.png)
 
 | Strategy | Walls at the end | Built ground inside the wall | Suburbs | Difficulty |
 |---|---|---|---|---|
@@ -267,8 +267,8 @@ At 100 %, with the current state for reference:
 | S3 Star, walled suburbs | core + 4 arms | 18 % | yes, at the end of the arms | medium to high |
 | S4 Planned wall, plots | 2 | 18 % | no | low to medium |
 
-The script also writes one picture for each stage, in large format (about 1200 px wide): `s1_etape1.png` to
-`s1_etape5.png`, and the same for `s2`, `s3` and `s4`. These pictures are not in the repository. Run the script to get
+The script also writes one picture for each stage, in large format (about 1200 px wide): `s1_stage1.png` to
+`s1_stage5.png`, and the same for `s2`, `s3` and `s4`. These pictures are not in the repository. Run the script to get
 them (see [The script](#7-the-script)).
 
 ## 5. Recommendation
@@ -368,49 +368,3 @@ the future walls of strategy 1, target density of strategy 4.
     https://watabou.itch.io/medieval-fantasy-city-generator/devlog/3091/030-wall-less-layouts-city-outskirts-smooth-roads
 24. Watabou, "Experimenting" (log of the generator).
     https://watabou.itch.io/medieval-fantasy-city-generator/devlog/31287/experimenting
-
-## Labels of the pictures
-
-The pictures have French labels. This table gives the English word for each label.
-
-| French label | English |
-|---|---|
-| Légende | Legend |
-| Mur d'enceinte | Town wall |
-| Tour | Tower |
-| Porte (garde) | Gate (guard) |
-| Fossé, étang | Ditch, pond |
-| Place centrale | Central plaza |
-| Route principale | Main road |
-| Rue | Street |
-| Chemin | Track |
-| Bâtiment | Building |
-| Église, couvent | Church, convent |
-| Jardin, cour | Garden, yard |
-| Champ | Field |
-| Verger | Orchard |
-| Vigne | Vine |
-| Pré, pâture | Meadow, pasture |
-| Cimetière | Cemetery |
-| Marché, foire | Market, fair |
-| Sol nu intra-muros | Bare ground inside the walls |
-| Parcelle prévue | Planned plot |
-| Campagne | Countryside |
-| marché | market |
-| couvent | convent |
-| cimetière | cemetery |
-| vivier | fish pond |
-| État actuel – « enclos vides » | Current state – "empty enclosures" |
-| Stratégie 1 – Noyau muré, faubourgs, nouveau mur quand c'est plein | Strategy 1 – Walled core, suburbs, new wall when the town is full |
-| Stratégie 2 – Grandes enceintes fixes, terres cultivées dedans | Strategy 2 – Large fixed walls, farmland inside |
-| Stratégie 3 – Croissance en étoile, faubourgs murés à part | Strategy 3 – Star growth, suburbs with their own walls |
-| Stratégie 4 – Enceinte planifiée à la taille finale, parcelles | Strategy 4 – Wall planned at the final size, plots |
-| S1 – Noyau, faubourgs, nouveau mur | S1 – Core, suburbs, new wall |
-| S2 – Grandes enceintes cultivées | S2 – Large farmed walls |
-| S3 – Étoile, faubourgs murés | S3 – Star, walled suburbs |
-| S4 – Enceinte planifiée, parcelles | S4 – Planned wall, plots |
-| Étape N – X % | Stage N – X % |
-| Même graine, même ville finale : 20 %, 40 %, 60 %, 80 % et 100 % de la population finale | Same seed, same final town: 20 %, 40 %, 60 %, 80 % and 100 % of the final population |
-| Comparaison à X % de la population finale | Comparison at X % of the final population |
-| Même nombre final de bâtiments (56) pour toutes les stratégies | Same final number of buildings (56) for all the strategies |
-| N bâtiments, N enceinte(s), N hors les murs, bâti/surface close : X % | N buildings, N wall(s), N outside the walls, built area / enclosed area: X % |

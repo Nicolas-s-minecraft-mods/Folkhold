@@ -213,7 +213,8 @@ public final class QuestBoards {
     /** A player who joins gets the rewards of the quests that completed while the player was away, and the HUD. */
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            for (QuestData.Reward reward : QuestData.get(player.level().getServer()).takePendingRewards(player.getUUID())) {
+            for (QuestData.Reward reward : QuestData.get(player.level().getServer())
+                    .takePendingRewards(player.getUUID())) {
                 Notices.send(player, pay(player, reward), null, Notices.Tone.GOOD);
             }
             sendLog(player);
@@ -695,7 +696,8 @@ public final class QuestBoards {
             return new Active(quest.id(), quest.target(), quest.giverJob().isEmpty()
                     ? Component.translatable("quest.folkhold_world.active.delivery", quest.count(),
                             itemName(quest.target())) : name(server, quest),
-                    progress, activeInfo(server, quest, progress), secondsLeft, action, blocked, ready, quest.failureReputation());
+                    progress, activeInfo(server, quest, progress), secondsLeft, action, blocked, ready,
+                    quest.failureReputation());
         }
         if (quest.kind() == QuestKind.HUNT) {
             Component progress = Component.translatable("quest.folkhold_world.active.progress",

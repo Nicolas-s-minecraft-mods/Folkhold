@@ -24,7 +24,9 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.Vec3;
 
-/** A village of the command {@code /folkhold village generate} for a test: its heart and its chunks, which stay loaded. */
+/**
+ * A village of the command {@code /folkhold village generate} for a test: its heart and its chunks, which stay loaded.
+ */
 final class GeneratedVillage {
     private final ServerLevel level;
     private final int margin;
@@ -32,7 +34,8 @@ final class GeneratedVillage {
     private BoundingBox forced;
 
     /**
-     * Makes the holder of a village. The end of the test removes the units, the cats and the inhabitants of the village.
+     * Makes the holder of a village. The end of the test removes the units, the cats and the inhabitants of the
+     * village.
      *
      * @param helper the helper of the test
      * @param margin the chunks stay loaded at this number of blocks around the scan area of the heart

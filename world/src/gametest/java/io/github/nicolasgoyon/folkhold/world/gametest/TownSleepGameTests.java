@@ -39,7 +39,9 @@ public final class TownSleepGameTests {
     private static final long EVENING = 12000L;
     /** The villagers have this number of ticks of night to get to their beds. */
     private static final int NIGHT_TICKS = 2400;
-    /** The test waits this number of ticks after the first night tick of the level, for the night check of the heart. */
+    /**
+     * The test waits this number of ticks after the first night tick of the level, for the night check of the heart.
+     */
     private static final int GATE_CHECK_TICKS = 100;
     /**
      * A gate that is open at the check of the gates closes in this number of ticks. An archer on its way to the next
@@ -122,8 +124,8 @@ public final class TownSleepGameTests {
                     long time = level.getGameTime();
                     helper.assertTrue(awake.isEmpty(), "Each villager with a bed must sleep in it after "
                             + nightTicks[0] + " ticks of night: " + awake.size() + " awake: " + awake.stream()
-                                    .limit(4).map(villager -> VillagerSleepGameTests.describe(level, villager) + " home "
-                                            + VillageHomes.home(level, villager).map(BlockPos::toShortString)
+                                    .limit(4).map(villager -> VillagerSleepGameTests.describe(level, villager)
+                                            + " home " + VillageHomes.home(level, villager).map(BlockPos::toShortString)
                                                     .orElse("none") + diagnostics.describe(level, villager, time))
                                     .toList());
                 })

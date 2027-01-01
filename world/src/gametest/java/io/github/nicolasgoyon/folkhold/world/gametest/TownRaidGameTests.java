@@ -105,7 +105,8 @@ public final class TownRaidGameTests {
                     for (GarrisonRole role : GarrisonRole.values()) {
                         units += role.count(town.heart().garrisonTraits());
                     }
-                    helper.assertTrue(town.heart().getLayout().isScanned() && !town.heart().getLayout().gates().isEmpty()
+                    helper.assertTrue(town.heart().getLayout().isScanned()
+                            && !town.heart().getLayout().gates().isEmpty()
                             && town.heart().getGarrison().aliveCount() == units, "The town must have its " + units
                                     + " units: " + town.heart().getGarrison().aliveCount());
                 })
@@ -166,8 +167,8 @@ public final class TownRaidGameTests {
 
     /**
      * The inner wall of a town is between a mob and its target, and the gates of this wall are far. A pillager with a
-     * villager as target does not stay at the wall: it goes to a gate. A guard goes through a gate and kills a raider on
-     * the other side of the wall.
+     * villager as target does not stay at the wall: it goes to a gate. A guard goes through a gate and kills a raider
+     * on the other side of the wall.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "town_inner_wall")
     public static void mobsGoAroundTheInnerWallToTheirTarget(GameTestHelper helper) {
@@ -198,9 +199,11 @@ public final class TownRaidGameTests {
                     end[0] = helper.getTick() + AROUND_TICKS;
                 })
                 .thenWaitUntil(() -> helper.assertTrue(helper.getTick() >= end[0]
-                        || !mobs.getLast().blockPosition().closerThan(start[0], LEAVE_REACH), "Waiting for the pillager"))
+                        || !mobs.getLast().blockPosition().closerThan(start[0], LEAVE_REACH),
+                        "Waiting for the pillager"))
                 .thenExecute(() -> helper.assertTrue(!mobs.getLast().blockPosition().closerThan(start[0], LEAVE_REACH),
-                        "The pillager must leave the inner wall: " + offset(mobs.getLast(), town.heart().getBlockPos())))
+                        "The pillager must leave the inner wall: "
+                                + offset(mobs.getLast(), town.heart().getBlockPos())))
                 .thenExecute(() -> {
                     mobs.forEach(Entity::discard);
                     Mob raider = spawn(level, EntityType.VINDICATOR, start[0], mobs);
