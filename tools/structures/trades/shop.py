@@ -197,7 +197,7 @@ def paper_terrace():
 
 
 def arrow_lane():
-    """The arrow lane (Ashmark, 9 x 9): a shooting lane goes along the street, with 2 targets under a small roof at its
+    """The arrow lane (Ashmark, 9 x 9): a shooting lane goes along the street, with 3 targets under a small roof at its
     end. The house of the fletcher has light boards between dark timbers, and an open window with a bench."""
     look = kit.Look("minecraft:cobblestone", "minecraft:birch_planks", v.DARK_STRIPPED, kit.DARK_ROOF, kit.SPRUCE_ROOF)
     t = v.open_ground(9, 13, 9)
@@ -208,9 +208,11 @@ def arrow_lane():
         v.window(t, x, 2, 5, "north", height=2)
     v.window(t, 4, 2, 8, "south")
     # The lane on the row 2: the targets in the west, and the stand of the archer in the east.
-    for z in (1, 2):
-        target(t, 0, z, 2 + z % 2)
-        v.log_post(t, 0, 3 if z == 2 else 0, 1, 4, v.DARK_STRIPPED)
+    # The first target stands at the street.
+    for z, y in ((0, 2), (1, 3), (2, 2)):
+        target(t, 0, z, y)
+    v.log_post(t, 0, 0, 3, 4, v.DARK_STRIPPED)
+    v.log_post(t, 0, 3, 1, 4, v.DARK_STRIPPED)
     for z in range(0, 4):
         t.set(0, 5, z, *v.slab(kit.DARK_ROOF[1]))
         t.set(1, 4, z, *v.slab(kit.DARK_ROOF[1], "top"))

@@ -166,9 +166,10 @@ def mead_hall():
     for x in (2, 6):
         v.log_post(t, x, 1, 6, 7, red)
     v.tavern_sign(t, 6, 6, 0)
-    # The porch: barrels of mead, a bench and a table.
-    for x, z, y in ((1, 2, 1), (1, 2, 2), (2, 3, 1)):
+    # The porch: a stack of barrels of mead at the wall, a bench and a table with a candle.
+    for x, z, y in ((1, 2, 1), (1, 2, 2), (2, 3, 1), (2, 3, 2), (3, 3, 1), (3, 3, 2)):
         kit.barrel(t, x, z, y, "north")
+    v.table(t, 6, 2)
     t.set(6, 1, 3, "minecraft:spruce_stairs", v.stairs("south"))
     # The louvre over the hearth.
     for z in (9, 11):

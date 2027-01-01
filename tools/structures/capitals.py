@@ -189,6 +189,10 @@ def high_hall():
             v.window(t, x, 3, z, side, height=2)
     for x in (4, 8, 12):
         v.window(t, x, 3, 19, "south", height=2)
+    # The 2 long cloths of the council hang on the posts of the porch.
+    for x in (5, 11):
+        for y in range(4, 8):
+            t.set(x, y, 2, "minecraft:yellow_wool" if y == 6 else "minecraft:blue_wool")
     # The 2 chimneys out of the line of the roof.
     for x in (0, 16):
         v.stack(t, x, 12, x, 13, 1, 15, lambda p: v.rubble(rng))

@@ -9542,7 +9542,7 @@ def witch_cone(t, cx, cz, y, roof=ROOF_DARK):
 def tower_cottage(home=True):
     """Herbalist C, the cottage with a tower room (9 x 9): an octagonal tower near the street corner with a tall
     pointed cap (the brewing room), a low cottage behind it with the beds, and a walled herb garden in front of the
-    cottage. The tower has a stone base and white daub walls. Herbs dry under the brim of the cap and under the eave of
+    cottage. The tower has a stone base and white daub walls with a band of moss. Herbs dry under the brim of the cap and under the eave of
     the cottage. The street row stays free in front of the entrance."""
     rng = random.Random(1303)
     t = open_ground(9, 16, 9)
@@ -9557,7 +9557,7 @@ def tower_cottage(home=True):
     for x in (0, 6):
         t.set(x, 4, 6, STRIPPED, LOG_Y)
         t.set(x, 4, 7, "minecraft:calcite")
-    # The tower: an octagon of 5 at x 4..8, z 1..5, a stone base, white daub, a band of logs, the pointed cap.
+    # The tower: an octagon of 5 at x 4..8, z 1..5, a stone base, white daub, a band of moss, a band of logs, the pointed cap.
     cells = {(4 + dx, 1 + dz) for dx, dz in octagon(5)}
     ring = ring_of(cells)
     for (x, z) in cells:
@@ -9566,8 +9566,10 @@ def tower_cottage(home=True):
         for y in range(1, 7):
             if y < 3:
                 t.set(x, y, z, rubble(rng, 0.35))
-            elif y < 6:
+            elif y < 5:
                 t.set(x, y, z, "minecraft:calcite")
+            elif y < 6:
+                t.set(x, y, z, "minecraft:moss_block")
             else:
                 t.set(x, y, z, STRIPPED, LOG_Y)
     # The room is open up to the cap: the scaffolding of the builders goes up in its middle.
@@ -13146,11 +13148,12 @@ def carpenter_pergola():
                 t.set(x, 4, z, "minecraft:acacia_slab", {"type": "bottom", "waterlogged": "false"})
     # Under the pergola: the saw frame on the west side, planks on the east side, a pile of jungle logs.
     saw_frame(t, 0, 2, 3, "acacia", "minecraft:stripped_jungle_log")
-    for y in (1, 2):
-        t.set(6, y, 2, "minecraft:acacia_planks")
-        t.set(7, y, 2, "minecraft:acacia_planks")
-    t.set(6, 3, 2, "minecraft:acacia_slab", {"type": "bottom", "waterlogged": "false"})
-    log_pile(t, 6, 3, 8, 4, 2, "jungle")
+    # A workbench and a new stool at the street, and light planks in 2 heights.
+    t.set(6, 1, 2, "minecraft:crafting_table")
+    chair(t, 6, 1, 1, "north", "birch")
+    t.set(7, 1, 2, "minecraft:birch_planks")
+    t.set(7, 2, 2, "minecraft:birch_slab", {"type": "bottom", "waterlogged": "false"})
+    log_pile(t, 6, 3, 8, 4, 2, "jungle", axis="z")
     # The shop: walls x 0..8, z 6..12 of cut red sandstone on a course of red sandstone, a flat roof and a parapet.
     floor_fill(t, 0, 6, 8, 12, 0, "minecraft:smooth_red_sandstone")
     walls(t, 0, 6, 8, 12, 1, 4, lambda x, y, z, corner: "minecraft:red_sandstone" if y == 1 or corner
