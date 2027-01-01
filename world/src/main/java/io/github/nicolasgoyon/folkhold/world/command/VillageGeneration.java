@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.command;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.StreetStyle;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSite;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.registry.ModTickets;
@@ -7,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillageReach;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -39,7 +41,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *
  * <ol>
  *   <li>{@link Phase#SEARCH}: it looks for the next start chunk that is far from the other villages (see
- *       {@link VillageCommands#farFromVillages}), the nearest first, for {@link #TICK_BUDGET_NANOS} at most in a
+ *       {@link VillageSpace}), the nearest first, for {@link #TICK_BUDGET_NANOS} at most in a
  *       tick. The source gets the progress of the search each {@link #SEARCH_TICKS} ticks.</li>
  *   <li>{@link Phase#LAYOUT}: a background thread calculates the layout of the village at this start chunk and the
  *       rings of its tier (see {@link VillageRings#planOfLevel}), as a worker thread of the world generation does.
@@ -169,6 +171,7 @@ public final class VillageGeneration {
     private final Progress progress;
     private final Ended ended;
     private final List<ChunkPos> candidates;
+    private final VillageSpace space;
     private final boolean structures;
     private Phase phase = Phase.SEARCH;
     /** The index of the next start chunk of the search. */
@@ -203,6 +206,7 @@ public final class VillageGeneration {
         this.ended = ended;
         this.ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getValue(VillageRings.STRUCTURE);
+        this.space = new VillageSpace(level, structure);
         this.candidates = VillageCommands.candidates(ChunkPos.containing(origin));
         // With no structures in the world settings, the world generation places no pieces: this class does it.
         this.structures = level.structureManager().shouldGenerateStructures();
@@ -281,6 +285,10 @@ public final class VillageGeneration {
         }
     }
 
+    private int reach(boolean maritime) {
+        return VillageReach.of(structure, startLevel, maritime);
+    }
+
     private static boolean hasTime(long startNanos) {
         return Util.getNanos() - startNanos < TICK_BUDGET_NANOS;
     }
@@ -289,12 +297,9 @@ public final class VillageGeneration {
     private void search(long startNanos) {
         while (candidate < candidates.size()) {
             ChunkPos chunk = candidates.get(candidate++);
-            if (VillageCommands.farFromVillages(level, structure, chunk, startLevel)) {
+            if (space.isFree(chunk, reach(style.filter(StreetStyle.MARITIME.name()::equals).isPresent()))) {
                 startChunk = chunk;
-                Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(),
-                        level.getChunkSource().getGenerator(), level.getChunkSource().getGenerator().getBiomeSource(),
-                        level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), chunk,
-                        level, structure.biomes()::contains);
+                Structure.GenerationContext context = space.context(chunk);
                 layoutTask = CompletableFuture.supplyAsync(() -> {
                     Optional<VillageRings.Planned> plan = VillageRings.planOfLevel(structure, context, startLevel,
                             variant -> !variant.cave() && style.map(name -> FortifiedVillageStructure
@@ -331,7 +336,10 @@ public final class VillageGeneration {
         StructureStart village = new StructureStart(structure, startChunk, 0,
                 new PiecesContainer(found.get().layout().pieces()));
         BoundingBox box = village.getBoundingBox();
-        if (box.isInside(origin.getX(), box.minY(), origin.getZ())) {
+        // The site gives the style of the village: a maritime village can have rings, and then it needs more space.
+        boolean maritime = found.get().layout().style().equals(StreetStyle.MARITIME);
+        if (box.isInside(origin.getX(), box.minY(), origin.getZ())
+                || (style.isEmpty() && maritime && !space.isFree(startChunk, reach(true)))) {
             phase = Phase.SEARCH;
             return;
         }
