@@ -161,13 +161,17 @@ public final class WorkerBrains {
      * and the activity of this schedule at once. An other villager loses a job sign as its job site (see
      * {@link #forgetJobSign}).
      *
+     * <p>A villager that the game loads is not in the level. The first build of its brain goals comes before the read
+     * of its profession, so a worker looks like a villager with no job. Thus a villager that is not in the level
+     * keeps its job site, and the check of the heart erases a wrong job sign.
+     *
      * @param villager the villager
      * @param brain    the new brain of the villager
      */
     public static void onBrainGoals(Villager villager, Brain<Villager> brain) {
         if (isWorker(villager)) {
             setSchedule(villager, brain, scheduleOf(villager));
-        } else {
+        } else if (villager.isAddedToLevel()) {
             forgetJobSign(villager, brain, null);
         }
     }
