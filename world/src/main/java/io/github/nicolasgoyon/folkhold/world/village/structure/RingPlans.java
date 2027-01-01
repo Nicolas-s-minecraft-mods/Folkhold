@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Side;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLine;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallOutline;
+import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
@@ -199,6 +200,7 @@ public final class RingPlans {
             while (pos.getY() > level.getMinY()) {
                 BlockState state = level.getBlockState(pos);
                 boolean natural = state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)
+                        || VillageClearing.isMushroom(state)
                         || (state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty());
                 if (!natural) {
                     break;
