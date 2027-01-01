@@ -61,13 +61,14 @@ public final class StreetSurface {
     }
 
     /**
-     * The height of the street on a cell: the height of the ground, or of the water near a gate on water. It has 1 block
-     * of difference from the plaza at most for each cell away from it.
+     * The height of the street on a cell: the height of the ground, or of the water near a gate on water. It has 1
+     * block of difference from the plaza at most for each cell away from it.
      */
     static int nearPlaza(PlanDraft draft, int cell) {
         Plaza plaza = draft.ground.plaza();
         int distance = plaza.distance(cell % draft.site.size(), cell / draft.site.size());
-        return Math.clamp(Math.max(draft.site.height(cell), nearWater(draft, cell)), plaza.height() - distance, plaza.height() + distance);
+        int height = Math.max(draft.site.height(cell), nearWater(draft, cell));
+        return Math.clamp(height, plaza.height() - distance, plaza.height() + distance);
     }
 
     /**
