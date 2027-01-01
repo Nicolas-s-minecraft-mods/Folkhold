@@ -28,7 +28,8 @@ The plaza, the market, the bank, the storehouse, the streets, the walls, the gat
 | The respawn point of a connected player | The bed goes during the site |
 | A block that the repairs keep in the place of the air of the template | It can belong to a player, for example the water of a bucket |
 | An item in a container, a book on a lectern, food on a campfire | The site would lose the item |
-| An item frame, a painting, an armor stand, a vehicle, an animal | They can belong to a player |
+| An item frame, a painting, an armor stand, a vehicle | They can belong to a player |
+| A tamed, named, saddled, leashed or ridden animal | It belongs to a player. The builders move the other animals out of their way |
 | A job sign with another job than the building | The post is not the post of the building file |
 | A cliff house | Its back is the rock |
 | A rancher or a shepherd | The animals of the pen live there |
