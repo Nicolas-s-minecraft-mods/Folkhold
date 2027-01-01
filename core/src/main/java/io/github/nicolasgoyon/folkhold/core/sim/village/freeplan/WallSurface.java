@@ -179,8 +179,9 @@ public final class WallSurface {
             } else {
                 for (int cell : draft.innerGates()) {
                     if (wall.line(cell)) {
-                        side(cell, false).filter(out -> isLevel(cell, out)).ifPresent(out -> open(new Gateway(cell, out, surface.height(cell), List.of(),
-                                false)));
+                        side(cell, false).filter(out -> isLevel(cell, out))
+                                .ifPresent(out -> open(new Gateway(cell, out, surface.height(cell), List.of(),
+                                        false)));
                     }
                 }
             }
@@ -198,8 +199,8 @@ public final class WallSurface {
         }
 
         /**
-         * The height of the floor of an outer gate: the street behind its rows, thus the village side of the gate has no
-         * step. The ramp in front of the gate takes the difference. A gate at the side of the plaza has no street.
+         * The height of the floor of an outer gate: the street behind its rows, thus the village side of the gate has
+         * no step. The ramp in front of the gate takes the difference. A gate at the side of the plaza has no street.
          */
         private int floor(int cell, Facing out) {
             if (draft.plaza(cell)) {

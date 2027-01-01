@@ -325,7 +325,7 @@ public final class WorkerBrains {
      * <p>The vanilla walk also has a limit of time. When the memory {@code CANT_REACH_WALK_TARGET_SINCE} is older than
      * this limit, the walk erases the memory {@code HOME} and releases the ticket of the bed, also for a villager that
      * sleeps in this bed. For a villager of a faction village, the memory gets the current time, and the villager keeps
-     * its bed. {@link io.github.nicolasgoyon.folkhold.world.village.VillageHomes#reroute} gives an other bed to a
+     * its bed. {@link io.github.nicolasgoyon.folkhold.world.village.VillageHomes#reroute} gives another bed to a
      * villager with no way to its bed.
      *
      * @param vanilla          the vanilla walk

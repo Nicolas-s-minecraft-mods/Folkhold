@@ -71,8 +71,8 @@ import net.minecraft.world.phys.AABB;
  *       heart.</li>
  *   <li>A building stays when it has a thing of a player: a block, an item in a container, an entity on a wall, an
  *       armor stand, a vehicle, an animal or the respawn point of a player (see {@link #isUntouched}). It also stays
- *       with a block of a player next to it: a room against its wall, or a torch on its wall. A house-workshop with a pen stays: its animals
- *       live there.</li>
+ *       with a block of a player next to it: a room against its wall, or a torch on its wall. A house-workshop with a
+ *       pen stays: its animals live there.</li>
  *   <li>A house-workshop stays when its post has another job than its building file: its job sign was changed.</li>
  *   <li>The site uses no materials (see {@link BuilderSites#startReplacement}). Thus no house stays open while its
  *       site waits for materials.</li>
@@ -301,10 +301,10 @@ public final class VillageRebuild {
      *
      * <ul>
      *   <li>In its box: no container with items or with loot, no lectern with a book, no campfire with food, no armor
-     *       stand, no vehicle, no animal, and no respawn point of a player of the server. A cat of the village does not
+     *       stand, no vehicle, no animal, and no respawn point of a connected player. A cat of the village does not
      *       count.</li>
-     *   <li>In its box and at {@value #MARGIN} block around it: no block of a player and no entity on a wall. A torch on
-     *       the outer side of a wall falls when the wall goes, and a room of a player can use the wall.</li>
+     *   <li>In its box and at {@value #MARGIN} block around it: no block of a player and no entity on a wall. A torch
+     *       on the outer side of a wall falls when the wall goes, and a room of a player can use the wall.</li>
      * </ul>
      *
      * @param level the level
@@ -335,15 +335,16 @@ public final class VillageRebuild {
      * @param respawn the respawn point of a player, or null
      * @return true if the player comes back in the box
      */
-    public static boolean isRespawnPoint(ServerLevel level, BoundingBox box, @Nullable ServerPlayer.RespawnConfig respawn) {
+    public static boolean isRespawnPoint(ServerLevel level, BoundingBox box,
+            @Nullable ServerPlayer.RespawnConfig respawn) {
         return respawn != null && respawn.respawnData().dimension().equals(level.dimension())
                 && box.isInside(respawn.respawnData().pos());
     }
 
     /**
      * True if an old building has a block in the place of the air of its template, and the repairs keep this block (see
-     * {@link TemplateChanges}). The block comes from another template or from a player: the data does not tell, thus the
-     * building stays.
+     * {@link TemplateChanges}). The block comes from another template or from a player: the data does not tell, thus
+     * the building stays.
      */
     private static boolean hasUnknownBlock(ServerLevel level, BlockPos heart, VillageReference.Piece piece) {
         VillageRepairData data = VillageRepairData.get(level);

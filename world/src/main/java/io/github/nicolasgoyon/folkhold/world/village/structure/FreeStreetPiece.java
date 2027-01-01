@@ -175,7 +175,8 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
         Set<Integer> deck = plan.ground().bridge().map(bridge -> Set.copyOf(bridge.cells(size))).orElse(Set.of());
         for (int cell = 0; cell < site.grid().cells(); cell++) {
             // The piece of the plaza gives its ground.
-            if (surface.street(cell) && !deck.contains(cell) && !plan.ground().plaza().contains(cell % size, cell / size)) {
+            if (surface.street(cell) && !deck.contains(cell)
+                    && !plan.ground().plaza().contains(cell % size, cell / size)) {
                 columns.put(cell, new Column(site.x(cell), site.z(cell), surface.height(cell) - 1,
                         surface.stair(cell).map(FreeStreetPiece::direction), Use.PATH));
             }

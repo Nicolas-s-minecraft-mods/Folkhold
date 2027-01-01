@@ -65,7 +65,7 @@ tasks.named('test', Test) {
 }
 
 tasks.named('check') {
-    dependsOn ':checkTranslations', ':spotlessCheck'
+    dependsOn ':checkTranslations', ':checkLineLength', ':spotlessCheck'
     // The build compiles the GameTests, so a compile error shows before the GameTest server runs.
     dependsOn 'compileGametestJava'
 }

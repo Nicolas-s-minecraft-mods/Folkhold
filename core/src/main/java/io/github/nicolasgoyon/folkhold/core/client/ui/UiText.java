@@ -155,8 +155,8 @@ public final class UiText {
      *
      * @return the width of the drawn text
      */
-    private static int drawFitted(GuiGraphicsExtractor graphics, Font font, Component text, float left, int y, int maxWidth,
-            int color) {
+    private static int drawFitted(GuiGraphicsExtractor graphics, Font font, Component text, float left, int y,
+            int maxWidth, int color) {
         int width = font.width(text);
         if (width <= maxWidth) {
             graphics.text(font, text, Math.round(left), y, color, false);
@@ -187,7 +187,8 @@ public final class UiText {
      *
      * @return the width of the drawn text
      */
-    public static int draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int maxWidth, int color) {
+    public static int draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int maxWidth,
+            int color) {
         return drawFitted(graphics, font, text, x, y, maxWidth, color);
     }
 
@@ -196,8 +197,8 @@ public final class UiText {
      *
      * @return the width of the drawn text
      */
-    public static int drawRight(GuiGraphicsExtractor graphics, Font font, Component text, int right, int y, int maxWidth,
-            int color) {
+    public static int drawRight(GuiGraphicsExtractor graphics, Font font, Component text, int right, int y,
+            int maxWidth, int color) {
         return drawFitted(graphics, font, text, right - fittedWidth(font, text, maxWidth), y, maxWidth, color);
     }
 
