@@ -1,5 +1,5 @@
 """The great churches of a capital: 17 x 25, larger than each church of a town (see landmarks.py). An import registers them
-in the CATALOGUE of village.py. Each church has a bell and the large sign over its door, and no bed."""
+in the CATALOGUE of village.py. Each church has a bell and its sign over its door, and no bed."""
 import random
 
 import village as v
