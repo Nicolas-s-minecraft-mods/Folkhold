@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -319,22 +320,33 @@ public final class VillageGeneration {
         phase = Phase.LAYOUT;
     }
 
-    /** The plan of the village at the first start chunk that accepts one. A background thread runs the method. */
+    /**
+     * The plan of the village at the first start chunk that accepts one. A background thread runs the method. It checks
+     * the sites at the same time on the other background threads: a layout comes only after the check of its site.
+     */
     private Tried firstVillage(List<Integer> tries) {
-        int wet = 0;
-        for (int index : tries) {
+        Predicate<FortifiedVillageStructure.Variant> variant = site -> !site.cave() && style.map(
+                name -> FortifiedVillageStructure.styleOf(site).name().equals(name)).orElse(true);
+        List<Site> sites = tries.parallelStream().map(index -> {
             Structure.GenerationContext context = space.context(candidates.get(index));
-            Optional<VillageRings.Planned> plan = VillageRings.planOfLevel(structure, context, startLevel,
-                    variant -> !variant.cave() && style.map(name -> FortifiedVillageStructure
-                            .styleOf(variant).name().equals(name)).orElse(true));
+            boolean accepted = structure.canStart(context, variant);
+            return new Site(index, accepted, !accepted
+                    && structure.site(context).equals(Optional.of(VillageSite.Result.WET_HEART)));
+        }).toList();
+        int wet = 0;
+        for (Site site : sites) {
+            wet += site.wet() ? 1 : 0;
+            Optional<VillageRings.Planned> plan = site.accepted() ? VillageRings.planOfLevel(structure,
+                    space.context(candidates.get(site.index())), startLevel, variant) : Optional.empty();
             if (plan.isPresent()) {
-                return new Tried(plan, index, wet);
-            }
-            if (structure.site(context).equals(Optional.of(VillageSite.Result.WET_HEART))) {
-                wet++;
+                return new Tried(plan, site.index(), wet);
             }
         }
         return new Tried(Optional.empty(), tries.getLast(), wet);
+    }
+
+    /** The check of the site of a start chunk: a village can start there, or the site has too much water. */
+    private record Site(int index, boolean accepted, boolean wet) {
     }
 
     private static boolean isMaritime(Optional<String> style) {
