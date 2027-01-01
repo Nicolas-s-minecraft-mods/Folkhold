@@ -222,6 +222,10 @@ def saw_hall(job, wood):
     plank_stack(t, 0, 1, 0, 1, 2, wood)
     plank_stack(t, 0, 3, 0, 4, 3, wood)
     plank_stack(t, 8, 3, 8, 4, 2, wood)
+    # The raw logs at the street show their cut ends.
+    for y in (1, 2, 3):
+        for z in (1, 2):
+            t.set(8, y, z, kit.log(wood, False), {"axis": "z"})
     kit.log_pile(t, 8, 8, 6, 7, kit.log(wood, False), tops=(3,), fixed=True)
     kit.crafting(t, 2, 7)
     kit.barrel(t, 3, 7)

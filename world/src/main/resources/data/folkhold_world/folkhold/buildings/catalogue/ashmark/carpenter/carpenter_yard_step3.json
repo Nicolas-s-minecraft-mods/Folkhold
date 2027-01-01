@@ -40,7 +40,7 @@
       "mount": "wall"
     },
     "beds": 6,
-    "work_blocks": 8
+    "work_blocks": 9
   },
   "pools": {
     "jobs_step3": 1

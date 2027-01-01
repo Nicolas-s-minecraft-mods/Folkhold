@@ -12977,7 +12977,7 @@ def saw_frame(t, x0, x1, z, wood="spruce", log="minecraft:stripped_oak_log"):
 
 def carpenter_yard():
     """Carpenter A, the timber yard (9 x 9, base): an open yard at the street with a tall saw frame on the west side and
-    a pile of birch logs on the east side. The workshop behind has walls of birch planks in an oak frame, a steep roof of
+    a workbench with light planks on the east side. The workshop behind has walls of birch planks in an oak frame, a steep roof of
     dark oak with its gable to the street, and an open bay of 3 blocks that shows the workbench. Barrels (the goods
     of the carpenter) stand at the bay."""
     rng = random.Random(1601)
@@ -12996,8 +12996,15 @@ def carpenter_yard():
     t.set(1, 1, 2, "minecraft:stonecutter", {"facing": "east"})
     t.set(1, 4, 2, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
     t.set(1, 3, 2, "minecraft:chain", {"axis": "y", "waterlogged": "false"})
-    # The log pile: x 6..8, z 1..3, birch logs along x, and 2 oak logs on their ends.
-    log_pile(t, 6, 1, 8, 3, 3, "birch")
+    # The workbench and a new stool at the street, the birch planks behind them, and 2 oak logs on their ends.
+    t.set(6, 1, 1, "minecraft:crafting_table")
+    chair(t, 8, 1, 1, "north", "birch")
+    for x in (6, 7, 8):
+        for z in (2, 3):
+            t.set(x, 1, z, "minecraft:birch_planks")
+            if z == 3:
+                t.set(x, 2, z, "minecraft:birch_planks")
+            t.set(x, z, z, "minecraft:birch_slab", {"type": "bottom", "waterlogged": "false"})
     for z in (1, 3):
         t.set(5, 1, z, "minecraft:oak_log", LOG_Y)
     t.set(5, 2, 1, "minecraft:oak_log", LOG_Y)
