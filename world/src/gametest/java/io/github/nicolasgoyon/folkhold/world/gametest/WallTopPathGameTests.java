@@ -41,6 +41,10 @@ public final class WallTopPathGameTests {
     private static final int YARD_MAX = 10;
     /** The height of the top of a cobblestone wall above the bottom of its block, in blocks. */
     private static final double WALL_TOP = 1.5;
+    /** The flower pot at the front of a dye works. */
+    private static final BlockPos POT = new BlockPos(5, 1, 6);
+    /** The height of the top of a flower pot above the floor, in blocks. */
+    private static final double POT_TOP = 0.375;
     /** The time of the walk to the target, in ticks. */
     private static final int WALK_TICKS = 400;
     /** The speed of the walk, as a multiple of the speed of the villager. */
@@ -155,6 +159,39 @@ public final class WallTopPathGameTests {
                     helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
                             "The villager must walk out of the yard over the wall to the target: "
                                     + villager.position());
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A villager of a faction village stands on a flower pot, as at the front of a dye works. A second pot, a water
+     * cauldron and a log are next to the pot. The fourth side is free, but a cloth hangs 2 blocks above the floor
+     * there: the head of the villager on the pot touches the cloth. The villager goes off the pot over the second pot
+     * and walks to the target.
+     */
+    @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "wall_top_path")
+    public static void villagerOnAFlowerPotNextToAClothWalksOff(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        helper.setBlock(POT, Blocks.POTTED_DANDELION);
+        helper.setBlock(POT.north(), Blocks.POTTED_CORNFLOWER);
+        helper.setBlock(POT.east(), Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
+        helper.setBlock(POT.west(), Blocks.STRIPPED_DARK_OAK_LOG);
+        helper.setBlock(POT.west().above(), Blocks.STRIPPED_DARK_OAK_LOG);
+        helper.setBlock(POT.south().above(2), Blocks.BLUE_WOOL);
+        // The side of the box of the villager is at the side of the cell with the cloth.
+        Villager villager = villager(helper, Vec3.atBottomCenterOf(POT).add(0.0, POT_TOP, 0.2));
+        long added = helper.getLevel().getGameTime();
+        BlockPos target = helper.absolutePos(TARGET);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must stand on the pot"))
+                .thenWaitUntil(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    if (villager.getNavigation().isDone()) {
+                        villager.getNavigation().moveTo(villager.getNavigation().createPath(target, 0), SPEED);
+                    }
+                    helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
+                            "The villager must walk off the pot to the target: " + villager.position() + ", "
+                                    + describe(villager.getNavigation().getPath()));
                 })
                 .thenSucceed();
     }
