@@ -13,6 +13,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.trade.TradeMatcher;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlaces;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.Economies;
@@ -300,8 +301,8 @@ public final class VillageInfo {
         if (heart.rescues().waitsForLadders()) {
             rows.add(row("rescue", Component.translatable(KEY + "rescue.no_ladders").withColor(TEXT_BAD)));
         }
-        rows.add(row("treasury", Component.translatable(KEY + "emeralds",
-                SettlementData.get(server).treasury(settlement.factionId()))));
+        long treasury = SettlementData.get(server).treasury(settlement.factionId());
+        rows.add(row("treasury", Component.translatable(CountedText.key(KEY + "emeralds", treasury), treasury)));
         economy.stock().asMap().entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
                 .limit(STOCK_ROWS)

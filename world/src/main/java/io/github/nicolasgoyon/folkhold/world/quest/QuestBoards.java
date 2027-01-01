@@ -9,6 +9,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.quest.Quests;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.RewardItem;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.ItemIds;
@@ -441,7 +442,8 @@ public final class QuestBoards {
                 given.add(new RewardItem(item.item(), count, item.fromStock()));
             }
         }
-        MutableComponent text = Component.translatable("message.folkhold_world.quest_reward", emeralds);
+        MutableComponent text = Component.translatable(
+                CountedText.key("message.folkhold_world.quest_reward", emeralds), emeralds);
         for (Component part : QuestRewards.extras(reward.experience(), given)) {
             text = Component.translatable("quest.folkhold_world.reward.more", text, part);
         }
