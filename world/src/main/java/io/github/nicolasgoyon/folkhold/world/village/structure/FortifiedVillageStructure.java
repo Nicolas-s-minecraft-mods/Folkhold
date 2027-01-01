@@ -224,13 +224,13 @@ public final class FortifiedVillageStructure extends Structure {
 
     @Override
     public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        Optional<Start> start = start(context);
+        Optional<Start> start = possibleStart(context);
         if (start.isEmpty()) {
             return Optional.empty();
         }
         Start village = start.get();
-        // The structure check and the /locate command read only the position of the stub. The search of the heart
-        // runs with the generation of the pieces.
+        // The structure check and the /locate command read only the position of the stub. The search of the heart of a
+        // village with street pieces runs with the generation of the pieces.
         return Optional.of(new GenerationStub(village.biomePosition(), builder -> VillageRings.layout(this, context,
                 shifted(context, village, Settlements.startLevel(context.seed(), context.chunkPos())),
                 Settlements.startLevel(context.seed(), context.chunkPos())).pieces().forEach(builder::addPiece)));
@@ -288,7 +288,24 @@ public final class FortifiedVillageStructure extends Structure {
 
     /** The start of the village at the start chunk of a context, before the search of the heart. */
     Optional<Start> possibleStart(GenerationContext context) {
-        return start(context).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())));
+        return start(context).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
+                .filter(start -> hasPlazaGround(context, start));
+    }
+
+    /** True if a start has flat and dry ground for the plaza of a village with a free outline. */
+    private static boolean hasPlazaGround(GenerationContext context, Start start) {
+        return !VillagePlanVersion.atLeast(PlanVersion.PLAZA_GROUND) || !FreeVillage.applies(context, start)
+                || freeOffset(context, start).isPresent();
+    }
+
+    /** The offset of the plaza of a village with a free outline, or empty with no flat and dry ground. */
+    private static Optional<HeartSite.Offset> freeOffset(GenerationContext context, Start start) {
+        return HeartSearch.offset(FreeVillage.key(context), () -> FreeVillage.plaza(start.terrain(), context.chunkPos())
+                .map(plaza -> offset(start, plaza.getX(), plaza.getZ())));
+    }
+
+    private static HeartSite.Offset offset(Start start, int x, int z) {
+        return new HeartSite.Offset(x - start.center().getX(), z - start.center().getZ());
     }
 
     /**
@@ -299,10 +316,8 @@ public final class FortifiedVillageStructure extends Structure {
      */
     private Start shifted(GenerationContext context, Start start, int level) {
         if (FreeVillage.applies(context, start)) {
-            return moved(context, start, HeartSearch.offset(FreeVillage.key(context), () -> {
-                BlockPos plaza = FreeVillage.plaza(start.terrain(), context.chunkPos());
-                return new HeartSite.Offset(plaza.getX() - start.center().getX(), plaza.getZ() - start.center().getZ());
-            }));
+            return moved(context, start, freeOffset(context, start).orElseGet(() -> offset(start,
+                    context.chunkPos().getMiddleBlockX(), context.chunkPos().getMiddleBlockZ())));
         }
         int shift = HeartSearch.shift();
         if (shift == 0 || start.cave().isPresent() || start.maritime()) {
@@ -312,7 +327,8 @@ public final class FortifiedVillageStructure extends Structure {
         int limit = maxDistanceFromCenter - radius;
         HeartSearch.Key key = new HeartSearch.Key(context.chunkGenerator(), context.randomState(), context.seed(),
                 context.chunkPos().pack(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
-        return moved(context, start, HeartSearch.offset(key, () -> search(context, start, shift, limit, radius)));
+        return moved(context, start, HeartSearch.offset(key,
+                () -> Optional.of(search(context, start, shift, limit, radius))).orElseThrow());
     }
 
     /** The start with its plaza at an offset. */
@@ -598,7 +614,8 @@ public final class FortifiedVillageStructure extends Structure {
      */
     public Optional<Layout> layout(GenerationContext context) {
         int level = Settlements.startLevel(context.seed(), context.chunkPos());
-        return start(context).map(start -> layout(context, shifted(context, start, level), level));
+        return start(context).filter(start -> hasPlazaGround(context, start))
+                .map(start -> layout(context, shifted(context, start, level), level));
     }
 
     /**

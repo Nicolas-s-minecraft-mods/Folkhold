@@ -193,8 +193,10 @@ public final class PlanVersion {
     public static final int TWO_BANKS = 40;
     /** The version of the workshops with the building of their job in place of the plain house of the job. */
     public static final int JOB_BUILDINGS = 41;
+    /** The version of the villages that start only with flat and dry ground for their plaza. */
+    public static final int PLAZA_GROUND = 42;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = JOB_BUILDINGS;
+    public static final int LATEST = PLAZA_GROUND;
 
     private PlanVersion() {
     }

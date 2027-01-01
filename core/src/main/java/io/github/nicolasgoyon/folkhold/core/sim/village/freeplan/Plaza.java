@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.Arrays;
+import java.util.Optional;
 
 /**
  * The plaza of a village: a square of {@link #SIZE} cells on flat ground.
@@ -77,6 +78,20 @@ public record Plaza(int x, int z, int height) {
      * @return the plaza
      */
     public static Plaza find(SiteGrid site) {
+        return findFlat(site).orElseGet(() -> {
+            int corner = site.size() / 2 - SIZE / 2;
+            int[] heights = sortedHeights(site, new Plaza(corner, corner, 0));
+            return new Plaza(corner, corner, heights[heights.length / 2]);
+        });
+    }
+
+    /**
+     * Finds the plaza as {@link #find}, with no plaza at the middle when the site has no flat position.
+     *
+     * @param site the site
+     * @return the plaza, or empty if no position near the middle is flat and not blocked
+     */
+    public static Optional<Plaza> findFlat(SiteGrid site) {
         if (site.size() < SIZE) {
             throw new IllegalArgumentException("The site is smaller than the plaza: " + site.size());
         }
@@ -95,11 +110,7 @@ public record Plaza(int x, int z, int height) {
                 }
             }
         }
-        if (best != null) {
-            return best.plaza;
-        }
-        Plaza plaza = new Plaza(middle - SIZE / 2, middle - SIZE / 2, 0);
-        return new Plaza(plaza.x, plaza.z, sortedHeights(site, plaza)[SIZE * SIZE / 2]);
+        return Optional.ofNullable(best).map(Candidate::plaza);
     }
 
     private static Candidate candidate(SiteGrid site, int centerX, int centerZ, int distance) {

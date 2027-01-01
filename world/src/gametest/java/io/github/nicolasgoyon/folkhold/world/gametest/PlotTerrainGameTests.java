@@ -235,6 +235,48 @@ public final class PlotTerrainGameTests {
         helper.succeed();
     }
 
+    /**
+     * A start with no flat and dry ground for its plaza gives no village. All the methods that give a start follow the
+     * rule: the generation, the discovery and the command. With the plan version before the rule, the same start gives
+     * a village, and all the other starts give a village in the 2 versions.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "plaza_ground")
+    public static void aVillageHasGroundForItsPlaza(GameTestHelper helper) {
+        Measure measure = new Measure(helper.getLevel());
+        List<String> problems = new ArrayList<>();
+        int refused = 0;
+        int accepted = 0;
+        int version = VillagePlanVersion.current();
+        try {
+            for (int i = 0; i < TRIES && (refused == 0 || accepted < LAND_VILLAGES); i++) {
+                Structure.GenerationContext context = measure.context(new ChunkPos((i % 60) * 23 - 700,
+                        (i / 60) * 23));
+                VillagePlanVersion.set(PlanVersion.JOB_BUILDINGS);
+                if (!measure.structure.canStart(context, variant -> !variant.cave())
+                        || measure.structure.site(context).orElseThrow() != VillageSite.Result.ACCEPTED) {
+                    continue;
+                }
+                VillagePlanVersion.set(PlanVersion.PLAZA_GROUND);
+                boolean starts = measure.structure.canStart(context, _ -> true);
+                if (starts) {
+                    accepted++;
+                } else {
+                    refused++;
+                }
+                if (measure.structure.findValidGenerationPoint(context).isPresent() != starts
+                        || measure.structure.generatedStart(context).isPresent() != starts
+                        || VillageReach.at(measure.structure, context, 1).isPresent() != starts) {
+                    problems.add("The methods do not agree at " + context.chunkPos());
+                }
+            }
+        } finally {
+            VillagePlanVersion.set(version);
+        }
+        helper.assertTrue(refused > 0, "No start without ground for its plaza in " + accepted + " starts");
+        helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
+        helper.succeed();
+    }
+
     /** The measure of the tiers of the base style: see {@link #measureTiers}. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_measure_base", required = false)
     public static void measureBaseTiers(GameTestHelper helper) {

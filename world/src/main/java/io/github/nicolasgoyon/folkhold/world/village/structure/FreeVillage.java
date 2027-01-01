@@ -74,16 +74,16 @@ final class FreeVillage {
     }
 
     /**
-     * The middle of the plaza of a village, on its ground.
+     * The middle of the plaza of a village, on its ground: the best flat ground near the middle of the start chunk.
      *
      * @param terrain the terrain cache of the layout
      * @param chunk   the start chunk
-     * @return the position
+     * @return the position, or empty if no flat and dry ground is there
      */
-    static BlockPos plaza(TerrainCache terrain, ChunkPos chunk) {
+    static Optional<BlockPos> plaza(TerrainCache terrain, ChunkPos chunk) {
         VillageSiteGrid site = VillageSiteGrid.read(terrain, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(),
                 PLAZA_RADIUS);
-        return center(site, Plaza.find(site.grid()));
+        return Plaza.findFlat(site.grid()).map(plaza -> center(site, plaza));
     }
 
     /** The key of the plaza of a village in the cache of the hearts: no search of the heart has this shift. */
