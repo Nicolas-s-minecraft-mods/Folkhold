@@ -99,9 +99,18 @@ final class VillageSpace {
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         int range = Math.ceilDiv(reach + VillageRings.VANILLA_REACH, 16);
-        return ChunkPos.rangeClosed(chunk, range).noneMatch(other -> set.get().placement().isStructureChunk(state,
-                other.x(), other.z()) && VillageRings.vanillaBiome(set.get(), generator, generator.getBiomeSource(),
+        return ChunkPos.rangeClosed(chunk, range)
+                .filter(other -> touchesVanilla(chunk, other, reach))
+                .filter(other -> set.get().placement().isStructureChunk(state, other.x(), other.z()))
+                .noneMatch(other -> VillageRings.vanillaBiome(set.get(), generator, generator.getBiomeSource(),
                         level.getChunkSource().randomState(), other));
+    }
+
+    /** True if the circle of the new village touches the square of a vanilla village. */
+    private static boolean touchesVanilla(ChunkPos chunk, ChunkPos vanilla, int reach) {
+        long dx = Math.max(0, 16L * Math.abs(vanilla.x() - chunk.x()) - VillageRings.VANILLA_REACH);
+        long dz = Math.max(0, 16L * Math.abs(vanilla.z() - chunk.z()) - VillageRings.VANILLA_REACH);
+        return dx * dx + dz * dz < (long) reach * reach;
     }
 
     private boolean isFarFromNatural(ChunkPos chunk, int reach) {
