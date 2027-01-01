@@ -75,7 +75,7 @@ def lodge(job, wood):
     kit.chest(t, 2, 4, "east")
     kit.barrel(t, 4, 4)
     kit.lamp(t, 3, 5, 3)
-    v.job_sign_on(t, 5, 1, 0, job, kit.log(wood, False))
+    v.job_sign_on(t, 5, 1, 0, job)
     kit.keep_wood(t, wood)
     return t
 
@@ -121,7 +121,7 @@ def cabin(job, wood):
     v.cloth_table(t, 6, 1, 11, wood)
     v.chair(t, 6, 1, 12, "south", wood)
     kit.lamp(t, 4, 11, 2, 1)
-    v.job_sign_on(t, 5, 1, 0, job, bark)
+    v.job_sign_on(t, 5, 1, 0, job)
     kit.keep_wood(t, wood)
     return t
 
@@ -171,7 +171,7 @@ def pole_house(job, wood):
     kit.barrel(t, 2, 6)
     v.cloth_table(t, 6, 1, 6, wood, "minecraft:orange_carpet")
     kit.lamp(t, 4, 8, 3)
-    v.job_sign_on(t, 5, 1, 0, job, bark)
+    v.job_sign_on(t, 5, 1, 0, job)
     kit.keep_wood(t, wood)
     return t
 
@@ -233,7 +233,7 @@ def saw_hall(job, wood):
     kit.lamp(t, 2, 6, 2)
     kit.lamp(t, 5, 7, 2)
     kit.entrance(t, 5, 3)
-    v.job_sign_on(t, 7, 1, 0, job, f"minecraft:{wood}_planks")
+    v.job_sign_on(t, 7, 1, 0, job)
     return t
 
 
@@ -289,7 +289,7 @@ def saw_pit(job, wood):
     for x in (0, 8):
         kit.lamp(t, x, 16, 1)
     kit.lamp(t, 5, 5, 2)
-    v.job_sign_on(t, 6, 1, 0, job, f"minecraft:{wood}_planks")
+    v.job_sign_on(t, 6, 1, 0, job)
     return t
 
 
@@ -326,7 +326,7 @@ def saw_pergola(job, wood):
     kit.chest(t, 4, 11, "north")
     kit.lamp(t, 4, 9, 3)
     kit.lamp(t, 4, 3, 3)
-    v.job_sign_on(t, 6, 1, 0, job, f"minecraft:{wood}_planks")
+    v.job_sign_on(t, 6, 1, 0, job)
     return t
 
 

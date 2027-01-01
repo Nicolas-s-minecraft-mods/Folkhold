@@ -8,10 +8,10 @@ import random
 import village as v
 from trades import kit
 
-PAPERMAKER = ("papermaker", "minecraft:paper")
-FLETCHER = ("fletcher", "minecraft:arrow")
-TINKER = ("tinker", "minecraft:bucket")
-PASTRY_COOK = ("pastry_cook", "minecraft:pumpkin_pie")
+PAPERMAKER = "papermaker"
+FLETCHER = "fletcher"
+TINKER = "tinker"
+PASTRY_COOK = "pastry_cook"
 QUARTZ_ROOF = ("minecraft:smooth_quartz_stairs", "minecraft:smooth_quartz_slab", "minecraft:smooth_quartz")
 ORANGE_COPPER = "minecraft:waxed_cut_copper"
 GREEN_COPPER = "minecraft:waxed_oxidized_cut_copper"
@@ -96,7 +96,7 @@ def book_house():
     t.set(4, 2, 7, SHELF)
     kit.barrel(t, 7, 1)
     kit.lamp(t, 4, 5, 3, 2)
-    v.job_sign_on(t, 6, 1, 0, *PAPERMAKER)
+    v.job_sign_on(t, 6, 1, 0, PAPERMAKER)
     return t
 
 
@@ -141,7 +141,7 @@ def birch_hall():
         t.set(6, y, 10, SHELF)
     kit.lamp(t, 4, 12, 3, 3)
     kit.lamp(t, 8, 7, 2)
-    v.job_sign_on(t, 5, 1, 0, *PAPERMAKER)
+    v.job_sign_on(t, 5, 1, 0, PAPERMAKER)
     return t
 
 
@@ -192,7 +192,7 @@ def paper_terrace():
     kit.barrel(t, 1, 5)
     kit.lamp(t, 4, 9, 3)
     kit.lamp(t, 4, 4, 2)
-    v.job_sign_on(t, 5, 1, 0, *PAPERMAKER)
+    v.job_sign_on(t, 5, 1, 0, PAPERMAKER)
     return t
 
 
@@ -228,7 +228,7 @@ def arrow_lane():
     kit.beds(t, (3, 7, "west"), (5, 7, "east"))
     kit.chest(t, 4, 7, "north")
     kit.lamp(t, 4, 6, 3, 2)
-    v.job_sign_on(t, 5, 1, 0, *FLETCHER)
+    v.job_sign_on(t, 5, 1, 0, FLETCHER)
     return t
 
 
@@ -273,7 +273,7 @@ def archer_hall():
     kit.beds(t, (2, 13, "south"), (6, 13, "south"))
     kit.chest(t, 4, 14, "north")
     kit.lamp(t, 4, 12, 3, 3)
-    v.job_sign_on(t, 5, 1, 0, *FLETCHER)
+    v.job_sign_on(t, 5, 1, 0, FLETCHER)
     return t
 
 
@@ -318,7 +318,7 @@ def target_court():
     kit.barrel(t, 2, 7)
     kit.chest(t, 4, 11, "north")
     kit.lamp(t, 4, 9, 3)
-    v.job_sign_on(t, 6, 1, 0, *FLETCHER)
+    v.job_sign_on(t, 6, 1, 0, FLETCHER)
     return t
 
 
@@ -356,7 +356,7 @@ def lantern_shop():
     kit.barrel(t, 6, 5)
     kit.beds(t, (2, 6, "south"), (6, 6, "south"))
     kit.lamp(t, 4, 6, 3, 2)
-    v.job_sign_on(t, 7, 1, 0, *TINKER)
+    v.job_sign_on(t, 7, 1, 0, TINKER)
     return t
 
 
@@ -402,7 +402,7 @@ def lantern_tree():
     kit.barrel(t, 6, 11)
     kit.chest(t, 6, 13, "west")
     kit.lamp(t, 4, 11, 3, 3)
-    v.job_sign_on(t, 6, 1, 0, *TINKER)
+    v.job_sign_on(t, 6, 1, 0, TINKER)
     return t
 
 
@@ -441,7 +441,7 @@ def copper_dome():
     kit.barrel(t, 4, 10)
     kit.beds(t, (2, 9, "south"), (6, 9, "south"))
     kit.lamp(t, 4, 8, 4, 2)
-    v.job_sign_on(t, 5, 1, 0, *TINKER)
+    v.job_sign_on(t, 5, 1, 0, TINKER)
     return t
 
 
@@ -474,7 +474,7 @@ def gingerbread_house():
     kit.barrel(t, 6, 7)
     kit.beds(t, (2, 6, "south"), (4, 6, "south"))
     kit.lamp(t, 4, 5, 3, 2)
-    v.job_sign_on(t, 6, 1, 0, *PASTRY_COOK)
+    v.job_sign_on(t, 6, 1, 0, PASTRY_COOK)
     return t
 
 
@@ -510,7 +510,7 @@ def icing_cabin():
     kit.beds(t, (2, 13, "south"), (6, 13, "south"))
     kit.chest(t, 4, 14, "north")
     kit.lamp(t, 4, 12, 3, 3)
-    v.job_sign_on(t, 5, 1, 0, *PASTRY_COOK)
+    v.job_sign_on(t, 5, 1, 0, PASTRY_COOK)
     return t
 
 
@@ -549,7 +549,7 @@ def cake_dome():
     kit.barrel(t, 4, 10)
     kit.beds(t, (2, 9, "south"), (6, 9, "south"))
     kit.lamp(t, 3, 8, 4, 1)
-    v.job_sign_on(t, 5, 1, 0, *PASTRY_COOK)
+    v.job_sign_on(t, 5, 1, 0, PASTRY_COOK)
     return t
 
 

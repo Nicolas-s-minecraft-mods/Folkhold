@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -414,14 +415,13 @@ public final class CatalogueJobBuildingGameTests {
 
     /** Checks the templates of the catalogue buildings of a job (see {@link #checkJob}). */
     private static void assertJob(GameTestHelper helper, String job, List<Need> needs) {
-        Block jobSign = ModBlocks.JOB_SIGN.get();
         List<String> problems = new ArrayList<>();
         int checked = check(helper, job, (id, tier, template) -> {
             int beds = count(template, block -> block.defaultBlockState().is(BlockTags.BEDS)) / 2;
             if (beds != HOME_BEDS * tier) {
                 problems.add(id + " has " + beds + " beds");
             }
-            int signs = count(template, block -> block == jobSign);
+            int signs = JobSigns.of(template).size();
             if (signs != tier) {
                 problems.add(id + " has " + signs + " job signs, expected " + tier);
             }

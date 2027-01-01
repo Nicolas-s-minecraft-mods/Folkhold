@@ -1,60 +1,35 @@
 package io.github.nicolasgoyon.folkhold.blocks.block;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlockEntities;
+import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import java.util.Optional;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.model.data.ModelData;
-import net.neoforged.neoforge.model.data.ModelProperty;
 
 /**
- * The data of a {@link JobSignBlock}: the id of the job of the building, the id of the icon item and the emblem.
+ * The data of a {@link BlankJobSignBlock}: the id of the job of the building ({@value #JOB}). A structure template and
+ * the item of a broken sign keep the data.
  *
- * <p>The data has the keys {@value #JOB}, {@value #ICON} and {@value #EMBLEM_KEY}, for example
- * {@code {job: "blacksmith", icon: "minecraft:anvil"}}. A structure template keeps the data. The client gets the
- * data to show the emblem. The item of a broken sign keeps the data.
- *
- * <p>The emblem is the model {@code models/emblem/<path>.json} of the namespace of the emblem id (see
- * {@link #emblem()}). With no {@value #EMBLEM_KEY} key, the emblem is {@code folkhold_blocks:<job path>}: the job
- * {@code folkhold_world:baker} has the emblem {@code folkhold_blocks:baker}. A building can give another emblem to the
- * sign of its job, for example the herbalist cottage of the forager.
+ * <p>The optional key {@value #EMBLEM} gives the name of a {@link JobSignKind} for the job, for example
+ * {@code folkhold_blocks:stables} for the job {@code rancher}. {@link #changeToKind} reads it.
  */
 public class JobSignBlockEntity extends BlockEntity {
     /** The key of the job id in the data. */
     public static final String JOB = "job";
-    /** The key of the icon item id in the data. */
-    public static final String ICON = "icon";
-    /** The key of the emblem id in the data. */
-    public static final String EMBLEM_KEY = "emblem";
-    /** The emblem id in the model data of the sign (see {@link #getModelData()}). */
-    public static final ModelProperty<Identifier> EMBLEM = new ModelProperty<>();
-    /** The namespace of the emblem of a job with no emblem key. */
-    private static final String EMBLEM_NAMESPACE = "folkhold_blocks";
+    /** The key of the name of the kind in the data. */
+    public static final String EMBLEM = "emblem";
 
     private String job = "";
-    @Nullable
-    private Identifier icon;
-    @Nullable
-    private Identifier emblem;
-    /** The icon item for the renderer. It changes with {@link #icon}. */
-    private ItemStack iconStack = ItemStack.EMPTY;
+    private String emblem = "";
 
     public JobSignBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.JOB_SIGN.get(), pos, state);
@@ -65,81 +40,42 @@ public class JobSignBlockEntity extends BlockEntity {
         return job;
     }
 
-    /** The id of the icon item. */
-    public Optional<Identifier> icon() {
-        return Optional.ofNullable(icon);
-    }
-
-    /**
-     * The id of the emblem: the emblem of the data, else {@code folkhold_blocks:<job path>}. Empty for a sign with no
-     * job and no emblem.
-     */
-    public Optional<Identifier> emblem() {
-        if (emblem != null) {
-            return Optional.of(emblem);
-        }
-        if (job.isEmpty()) {
-            return Optional.empty();
-        }
-        Identifier id = Identifier.tryParse(job);
-        return Optional.ofNullable(id).map(value -> Identifier.tryBuild(EMBLEM_NAMESPACE, value.getPath()));
-    }
-
-    /** Sets the emblem id of the data, or removes it (null): then the emblem comes from the job. */
-    public void setEmblem(@Nullable Identifier emblem) {
-        this.emblem = emblem;
-        changed();
-    }
-
-    /** The icon item, or an empty stack when the sign has no icon or the item does not exist. */
-    public ItemStack iconStack() {
-        return iconStack;
-    }
-
-    private void updateIconStack() {
-        iconStack = icon().flatMap(BuiltInRegistries.ITEM::getOptional).map(ItemStack::new).orElse(ItemStack.EMPTY);
-    }
-
-    /** Sets the job id and the icon item id, and sends them to the clients. */
-    public void setJob(String job, @Nullable Identifier icon) {
+    /** Sets the job id. */
+    public void setJob(String job) {
         this.job = job;
-        this.icon = icon;
-        updateIconStack();
-        changed();
-    }
-
-    private void changed() {
+        this.emblem = "";
         setChanged();
-        if (level != null) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        }
     }
 
-    /** The model data: the emblem id (see {@link #EMBLEM}). The client model of the sign reads it. */
-    @Override
-    public ModelData getModelData() {
-        return emblem().map(id -> ModelData.builder().with(EMBLEM, id).build()).orElse(ModelData.EMPTY);
+    /** Puts the block of the kind of the job in the place of this sign. A sign of a job with no kind stays. */
+    void changeToKind(Level level) {
+        kind(job, emblem).ifPresent(kind -> level.setBlock(worldPosition,
+                ModBlocks.jobSign(kind).withPropertiesOf(getBlockState()),
+                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
     }
 
     /**
-     * The item of a broken job sign keeps the job and the icon (the loot table copies the block entity data). Thus a
-     * player that breaks a job sign and places it again keeps the job of the sign.
+     * The kind of the data of a blank sign.
+     *
+     * @param job    the job id, or an empty string
+     * @param emblem the id with the name of a kind, or an empty string
+     * @return the kind, or empty when the sign stays blank
      */
+    public static Optional<JobSignKind> kind(String job, String emblem) {
+        Optional<JobSignKind> ofJob = JobSignKind.ofJob(job);
+        return ofJob.flatMap(kind -> JobSignKind.ofName(emblem.substring(emblem.indexOf(':') + 1))
+                .filter(named -> named.job().equals(kind.job()))).or(() -> ofJob);
+    }
+
+    /** The item of a broken sign keeps the job (the loot table copies the block entity data). */
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        if (job.isEmpty()) {
-            return;
+        if (!job.isEmpty()) {
+            CompoundTag tag = new CompoundTag();
+            tag.putString(JOB, job);
+            components.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(getType(), tag));
         }
-        CompoundTag tag = new CompoundTag();
-        tag.putString(JOB, job);
-        if (icon != null) {
-            tag.putString(ICON, icon.toString());
-        }
-        if (emblem != null) {
-            tag.putString(EMBLEM_KEY, emblem.toString());
-        }
-        components.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(getType(), tag));
     }
 
     @Override
@@ -148,11 +84,8 @@ public class JobSignBlockEntity extends BlockEntity {
         if (!job.isEmpty()) {
             output.putString(JOB, job);
         }
-        if (icon != null) {
-            output.putString(ICON, icon.toString());
-        }
-        if (emblem != null) {
-            output.putString(EMBLEM_KEY, emblem.toString());
+        if (!emblem.isEmpty()) {
+            output.putString(EMBLEM, emblem);
         }
     }
 
@@ -160,38 +93,6 @@ public class JobSignBlockEntity extends BlockEntity {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         job = input.getStringOr(JOB, "");
-        icon = input.getString(ICON).map(Identifier::tryParse).orElse(null);
-        emblem = input.getString(EMBLEM_KEY).map(Identifier::tryParse).orElse(null);
-        updateIconStack();
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    /** On the client: the new data can change the emblem. The chunk mesh of the sign is made again. */
-    @Override
-    public void onDataPacket(Connection connection, ValueInput input) {
-        super.onDataPacket(connection, input);
-        refreshModel();
-    }
-
-    @Override
-    public void handleUpdateTag(ValueInput input) {
-        super.handleUpdateTag(input);
-        refreshModel();
-    }
-
-    private void refreshModel() {
-        requestModelDataUpdate();
-        if (level != null && level.isClientSide()) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL_IMMEDIATE);
-        }
+        emblem = input.getStringOr(EMBLEM, "");
     }
 }

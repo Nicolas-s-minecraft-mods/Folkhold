@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village.schedule;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.schedule.DayPhase;
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -32,6 +34,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The places of the daily schedule of the workers of one village (see {@link WorkerBrains}). The heart keeps one
@@ -126,7 +129,7 @@ public final class VillageWorkers {
     public Optional<GlobalPos> validMeetingPoint(ServerLevel level) {
         GlobalPos point = meetingPoint;
         if (point == null || !point.dimension().equals(level.dimension())
-                || !holds(level, point.pos(), meetingBlock, new HashMap<>())) {
+                || !holds(level, point.pos(), state -> state.is(meetingBlock), new HashMap<>())) {
             return Optional.empty();
         }
         return Optional.of(point);
@@ -165,7 +168,7 @@ public final class VillageWorkers {
             }
             JobPosts.Post found = posts.get(post);
             BlockPos sign = new BlockPos(found.x(), found.y(), found.z());
-            if (ensurePoi(level, sign, ModPoiTypes.JOB_SIGN_KEY, ModPoiTypes.JOB_SIGN, ModBlocks.JOB_SIGN.get())) {
+            if (ensurePoi(level, sign, ModPoiTypes.JOB_SIGN_KEY, ModPoiTypes.JOB_SIGN, JobSignBlock::isJobSign)) {
                 signs.put(bed, GlobalPos.of(level.dimension(), sign));
             }
         }
@@ -182,7 +185,7 @@ public final class VillageWorkers {
         meetingBlock = place.market() ? ModBlocks.buildingSign(BuildingSignKind.MARKET) : Blocks.BELL;
         if (place.market()) {
             return ensurePoi(level, place.point(), ModPoiTypes.MARKET_SIGN_KEY, ModPoiTypes.MARKET_SIGN,
-                    ModBlocks.buildingSign(BuildingSignKind.MARKET)) ? Optional.of(place.point()) : Optional.empty();
+                    state -> state.is(ModBlocks.buildingSign(BuildingSignKind.MARKET))) ? Optional.of(place.point()) : Optional.empty();
         }
         List<BlockPos> bells = heart.getLayout().bells();
         Optional<BlockPos> bell = bells.stream().filter(place.area()::isInside).findFirst()
@@ -199,7 +202,7 @@ public final class VillageWorkers {
      * A position in a chunk that is not loaded makes the calculation incomplete.
      */
     private boolean ensurePoi(ServerLevel level, BlockPos pos, ResourceKey<PoiType> key, Holder<PoiType> type,
-            Block block) {
+            Predicate<BlockState> block) {
         if (!level.isLoaded(pos)) {
             complete = false;
             return false;
@@ -208,7 +211,7 @@ public final class VillageWorkers {
         if (poi.exists(pos, holder -> holder.is(key))) {
             return true;
         }
-        if (!level.getBlockState(pos).is(block)) {
+        if (!block.test(level.getBlockState(pos))) {
             return false;
         }
         poi.add(pos, type);
@@ -230,7 +233,7 @@ public final class VillageWorkers {
             changes++;
         }
         GlobalPos sign = VillageHomes.home(level, villager).map(jobSigns::get)
-                .filter(pos -> holds(level, pos.pos(), ModBlocks.JOB_SIGN.get(), present)).orElse(null);
+                .filter(pos -> holds(level, pos.pos(), JobSignBlock::isJobSign, present)).orElse(null);
         if (WorkerBrains.forgetJobSign(villager, brain, sign)) {
             changes++;
         }
@@ -238,7 +241,7 @@ public final class VillageWorkers {
             brain.setMemory(MemoryModuleType.JOB_SITE, sign);
             changes++;
         }
-        if (meetingPoint != null && holds(level, meetingPoint.pos(), meetingBlock, present)
+        if (meetingPoint != null && holds(level, meetingPoint.pos(), state -> state.is(meetingBlock), present)
                 && brain.getMemory(MemoryModuleType.MEETING_POINT).filter(meetingPoint::equals).isEmpty()) {
             brain.setMemory(MemoryModuleType.MEETING_POINT, meetingPoint);
             changes++;
@@ -250,8 +253,9 @@ public final class VillageWorkers {
      * True if the block of a place is still at its position. A place in a chunk that is not loaded counts as present:
      * the check does not load a chunk.
      */
-    private static boolean holds(ServerLevel level, BlockPos pos, Block block, Map<BlockPos, Boolean> present) {
-        return present.computeIfAbsent(pos, at -> !level.isLoaded(at) || level.getBlockState(at).is(block));
+    private static boolean holds(ServerLevel level, BlockPos pos, Predicate<BlockState> block,
+            Map<BlockPos, Boolean> present) {
+        return present.computeIfAbsent(pos, at -> !level.isLoaded(at) || block.test(level.getBlockState(at)));
     }
 
     /** The inputs of the places. */

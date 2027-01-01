@@ -4,12 +4,12 @@ import io.github.nicolasgoyon.folkhold.blocks.block.BrazierBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
 import io.github.nicolasgoyon.folkhold.blocks.block.QuestBoardBlock;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -385,10 +385,8 @@ public final class VillageLayout {
                 questBoards.add(pos.immutable());
             } else if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD) {
                 beds.add(pos.immutable());
-            } else if (state.getBlock() instanceof JobSignBlock) {
-                if (level.getBlockEntity(pos) instanceof JobSignBlockEntity sign) {
-                    jobSigns.add(new JobSign(pos, JobPosts.jobId(sign.job(), FolkholdWorld.MOD_ID)));
-                }
+            } else if (JobSignBlock.isJobSign(state)) {
+                jobSigns.add(new JobSign(pos.immutable(), JobSigns.jobAt(level, pos).orElseThrow()));
             } else if (state.getBlock() instanceof BuildingSignBlock) {
                 for (Map.Entry<BuildingSignKind, DeferredBlock<BuildingSignBlock>> sign
                         : ModBlocks.BUILDING_SIGNS.entrySet()) {
