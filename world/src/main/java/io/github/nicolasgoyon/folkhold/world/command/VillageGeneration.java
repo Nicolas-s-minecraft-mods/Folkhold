@@ -40,11 +40,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>At the end of each server tick, the generation does one part of its work, in this order:
  *
  * <ol>
- *   <li>{@link Phase#SEARCH}: it looks for the next start chunk that is far from the other villages (see
- *       {@link VillageSpace}), the nearest first, for {@link #TICK_BUDGET_NANOS} at most in a
- *       tick. The source gets the progress of the search each {@link #SEARCH_TICKS} ticks.</li>
- *   <li>{@link Phase#LAYOUT}: a background thread calculates the layout of the village at this start chunk and the
- *       rings of its tier (see {@link VillageRings#planOfLevel}), as a worker thread of the world generation does.
+ *   <li>{@link Phase#SEARCH}: it looks for the next {@link #BATCH} start chunks that are far from the other villages
+ *       (see {@link VillageSpace}), the nearest first, for {@link #TICK_BUDGET_NANOS} at most in a tick. The source gets the progress of the search each {@link #SEARCH_TICKS} ticks.</li>
+ *   <li>{@link Phase#LAYOUT}: a background thread calculates the layout of the village at the first of these start
+ *       chunks that accepts one, and the rings of its tier (see {@link VillageRings#planOfLevel}), as a worker thread
+ *       of the world generation does.
  *       The layout reads the noise of the terrain and no chunk. With no layout, or with a box that contains the
  *       source, the search continues. The generation counts the sites that the water rule of the heart refuses (see
  *       {@link io.github.nicolasgoyon.folkhold.world.village.structure.SiteWater}).</li>
@@ -76,6 +76,8 @@ public final class VillageGeneration {
     static final int TIMEOUT_SECONDS = 300;
     /** The source gets the progress of the chunks each time this number of ticks passes. */
     static final int PROGRESS_TICKS = 100;
+    /** The number of start chunks that one layout task tries. */
+    private static final int BATCH = 16;
     /** The source gets the progress of the search each time this number of ticks passes. */
     static final int SEARCH_TICKS = 200;
     /** The distance of the ticket: 0 gives the full status to the chunk of the ticket only. */
@@ -152,12 +154,13 @@ public final class VillageGeneration {
     }
 
     /**
-     * The result of the layout task at a start chunk.
+     * The result of the layout task at some start chunks.
      *
-     * @param plan the plan of the village, or empty if no village starts there
-     * @param wet  true if the water rule of the heart refuses the site
+     * @param plan  the plan of the first village, or empty if no village starts there
+     * @param index the index of the last tried start chunk: the chunk of the village, if there is one
+     * @param wet   the number of the sites that the water rule of the heart refuses
      */
-    private record Tried(Optional<VillageRings.Planned> plan, boolean wet) {
+    private record Tried(Optional<VillageRings.Planned> plan, int index, int wet) {
     }
 
     private final ServerLevel level;
@@ -174,6 +177,8 @@ public final class VillageGeneration {
     private final VillageSpace space;
     private final boolean structures;
     private Phase phase = Phase.SEARCH;
+    /** The indexes of the start chunks with free space that the next layout task tries. */
+    private final List<Integer> batch = new ArrayList<>();
     /** The index of the next start chunk of the search. */
     private int candidate;
     private int searchTicks;
@@ -293,28 +298,47 @@ public final class VillageGeneration {
         return Util.getNanos() - startNanos < TICK_BUDGET_NANOS;
     }
 
-    /** Looks for the next start chunk that is far from the other villages, and starts the layout of its village. */
+    /** Looks for the next start chunks with free space, and starts the layout of the first village of them. */
     private void search(long startNanos) {
-        while (candidate < candidates.size()) {
-            ChunkPos chunk = candidates.get(candidate++);
-            if (space.isFree(chunk, reach(style.filter(StreetStyle.MARITIME.name()::equals).isPresent()))) {
-                startChunk = chunk;
-                Structure.GenerationContext context = space.context(chunk);
-                layoutTask = CompletableFuture.supplyAsync(() -> {
-                    Optional<VillageRings.Planned> plan = VillageRings.planOfLevel(structure, context, startLevel,
-                            variant -> !variant.cave() && style.map(name -> FortifiedVillageStructure
-                                    .styleOf(variant).name().equals(name)).orElse(true));
-                    return new Tried(plan, plan.isEmpty()
-                            && structure.site(context).equals(Optional.of(VillageSite.Result.WET_HEART)));
-                }, Util.backgroundExecutor());
-                phase = Phase.LAYOUT;
-                return;
+        while (candidate < candidates.size() && batch.size() < BATCH) {
+            if (space.isFree(candidates.get(candidate), reach(isMaritime(style)))) {
+                batch.add(candidate);
             }
+            candidate++;
             if (!hasTime(startNanos)) {
                 return;
             }
         }
-        end(End.NO_SITE, Optional.empty());
+        if (batch.isEmpty()) {
+            end(End.NO_SITE, Optional.empty());
+            return;
+        }
+        List<Integer> tries = List.copyOf(batch);
+        batch.clear();
+        layoutTask = CompletableFuture.supplyAsync(() -> firstVillage(tries), Util.backgroundExecutor());
+        phase = Phase.LAYOUT;
+    }
+
+    /** The plan of the village at the first start chunk that accepts one. A background thread runs the method. */
+    private Tried firstVillage(List<Integer> tries) {
+        int wet = 0;
+        for (int index : tries) {
+            Structure.GenerationContext context = space.context(candidates.get(index));
+            Optional<VillageRings.Planned> plan = VillageRings.planOfLevel(structure, context, startLevel,
+                    variant -> !variant.cave() && style.map(name -> FortifiedVillageStructure
+                            .styleOf(variant).name().equals(name)).orElse(true));
+            if (plan.isPresent()) {
+                return new Tried(plan, index, wet);
+            }
+            if (structure.site(context).equals(Optional.of(VillageSite.Result.WET_HEART))) {
+                wet++;
+            }
+        }
+        return new Tried(Optional.empty(), tries.getLast(), wet);
+    }
+
+    private static boolean isMaritime(Optional<String> style) {
+        return style.filter(StreetStyle.MARITIME.name()::equals).isPresent();
     }
 
     /**
@@ -328,11 +352,13 @@ public final class VillageGeneration {
         Tried tried = layoutTask.join();
         Optional<VillageRings.Planned> found = tried.plan();
         layoutTask = null;
+        wetSites += tried.wet();
         if (found.isEmpty()) {
-            wetSites += tried.wet() ? 1 : 0;
             phase = Phase.SEARCH;
             return;
         }
+        candidate = tried.index() + 1;
+        startChunk = candidates.get(tried.index());
         StructureStart village = new StructureStart(structure, startChunk, 0,
                 new PiecesContainer(found.get().layout().pieces()));
         BoundingBox box = village.getBoundingBox();
