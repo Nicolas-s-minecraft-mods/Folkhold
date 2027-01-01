@@ -10,6 +10,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestRisk;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.RewardItem;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.RewardRule;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.Economies;
 import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
@@ -185,7 +186,8 @@ public final class QuestRewards {
      * @return the text
      */
     public static Component describe(Quest quest) {
-        MutableComponent text = Component.translatable("quest.folkhold_world.reward", quest.rewardEmeralds(),
+        MutableComponent text = Component.translatable(
+                CountedText.key("quest.folkhold_world.reward", quest.rewardEmeralds()), quest.rewardEmeralds(),
                 quest.rewardReputation());
         for (Component part : extras(quest.rewardExperience(), quest.rewardItems())) {
             text = Component.translatable("quest.folkhold_world.reward.more", text, part);

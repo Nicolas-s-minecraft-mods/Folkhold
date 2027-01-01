@@ -18,6 +18,7 @@ import io.github.nicolasgoyon.folkhold.core.client.ui.UiTheme;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTone;
 import io.github.nicolasgoyon.folkhold.core.sim.group.Route;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.journal.CartofoldMaps;
 import io.github.nicolasgoyon.folkhold.world.network.JournalPayload;
@@ -331,7 +332,7 @@ public class JournalScreen extends UiScreen {
 
     /** A number with its noun: "1 village", "2 villages". */
     private static Component counted(String noun, int count) {
-        return Component.translatable(KEY + "count." + noun + (count == 1 ? ".one" : ""), count);
+        return Component.translatable(CountedText.key(KEY + "count." + noun, count), count);
     }
 
     private boolean hasSelection() {
