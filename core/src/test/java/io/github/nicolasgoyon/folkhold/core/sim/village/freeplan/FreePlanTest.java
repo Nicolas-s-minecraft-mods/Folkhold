@@ -53,6 +53,13 @@ class FreePlanTest {
         assertPlan(TestSites.plans().getAsJsonObject("mountain-1").getAsJsonObject("long_homes"), longHomes());
     }
 
+    /** Some buildings of this city have no plot along the streets and get a new lane. */
+    @Test
+    void cityOnAMountainSideIsThePlanOfThePrototype() {
+        assertPlan(TestSites.plans().getAsJsonObject("mountain-1").getAsJsonObject("city"), FreePlan.of(
+                TestSites.site("mountain-1"), TestSites.catalogue(), TestSites.level("city")));
+    }
+
     private static void assertPlan(JsonObject expected, FreePlan plan) {
         List<String> plots = Stream.concat(
                 plan.buildings().stream().map(building -> text(building.plot()) + " " + building.tier()),

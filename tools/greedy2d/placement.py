@@ -304,6 +304,28 @@ def _on_any_ground(t, max_slope):
     return dict(t, rules=rules, max_slope=max(t.get("max_slope", 3), max_slope))
 
 
+def _place_with_lanes(plan, types, name, count, full):
+    """Place `count` buildings or less on free ground, each with a new lane. Give the number of buildings.
+
+    `full` has the footprints with no plot on the free ground.
+    """
+    from streets import find_inner_gates, place_with_lane  # streets.py imports this module
+
+    key = tuple(types[name]["footprint"])
+    dry = "max_water_distance" not in types[name].get("rules", {})
+    reach = plan.rule("any_ground")["lane_reach"]
+    placed = 0
+    while placed < count and key not in full:
+        if not place_with_lane(plan, name, reach, 1, types):
+            if dry:
+                full.add(key)
+            break
+        placed += 1
+    if placed:
+        find_inner_gates(plan)
+    return placed
+
+
 def place_buildings(plan):
     """Place the buildings that have no plot yet, type by type, in the order of priority.
 
@@ -311,6 +333,8 @@ def place_buildings(plan):
     Rule `small_footprints`: when no plot is free for the footprint of a type, its `small_footprint` takes the place.
     Rule `any_ground`: when no plot is free in the limits of a type, the best plot out of these limits takes its place.
     The height range of this plot is `max_slope` of the rule or less. A type of the water stays near the water.
+    When no such plot is free along the streets, the building goes on free ground. A new lane of `lane_reach` cells or
+    less from a street goes to its entrance.
     Rule `fill_band`: after the targets, add plots of the filler type until the plots cover `cover` of the walled area.
     """
     data = plan.buildings_data
@@ -320,6 +344,7 @@ def place_buildings(plan):
     placer = Placer(plan)
     filler = data.get("filler")
     pool = []
+    full = set()
     for name in type_order(data["types"]):
         want = plan.targets_by_type[name]
         placed = sum(1 for b in plan.buildings if b["type"] == name)
@@ -331,10 +356,15 @@ def place_buildings(plan):
         placed += _place_first(placer, name, found, want - placed)
         if loose and placed < want:
             limits = placer.types
-            placer.types = dict(limits, **{name: _on_any_ground(limits[name], loose["max_slope"])})
+            placer.types = types = dict(limits, **{name: _on_any_ground(limits[name], loose["max_slope"])})
             found = _all_candidates(placer, name, small)
             placer.types = limits
             placed += _place_first(placer, name, found, want - placed)
+            lanes = _place_with_lanes(plan, types, name, want - placed, full)
+            if lanes:
+                placed += lanes
+                placer = Placer(plan)
+                pool = _all_candidates(placer, filler, small) if filler else pool
         if placed < want:
             plan.note("buildings: %s %d of %d" % (name, placed, want))
     if fill and filler:
