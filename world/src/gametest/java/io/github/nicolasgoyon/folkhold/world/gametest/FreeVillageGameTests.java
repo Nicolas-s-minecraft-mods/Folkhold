@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Building;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.SiteGrid;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
@@ -66,6 +67,11 @@ public final class FreeVillageGameTests {
     /** The largest distance of the house of the fisher to the river. */
     private static final int FISHER_REACH = 12;
 
+    /** The first X of the sea of a village on the coast. */
+    private static final int SHORE = VillageSiteGrid.MAX_RADIUS + 14;
+    /** The reach of the ground on stilts from the shore. */
+    private static final int STILTS = 20;
+
     private FreeVillageGameTests() {
     }
 
@@ -81,8 +87,12 @@ public final class FreeVillageGameTests {
 
     private static FreeNeeds needs(ServerLevel level, Style style, int villageLevel,
             Optional<FreeNeeds.WaterJob> water) {
-        BuildingPools pools = BuildingPools.of(level.registryAccess(), style.pool("homes"), Optional.of(style.culture))
-                .orElseThrow();
+        return needs(level, BuildingPools.of(level.registryAccess(), style.pool("homes"), Optional.of(style.culture))
+                .orElseThrow(), style, villageLevel, water);
+    }
+
+    private static FreeNeeds needs(ServerLevel level, BuildingPools pools, Style style, int villageLevel,
+            Optional<FreeNeeds.WaterJob> water) {
         List<String> jobs = Economies.eligibleJobs(level.registryAccess().lookupOrThrow(Registries.BIOME)
                 .getOrThrow(Biomes.PLAINS), villageLevel, style.culture).stream().map(job -> job.id())
                 .limit(LevelTables.get().traits(villageLevel).jobSlots()).toList();
@@ -355,6 +365,42 @@ public final class FreeVillageGameTests {
                 compareMills(helper.getLevel(), style, TOWN, river, mills, 0, problems);
                 return problems;
             });
+        }
+        helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
+        helper.succeed();
+    }
+
+    /**
+     * A village on the coast has the buildings of its culture on land, a part of them on stilts. It has the fish market
+     * and the smokehouse of its culture near the water, and the gate of a port.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village_water")
+    public static void aVillageOnTheCoastHasAFishingPort(GameTestHelper helper) {
+        int size = 2 * VillageSiteGrid.MAX_RADIUS;
+        boolean[] sea = new boolean[size * size];
+        for (int cell = 0; cell < sea.length; cell++) {
+            sea[cell] = cell % size >= SHORE;
+        }
+        SiteGrid site = new SiteGrid(size, new int[sea.length], sea, new boolean[sea.length]).withStilts(STILTS);
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            BuildingPools pools = BuildingPools.ofCoast(helper.getLevel().registryAccess(),
+                    new Style("maritime/", style.culture).pool("homes"), style.culture).orElseThrow();
+            for (int villageLevel : LEVELS.subList(1, LEVELS.size())) {
+                FreeNeeds needs = needs(helper.getLevel(), pools, style, villageLevel, Optional.empty());
+                FreePlan plan = FreePlan.of(site, needs.catalogue(), needs.level());
+                List<String> files = plan.buildings().stream().map(needs::element).flatMap(Optional::stream)
+                        .map(Object::toString).toList();
+                String port = style.culture + "/fishing_port/";
+                long stilts = plan.buildings().stream().map(Building::plot)
+                        .filter(plot -> site.stilts(plot.z() * size + plot.x())).count();
+                if (!needs.missing().isEmpty() || files.stream().filter(file -> file.contains(port)).count() != 2
+                        || files.stream().anyMatch(file -> file.contains("village/maritime/")) || stilts == 0
+                        || plan.ground().gates().stream().noneMatch(gate -> gate.kind() == Gate.Kind.PORT)) {
+                    problems.add(style.culture + " " + villageLevel + ": " + stilts + " buildings on stilts, "
+                            + plan.ground().gates().stream().map(Gate::kind).toList() + ", " + files);
+                }
+            }
         }
         helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
         helper.succeed();

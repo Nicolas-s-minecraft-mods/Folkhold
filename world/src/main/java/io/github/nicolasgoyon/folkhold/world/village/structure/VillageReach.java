@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
-import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -55,7 +54,7 @@ public final class VillageReach {
      * @return the reach
      */
     public static int of(FortifiedVillageStructure structure, int level, boolean maritime) {
-        return !maritime && VillagePlanVersion.atLeast(PlanVersion.FREE_OUTLINE) ? VillageSiteGrid.MAX_RADIUS
+        return VillagePlanVersion.atLeast(FreeVillage.version(maritime)) ? VillageSiteGrid.MAX_RADIUS
                 : streetPlan(structure, level, maritime);
     }
 

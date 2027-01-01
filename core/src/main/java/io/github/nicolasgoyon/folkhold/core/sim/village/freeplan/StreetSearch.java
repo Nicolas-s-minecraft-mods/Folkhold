@@ -12,11 +12,14 @@ import java.util.function.IntToDoubleFunction;
  * The search of the cheapest path of a street, on the 4 sides of the cells.
  *
  * <p>A step goes up or down {@link Region#MAX_STEP} blocks or less. It costs 1, plus {@link #SLOPE_COST} for each block
- * of climb, and half of it on a street. Each turn costs {@link #TURN_COST}, thus a street has long straight parts.
+ * of climb, and half of it on a street. A cell on stilts costs {@link #STILTS_COST} more. Each turn costs
+ * {@link #TURN_COST}, thus a street has long straight parts.
  */
 final class StreetSearch {
     private static final double SLOPE_COST = 4.0;
     private static final double TURN_COST = 3.0;
+    /** The cost of a cell on stilts: a street stays on the dry ground when the way is not much longer. */
+    private static final double STILTS_COST = 1.0;
     /** The direction of a source. The other directions are the sides of a cell. */
     private static final int START = Cells.SIDES;
     private static final int DIRECTIONS = Cells.SIDES + 1;
@@ -85,7 +88,7 @@ final class StreetSearch {
                 if (direction != START && side != direction) {
                     step += TURN_COST;
                 }
-                step += extra.applyAsDouble(j);
+                step += extra.applyAsDouble(j) + (site.stilts(j) ? STILTS_COST : 0.0);
                 double cost = node.cost + step;
                 int state = j * DIRECTIONS + side;
                 if (cost < best[state]) {

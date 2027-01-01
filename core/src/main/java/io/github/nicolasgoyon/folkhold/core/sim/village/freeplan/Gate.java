@@ -17,7 +17,12 @@ public record Gate(int cell, Kind kind, List<Integer> span) {
         /** A gate in the palisade, with walkable ground out of it. */
         LAND,
         /** A gate with a pier in the water. It is not a way out on foot. */
-        PIER
+        PIER,
+        /**
+         * The gate of a port on open water, for a village on the coast (see {@link SiteGrid#withStilts}): a pier with
+         * a wide quay. It is not a way out on foot.
+         */
+        PORT
     }
 
     /** Copies the span. */

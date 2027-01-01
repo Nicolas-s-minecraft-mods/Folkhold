@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.WaterExit;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,7 +49,7 @@ public final class PortPiece extends StructurePiece implements PieceBeardifierMo
     /** The rows of the quay. */
     public static final int QUAY_DEPTH = 4;
     /** The blocks of the quay on each side of the axis of the gate. */
-    public static final int QUAY_HALF = 10;
+    public static final int QUAY_HALF = WaterExit.PORT_HALF;
     /** The number of jetties. */
     public static final int JETTIES = 3;
     /** The distance from the axis of the gate to the middle of a side jetty. */

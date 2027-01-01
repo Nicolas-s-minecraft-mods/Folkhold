@@ -24,6 +24,10 @@ public final class WaterExit {
     public static final int PORT_WIDTH = 32;
     /** The distance from the line of the wall to the row where the width of the water of a port counts, in blocks. */
     public static final int PORT_DEPTH = 8;
+    /** The rows of a port from the line of the wall to the end of its jetties, in blocks. */
+    public static final int PORT_ROWS = 15;
+    /** The blocks of a port on each side of the axis of its gate. */
+    public static final int PORT_HALF = 10;
     /** The land before the line of the next ring that a bridge can cross, in blocks. */
     public static final int BRIDGE_SHORE = 6;
     /** The first row of a deck, from the line of the wall: after the outer row of the gate. */

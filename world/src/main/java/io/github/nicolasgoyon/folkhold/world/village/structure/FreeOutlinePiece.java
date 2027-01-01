@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village.structure;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.BuildingType;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Facing;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageOutline;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
@@ -37,6 +38,10 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 public final class FreeOutlinePiece extends StructurePiece implements PieceBeardifierModifier {
     /** The values of a gate in the save: cell, direction, height, length of the span and 1 for a bridge. */
     private static final int GATE_VALUES = 5;
+    /** The saved values of the kinds of a gate. A gate with no kind is a land gate, or a pier when it has a span. */
+    private static final int NO_KIND = 0;
+    private static final int BRIDGE = 1;
+    private static final int PORT = 2;
     /** The piece covers the lava at this number of blocks above or below the plaza, at most. */
     private static final int LAVA_RANGE = 48;
 
@@ -93,13 +98,22 @@ public final class FreeOutlinePiece extends StructurePiece implements PieceBeard
                     .findFirst().orElseThrow();
             int cell = values[i];
             gates.add(new WallSurface.Gateway(cell, out, values[i + 2], IntStream.rangeClosed(1, values[i + 3])
-                    .mapToObj(k -> cell + k * (out.dz() * size + out.dx())).toList(), values[i + 4] == 1));
+                    .mapToObj(k -> cell + k * (out.dz() * size + out.dx())).toList(),
+                    kind(values[i + 4], values[i + 3])));
         }
         this.outline = new VillageOutline(size, BitSet.valueOf(tag.getLongArray("Cells").orElse(new long[0])),
                 new Plaza(plaza[0], plaza[1], plaza[2]), gates);
         int[] home = tag.getIntArray("Home").orElse(new int[] {1, 1});
         this.style = new Style(tag.getIntOr("Walls", 1), new BuildingType.Footprint(home[0], home[1]),
                 FreeStreetPiece.Materials.load(tag));
+    }
+
+    private static Gate.Kind kind(int value, int span) {
+        return switch (value) {
+            case BRIDGE -> Gate.Kind.BRIDGE;
+            case PORT -> Gate.Kind.PORT;
+            default -> span == 0 ? Gate.Kind.LAND : Gate.Kind.PIER;
+        };
     }
 
     private static BoundingBox box(int minX, int minZ, VillageOutline outline) {
@@ -145,7 +159,11 @@ public final class FreeOutlinePiece extends StructurePiece implements PieceBeard
         tag.putIntArray("Plaza", new int[] {outline.plaza().x(), outline.plaza().z(), outline.plaza().height()});
         tag.putIntArray("Gates", outline.gates().stream().flatMapToInt(gate -> IntStream.of(gate.cell(),
                 FreeStreetPiece.direction(gate.out()).get2DDataValue(), gate.height(), gate.span().size(),
-                gate.bridge() ? 1 : 0)).toArray());
+                switch (gate.kind()) {
+                    case BRIDGE -> BRIDGE;
+                    case PORT -> PORT;
+                    default -> NO_KIND;
+                })).toArray());
         tag.putLongArray("Cells", outline.cells().toLongArray());
         tag.putInt("Walls", style.walls());
         tag.putIntArray("Home", new int[] {style.home().width(), style.home().depth()});

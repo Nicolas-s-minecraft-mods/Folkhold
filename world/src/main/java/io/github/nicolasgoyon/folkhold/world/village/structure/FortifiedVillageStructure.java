@@ -301,7 +301,7 @@ public final class FortifiedVillageStructure extends Structure {
     /** The offset of the plaza of a village with a free outline, or empty with too little ground. */
     private static Optional<HeartSite.Offset> freeOffset(GenerationContext context, Start start) {
         return HeartSearch.offset(FreeVillage.key(context), () -> FreeVillage.plazaWithGround(start.terrain(),
-                context.chunkPos()).map(plaza -> offset(start, plaza)));
+                context.chunkPos(), start.maritime()).map(plaza -> offset(start, plaza)));
     }
 
     private static HeartSite.Offset offset(Start start, BlockPos plaza) {
@@ -337,7 +337,8 @@ public final class FortifiedVillageStructure extends Structure {
             return start;
         }
         restartRandom(context);
-        return plaza(context, start.terrain(), start.variant(), false, Optional.empty(), offset).orElse(start);
+        return plaza(context, start.terrain(), start.variant(), start.maritime(), Optional.empty(), offset)
+                .orElse(start);
     }
 
     /** The search of the heart of a village around its start, with the terrain cache of the start. */

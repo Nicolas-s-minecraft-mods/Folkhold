@@ -65,12 +65,18 @@ public final class WallSurface {
      * @param cell   the cell of the middle of the gate
      * @param out    the side out of the village
      * @param height the height of its floor, in the unit of the heights of the site
-     * @param span   the cells of the bridge or of the pier in front of it, empty for none
-     * @param bridge true for a bridge to the other bank
+     * @param span   the cells of the bridge, of the pier or of the port in front of it, empty for none
+     * @param kind   the kind of the gate
      */
-    public record Gateway(int cell, Facing out, int height, List<Integer> span, boolean bridge) {
+    public record Gateway(int cell, Facing out, int height, List<Integer> span, Gate.Kind kind) {
+        /** Copies the span. */
         public Gateway {
             span = List.copyOf(span);
+        }
+
+        /** True for a bridge to the other bank. */
+        public boolean bridge() {
+            return kind == Gate.Kind.BRIDGE;
         }
 
         /** The cells of the 3 rows of the gate on a site with a number of cells of a side. */
@@ -181,7 +187,7 @@ public final class WallSurface {
                     if (wall.line(cell)) {
                         side(cell, false).filter(out -> isLevel(cell, out))
                                 .ifPresent(out -> open(new Gateway(cell, out, surface.height(cell), List.of(),
-                                        false)));
+                                        Gate.Kind.LAND)));
                     }
                 }
             }
@@ -195,7 +201,7 @@ public final class WallSurface {
             int cell = planned.cell();
             Facing out = planned.kind() == Gate.Kind.LAND ? side(cell, true).orElseThrow()
                     : toward(cell, planned.span().getFirst());
-            open(new Gateway(cell, out, floor(cell, out), planned.span(), planned.kind() == Gate.Kind.BRIDGE));
+            open(new Gateway(cell, out, floor(cell, out), planned.span(), planned.kind()));
         }
 
         /**
@@ -337,7 +343,7 @@ public final class WallSurface {
         private SortedMap<Integer, Integer> columns() {
             SortedMap<Integer, Integer> bases = new TreeMap<>();
             for (int i = 0; i < inside.length; i++) {
-                if (inside[i] && !built[i] && !taken[i] && !draft.standing(i) && !site.blocked(i)
+                if (inside[i] && !built[i] && !taken[i] && !draft.standing(i) && !site.barrier(i)
                         && !site.deck(i)
                         && (outer || !draft.open(i)) && palisade(i)) {
                     bases.put(i, base(i));
@@ -363,7 +369,7 @@ public final class WallSurface {
         private boolean palisade(int cell) {
             for (int side = 0; side < Cells.SIDES; side++) {
                 int j = site.neighbor(cell, side);
-                if (j < 0 || (!inside[j] && !site.blocked(j) && site.step(cell, j) < SiteGrid.CLIFF_DROP)) {
+                if (j < 0 || (!inside[j] && !site.barrier(j) && site.step(cell, j) < SiteGrid.CLIFF_DROP)) {
                     return true;
                 }
             }

@@ -53,7 +53,7 @@ final class TowerFinder {
         boolean[] near = Cells.dilate(site.size(), plots, GAP);
         this.free = new boolean[site.cells()];
         for (int i = 0; i < free.length; i++) {
-            free[i] = wall.inside(i) && !wall.line(i) && !site.blocked(i) && !near[i] && !draft.open(i) && !gates[i]
+            free[i] = wall.inside(i) && !wall.line(i) && !site.barrier(i) && !near[i] && !draft.open(i) && !gates[i]
                     && !draft.standing(i) && !site.deck(i)
                     && !draft.innerLine(i);
         }

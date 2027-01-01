@@ -58,6 +58,9 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
     /** The kind of a stair is this value plus the 2D value of its direction. */
     private static final int KIND_STAIR = 2;
     private static final int KIND_CUT = 6;
+    private static final int KIND_DECK = 7;
+    /** A post goes under a deck on each square of this number of blocks. */
+    private static final int POST_SPACING = 4;
 
     private final List<Column> columns;
     private final Materials materials;
@@ -68,11 +71,18 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
      * @param stairs  the stair of a step
      * @param post    the block of a lamp post
      * @param lantern the light of a lamp
+     * @param decks   the blocks of the streets on stilts, empty for a village with no such street
      */
-    public record Materials(BlockState stairs, BlockState post, BlockState lantern) {
+    public record Materials(BlockState stairs, BlockState post, BlockState lantern, Optional<PierBlocks> decks) {
+        /** The blocks of a village with no street on stilts. */
+        public Materials(BlockState stairs, BlockState post, BlockState lantern) {
+            this(stairs, post, lantern, Optional.empty());
+        }
+
         /** Reads the blocks of a piece. */
         static Materials load(CompoundTag tag) {
-            return new Materials(state(tag, "Stairs"), state(tag, "Post"), state(tag, "Lantern"));
+            return new Materials(state(tag, "Stairs"), state(tag, "Post"), state(tag, "Lantern"),
+                    tag.getCompound("Decks").map(decks -> PierBlocks.load(BuiltInRegistries.BLOCK, decks)));
         }
 
         /** Writes the blocks of a piece. */
@@ -80,6 +90,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             tag.put("Stairs", NbtUtils.writeBlockState(stairs));
             tag.put("Post", NbtUtils.writeBlockState(post));
             tag.put("Lantern", NbtUtils.writeBlockState(lantern));
+            decks.ifPresent(blocks -> tag.put("Decks", blocks.save()));
         }
     }
 
@@ -87,6 +98,8 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
     public enum Use {
         /** A street, or the path of a door. */
         PATH,
+        /** A street, or the path of a door, on stilts over the water. */
+        DECK,
         /** A lamp next to a street. */
         LAMP,
         /** The end of the high ground next to a building, or the flat ground of a tower. */
@@ -117,6 +130,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             return switch (use) {
                 case LAMP -> KIND_LAMP;
                 case CUT -> KIND_CUT;
+                case DECK -> KIND_DECK;
                 case PATH -> stair.map(side -> KIND_STAIR + side.get2DDataValue()).orElse(KIND_PATH);
             };
         }
@@ -126,6 +140,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
                 case KIND_PATH -> new Column(x, z, level, Optional.empty(), Use.PATH);
                 case KIND_LAMP -> new Column(x, z, level, Optional.empty(), Use.LAMP);
                 case KIND_CUT -> new Column(x, z, level, Optional.empty(), Use.CUT);
+                case KIND_DECK -> new Column(x, z, level, Optional.empty(), Use.DECK);
                 default -> new Column(x, z, level, Optional.of(Direction.from2DDataValue(kind - KIND_STAIR)), Use.PATH);
             };
         }
@@ -178,12 +193,15 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             if (surface.street(cell) && !deck.contains(cell)
                     && !plan.ground().plaza().contains(cell % size, cell / size)) {
                 columns.put(cell, new Column(site.x(cell), site.z(cell), surface.height(cell) - 1,
-                        surface.stair(cell).map(FreeStreetPiece::direction), Use.PATH));
+                        site.grid().stilts(cell) ? Optional.empty()
+                                : surface.stair(cell).map(FreeStreetPiece::direction),
+                        site.grid().stilts(cell) ? Use.DECK : Use.PATH));
             }
         }
         for (Entry entry : entries) {
             for (int cell : entry.path()) {
-                columns.putIfAbsent(cell, column(site, cell, entry.height(), Use.PATH));
+                columns.putIfAbsent(cell, column(site, cell, entry.height(),
+                        site.grid().stilts(cell) ? Use.DECK : Use.PATH));
             }
         }
         for (WallSurface wall : walls) {
@@ -235,7 +253,7 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
 
     /** The positions of the columns of the streets and of the paths, at the Y 0. */
     public List<BlockPos> streetColumns() {
-        return columns.stream().filter(column -> column.use() == Use.PATH)
+        return columns.stream().filter(column -> (column.use() == Use.PATH || column.use() == Use.DECK))
                 .map(column -> new BlockPos(column.x(), 0, column.z())).toList();
     }
 
@@ -275,7 +293,9 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
         List<Column> inBox = columns.stream().filter(column -> column.x() >= box.minX() && column.x() <= box.maxX()
                 && column.z() >= box.minZ() && column.z() <= box.maxZ()).toList();
         for (Column column : inBox) {
-            if (!column.lamp()) {
+            if (column.use() == Use.DECK) {
+                placeDeck(blocks, column);
+            } else if (!column.lamp()) {
                 VillagePathPiece.placeRow(blocks, pos, column.x(), column.z(), column.level(), column.cut(), false);
                 if (!column.cut()) {
                     mix(blocks, pos.set(column.x(), column.level(), column.z()));
@@ -288,6 +308,34 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             if (column.lamp()) {
                 placeLamp(blocks, pos, column);
             }
+        }
+    }
+
+    /** Puts a block of the deck, with no plant and no terrain above it, and a post under some of the blocks. */
+    private void placeDeck(VillagePathPiece.PathBlocks blocks, Column column) {
+        PierBlocks wood = materials.decks().orElseThrow();
+        blocks.set(new BlockPos(column.x(), column.level(), column.z()), wood.deck());
+        for (int y = column.level() + 1; y <= column.level() + Decks.HEADROOM + 1; y++) {
+            BlockPos above = new BlockPos(column.x(), y, column.z());
+            BlockState state = blocks.get(above);
+            if (TerrainPiece.isPlant(state) || TerrainPiece.isTerrain(state)) {
+                blocks.set(above, Blocks.AIR.defaultBlockState());
+            }
+        }
+        if (Math.floorMod(column.x(), POST_SPACING) == 0 && Math.floorMod(column.z(), POST_SPACING) == 0) {
+            pile(blocks, column, column.level() - 1, wood.post());
+        }
+    }
+
+    /** Puts a post from a level down to the floor of the water. */
+    private static void pile(VillagePathPiece.PathBlocks blocks, Column column, int top, BlockState post) {
+        for (int y = top; y > top - Decks.MAX_DEPTH; y--) {
+            BlockPos pos = new BlockPos(column.x(), y, column.z());
+            BlockState state = blocks.get(pos);
+            if (!state.isAir() && state.getFluidState().isEmpty() && !TerrainPiece.isPlant(state)) {
+                return;
+            }
+            blocks.set(pos, post);
         }
     }
 
@@ -307,6 +355,12 @@ public final class FreeStreetPiece extends StructurePiece implements PieceBeardi
             BlockState state = blocks.get(pos.set(column.x(), ground, column.z()));
             if (state.isAir() || TerrainPiece.isPlant(state)) {
                 continue;
+            }
+            if (materials.decks().isPresent() && !state.getFluidState().isEmpty()) {
+                pile(blocks, column, column.level(), materials.decks().get().post());
+                blocks.set(new BlockPos(column.x(), column.level() + 1, column.z()), materials.post());
+                blocks.set(new BlockPos(column.x(), column.level() + 2, column.z()), materials.lantern());
+                return;
             }
             if (TerrainPiece.isTerrain(state) && state.getFluidState().isEmpty()
                     && ground < column.level() + LAMP_SEARCH) {

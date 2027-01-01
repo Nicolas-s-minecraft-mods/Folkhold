@@ -131,6 +131,32 @@ public final class BuildingPools {
                 key -> build(registries, homes, culture, catalogue));
     }
 
+    /**
+     * The catalogue lists of a village on the coast: the lists of the land style of its culture, and the buildings of
+     * the maritime style by their ids (see {@link #building}), for example the fish market.
+     *
+     * @param registries the registries of the server
+     * @param homes      the id of the pool of the homes of the maritime variant
+     * @param culture    the culture of the village
+     * @return the lists, or empty for a variant with no catalogue lists
+     */
+    public static Optional<BuildingPools> ofCoast(RegistryAccess registries, Identifier homes, String culture) {
+        String folder = BuildingFiles.MARITIME + "/";
+        Identifier land = homes.withPath(homes.getPath().replace(folder, STYLES.contains(culture) ? culture + "/"
+                : ""));
+        return of(registries, land, Optional.of(culture)).map(pools -> of(registries, homes, Optional.of(culture))
+                .map(pools::withBuildings).orElse(pools));
+    }
+
+    /** The same lists, with the buildings of other lists by their ids. */
+    private BuildingPools withBuildings(BuildingPools other) {
+        Map<StructurePoolElement, BuildingMeta> allMetas = new HashMap<>(other.metas);
+        allMetas.putAll(metas);
+        Map<Identifier, StructurePoolElement> all = new HashMap<>(other.byId);
+        all.putAll(byId);
+        return new BuildingPools(lists, allMetas, Map.copyOf(all));
+    }
+
     private static Optional<BuildingPools> build(RegistryAccess registries, Identifier homes,
             Optional<String> culture, Map<Identifier, BuildingMeta> catalogue) {
         Optional<Variant> variant = Variant.of(homes);

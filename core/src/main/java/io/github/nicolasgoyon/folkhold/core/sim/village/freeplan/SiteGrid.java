@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 /**
  * The ground of the site of a village: a square grid of columns, one cell for each block. The index of the cell (x, z)
@@ -23,6 +24,7 @@ public final class SiteGrid {
     private final boolean twoBanks;
     private final Optional<Bridge> bridge;
     private final Set<Integer> deck;
+    private final boolean coast;
 
     /**
      * Makes a grid.
@@ -44,6 +46,7 @@ public final class SiteGrid {
         this.reach = Double.POSITIVE_INFINITY;
         this.twoBanks = false;
         this.bridge = Optional.empty();
+        this.coast = false;
         this.deck = Set.of();
         this.blocked = new boolean[cells];
         for (int i = 0; i < cells; i++) {
@@ -52,7 +55,7 @@ public final class SiteGrid {
     }
 
     /** The same ground with other rules for a new village. */
-    private SiteGrid(SiteGrid ground, double reach, boolean twoBanks, Optional<Bridge> bridge) {
+    private SiteGrid(SiteGrid ground, double reach, boolean twoBanks, Optional<Bridge> bridge, boolean coast) {
         this.size = ground.size;
         this.heights = ground.heights.clone();
         this.water = ground.water.clone();
@@ -61,6 +64,7 @@ public final class SiteGrid {
         this.reach = reach;
         this.twoBanks = twoBanks;
         this.bridge = bridge;
+        this.coast = coast;
         this.deck = bridge.map(found -> Set.copyOf(found.cells(size))).orElse(Set.of());
         for (int cell : deck) {
             heights[cell] = bridge.orElseThrow().height();
@@ -78,12 +82,47 @@ public final class SiteGrid {
      * @return the grid with the limit
      */
     public SiteGrid within(double radius) {
-        return new SiteGrid(this, radius, twoBanks, bridge);
+        return new SiteGrid(this, radius, twoBanks, bridge, coast);
+    }
+
+    /**
+     * The same ground for a village on the coast. The water near the dry ground is ground on stilts: its height is one
+     * block above the water, and {@link #water} stays true. The walls take it as water.
+     *
+     * @param reach the largest distance from the dry ground, in cells
+     * @return the grid with the stilts
+     */
+    public SiteGrid withStilts(int reach) {
+        SiteGrid grid = new SiteGrid(this, this.reach, twoBanks, bridge, true);
+        int[] dry = IntStream.range(0, water.length).filter(cell -> !blocked[cell]).toArray();
+        int[] distance = Cells.distance(this, dry, cell -> water[cell], false);
+        for (int cell = 0; cell < water.length; cell++) {
+            if (water[cell] && distance[cell] <= reach) {
+                grid.heights[cell]++;
+                grid.blocked[cell] = false;
+            }
+        }
+        return grid;
+    }
+
+    /** True for a cell of water with ground on stilts (see {@link #withStilts}). */
+    public boolean stilts(int cell) {
+        return water[cell] && !blocked[cell];
+    }
+
+    /** True for a village on the coast (see {@link #withStilts}). */
+    boolean coast() {
+        return coast;
+    }
+
+    /** True if a cell is a natural barrier for the walls: blocked ground, or water with or with no stilts. */
+    boolean barrier(int cell) {
+        return blocked[cell] || water[cell];
     }
 
     /** The same ground for a village that can have ground on the 2 banks of a river, with a bridge between them. */
     public SiteGrid withTwoBanks() {
-        return new SiteGrid(this, reach, true, bridge);
+        return new SiteGrid(this, reach, true, bridge, coast);
     }
 
     /** True if a new village can have ground on the 2 banks of a river. */
@@ -93,7 +132,7 @@ public final class SiteGrid {
 
     /** The same ground with the deck of a bridge: its cells are flat ground with no water. */
     SiteGrid withDeck(Bridge other) {
-        return new SiteGrid(this, reach, twoBanks, Optional.of(other));
+        return new SiteGrid(this, reach, twoBanks, Optional.of(other), coast);
     }
 
     /** The bridge of the village on this ground. */
