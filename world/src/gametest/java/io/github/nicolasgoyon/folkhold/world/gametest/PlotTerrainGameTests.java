@@ -236,12 +236,12 @@ public final class PlotTerrainGameTests {
     }
 
     /**
-     * A start with no flat and dry ground for its plaza gives no village. All the methods that give a start follow the
+     * A start with too little flat and dry ground gives no village. All the methods that give a start follow the
      * rule: the generation, the discovery and the command. With the plan version before the rule, the same start gives
      * a village, and all the other starts give a village in the 2 versions.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plaza_ground")
-    public static void aVillageHasGroundForItsPlaza(GameTestHelper helper) {
+    public static void aVillageHasEnoughGround(GameTestHelper helper) {
         Measure measure = new Measure(helper.getLevel());
         List<String> problems = new ArrayList<>();
         int refused = 0;
@@ -272,7 +272,7 @@ public final class PlotTerrainGameTests {
         } finally {
             VillagePlanVersion.set(version);
         }
-        helper.assertTrue(refused > 0, "No start without ground for its plaza in " + accepted + " starts");
+        helper.assertTrue(refused > 0, "No start with too little ground in " + accepted + " starts");
         helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
         helper.succeed();
     }

@@ -24,8 +24,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *   <li>The site check at the start decides if a village starts (see {@link FortifiedVillageStructure}). Then the
  *       search moves the plaza to flatter ground, at {@code heartShift} blocks or nearer. The structure check and the
  *       {@code /locate} command do not calculate this search: they need only the start. For a village with a free
- *       outline, they calculate the search of its plaza: with no flat ground, no village starts (see
- *       {@link FreeVillage#plaza}).</li>
+ *       outline, they calculate the search of its plaza: with too little ground, no village starts (see
+ *       {@link FreeVillage#plazaWithGround}).</li>
  *   <li>Only a world that this version of the mod creates moves its villages: the overworld keeps a flag from its
  *       creation. In a world of an earlier version, the discovery knows settlements that the game did not generate:
  *       their villages stay at their start.</li>
