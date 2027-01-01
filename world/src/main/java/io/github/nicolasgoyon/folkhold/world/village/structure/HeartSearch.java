@@ -4,6 +4,7 @@ import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.village.HeartSite;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -22,7 +23,9 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * <ul>
  *   <li>The site check at the start decides if a village starts (see {@link FortifiedVillageStructure}). Then the
  *       search moves the plaza to flatter ground, at {@code heartShift} blocks or nearer. The structure check and the
- *       {@code /locate} command do not calculate the search: they need only the start.</li>
+ *       {@code /locate} command do not calculate this search: they need only the start. For a village with a free
+ *       outline, they calculate the search of its plaza: with too little ground, no village starts (see
+ *       {@link FreeVillage#plazaWithGround}).</li>
  *   <li>Only a world that this version of the mod creates moves its villages: the overworld keeps a flag from its
  *       creation. In a world of an earlier version, the discovery knows settlements that the game did not generate:
  *       their villages stay at their start.</li>
@@ -41,7 +44,7 @@ public final class HeartSearch {
     /** True when the overworld of the server has the flag of the search. Written on the server thread. */
     private static volatile boolean enabled;
     /** The offset of the heart of each village, by key. */
-    private static final PlanCache<Key, HeartSite.Offset> OFFSETS = new PlanCache<>(CACHE_SIZE);
+    private static final PlanCache<Key, Optional<HeartSite.Offset>> OFFSETS = new PlanCache<>(CACHE_SIZE);
 
     /**
      * The key of a village in the cache: the generator, its random state, the seed, the start chunk, the largest
@@ -112,9 +115,9 @@ public final class HeartSearch {
      *
      * @param key    the key of the village
      * @param search the search
-     * @return the offset
+     * @return the offset, or empty if the search finds no place for the plaza
      */
-    static HeartSite.Offset offset(Key key, Supplier<HeartSite.Offset> search) {
+    static Optional<HeartSite.Offset> offset(Key key, Supplier<Optional<HeartSite.Offset>> search) {
         return OFFSETS.get(key, search);
     }
 

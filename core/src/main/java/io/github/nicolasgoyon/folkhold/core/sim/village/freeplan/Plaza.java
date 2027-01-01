@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.Arrays;
+import java.util.Optional;
 
 /**
  * The plaza of a village: a square of {@link #SIZE} cells on flat ground.
@@ -19,6 +20,8 @@ public record Plaza(int x, int z, int height) {
     private static final int SEARCH_STEP = 8;
     private static final int SCORE_RADIUS = 40;
     private static final int SCORE_STEP = 4;
+    /** The flat ground that a village needs, in cells: a hamlet and a village have all their buildings on it. */
+    private static final int MIN_GROUND = 1500;
 
     private record Candidate(int score, int distance, Plaza plaza) {
         boolean before(Candidate other) {
@@ -77,6 +80,25 @@ public record Plaza(int x, int z, int height) {
      * @return the plaza
      */
     public static Plaza find(SiteGrid site) {
+        return findFlat(site).orElseGet(() -> {
+            int corner = site.size() / 2 - SIZE / 2;
+            int[] heights = sortedHeights(site, new Plaza(corner, corner, 0));
+            return new Plaza(corner, corner, heights[heights.length / 2]);
+        });
+    }
+
+    /**
+     * Finds the plaza as {@link #find}, only with enough ground for a village: the plaza is flat and not blocked, and a
+     * walk goes from it to {@link #MIN_GROUND} flat cells or more.
+     *
+     * @param site the site
+     * @return the plaza, or empty if the site has too little ground
+     */
+    public static Optional<Plaza> findWithGround(SiteGrid site) {
+        return findFlat(site).filter(plaza -> new Region(site, plaza).usable() >= MIN_GROUND);
+    }
+
+    private static Optional<Plaza> findFlat(SiteGrid site) {
         if (site.size() < SIZE) {
             throw new IllegalArgumentException("The site is smaller than the plaza: " + site.size());
         }
@@ -95,11 +117,7 @@ public record Plaza(int x, int z, int height) {
                 }
             }
         }
-        if (best != null) {
-            return best.plaza;
-        }
-        Plaza plaza = new Plaza(middle - SIZE / 2, middle - SIZE / 2, 0);
-        return new Plaza(plaza.x, plaza.z, sortedHeights(site, plaza)[SIZE * SIZE / 2]);
+        return Optional.ofNullable(best).map(Candidate::plaza);
     }
 
     private static Candidate candidate(SiteGrid site, int centerX, int centerZ, int distance) {

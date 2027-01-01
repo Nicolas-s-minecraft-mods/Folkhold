@@ -141,4 +141,10 @@ final class Region {
         }
         return count;
     }
+
+    /** The number of cells on flat ground, with a path from the plaza. */
+    int usable() {
+        boolean[] usable = Cells.flat(site, USABLE_WINDOW, USABLE_RANGE);
+        return (int) Arrays.stream(ranked, 0, count).filter(cell -> usable[cell]).count();
+    }
 }
