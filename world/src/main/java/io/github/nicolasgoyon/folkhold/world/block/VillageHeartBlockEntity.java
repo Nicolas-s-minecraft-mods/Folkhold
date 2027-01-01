@@ -1123,6 +1123,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<VillagerProfession> missingInhabitants =
                 VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
                 wanted);
+        VillageHomes.freeEmptyBeds(serverLevel, worldPosition, homeBedList());
         VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet(), homeBedList());
         VillageHomes.lieDown(serverLevel, inhabitants);
         List<PathfinderMob> mobs = new ArrayList<>(inhabitants);
