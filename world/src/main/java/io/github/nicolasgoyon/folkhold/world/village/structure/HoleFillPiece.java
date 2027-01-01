@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village.structure;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
+import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -334,10 +335,10 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
         }
     }
 
-    /** True for a block that the cut removes: terrain, an ore, a plant, leaves or a log. */
+    /** True for a block that the cut removes: terrain, an ore, a plant, leaves, a log or a giant mushroom. */
     private static boolean isCut(BlockState state) {
         return TerrainPiece.isTerrain(state) || state.is(Tags.Blocks.ORES) || TerrainPiece.isPlant(state)
-                || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS);
+                || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || VillageClearing.isMushroom(state);
     }
 
     /** True if a column is in the box of another piece of the village. */
