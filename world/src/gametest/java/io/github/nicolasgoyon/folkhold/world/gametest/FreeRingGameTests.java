@@ -25,8 +25,10 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeBuildings;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeOutlinePiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeWalls;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
+import io.github.nicolasgoyon.folkhold.world.village.structure.WallSettings;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -62,6 +64,8 @@ public final class FreeRingGameTests {
     private static final int SIZE = 256;
     /** The hill goes up 1 block for this number of blocks. */
     private static final int SLOPE = 16;
+    /** The height of the coast above the base of the test, with a sea 3 blocks deep. */
+    private static final int COAST = 5;
     private static final int HAMLET_LEVEL = 4;
     private static final int TOWN_LEVEL = 9;
     /** The test loads the chunks of this number of blocks around the village. */
@@ -81,22 +85,43 @@ public final class FreeRingGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "free_ring")
     public static void townBuildsTheNextWallOfAFreeVillage(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
         ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
-        VillageSiteGrid site = FreeSites.hill(level, start, SIZE, x -> x / SLOPE);
+        growToTown(helper, start, FreeSites.hill(helper.getLevel(), start, SIZE, x -> x / SLOPE), FreeSites.MATERIALS,
+                false);
+    }
+
+    /**
+     * As {@link #townBuildsTheNextWallOfAFreeVillage}, for a village on the coast with streets on stilts: the next wall
+     * is on the land side.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "free_ring_coast")
+    public static void townBuildsTheNextWallOfAVillageOnTheCoast(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE + SIZE / 16 + 1);
+        WallSettings wall = ((FortifiedVillageStructure) level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value()).wall();
+        FreeStreetPiece.Materials land = FreeSites.MATERIALS;
+        growToTown(helper, start, FreeSites.river(level, start, SIZE, x -> COAST, x -> x >= SIZE / 2 + 12)
+                .withStilts(), new FreeStreetPiece.Materials(land.stairs(), land.post(), land.lantern(),
+                        Optional.of(wall.pier())), true);
+    }
+
+    private static void growToTown(GameTestHelper helper, ChunkPos start, VillageSiteGrid site,
+            FreeStreetPiece.Materials materials, boolean coast) {
+        ServerLevel level = helper.getLevel();
         FreePlan plan = FreePlan.of(site.grid(), new Catalogue(List.of(FreeSites.type("home", 9, 9, 1)), "home"),
                 new VillageLevel(Map.of("home", 8), 0.2, List.of(), 0, 0));
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         WallSurface wall = plan.walls(plan.surface(), 0, 12).getLast();
         List<StructurePiece> pieces = new ArrayList<>(FreeBuildings.of(level.getServer().getStructureManager(), site,
-                plan, List.of(wall), FreeSites.MATERIALS, building -> Optional.of(FreeSites.element(level, COTTAGE)))
+                plan, List.of(wall), materials, building -> Optional.of(FreeSites.element(level, COTTAGE)))
                 .pieces());
         pieces.addAll(FreeWalls.of(level.getServer().getStructureManager(), site, wall, structure.wall()));
         pieces.forEach(piece -> FreeSites.build(level, piece));
         VillageOutline outline = plan.outline(wall);
         FreeOutlinePiece saved = new FreeOutlinePiece(new FreeOutlinePiece(site, outline,
-                new FreeOutlinePiece.Style(1, HOME, FreeSites.MATERIALS)).createTag(
+                new FreeOutlinePiece.Style(1, HOME, materials)).createTag(
                         StructurePieceSerializationContext.fromLevel(level)));
         helper.assertTrue(saved.outline().equals(outline), "The save must keep the outline");
 
@@ -151,7 +176,7 @@ public final class FreeRingGameTests {
         helper.assertTrue(reference.grounds().equals(List.of(saved.ground(), next.ground())),
                 "The 2 walls must give their ground: " + reference.grounds().size());
         BoundingBox area = reference.area().orElseThrow();
-        helper.assertTrue(area.minX() < firstArea.minX() && area.maxX() > firstArea.maxX()
+        helper.assertTrue(area.minX() < firstArea.minX() && (coast || area.maxX() > firstArea.maxX())
                 && area.minZ() < firstArea.minZ() && area.maxZ() > firstArea.maxZ(),
                 "The area " + area + " must hold the next wall around " + firstArea);
         heart.getLayout().scan(level, heart.scanArea(level));
