@@ -42,7 +42,9 @@ public class AdminMapScreen extends UiScreen {
     private static final String KEY = "screen.folkhold_world.admin.map.";
     private static final int SIDE = 150;
     private static final int HEADER_BUTTON = 14;
-    /** The background of the frame where no player explored the chunks: dark, because the labels of the map are white. */
+    /**
+     * The background of the frame where no player explored the chunks: dark, because the labels of the map are white.
+     */
     private static final int BACKGROUND = UiTheme.WOOD_INPUT;
 
     /** The identifier of the selected marker, or null. */

@@ -221,8 +221,8 @@ public class MarchOnVillageGoal extends Goal {
 
     /**
      * True if the target of the raider lets it march: the raider has no target, or the raider is outside a wall and its
-     * target is inside this wall. An inner wall that closes no ground counts when the raider does not see its target and
-     * has no complete path to it. The raider then marches to a gate, and forces it when it is closed. In the other
+     * target is inside this wall. An inner wall that closes no ground counts when the raider does not see its target
+     * and has no complete path to it. The raider then marches to a gate, and forces it when it is closed. In the other
      * cases, the vanilla goals attack the target.
      */
     private boolean marchesWithTarget(ServerLevel level) {
@@ -235,7 +235,9 @@ public class MarchOnVillageGoal extends Goal {
                 || isBehindInnerWall(level, walls, target);
     }
 
-    /** True if a closed gate of an inner wall can be on the way to a target. The check runs each {@link #WAY_INTERVAL}. */
+    /**
+     * True if a closed gate of an inner wall can be on the way to a target. The check runs each {@link #WAY_INTERVAL}.
+     */
     private boolean isBehindInnerWall(ServerLevel level, VillageWalls walls, LivingEntity target) {
         if (raider.getSensing().hasLineOfSight(target)) {
             nextTargetCheck = 0;
@@ -326,7 +328,9 @@ public class MarchOnVillageGoal extends Goal {
         }
     }
 
-    /** The approaches of the next closed wall, or of the inner walls with openings when the raider is in all the others. */
+    /**
+     * The approaches of the next closed wall, or of the inner walls with openings when the raider is in all the others.
+     */
     private List<VillageExits.Approach> gatesAhead(VillageWalls walls) {
         List<VillageExits.Approach> next = walls.nextGates(raider.blockPosition());
         return next.isEmpty() ? walls.innerGates(raider.blockPosition()) : next;

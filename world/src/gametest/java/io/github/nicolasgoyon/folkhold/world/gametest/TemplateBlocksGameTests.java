@@ -29,7 +29,9 @@ public final class TemplateBlocksGameTests {
     private TemplateBlocksGameTests() {
     }
 
-    /** Each block of the palettes of the structure files is in the block registry of the current version of the game. */
+    /**
+     * Each block of the palettes of the structure files is in the block registry of the current version of the game.
+     */
     @GameTest(template = "arena", timeoutTicks = 20, batch = "template_blocks")
     public static void structureFilesHaveOnlyKnownBlocks(GameTestHelper helper) {
         Map<Identifier, Resource> files = helper.getLevel().getServer().getResourceManager().listResources("structure",

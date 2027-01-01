@@ -111,6 +111,17 @@ class SteepGroundTest(unittest.TestCase):
         self.assertIn([12, 20], homes)
         self.assertIn([9, 9], homes)
 
+    def test_a_building_with_no_plot_along_the_streets_gets_a_new_lane(self):
+        missing = {}
+        for reach in (0, 40):
+            rules = planner.load_rules(os.path.join(HERE, "rules", "draft.json"))
+            rules["rules"]["any_ground"]["lane_reach"] = reach
+            plan = planner.plan_village(terrain.generate("mountain", 1, 240), rules,
+                                        planner.load_buildings(CATALOGUE), "city")
+            missing[reach] = sum(max(0, target - count(plan, name)) for name, target in plan.targets_by_type.items())
+            self.assertEqual(measures.street_parts(plan), 1)
+        self.assertLess(missing[40], missing[0])
+
     def test_a_building_with_no_plot_in_its_limits_gets_another_plot(self):
         for limit in ({"max_slope": -1}, {"rules": {"max_gate_distance": -1}}):
             for off, missing in (((), 0), (("any_ground",), 1)):

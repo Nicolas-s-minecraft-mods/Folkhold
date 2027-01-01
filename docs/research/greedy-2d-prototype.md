@@ -212,7 +212,7 @@ Other tests with the baseline rules and the seeds 1, 2 and 3:
 | `lanes`, `access_depth: auto` | The space between 2 lanes comes from the depth of the home. |
 | `fill_band` | The ground that stays free gets spare plots, until the plots cover 30 % of the walled area. |
 | `small_footprints` | When no plot is free for the footprint of a type, its small footprint takes the place. |
-| `any_ground` | When no plot is free in the limits of a type, the best plot out of these limits takes its place. Its height range is 5 blocks or less. A type of the water stays near the water. |
+| `any_ground` | When no plot is free in the limits of a type, the best plot out of these limits takes its place. Its height range is 5 blocks or less. A type of the water stays near the water. When no such plot is free along the streets, the building goes on free ground with a new lane of 40 cells or less. |
 | `building_slope`, `long_side` | A long building has a higher slope limit. |
 | `gate_rows` | No plot goes on the 3 rows of a gate. |
 | `floor_gap` | The ground of a plot is 5 blocks or less above or below the street at its entrance. |

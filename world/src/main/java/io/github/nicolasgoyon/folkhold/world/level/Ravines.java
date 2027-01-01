@@ -112,8 +112,8 @@ public final class Ravines {
                 for (Start start : starts.computeIfAbsent(source.pack(), key -> starts(source))) {
                     if (mask == null || chunk == null) {
                         mask = new CarvingMask(height.getHeight(), height.getMinY());
-                        chunk = new ProtoChunk(pos, UpgradeData.EMPTY, height, PalettedContainerFactory.create(registries),
-                                null);
+                        chunk = new ProtoChunk(pos, UpgradeData.EMPTY, height,
+                                PalettedContainerFactory.create(registries), null);
                     }
                     WorldgenRandom carverRandom = random(start.index(), source);
                     if (start.carver().isStartChunk(carverRandom)) {

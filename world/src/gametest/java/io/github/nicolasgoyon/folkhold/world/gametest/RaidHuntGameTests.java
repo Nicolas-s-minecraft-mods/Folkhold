@@ -80,7 +80,8 @@ public final class RaidHuntGameTests {
         raider.setNoAi(true);
 
         guard.rally(guard.blockPosition().offset(-(int) FactionUnit.RALLY_RANGE, 0, 0), 100);
-        helper.assertTrue(!guard.canTargetFromHome(raider), "The guard must leave a raider far from the rally position");
+        helper.assertTrue(!guard.canTargetFromHome(raider),
+                "The guard must leave a raider far from the rally position");
         guard.rally(guard.blockPosition(), 0);
         helper.assertTrue(!guard.isRallied() && guard.canTargetFromHome(raider),
                 "A guard with no call must accept the raider");

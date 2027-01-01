@@ -901,7 +901,6 @@
   "screen.folkhold_world.quest_board.sort.reward": "reward",
   "screen.folkhold_world.quest_board.sort.time": "time",
   "screen.folkhold_world.quest_board.sort.kind": "kind",
-  "screen.folkhold_world.quest_board.leaves_in": "leaves in %s",
   "quest.folkhold_world.detail.kind": "Category",
   "quest.folkhold_world.detail.distance": "Route",
   "quest.folkhold_world.detail.area": "Area",

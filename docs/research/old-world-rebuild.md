@@ -25,7 +25,7 @@ The plaza, the market, the bank, the storehouse, the streets, the walls, the gat
 | A block in a repair that waits for materials | The plan of the repair has the blocks of the old building |
 | A block of a player in the box of the building | The builders do not change the blocks of a player |
 | A block, a painting or an item frame of a player at 1 block or less from the box | A torch falls when its wall goes, and a room of a player can use the wall |
-| The respawn point of a player of the server | The bed goes during the site |
+| The respawn point of a connected player | The bed goes during the site |
 | A block that the repairs keep in the place of the air of the template | It can belong to a player, for example the water of a bucket |
 | An item in a container, a book on a lectern, food on a campfire | The site would lose the item |
 | An item frame, a painting, an armor stand, a vehicle, an animal | They can belong to a player |

@@ -540,8 +540,8 @@ def strat_s1(seed):
             t.slots += [s for s in t.make_slots(r, avoid=True)
                         if not inside_rect(s.rect, t.core_rect)]
     # specials in the first suburbs: a livestock market and a convent
-    t.add_special((C + 61, C + 5, C + 80, C + 24), LU_FAIR, "marché")
-    t.add_special((C + 8, C + 52, C + 34, C + 75), LU_GARDEN, "couvent")
+    t.add_special((C + 61, C + 5, C + 80, C + 24), LU_FAIR, "market")
+    t.add_special((C + 8, C + 52, C + 34, C + 75), LU_GARDEN, "convent")
     t.add_special((C + 23, C + 54, C + 32, C + 64), LU_CEMETERY, mark=False)
     t.hidden_specials = [sp for sp in t.specials]
     t.specials = []
@@ -642,16 +642,16 @@ def open_band_s2(t, b, r):
     skip = {1: (), 2: ("n",), 3: ("w",)}[b]
     add_ring(t, f"b{b}", r, r, r, r, 3, "track", skip=skip)
     if b == 1:
-        t.add_special((C - 72, C - 72, C - 62, C - 62), LU_CEMETERY, "cimetière")
-        t.add_special((C + 62, C + 62, C + 73, C + 73), LU_POND, "vivier")
+        t.add_special((C - 72, C - 72, C - 62, C - 62), LU_CEMETERY, "cemetery")
+        t.add_special((C + 62, C + 62, C + 73, C + 73), LU_POND, "fish pond")
     if b == 2:
-        t.add_special((C + 28, C - 109, C + 70, C - 80), LU_GARDEN, "couvent")
+        t.add_special((C + 28, C - 109, C + 70, C - 80), LU_GARDEN, "convent")
         t.place(Slot((C + 31, C - 105, C + 44, C - 92), None, "x", 0, 0),
                 kind="church")
         t.add_special((C + 50, C - 105, C + 66, C - 93), LU_CEMETERY, mark=False)
     if b == 3:
         t.add_special((C - 143, C + 10, C - 115, C + 44), LU_FAIR,
-                      "champ de foire")
+                      "fairground")
         t.add_special((C + 116, C + 116, C + 125, C + 125), LU_POND)
 
 
@@ -1101,15 +1101,15 @@ def render_map(t):
 
 
 LEGEND = [
-    ("wall", "Mur d'enceinte"), ("tower", "Tour"), ("gate", "Porte (garde)"),
-    ("water", "Fossé, étang"), ("plaza", "Place centrale"),
-    ("main", "Route principale"), ("street", "Rue"), ("track", "Chemin"),
-    ("bld", "Bâtiment"), ("church", "Église, couvent"),
-    ("garden", "Jardin, cour"), ("field", "Champ"), ("orchard", "Verger"),
-    ("vine", "Vigne"), ("pasture", "Pré, pâture"),
-    ("cemetery", "Cimetière"), ("fair", "Marché, foire"),
-    ("bare", "Sol nu intra-muros"), ("plot", "Parcelle prévue"),
-    ("country", "Campagne"),
+    ("wall", "Town wall"), ("tower", "Tower"), ("gate", "Gate (guard)"),
+    ("water", "Ditch, pond"), ("plaza", "Central plaza"),
+    ("main", "Main road"), ("street", "Street"), ("track", "Track"),
+    ("bld", "Building"), ("church", "Church, convent"),
+    ("garden", "Garden, yard"), ("field", "Field"), ("orchard", "Orchard"),
+    ("vine", "Vine"), ("pasture", "Meadow, pasture"),
+    ("cemetery", "Cemetery"), ("fair", "Market, fair"),
+    ("bare", "Bare ground inside"), ("plot", "Planned plot"),
+    ("country", "Countryside"),
 ]
 
 
@@ -1196,8 +1196,8 @@ def stats(t):
     m = t.inside_mask()
     n_out = sum(1 for b in t.buildings
                 if not m[int(center_of(b["rect"])[1]), int(center_of(b["rect"])[0])])
-    return (f"{len(t.buildings)} bâtiments, {len(t.walls)} enceinte(s), "
-            f"{n_out} hors les murs, bâti/surface close : {100*dens:.0f} %")
+    return (f"{len(t.buildings)} buildings, {len(t.walls)} wall(s), "
+            f"{n_out} outside the walls, built/enclosed area: {100*dens:.0f} %")
 
 
 def header(width, title, sub, size=30):
@@ -1238,13 +1238,13 @@ def panel(t, title, sub, w=590):
 
 
 STRATS = {
-    "s1": ("Stratégie 1 – Noyau muré, faubourgs, nouveau mur quand c'est plein",
+    "s1": ("Strategy 1 – Walled core, suburbs, new wall when the town is full",
            strat_s1),
-    "s2": ("Stratégie 2 – Grandes enceintes fixes, terres cultivées dedans",
+    "s2": ("Strategy 2 – Large fixed walls, farmland inside",
            strat_s2),
-    "s3": ("Stratégie 3 – Croissance en étoile, faubourgs murés à part",
+    "s3": ("Strategy 3 – Star growth, suburbs with their own walls",
            strat_s3),
-    "s4": ("Stratégie 4 – Enceinte planifiée à la taille finale, parcelles",
+    "s4": ("Strategy 4 – Wall planned at the final size, plots",
            strat_s4),
 }
 
@@ -1254,9 +1254,9 @@ def main():
     legend_full = legend_image(1200)
     # current state
     cur = strat_current(SEED)[0]
-    title = "État actuel – « enclos vides »"
+    title = "Current state – empty enclosures"
     im = stack([header(1200, title, stats(cur)), render_map(cur), legend_full])
-    im.save(os.path.join(OUT, "s0_actuel.png"))
+    im.save(os.path.join(OUT, "s0_current.png"))
     print("s0", stats(cur))
     for b in range(4):
         R = BANDS[b]
@@ -1270,23 +1270,23 @@ def main():
         all_snaps[key] = snaps
         panels = []
         for i, s in enumerate(snaps):
-            sub = f"Étape {i+1} : {s.label} de la population finale – {stats(s)}"
+            sub = f"Stage {i+1}: {s.label} of the final population – {stats(s)}"
             im = stack([header(1200, title, sub), render_map(s), legend_full])
-            im.save(os.path.join(OUT, f"{key}_etape{i+1}.png"))
-            panels.append(panel(s, f"Étape {i+1} – {s.label}", stats(s)))
+            im.save(os.path.join(OUT, f"{key}_stage{i+1}.png"))
+            panels.append(panel(s, f"Stage {i+1} – {s.label}", stats(s)))
             print(key, i + 1, stats(s))
         panels.append(legend_panel(590, panels[0].height))
         sheet = grid_sheet(panels, 3, 590)
         sheet = stack([header(sheet.width, title,
-                              "Même graine, même ville finale : 20 %, 40 %, "
-                              "60 %, 80 % et 100 % de la population finale"),
+                              "Same seed, same final town: 20 %, 40 %, "
+                              "60 %, 80 % and 100 % of the final population"),
                        sheet])
-        sheet.save(os.path.join(OUT, f"{key}_planche.png"))
+        sheet.save(os.path.join(OUT, f"{key}_sheet.png"))
     # overview sheets
     for i, lab in [(1, "40"), (4, "100")]:
         panels = []
         if lab == "100":
-            panels.append(panel(cur, "État actuel", stats(cur)))
+            panels.append(panel(cur, "Current state", stats(cur)))
         for key, (title, fn) in STRATS.items():
             s = all_snaps[key][i]
             panels.append(panel(s, SHORT[key], stats(s)))
@@ -1297,25 +1297,25 @@ def main():
         else:
             sheet = grid_sheet(panels, 2, 590)
             parts = [sheet, legend_image(sheet.width, size=17)]
-        sheet = stack([header(sheet.width, f"Comparaison à {lab} % "
-                              "de la population finale",
-                              "Même nombre final de bâtiments (56) "
-                              "pour toutes les stratégies")] + parts)
-        sheet.save(os.path.join(OUT, f"comparaison_{lab}.png"))
+        sheet = stack([header(sheet.width, f"Comparison at {lab} % "
+                              "of the final population",
+                              "Same final number of buildings (56) "
+                              "for all the strategies")] + parts)
+        sheet.save(os.path.join(OUT, f"comparison_{lab}.png"))
 
 
 SHORT = {
-    "s1": "S1 – Noyau, faubourgs, nouveau mur",
-    "s2": "S2 – Grandes enceintes cultivées",
-    "s3": "S3 – Étoile, faubourgs murés",
-    "s4": "S4 – Enceinte planifiée, parcelles",
+    "s1": "S1 – Core, suburbs, new wall",
+    "s2": "S2 – Large farmed walls",
+    "s3": "S3 – Star, walled suburbs",
+    "s4": "S4 – Planned wall, plots",
 }
 
 
 def legend_panel(w, h):
     im = Image.new("RGB", (w, h), (250, 248, 242))
     d = ImageDraw.Draw(im)
-    d.text((16, 14), "Légende", font=font(22, bold=True), fill=(20, 20, 20))
+    d.text((16, 14), "Legend", font=font(22, bold=True), fill=(20, 20, 20))
     leg = legend_image(w, cols=2, size=17)
     im.paste(leg, (0, 52))
     return im

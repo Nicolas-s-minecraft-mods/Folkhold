@@ -88,6 +88,8 @@ def plans():
         plan = make_plan(preset, seed, level)
         result["%s-%d" % (preset, seed)] = dict(level=level, network=network(plan), **ground(plan))
     result["mountain-1"]["long_homes"] = network(make_plan("mountain", 1, "town", [12, 20]))
+    # Some buildings of this city have no plot along the streets and get a new lane.
+    result["mountain-1"]["city"] = network(make_plan("mountain", 1, "city"))
     return result
 
 

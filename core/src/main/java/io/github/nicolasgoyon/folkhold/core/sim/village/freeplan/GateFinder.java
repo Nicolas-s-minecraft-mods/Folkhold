@@ -275,8 +275,8 @@ final class GateFinder {
     }
 
     /**
-     * The bridge gate or the pier gate of a natural barrier to one side, or null when no crossing is possible or when no
-     * street can come straight to the gate.
+     * The bridge gate or the pier gate of a natural barrier to one side, or null when no crossing is possible or when
+     * no street can come straight to the gate.
      */
     private Gate crossing(int cell, int side) {
         // The sides of an axis are a pair: the street comes from the other side of the gate.
