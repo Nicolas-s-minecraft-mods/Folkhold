@@ -5,7 +5,7 @@ import java.util.Locale;
 /**
  * The kinds of building signs. Each kind has its own block ({@code building_sign_<name>}). The description
  * {@code tools/pixvox/building_signs.py} makes the resources of each kind: it must have the same kinds. Each sign is a
- * frame with the emblem of its kind ({@code models/emblem/<name>.json}, see {@code tools/pixvox/sign_emblems.py}).
+ * frame with the emblem of its kind ({@code models/emblem/<name>/}, see {@code tools/pixvox/emblems}).
  */
 public enum BuildingSignKind {
     /** A house of the inhabitants. */

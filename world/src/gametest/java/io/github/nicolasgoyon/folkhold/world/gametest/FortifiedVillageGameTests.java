@@ -387,10 +387,11 @@ public final class FortifiedVillageGameTests {
                 for (int i = 0; i < palette.size(); i++) {
                     String block = palette.getCompoundOrEmpty(i).getStringOr("Name", "");
                     // A job of the spruce wood keeps the spruce of its job in all the variants, also in the pieces of
-                    // the steps of its home.
+                    // the steps of its home. The sign of this job has the name of the job.
                     String home = piece.replaceAll("_step\\d+$", "");
                     boolean jobWood = piece.startsWith("job_") && home.endsWith("_spruce")
-                            && SPRUCE_JOB_WOOD.contains(block);
+                            && (SPRUCE_JOB_WOOD.contains(block)
+                            || block.equals("folkhold_blocks:job_sign_" + home.substring("job_".length())));
                     helper.assertFalse(block.contains("spruce") && !jobWood, "The piece " + id + " must not have "
                             + block);
                 }

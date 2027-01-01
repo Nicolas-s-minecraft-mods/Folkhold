@@ -1,12 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -219,10 +219,8 @@ public final class CaveTemplateGameTests {
             }
             rooms++;
             StructureTemplate template = found.get();
-            List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
-                    new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
-            if (signs.size() != 1 || signs.get(0).nbt() == null
-                    || !job.equals(signs.get(0).nbt().getStringOr(JobSignBlockEntity.JOB, ""))) {
+            List<StructureTemplate.StructureBlockInfo> signs = JobSigns.of(template);
+            if (signs.size() != 1 || !JobSigns.job(signs.get(0)).equals(FolkholdWorld.MOD_ID + ":" + job)) {
                 problems.add(job + ": " + signs.size() + " job signs");
             }
             int houseSigns = template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(),

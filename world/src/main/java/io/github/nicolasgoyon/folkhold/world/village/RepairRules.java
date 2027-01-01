@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BrazierBlock;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.QuestBoardBlock;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import java.util.Set;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.state.properties.Property;
  *   <li>The oxidation of copper: a lightning rod becomes exposed, weathered, then oxidized.</li>
  *   <li>The color of a banner: the village heart gives the color of the faction to the banners.</li>
  *   <li>A brazier in the place of a campfire.</li>
+ *   <li>The job of a job sign: the village heart can give another job to a job post.</li>
  *   <li>The properties that the data file {@link RepairEquivalents} names: the properties that another mod adds to
  *       the vanilla blocks and changes, for example {@code weathering} of Immersive Weathering.</li>
  *   <li>A missing wild plant: grass, ferns, flowers (tag {@link #WILD_PLANTS}).</li>
@@ -121,6 +123,9 @@ public final class RepairRules {
         }
         if (expected.is(WILD_PLANTS) && (actual.isAir() || actual.is(NATURAL))) {
             return false;
+        }
+        if (JobSignBlock.isJobSign(actual) && JobSignBlock.isJobSign(expected)) {
+            return hasOtherValues(actual, expected, equivalents.ignoredProperties());
         }
         if (isSameFamily(actual, expected)) {
             return false;

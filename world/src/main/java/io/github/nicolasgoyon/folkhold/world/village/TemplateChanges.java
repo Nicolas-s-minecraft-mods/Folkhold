@@ -1,7 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -86,6 +85,6 @@ final class TemplateChanges {
     }
 
     private static boolean isSign(BlockState state) {
-        return state.getBlock() instanceof JobSignBlock || state.getBlock() instanceof BuildingSignBlock;
+        return state.getBlock() instanceof BuildingSignBlock;
     }
 }

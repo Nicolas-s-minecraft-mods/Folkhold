@@ -1,61 +1,147 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignForm;
 import io.github.nicolasgoyon.folkhold.blocks.block.SignFrame;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
+import io.github.nicolasgoyon.folkhold.world.registry.ModPoiTypes;
+import io.github.nicolasgoyon.folkhold.world.village.RepairRules;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
- * In-game tests of the sign emblems: the emblem of a job sign follows its job (the model data of the client model), a
- * saved sign with no form and no frame loads as a sign on the ground, and the pieces of a culture have its frame.
+ * In-game tests of the signs: each job has its sign block, a blank sign changes to the sign of its job, a saved sign
+ * with no form and no frame loads as a sign on the ground, and the pieces of a culture have its frame.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class SignEmblemGameTests {
     private static final BlockPos SIGN = new BlockPos(1, 1, 1);
 
+    /** A job file of the test resources: a job with no sign block of its own. */
+    private static final String TEST_JOB = "folkhold_world:test_smith";
+
     private SignEmblemGameTests() {
     }
 
     /**
-     * The emblem of a job sign is {@code folkhold_blocks:<job path>}, and the model data has it. An emblem of the data
-     * replaces it, and the data keeps it.
+     * Each job file of the mod has a job sign block of its own, and the block gives the job. A job of a data pack has
+     * the blank sign, also when its path is the name of a job of the mod.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
-    public static void theEmblemFollowsTheJob(GameTestHelper helper) {
-        helper.setBlock(SIGN, ModBlocks.JOB_SIGN.get().defaultBlockState());
-        JobSignBlockEntity sign = (JobSignBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(SIGN));
-        helper.assertTrue(sign.emblem().isEmpty(), "A sign with no job has no emblem: " + sign.emblem());
-        sign.setJob("folkhold_world:baker", Identifier.withDefaultNamespace("bread"));
-        expect(helper, sign, "folkhold_blocks:baker");
-        sign.setJob("blacksmith", Identifier.withDefaultNamespace("anvil"));
-        expect(helper, sign, "folkhold_blocks:blacksmith");
-        sign.setEmblem(Identifier.fromNamespaceAndPath("folkhold_blocks", "herbalist"));
-        expect(helper, sign, "folkhold_blocks:herbalist");
-        CompoundTag saved = sign.saveWithoutMetadata(helper.getLevel().registryAccess());
-        helper.assertTrue("folkhold_blocks:herbalist".equals(saved.getStringOr(JobSignBlockEntity.EMBLEM_KEY, "")),
-                "The data keeps the emblem: " + saved);
-        sign.setEmblem(null);
-        expect(helper, sign, "folkhold_blocks:blacksmith");
+    public static void eachJobHasItsSign(GameTestHelper helper) {
+        List<String> jobs = EconomyData.jobs().keySet().stream()
+                .filter(job -> job.startsWith(FolkholdWorld.MOD_ID + ":") && !job.equals(TEST_JOB)).toList();
+        helper.assertTrue(jobs.size() >= 34, "The jobs of the mod: " + jobs);
+        for (String job : jobs) {
+            helper.assertTrue(ModBlocks.jobSign(job) instanceof JobSignBlock, "No sign block for the job " + job);
+            helper.assertTrue(JobSigns.job(JobSigns.blockId(job), null).equals(job), "The sign block of " + job
+                    + " gives the job " + JobSigns.job(JobSigns.blockId(job), null));
+        }
+        for (JobSignKind kind : JobSignKind.values()) {
+            helper.assertTrue(jobs.contains(FolkholdWorld.MOD_ID + ":" + kind.job()), kind + " has no job file");
+        }
+        for (String job : List.of("test_pack:potter", "test_pack:baker", TEST_JOB)) {
+            helper.assertTrue(ModBlocks.jobSign(job) == ModBlocks.JOB_SIGN.get(), "The sign of " + job + " is not blank");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A blank sign with a job of the mod in its data changes to the sign block of this job. The facing, the form and
+     * the frame stay, and the point of interest stays. The key {@code emblem} selects the sign of stables. A blank
+     * sign with a job of a data pack or with no job stays blank.
+     */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "sign_emblems")
+    public static void aBlankSignChangesToTheSignOfItsJob(GameTestHelper helper) {
+        BlockState blank = ModBlocks.JOB_SIGN.get().defaultBlockState()
+                .setValue(BuildingSignBlock.FACING, Direction.EAST)
+                .setValue(BuildingSignBlock.FORM, SignForm.HANGING)
+                .setValue(BuildingSignBlock.FRAME, SignFrame.VALEHOLM);
+        Map<BlockPos, Block> expected = new LinkedHashMap<>();
+        placeSaved(helper, expected, blank, "{job: \"blacksmith\", icon: \"minecraft:anvil\"}",
+                ModBlocks.jobSign(JobSignKind.BLACKSMITH));
+        placeSaved(helper, expected, blank, "{job: \"folkhold_world:baker\"}", ModBlocks.jobSign(JobSignKind.BAKER));
+        placeSaved(helper, expected, blank, "{job: \"rancher\", emblem: \"folkhold_blocks:stables\"}",
+                ModBlocks.jobSign(JobSignKind.STABLES));
+        placeSaved(helper, expected, blank, "{job: \"test_pack:potter\"}", ModBlocks.JOB_SIGN.get());
+        placeSaved(helper, expected, blank, "{}", ModBlocks.JOB_SIGN.get());
+        helper.runAfterDelay(5, () -> {
+            expected.forEach((pos, block) -> {
+                BlockState state = helper.getBlockState(pos);
+                helper.assertTrue(state.equals(block.withPropertiesOf(blank)), "Expected " + block + ", found " + state);
+                helper.assertTrue(helper.getLevel().getPoiManager().exists(helper.absolutePos(pos),
+                        type -> type.is(ModPoiTypes.JOB_SIGN_KEY)), "No point of interest for " + state);
+                boolean data = helper.getLevel().getBlockEntity(helper.absolutePos(pos)) != null;
+                helper.assertTrue(data == (block == ModBlocks.JOB_SIGN.get()), state + " has a block entity: " + data);
+            });
+            helper.assertTrue(JobSigns.jobAt(helper.getLevel(), helper.absolutePos(SIGN.east(3)))
+                    .equals(Optional.of("test_pack:potter")), "The blank sign must keep the job of the data pack");
+            expected.keySet().forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+            helper.succeed();
+        });
+    }
+
+    /** Puts a blank sign with saved data at the next position to the east of {@link #SIGN}. */
+    private static void placeSaved(GameTestHelper helper, Map<BlockPos, Block> expected, BlockState blank, String data,
+            Block block) {
+        BlockPos pos = SIGN.east(expected.size());
+        expected.put(pos, block);
+        helper.setBlock(pos, blank);
+        try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(FolkholdWorld.LOGGER)) {
+            helper.getLevel().getBlockEntity(helper.absolutePos(pos)).loadWithComponents(TagValueInput.create(problems,
+                    helper.getLevel().registryAccess(), TagParser.parseCompoundFully(data)));
+        } catch (CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The village heart gives another job to a post: the sign becomes the block of the job, or a blank sign. */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
+    public static void aSignGetsAnotherJob(GameTestHelper helper) {
+        BlockState baker = ModBlocks.jobSign(JobSignKind.BAKER).defaultBlockState()
+                .setValue(BuildingSignBlock.FORM, SignForm.WALL).setValue(BuildingSignBlock.FACING, Direction.SOUTH);
+        helper.setBlock(SIGN, baker);
+        BlockPos pos = helper.absolutePos(SIGN);
+        for (String job : List.of("folkhold_world:mason", "test_pack:potter", "folkhold_world:weaver")) {
+            BlockState before = helper.getBlockState(SIGN);
+            helper.assertTrue(JobSignBlock.setJob(helper.getLevel(), pos, job), "No job sign for " + job);
+            BlockState after = helper.getBlockState(SIGN);
+            helper.assertTrue(after.equals(ModBlocks.jobSign(job).withPropertiesOf(baker)), job + ": " + after);
+            helper.assertTrue(JobSigns.jobAt(helper.getLevel(), pos).equals(Optional.of(job)), "The sign has the job "
+                    + JobSigns.jobAt(helper.getLevel(), pos) + ", not " + job);
+            helper.assertFalse(RepairRules.isDamaged(after, before), "Another job is not damage: " + after);
+        }
+        helper.setBlock(SIGN, Blocks.STONE);
+        helper.assertFalse(JobSignBlock.setJob(helper.getLevel(), pos, "mason"), "A stone is not a job sign");
+        helper.setBlock(SIGN, Blocks.AIR);
         helper.succeed();
     }
 
@@ -65,7 +151,7 @@ public final class SignEmblemGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void anOldSignLoadsAsAPost(GameTestHelper helper) {
-        for (String block : new String[] {"folkhold_blocks:job_sign", "folkhold_blocks:building_sign_forge",
+        for (String block : new String[] {"folkhold_blocks:job_sign", "folkhold_blocks:job_sign_baker", "folkhold_blocks:building_sign_forge",
             "folkhold_blocks:building_sign_house"}) {
             CompoundTag tag = new CompoundTag();
             tag.putString("Name", block);
@@ -127,9 +213,9 @@ public final class SignEmblemGameTests {
     public static void largeFacadesHaveTheirSignOverTheDoor(GameTestHelper helper) {
         frame(helper, "catalogue/ashmark/church/church_tower", ModBlocks.buildingSign(BuildingSignKind.CHURCH),
                 SignFrame.ASHMARK, SignForm.BOARD);
-        frame(helper, "catalogue/ashmark/stables/stables_yard", ModBlocks.JOB_SIGN.get(), SignFrame.ASHMARK,
+        frame(helper, "catalogue/ashmark/stables/stables_yard", ModBlocks.jobSign(JobSignKind.STABLES), SignFrame.ASHMARK,
                 SignForm.BOARD);
-        frame(helper, "catalogue/sunreach/stables/stables_court", ModBlocks.JOB_SIGN.get(), SignFrame.SUNREACH,
+        frame(helper, "catalogue/sunreach/stables/stables_court", ModBlocks.jobSign(JobSignKind.STABLES), SignFrame.SUNREACH,
                 SignForm.BOARD);
         helper.succeed();
     }
@@ -140,9 +226,9 @@ public final class SignEmblemGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "sign_emblems")
     public static void piecesHaveTheFrameOfTheirCulture(GameTestHelper helper) {
-        frame(helper, "village/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.ASHMARK, SignForm.WALL);
-        frame(helper, "village/valeholm/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.VALEHOLM, SignForm.POST);
-        frame(helper, "village/sunreach/job_baker", ModBlocks.JOB_SIGN.get(), SignFrame.SUNREACH, SignForm.POST);
+        frame(helper, "village/job_baker", ModBlocks.jobSign(JobSignKind.BAKER), SignFrame.ASHMARK, SignForm.WALL);
+        frame(helper, "village/valeholm/job_baker", ModBlocks.jobSign(JobSignKind.BAKER), SignFrame.VALEHOLM, SignForm.POST);
+        frame(helper, "village/sunreach/job_baker", ModBlocks.jobSign(JobSignKind.BAKER), SignFrame.SUNREACH, SignForm.POST);
         frame(helper, "catalogue/ashmark/tavern/tavern_tall", ModBlocks.buildingSign(BuildingSignKind.TAVERN),
                 SignFrame.ASHMARK, SignForm.WALL);
         helper.succeed();
@@ -169,8 +255,7 @@ public final class SignEmblemGameTests {
         for (String job : List.of("baker", "farmer", "butcher", "mason", "carpenter", "blacksmith")) {
             Identifier id = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/job_" + job);
             StructureTemplate template = helper.getLevel().getStructureManager().get(id).orElseThrow();
-            List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(BlockPos.ZERO,
-                    new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
+            List<StructureTemplate.StructureBlockInfo> signs = JobSigns.of(template);
             helper.assertTrue(signs.size() == 1, id + " has " + signs.size() + " job signs");
             StructureTemplate.StructureBlockInfo sign = signs.get(0);
             helper.assertTrue(sign.state().getValue(BuildingSignBlock.FORM) == SignForm.WALL
@@ -195,12 +280,5 @@ public final class SignEmblemGameTests {
             helper.assertTrue(sign.state().getValue(BuildingSignBlock.FRAME) == frame
                     && sign.state().getValue(BuildingSignBlock.FORM) == form, id + " has the sign " + sign.state());
         }
-    }
-
-    private static void expect(GameTestHelper helper, JobSignBlockEntity sign, String emblem) {
-        Identifier id = Identifier.parse(emblem);
-        helper.assertTrue(sign.emblem().filter(id::equals).isPresent(), "Emblem " + sign.emblem() + ", not " + id);
-        helper.assertTrue(id.equals(sign.getModelData().get(JobSignBlockEntity.EMBLEM)),
-                "Model data " + sign.getModelData().get(JobSignBlockEntity.EMBLEM) + ", not " + id);
     }
 }

@@ -1,6 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.block;
 
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
 import io.github.nicolasgoyon.folkhold.core.data.TagValues;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobAssignment;
@@ -78,6 +78,7 @@ import io.github.nicolasgoyon.folkhold.world.village.WallRings;
 import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.IdleVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageWorkers;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
@@ -105,7 +106,6 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -844,20 +844,16 @@ public class VillageHeartBlockEntity extends BlockEntity {
         });
     }
 
-    /** Writes the job of a post and its icon on its job sign. Returns false when the sign is not there. */
+    /** Puts the sign of the job of a post in the place of its job sign. Returns false when the sign is not there. */
     private boolean writeJobSign(ServerLevel serverLevel, JobPosts.Post post) {
         BlockPos pos = new BlockPos(post.x(), post.y(), post.z());
-        if (!serverLevel.isLoaded(pos) || !(serverLevel.getBlockEntity(pos) instanceof JobSignBlockEntity sign)) {
+        Optional<String> old = serverLevel.isLoaded(pos) ? JobSigns.jobAt(serverLevel, pos) : Optional.empty();
+        if (old.isEmpty()) {
             return false;
         }
-        Job job = EconomyData.jobs().get(post.jobId());
-        Identifier icon = job == null || job.recipe().outputs().isEmpty() ? null
-                : Identifier.tryParse(job.recipe().outputs().get(0).item());
-        String prefix = FolkholdWorld.MOD_ID + ":";
-        String signJob = post.jobId().startsWith(prefix) ? post.jobId().substring(prefix.length()) : post.jobId();
         FolkholdWorld.LOGGER.info("Village {}: the job post at {} gets the job {} (job of the sign: '{}')",
-                worldPosition, pos, post.jobId(), sign.job());
-        sign.setJob(signJob, icon);
+                worldPosition, pos, post.jobId(), old.get());
+        JobSignBlock.setJob(serverLevel, pos, post.jobId());
         layout.setJob(pos, post.jobId());
         return true;
     }

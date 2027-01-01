@@ -11,6 +11,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -166,7 +167,7 @@ public final class CatalogueVillageBuildingGameTests {
             if (signs.size() != 1 || !hasPost(template, signs.get(0))) {
                 problems.add(id + " has " + signs.size() + " market signs, or no market post behind the sign");
             }
-            if (count(template, block -> block == ModBlocks.JOB_SIGN.get()) > 0) {
+            if (!JobSigns.of(template).isEmpty()) {
                 problems.add(id + " has a job sign");
             }
         });

@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingWriter;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.building.TemplateTags;
 import io.github.nicolasgoyon.folkhold.world.workshop.PlotStatus.Warning;
 import java.io.IOException;
@@ -209,7 +210,7 @@ public final class Workshop {
         if (!hasDoor && definition.needsDoor() && meta.filter(value -> value.entrance().isEmpty()).isEmpty()) {
             warnings.add(Warning.NO_DOOR);
         }
-        if (PlotExport.signBlock(definition).filter(sign -> !hasBlock(content.blocks(), sign)).isPresent()
+        if (PlotExport.signBlock(definition).filter(sign -> !hasSign(content.blocks(), sign)).isPresent()
                 && meta.filter(value -> value.sign().isEmpty()).isEmpty()) {
             warnings.add(Warning.NO_SIGN);
         }
@@ -235,8 +236,10 @@ public final class Workshop {
         return meta.tier() > 1 || !meta.steps().isEmpty();
     }
 
-    private static boolean hasBlock(Set<Block> blocks, String id) {
-        return blocks.stream().anyMatch(block -> BuiltInRegistries.BLOCK.getKey(block).toString().equals(id));
+    /** True with the sign of a building. A building with a job can have any job sign: the export changes its job. */
+    private static boolean hasSign(Set<Block> blocks, String sign) {
+        return blocks.stream().map(block -> BuiltInRegistries.BLOCK.getKey(block).toString()).anyMatch(id ->
+                id.equals(sign) || (JobSigns.isJobSign(sign) && JobSigns.isJobSign(id)));
     }
 
     /** True for a block that a player of the mod can miss: it is not of the game and not of Folkhold. */
@@ -338,7 +341,7 @@ public final class Workshop {
     /** The block of the sign that a building needs, or empty for a type with no sign. */
     static Optional<Block> sign(Definition definition) {
         if (definition.job().isPresent()) {
-            return Optional.of(ModBlocks.JOB_SIGN.get());
+            return definition.job().map(ModBlocks::jobSign);
         }
         return PlotExport.signBlock(definition).flatMap(id -> BuiltInRegistries.BLOCK.getOptional(
                 Identifier.parse(id)));

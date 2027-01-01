@@ -1,7 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestGenerator;
@@ -13,6 +14,7 @@ import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -135,8 +137,7 @@ public final class JobBuildingTemplateGameTests {
             checkTemplate(templates, piece("maritime/" + variant, "house_fishing_hut"), "fisher", problems);
             for (String style : STYLES) {
                 Identifier forge = piece(style + variant, "house_forge");
-                if (templates.get(forge).map(template -> template.filterBlocks(BlockPos.ZERO,
-                        new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get()).size()).orElse(-1) != 0) {
+                if (templates.get(forge).map(template -> JobSigns.of(template).size()).orElse(-1) != 0) {
                     problems.add(forge + " must exist with no job sign");
                 }
             }
@@ -189,11 +190,9 @@ public final class JobBuildingTemplateGameTests {
             problems.add("no template " + id);
             return;
         }
-        List<StructureTemplate.StructureBlockInfo> signs = template.get().filterBlocks(BlockPos.ZERO,
-                new StructurePlaceSettings(), ModBlocks.JOB_SIGN.get());
-        boolean valid = signs.size() == 1 && signs.get(0).nbt() != null
-                && job.equals(signs.get(0).nbt().getStringOr(JobSignBlockEntity.JOB, ""))
-                && !signs.get(0).nbt().getStringOr(JobSignBlockEntity.ICON, "").isEmpty();
+        List<StructureTemplate.StructureBlockInfo> signs = JobSigns.of(template.get());
+        boolean valid = signs.size() == 1 && signs.get(0).state().getBlock() instanceof JobSignBlock
+                && JobSigns.job(signs.get(0)).equals(FolkholdWorld.MOD_ID + ":" + job);
         if (!valid) {
             problems.add(id + " has " + signs.size() + " job signs");
         }
@@ -360,10 +359,7 @@ public final class JobBuildingTemplateGameTests {
             }
             // The first forge also has a job sign, next to the west porch post.
             BlockPos sign = ORIGINS.get(0).offset(1, 1, 0);
-            helper.setBlock(sign, ModBlocks.JOB_SIGN.get());
-            JobSignBlockEntity jobSign = (JobSignBlockEntity) helper.getLevel()
-                    .getBlockEntity(helper.absolutePos(sign));
-            jobSign.setJob("blacksmith", Identifier.withDefaultNamespace("anvil"));
+            helper.setBlock(sign, ModBlocks.jobSign(JobSignKind.BLACKSMITH));
             helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
             VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
                     .getBlockEntity(helper.absolutePos(HEART));
@@ -486,17 +482,12 @@ public final class JobBuildingTemplateGameTests {
         return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
     }
 
-    /** The placed template has one job sign, with the job id and an icon item that exists. */
+    /** The placed template has one job sign: the block of the job. */
     private static void checkSign(GameTestHelper helper, StructureTemplate template, BlockPos origin, String job) {
-        List<StructureTemplate.StructureBlockInfo> signs = template.filterBlocks(origin, new StructurePlaceSettings(),
-                ModBlocks.JOB_SIGN.get());
+        List<StructureTemplate.StructureBlockInfo> signs = JobSigns.of(template);
         helper.assertTrue(signs.size() == 1, "The building of " + job + " must have 1 job sign: " + signs.size());
-        if (!(helper.getLevel().getBlockEntity(signs.get(0).pos()) instanceof JobSignBlockEntity sign)) {
-            helper.fail("No job sign entity in the building of " + job);
-            return;
-        }
-        helper.assertTrue(job.equals(sign.job()), "The job sign must have the job " + job + ": " + sign.job());
-        helper.assertTrue(sign.icon().filter(BuiltInRegistries.ITEM::containsKey).isPresent()
-                && !sign.iconStack().isEmpty(), "The job sign of " + job + " must have an icon item: " + sign.icon());
+        BlockState state = helper.getLevel().getBlockState(origin.offset(signs.get(0).pos()));
+        helper.assertTrue(state.is(ModBlocks.jobSign(job)) && state.getBlock() instanceof JobSignBlock,
+                "The sign of the building of " + job + " must be the block of the job: " + state);
     }
 }

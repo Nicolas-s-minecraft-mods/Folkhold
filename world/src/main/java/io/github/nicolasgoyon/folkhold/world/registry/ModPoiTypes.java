@@ -4,6 +4,8 @@ import com.google.common.collect.ImmutableSet;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -30,13 +32,13 @@ public final class ModPoiTypes {
     /** The key of {@link #MARKET_SIGN}. */
     public static final ResourceKey<PoiType> MARKET_SIGN_KEY = key("market_sign");
 
-    /** All the states of the job sign: the job site of the household of a home. */
+    /** All the states of the job signs: the job site of the household of a home. */
     public static final DeferredHolder<PoiType, PoiType> JOB_SIGN = POI_TYPES.register("job_sign",
-            () -> type(ModBlocks.JOB_SIGN.get()));
+            () -> type(JobSigns.blocks()));
 
     /** All the states of the market sign: the meeting point of the workers of a village with a market. */
     public static final DeferredHolder<PoiType, PoiType> MARKET_SIGN = POI_TYPES.register("market_sign",
-            () -> type(ModBlocks.buildingSign(BuildingSignKind.MARKET)));
+            () -> type(Stream.of(ModBlocks.buildingSign(BuildingSignKind.MARKET))));
 
     private ModPoiTypes() {
     }
@@ -50,7 +52,8 @@ public final class ModPoiTypes {
                 Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path));
     }
 
-    private static PoiType type(Block block) {
-        return new PoiType(ImmutableSet.copyOf(block.getStateDefinition().getPossibleStates()), 0, 1);
+    private static PoiType type(Stream<? extends Block> blocks) {
+        return new PoiType(blocks.flatMap(block -> block.getStateDefinition().getPossibleStates().stream())
+                .collect(ImmutableSet.toImmutableSet()), 0, 1);
     }
 }

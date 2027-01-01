@@ -2,10 +2,12 @@ package io.github.nicolasgoyon.folkhold.blocks.registry;
 
 import io.github.nicolasgoyon.folkhold.blocks.FolkholdBlocks;
 import io.github.nicolasgoyon.folkhold.blocks.block.BankChestBlock;
+import io.github.nicolasgoyon.folkhold.blocks.block.BlankJobSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BrazierBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.block.QuestBoardBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.VillageHeartBlock;
 import io.github.nicolasgoyon.folkhold.blocks.feature.FeatureBlock;
@@ -82,13 +84,12 @@ public final class ModBlocks {
     /** The building signs, one block for each kind. */
     public static final Map<BuildingSignKind, DeferredBlock<BuildingSignBlock>> BUILDING_SIGNS = buildingSigns();
 
-    /** The sign of the building of a job. Its block entity keeps the job id and the icon item. */
-    public static final DeferredBlock<JobSignBlock> JOB_SIGN = BLOCKS.registerBlock("job_sign", JobSignBlock::new,
-            () -> BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD)
-                    .strength(1.5F, 3.0F)
-                    .sound(SoundType.WOOD)
-                    .noOcclusion());
+    /** The job signs, one block for each kind. */
+    public static final Map<JobSignKind, DeferredBlock<JobSignBlock>> JOB_SIGNS = jobSigns();
+
+    /** The blank job sign: the sign of a job with no kind. Its block entity keeps the job id. */
+    public static final DeferredBlock<BlankJobSignBlock> JOB_SIGN = BLOCKS.registerBlock("job_sign",
+            BlankJobSignBlock::new, ModBlocks::signProperties);
 
     /**
      * The stabilizer: reinforced foundations of stone and copper. The events mod protects the blocks near it from the
@@ -107,19 +108,42 @@ public final class ModBlocks {
     private static Map<BuildingSignKind, DeferredBlock<BuildingSignBlock>> buildingSigns() {
         Map<BuildingSignKind, DeferredBlock<BuildingSignBlock>> signs = new EnumMap<>(BuildingSignKind.class);
         for (BuildingSignKind kind : BuildingSignKind.values()) {
-            signs.put(kind, BLOCKS.registerBlock(kind.blockId(), BuildingSignBlock::new,
-                    () -> BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.WOOD)
-                    .strength(1.5F, 3.0F)
-                    .sound(SoundType.WOOD)
-                    .noOcclusion()));
+            signs.put(kind, BLOCKS.registerBlock(kind.blockId(), BuildingSignBlock::new, ModBlocks::signProperties));
         }
         return Collections.unmodifiableMap(signs);
+    }
+
+    private static Map<JobSignKind, DeferredBlock<JobSignBlock>> jobSigns() {
+        Map<JobSignKind, DeferredBlock<JobSignBlock>> signs = new EnumMap<>(JobSignKind.class);
+        for (JobSignKind kind : JobSignKind.values()) {
+            signs.put(kind, BLOCKS.registerBlock(kind.blockId(), properties -> new JobSignBlock(kind, properties),
+                    ModBlocks::signProperties));
+        }
+        return Collections.unmodifiableMap(signs);
+    }
+
+    private static BlockBehaviour.Properties signProperties() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F, 3.0F).sound(SoundType.WOOD)
+                .noOcclusion();
     }
 
     /** The building sign of a kind. */
     public static BuildingSignBlock buildingSign(BuildingSignKind kind) {
         return BUILDING_SIGNS.get(kind).get();
+    }
+
+    /** The job sign of a kind. */
+    public static JobSignBlock jobSign(JobSignKind kind) {
+        return JOB_SIGNS.get(kind).get();
+    }
+
+    /**
+     * The sign of a job: the job sign of its kind, or the blank job sign.
+     *
+     * @param job the job id: {@code baker} or {@code folkhold_world:baker}
+     */
+    public static Block jobSign(String job) {
+        return JobSignKind.ofJob(job).<Block>map(ModBlocks::jobSign).orElseGet(JOB_SIGN);
     }
 
     public static void register(IEventBus modEventBus) {
