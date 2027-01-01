@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobAssignment;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
+import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.level.TierGate;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.BuildingTiers;
@@ -16,11 +17,13 @@ import io.github.nicolasgoyon.folkhold.world.construction.BuilderSites;
 import io.github.nicolasgoyon.folkhold.world.construction.GhostPlacement;
 import io.github.nicolasgoyon.folkhold.world.economy.Economies;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
+import io.github.nicolasgoyon.folkhold.world.faction.FactionData;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -381,7 +384,8 @@ public final class VillageGrowth {
 
     /**
      * Starts the construction of a house-workshop: the job comes from {@link JobAssignment#next}. A job with no piece
-     * in the variant, or with no free plot, gives its place to the next job, {@link #WORKSHOP_JOBS} jobs at most.
+     * in the variant, or with no free plot, gives its place to the next job, {@link #WORKSHOP_JOBS} jobs at most. In a
+     * village with a free outline, the buildings of the job in the catalogue come before the plain house of the job.
      *
      * @return the construction site, or no site when no job of this check has a piece and a free plot
      */
@@ -396,13 +400,18 @@ public final class VillageGrowth {
             if (job.isEmpty()) {
                 break;
             }
-            Attempt attempt = workshop(level, homes, job.get())
-                    .map(element -> start(level, heart, reference, plots, element))
-                    .orElse(Attempt.NONE);
-            if (attempt.site().isPresent()) {
-                return attempt;
+            List<StructurePoolElement> elements = new ArrayList<>();
+            if (plots.stream().anyMatch(plot -> plot.area().isPresent())) {
+                elements.addAll(jobBuildings(level, settlement, homes, job.get()));
             }
-            complete &= attempt.complete();
+            workshop(level, homes, job.get()).ifPresent(elements::add);
+            for (StructurePoolElement element : elements) {
+                Attempt attempt = start(level, heart, reference, plots, element);
+                if (attempt.site().isPresent()) {
+                    return attempt;
+                }
+                complete &= attempt.complete();
+            }
             eligible.removeIf(candidate -> candidate.id().equals(job.get()));
         }
         return new Attempt(Optional.empty(), complete);
@@ -427,6 +436,20 @@ public final class VillageGrowth {
                 .filter(element -> VillageReference.templateOf(level, element)
                         .filter(template -> template.getPath().endsWith(suffix)).isPresent())
                 .findFirst());
+    }
+
+    /**
+     * The buildings of a job from the catalogue of the culture of a village, in a random order.
+     */
+    private static List<StructurePoolElement> jobBuildings(ServerLevel level, Settlement settlement, Identifier homes,
+            String jobId) {
+        Optional<String> culture = FactionData.get(level.getServer()).byId(settlement.factionId())
+                .map(FactionSpec::cultureId);
+        return BuildingPools.of(level.registryAccess(), homes, culture).map(pools ->
+                pools.shuffled(VillagePlots.JOBS, level.getRandom()).stream().distinct()
+                        .filter(element -> pools.meta(element)
+                                .filter(meta -> !meta.isPlain() && meta.job().equals(Optional.of(jobId))).isPresent())
+                        .toList()).orElse(List.of());
     }
 
     /**
