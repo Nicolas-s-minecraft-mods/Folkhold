@@ -28,6 +28,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -78,6 +79,9 @@ public final class DiscoveryCheckGameTests {
     private static final int STEP = 7;
     /** The number of start chunks on each row of the measure. */
     private static final int ROW = 120;
+
+    /** The number of columns of the test of the biome. */
+    private static final int SURFACE_COLUMNS = 3000;
 
     /** The first placement region of the test of the discovery: far from the regions of the other tests. */
     private static final int REGION_X = 560;
@@ -149,6 +153,49 @@ public final class DiscoveryCheckGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * The position that gives a settlement its biome is on the surface of the terrain: in the Overworld, no such
+     * position is in the biome of a cave. The sea level of some of these columns is in such a biome.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "discovery_surface_biome")
+    public static void discoveredSettlementHasNoCaveBiome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RegistryAccess registries = level.registryAccess();
+        NoiseBasedChunkGenerator generator = overworld(registries);
+        RandomState random = RandomState.create(generator.generatorSettings().value(),
+                registries.lookupOrThrow(Registries.NOISE), SEED);
+        List<BlockPos> caves = new ArrayList<>();
+        int atSeaLevel = 0;
+        for (int i = 0; i < SURFACE_COLUMNS; i++) {
+            BlockPos column = new ChunkPos((i % ROW) * STEP, (i / ROW) * STEP)
+                    .getMiddleBlockPosition(generator.getSeaLevel());
+            if (isCave(generator, random, column)) {
+                atSeaLevel++;
+                BlockPos surface = SettlementDiscovery.surface(generator, random, level, column.getX(), column.getZ());
+                if (isCave(generator, random, surface)) {
+                    caves.add(surface);
+                }
+            }
+        }
+        helper.assertTrue(atSeaLevel > 0, "The test needs a column with a cave biome at the sea level");
+        helper.assertTrue(caves.isEmpty(), "The surface must not have the biome of a cave: " + caves);
+        helper.succeed();
+    }
+
+    private static boolean isCave(NoiseBasedChunkGenerator generator, RandomState random, BlockPos pos) {
+        Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(pos.getX()),
+                QuartPos.fromBlock(pos.getY()), QuartPos.fromBlock(pos.getZ()), random.sampler());
+        return biome.is(Biomes.DRIPSTONE_CAVES) || biome.is(Biomes.LUSH_CAVES) || biome.is(Biomes.DEEP_DARK);
+    }
+
+    /** The noise chunk generator of the Overworld. */
+    private static NoiseBasedChunkGenerator overworld(RegistryAccess registries) {
+        return new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
+                registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                        .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)),
+                registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD));
+    }
+
     /** The measure of the check of a start chunk: see {@link DiscoveryCheckGameTests}. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "discovery_check_measure", required = false)
     public static void measureDiscoveryChecks(GameTestHelper helper) {
@@ -158,9 +205,7 @@ public final class DiscoveryCheckGameTests {
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
                 .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
-        NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                        .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+        NoiseBasedChunkGenerator generator = overworld(registries);
         RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
         StructurePlacement placement = registries.lookupOrThrow(Registries.STRUCTURE_SET)
                 .getOrThrow(SettlementDiscovery.VILLAGE_SET).value().placement();
