@@ -71,7 +71,7 @@ A Valeholm city of the level 16 in a birch forest, with 43 old buildings, genera
 - **Result**: with no delay and a builder time of 1 tick, the builders replaced 30 buildings: 14 homes and 16 house-workshops. Each new building has all the blocks of its template. The streets did not change. The stone wall continued to replace the palisade between 2 rebuilds.
 - **Buildings that stay**: 7 forges, 2 storehouses and 1 barracks are not homes. 2 homes have their entrance on a long side, and no building of the catalogue has this entrance. The new building of the forager has another depth.
 - **Time with the default settings** (2 builders, 20 ticks for each step) and a player in the city: a long house of 1589 steps was complete on the fourth game day. The builders did about 440 steps for each day.
-- **Faster settings**: the steps of a plan apply in their order, thus more builders do not help. With 6 builders, the builders did 100 steps in 3000 ticks, as with 2 builders (80 to 138 steps). With 5 ticks for each step (`construction.builderTicksPerStep`), 2 builders did 173 steps in 3000 ticks: the walks take most of the time. Each of these 2 settings has one measurement only.
+- **Faster settings**: the steps of a plan apply in their order, thus more builders do not help. With 6 builders, the builders did 100 steps in 3000 ticks, as with 2 builders (80 to 138 steps). With 5 ticks for each step (`construction.builderTicksPerStep`), 2 builders did 173 and then 118 steps in 3000 ticks: the gain is small, because the walks take most of the time. These 2 settings have one and two measurements only.
 - **Time of the city** (estimated): 30 buildings take about 120 game days with a player in the city. That is about 40 hours of play with no sleep.
 
 ## Tests
