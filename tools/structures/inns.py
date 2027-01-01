@@ -2,7 +2,7 @@
 CATALOGUE of village.py.
 
 Each inn has a yard for the caravans that a player sees from the street: stalls with hay and water, a room for the
-guests and the large sign of the taverns. The guests sleep on pallets: no inn has a bed of the village."""
+guests and the sign of the taverns. The guests sleep on pallets: no inn has a bed of the village."""
 import random
 
 import village as v

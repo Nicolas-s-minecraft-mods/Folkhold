@@ -50,3 +50,36 @@ tasks.register('checkTranslations') {
         out.text = 'ok'
     }
 }
+
+// Fails when a line of Java code, other than an import, has more than 120 characters.
+def javaFiles = files(['core', 'blocks', 'world', 'balance', 'events', 'dev'].collect { name ->
+    fileTree("${name}/src") { include '**/*.java' }
+})
+def maxLineLength = 120
+def rootPath = projectDir.toPath()
+
+tasks.register('checkLineLength') {
+    group = 'verification'
+    description = "Checks that the lines of Java code have ${maxLineLength} characters or less."
+    inputs.files(javaFiles)
+    inputs.property('maxLineLength', maxLineLength)
+    def marker = layout.buildDirectory.file('checkLineLength/ok')
+    outputs.file(marker)
+
+    doLast {
+        def errors = []
+        javaFiles.files.sort().each { file ->
+            file.eachLine('UTF-8') { line, number ->
+                if (line.length() > maxLineLength && !line.startsWith('import ')) {
+                    errors << "${rootPath.relativize(file.toPath())}:${number}: ${line.length()} characters"
+                }
+            }
+        }
+        if (!errors.isEmpty()) {
+            throw new GradleException("Lines with more than ${maxLineLength} characters:\n  " + errors.join('\n  '))
+        }
+        def out = marker.get().asFile
+        out.parentFile.mkdirs()
+        out.text = 'ok'
+    }
+}

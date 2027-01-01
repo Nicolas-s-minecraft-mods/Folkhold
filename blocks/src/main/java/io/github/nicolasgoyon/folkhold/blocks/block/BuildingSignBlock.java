@@ -18,8 +18,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The sign of a building of the village: a wooden plaque with the emblem of the kind (see {@link BuildingSignKind}),
- * under a bar. The plaque and its bar have a {@link #FORM} and the style of a culture ({@link #FRAME}). The emblem faces
- * the {@link #FACING} direction.
+ * under a bar. The plaque and its bar have a {@link #FORM} and the style of a culture ({@link #FRAME}). The emblem
+ * faces the {@link #FACING} direction.
  *
  * <p>The default state is the form {@link SignForm#POST} and the frame {@link SignFrame#ASHMARK}. A saved sign with no
  * form and no frame gets the default state: a sign on the ground.

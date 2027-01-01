@@ -68,7 +68,8 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
                 crevasse[i] = terrain.ravine(blockX, blockZ, heights[i]);
             }
         }
-        return new VillageSiteGrid(new SiteGrid(size, heights, water, crevasse).within(radius - SIDE_MARGIN), minX, minZ);
+        return new VillageSiteGrid(new SiteGrid(size, heights, water, crevasse).within(radius - SIDE_MARGIN),
+                minX, minZ);
     }
 
     /**

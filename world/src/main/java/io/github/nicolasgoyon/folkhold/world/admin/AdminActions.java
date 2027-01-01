@@ -177,7 +177,8 @@ public final class AdminActions {
             sendList(player);
         }
         if (!payload.settlementId().isEmpty()) {
-            details(player.level().getServer(), payload.settlementId()).ifPresent(details -> ModNetwork.send(player, details));
+            details(player.level().getServer(), payload.settlementId())
+                    .ifPresent(details -> ModNetwork.send(player, details));
         }
     }
 
@@ -468,8 +469,10 @@ public final class AdminActions {
         }
         int x = (int) Math.floor(group.get().position().x());
         int z = (int) Math.floor(group.get().position().z());
-        return AdminTeleports.request(player, player.level().getServer().overworld(), new AdminTeleports.Area(x, z, x, z),
-                level -> Optional.of(AdminTeleports.surface(level, x, z)), Result.done("teleport_group", x, z).message());
+        return AdminTeleports.request(player, player.level().getServer().overworld(),
+                new AdminTeleports.Area(x, z, x, z),
+                level -> Optional.of(AdminTeleports.surface(level, x, z)),
+                Result.done("teleport_group", x, z).message());
     }
 
     /**

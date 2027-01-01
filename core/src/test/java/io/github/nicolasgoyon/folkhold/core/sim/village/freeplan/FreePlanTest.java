@@ -148,8 +148,8 @@ class FreePlanTest {
         }
         BuildingType.Distances none = BuildingType.Distances.FREE;
         BuildingType.Distances gate = new BuildingType.Distances(0, BuildingType.NO_LIMIT, 0, BuildingType.NO_LIMIT);
-        Catalogue catalogue = new Catalogue(List.of(squareType("guard_house", 0, 1, none), squareType("store", 1, 3, gate),
-                squareType("home", 2, 3, none)), "home");
+        Catalogue catalogue = new Catalogue(List.of(squareType("guard_house", 0, 1, none),
+                squareType("store", 1, 3, gate), squareType("home", 2, 3, none)), "home");
         FreePlan plan = FreePlan.of(new SiteGrid(SIZE, heights, new boolean[SIZE * SIZE], new boolean[SIZE * SIZE]),
                 catalogue, new VillageLevel(Map.of("guard_house", 1, "store", 1, "home", 6), 0.25, List.of(), 0, 0));
         Map<String, Long> placed = plan.buildings().stream()

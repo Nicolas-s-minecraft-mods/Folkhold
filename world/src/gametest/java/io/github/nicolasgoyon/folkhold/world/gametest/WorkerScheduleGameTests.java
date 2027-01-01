@@ -195,6 +195,11 @@ public final class WorkerScheduleGameTests {
         farmers.get(0).saveWithoutId(saved);
         loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved.buildResult()));
         assertWorker(helper, loaded, "after a load");
+        helper.assertTrue(farmers.get(0).getBrain().getMemory(MemoryModuleType.JOB_SITE).isPresent(),
+                "The saved worker must have a job sign");
+        helper.assertTrue(loaded.getBrain().getMemory(MemoryModuleType.JOB_SITE)
+                .equals(farmers.get(0).getBrain().getMemory(MemoryModuleType.JOB_SITE)),
+                "The worker must keep its job sign after a load");
         loaded.discard();
         heart.updateWorkers();
         helper.assertTrue(changed.getBrain().getMemory(MemoryModuleType.JOB_SITE).filter(jobSign::equals)

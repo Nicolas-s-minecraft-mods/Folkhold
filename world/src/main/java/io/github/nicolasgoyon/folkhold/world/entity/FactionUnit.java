@@ -657,7 +657,8 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
      */
     private void updatePostTravel(@Nullable LivingEntity target) {
         BlockPos post = getPostPos();
-        if (post == null || target != null || isRallied() || distanceToSqr(Vec3.atBottomCenterOf(post)) <= POST_ARRIVED_SQR) {
+        if (post == null || target != null || isRallied()
+                || distanceToSqr(Vec3.atBottomCenterOf(post)) <= POST_ARRIVED_SQR) {
             postTravelTicks = 0;
             noPathTicks = 0;
             return;

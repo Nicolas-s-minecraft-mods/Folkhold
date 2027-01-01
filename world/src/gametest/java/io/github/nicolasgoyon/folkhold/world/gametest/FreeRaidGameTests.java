@@ -76,8 +76,8 @@ public final class FreeRaidGameTests {
     /**
      * The heart finds the gates and the towers of the plan. A guard has a way from the plaza to each station and to
      * each archer post. At midnight the gates are closed. One vindicator starts at the approach of each gate, also at
-     * the end of a bridge: it forces the gate and goes to the heart. Then a vindicator in a cage out of the walls has no
-     * path to a gate: it leaves the raid.
+     * the end of a bridge: it forces the gate and goes to the heart. Then a vindicator in a cage out of the walls has
+     * no path to a gate: it leaves the raid.
      */
     @GameTest(template = "empty", timeoutTicks = 8000, batch = "free_raid")
     public static void raidersForceTheGatesOfAFreeVillage(GameTestHelper helper) {
@@ -88,8 +88,8 @@ public final class FreeRaidGameTests {
     }
 
     /**
-     * The same raid on a village with ground on the 2 banks of a river. A guard walks over the bridge to the stations and
-     * to the archer posts of the other bank, and the vindicators of the other bank walk over it to the heart.
+     * The same raid on a village with ground on the 2 banks of a river. A guard walks over the bridge to the stations
+     * and to the archer posts of the other bank, and the vindicators of the other bank walk over it to the heart.
      */
     @GameTest(template = "empty", timeoutTicks = 8000, batch = "free_raid_banks")
     public static void raidersCrossTheBridgeOfAVillageOnTwoBanks(GameTestHelper helper) {
@@ -179,10 +179,12 @@ public final class FreeRaidGameTests {
                 .thenExecute(() -> {
                     Raid raid = raiders.getFirst().getCurrentRaid();
                     BlockPos cage = approaches.getFirst().point();
-                    BlockPos.betweenClosed(cage.offset(-1, 0, -1), cage.offset(1, 2, 1)).forEach(pos -> level.setBlock(pos,
-                            pos.getX() == cage.getX() && pos.getZ() == cage.getZ() && pos.getY() < cage.getY() + 2
-                                    ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(),
-                            Block.UPDATE_CLIENTS));
+                    BlockPos.betweenClosed(cage.offset(-1, 0, -1), cage.offset(1, 2, 1))
+                            .forEach(pos -> level.setBlock(pos,
+                                    pos.getX() == cage.getX() && pos.getZ() == cage.getZ()
+                                            && pos.getY() < cage.getY() + 2
+                                            ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState(),
+                                    Block.UPDATE_CLIENTS));
                     Vindicator raider = EntityType.VINDICATOR.create(level, EntitySpawnReason.EVENT);
                     raider.setPos(cage.getBottomCenter());
                     level.addFreshEntity(raider);
