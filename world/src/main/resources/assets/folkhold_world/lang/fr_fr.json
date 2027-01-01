@@ -901,7 +901,6 @@
   "screen.folkhold_world.quest_board.sort.reward": "récompense",
   "screen.folkhold_world.quest_board.sort.time": "durée",
   "screen.folkhold_world.quest_board.sort.kind": "type",
-  "screen.folkhold_world.quest_board.leaves_in": "part dans %s",
   "quest.folkhold_world.detail.kind": "Catégorie",
   "quest.folkhold_world.detail.distance": "Trajet",
   "quest.folkhold_world.detail.area": "Zone",
