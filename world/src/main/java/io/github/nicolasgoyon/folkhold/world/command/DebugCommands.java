@@ -35,8 +35,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *       for each type and the building id on the name sign. The filter is the start of an id (for example
  *       {@code folkhold_world:village/valeholm/}), a type, a style or a namespace (see
  *       {@link DebugBuildings#catalogueRows}). With no filter, the grid has all the building files.</li>
- *   <li>{@code /folkhold debug signs [frame]}: a row of all the signs in the 4 forms near the source, with the frame of a
- *       culture (default {@code ashmark}), see {@link DebugSigns}.</li>
+ *   <li>{@code /folkhold debug signs [frame]}: a row of all the signs in the 4 forms near the source, with the frame
+ *       of a culture (default {@code ashmark}), see {@link DebugSigns}.</li>
  *   <li>{@code /folkhold debug traps [heart]}: the ground traps of the village of a heart, or of the nearest heart in
  *       {@value #TRAP_SEARCH} blocks (see {@link DebugTraps}). The log has one line for each group of trap cells. The
  *       check changes no block.</li>
