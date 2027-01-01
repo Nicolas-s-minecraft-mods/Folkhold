@@ -154,6 +154,7 @@ send these files to other players.
 - `javac` lints: all the lints are errors (`-Xlint:all -Werror`), except `this-escape`.
 - [Error Prone](https://errorprone.info): the bug patterns of the mods are errors. `ReferenceEquality` is off, because the game compares the registry objects and the entities by identity. To silence one finding, use `@SuppressWarnings("<pattern>")` on the smallest element with a comment that gives the reason.
 - [Spotless](https://github.com/diffplug/spotless): import order (one group in ASCII order, static imports first), unused imports, trailing spaces, tabs and the final newline. `./gradlew spotlessApply` fixes the files.
+- Line length: a line of Java code has 120 characters or less. The imports have no limit. `./gradlew checkLineLength` gives the lines that are too long.
 
 ## Versions and releases
 

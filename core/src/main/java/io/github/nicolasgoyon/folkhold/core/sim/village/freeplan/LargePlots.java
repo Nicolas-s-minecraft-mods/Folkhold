@@ -46,20 +46,26 @@ final class LargePlots {
                     missing--;
                 }
             }
-            while (missing > 0 && placeWithLane(type)) {
+            while (missing > 0 && placeWithLane(type, GRID_STEP)) {
                 missing--;
                 placer = new Placer(draft);
             }
         }
     }
 
-    /** Puts a building on free ground and lays its lane. Gives false when no plot has a lane. */
-    private boolean placeWithLane(BuildingType type) {
+    /**
+     * Puts a building on free ground and lays its lane.
+     *
+     * @param type the type
+     * @param step the distance between 2 positions of the search, in cells
+     * @return false when no plot has a lane
+     */
+    boolean placeWithLane(BuildingType type, int step) {
         Placer placer = new Placer(draft);
         IntPredicate ground = draft.laneGround();
         int[] walk = Cells.distance(draft.site, draft.cells(draft::open), ground, false);
         List<Placer.Candidate> found = placer
-                .groundCandidates(type, GRID_STEP, entrance -> walk[entrance] <= REACH && ground.test(entrance))
+                .groundCandidates(type, step, entrance -> walk[entrance] <= REACH && ground.test(entrance))
                 .stream().map(candidate -> candidate.plus(walk[candidate.plot().entrance()])).sorted().toList();
         int tries = 0;
         for (Placer.Candidate candidate : found) {

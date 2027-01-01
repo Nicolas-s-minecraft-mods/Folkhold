@@ -153,19 +153,23 @@ def reserve_large_plots(plan):
             if placer.fits(name, cand):
                 placer.place(name, cand)
                 placed += 1
-        while placed < want and _place_with_lane(plan, name, rule["reach"]):
+        while placed < want and place_with_lane(plan, name, rule["reach"], 3):
             placed += 1
             placer = Placer(plan)
         plan.note("large plots: %s %d of %d" % (name, placed, want))
 
 
-def _place_with_lane(plan, name, reach):
-    """Place a building on free ground and lay a lane from its entrance to a street. Give False when none fits."""
+def place_with_lane(plan, name, reach, step, types=None):
+    """Place a building on free ground and lay a lane from its entrance to a street. Give False when none fits.
+
+    The search tests a position every `step` cells. `types` replaces the building types of the plan.
+    """
     placer = Placer(plan)
+    placer.types = types or placer.types
     ground = _free_ground(plan)
     plaza = set(plan.plaza_cells)
     dist = bfs_distance(plan.site, sorted(plan.streets) + plan.plaza_cells, ground, limit=reach)
-    found = placer.ground_candidates(name, 3, lambda e: dist[e] is not None and ground(e))
+    found = placer.ground_candidates(name, step, lambda e: dist[e] is not None and ground(e))
     # The length of the lane is a part of the cost of a candidate.
     found = sorted((cand[0] + dist[cand[7]],) + cand[1:] for cand in found)
     tries = 0

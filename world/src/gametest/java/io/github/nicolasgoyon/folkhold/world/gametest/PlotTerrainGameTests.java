@@ -28,7 +28,10 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.HeartSearch;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PlotTerrains;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePathPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillageReach;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -39,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.TreeMap;
 import java.util.function.IntBinaryOperator;
 import java.util.function.Predicate;
@@ -193,6 +197,42 @@ public final class PlotTerrainGameTests {
             }
         }
         measure.end(helper, found, MARITIME_VILLAGES, problems);
+    }
+
+    /**
+     * The reach of the capital at some natural sites, in a world of the last plan version. A maritime capital has its
+     * rings, and a village on land has a free outline with no ring. A start chunk in the sea gives no village, thus it
+     * takes no space.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "village_reach")
+    public static void aVillageTakesOnlyItsRealSpace(GameTestHelper helper) {
+        Measure measure = new Measure(helper.getLevel());
+        Map<VillageSite.Result, OptionalInt> reaches = new EnumMap<>(VillageSite.Result.class);
+        int capital = LevelTables.get().maxLevel();
+        int version = VillagePlanVersion.current();
+        try {
+            VillagePlanVersion.set(PlanVersion.LATEST);
+            for (int i = 0; i < TRIES && !reaches.containsKey(VillageSite.Result.MARITIME); i++) {
+                measure.maritimeSite(i).ifPresent(context -> reaches.put(VillageSite.Result.MARITIME,
+                        VillageReach.at(measure.structure, context, capital)));
+            }
+            for (int i = 0; i < TRIES && reaches.size() < 3; i++) {
+                Structure.GenerationContext context = measure.context(new ChunkPos((i % ROW) * COAST_STEP,
+                        (i / ROW) * COAST_STEP));
+                measure.structure.site(context).filter(site -> site == VillageSite.Result.ACCEPTED
+                        || site == VillageSite.Result.WATER_IN_THE_MIDDLE).ifPresent(site -> reaches.computeIfAbsent(
+                                site, _ -> VillageReach.at(measure.structure, context, capital)));
+            }
+        } finally {
+            VillagePlanVersion.set(version);
+        }
+        helper.assertTrue(reaches.equals(Map.of(
+                VillageSite.Result.MARITIME, OptionalInt.of(VillageReach.of(measure.structure, capital, true)),
+                VillageSite.Result.ACCEPTED, OptionalInt.of(VillageSiteGrid.MAX_RADIUS),
+                VillageSite.Result.WATER_IN_THE_MIDDLE, OptionalInt.empty())), "The reach at each site: " + reaches);
+        helper.assertTrue(reaches.get(VillageSite.Result.MARITIME).getAsInt() > VillageSiteGrid.MAX_RADIUS,
+                "A maritime capital must have the space of its rings: " + reaches);
+        helper.succeed();
     }
 
     /** The measure of the tiers of the base style: see {@link #measureTiers}. */

@@ -120,7 +120,8 @@ public final class RavineGameTests {
             for (int x = -distance; x <= distance; x++) {
                 for (int z = -distance; z <= distance; z++) {
                     ChunkPos chunk = new ChunkPos(x, z);
-                    if (Math.max(Math.abs(x), Math.abs(z)) == distance && openColumns(terrain, box(chunk)) >= MIN_OPEN) {
+                    if (Math.max(Math.abs(x), Math.abs(z)) == distance
+                            && openColumns(terrain, box(chunk)) >= MIN_OPEN) {
                         return Optional.of(chunk);
                     }
                 }

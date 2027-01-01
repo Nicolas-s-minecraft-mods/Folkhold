@@ -271,9 +271,24 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the start, or empty if no village of these variants starts there
      */
     Optional<Start> generatedStart(GenerationContext context, int level, Predicate<Variant> variant) {
-        return start(context).filter(start -> variant.test(start.variant()))
-                .filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
+        return possibleStart(context).filter(start -> variant.test(start.variant()))
                 .map(start -> shifted(context, start, level));
+    }
+
+    /**
+     * True if a village of some variants starts at the start chunk of a context. The method makes no layout.
+     *
+     * @param context the context of the generation at the start chunk
+     * @param variant the test of the variant of the site
+     * @return true if a village starts there
+     */
+    public boolean canStart(GenerationContext context, Predicate<Variant> variant) {
+        return possibleStart(context).filter(start -> variant.test(start.variant())).isPresent();
+    }
+
+    /** The start of the village at the start chunk of a context, before the search of the heart. */
+    Optional<Start> possibleStart(GenerationContext context) {
+        return start(context).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())));
     }
 
     /**

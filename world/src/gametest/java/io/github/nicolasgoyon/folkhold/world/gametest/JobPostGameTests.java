@@ -210,7 +210,8 @@ public final class JobPostGameTests {
         BlockPos water = HEART.offset(0, 0, 8);
         try {
             VillageHeartBlockEntity heart = village.heart();
-            helper.assertTrue(!village.settlement().nearWater() && Economies.activeJobIds(village.settlement()).isEmpty(),
+            helper.assertTrue(!village.settlement().nearWater()
+                    && Economies.activeJobIds(village.settlement()).isEmpty(),
                     "With no water, the fisher must be inactive");
             VillageReference reference = heart.repairReference(helper.getLevel()).orElseThrow();
             heart.setRepairReference(reference.withGrounds(List.of(new VillageGround(heart.getBlockPos().getX(),
@@ -312,9 +313,9 @@ public final class JobPostGameTests {
     }
 
     /**
-     * A house-workshop of tier 3 with 1 job sign on each storey has 3 job posts with 2 beds each. The beds of a post are
-     * on the storey of its job sign. With 6 inhabitants, the 3 posts are active and each worker sleeps in its own bed.
-     * With 3 inhabitants, 2 posts are active.
+     * A house-workshop of tier 3 with 1 job sign on each storey has 3 job posts with 2 beds each. The beds of a post
+     * are on the storey of its job sign. With 6 inhabitants, the 3 posts are active and each worker sleeps in its own
+     * bed. With 3 inhabitants, 2 posts are active.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_storeys", skyAccess = true)
     public static void eachStoreyWithAJobSignIsAPost(GameTestHelper helper) {
@@ -431,7 +432,8 @@ public final class JobPostGameTests {
             helper.assertTrue(farmerBeds.stream().noneMatch(bed -> hasFreeTicket(level, bed)),
                     "The farmers must hold the tickets of their beds");
             helper.assertTrue(level.getPoiManager().getInRange(type -> type.is(PoiTypes.HOME), workshopBed, 1,
-                    PoiManager.Occupancy.IS_OCCUPIED).filter(record -> record.getPos().equals(workshopBed)).count() == 1,
+                    PoiManager.Occupancy.IS_OCCUPIED).filter(record -> record.getPos().equals(workshopBed))
+                    .count() == 1,
                     "The bed of the vanilla villager must have 1 used ticket");
             List<BlockPos> otherBeds = homes(level, villagers, ModProfessions.INHABITANT.get());
             helper.assertTrue(otherBeds.size() == 3 && otherBeds.stream().distinct().count() == 3
@@ -553,7 +555,8 @@ public final class JobPostGameTests {
                 for (int j = 0; j < posts.size(); j++) {
                     CompoundTag post = posts.getCompoundOrEmpty(j);
                     found |= post.getStringOr("Job", "").equals(FARMER) && post.getIntOr("Experience", 0) == 10
-                            && Arrays.equals(post.getIntArray("Sign").orElse(new int[0]), new int[] {farm.x(), farm.y(), farm.z()});
+                            && Arrays.equals(post.getIntArray("Sign").orElse(new int[0]),
+                                    new int[] {farm.x(), farm.y(), farm.z()});
                 }
             }
             helper.assertTrue(found, "The save must keep the experience of the farmer post");
@@ -769,8 +772,8 @@ public final class JobPostGameTests {
 
     /**
      * The jobs section of the heart screen: the active jobs, one row for each post in the order of the posts (job,
-     * state, workers and beds), the homes with no post, the row for no place for a new home, and the skill of the job of
-     * each post. The economy section starts with the market rows: a village of level 3 is a hamlet.
+     * state, workers and beds), the homes with no post, the row for no place for a new home, and the skill of the job
+     * of each post. The economy section starts with the market rows: a village of level 3 is a hamlet.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_posts_screen", skyAccess = true)
     public static void heartScreenShowsThePostsAndTheCottages(GameTestHelper helper) {

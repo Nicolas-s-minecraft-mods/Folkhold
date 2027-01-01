@@ -20,8 +20,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * template piece with the name {@value #GATE}. The outside of this template is to the north. A wall can be near the
  * heart, and its gate can be on each side of the heart: the piece gives the way out.
  *
- * <p>The fence gates of the other template pieces are yard gates: the stalls of a stable, the pens, the fields. They are
- * not gates of a wall (see {@link #isYardGate}).
+ * <p>The fence gates of the other template pieces are yard gates: the stalls of a stable, the pens, the fields. They
+ * are not gates of a wall (see {@link #isYardGate}).
  */
 public final class WallGates {
     /** The name of the template of a gate, the last part of its id. */

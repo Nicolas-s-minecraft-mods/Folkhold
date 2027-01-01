@@ -694,8 +694,8 @@ public class QuestBoardScreen extends UiScreen {
                 .message(message)
                 .cancel(Component.translatable(KEY + "abandon.keep"))
                 .confirm(Component.translatable(KEY + "abandon"),
-                        () -> ClientPacketDistributor.sendToServer(new QuestActionPayload(QuestBoardPayload.ACTION_ABANDON,
-                                questId, settlementId)))
+                        () -> ClientPacketDistributor.sendToServer(new QuestActionPayload(
+                                QuestBoardPayload.ACTION_ABANDON, questId, settlementId)))
                 .open();
     }
 
@@ -737,7 +737,8 @@ public class QuestBoardScreen extends UiScreen {
             UiDraw.dashedOutline(graphics, empty, BOARD_TEXT);
             UiText.drawCentered(graphics, font, Component.translatable(KEY + "no_offers"), empty, BOARD_TEXT);
             UiText.drawWrapped(graphics, font, Component.translatable(KEY + "no_offers.details"),
-                    new UiRect(empty.x(), empty.bottom() + UiTheme.PADDING, empty.width(), 3 * UiTheme.LINE), BOARD_TEXT);
+                    new UiRect(empty.x(), empty.bottom() + UiTheme.PADDING, empty.width(), 3 * UiTheme.LINE),
+                    BOARD_TEXT);
             return;
         }
         Card hovered = null;
