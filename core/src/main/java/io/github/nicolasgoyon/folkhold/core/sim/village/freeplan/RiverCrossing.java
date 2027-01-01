@@ -66,7 +66,11 @@ final class RiverCrossing {
 
     /** The bridge from a cell of a bank, empty when the line has no water or no good bank. */
     private Optional<Bridge> bridge(int near, Facing out) {
-        int height = site.height(near);
+        return bridge(near, out, site.height(near));
+    }
+
+    /** As {@link #bridge(int, Facing)}, with the lowest height of the deck. The deck is not lower than the water. */
+    private Optional<Bridge> bridge(int near, Facing out, int height) {
         if (!isRow(near, out, STREET_HALF, i -> isBank(i, height))) {
             return Optional.empty();
         }
@@ -78,6 +82,9 @@ final class RiverCrossing {
             }
             if (cell < 0 || !isRow(cell, out, Bridge.WIDTH / 2, i -> site.water(i) || site.height(i) <= height)) {
                 return Optional.empty();
+            }
+            if (site.water(cell) && site.height(cell) > height) {
+                return bridge(near, out, site.height(cell));
             }
             wet |= site.water(cell);
         }

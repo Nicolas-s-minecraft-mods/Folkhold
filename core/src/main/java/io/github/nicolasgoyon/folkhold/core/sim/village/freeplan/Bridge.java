@@ -10,7 +10,8 @@ import java.util.stream.IntStream;
  * @param cell   the middle cell of the first row
  * @param out    the direction from a row to the next one
  * @param rows   the number of rows, at least one
- * @param height the height of the deck, in the unit of the heights of the site: the height of the first bank
+ * @param height the height of the deck, in the unit of the heights of the site: the height of the first bank,
+ *               or of the water when it is higher
  */
 public record Bridge(int cell, Facing out, int rows, int height) {
     /** The width of the deck, in cells. */

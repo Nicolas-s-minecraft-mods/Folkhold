@@ -79,6 +79,13 @@ class GroundPlanTest {
         assertTrue(two.outerWall().inside(far));
         assertTrue(two.gates().stream().anyMatch(gate -> gate.kind() == Gate.Kind.LAND
                 && gate.cell() % size > river == two.plaza().centerX() < river));
+
+        int[] heights = new int[size * size];
+        for (int i = 0; i < heights.length; i++) {
+            heights[i] = water[i] ? 1 : 0;
+        }
+        SiteGrid low = new SiteGrid(size, heights, water, new boolean[size * size]).withTwoBanks();
+        assertEquals(1, GroundPlan.of(low, city).bridge().orElseThrow().height(), "The deck is not under the water");
     }
 
     private static void assertCells(JsonObject expected, SiteGrid site, IntPredicate cells) {
