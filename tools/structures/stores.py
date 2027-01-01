@@ -122,8 +122,11 @@ def quay_store():
             v.window(t, x, 3, z, out)
             v.window(t, x, 7, z, out)
     v.building_sign(t, 7, 1, 0, v.STOREHOUSE)
-    for x, z, y in ((1, 2, 1), (2, 2, 1), (1, 2, 2), (7, 2, 1)):
+    for x, z, y in ((1, 2, 1), (2, 2, 1), (1, 2, 2), (2, 2, 2)):
         kit.barrel(t, x, z, y)
+    for x, z, y in ((6, 2, 1), (7, 2, 1), (7, 2, 2), (8, 2, 1)):
+        t.set(x, y, z, "minecraft:hay_block", v.LOG_Y)
+    t.set(8, 1, 1, "minecraft:white_wool")
     # Inside: the 2 stairs and the goods. The upper stair stands under the high part of the roof.
     v.stair_run(t, 2, 1, 12, "north", 5)
     v.stair_run(t, 5, 6, 6, "south", 4)

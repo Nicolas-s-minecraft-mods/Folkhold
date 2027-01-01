@@ -52,7 +52,7 @@ def rod(t, x, y, z):
 
 def book_house():
     """The book house (Ashmark, 9 x 9): a front of bricks with a stepped gable, and a bay window full of books. The
-    sheets dry on a line at its side."""
+    sheets dry on a line at its front and on a line at its side."""
     look = kit.Look("minecraft:stone_bricks", "minecraft:bricks", "minecraft:bricks", kit.DARK_ROOF, None)
     t = v.open_ground(9, 15, 9)
     v.floor_fill(t, 0, 0, 8, 2, 0, lambda p: "minecraft:stone_bricks" if p[0] in (4, 5) else v.GRASS)
@@ -85,6 +85,9 @@ def book_house():
         v.log_post(t, 8, z, 1, 4, v.DARK_STRIPPED)
     v.log_beam(t, 8, 1, 8, 7, 5, v.DARK_STRIPPED)
     kit.cloths(t, [(8, z) for z in range(2, 7)], 4, ("white",), drop=(2, 1, 2, 1, 2))
+    v.log_post(t, 5, 1, 4, 5, v.DARK_STRIPPED)
+    v.log_beam(t, 5, 1, 8, 1, 5, v.DARK_STRIPPED)
+    kit.cloths(t, [(6, 1), (7, 1)], 4, ("white",), drop=(1, 2))
     kit.vat(t, 7, 2)
     v.window(t, 1, 2, 6, "west")
     # Inside.
