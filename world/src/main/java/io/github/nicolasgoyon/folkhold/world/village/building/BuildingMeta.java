@@ -58,6 +58,11 @@ public record BuildingMeta(Identifier id, String type, Optional<String> job, int
         paletteKeep = List.copyOf(paletteKeep);
     }
 
+    /** True for a plain building: the same house for each job or kind, not a building of the catalogue. */
+    public boolean isPlain() {
+        return id.getPath().startsWith("village/");
+    }
+
     /**
      * The entrance of a building: the position of the door connector on the edge of the box, and the side of the box
      * that faces the street.

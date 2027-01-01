@@ -191,8 +191,10 @@ public final class PlanVersion {
     public static final int CELLARS = 39;
     /** The version of the villages with ground on the 2 banks of a river and a bridge in the village. */
     public static final int TWO_BANKS = 40;
+    /** The version of the workshops with the building of their job in place of the plain house of the job. */
+    public static final int JOB_BUILDINGS = 41;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = TWO_BANKS;
+    public static final int LATEST = JOB_BUILDINGS;
 
     private PlanVersion() {
     }

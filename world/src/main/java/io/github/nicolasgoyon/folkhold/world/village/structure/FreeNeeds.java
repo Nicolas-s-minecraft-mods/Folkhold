@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageBuildings;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSize;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Building;
@@ -331,8 +332,13 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             add(name, List.of(file), 1, Optional.empty());
         }
 
+        /** The building of a job. The plain house of the job is only for a culture with no other building of it. */
         Optional<File> ofJob(String job) {
-            return first(JOBS, meta -> meta.job().equals(Optional.of(job)));
+            Predicate<BuildingMeta> ofJob = meta -> meta.job().equals(Optional.of(job));
+            if (!VillagePlanVersion.atLeast(PlanVersion.JOB_BUILDINGS)) {
+                return first(JOBS, ofJob);
+            }
+            return first(JOBS, ofJob.and(meta -> !meta.isPlain())).or(() -> first(JOBS, ofJob));
         }
 
         /** Adds a building near the water, and the building that takes its place on a site with no water. */

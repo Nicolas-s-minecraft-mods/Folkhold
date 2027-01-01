@@ -76,7 +76,7 @@ public final class FreeGrowthGameTests {
     /**
      * The builders put the new buildings on the spare plots of the plan. Each building stands in the area of its own
      * plot, on its floor, and a villager has a path from the plaza to its door. A hole in a street and a missing log of
-     * the palisade are damaged blocks, and the village starts a repair.
+     * the palisade are damaged blocks, and the village starts a repair. A new workshop has the building of its job.
      */
     @GameTest(template = "empty", timeoutTicks = 100, batch = "free_growth")
     public static void buildersUseTheSparePlotsAndRepairTheVillage(GameTestHelper helper) {
@@ -162,6 +162,9 @@ public final class FreeGrowthGameTests {
             StructureTemplate template = level.getStructureManager().get(site.get().template()).orElseThrow();
             BoundingBox box = GhostPlacement.box(template.getSize(), site.get().rotation(), Mirror.NONE,
                     site.get().origin());
+            if (site.get().template().getPath().startsWith("village/job_")) {
+                problems.add("the plain workshop " + site.get().template());
+            }
             Optional<VillagePlots.Plot> plot = spare.stream().filter(found -> found.area().filter(area ->
                     box.minX() >= area.minX() && box.maxX() <= area.maxX() && box.minZ() >= area.minZ()
                             && box.maxZ() <= area.maxZ() && box.minY() == area.floor() - 1).isPresent()).findFirst();
