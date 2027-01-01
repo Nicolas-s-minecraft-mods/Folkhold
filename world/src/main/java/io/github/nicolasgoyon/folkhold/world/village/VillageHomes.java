@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -273,6 +275,34 @@ public final class VillageHomes {
             Set<BlockPos> noWay, List<BlockPos> homeBeds) {
         return homeBeds.stream().filter(bed -> !placeBeds.contains(bed) && !noWay.contains(bed) && isFree(level, bed))
                 .min(Comparator.comparingDouble(bed -> bed.distToCenterSqr(villager.position())));
+    }
+
+    /**
+     * Frees each home bed that the block state shows as occupied with no sleeper in it. A bed can stay in this state,
+     * for example when the game stops between the save of the blocks and the save of the entities. The vanilla rules
+     * never free such a bed: its villager loses its memory {@code HOME} each time it comes near the bed.
+     *
+     * @param level the level
+     * @param heart the position of the village heart
+     * @param beds  the beds of the homes of the village (the head part of each bed)
+     * @return the number of freed beds
+     */
+    public static int freeEmptyBeds(ServerLevel level, BlockPos heart, List<BlockPos> beds) {
+        List<BlockPos> occupied = beds.stream().filter(level::isLoaded)
+                .filter(bed -> level.areEntitiesLoaded(ChunkPos.pack(bed)))
+                .filter(bed -> level.getBlockState(bed).is(BlockTags.BEDS)
+                        && level.getBlockState(bed).getValue(BedBlock.OCCUPIED))
+                .toList();
+        if (occupied.isEmpty()) {
+            return 0;
+        }
+        Set<BlockPos> used = new HashSet<>();
+        level.getEntitiesOfClass(LivingEntity.class, VillageHearts.area(level, heart), LivingEntity::isSleeping)
+                .forEach(sleeper -> sleeper.getSleepingPos().ifPresent(used::add));
+        List<BlockPos> empty = occupied.stream().filter(bed -> !used.contains(bed)).toList();
+        empty.forEach(bed -> level.setBlockAndUpdate(bed, level.getBlockState(bed).setValue(BedBlock.OCCUPIED,
+                false)));
+        return empty.size();
     }
 
     /**
