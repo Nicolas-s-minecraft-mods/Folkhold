@@ -41,8 +41,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>At the end of each server tick, the generation does one part of its work, in this order:
  *
  * <ol>
- *   <li>{@link Phase#SEARCH}: it looks for the next {@link #BATCH} start chunks that are far from the other villages
- *       (see {@link VillageSpace}), the nearest first, for {@link #TICK_BUDGET_NANOS} at most in a tick. The source gets the progress of the search each {@link #SEARCH_TICKS} ticks.</li>
+ *   <li>{@link Phase#SEARCH}: it looks for the next {@link #BATCH} start chunks that are far from the other
+ *       villages (see {@link VillageSpace}), the nearest first, for {@link #TICK_BUDGET_NANOS} at most in a tick.
+ *       The source gets the progress of the search each {@link #SEARCH_TICKS} ticks.</li>
  *   <li>{@link Phase#LAYOUT}: a background thread calculates the layout of the village at the first of these start
  *       chunks that accepts one, and the rings of its tier (see {@link VillageRings#planOfLevel}), as a worker thread
  *       of the world generation does.

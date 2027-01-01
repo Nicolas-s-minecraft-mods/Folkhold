@@ -23,8 +23,8 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 
 /**
- * The space between a new village of a command and the other villages. The reach of a village is the largest distance of
- * its blocks from its start (see {@link VillageReach}). A start chunk is free when these conditions are true:
+ * The space between a new village of a command and the other villages. The reach of a village is the largest distance
+ * of its blocks from its start (see {@link VillageReach}). A start chunk is free when these conditions are true:
  *
  * <ul>
  *   <li>The new village and each settlement are {@link #GAP} blocks apart at least.</li>
