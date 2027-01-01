@@ -127,6 +127,22 @@ public final class FreeVillageGameTests {
         helper.succeed();
     }
 
+    /** Each workshop has the building of its job, in each culture and each tier: no village gets the plain house. */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village")
+    public static void eachWorkshopHasTheBuildingOfItsJob(GameTestHelper helper) {
+        List<String> plain = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : LEVELS) {
+                FreeNeeds needs = needs(helper.getLevel(), style, villageLevel, Optional.empty());
+                needs.files().values().stream().flatMap(List::stream).filter(file -> file.job().isPresent())
+                        .map(file -> file.element().toString()).filter(name -> name.contains(":village/"))
+                        .forEach(name -> plain.add(style.culture + " " + villageLevel + ": " + name));
+            }
+        }
+        helper.assertTrue(plain.isEmpty(), plain.size() + " plain workshops: " + plain.stream().limit(20).toList());
+        helper.succeed();
+    }
+
     /**
      * Each culture has its own landmarks: a church and a tavern from the level of a village, a market hall from the
      * level of a town, and a town hall from the level of a city. A village of Valeholm or Sunreach of an earlier plan
