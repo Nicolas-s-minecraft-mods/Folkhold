@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.NoiseSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.material.Fluids;
@@ -56,9 +57,10 @@ final class GroundNoise {
         this.levels = Math.floorDiv(settings.height(), cellHeight);
         this.minY = minY;
         this.fluids = generator.globalFluidPicker.get();
-        this.surfaceLevel = random.router().preliminarySurfaceLevel();
+        NoiseRouter router = SourceRouter.of(random);
+        this.surfaceLevel = router.preliminarySurfaceLevel();
         Map<DensityFunction, DensityFunction> cached = new HashMap<>();
-        this.density = random.router().finalDensity().mapAll(function -> cached.computeIfAbsent(function, this::cache));
+        this.density = router.finalDensity().mapAll(function -> cached.computeIfAbsent(function, this::cache));
     }
 
     /**
