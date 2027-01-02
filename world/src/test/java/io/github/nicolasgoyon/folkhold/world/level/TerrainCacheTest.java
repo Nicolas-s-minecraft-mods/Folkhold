@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlotTerrain;
+import java.lang.reflect.Field;
 import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -124,6 +126,24 @@ class TerrainCacheTest {
         }
         assertEquals(2, cache.chunks());
         assertTrue(land > 0, "No grid column on land");
+    }
+
+    /** A mod can put its own density functions in the router of the random state, for example compiled functions. */
+    @Test
+    void theGroundComesFromTheFunctionsOfTheGame() throws ReflectiveOperationException {
+        HolderLookup.Provider registries = VanillaRegistries.createLookup();
+        NoiseGeneratorSettings settings = generator.generatorSettings().value();
+        RandomState replaced = RandomState.create(settings, registries.lookupOrThrow(Registries.NOISE), 783L);
+        Field router = RandomState.class.getDeclaredField("router");
+        router.setAccessible(true);
+        router.set(replaced, replaced.router().mapAll(function -> DensityFunctions.zero()));
+        GroundNoise expected = new GroundNoise(generator, random, settings.noiseSettings(), HEIGHT.getMinY());
+        GroundNoise actual = new GroundNoise(generator, replaced, settings.noiseSettings(), HEIGHT.getMinY());
+        for (ChunkPos chunk : CHUNKS) {
+            PlotTerrain.Column column = expected.column(chunk.getMinBlockX(), chunk.getMinBlockZ());
+            assertTrue(column.floor() > HEIGHT.getMinY(), "No ground in " + chunk);
+            assertEquals(column, actual.column(chunk.getMinBlockX(), chunk.getMinBlockZ()));
+        }
     }
 
     /** Checks a column against the heights and the base column of the generator of the Overworld. */
