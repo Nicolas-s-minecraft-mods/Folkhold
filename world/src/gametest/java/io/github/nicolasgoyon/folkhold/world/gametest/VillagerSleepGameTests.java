@@ -167,6 +167,10 @@ public final class VillagerSleepGameTests {
      * <p>The monster stands in the range of an archer on its tower, with a line of fire from the platform of the tower.
      * Thus the fight is real: the unit that fights the monster can shoot it. An archer with no line of fire to the
      * monster from its tower does not keep the monster as target.
+     *
+     * <p>The archers keep their towers in this test: with the calm rotation ({@link
+     * VillageHeartBlockEntity#rotateArchers}), the archer with the line of fire can leave for another tower when the
+     * monster appears.
      */
     @GameTest(template = "empty", timeoutTicks = 3000, batch = "villager_sleep_monster")
     public static void villagersSleepWhenTheUnitsFightAMonsterFarFromThem(GameTestHelper helper) {
@@ -947,6 +951,9 @@ public final class VillagerSleepGameTests {
     private static void checkSleep(GameTestHelper helper, int row, int fastTicks, boolean monster) {
         ServerLevel level = helper.getLevel();
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
+        if (monster) {
+            TestSupport.setConfigForTest(helper, WorldConfig.ARCHER_ROTATION_SECONDS, 0);
+        }
         long[] dayTime = {NOON};
         boolean[] night = {false};
         helper.onEachTick(() -> {
