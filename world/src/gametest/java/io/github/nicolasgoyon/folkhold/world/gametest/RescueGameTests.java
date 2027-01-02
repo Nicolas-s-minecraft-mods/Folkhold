@@ -86,6 +86,36 @@ public final class RescueGameTests {
     }
 
     /**
+     * A builder rescues a villager from a pit in a street: dirt paths are on all the sides of the top of the pit. A
+     * dirt path is an exit of the rescue, and also farmland.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = PIT_TICKS, batch = "rescue_street", skyAccess = true)
+    public static void builderRescuesAVillagerFromAPitInAStreet(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, ARENA);
+        walls(helper, PIT_DEPTH);
+        ServerLevel level = helper.getLevel();
+        BlockPos feet = helper.absolutePos(INSIDE);
+        for (Block top : List.of(Blocks.FARMLAND, Blocks.DIRT_PATH)) {
+            rim(helper, top);
+            BlockPos exit = RescuePlan.of(level, feet).map(RescuePlan::exit).orElse(null);
+            helper.assertTrue(exit != null && level.getBlockState(exit.below()).is(top),
+                    "The rescue must have an exit on " + top + ": " + exit);
+        }
+        VillageHeartBlockEntity heart = heart(helper, PIT_HEART);
+        Villager penned = villager(helper, heart, INSIDE, ModProfessions.INHABITANT.get());
+        villager(helper, heart, PIT_BUILDER, ModProfessions.BUILDER.get());
+        VillageRescues rescues = heart.rescues();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(penned.onGround(), "The villager must land"))
+                .thenExecute(() -> rescues.update(level, heart.getBlockPos(), List.of(penned.getUUID()),
+                        level.getGameTime()))
+                .thenWaitUntil(() -> helper.assertTrue(!rescues.isActive() && penned.onGround()
+                        && FolkNavigation.hasWay(penned, heart.getBlockPos(), BlockedVillagers.HEART_DISTANCE),
+                        "The villager must get out: at " + penned.blockPosition() + ", rescue " + rescues.state()))
+                .thenSucceed();
+    }
+
+    /**
      * A builder rescues a villager from a shaft of 8 blocks with a ledge of 4 blocks: a first column of ladders goes
      * up to the ledge, then a second column goes from the ledge to the ground at the top of the shaft. The builder
      * works from the ground, at the edge of the shaft.
@@ -293,6 +323,17 @@ public final class RescueGameTests {
                     pos.getY() == first.getY() ? Blocks.SMOOTH_STONE.defaultBlockState()
                             : Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
         });
+    }
+
+    /** Replaces the top blocks of the walls of a pit. */
+    private static void rim(GameTestHelper helper, Block top) {
+        for (int x = -1; x <= INSIDE_SIZE; x++) {
+            for (int z = -1; z <= INSIDE_SIZE; z++) {
+                if (x < 0 || z < 0 || x == INSIDE_SIZE || z == INSIDE_SIZE) {
+                    helper.setBlock(INSIDE.offset(x, PIT_DEPTH - 1, z), top);
+                }
+            }
+        }
     }
 
     private static VillageHeartBlockEntity heart(GameTestHelper helper, BlockPos pos) {

@@ -20,8 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
  *   <li>The bottom of the column is the position of the villager, or a free position next to it on the same floor.
  *       The blocks of the column replace only air and plants.</li>
  *   <li>The exit is next to the column, {@value #MIN_CLIMB} to {@value #MAX_CLIMB} blocks above the bottom: a free
- *       position of 2 blocks, on a block with a sturdy top face. The column goes up to the block below the exit, and
- *       the 2 blocks above it are free.</li>
+ *       position of 2 blocks, on a block with a sturdy top face, on a dirt path or on farmland. The column goes up to
+ *       the block below the exit, and the 2 blocks above it are free.</li>
  *   <li>Each block of the column is a ladder on a wall with a sturdy face. Where no wall holds a ladder, all the column
  *       is scaffolding.</li>
  *   <li>The village can exclude exits: an exit is not on the top of a palisade column (see
@@ -192,8 +192,12 @@ public record RescuePlan(BlockPos base, List<Placement> blocks, BlockPos exit) {
                 && state.canBeReplaced();
     }
 
-    /** True if a villager stands on the block at a position: a sturdy top face. */
+    /**
+     * True if a villager stands on the block at a position: a sturdy top face, a dirt path or farmland. The dirt path
+     * and the farmland are a little lower than a full block, and the game does not give them a sturdy top face.
+     */
     private static boolean isFloor(LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP);
+        BlockState state = level.getBlockState(pos);
+        return state.isFaceSturdy(level, pos, Direction.UP) || state.is(Blocks.DIRT_PATH) || state.is(Blocks.FARMLAND);
     }
 }
