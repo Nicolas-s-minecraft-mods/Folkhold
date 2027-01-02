@@ -1,7 +1,8 @@
 """The watermills of the 3 cultures, for a village next to water. An import registers them in the CATALOGUE of village.py.
 
 A mill race goes along the east side of each house, in a channel of stone: the wheel turns in the race of its own plot, and
-the shape of the bank does not matter. The rows of the village plan place a watermill near the water."""
+the shape of the bank does not matter. Each mill is the home of its miller. The rows of the village plan place a watermill near the water."""
+import dataclasses
 import math
 import random
 
@@ -12,6 +13,13 @@ from trades import kit
 COBBLE = "minecraft:cobblestone"
 SPRUCE = "minecraft:spruce_planks"
 WATER = "minecraft:water"
+MILLER = "miller"
+
+
+def mill(build, culture, pools=None):
+    """The catalogue entry of a mill: the home and the job post of a miller. The rows of the village plan place it (see
+    village_buildings.json)."""
+    return dataclasses.replace(landmark("mill", build, culture, pools), type=None)
 
 
 def race(t, x0, x1, z0, z1, edge, y=0):
@@ -88,12 +96,13 @@ def timber_watermill():
         v.window(t, 1, 6, z, "west")
         v.window(t, 1, 2, z, "west")
     v.window(t, 8, 6, 14, "east")
-    v.building_sign(t, 8, 1, 1, "mill")
+    v.job_sign(t, 8, 1, 1, MILLER)
     goods(t, ((1, 1, 3, "barrel"), (2, 1, 3, "barrel"), (1, 2, 3, "sack"), (1, 1, 2, "hay")))
     gears(t, 6, 9, "spruce")
     v.stair_run(t, 2, 1, 12, "north", 4)
     goods(t, ((7, 1, 13, "barrel"), (7, 1, 14, "sack"), (6, 1, 14, "sack"), (5, 1, 14, "sack"), (7, 2, 14, "sack"),
               (7, 5, 14, "hay"), (6, 5, 14, "hay"), (7, 5, 13, "hay"), (7, 5, 6, "sack"), (7, 5, 7, "sack")))
+    kit.beds(t, (3, 13, "south"), (5, 13, "south"), y=5)
     for z in (6, 12):
         kit.lamp(t, 4, z, 2)
         kit.lamp(t, 4, z, 6, 1)
@@ -124,11 +133,12 @@ def turf_watermill():
     v.window(t, 3, 3, 4, "north")
     v.window(t, 5, 3, 15, "south", height=2)
     v.window(t, 5, 8, 15, "south", height=2)
-    v.building_sign(t, 8, 1, 1, "mill")
+    v.job_sign(t, 8, 1, 1, MILLER)
     goods(t, ((1, 1, 3, "barrel"), (2, 1, 3, "barrel"), (3, 1, 3, "sack"), (2, 2, 3, "sack")))
     gears(t, 6, 9, "spruce")
     goods(t, ((3, 1, 14, "sack"), (4, 1, 14, "barrel"), (3, 2, 14, "sack"), (7, 1, 14, "hay"), (7, 2, 14, "hay"),
               (6, 1, 14, "hay"), (3, 1, 12, "sack"), (3, 1, 13, "sack")))
+    kit.beds(t, (3, 6, "south"), (3, 9, "south"))
     for z in (7, 12):
         v.log_beam(t, 3, z, 7, z, 5, log)
         kit.lamp(t, 5, z, 3)
@@ -164,16 +174,17 @@ def noria_mill():
         v.window(t, 1, 3, z, "west")
     v.window(t, 3, 3, 5, "north")
     v.window(t, 4, 3, 15, "south")
-    v.building_sign(t, 8, 1, 1, "mill")
+    v.job_sign(t, 8, 1, 1, MILLER)
     goods(t, ((1, 1, 4, "barrel"), (2, 1, 4, "barrel"), (1, 1, 3, "sack"), (1, 2, 4, "sack")))
     gears(t, 5, 10, "acacia")
     goods(t, ((2, 1, 14, "sack"), (3, 1, 14, "barrel"), (2, 2, 14, "sack"), (6, 1, 14, "hay"), (6, 2, 14, "hay"),
               (2, 1, 13, "sack")))
+    kit.beds(t, (2, 7, "south"), (2, 10, "south"))
     for z in (7, 12):
         kit.lamp(t, 4, z, 3)
     return t
 
 
-v.CATALOGUE["timber_watermill"] = landmark("mill", timber_watermill, v.BASE_CULTURE)
-v.CATALOGUE["turf_watermill"] = landmark("mill", turf_watermill, "valeholm")
-v.CATALOGUE["noria_mill"] = landmark("mill", noria_mill, "sunreach")
+v.CATALOGUE["timber_watermill"] = mill(timber_watermill, v.BASE_CULTURE)
+v.CATALOGUE["turf_watermill"] = mill(turf_watermill, "valeholm")
+v.CATALOGUE["noria_mill"] = mill(noria_mill, "sunreach")

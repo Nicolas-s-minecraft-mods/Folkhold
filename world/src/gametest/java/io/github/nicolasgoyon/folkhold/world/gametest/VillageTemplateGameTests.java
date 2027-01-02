@@ -41,7 +41,7 @@ public final class VillageTemplateGameTests {
     private static final int VARIANTS = JobBuildingTemplateGameTests.STYLES.size()
             * JobBuildingTemplateGameTests.VARIANTS.size();
     /** The number of jobs with a house-workshop piece in each variant. */
-    private static final int JOBS = 34;
+    private static final int JOBS = 36;
     /**
      * The number of the other rigid pieces of each variant: the plaza, the bank, the market, the tower, the gate, the
      * stone tower, the stone gate, the 2 fields and the 4 windmills (the mill and the tower, post and smock mills).

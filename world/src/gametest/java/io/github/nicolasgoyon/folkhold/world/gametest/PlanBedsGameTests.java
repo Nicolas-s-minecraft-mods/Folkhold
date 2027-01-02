@@ -65,7 +65,8 @@ public final class PlanBedsGameTests {
      * the top level of each tier in each style. Each plan with no missing plot must have the home beds of the maximum
      * population. Each tier and style must have one plan with no missing plot at least. A plan with missing plots is a
      * narrow village: its homes have more storeys, and one narrow village at least has more home beds than with no new
-     * storey. One narrow village at least has a home with a cellar. The log has a line {@code Plan beds |} for each
+     * storey. No narrow village has fewer home beds than with no new storey, up to the maximum population. One narrow
+     * village at least has a home with a cellar. The log has a line {@code Plan beds |} for each
      * village.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plan_beds_sites")
@@ -108,7 +109,7 @@ public final class PlanBedsGameTests {
                             FolkholdWorld.LOGGER.info("Narrow village | {} | {} | {} | {} | home beds {} | with no new"
                                     + " storey {} | cellars {} | maximum population {} |", seed, context.chunkPos(),
                                     tier.id(), style.getKey(), beds, flat, homes, population);
-                            if (beds < flat) {
+                            if (beds < Math.min(flat, population)) {
                                 problems.add("seed " + seed + " chunk " + context.chunkPos() + " " + key + ": " + beds
                                         + " home beds, and " + flat + " with no new storey");
                             }

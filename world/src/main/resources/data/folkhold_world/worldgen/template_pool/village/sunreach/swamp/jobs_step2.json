@@ -266,6 +266,24 @@
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/sunreach/swamp/job_herbalist_step2",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/sunreach/swamp/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/sunreach/swamp/job_miller_step2",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/sunreach/swamp/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
         "location": "folkhold_world:village/sunreach/swamp/job_beekeeper_step2",
         "projection": "rigid",
         "processors": "folkhold_world:village/sunreach/swamp/foundation"

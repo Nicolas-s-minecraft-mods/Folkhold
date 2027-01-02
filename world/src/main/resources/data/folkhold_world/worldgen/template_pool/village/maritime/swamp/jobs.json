@@ -306,6 +306,24 @@
         "projection": "rigid",
         "processors": "folkhold_world:village/maritime/swamp/foundation"
       }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/maritime/swamp/job_herbalist",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/maritime/swamp/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/maritime/swamp/job_miller",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/maritime/swamp/foundation"
+      }
     }
   ]
 }

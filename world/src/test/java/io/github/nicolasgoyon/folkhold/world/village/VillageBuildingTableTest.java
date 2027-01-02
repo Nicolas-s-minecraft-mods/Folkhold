@@ -111,8 +111,9 @@ class VillageBuildingTableTest {
     }
     /**
      * The data file of the mod gives the rows of the village plan: a chapel, a tavern and a farmhouse from the level 5.
-     * A church, a tavern, a market hall and a townhouse from the level 9. A second townhouse and a manor from the level
-     * 13, and a second manor from the level 17. The large stables from the level 9, on the edge plot L deep.
+     * A church, a tavern, a market hall, a windmill and a townhouse from the level 9. A second townhouse and a manor
+     * from the level 13, and a second manor from the level 17. The large stables from the level 9, on the edge plot L
+     * deep.
      * Each building of a row has a building file in the mod.
      */
     @Test
@@ -125,12 +126,14 @@ class VillageBuildingTableTest {
 
             assertEquals(List.of("storehouse"), kinds(rows, 4), "A hamlet gets only the smokehouse of the coast");
             assertEquals(List.of("church", "tavern", "fish_market", "storehouse", "farmhouse"), kinds(rows, 5));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "watermill", "fish_market",
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "watermill", "windmill", "fish_market",
                     "storehouse", "farmhouse", "townhouse", "stables"),
                     kinds(rows, 9));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "town_hall", "watermill", "fish_market",
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "town_hall", "watermill", "windmill",
+                    "fish_market",
                     "storehouse", "farmhouse", "townhouse", "townhouse_2", "manor", "stables"), kinds(rows, 13));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "town_hall", "watermill", "fish_market",
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "town_hall", "watermill", "windmill",
+                    "fish_market",
                     "storehouse", "farmhouse", "townhouse", "townhouse_2", "manor", "manor_2",
                     "stables"), kinds(rows, 20));
             assertEquals("plot_l_deep_edge", rows.stream().filter(row -> row.kind().equals("stables")).findFirst()

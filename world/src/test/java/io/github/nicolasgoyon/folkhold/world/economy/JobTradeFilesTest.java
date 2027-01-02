@@ -7,11 +7,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import io.github.nicolasgoyon.folkhold.core.sim.economy.EconomySettings;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.ItemCatalog;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTrade;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTrade.Direction;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTrade.Material;
+import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTradeRules;
+import io.github.nicolasgoyon.folkhold.core.sim.economy.Prices;
 import io.github.nicolasgoyon.folkhold.world.testing.TestComponents;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,6 +29,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -90,6 +94,23 @@ class JobTradeFilesTest {
         assertEquals(List.of(new JobTrade(Direction.BUY, "minecraft:coal", 16, 1, 16, List.of(), false, 1)),
                 job.trades());
         assertEquals(1, job.recipe().outputs().size());
+    }
+
+    /** A sell trade of a potion keeps its potion. A potion that the game does not know is not valid. */
+    @Test
+    void parserReadsAPotion() {
+        Job job = parse("""
+                [
+                  {"sell": {"item": "minecraft:potion", "count": 1, "potion": "minecraft:healing"}, "level": 3,
+                   "volume": 1, "materials": [{"item": "minecraft:glass_bottle", "count": 1}]},
+                  {"sell": {"item": "minecraft:potion", "count": 1, "potion": "minecraft:no_such_potion"}, "level": 3,
+                   "volume": 1, "materials": [{"item": "minecraft:glass_bottle", "count": 1}]},
+                  {"sell": {"item": "minecraft:potion", "count": 1, "potion": "minecraft:healing"}, "level": 3,
+                   "volume": 1}
+                ]""");
+        assertEquals(List.of(new JobTrade(Direction.SELL, "minecraft:potion", 1, 3, 1,
+                List.of(new Material("minecraft:glass_bottle", 1)), false, 1, Optional.of("minecraft:healing"))),
+                job.trades());
     }
 
     /** The check of the items uses the predicate of the caller. */
@@ -172,12 +193,7 @@ class JobTradeFilesTest {
             jobs.put(id, job);
             job.recipe().outputs().forEach(output -> produced.add(output.item()));
         }
-        ItemCatalog catalog;
-        try (InputStream input = Objects.requireNonNull(
-                JobTradeFilesTest.class.getResourceAsStream("/data/folkhold_world/folkhold/items.json"));
-                Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
-            catalog = EconomyData.parseCatalog(JsonParser.parseReader(reader).getAsJsonObject());
-        }
+        ItemCatalog catalog = catalog();
         for (Job job : jobs.values()) {
             String id = job.id();
             assertTrue(job.trades().stream().anyMatch(trade -> trade.direction() == Direction.SELL
@@ -205,6 +221,38 @@ class JobTradeFilesTest {
                     assertTrue(stack.isEnchantable(), id + ": no enchantments for " + trade.item());
                 }
             }
+        }
+    }
+
+    /**
+     * The prices of the flour and of the potions in a village with its stock targets. The player gets no gain from
+     * bread of bought flour: 2 flours cost more than the village pays for 1 bread. A potion costs 2 to 4 emeralds.
+     */
+    @Test
+    void flourAndPotionsHaveFairPrices() throws IOException, URISyntaxException {
+        ItemCatalog catalog = catalog();
+        int population = 64;
+        Map<String, Integer> stock = new TreeMap<>();
+        catalog.all().forEach(info -> stock.put(info.id(), Prices.target(info, population)));
+        JobTradeRules.Settings settings = new JobTradeRules.Settings(1.15, 0.85, 1.25);
+        double flour = JobTradeRules.price(new JobTrade(Direction.SELL, "folkhold_world:flour", 2, 1, 1, List.of(),
+                false, 1), stock, catalog, population, EconomySettings.DEFAULT, settings);
+        double bread = JobTradeRules.price(new JobTrade(Direction.BUY, "minecraft:bread", 1, 1, 1, List.of(), false,
+                1), stock, catalog, population, EconomySettings.DEFAULT, settings);
+        assertTrue(flour > bread, "2 flours " + flour + ", 1 bread " + bread);
+        Job herbalist = EconomyData.parseJob("herbalist", jobFiles().get("herbalist"));
+        for (JobTrade trade : herbalist.trades().stream().filter(sold -> sold.potion().isPresent()).toList()) {
+            int emeralds = JobTradeRules.offer(trade, JobTradeRules.price(trade, stock, catalog, population,
+                    EconomySettings.DEFAULT, settings), 1, 128).emeralds();
+            assertTrue(emeralds >= 2 && emeralds <= 4, trade.potion() + ": " + emeralds);
+        }
+    }
+
+    private static ItemCatalog catalog() throws IOException {
+        try (InputStream input = Objects.requireNonNull(
+                JobTradeFilesTest.class.getResourceAsStream("/data/folkhold_world/folkhold/items.json"));
+                Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+            return EconomyData.parseCatalog(JsonParser.parseReader(reader).getAsJsonObject());
         }
     }
 

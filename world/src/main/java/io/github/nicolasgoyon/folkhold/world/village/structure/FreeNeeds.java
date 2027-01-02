@@ -88,6 +88,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             new Rule("bank", 3, Preference.PLAZA, new Distances(0, 45, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("farmhouse", 3, Preference.EDGE,
                     new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
+            new Rule("windmill", 3, Preference.EDGE,
+                    new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("townhouse", 3, Preference.PLAZA, Distances.FREE),
             new Rule("job_", 3, Preference.PLAZA, Distances.FREE),
             new Rule("home", 3, Preference.PLAZA, Distances.FREE));
@@ -171,8 +173,9 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             }
         });
         kinds.forEach(kind -> builder.add(kind, builder.ofKind(kind)));
-        List<String> given = builder.files.values().stream().flatMap(List::stream).flatMap(file -> file.job.stream())
-                .sorted().toList();
+        // A building that a village has only near the water does not take the place of a job post.
+        List<String> given = builder.files.entrySet().stream().filter(entry -> !atWater(entry.getKey()))
+                .flatMap(entry -> entry.getValue().stream()).flatMap(file -> file.job.stream()).sorted().toList();
         Jobs posts = jobs.apply(given);
         Optional<WaterJob> water = posts.water();
         posts.posts().stream().filter(job -> !given.contains(job) && water.filter(w -> w.job().equals(job)).isEmpty())

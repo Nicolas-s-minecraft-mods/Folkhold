@@ -386,10 +386,19 @@ public final class CatalogueJobBuildingGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 40, batch = "catalogue_job_buildings")
     public static void herbalistHousesHaveABrewingStand(GameTestHelper helper) {
-        checkJob(helper, "forager", List.of(
+        checkJob(helper, "herbalist", List.of(
                 new Need("brewing stand", block -> block == Blocks.BREWING_STAND, 1),
                 new Need("water cauldron", block -> block == Blocks.WATER_CAULDRON, 1),
                 new Need("barrel", block -> block == Blocks.BARREL, 1)));
+    }
+
+    /** Each mill of the catalogue is the home of a miller: it has a millstone, barrels of flour and bales of wheat. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "catalogue_job_buildings")
+    public static void millsAreTheHomeOfAMiller(GameTestHelper helper) {
+        checkJob(helper, "miller", List.of(
+                new Need("millstone", block -> block == Blocks.GRINDSTONE || block == Blocks.SMOOTH_STONE_SLAB, 1),
+                new Need("barrel", block -> block == Blocks.BARREL, 2),
+                new Need("bale of wheat", block -> block == Blocks.HAY_BLOCK, 1)));
     }
 
     /**

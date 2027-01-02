@@ -53,10 +53,12 @@ LOFTS = {
     "sawyer_saw_hall": (1, 2, 7, 8, 4),
     "sawyer_spruce_saw_hall": (1, 2, 7, 8, 4),
 }
-# The homes with 1 tier only. A hut stays small, a town house has 2 upper storeys, and a manor is the largest home.
+# The homes with 1 tier only. A hut stays small, a town house has 2 upper storeys, a manor is the
+# largest home, and a mill has the height of its wheel or of its sails.
 ONE_TIER = {
     "hut_turf", "hut_wattle", "hut_dome", "shepherd_wool_tent", "digger_turf_hall",
     "townhouse_jettied", "townhouse_brick", "townhouse_loggia", "manor_hall", "manor_tower", "villa_courtyard",
+    "timber_watermill", "turf_watermill", "noria_mill", "smock_windmill", "red_windmill", "white_windmill",
 }
 # The homes with no space for a stair next to the beds and the work blocks: they also have 1 tier only.
 SMALL = {

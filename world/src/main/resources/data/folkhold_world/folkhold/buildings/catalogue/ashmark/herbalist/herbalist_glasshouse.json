@@ -1,6 +1,6 @@
 {
   "type": "job_post",
-  "job": "folkhold_world:forager",
+  "job": "folkhold_world:herbalist",
   "tier": 1,
   "styles": [
     "base"

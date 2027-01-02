@@ -1,6 +1,6 @@
 {
   "inputs": [
-    {"item": "minecraft:wheat", "count": 12}
+    {"item": "minecraft:wheat", "count": 12, "better": {"item": "folkhold_world:flour", "count": 8}}
   ],
   "outputs": [
     {"item": "minecraft:bread", "count": 4}

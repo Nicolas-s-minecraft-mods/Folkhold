@@ -1937,7 +1937,7 @@ def home_beds(t, *feet, facing="south"):
 
 
 # The job of each kind of job sign with a name that is not the name of its job (JobSignKind in the Java code).
-SIGN_JOBS = {"herbalist": "forager", "stables": "rancher"}
+SIGN_JOBS = {"stables": "rancher"}
 
 
 def job_sign(t, x, y, z, kind, facing="north"):
@@ -2887,6 +2887,64 @@ def paper_mill():
         t.set(x, 2, 4, "minecraft:white_carpet")
     lantern(t, 1, 1, 2)
     lantern(t, W - 2, 1, 2)
+    return t
+
+
+def herb_room(t, w, back):
+    """The blocks of the herbalist in a house of w blocks with the back row back: the brewing stand between 2 water
+    cauldrons, barrels of herbs, and moss that dries on a counter near the door. A free
+    block stays next to each work block."""
+    mid = w // 2
+    t.set(mid, 1, back - 1, "minecraft:brewing_stand", {"has_bottle_0": "true", "has_bottle_1": "false",
+                                                        "has_bottle_2": "true"})
+    for x in (mid - 1, mid + 1):
+        t.set(x, 1, back, *WATER_CAULDRON)
+    t.set(1, 1, back, "minecraft:crafting_table")
+    for z in (back - 1, back - 2):
+        t.set(1, 1, z, *BARREL)
+    t.set(w - 2, 1, back, "minecraft:moss_block")
+    t.set(w - 2, 2, back, "minecraft:allium")
+    t.set(w - 2, 1, back - 1, *BARREL)
+    for x in (1, 2):
+        t.set(x, 1, 4, *TOP_SLAB)
+        t.set(x, 2, 4, "minecraft:moss_carpet")
+    t.set(w - 2, 2, back - 1, "minecraft:potted_oxeye_daisy")
+    lantern(t, 1, 1, 2)
+    lantern(t, w - 2, 1, 2)
+
+
+def mill_room(t, w, back):
+    """The blocks of the miller in a house of w blocks with the back row back: the millstone (a grindstone on the
+    floor) between sacks of flour (wool) and bales of wheat, barrels of flour, and flour on a counter (carpets). A free block stays next to each
+    work block."""
+    mid = w // 2
+    t.set(mid, 1, back - 1, "minecraft:grindstone", {"face": "floor", "facing": "north"})
+    t.set(mid - 1, 1, back, "minecraft:white_wool")
+    t.set(mid + 1, 1, back, "minecraft:hay_block", LOG_Y)
+    t.set(1, 1, back, "minecraft:crafting_table")
+    for z in (back - 1, back - 2):
+        t.set(1, 1, z, *BARREL)
+    t.set(w - 2, 1, back, "minecraft:hay_block", LOG_Y)
+    t.set(w - 2, 2, back, "minecraft:hay_block", LOG_Y)
+    t.set(w - 2, 1, back - 1, "minecraft:white_wool")
+    for x in (1, 2):
+        t.set(x, 1, 4, *TOP_SLAB)
+        t.set(x, 2, 4, "minecraft:white_carpet")
+    lantern(t, 1, 1, 2)
+    lantern(t, w - 2, 1, 2)
+
+
+def herb_house():
+    """The building of the herbalist: a house with the blocks of herb_room."""
+    t = job_house(random.Random(75), "herbalist", planks, ((1, 3, "east"), (7, 4)))
+    herb_room(t, W, D - 2)
+    return t
+
+
+def flour_house():
+    """The building of the miller in a village with no mill: a house with the blocks of mill_room."""
+    t = job_house(random.Random(76), "miller", planks, ((1, 3, "east"), (7, 4)))
+    mill_room(t, W, D - 2)
     return t
 
 
@@ -4566,6 +4624,20 @@ def style_paper_mill(s):
     return t
 
 
+def style_herb_house(s):
+    """The building of the herbalist in the style s (see herb_room)."""
+    t = s.workshop(random.Random(s.seed + 86), "herbalist", s.beds)
+    herb_room(t, s.width, s.depth - 2)
+    return t
+
+
+def style_flour_house(s):
+    """The building of the miller in the style s, for a village with no mill (see mill_room)."""
+    t = s.workshop(random.Random(s.seed + 87), "miller", s.beds)
+    mill_room(t, s.width, s.depth - 2)
+    return t
+
+
 def style_jobs(s):
     """The house-workshops of the style s from the builders of the styles, by job: all the jobs of JOBS except the
     beekeeper, the fisher, the baker, the pastry cook and the butcher. Each style has builders of its own for these
@@ -4591,6 +4663,8 @@ def style_jobs(s):
         "weaver": functools.partial(style_weaving_house, s),
         "dyer": functools.partial(style_dye_works, s),
         "papermaker": functools.partial(style_paper_mill, s),
+        "herbalist": functools.partial(style_herb_house, s),
+        "miller": functools.partial(style_flour_house, s),
     }
 
 
@@ -5680,6 +5754,8 @@ JOBS = {
     "weaver": weaving_house,
     "dyer": dye_works,
     "papermaker": paper_mill,
+    "herbalist": herb_house,
+    "miller": flour_house,
 }
 # The house-workshops of the styles of the cultures, by culture and job.
 STYLE_JOBS = {"valeholm": NORSE_JOBS, "sunreach": SUNREACH_JOBS}
@@ -9296,11 +9372,9 @@ CATALOGUE.update({
 })
 
 
-# The herbalist cottages (the forager): a deep eave with herbs that dry under it (hanging roots and spore blossoms),
+# The herbalist cottages (the herbalist): a deep eave with herbs that dry under it (hanging roots and spore blossoms),
 # raised beds of many herbs and flowers in a walled garden, the brewing stand and the cauldron. Each cottage is the
-# house-workshop of the forager: 2 beds and the job sign.
-FORAGER = "forager"
-# The kind of the job sign of the herbalist cottages, the homes of a forager: a mortar and a leaf.
+# house-workshop of the herbalist: 2 beds and the job sign, a mortar and a leaf.
 HERBALIST = "herbalist"
 # The herbs of the raised beds, in the order of the beds.
 HERBS = ("minecraft:allium", "minecraft:azure_bluet", "minecraft:cornflower", "minecraft:oxeye_daisy",
@@ -9619,7 +9693,7 @@ CATALOGUE.update({
     f"herbalist_{name}": CataloguePiece("herbalist", build, {"jobs": 1})
     for name, build in (("garden", garden_cottage), ("glasshouse", glasshouse_cottage), ("tower", tower_cottage))
 })
-CATALOGUE_REPLACES.add("job_forager")
+CATALOGUE_REPLACES.add("job_herbalist")
 
 
 # The stables (the rancher): a long low building with a row of stall doors (a closed fence gate under an open
@@ -14590,6 +14664,7 @@ import landmarks  # noqa: E402,F401
 import cellars  # noqa: E402
 import stores  # noqa: E402,F401
 import watermills  # noqa: E402,F401
+import windmills  # noqa: E402,F401
 import storeys  # noqa: E402
 import trades  # noqa: E402,F401
 

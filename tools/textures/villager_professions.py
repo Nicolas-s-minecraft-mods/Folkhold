@@ -140,6 +140,70 @@ def baker():
     return image
 
 
+def miller():
+    """Pale blue smock with flour dust, a linen apron and a rope belt, and a soft gray cap."""
+    blue = (132, 150, 168, 255)
+    dust = (214, 216, 212, 255)
+    linen = (226, 214, 186, 255)
+    shade = (196, 182, 150, 255)
+    rope = (146, 108, 62, 255)
+    gray = (150, 146, 138, 255)
+    gray_dark = (118, 114, 106, 255)
+    image = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    for x1, y1, x2, y2 in (BODY, ROBE):
+        for x in range(x1, x2):
+            for y in range(y1, y2):
+                image.putpixel((x, y), dust if (x * 5 + y * 3) % 11 == 0 else blue)
+    # Apron: the front faces of the body and of the robe.
+    for x in range(BODY_FRONT_X + 1, BODY_FRONT_X + 7):
+        for y in range(29, BODY[3]):
+            image.putpixel((x, y), linen)
+    for x in range(ROBE_FRONT_X, ROBE_FRONT_X + 8):
+        for y in range(44, 60):
+            image.putpixel((x, y), shade if x in (ROBE_FRONT_X, ROBE_FRONT_X + 7) or y == 59 else linen)
+    for x in range(ROBE[0], ROBE[2]):
+        image.putpixel((x, 46), rope)
+    # Cap: the top face of the hat and the two top rows of its four sides.
+    fill(image, (40, 0, 48, 8), gray)
+    fill(image, (32, 8, 64, 10), gray)
+    for x in range(32, 64, 3):
+        image.putpixel((x, 9), gray_dark)
+    return image
+
+
+def herbalist():
+    """Moss green robe with a lighter border, a leather belt with pouches, and a sprig of herbs on the chest."""
+    moss = (82, 108, 62, 255)
+    moss_dark = (64, 86, 48, 255)
+    border = (170, 176, 108, 255)
+    leather = (108, 72, 40, 255)
+    leather_dark = (80, 52, 28, 255)
+    sprig = (136, 186, 86, 255)
+    flower = (190, 130, 208, 255)
+    image = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    for x1, y1, x2, y2 in (BODY, ROBE):
+        for x in range(x1, x2):
+            for y in range(y1, y2):
+                image.putpixel((x, y), moss_dark if (x * 2 + y) % 7 == 0 else moss)
+    # The border of the robe: its hem, and the 2 edges of its opening on the front.
+    for x in range(ROBE[0], ROBE[2]):
+        image.putpixel((x, ROBE[3] - 2), border)
+    for y in range(44, ROBE[3]):
+        for x in (ROBE_FRONT_X + 3, ROBE_FRONT_X + 4):
+            image.putpixel((x, y), border)
+    # The belt with 2 pouches.
+    for x in range(ROBE[0], ROBE[2]):
+        image.putpixel((x, 47), leather)
+    for x in (ROBE_FRONT_X, ROBE_FRONT_X + 5):
+        fill(image, (x, 48, x + 3, 51), leather)
+        fill(image, (x, 48, x + 3, 49), leather_dark)
+    # The sprig on the front of the body.
+    for x, y, color in ((1, 32, sprig), (2, 31, sprig), (2, 30, sprig), (1, 30, sprig), (3, 29, sprig), (2, 29, flower),
+                        (3, 28, flower), (1, 29, flower)):
+        image.putpixel((BODY_FRONT_X + x, y), color)
+    return image
+
+
 def builder():
     """Slate-blue work tunic, a leather apron with a tool pocket on the front, a belt with an iron buckle, and a felt
     cap."""
@@ -218,6 +282,8 @@ PROFESSIONS = {
     "inhabitant": inhabitant,
     "lumberjack": lumberjack,
     "baker": baker,
+    "miller": miller,
+    "herbalist": herbalist,
     "builder": builder,
     "handyman": handyman,
 }
@@ -225,6 +291,7 @@ PROFESSIONS = {
 # The hat of a profession: "partial" hides the hat of the villager type (biome) under the profession hat.
 HATS = {
     "baker": "partial",
+    "miller": "partial",
     "builder": "partial",
 }
 

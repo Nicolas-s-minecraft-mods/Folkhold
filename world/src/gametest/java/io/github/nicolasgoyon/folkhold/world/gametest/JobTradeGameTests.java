@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTrade;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTradeRules;
+import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTradeUses;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -53,6 +54,23 @@ public final class JobTradeGameTests {
         settlement.setJobPosts(Optional.of(List.of(FORGE)));
         settlement.jobSkills().add(FORGE, experience);
         return settlement;
+    }
+
+    /**
+     * The herbalist sells 4 different potions. Each item has the contents of its trade, and no two potions share their
+     * weekly uses.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "job_trade_potions")
+    public static void theHerbalistSellsPotions(GameTestHelper helper) {
+        List<JobTrade> potions = EconomyData.jobs().get("folkhold_world:herbalist").trades().stream()
+                .filter(trade -> trade.potion().isPresent()).toList();
+        List<String> contents = potions.stream().map(trade -> JobTradeOffers.stack(trade, Items.POTION, 1)
+                .get(DataComponents.POTION_CONTENTS).potion().orElseThrow().getRegisteredName()).toList();
+        helper.assertTrue(contents.equals(potions.stream().map(trade -> trade.potion().orElseThrow()).toList()),
+                "Potions of the herbalist: " + contents);
+        helper.assertTrue(potions.size() == 4 && potions.stream().map(JobTradeUses::tradeKey).distinct().count() == 4,
+                "The keys of the trades must be different: " + potions);
+        helper.succeed();
     }
 
     /**

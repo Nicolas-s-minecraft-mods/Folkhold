@@ -69,8 +69,10 @@ public final class JobBuildingTemplateGameTests {
     private static final List<String> CRAFTS = List.of("blacksmith", "tinker", "fletcher", "carpenter", "tanner");
     /** The jobs of the cloth and the paper. */
     private static final List<String> CLOTH = List.of("shepherd", "weaver", "dyer", "papermaker");
+    /** The jobs of the mill and of the herbs. */
+    private static final List<String> MILL = List.of("miller", "herbalist");
     /** The jobs with a building template. */
-    private static final List<String> JOBS = List.of(FIELDS, FOOD, WOOD, STONE, CRAFTS, CLOTH).stream()
+    private static final List<String> JOBS = List.of(FIELDS, FOOD, WOOD, STONE, CRAFTS, CLOTH, MILL).stream()
             .flatMap(List::stream).toList();
     /**
      * The groups of 4 or 5 jobs of the scan tests of the pieces of the styles, by name: all the jobs of
@@ -298,6 +300,7 @@ public final class JobBuildingTemplateGameTests {
         groups.put("stone", STONE);
         groups.put("crafts", CRAFTS);
         groups.put("cloth", CLOTH);
+        groups.put("mill", MILL);
         return groups;
     }
 
@@ -335,6 +338,12 @@ public final class JobBuildingTemplateGameTests {
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_building_scan_cloth", skyAccess = true)
     public static void heartFindsTheClothJobPosts(GameTestHelper helper) {
         checkScan(helper, CLOTH);
+    }
+
+    /** The job buildings of the miller and of the herbalist: see {@link #checkScan}. */
+    @GameTest(template = "arena_large", timeoutTicks = 40, batch = "job_building_scan_mill", skyAccess = true)
+    public static void heartFindsTheMillJobPosts(GameTestHelper helper) {
+        checkScan(helper, MILL);
     }
 
     /**

@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:miller",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/mill/red_windmill",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/mill/plains/red_windmill",
+    "birch": "folkhold_world:catalogue/valeholm/mill/birch/red_windmill",
+    "savanna": "folkhold_world:catalogue/valeholm/mill/savanna/red_windmill",
+    "desert": "folkhold_world:catalogue/valeholm/mill/desert/red_windmill",
+    "swamp": "folkhold_world:catalogue/valeholm/mill/swamp/red_windmill"
+  },
+  "footprint": [
+    13,
+    12
+  ],
+  "height": 23,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        9,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

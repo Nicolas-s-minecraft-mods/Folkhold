@@ -27,6 +27,7 @@ public enum JobSignKind implements StringRepresentable {
     GARDENER,
     GARDENER_JUNGLE,
     GOLD_SMELTER,
+    HERBALIST,
     LUMBERJACK,
     LUMBERJACK_ACACIA,
     LUMBERJACK_BIRCH,
@@ -36,6 +37,7 @@ public enum JobSignKind implements StringRepresentable {
     LUMBERJACK_MANGROVE,
     LUMBERJACK_SPRUCE,
     MASON,
+    MILLER,
     MINER,
     PAPERMAKER,
     PASTRY_COOK,
@@ -47,8 +49,6 @@ public enum JobSignKind implements StringRepresentable {
     TANNER,
     TINKER,
     WEAVER,
-    /** The sign of a herbalist cottage: the home of a forager. */
-    HERBALIST("forager"),
     /** The sign of stables with a rancher. */
     STABLES("rancher");
 
