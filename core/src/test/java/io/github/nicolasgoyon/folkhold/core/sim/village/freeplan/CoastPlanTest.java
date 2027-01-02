@@ -76,9 +76,14 @@ class CoastPlanTest {
         assertEquals(List.of(Gate.Kind.PORT, Gate.Kind.PIER), landings.stream().map(Gate::kind).toList());
         assertTrue(landings.stream().allMatch(gate -> walk[gate.cell()] != Cells.FAR));
         assertTrue(landings.stream().flatMap(gate -> gate.span().stream()).allMatch(site::water));
-        int first = landings.getFirst().cell();
-        int second = landings.getLast().cell();
-        assertTrue(Math.max(Math.abs(first % SIZE - second % SIZE), Math.abs(first / SIZE - second / SIZE)) >= 40);
+        assertTrue(distance(landings.getFirst(), landings.getLast()) >= 40);
+        // Two gates next to each other have one approach only.
+        assertTrue(plan.ground().gates().stream().filter(gate -> !landings.contains(gate)).allMatch(gate -> landings
+                .stream().allMatch(landing -> distance(gate, landing) >= 12)));
+    }
+
+    private static int distance(Gate a, Gate b) {
+        return Math.max(Math.abs(a.cell() % SIZE - b.cell() % SIZE), Math.abs(a.cell() / SIZE - b.cell() / SIZE));
     }
 
     /** All the streets are one network, and no street of a band goes far over the water with no building. */

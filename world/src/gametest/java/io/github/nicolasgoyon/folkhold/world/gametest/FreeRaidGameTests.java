@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
 import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Catalogue;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Tower;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageLevel;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
@@ -20,8 +21,10 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
+import io.github.nicolasgoyon.folkhold.world.village.ferry.Ferries;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeBuildings;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeWalls;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
 import java.util.ArrayList;
@@ -40,6 +43,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.illager.Vindicator;
 import net.minecraft.world.entity.raid.Raid;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -65,6 +69,11 @@ public final class FreeRaidGameTests {
     private static final int BANKS_DISTANCE = 1200;
     private static final int BANKS_SIZE = 208;
     private static final int MIDDLE_RIVER = 118;
+    /** The site of the village on the coast: its distance, the height of its ground and the first X of the sea. */
+    private static final int COAST_DISTANCE = 1400;
+    private static final int COAST_SIZE = 208;
+    private static final int COAST = 5;
+    private static final int SEA = 116;
     private static final int TOWERS = 6;
     private static final long MIDNIGHT = 18_000L;
     private static final Identifier COTTAGE = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
@@ -98,6 +107,21 @@ public final class FreeRaidGameTests {
                 x -> x >= MIDDLE_RIVER && x < MIDDLE_RIVER + RIVER_WIDTH).withTwoBanks();
         FreePlan plan = plan(site, 70, 0.3);
         helper.assertTrue(plan.ground().bridge().isPresent(), "The village must have a bridge");
+        raid(helper, site, plan);
+    }
+
+    /**
+     * The same raid on a village on the coast, with streets on stilts and a fishing port. Each gate on land and the
+     * gate of the port have an approach. A ferry goes between the port and the pier.
+     */
+    @GameTest(template = "empty", timeoutTicks = 8000, batch = "free_raid_coast")
+    public static void raidersForceTheGatesOfAVillageOnTheCoast(GameTestHelper helper) {
+        VillageSiteGrid site = FreeSites.river(helper.getLevel(),
+                TestSupport.villageStart(COAST_DISTANCE, COAST_DISTANCE), COAST_SIZE,
+                x -> COAST, x -> x >= SEA).withStilts();
+        FreePlan plan = plan(site, 24, 0.2);
+        helper.assertTrue(plan.walls(plan.surface(), TOWERS, 12).getLast().gateways().stream()
+                .anyMatch(gate -> gate.kind() == Gate.Kind.PORT), "The village must have a port");
         raid(helper, site, plan);
     }
 
@@ -156,6 +180,9 @@ public final class FreeRaidGameTests {
                             "Archer posts: " + heart.getLayout().validPosts() + ", towers: " + wall.towers());
                     List<String> problems = stationProblems(level, site, heart, wall);
                     helper.assertTrue(problems.isEmpty(), "Problems of the stations: " + problems);
+                    if (wall.gateways().stream().anyMatch(gate -> gate.kind() == Gate.Kind.PORT)) {
+                        checkFerry(helper, heartPos, reference);
+                    }
                 })
                 .thenExecute(() -> {
                     heart.getLayout().gates().forEach(gate -> level.setBlock(gate, level.getBlockState(gate)
@@ -201,12 +228,26 @@ public final class FreeRaidGameTests {
                 .thenSucceed();
     }
 
+    /** The ferry has a route over the water between the port and the pier. */
+    private static void checkFerry(GameTestHelper helper, BlockPos heart, VillageReference reference) {
+        Optional<AbstractBoat> boat = Ferries.open(helper.getLevel(), heart, reference.piers());
+        TestSupport.atTestEnd(helper, () -> boat.ifPresent(ferry -> {
+            ferry.getPassengers().forEach(Entity::discard);
+            ferry.discard();
+        }));
+        helper.assertTrue(reference.piers().size() == 2 && boat.isPresent(),
+                "The port and the pier must have a ferry: " + reference.piers());
+    }
+
     private static List<StructurePiece> pieces(ServerLevel level, VillageSiteGrid site, FreePlan plan,
             WallSurface wall) {
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
                 .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        FreeStreetPiece.Materials land = FreeSites.MATERIALS;
+        FreeStreetPiece.Materials materials = new FreeStreetPiece.Materials(land.stairs(), land.post(), land.lantern(),
+                Optional.of(structure.wall().pier()));
         List<StructurePiece> pieces = new ArrayList<>(FreeBuildings.of(level.getServer().getStructureManager(), site,
-                plan, List.of(wall), FreeSites.MATERIALS, building -> Optional.of(FreeSites.element(level, COTTAGE)))
+                plan, List.of(wall), materials, building -> Optional.of(FreeSites.element(level, COTTAGE)))
                 .pieces());
         FreeWalls.bridge(site, plan.ground(), structure.wall().pier()).ifPresent(pieces::add);
         pieces.addAll(FreeWalls.of(level.getServer().getStructureManager(), site, wall, structure.wall()));
