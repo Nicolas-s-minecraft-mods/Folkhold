@@ -68,7 +68,7 @@ SMALL = {
     "gold_smelter_furnace_house", "lumberjack_lodge", "lumberjack_acacia_lodge", "lumberjack_birch_lodge",
     "lumberjack_cherry_lodge", "lumberjack_dark_oak_lodge", "lumberjack_jungle_lodge", "lumberjack_mangrove_lodge",
     "lumberjack_spruce_lodge", "blacksmith_hammer", "herbalist_tree_house", "home_straw_cottage", "home_turret_house",
-    "home_twin_house",
+    "home_twin_house", "forager_mushroom_cottage", "forager_moss_lodge", "forager_cactus_house",
 }
 # The weight of a house of SMALL next to the shared house of its job.
 SMALL_WEIGHT = 4

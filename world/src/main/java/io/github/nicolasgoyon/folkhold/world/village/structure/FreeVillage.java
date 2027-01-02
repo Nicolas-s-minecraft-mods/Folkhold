@@ -142,6 +142,24 @@ final class FreeVillage {
         return layout(context, start, level, false);
     }
 
+    /** A plan and the number of buildings that it does not have. */
+    private record Planned(FreePlan plan, int missing) {
+        /** The plan of the needs. When buildings are missing, a plan with more ground can take its place. */
+        static Planned of(VillageSiteGrid site, FreeNeeds needs, int beds) {
+            FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
+            int missing = needs.missing(plan, beds);
+            for (int i = 0; i < COVERS.size() && missing > 0; i++) {
+                FreePlan larger = FreePlan.of(site.grid(), needs.catalogue(), needs.withCover(COVERS.get(i)).level());
+                int others = needs.missing(larger, beds);
+                if (others < missing) {
+                    plan = larger;
+                    missing = others;
+                }
+            }
+            return new Planned(plan, missing);
+        }
+    }
+
     /** Makes the layout, with no job of the water when {@code dry} is true. */
     private static FortifiedVillageStructure.Layout layout(GenerationContext context,
             FortifiedVillageStructure.Start start,
@@ -165,19 +183,20 @@ final class FreeVillage {
         } else if (VillagePlanVersion.atLeast(PlanVersion.TWO_BANKS)) {
             site = site.withTwoBanks();
         }
-        FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
-        int missing = needs.missing(plan, beds);
-        for (int i = 0; i < COVERS.size() && missing > 0; i++) {
-            FreePlan larger = FreePlan.of(site.grid(), needs.catalogue(), needs.withCover(COVERS.get(i)).level());
-            int others = needs.missing(larger, beds);
-            if (others < missing) {
-                plan = larger;
-                missing = others;
-            }
-        }
-        if (needs.missesWater(plan)) {
+        Planned planned = Planned.of(site, needs, beds);
+        if (needs.missesWater(planned.plan)) {
             return layout(context, start, level, true);
         }
+        Optional<FreeNeeds> single = needs.withoutSecondPost(planned.plan);
+        if (single.isPresent()) {
+            Planned other = Planned.of(site, single.get(), beds);
+            if (single.get().hasWaterBuildings(other.plan, planned.plan)) {
+                needs = single.get();
+                planned = other;
+            }
+        }
+        FreePlan plan = planned.plan;
+        int missing = planned.missing;
         List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size),
                 FreeWalls.shortSpace());
         FreeStreetPiece.Materials materials = new FreeStreetPiece.Materials(variant.wall().streetStairs(),

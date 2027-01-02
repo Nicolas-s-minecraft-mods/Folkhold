@@ -22,6 +22,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -389,6 +390,14 @@ public final class CatalogueJobBuildingGameTests {
         checkJob(helper, "herbalist", List.of(
                 new Need("brewing stand", block -> block == Blocks.BREWING_STAND, 1),
                 new Need("water cauldron", block -> block == Blocks.WATER_CAULDRON, 1),
+                new Need("barrel", block -> block == Blocks.BARREL, 1)));
+    }
+
+    /** Each forager house has its finds in pots on a rack, and a barrel. */
+    @GameTest(template = "empty", timeoutTicks = 40, batch = "catalogue_job_buildings")
+    public static void foragerHousesHaveARackOfFinds(GameTestHelper helper) {
+        checkJob(helper, "forager", List.of(
+                new Need("find in a pot", block -> block instanceof FlowerPotBlock, 3),
                 new Need("barrel", block -> block == Blocks.BARREL, 1)));
     }
 

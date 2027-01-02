@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:forager",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/forager/forager_mushroom_cottage",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/forager/plains/forager_mushroom_cottage",
+    "birch": "folkhold_world:catalogue/ashmark/forager/birch/forager_mushroom_cottage",
+    "savanna": "folkhold_world:catalogue/ashmark/forager/savanna/forager_mushroom_cottage",
+    "desert": "folkhold_world:catalogue/ashmark/forager/desert/forager_mushroom_cottage",
+    "swamp": "folkhold_world:catalogue/ashmark/forager/swamp/forager_mushroom_cottage"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}
