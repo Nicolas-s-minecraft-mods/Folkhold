@@ -42,6 +42,8 @@ final class GateFinder {
     private static final int WATER_STEP = 16;
     /** The smallest distance between the port and the pier of a village on the coast, in cells. */
     private static final int LANDING_DISTANCE = 40;
+    /** The smallest distance between another gate and the port or the pier of a village on the coast, in cells. */
+    private static final int GATE_DISTANCE = 12;
     /** A new gate makes the sum of the walks shorter by this share, or more. */
     private static final double MIN_GAIN = 0.05;
 
@@ -168,7 +170,9 @@ final class GateFinder {
         piers.removeIf(candidate -> !allowed.test(candidate.gate));
         List<Gate> gates = spread(candidates);
         if (site.coast()) {
-            gates.addAll(landings(piers));
+            List<Candidate> free = piers.stream().filter(pier -> gates.stream()
+                    .allMatch(gate -> distance(gate.cell(), pier.gate.cell()) >= GATE_DISTANCE)).toList();
+            gates.addAll(landings(free));
         } else if (!piers.isEmpty() && gates.stream().noneMatch(g -> g.kind() == Gate.Kind.BRIDGE)) {
             gates.add(Collections.min(piers, ORDER).gate);
         }
@@ -185,11 +189,15 @@ final class GateFinder {
                 Comparator.<Candidate>comparingInt(port -> -waterOut(port.gate) / WATER_STEP)
                         .thenComparing(ORDER)).gate;
         Gate main = ports.isEmpty() ? first : new Gate(first.cell(), Gate.Kind.PORT, first.span());
-        int size = site.size();
-        return Stream.concat(Stream.of(main), piers.stream().filter(pier -> Math.max(
-                Math.abs(pier.gate.cell() % size - first.cell() % size),
-                Math.abs(pier.gate.cell() / size - first.cell() / size)) >= LANDING_DISTANCE).min(ORDER).stream()
+        return Stream.concat(Stream.of(main), piers.stream()
+                .filter(pier -> distance(pier.gate.cell(), first.cell()) >= LANDING_DISTANCE).min(ORDER).stream()
                 .map(Candidate::gate)).toList();
+    }
+
+    /** The larger of the distances between 2 cells on the 2 axes. */
+    private int distance(int a, int b) {
+        int size = site.size();
+        return Math.max(Math.abs(a % size - b % size), Math.abs(a / size - b / size));
     }
 
     /** The cells of water in front of a pier, {@link WaterExit#PORT_REACH} at most. */
