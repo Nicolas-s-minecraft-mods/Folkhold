@@ -9,8 +9,10 @@ import village as v
 from trades import kit
 from watermills import MILLER, mill
 
-# The blocks of the smock mill that the Valeholm mill replaces: red boards on field stones.
-NORSE = {"minecraft:dark_oak_planks": "minecraft:mangrove_planks", "minecraft:stone_bricks": "minecraft:mossy_cobblestone"}
+# The blocks of the smock mill that the Valeholm mill replaces: red boards on field stones. The sails (z = 0) stay.
+NORSE = {"minecraft:dark_oak_planks": "minecraft:mangrove_planks",
+         "minecraft:stripped_spruce_log": "minecraft:stripped_mangrove_log",
+         "minecraft:stone_bricks": "minecraft:mossy_cobblestone"}
 SUN = dataclasses.replace(v.SUN_LAND, roof="minecraft:waxed_oxidized_cut_copper_stairs",
                           roof_slab="minecraft:waxed_oxidized_cut_copper_slab")
 MID = v.MILL_SPAN // 2
@@ -35,7 +37,7 @@ def red_windmill():
     """The red windmill (Valeholm, 13 x 12): an octagon of red boards on a base of field stones, with a gallery around it."""
     t = v.smock_mill(v.NORSE_LAND)
     for pos, ((name, props), nbt) in list(t.blocks.items()):
-        if name in NORSE:
+        if name in NORSE and pos[2] > 1:
             t.blocks[pos] = ((NORSE[name], props), nbt)
     return home(t, "minecraft:gravel")
 
