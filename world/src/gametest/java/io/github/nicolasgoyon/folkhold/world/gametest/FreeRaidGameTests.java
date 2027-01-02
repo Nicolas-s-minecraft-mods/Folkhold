@@ -21,6 +21,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
+import io.github.nicolasgoyon.folkhold.world.village.ferry.Ferries;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeBuildings;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.illager.Vindicator;
 import net.minecraft.world.entity.raid.Raid;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -110,7 +112,7 @@ public final class FreeRaidGameTests {
 
     /**
      * The same raid on a village on the coast, with streets on stilts and a fishing port. Each gate on land and the
-     * gate of the port have an approach.
+     * gate of the port have an approach. A ferry goes between the port and the pier.
      */
     @GameTest(template = "empty", timeoutTicks = 8000, batch = "free_raid_coast")
     public static void raidersForceTheGatesOfAVillageOnTheCoast(GameTestHelper helper) {
@@ -178,6 +180,9 @@ public final class FreeRaidGameTests {
                             "Archer posts: " + heart.getLayout().validPosts() + ", towers: " + wall.towers());
                     List<String> problems = stationProblems(level, site, heart, wall);
                     helper.assertTrue(problems.isEmpty(), "Problems of the stations: " + problems);
+                    if (wall.gateways().stream().anyMatch(gate -> gate.kind() == Gate.Kind.PORT)) {
+                        checkFerry(helper, heartPos, reference);
+                    }
                 })
                 .thenExecute(() -> {
                     heart.getLayout().gates().forEach(gate -> level.setBlock(gate, level.getBlockState(gate)
@@ -221,6 +226,17 @@ public final class FreeRaidGameTests {
                 .thenExecute(() -> helper.assertTrue(raiders.getFirst().getCurrentRaid() != null,
                         "The raiders in the village must stay in the raid"))
                 .thenSucceed();
+    }
+
+    /** The ferry has a route over the water between the port and the pier. */
+    private static void checkFerry(GameTestHelper helper, BlockPos heart, VillageReference reference) {
+        Optional<AbstractBoat> boat = Ferries.open(helper.getLevel(), heart, reference.piers());
+        TestSupport.atTestEnd(helper, () -> boat.ifPresent(ferry -> {
+            ferry.getPassengers().forEach(Entity::discard);
+            ferry.discard();
+        }));
+        helper.assertTrue(reference.piers().size() == 2 && boat.isPresent(),
+                "The port and the pier must have a ferry: " + reference.piers());
     }
 
     private static List<StructurePiece> pieces(ServerLevel level, VillageSiteGrid site, FreePlan plan,
