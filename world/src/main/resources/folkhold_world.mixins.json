@@ -16,6 +16,7 @@
     "ServerLevelMixin",
     "StructureCheckAccessor",
     "StructureManagerAccessor",
+    "StructurePlacementMixin",
     "VillagerGoalPackagesMixin",
     "VillagerMixin"
   ],

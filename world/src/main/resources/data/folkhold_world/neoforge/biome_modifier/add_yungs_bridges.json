@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "yungsbridges"
+    }
+  ],
+  "type": "neoforge:add_features",
+  "biomes": "#yungsbridges:has_structure/bridge",
+  "features": "folkhold_world:yungs_bridges",
+  "step": "surface_structures"
+}
