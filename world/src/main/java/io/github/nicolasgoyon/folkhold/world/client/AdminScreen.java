@@ -166,12 +166,19 @@ public class AdminScreen extends UiScreen {
         }
     }
 
-    /** Shows the details of a settlement in the open screen. Called by the network handler. */
+    /**
+     * Shows the details of a settlement in the open screen. Called by the network handler. If the list shows the
+     * settlement in another state (active or ruins), the screen asks for the list again.
+     */
     public static void showDetails(AdminDetailsPayload payload) {
         AdminScreen screen = current();
         if (screen != null && payload.id().equals(lastSelected)) {
             screen.details = payload;
             screen.rebuild();
+            if (screen.settlements.stream().anyMatch(s -> s.id().equals(payload.id())
+                    && s.active() != payload.active())) {
+                send("refresh", "", 0);
+            }
         }
     }
 
