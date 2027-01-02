@@ -894,7 +894,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 
     The base and the Valeholm styles add a row of slabs over the porch at step 2. The Sunreach cottage with a courtyard keeps its courtyard open to the sky: each new storey has walls around it, with windows (`wall_courtyard`).
   - The script places the stair and the beds at the first positions that obey the rule of `TemplateReach`. With these positions, a walk from the porch reaches each work block and each bed. The walk reaches a bed when it reaches a position next to its head at the level of the bed. This position is on a side that is not the side of the foot. Thus 2 beds side by side do not take the only free position next to a head. The search tries 400 stairs and 8 positions of a bed at most. The script stops when a step changes a block of the step before (except the stair). It also stops when a step has the wrong number of beds or of job signs, or a work block or a bed with no walk.
-  - The homes with steps: all the 34 house-workshops of the base, the Valeholm and the Sunreach styles. The cottages of these styles and the maritime fishing hut also have steps. The cave variant has empty step pools.
+  - The homes with steps: all the 36 house-workshops of the base, the Valeholm and the Sunreach styles. The cottages of these styles and the maritime fishing hut also have steps. The cave variant has empty step pools.
   - A shed with a yard of the base style (21 house-workshops) has 2 rows, with no space for a stair. Its first stair goes up from the yard along the back wall, to a door in the back wall of the new storey (`yard_stairs`). The stair takes cells with air first, then cells with plants. A window next to a bed starts above the bed. In the pen of the rancher and of the shepherd, the stair starts at the back door of the shed. A fence goes along the stair and along the walkway from this door to the trough. The fence also stands on a hay block next to the stair: no animal gets onto the stair, and no villager falls into the pen. The stair to the third storey is in the second storey.
   - The GameTest `HomeStepTemplateGameTests` checks each step piece against its step 1 piece, its beds and the walk to each bed and work block. It also checks that `VillagePens` finds a closed pen in the steps of the rancher and the shepherd. The plan test of the village pieces (`eachVillagePlanHasNoWarning`) covers the step pieces.
 - **Fields and mills** (pieces of the structure script, `LAND`, `FIELDS`, `field`, `windmill`): the pieces of the land outside the palisade. They are in the pool `fields` (`field_small`, `field_large`) and the pool `mills` (`mill` with the weight 1, `mill_tower`, `mill_post` and `mill_smock` with the weight 2) of each variant. The front of a piece is its north side (z = 0): a row of ground with the building sign. The pieces have no jigsaw connector.
@@ -962,7 +962,7 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 
 | Style | Pieces | Footprint | Tiers 2 and 3 |
 | --- | --- | --- | --- |
-| Base | 13 house-workshops in a full house. Food and wood: baker, pastry cook, butcher, sawyer, sawyer (spruce). Craft: mason, smelter, gold smelter, blacksmith, tinker, carpenter, weaver, papermaker | 9 × 9 | Yes, with 1 job post at each tier |
+| Base | 15 house-workshops in a full house. Food and wood: miller, herbalist, baker, pastry cook, butcher, sawyer, sawyer (spruce). Craft: mason, smelter, gold smelter, blacksmith, tinker, carpenter, weaver, papermaker | 9 × 9 | Yes, with 1 job post at each tier |
 | Base | 21 house-workshops with a shed and a yard. Land: beekeeper, farmer, forager, gardener, gardener (jungle), rancher, shepherd. Wood and stone: 8 lumberjacks (oak, acacia, birch, cherry, dark oak, jungle, mangrove, spruce), miner, digger. Craft: dyer, fisher, fletcher, tanner | 9 × 9 | Yes, with 1 job post at each tier and the first stair in the yard |
 | Base | Cottage (`house_cottage`, 3 beds) | 9 × 9 | Yes, 5 and 7 beds |
 | Base | Cliff houses (`cliff_house_2`, `cliff_house_3`) | 9 × 9 | Tiers 2 and 3 only, no upgrade |
@@ -972,15 +972,15 @@ Growth is gradual. Each settlement has a **level** from 1 to 20. The tiers are n
 | Maritime | Fishing huts of Ashmark and Valeholm (2 beds each) | 9 × 9 | Yes, with 1 job post at each tier |
 | Maritime | Fishing hut of Sunreach (2 beds) | 9 × 9 | No, it is too small |
 | Maritime | No tier: fish markets 9 × 9, smokehouses 9 × 9 (the shared pieces and 1 of each for each culture) | | |
-| Valeholm | 34 house-workshops (the same jobs as the base style) | 9 × 17 | Yes, with 1 job post at each tier |
+| Valeholm | 36 house-workshops (the same jobs as the base style) | 9 × 17 | Yes, with 1 job post at each tier |
 | Valeholm | Cottages (`house_cottage` 9 × 17, `house_cottage_side` 17 × 10, 3 beds each) | | Yes, 5 and 7 beds |
 | Valeholm | Cliff houses | 9 × 9 | Tiers 2 and 3 only, no upgrade |
 | Valeholm | No tier: bank 9 × 9, market 9 × 15, mill 9 × 8, fields. Also no tier: barracks 9 × 17, storehouses 9 × 17 and 17 × 10, forge 9 × 17 | | |
-| Sunreach | 34 house-workshops | 9 × 13 | Yes, with 1 job post at each tier |
+| Sunreach | 36 house-workshops | 9 × 13 | Yes, with 1 job post at each tier |
 | Sunreach | Cottages (`house_cottage` 9 × 11, `house_cottage_courtyard` 13 × 13, 3 beds each) | | Yes, 5 and 7 beds |
 | Sunreach | Cliff houses | 9 × 9 | Tiers 2 and 3 only, no upgrade |
 | Sunreach | No tier: bank 9 × 9, market 15 × 9, mill 9 × 8, fields. Also no tier: barracks 13 × 13, storehouse 13 × 13, forge 9 × 11 | | |
-| Cave | 34 house-workshops and a cottage, no tier pieces (empty step pools) | 9 × 9 | No, out of this plan |
+| Cave | 36 house-workshops and a cottage, no tier pieces (empty step pools) | 9 × 9 | No, out of this plan |
 
 **Tiers of the catalogue** (`tools/structures/storeys.py`): the script makes the pieces of the tiers 2 and 3 of a catalogue building from its piece of tier 1. The pieces are catalogue buildings with the names `<name>_step2` and `<name>_step3`, in the pools `jobs_step<tier>` and `homes_step<tier>`. The village plan does not place them.
 
@@ -1085,13 +1085,13 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - `post_house` (Ashmark, 22 high): 2 gables with a dark frame and white panels at the street, with a carriage arch between them. The yard has a gallery with the doors of the rooms, a stable and a coach.
     - `guest_hall` (Valeholm, 26 high): a high hall with a roof of straw across the back of a yard, and 2 houses from the hall to the street. A red gate closes the yard.
     - `caravanserai` (Sunreach, 24 high): 4 closed ranges around a court with a pool. A white portal stands between 2 round towers with copper domes.
-  - Herbalists (`herbalist/`, #1334): 3 cottages of 9 x 9 in the base style, and 1 house for each of Valeholm and Sunreach, for the forager (`herbalist_<form>`, 2 beds, pool `jobs`). Herbs dry under a deep eave (hanging roots and spore blossoms). Raised beds have 12 herbs and flowers on podzol. Inside are a brewing stand and a water cauldron.
+  - Herbalists (`herbalist/`, #1334): 3 cottages of 9 x 9 in the base style, and 1 house for each of Valeholm and Sunreach, for the job herbalist (`herbalist_<form>`, 2 beds, pool `jobs`). Herbs dry under a deep eave (hanging roots and spore blossoms). Raised beds have 12 herbs and flowers on podzol. Inside are a brewing stand and a water cauldron.
   - `garden`: a long low cottage at the back of a walled herb garden. It has a steep roof, a dormer, and a porch under a front eave of 2 blocks.
   - `glasshouse`: a narrow cottage with a very steep gable to the street. Its ridge has no full blocks under it: a builder on a scaffolding under the ridge reaches it. A glasshouse of herbs is on the east side, and raised beds are at the back.
   - `tower`: an octagonal tower room with a pointed cap near the street corner, with a stone base and white daub walls. Herbs dry under the brim of the cap. The room is open up to the cap: the builders put a scaffolding in its middle. A low cottage with the beds is behind it.
   - `tree_house` (Valeholm, 9 x 13, 18 high): a small house of logs with a steep roof of moss at the foot of a high tree. The branches are over the garden: a builder has no place to stand for a leaf over the roof.
   - `roof_garden` (Sunreach, 9 x 9, 13 high): a white house with green bands. Beds of herbs and a pergola with leaves are on its flat roof.
-  - In the plan, the herbalists replace `job_forager` of the base style. The job sign of a herbalist is `job_sign_herbalist` (a mortar and a leaf), not the sign of the forager.
+  - In the plan, the herbalists replace `job_herbalist` of the base style. Their job sign is `job_sign_herbalist` (a mortar and a leaf).
   - Stables (`stables/`, #1335): 3 house-workshops of the rancher, with 2 beds, the smoker and the job sign. Each has stall doors: a closed fence gate under an open trapdoor. Each has a hay loft, a hoist beam with a chain and a hay bale, and a fenced paddock with a gate.
   - The paddock is the pen of the rancher (see "Animals in the pens"). Its hay block is under the open sky. Its troughs are slabs with water. The stall doors are gates of the village: the heart opens them by day.
   - `stables_barn` (base, 9 x 9, pool `jobs`): a paddock at the street and a barn behind it, with its gable to the street. The gambrel roof comes down to low eaves. The barn has a wide double door of dark oak (4 blocks wide, 3 high), a hay door with open leaves and a hoist, and 2 stalls on the west side of the aisle.
@@ -1208,10 +1208,14 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - `granary_warehouse` (Sunreach, 9 x 13, 11 high): a tall store of plain terracotta with piers of smooth sandstone, a course of cut sandstone and a blue band under a cornice of corbels and beam ends. Buttresses stand at the front corners, and the flat roof has a parapet of merlons. A loading door opens over the street door, with a hoist beam, a chain and a sack. Jars (decorated pots) and sacks wait in the front yard.
     - `granary_stepped_store` (base, 9 x 9, 20 high, #1356): a merchant warehouse of 3 floors, in red bricks with pale bands, under a gable that goes up in steps. Each floor has a loading door at the street, under a hoist with a hay bale.
     - `granary_quay_store` (Valeholm, 9 x 17, 24 high, #1356): a high house of red boards with a dark frame on a base of stone, with a steep roof with white edges. A covered walk goes along the front, under 2 loading doors and a hoist with a sack. Barrels, hay and a sack stand at the street.
-  - Watermills (`mill/`, type `mill`, the mill sign, #1337): a house of 13 x 17 with a wheel in a mill race on its east side. The race is a channel of water in the plot: the shape of the bank does not matter. Inside: the millstones with their shaft, sacks, barrels and hay bales, and no bed. The mill is not a job post.
+  - Watermills (`mill/`, type `mill`, the mill sign, #1337): a house of 13 x 17 with a wheel in a mill race on its east side. The race is a channel of water in the plot: the shape of the bank does not matter. Inside: the millstones with their shaft, sacks, barrels and hay bales. The miller lives in the mill: it has 2 beds and the job sign `job_sign_miller`.
     - `timber_watermill` (base, 18 high): a house of rubble and timber with a red roof, and a wheel of oak of 11 blocks. A hoist lifts the sacks to the loft.
     - `turf_watermill` (Valeholm, 20 high): a long house of dark logs under a high roof of straw, with a wheel of spruce of 11 blocks.
     - `noria_mill` (Sunreach, 18 high): a wheel of 13 blocks lifts the water to an aqueduct on white arches, next to a house of red sandstone with merlons.
+  - Windmills (`mill/`, type `mill`, the mill sign, #1361, `tools/structures/windmills.py`): a tower mill for a wide plot of 13 x 12, in the walls of a village. Each one has the millstones, sacks, 2 beds and the job sign of the miller. They have one tier.
+    - `smock_windmill` (base): a smock mill of dark boards on a round base of stone, with a gallery.
+    - `red_windmill` (Valeholm): a mill of red boards with white edges.
+    - `white_windmill` (Sunreach): a white round tower with colored sails.
   - Barracks (`barracks/`, type `barracks`, the barracks sign, #1423): a drill yard at the street. It has training dummies (a carved pumpkin on hay on a post), targets and the banner of the faction on a pole. The village heart gives its color to the banner. The bunk room has 4 beds. A dummy is not a golem pattern: a golem needs snow blocks or iron blocks under the head. A carved pumpkin or a jack o'lantern does a golem check when it goes into the level. The check reads the blocks from 2 blocks west and north to 4 blocks east and south. The mixin `CarvedPumpkinBlockMixin` does the check only when the level has all the chunks of this area. Else no golem comes, and the block stays. Near a chunk that is not loaded, the vanilla check stops the placement with an exception (#1441). This occurs for example when a village goes into the level chunk by chunk. The GameTests `GolemCheckGameTests` check the 2 cases. Each barracks has the weight 1 in the pool `houses` of its style, next to the barracks piece of the style. A barracks houses only the garrison: its beds give no place (see "Places"), and its building file gives 0 beds.
     - `barracks_yard` (base, 9 x 9, 14 high): 2 dummies, a target and a rack of spears in the yard. The guard house behind has a ground floor of stone bricks with arrow slits and a timber top under a dark oak roof.
     - `barracks_hall` (Valeholm, 9 x 17, 14 high): 3 dummies, 2 targets and spears inside a low palisade of logs. The long hall behind has walls of dark logs, red shields (wall banners) on its front and a steep gray roof of tuff bricks with crossed horns.
@@ -1290,6 +1294,7 @@ A village building is a structure file and a JSON metadata file (epic #1323, des
     - The row `church` of the level 17 and above (plan version 38 `GREAT_CHURCHES`) gives the great church of the culture to a capital, on the plaza plot. The church of a town follows in the list, for a plan with no place of 17 x 25.
     - The optional `water` of a row is false by default. With true, the building stands at 12 blocks or less from the water. A village with no free place near the water has no such building, and the plan counts no missing building. Only a village with a free outline reads this row.
     - The row `watermill` (plan version 37 `WATERMILLS`) gives the watermill of the culture to a village from the level 9 (a town, a city and a capital) next to water. The GameTest `FreeVillageGameTests.aTownNextToARiverHasAWatermill` checks the 3 cultures.
+    - The row `windmill` (plan version 45 `WINDMILLS`) gives the windmill of the culture to each village from the level 9. It stands near the edge of the village, at 30 blocks or less. The GameTest `FreeVillageGameTests.aTownHasAWindmill` checks the 3 cultures. The plan puts no second job building for the miller of a mill. The windmills of the land out of the palisade (pool `mills`) have no miller.
     - The rows of the large homes of the mod. Each row has its own kind, because a row gives one building of its kind. A home of a row gives its beds to the village, as a home of the pool.
 
       | Kind | Levels | Buildings | Class |
@@ -1918,7 +1923,8 @@ The jobs cover most of the base items of the Overworld. The player crafts the ot
 | --- | --- | --- | --- |
 | Food | Farmer | — | wheat, carrots, potatoes, beetroots, seeds |
 | Food | Gardener | — | pumpkins, melons, sugar cane, sweet berries, cocoa beans |
-| Food | Baker | wheat, sugar, eggs, milk | bread, cookies, cakes, pumpkin pies |
+| Food | Miller | wheat | flour |
+| Food | Baker | wheat or flour, sugar, eggs, milk | bread, cookies, cakes, pumpkin pies |
 | Food | Rancher | wheat, seeds | eggs, milk, feathers, livestock |
 | Food | Butcher | livestock, coal | raw and cooked meat, leather |
 | Food | Fisher | string | cod, salmon, ink sacs |
@@ -1928,6 +1934,7 @@ The jobs cover most of the base items of the Overworld. The player crafts the ot
 | Raw materials | Digger | tools (wear) | sand, gravel, clay, dirt |
 | Raw materials | Shepherd | wheat | wool, mutton |
 | Raw materials | Forager | — | mushrooms, flowers, bamboo, kelp, vines, cactus |
+| Raw materials | Herbalist | glass | medicinal flowers, glass bottles, potions (trades only) |
 | Processing | Smelter | raw metal, sand, coal | ingots, glass, charcoal |
 | Processing | Mason | cobblestone, clay, sand | stone, stone bricks, bricks, terracotta, sandstone, smooth stone |
 | Processing | Dyer | flowers, ink sacs, cocoa beans | dyes, dyed wool |
@@ -1938,6 +1945,8 @@ The jobs cover most of the base items of the Overworld. The player crafts the ot
 | Crafted goods | Tanner | leather | leather armor, saddles, bundles |
 | Crafted goods | Weaver | wool, planks | beds, carpets, banners |
 | Crafted goods | Tinker | iron ingots, copper ingots, redstone | buckets, shears, rails, minecarts, lanterns, lightning rods |
+
+Flour (`folkhold_world:flour`): the miller (from the level 9) makes 12 flour from 12 wheat. The input `wheat` of the baker has the optional field `better` (`{"item", "count"}`): the job takes this item first, and the item itself when the stock has less. 8 flour replace 12 wheat. A better item is not a need: a village with no mill makes its bread from wheat. A player makes 1 bread from 2 flour. 2 flour cost more than the sale of 1 bread gives (`JobTradeFilesTest.flourAndPotionsHaveFairPrices`).
 
 The specialties of the cultures:
 
@@ -2119,6 +2128,7 @@ In this section, a **need trade** is an offer of `JobTrades` (see "Trade with th
   | `level` | The trade tier, 1 to 5 (see "Trade tiers"). |
   | `volume` | The uses of the trade in one week, at the trade tier 1. |
   | `materials` | Optional, for a sell trade: the stock items that one trade uses. With no `materials`, the trade uses the item itself from the stock. |
+  | `potion` | Optional, in `sell`, for a potion: the id of the potion, for example `minecraft:swiftness`. Such a trade has `materials`. |
   | `enchant` | Optional, for a sell trade of an item that can have enchantments: the trade can give an enchanted item (see "Trade tiers"). |
   | `weight` | Optional, default 1: the weight of the trade in the weekly selection. |
 
@@ -2176,6 +2186,7 @@ The trades of each job (start values to tune). The column of the level 1 gives t
 | `gardener` | Sell: 3 pumpkin, 8 melon slice, 6 sugar cane, 6 sweet berries | melon from 9 melon slice | glistering melon slice from 1 melon slice, 1 gold ingot | — | — |
 | `gardener_jungle` | Sell: 6 melon slice, 6 cocoa beans, 4 sugar cane | melon from 9 melon slice | glistering melon slice from 1 melon slice, 1 gold ingot | — | — |
 | `gold_smelter` | Sell: 2 gold ingot<br>Buy: raw gold, coal | clock from 4 gold ingot, 1 redstone | golden apple from 1 apple, 8 gold ingot | — | — |
+| `herbalist` | Sell: 2 allium, 2 azure bluet, 2 oxeye daisy, 2 lily of the valley, 1 glass bottle<br>Buy: glass | potion of night vision from 1 glass bottle, 1 carrot, 1 gold ingot, 4 azure bluet<br>potion of swiftness from 1 glass bottle, 8 sugar cane, 8 allium | potion of healing from 1 glass bottle, 1 melon slice, 2 gold ingot, 6 oxeye daisy | potion of water breathing from 1 glass bottle, 4 salmon, 8 kelp, 8 lily of the valley | — |
 | `lumberjack` | Sell: 12 oak log, 8 stick, 2 oak sapling, 2 apple<br>Buy: stone axe | 8 stripped oak log from 8 oak log | campfire from 3 stick, 1 coal, 3 oak log | — | — |
 | `lumberjack_acacia` | Sell: 12 acacia log, 8 stick, 2 acacia sapling<br>Buy: stone axe | 8 stripped acacia log from 8 acacia log | campfire from 3 stick, 1 coal, 3 acacia log | — | — |
 | `lumberjack_birch` | Sell: 12 birch log, 8 stick, 2 birch sapling<br>Buy: stone axe | 8 stripped birch log from 8 birch log | campfire from 3 stick, 1 coal, 3 birch log | — | — |
@@ -2185,6 +2196,7 @@ The trades of each job (start values to tune). The column of the level 1 gives t
 | `lumberjack_mangrove` | Sell: 12 mangrove log, 8 stick, 2 mangrove propagule<br>Buy: stone axe | 8 stripped mangrove log from 8 mangrove log | campfire from 3 stick, 1 coal, 3 mangrove log | — | — |
 | `lumberjack_spruce` | Sell: 12 spruce log, 8 stick, 2 spruce sapling<br>Buy: stone axe | 8 stripped spruce log from 8 spruce log | campfire from 3 stick, 1 coal, 3 spruce log | — | — |
 | `mason` | Sell: 8 stone, 8 stone bricks, 8 bricks, 4 terracotta, 4 sandstone, 4 smooth stone, stone pickaxe, stone axe, stone shovel<br>Buy: cobblestone, clay ball, sand, coal, stick | 4 chiseled stone bricks from 4 stone bricks<br>4 cut sandstone from 4 sandstone | 4 smooth sandstone from 4 sandstone, 1 coal | — | — |
+| `miller` | Sell: 12 flour<br>Buy: wheat | hay block from 9 wheat | — | — | — |
 | `miner` | Sell: 16 cobblestone, 4 raw copper, 6 coal, 2 flint<br>Buy: stone pickaxe | 6 raw iron<br>3 redstone | 3 lapis lazuli<br>raw gold | diamond | — |
 | `papermaker` | Sell: 9 paper, book<br>Buy: sugar cane, leather | writable book from 1 book, 1 ink sac, 1 feather | map from 8 paper, 4 iron ingot, 1 redstone | — | — |
 | `pastry_cook` | Sell: 2 pumpkin pie<br>Buy: pumpkin, sugar cane, egg | 8 cookie from 2 wheat, 1 cocoa beans | cake from 3 wheat, 2 sugar cane, 1 egg | — | — |
@@ -2545,8 +2557,8 @@ A quest has a giver, a success condition, a deadline and a reward (emeralds, ite
 - The reward: the emerald value of the items (local price × the bonus), 1 emerald and 10 experience points (start values). The village pays the emerald value in the outputs of the giver job from its stock (`goods_share` 1, 1 item at least).
 - Each job with an input has a story (`texts` of the file, keys `quest.folkhold_world.story.<job>`): for example the blacksmith "The forge waits. Bring me 8 × Iron Ingot and I give you tools." The items of the quest replace `%s`. The board shows the job of the giver, the items and the story. The player gives the items at the board, as for the other deliveries.
 - Each job group of the table of the jobs has job quests:
-  - food: baker, butcher, rancher, pastry cook, beekeeper,
-  - raw materials: shepherd, miner, digger, lumberjack,
+  - food: miller, baker, butcher, rancher, pastry cook, beekeeper,
+  - raw materials: shepherd, miner, digger, lumberjack, herbalist,
   - processing: smelter, mason, dyer, papermaker, sawyer,
   - crafted goods: blacksmith, fletcher, carpenter, tanner, weaver, tinker.
 
@@ -2927,8 +2939,8 @@ The blocks of the library `folkhold_blocks` are volumes of voxels in Python, in 
   - `house`: a house with a red roof. `barracks`: two crossed swords over a blue shield. `forge`: an anvil on the fire of the hearth. `storehouse`: a barrel. `bank`: a purse with a gold coin. `hall`: a red flag on a pole. `farm`: a scythe. `market`: a pair of scales. `mill`: the 4 sails of a windmill.
   - `tavern`: a tankard of ale. `church`: a bell. `stables`: the head of a horse. `town_hall`: a key.
   - The kinds `church`, `stables` and `town_hall` are for the building types of the same names (`BuildingTemplates.signKind`). The churches have the church sign on a board over the door. No building of today has the stables or the town hall sign: the town halls (#1343) use the town hall sign. The large stables `stables_yard` are a job post: their job sign is `job_sign_stables`.
-- **Job signs** (`folkhold_blocks:job_sign_<kind>`, `JobSignKind`): each job of the mod has its own block, for example `job_sign_blacksmith` (an anvil with a hammer). The block gives the job. It has no block entity. Two kinds are other signs for a job: `job_sign_herbalist` (a mortar with a pestle and a leaf) for the herbalist cottages of the forager, and `job_sign_stables` (the head of a horse) for the large stables of the rancher. The block tag `folkhold_blocks:job_signs` has all the job signs.
-  - The job emblems, food: `farmer`: a wheat sheaf. `gardener`: a pumpkin. `gardener_jungle`: a cocoa pod on a leaf. `forager`: a red mushroom. `beekeeper`: a straw hive with a bee. `baker`: a loaf. `pastry_cook`: a cake with a candle. `butcher`: a cleaver over a ham. `fisher`: a fish.
+- **Job signs** (`folkhold_blocks:job_sign_<kind>`, `JobSignKind`): each job of the mod has its own block, for example `job_sign_blacksmith` (an anvil with a hammer). The block gives the job. It has no block entity. One kind is another sign for a job: `job_sign_stables` (the head of a horse) for the large stables of the rancher. The block tag `folkhold_blocks:job_signs` has all the job signs.
+  - The job emblems, food: `farmer`: a wheat sheaf. `gardener`: a pumpkin. `gardener_jungle`: a cocoa pod on a leaf. `forager`: a red mushroom. `herbalist`: a mortar with a pestle and a leaf. `beekeeper`: a straw hive with a bee. `miller`: a sack of flour with an ear of wheat. `baker`: a loaf. `pastry_cook`: a cake with a candle. `butcher`: a cleaver over a ham. `fisher`: a fish.
   - Animals and wool: `rancher`: a horseshoe. `shepherd`: a sheep. `tanner`: a stretched hide. `weaver`: a spindle with a red thread.
   - Wood: `lumberjack` an axe in a log, one log color for each wood (`lumberjack_<wood>`). `sawyer` a saw over a plank, oak or spruce. `carpenter` a hammer and a set square. `fletcher` a bow and an arrow.
   - Stone and metal: `miner`: two crossed pickaxes. `digger`: a shovel in a heap of sand. `mason`: a trowel over a brick wall. `smelter`: an iron ingot on a fire. `gold_smelter`: a gold ingot on a fire. `blacksmith`: an anvil with a hammer. `tinker`: a lantern.
