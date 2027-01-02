@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.village.ferry;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WaterRoute;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.faction.Reputations;
@@ -468,12 +469,14 @@ public final class Ferries {
                 && offer.end() >= level.getGameTime();
         if (price > 0 && !confirmed) {
             OFFERS.put(player.getUUID(), new Offer(heart, price, level.getGameTime() + OFFER_TICKS));
-            player.sendOverlayMessage(Component.translatable("message.folkhold_world.ferry_price", price));
+            player.sendOverlayMessage(Component.translatable(
+                    CountedText.key("message.folkhold_world.ferry_price", price), price));
             return Answer.PRICE;
         }
         if (player.getInventory().countItem(Items.EMERALD) < price) {
             answer(level, ferry, false);
-            player.sendOverlayMessage(Component.translatable("message.folkhold_world.ferry_poor", price));
+            player.sendOverlayMessage(Component.translatable(
+                    CountedText.key("message.folkhold_world.ferry_poor", price), price));
             return Answer.POOR;
         }
         ferry.passenger = Optional.of(player.getUUID());

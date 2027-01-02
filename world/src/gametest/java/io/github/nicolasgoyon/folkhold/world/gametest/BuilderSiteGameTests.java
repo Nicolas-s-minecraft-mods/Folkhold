@@ -1439,7 +1439,7 @@ public final class BuilderSiteGameTests {
             costOf(BuilderMaterials.placement(level, pos, state, level.getBlockState(pos))).forEach((item,
                     quantity) -> placed.merge(item, quantity, Double::sum));
             helper.setBlock(relative, state);
-            BuilderMaterials.removedItems(level, List.of(pos), true).items().forEach((item, quantity) ->
+            BuilderMaterials.removedItems(level, List.of(pos), true, false).items().forEach((item, quantity) ->
                     removed.merge(item, quantity, Double::sum));
         }
         helper.setBlock(relative, Blocks.OAK_SLAB);

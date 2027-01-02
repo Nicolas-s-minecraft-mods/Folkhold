@@ -9,7 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -43,6 +45,7 @@ public final class WallTopPathGameTests {
     private static final double WALL_TOP = 1.5;
     /** The flower pot at the front of a dye works. */
     private static final BlockPos POT = new BlockPos(5, 1, 6);
+    private static final Identifier BRAZIER = Identifier.fromNamespaceAndPath("folkhold_blocks", "brazier");
     /** The height of the top of a flower pot above the floor, in blocks. */
     private static final double POT_TOP = 0.375;
     /** The time of the walk to the target, in ticks. */
@@ -192,6 +195,34 @@ public final class WallTopPathGameTests {
                     helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
                             "The villager must walk off the pot to the target: " + villager.position() + ", "
                                     + describe(villager.getNavigation().getPath()));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A villager of a faction village stands on the top of a brazier on free ground, as on the plaza of a village. The
+     * top is 1.5 blocks above the ground. The villager goes down and walks to the target.
+     */
+    @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "wall_top_path")
+    public static void villagerOnABrazierWalksDown(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        helper.setBlock(POT, BuiltInRegistries.BLOCK.getValue(BRAZIER));
+        helper.assertTrue(!helper.getBlockState(POT).isAir(), "The test needs the block " + BRAZIER);
+        Villager villager = villager(helper, Vec3.atBottomCenterOf(POT).add(0.0, WALL_TOP, 0.0));
+        long added = helper.getLevel().getGameTime();
+        BlockPos target = helper.absolutePos(TARGET);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must stand on the brazier"))
+                .thenExecute(() -> {
+                    Path path = villager.getNavigation().createPath(target, 0);
+                    helper.assertTrue(path != null && path.canReach(), "The villager on the brazier must find a path "
+                            + "to the target: " + describe(path));
+                    villager.getNavigation().moveTo(path, SPEED);
+                })
+                .thenWaitUntil(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
+                            "The villager must walk from the brazier to the target: " + villager.position());
                 })
                 .thenSucceed();
     }

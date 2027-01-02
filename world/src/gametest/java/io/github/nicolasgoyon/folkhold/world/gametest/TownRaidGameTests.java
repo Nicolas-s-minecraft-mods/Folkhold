@@ -18,7 +18,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -35,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** In-game test of a complete raid against a generated town: its walls, its gates and its garrison. */
 @GameTestHolder(FolkholdWorld.MOD_ID)
@@ -61,6 +64,11 @@ public final class TownRaidGameTests {
     private static final int LEAVE_REACH = 12;
     /** A mob goes around the inner wall in this time, in ticks. */
     private static final int AROUND_TICKS = 2400;
+
+    /** The distance from the heart to the places near the outer wall, in blocks. */
+    private static final int EDGE = 58;
+    /** The smallest number of ways that the check across the town does. */
+    private static final int MIN_WAYS = 10;
 
     private TownRaidGameTests() {
     }
@@ -111,6 +119,7 @@ public final class TownRaidGameTests {
                                     + " units: " + town.heart().getGarrison().aliveCount());
                 })
                 .thenIdle(STATION_TICKS)
+                .thenExecute(() -> checkWaysAcross(helper, town.heart()))
                 .thenExecute(() -> waysEnd[0] = helper.getTick() + WAY_TICKS)
                 .thenWaitUntil(() -> {
                     if (helper.getTick() % UnitNavigation.FAILED_SEARCH_TICKS == 0) {
@@ -259,6 +268,41 @@ public final class TownRaidGameTests {
             }
         }
         return noWay;
+    }
+
+    /** Each place near the outer wall has a way to the place on the opposite side of the town. */
+    private static void checkWaysAcross(GameTestHelper helper, VillageHeartBlockEntity heart) {
+        ServerLevel level = helper.getLevel();
+        GuardEntity guard = ModEntities.GUARD.get().create(level, EntitySpawnReason.EVENT);
+        List<String> noWay = new ArrayList<>();
+        int ways = 0;
+        for (int angle = 0; angle < 360; angle += 10) {
+            Optional<BlockPos> from = ground(level, heart.getBlockPos(), angle);
+            Optional<BlockPos> to = ground(level, heart.getBlockPos(), angle + 180);
+            if (from.isEmpty() || to.isEmpty()) {
+                continue;
+            }
+            guard.snapTo(Vec3.atBottomCenterOf(from.get()));
+            guard.setOnGround(true);
+            // A new navigation has no memory of a failed search.
+            Path way = new UnitNavigation(guard, level).createPath(to.get(), 1);
+            ways++;
+            if (way == null || !way.canReach()) {
+                noWay.add(from.get().subtract(heart.getBlockPos()).toShortString());
+            }
+        }
+        guard.discard();
+        helper.assertTrue(ways >= MIN_WAYS && noWay.isEmpty(), ways
+                + " ways across the town, places with no way to the opposite side: " + noWay);
+    }
+
+    /** The free place on the ground at an angle and at {@link #EDGE} blocks from the heart. */
+    private static Optional<BlockPos> ground(ServerLevel level, BlockPos heart, int angle) {
+        BlockPos column = heart.offset((int) Math.round(EDGE * Math.cos(Math.toRadians(angle))), 0,
+                (int) Math.round(EDGE * Math.sin(Math.toRadians(angle))));
+        return Stream.of(1, 0, -1, -2).map(column::above).filter(pos -> level.getBlockState(pos).isAir()
+                && level.getBlockState(pos.above()).isAir()
+                && level.getBlockState(pos.below()).isCollisionShapeFullBlock(level, pos.below())).findFirst();
     }
 
     /** The type of an entity and its offset from the heart. */

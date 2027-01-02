@@ -1621,6 +1621,8 @@ public final class BuilderSite {
      * <ul>
      *   <li>The fences and the scaffolding of the site give nothing.</li>
      *   <li>A village with no economy and a repair with free materials keep nothing: all the contents fall.</li>
+     *   <li>A replacement also keeps nothing. Its building has no item at the start: a player put the contents there
+     *       during the work, thus they stay on the ground with no time limit.</li>
      *   <li>A removal also keeps nothing when the block of the plan at this position uses no materials on air: a
      *       block of the tag {@link BuilderMaterials#FREE}, or a block with no item and no stable drops. Else a block
      *       that changes again and again at such a position gives items from nothing at each repair, because the
@@ -1640,7 +1642,7 @@ public final class BuilderSite {
         List<BlockPos> positions = new ArrayList<>(List.of(pos));
         step.partner().map(BlockKinds::toBlockPos).filter(other -> level.getBlockState(other).is(block))
                 .ifPresent(positions::add);
-        return BuilderMaterials.removedItems(level, positions, keep);
+        return BuilderMaterials.removedItems(level, positions, keep, replacement);
     }
 
     /** Puts a fence at a position that is still free. The fence connects to the fences next to it. */

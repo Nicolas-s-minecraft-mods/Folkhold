@@ -212,11 +212,12 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
 
     /**
      * True if a block is a part of the ground: a block with a collision shape and no fluid. The logs and the leaves of
-     * a tree are not a part of the ground.
+     * a tree and the blocks of a giant mushroom are not a part of the ground.
      */
     static boolean isGround(BlockGetter level, BlockPos pos, BlockState state) {
         return !state.isAir() && state.getFluidState().isEmpty() && !state.is(BlockTags.LEAVES)
-                && !state.is(BlockTags.LOGS) && !state.getCollisionShape(level, pos).isEmpty();
+                && !state.is(BlockTags.LOGS) && !VillageClearing.isMushroom(state)
+                && !state.getCollisionShape(level, pos).isEmpty();
     }
 
     /** The X of the first column. */

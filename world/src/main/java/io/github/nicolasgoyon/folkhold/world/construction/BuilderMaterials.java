@@ -32,6 +32,7 @@ import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -377,9 +378,11 @@ public final class BuilderMaterials {
      * @param level     the level
      * @param positions the positions of the blocks, before the removal: one block, or the two parts of a block
      * @param keep      true if the village keeps the drops and the contents
+     * @param stay      true if the contents that fall stay on the ground with no time limit
      * @return the items of the drops, and the contents that can go into the stock
      */
-    public static Removal removedItems(ServerLevel level, List<BlockPos> positions, boolean keep) {
+    public static Removal removedItems(ServerLevel level, List<BlockPos> positions, boolean keep,
+            boolean stay) {
         @Nullable MaterialCosts current = keep && !areFree() ? costs(level.getServer()) : null;
         Map<String, Double> items = new TreeMap<>();
         List<Content> kept = new ArrayList<>();
@@ -399,6 +402,8 @@ public final class BuilderMaterials {
                                 key -> current.cost(ItemIds.id(key)));
                 if (cost.isPresent()) {
                     kept.add(new Content(pos.immutable(), content, cost.get()));
+                } else if (stay) {
+                    dropForever(level, pos, content);
                 } else {
                     drop(level, pos, content);
                 }
@@ -419,6 +424,16 @@ public final class BuilderMaterials {
     /** Drops an item in the level at the center of a position: a player can take it. */
     public static void drop(ServerLevel level, BlockPos pos, ItemStack stack) {
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+    }
+
+    /**
+     * Drops an item in the level at the center of a position, with no time limit: the item stays on the ground until a
+     * player takes it.
+     */
+    private static void dropForever(ServerLevel level, BlockPos pos, ItemStack stack) {
+        ItemEntity item = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+        item.setUnlimitedLifetime();
+        level.addFreshEntity(item);
     }
 
     /** Adds the cost of a stack to the items. An item with no cost adds nothing. */

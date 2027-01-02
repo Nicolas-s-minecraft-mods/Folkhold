@@ -15,6 +15,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestState;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.admin.AdminTeleports;
 import io.github.nicolasgoyon.folkhold.world.economy.Economies;
@@ -308,7 +309,8 @@ public final class GroupCommands {
         source.sendSuccess(() -> Component.translatable(KEY + "quest.list.header", player.getDisplayName(),
                 quests.size()), false);
         for (Quest quest : quests) {
-            source.sendSuccess(() -> Component.translatable(KEY + "quest.list.entry", quest.id(),
+            source.sendSuccess(() -> Component.translatable(
+                    CountedText.key(KEY + "quest.list.entry", quest.rewardEmeralds()), quest.id(),
                     QuestBoards.name(server, quest), settlementName(server, quest.settlementId()),
                     quest.rewardEmeralds()), false);
         }

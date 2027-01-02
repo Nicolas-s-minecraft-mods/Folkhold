@@ -76,6 +76,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *       of a tree out of the zone that hang over a street or a house.</li>
  * </ol>
  *
+ * <p>A giant mushroom is a tree: its stem is the trunk, and its cap is the leaves.
+ *
  * <p>Limits of this rule: the trunks of two trees that touch are one trunk, so both trees go (for example in a dark
  * forest or in a mangrove swamp). The leaves with no trunk block in the box of the clearing stay out of the zones. The
  * box of the clearing goes {@link #TREE_REACH} blocks past the zones: a larger tree keeps its blocks out of the box.
@@ -85,8 +87,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * <ul>
  *   <li>the blocks of the structure pieces (see {@link VillageRepairs#expectedBlocks}). In a piece, the clearing
  *       removes a block of a tree only where the piece has air.</li>
- *   <li>the columns of the palisade, also their logs above the reference of the repairs. The leaves, the vines and the
- *       blocks of the natural features on a column go.</li>
+ *   <li>the columns of the palisade, also their logs above the reference of the repairs. The leaves, the vines, the
+ *       giant mushrooms and the blocks of the natural features on a column go.</li>
  *   <li>the blocks under the template pieces: their foundations and their stilts over water.</li>
  *   <li>the logs in the boxes of the piers: their posts.</li>
  *   <li>the blocks of the players and of the construction sites (see {@link VillageRepairData#keeps}).</li>
@@ -172,7 +174,7 @@ public final class VillageClearing {
     private static final byte KIND = 3;
     /** The flag of a block of a tree in a zone. */
     private static final byte IN_ZONE = 4;
-    /** The flag of natural leaves: leaves that a tree grew, not leaves that a player placed. */
+    /** The flag of natural leaves: leaves that a tree grew (not a player), or the cap of a giant mushroom. */
     private static final byte NATURAL_LEAVES = 8;
     /** The label of a block that goes with its trunk. */
     private static final byte GOES = 1;
@@ -357,7 +359,7 @@ public final class VillageClearing {
                                 }
                                 byte kind = state.is(Blocks.CACTUS) ? CACTUS : isTrunk(state) ? TRUNK : OTHER;
                                 byte flags = zones.contains(level, pos) ? IN_ZONE : 0;
-                                if (state.is(BlockTags.LEAVES)) {
+                                if (state.is(BlockTags.LEAVES) || isMushroomCap(state)) {
                                     flags |= NATURAL_LEAVES;
                                 }
                                 trees.put(pos.asLong(), (byte) (kind | flags));
@@ -511,12 +513,23 @@ public final class VillageClearing {
 
     /**
      * True for a block that the clearing removes: a block of a tree (a log, leaves, a vine, a cocoa pod, a bee nest,
-     * the roots or a propagule of a mangrove) or a cactus.
+     * the roots or a propagule of a mangrove, a block of a giant mushroom) or a cactus.
      */
     static boolean isCleared(BlockState state) {
         return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.VINE)
                 || state.is(Blocks.COCOA) || state.is(Blocks.BEE_NEST) || state.is(Blocks.MANGROVE_ROOTS)
-                || state.is(Blocks.MANGROVE_PROPAGULE) || state.is(Blocks.CACTUS);
+                || state.is(Blocks.MANGROVE_PROPAGULE) || state.is(Blocks.CACTUS)
+                || isMushroom(state);
+    }
+
+    /** True for a block of a giant mushroom: its stem or its cap. */
+    public static boolean isMushroom(BlockState state) {
+        return state.is(Blocks.MUSHROOM_STEM) || isMushroomCap(state);
+    }
+
+    /** True for a block of the cap of a giant mushroom. */
+    private static boolean isMushroomCap(BlockState state) {
+        return state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK);
     }
 
     /** True for a block of a natural feature: a block of the tag {@link #NATURAL_FEATURES}. */
@@ -540,9 +553,9 @@ public final class VillageClearing {
         return state.hasProperty(BlockStateProperties.PERSISTENT) && state.getValue(BlockStateProperties.PERSISTENT);
     }
 
-    /** True for a block of the trunk of a tree: a log or a root of a mangrove. */
+    /** True for a block of the trunk of a tree: a log, a root of a mangrove or the stem of a giant mushroom. */
     private static boolean isTrunk(BlockState state) {
-        return state.is(BlockTags.LOGS) || state.is(Blocks.MANGROVE_ROOTS);
+        return state.is(BlockTags.LOGS) || state.is(Blocks.MANGROVE_ROOTS) || state.is(Blocks.MUSHROOM_STEM);
     }
 
     /**
@@ -575,7 +588,7 @@ public final class VillageClearing {
         /** True if the clearing keeps the block of a tree at a position. */
         boolean keeps(BlockPos pos, BlockState state) {
             if (palisade.contains(ChunkPos.pack(pos.getX(), pos.getZ())) && !state.is(BlockTags.LEAVES)
-                    && !state.is(Blocks.VINE) && !isFeature(state)) {
+                    && !state.is(Blocks.VINE) && !isMushroom(state) && !isFeature(state)) {
                 return true;
             }
             BlockState wanted = expected.get(pos);

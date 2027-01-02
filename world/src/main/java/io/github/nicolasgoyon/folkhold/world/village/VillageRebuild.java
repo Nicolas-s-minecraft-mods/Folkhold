@@ -40,8 +40,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.feline.Cat;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.BlockAttachedEntity;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
@@ -301,8 +302,8 @@ public final class VillageRebuild {
      *
      * <ul>
      *   <li>In its box: no container with items or with loot, no lectern with a book, no campfire with food, no armor
-     *       stand, no vehicle, no animal, and no respawn point of a connected player. A cat of the village does not
-     *       count.</li>
+     *       stand, no vehicle, no animal of a player, and no respawn point of a connected player. An animal of a
+     *       player is tamed, named, saddled, leashed or ridden.</li>
      *   <li>In its box and at {@value #MARGIN} block around it: no block of a player and no entity on a wall. A torch
      *       on the outer side of a wall falls when the wall goes, and a room of a player can use the wall.</li>
      * </ul>
@@ -367,10 +368,17 @@ public final class VillageRebuild {
     }
 
     private static boolean isOfPlayer(Entity entity) {
-        if (entity instanceof Cat cat && !cat.isTame()) {
-            return false;
-        }
         return entity instanceof BlockAttachedEntity || entity instanceof ArmorStand || entity instanceof VehicleEntity
-                || entity instanceof Animal;
+                || (entity instanceof Animal animal && isOfPlayer(animal));
+    }
+
+    /**
+     * True if an animal has a sign of a player. The other animals are the animals of the world and of the village: the
+     * builders move them out of their way.
+     */
+    private static boolean isOfPlayer(Animal animal) {
+        return animal.hasCustomName() || animal.isLeashed() || animal.isSaddled() || animal.isVehicle()
+                || (animal instanceof TamableAnimal pet && pet.isTame())
+                || (animal instanceof AbstractHorse horse && horse.isTamed());
     }
 }
