@@ -34,7 +34,6 @@ import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
@@ -42,23 +41,23 @@ import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.gametest.framework.GameTestTicker;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -67,7 +66,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
@@ -86,8 +86,9 @@ import net.neoforged.neoforge.event.EventHooks;
  *
  * <p>The floor is not part of the template. The position of a template block and the position from
  * {@link GameTestHelper#absolutePos(BlockPos)} do not always agree, and an entity can spawn inside a floor
- * block. Blocks that a test places with {@link GameTestHelper#setBlock(BlockPos, net.minecraft.world.level.block.Block)}
- * use the same positions as the entities.
+ * block. Blocks that a test places with
+ * {@link GameTestHelper#setBlock(BlockPos, net.minecraft.world.level.block.Block)} use the same positions as the
+ * entities.
  *
  * <p>Each test removes its entities when it passes. The next batch runs near the same place, and a unit
  * that stays alive can attack the monsters of a later test.
@@ -157,7 +158,7 @@ final class TestSupport {
         ServerChunkCache chunks = level.getChunkSource();
         return ChunkGeneratorStructureState.createForFlat(chunks.randomState(), level.getSeed(),
                 chunks.getGenerator().getBiomeSource(), Stream.of(level.registryAccess()
-                        .registryOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(SettlementDiscovery.VILLAGE_SET)));
+                        .lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(SettlementDiscovery.VILLAGE_SET)));
     }
 
     /**
@@ -250,28 +251,6 @@ final class TestSupport {
     }
 
     /**
-     * Removes the blocks of the earlier tests in the scan area of a village heart, outside the structure of the test
-     * and above its floor. The tests of the earlier batches use the same cells. A test structure is higher or larger
-     * than the arena of a later test (for example a house template), and the framework removes only the blocks in the
-     * structure of the later test. Thus a scan of the heart can find a sign or a bed of an earlier test. The batch of
-     * the test must have no other test: the area can reach the cell of a test of the same batch.
-     *
-     * @param helper the test
-     * @param area   the scan area, in absolute positions
-     */
-    static void clearEarlierBlocks(GameTestHelper helper, BoundingBox area) {
-        ServerLevel level = helper.getLevel();
-        AABB bounds = helper.getBounds();
-        int floor = helper.absolutePos(BlockPos.ZERO).getY() + 1;
-        for (BlockPos pos : BlockPos.betweenClosed(area.minX(), Math.max(floor, area.minY()), area.minZ(),
-                area.maxX(), area.maxY(), area.maxZ())) {
-            if (!bounds.contains(pos.getCenter()) && !level.getBlockState(pos).isAir()) {
-                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
-            }
-        }
-    }
-
-    /**
      * Removes what an earlier test can leave behind when it fails: its units, monsters and villagers within
      * {@link #SWEEP_DISTANCE} blocks of the test area, its drops in the test area (see {@link #removeDrops}), the
      * kept groups of the materializer, and a day time that is not noon. A test does not depend on the success of the
@@ -292,7 +271,7 @@ final class TestSupport {
             GroupMaterializer.keep(group.id(), false);
         }
         // The day time at the start of each test. This is not a change of the test: it has no restore.
-        level.setDayTime(NOON);
+        setDayTime(level, NOON);
     }
 
     /**
@@ -319,8 +298,8 @@ final class TestSupport {
         for (GameTestInfo test : tests) {
             if (test != helper.testInfo && !test.isDone()) {
                 AABB bounds = test.getStructureBounds().inflate(OTHER_TEST_MARGIN, 0.0, OTHER_TEST_MARGIN);
-                areas.add(new AABB(bounds.minX, level.getMinBuildHeight(), bounds.minZ, bounds.maxX,
-                        level.getMaxBuildHeight(), bounds.maxZ));
+                areas.add(new AABB(bounds.minX, level.getMinY(), bounds.minZ, bounds.maxX,
+                        (level.getMaxY() + 1), bounds.maxZ));
             }
         }
         return areas;
@@ -472,14 +451,15 @@ final class TestSupport {
                 return heart;
             }
         }
-        throw new GameTestAssertException("No village heart in the test area");
+        throw helper.assertionException(Component.literal("No village heart in the test area"));
     }
 
     /** Spawns a unit as a spawn egg or a command does: equipment, configured values, home, village. */
     static <T extends FactionUnit> T spawnUnit(GameTestHelper helper, EntityType<T> type, BlockPos relativePos) {
         T unit = helper.spawn(type, relativePos);
-        EventHooks.finalizeMobSpawn(unit, helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(unit.blockPosition()),
-                MobSpawnType.COMMAND, null);
+        EventHooks.finalizeMobSpawn(unit, helper.getLevel(),
+                helper.getLevel().getCurrentDifficultyAt(unit.blockPosition()),
+                EntitySpawnReason.COMMAND, null);
         return unit;
     }
 
@@ -544,7 +524,7 @@ final class TestSupport {
                 deadline[0] = now + WORKER_SECONDS * 1_000_000_000L;
             }
             if (!condition.getAsBoolean() && now - deadline[0] < 0) {
-                throw new GameTestAssertException("Waiting: " + message.get());
+                throw helper.assertionException(Component.literal("Waiting: " + message.get()));
             }
         }).thenExecute(() -> helper.assertTrue(condition.getAsBoolean(),
                 message.get() + " (real-time limit: " + WORKER_SECONDS + " s)"));
@@ -560,10 +540,9 @@ final class TestSupport {
     }
 
     /**
-     * A mock server player in the level of the test, with a connection that sends nothing. It is creative for
-     * {@link Player#isCreative()} (as the vanilla mock player), but its game mode is survival: the units can attack
-     * it. A test can remove it with {@code getPlayerList().remove(player)}. At the end of the test, also after a
-     * failure, {@link #logOutAtEnd} removes the player and its operator entry.
+     * A mock server player in the level of the test, with a connection that sends nothing. Its game mode is survival:
+     * the units can attack it. A test can remove it with {@code getPlayerList().remove(player)}. At the end of the
+     * test, also after a failure, {@link #logOutAtEnd} removes the player and its operator entry.
      */
     static ServerPlayer mockPlayer(GameTestHelper helper) {
         return mockPlayer(helper, UUID.randomUUID());
@@ -583,17 +562,7 @@ final class TestSupport {
         ServerLevel level = helper.getLevel();
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, name), false);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(),
-                cookie.clientInformation()) {
-            @Override
-            public boolean isSpectator() {
-                return false;
-            }
-
-            @Override
-            public boolean isCreative() {
-                return true;
-            }
-        };
+                cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
@@ -672,13 +641,12 @@ final class TestSupport {
      * that the rule had before the first change of the test, as {@link #setConfigForTest}. The game rule applies to the
      * full level: a test that uses this method goes in its own batch.
      */
-    static void setGameRuleForTest(GameTestHelper helper, GameRules.Key<GameRules.BooleanValue> key,
-            boolean newValue) {
+    static void setGameRuleForTest(GameTestHelper helper, GameRule<Boolean> key, boolean newValue) {
         MinecraftServer server = helper.getLevel().getServer();
-        GameRules.BooleanValue rule = helper.getLevel().getGameRules().getRule(key);
-        boolean old = rule.get();
-        restoreAtTestEnd(helper, key, () -> rule.set(old, server));
-        rule.set(newValue, server);
+        GameRules rules = helper.getLevel().getGameRules();
+        boolean old = rules.get(key);
+        restoreAtTestEnd(helper, key, () -> rules.set(key, old, server));
+        rules.set(key, newValue, server);
     }
 
     /**
@@ -689,8 +657,19 @@ final class TestSupport {
      */
     static void setDayTimeForTest(GameTestHelper helper, long dayTime) {
         ServerLevel level = helper.getLevel();
-        restoreAtTestEnd(helper, DAY_TIME, () -> level.setDayTime(NOON));
-        level.setDayTime(dayTime);
+        restoreAtTestEnd(helper, DAY_TIME, () -> setDayTime(level, NOON));
+        setDayTime(level, dayTime);
+    }
+
+    /**
+     * Sets the time of the default clock of the dimension of the level (the day time in the overworld). The level
+     * calculates the light of the sky one time per tick, before the time changes. This method calculates it at once:
+     * {@link ServerLevel#isDarkOutside} is right at the tick 0 of a test that starts after a test at night.
+     */
+    static void setDayTime(ServerLevel level, long dayTime) {
+        level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().setTotalTicks(clock, dayTime));
+        level.environmentAttributes().invalidateTickCache();
+        level.updateSkyBrightness();
     }
 
     /**
@@ -710,13 +689,13 @@ final class TestSupport {
     }
 
     private static void logOut(ServerPlayer player) {
-        PlayerList players = player.server.getPlayerList();
+        PlayerList players = player.level().getServer().getPlayerList();
         ServerPlayer online = players.getPlayer(player.getUUID());
         if (online != null && online != player) {
             return;
         }
-        if (players.getOps().get(player.getGameProfile()) != null) {
-            players.getOps().remove(player.getGameProfile());
+        if (players.getOps().get(new NameAndId(player.getGameProfile())) != null) {
+            players.getOps().remove(new NameAndId(player.getGameProfile()));
         }
         if (online == player) {
             players.remove(player);

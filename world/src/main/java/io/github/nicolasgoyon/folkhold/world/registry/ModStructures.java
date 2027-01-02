@@ -6,6 +6,9 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.CavePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.CaveSealPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FoundationProcessor;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeOutlinePiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreePlotPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.GroundFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.LavaCoverPiece;
@@ -64,6 +67,18 @@ public final class ModStructures {
     /** The stairs of a street piece of a village on a slope ({@link StreetStepsPiece}). */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> STREET_STEPS =
             PIECES.register("street_steps", () -> (StructurePieceType.ContextlessType) StreetStepsPiece::new);
+
+    /** The streets of a plan with a free outline in one chunk ({@link FreeStreetPiece}). */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> FREE_STREET =
+            PIECES.register("free_street", () -> (StructurePieceType.ContextlessType) FreeStreetPiece::new);
+
+    /** A spare plot of a plan with a free outline ({@link FreePlotPiece}). */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> FREE_PLOT =
+            PIECES.register("free_plot", () -> (StructurePieceType.ContextlessType) FreePlotPiece::new);
+
+    /** The ground of a village with a free outline, with no blocks ({@link FreeOutlinePiece}). */
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> FREE_OUTLINE =
+            PIECES.register("free_outline", () -> (StructurePieceType.ContextlessType) FreeOutlinePiece::new);
 
     /** A piece with no blocks that changes the shape of the terrain ({@link TerrainPiece}). */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> TERRAIN =

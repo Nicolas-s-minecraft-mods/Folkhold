@@ -8,11 +8,13 @@ import io.github.nicolasgoyon.folkhold.core.client.ui.UiOverlay;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiRect;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiReputation;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiScreen;
+import io.github.nicolasgoyon.folkhold.core.client.ui.UiStrings;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTabs;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiText;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTheme;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTone;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.network.QuestActionPayload;
 import io.github.nicolasgoyon.folkhold.world.network.QuestBoardPayload;
@@ -30,15 +32,15 @@ import java.util.function.IntConsumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.StringSplitter;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * Screen of a quest board: the offers of the village as rows on a wood board with a detail panel, and the active
@@ -158,7 +160,7 @@ public class QuestBoardScreen extends UiScreen {
             int labelWidth = Math.min(Mth.ceil(splitter.stringWidth(line.label())), width / 2);
             int valueWidth = width - labelWidth - LABEL_GAP;
             List<FormattedText> value = Mth.ceil(splitter.stringWidth(line.value())) <= valueWidth
-                    ? List.of(line.value()) : splitter.splitLines(line.value(), valueWidth, Style.EMPTY);
+                    ? List.of(line.value()) : UiText.splitParts(splitter, line.value(), valueWidth);
             rows.add(new PanelRow(line.label(), labelWidth, value));
         }
         return rows;
@@ -287,7 +289,7 @@ public class QuestBoardScreen extends UiScreen {
     }
 
     /**
-     * The lines of the second text of an active quest: the village, the reward, the failure and the progress. The
+     * The lines of the second text of an active quest: the progress, the village, the reward and the failure. The
      * text goes on more lines when it does not fit, so the column cuts no part.
      *
      * @param splitter the splitter of the font
@@ -296,7 +298,7 @@ public class QuestBoardScreen extends UiScreen {
      * @return the lines
      */
     static List<FormattedText> infoLines(StringSplitter splitter, Component info, int width) {
-        return splitter.splitLines(info, width - 8, Style.EMPTY);
+        return UiText.splitParts(splitter, info, width - 8);
     }
 
     /**
@@ -338,8 +340,8 @@ public class QuestBoardScreen extends UiScreen {
      * @return the text
      */
     static Component rowText(Offer offer) {
-        return Component.translatable(KEY + "row", Component.translatable("quest.folkhold_world.kind." + offer.kind()),
-                offer.emeralds());
+        return Component.translatable(CountedText.key(KEY + "row", offer.emeralds()),
+                Component.translatable("quest.folkhold_world.kind." + offer.kind()), offer.emeralds());
     }
 
     /**
@@ -449,7 +451,7 @@ public class QuestBoardScreen extends UiScreen {
         if (minecraft != null && minecraft.screen == this && !actionPending()
                 && refreshDue(ClientQuestLog.get(), ticksSinceRefresh)) {
             ticksSinceRefresh = 0;
-            PacketDistributor.sendToServer(new QuestBoardRequestPayload(board.settlementId()));
+            ClientPacketDistributor.sendToServer(new QuestBoardRequestPayload(board.settlementId()));
         }
     }
 
@@ -478,7 +480,8 @@ public class QuestBoardScreen extends UiScreen {
 
     @Override
     protected Component footerHint() {
-        return Component.translatable(KEY + "footer", board.offerMinutes());
+        return board.offers().isEmpty() ? UiStrings.HINT_CLOSE
+                : Component.translatable(KEY + "footer", board.offerMinutes());
     }
 
     // ------------------------------------------------------------------ layout and widgets
@@ -580,12 +583,12 @@ public class QuestBoardScreen extends UiScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (super.mouseClicked(event, doubleClick)) {
             return true;
         }
         for (Card card : cards) {
-            if (card.rect().contains(mouseX, mouseY)) {
+            if (card.rect().contains(event.x(), event.y())) {
                 if (!card.offer().questId().equals(selectedId)) {
                     selectedId = card.offer().questId();
                     rebuildWidgets();
@@ -692,14 +695,14 @@ public class QuestBoardScreen extends UiScreen {
                 .message(message)
                 .cancel(Component.translatable(KEY + "abandon.keep"))
                 .confirm(Component.translatable(KEY + "abandon"),
-                        () -> PacketDistributor.sendToServer(new QuestActionPayload(QuestBoardPayload.ACTION_ABANDON,
-                                questId, settlementId)))
+                        () -> ClientPacketDistributor.sendToServer(new QuestActionPayload(
+                                QuestBoardPayload.ACTION_ABANDON, questId, settlementId)))
                 .open();
     }
 
     private void send(UiButton button, int action, String questId) {
         button.setPending(true);
-        PacketDistributor.sendToServer(new QuestActionPayload(action, questId, board.settlementId()));
+        ClientPacketDistributor.sendToServer(new QuestActionPayload(action, questId, board.settlementId()));
     }
 
     /** The seconds that remain from a time of the payload. The times stop while the game is paused. */
@@ -716,7 +719,7 @@ public class QuestBoardScreen extends UiScreen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
         if (boardRect.width() > 0) {
             renderBoard(graphics, mouseX, mouseY);
         }
@@ -725,7 +728,7 @@ public class QuestBoardScreen extends UiScreen {
         }
     }
 
-    private void renderBoard(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderBoard(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         UiDraw.fill(graphics, boardRect, BOARD_COLOR);
         UiRect header = boardHeader();
         UiText.drawLeft(graphics, font, Component.translatable(KEY + "offers_count", board.offers().size()),
@@ -734,6 +737,9 @@ public class QuestBoardScreen extends UiScreen {
             UiRect empty = new UiRect(header.x(), header.bottom() + 8, header.width(), UiTheme.CONTROL + 4);
             UiDraw.dashedOutline(graphics, empty, BOARD_TEXT);
             UiText.drawCentered(graphics, font, Component.translatable(KEY + "no_offers"), empty, BOARD_TEXT);
+            UiText.drawWrapped(graphics, font, Component.translatable(KEY + "no_offers.details"),
+                    new UiRect(empty.x(), empty.bottom() + UiTheme.PADDING, empty.width(), 3 * UiTheme.LINE),
+                    BOARD_TEXT);
             return;
         }
         Card hovered = null;
@@ -759,7 +765,7 @@ public class QuestBoardScreen extends UiScreen {
         }
     }
 
-    private void renderRow(GuiGraphics graphics, Card card, boolean selected, boolean hovered) {
+    private void renderRow(GuiGraphicsExtractor graphics, Card card, boolean selected, boolean hovered) {
         Offer offer = card.offer();
         UiRect rect = card.rect();
         boolean off = offer.blocked().isPresent();
@@ -783,7 +789,7 @@ public class QuestBoardScreen extends UiScreen {
                 textWidth - (rightWidth > 0 ? rightWidth + 4 : 0), UiTheme.INK_MUTED);
     }
 
-    private void renderPanel(GuiGraphics graphics, Offer offer, boolean preview) {
+    private void renderPanel(GuiGraphicsExtractor graphics, Offer offer, boolean preview) {
         UiRect rect = panelRect;
         UiDraw.fill(graphics, new UiRect(rect.x() + 2, rect.y() + 2, rect.width(), rect.height()), 0x50000000);
         UiDraw.fill(graphics, rect, UiTheme.PARCHMENT);
@@ -796,7 +802,7 @@ public class QuestBoardScreen extends UiScreen {
         List<FormattedCharSequence> title = UiText.wrap(font, offer.name(), panelTitleWidth(rect), TITLE_LINES);
         int y = rect.y() + PANEL_PADDING + 1;
         for (FormattedCharSequence line : title) {
-            graphics.drawString(font, line, titleX, y, UiTheme.INK, false);
+            graphics.text(font, line, titleX, y, UiTheme.INK, false);
             y += UiTheme.LINE + 1;
         }
         y = storyTop(rect, title.size());
@@ -806,7 +812,7 @@ public class QuestBoardScreen extends UiScreen {
             List<FormattedCharSequence> story = UiText.wrap(font, offer.story(), width, STORY_LINES);
             storyShown = fittingLines(y, button.y(), story.size());
             for (int i = 0; i < storyShown; i++) {
-                graphics.drawString(font, story.get(i), x, y + i * PANEL_STEP, UiTheme.INK_MUTED, false);
+                graphics.text(font, story.get(i), x, y + i * PANEL_STEP, UiTheme.INK_MUTED, false);
             }
         }
         y = rowsTop(y, storyShown, hasStory);
@@ -818,7 +824,7 @@ public class QuestBoardScreen extends UiScreen {
             UiText.draw(graphics, font, row.label(), x, y, row.labelWidth(), UiTheme.INK_MUTED);
             for (FormattedText value : row.value()) {
                 FormattedCharSequence line = Language.getInstance().getVisualOrder(value);
-                graphics.drawString(font, line, x + width - font.width(line), y, UiTheme.INK, false);
+                graphics.text(font, line, x + width - font.width(line), y, UiTheme.INK, false);
                 y += PANEL_STEP;
             }
         }
@@ -828,7 +834,7 @@ public class QuestBoardScreen extends UiScreen {
         }
     }
 
-    private void renderColumn(GuiGraphics graphics) {
+    private void renderColumn(GuiGraphicsExtractor graphics) {
         UiRect inner = columnRect.inset(UiTheme.PADDING, 0);
         UiText.drawLeft(graphics, font, Component.translatable(KEY + "mine", board.active().size(),
                 board.maxActive()), new UiRect(inner.x(), columnRect.y() + 4, inner.width() - 60, UiTheme.CONTROL - 2),
@@ -855,7 +861,7 @@ public class QuestBoardScreen extends UiScreen {
                     UiTheme.TEXT);
             int infoY = rect.y() + 4 + UiTheme.LINE + 1;
             for (FormattedText line : infoLines(font.getSplitter(), quest.info(), rect.width())) {
-                graphics.drawString(font, Language.getInstance().getVisualOrder(line), rect.x() + 4, infoY,
+                graphics.text(font, Language.getInstance().getVisualOrder(line), rect.x() + 4, infoY,
                         UiTheme.TEXT_MUTED, false);
                 infoY += UiTheme.LINE + 1;
             }

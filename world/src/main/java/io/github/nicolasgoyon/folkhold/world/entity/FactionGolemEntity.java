@@ -8,7 +8,6 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModSounds;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,6 +26,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Faction golem: the heavy unit of the large villages. It has the model and the animations of the vanilla iron golem,
@@ -164,22 +165,20 @@ public class FactionGolemEntity extends FactionUnit {
      * with a knockback resistance.
      */
     @Override
-    public boolean doHurtTarget(Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         attackAnimationTick = ATTACK_ANIMATION_TICKS;
-        level().broadcastEntityEvent(this, ATTACK_EVENT);
+        level.broadcastEntityEvent(this, ATTACK_EVENT);
         float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
         float amount = (int) damage > 0 ? damage / 2.0F + getRandom().nextInt((int) damage) : damage;
         DamageSource source = damageSources().mobAttack(this);
-        boolean hurt = target.hurt(source, amount);
+        boolean hurt = target.hurtServer(level, source, amount);
         if (hurt) {
             double resistance = target instanceof LivingEntity living
                     ? living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)
                     : 0.0;
             target.setDeltaMovement(target.getDeltaMovement()
                     .add(0.0, WorldConfig.GOLEM_THROW_UP_SPEED.get() * Math.max(0.0, 1.0 - resistance), 0.0));
-            if (level() instanceof ServerLevel serverLevel) {
-                EnchantmentHelper.doPostAttackEffects(serverLevel, target, source);
-            }
+            EnchantmentHelper.doPostAttackEffects(level, target, source);
         }
         playSound(ModSounds.FACTION_GOLEM_ATTACK.get(), 1.0F, 1.0F);
         return hurt;
@@ -204,9 +203,9 @@ public class FactionGolemEntity extends FactionUnit {
 
     /** The golem makes a sound when its cracks change, as the vanilla iron golem. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         Crackiness.Level before = getCrackiness();
-        boolean hurt = super.hurt(source, amount);
+        boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && getCrackiness() != before) {
             playSound(ModSounds.FACTION_GOLEM_DAMAGE.get(), 1.0F, 1.0F);
         }
@@ -248,16 +247,14 @@ public class FactionGolemEntity extends FactionUnit {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt(ARMBAND_COLOR_TAG, getArmbandColor());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(ARMBAND_COLOR_TAG)) {
-            entityData.set(DATA_ARMBAND_COLOR, tag.getInt(ARMBAND_COLOR_TAG));
-        }
+        tag.getInt(ARMBAND_COLOR_TAG).ifPresent(color -> entityData.set(DATA_ARMBAND_COLOR, color));
     }
 }

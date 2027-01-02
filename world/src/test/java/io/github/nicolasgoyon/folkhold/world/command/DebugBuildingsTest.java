@@ -10,21 +10,21 @@ import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class DebugBuildingsTest {
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
     }
 
-    private static Stream<ResourceLocation> templates() {
+    private static Stream<Identifier> templates() {
         return Stream.of(id("village/job_baker"), id("village/job_baker_step3"), id("village/job_baker_step2"),
                 id("village/house_cottage"), id("village/market"), id("village/plaza"), id("village/street_end"),
                 id("village/tower"), id("village/gate"), id("village/cliff_house_2"), id("village/field_small"),
                 id("village/mill"), id("village/plains/job_baker"), id("village/valeholm/job_baker"),
                 id("village/valeholm/plains/job_baker"), id("village/cave/job_baker"),
-                ResourceLocation.fromNamespaceAndPath("minecraft", "village/job_baker"));
+                Identifier.fromNamespaceAndPath("minecraft", "village/job_baker"));
     }
 
     @Test
@@ -52,7 +52,7 @@ class DebugBuildingsTest {
 
     @Test
     void aStyleHasOneRowForEachBuildingAndOneColumnForEachStep() {
-        List<Map<Integer, ResourceLocation>> rows = DebugBuildings.styleRows(templates(), "village/");
+        List<Map<Integer, Identifier>> rows = DebugBuildings.styleRows(templates(), "village/");
         // Homes, job houses, market, fields, mill, cliff houses. No plaza, street, gate or tower.
         assertEquals(List.of(Map.of(0, id("village/house_cottage")),
                 Map.of(0, id("village/job_baker"), 1, id("village/job_baker_step2"), 2,

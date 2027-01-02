@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:weaver",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/sunreach/weaver/weaver_shade_court_step2",
+    "3": "folkhold_world:catalogue/sunreach/weaver/weaver_shade_court_step3"
+  },
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/weaver/weaver_shade_court",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/weaver/plains/weaver_shade_court",
+    "birch": "folkhold_world:catalogue/sunreach/weaver/birch/weaver_shade_court",
+    "savanna": "folkhold_world:catalogue/sunreach/weaver/savanna/weaver_shade_court",
+    "desert": "folkhold_world:catalogue/sunreach/weaver/desert/weaver_shade_court",
+    "swamp": "folkhold_world:catalogue/sunreach/weaver/swamp/weaver_shade_court"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

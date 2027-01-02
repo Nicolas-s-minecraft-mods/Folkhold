@@ -4,10 +4,11 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -139,10 +140,25 @@ public class UiButton extends AbstractButton {
      * {@link #PENDING_TIMEOUT_MILLIS}, when the server does not answer.
      */
     public boolean isPending() {
-        if (pending && System.currentTimeMillis() - pendingSince > PENDING_TIMEOUT_MILLIS) {
+        return pending && !timedOut();
+    }
+
+    private boolean timedOut() {
+        return System.currentTimeMillis() - pendingSince > PENDING_TIMEOUT_MILLIS;
+    }
+
+    /**
+     * Ends the waiting state when the server did not answer in time. The screen calls this method on each game tick,
+     * and tells the player.
+     *
+     * @return true one time for each missing answer
+     */
+    boolean takeTimeout() {
+        if (pending && timedOut()) {
             pending = false;
+            return true;
         }
-        return pending;
+        return false;
     }
 
     /** Shows the waiting state. A waiting button does not accept clicks. */
@@ -167,7 +183,12 @@ public class UiButton extends AbstractButton {
     }
 
     @Override
-    public void onPress() {
+    public void onPress(InputWithModifiers input) {
+        press();
+    }
+
+    /** Runs the action of the button, if the button is not pending. */
+    public void press() {
         if (!isPending()) {
             action.accept(this);
         }
@@ -179,7 +200,7 @@ public class UiButton extends AbstractButton {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         Font font = Minecraft.getInstance().font;
         UiRect rect = new UiRect(getX(), getY(), width, height);
         boolean hovered = isHovered() && active && !isPending();
@@ -194,7 +215,7 @@ public class UiButton extends AbstractButton {
             text = switch (style) {
                 case NORMAL -> {
                     UiDraw.box(graphics, rect, hovered ? UiTheme.WOOD_HOVER : UiTheme.WOOD_RAISED,
-                            hovered ? UiTheme.GOLD : UiTheme.WOOD_EDGE, false);
+                            hovered ? UiTheme.GOLD : UiTheme.CONTROL_EDGE, false);
                     yield hovered ? UiTheme.GOLD : UiTheme.TEXT;
                 }
                 case PRIMARY -> {
@@ -215,7 +236,7 @@ public class UiButton extends AbstractButton {
                 }
                 case CHIP -> {
                     UiDraw.box(graphics, rect, hovered ? UiTheme.WOOD_HOVER : UiTheme.WOOD_RAISED,
-                            hovered ? UiTheme.GOLD : UiTheme.WOOD_EDGE, false);
+                            hovered ? UiTheme.GOLD : UiTheme.CONTROL_EDGE, false);
                     yield UiTheme.TEXT;
                 }
                 case CHIP_SELECTED -> {

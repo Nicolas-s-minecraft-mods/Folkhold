@@ -14,7 +14,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class TemplateTagsTest {
@@ -113,7 +113,7 @@ class TemplateTagsTest {
         assertEquals("[2,1,0]", stub.getAsJsonObject("entrance").get("pos").toString());
         assertEquals("north", stub.getAsJsonObject("entrance").get("side").getAsString());
         assertEquals(1, stub.getAsJsonObject("markers").get("beds").getAsInt());
-        BuildingMeta meta = BuildingFiles.parse(ResourceLocation.fromNamespaceAndPath(
+        BuildingMeta meta = BuildingFiles.parse(Identifier.fromNamespaceAndPath(
                 BuildingTemplates.LOCAL, "stub"), stub, warning -> { });
         assertEquals(Map.of("houses", 1), meta.pools());
     }

@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -20,9 +22,8 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,8 +34,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the land of a village outside its palisade: its builders build a field from the level 5 (see
@@ -42,7 +41,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * arena, with a gate of 3 fence gates on its north side. The nearest site to the heart is in front of this gate.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageLandGameTests {
     private static final int SIZE = 56;
     /** The corners of the area of the village structure: the palisade is on its edges. */
@@ -53,7 +51,7 @@ public final class VillageLandGameTests {
     private static final BlockPos GATE = new BlockPos(27, 1, 20);
     /** The foot of the first bed of the staff, inside the palisade: the beds stand in a row to the east. */
     private static final BlockPos STAFF_BEDS = new BlockPos(22, 1, 30);
-    private static final ResourceLocation HOMES = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier HOMES = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/homes");
 
     private VillageLandGameTests() {
@@ -73,7 +71,8 @@ public final class VillageLandGameTests {
         TestSupport.buildFloor(helper, SIZE);
         buildPalisade(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         BoundingBox area = BoundingBox.fromCorners(helper.absolutePos(AREA_MIN), helper.absolutePos(AREA_MAX));
         heart.setRepairReference(new VillageReference(List.of(), List.of(), Optional.of(area), List.of(),

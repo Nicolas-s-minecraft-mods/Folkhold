@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
@@ -7,17 +9,16 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game test of the walks of the villagers of a faction village near a low wall (see {@link FolkNavigation}). A
@@ -25,7 +26,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * top of the wall.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class WallTopPathGameTests {
     /** The row of the cobblestone wall across the arena. */
     private static final int WALL_Z = 8;
@@ -43,6 +43,11 @@ public final class WallTopPathGameTests {
     private static final int YARD_MAX = 10;
     /** The height of the top of a cobblestone wall above the bottom of its block, in blocks. */
     private static final double WALL_TOP = 1.5;
+    /** The flower pot at the front of a dye works. */
+    private static final BlockPos POT = new BlockPos(5, 1, 6);
+    private static final Identifier BRAZIER = Identifier.fromNamespaceAndPath("folkhold_blocks", "brazier");
+    /** The height of the top of a flower pot above the floor, in blocks. */
+    private static final double POT_TOP = 0.375;
     /** The time of the walk to the target, in ticks. */
     private static final int WALK_TICKS = 400;
     /** The speed of the walk, as a multiple of the speed of the villager. */
@@ -116,11 +121,11 @@ public final class WallTopPathGameTests {
     }
 
     /**
-     * A villager of a faction village is in a closed yard: stone walls on 3 sides, and a cobblestone wall with no gap on
-     * the fourth side. A water cauldron stands next to the cobblestone wall, in the yard. The only way out is over the
-     * cauldron and the top of the wall. The target is on the other side of the wall. The search with no step on a top
-     * gives no complete path. Thus the path steps over the top of the wall, and does not end on it. The villager walks
-     * to the target.
+     * A villager of a faction village is in a closed yard: stone walls on 3 sides, and a cobblestone wall with no gap
+     * on the fourth side. A water cauldron stands next to the cobblestone wall, in the yard. The only way out is over
+     * the cauldron and the top of the wall. The target is on the other side of the wall. The search with no step on a
+     * top gives no complete path. Thus the path steps over the top of the wall, and does not end on it. The villager
+     * walks to the target.
      */
     @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "wall_top_path")
     public static void villagerInAClosedYardStepsOverTheTopOfALowWall(GameTestHelper helper) {
@@ -157,6 +162,67 @@ public final class WallTopPathGameTests {
                     helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
                             "The villager must walk out of the yard over the wall to the target: "
                                     + villager.position());
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A villager of a faction village stands on a flower pot, as at the front of a dye works. A second pot, a water
+     * cauldron and a log are next to the pot. The fourth side is free, but a cloth hangs 2 blocks above the floor
+     * there: the head of the villager on the pot touches the cloth. The villager goes off the pot over the second pot
+     * and walks to the target.
+     */
+    @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "wall_top_path")
+    public static void villagerOnAFlowerPotNextToAClothWalksOff(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        helper.setBlock(POT, Blocks.POTTED_DANDELION);
+        helper.setBlock(POT.north(), Blocks.POTTED_CORNFLOWER);
+        helper.setBlock(POT.east(), Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
+        helper.setBlock(POT.west(), Blocks.STRIPPED_DARK_OAK_LOG);
+        helper.setBlock(POT.west().above(), Blocks.STRIPPED_DARK_OAK_LOG);
+        helper.setBlock(POT.south().above(2), Blocks.BLUE_WOOL);
+        // The side of the box of the villager is at the side of the cell with the cloth.
+        Villager villager = villager(helper, Vec3.atBottomCenterOf(POT).add(0.0, POT_TOP, 0.2));
+        long added = helper.getLevel().getGameTime();
+        BlockPos target = helper.absolutePos(TARGET);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must stand on the pot"))
+                .thenWaitUntil(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    if (villager.getNavigation().isDone()) {
+                        villager.getNavigation().moveTo(villager.getNavigation().createPath(target, 0), SPEED);
+                    }
+                    helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
+                            "The villager must walk off the pot to the target: " + villager.position() + ", "
+                                    + describe(villager.getNavigation().getPath()));
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A villager of a faction village stands on the top of a brazier on free ground, as on the plaza of a village. The
+     * top is 1.5 blocks above the ground. The villager goes down and walks to the target.
+     */
+    @GameTest(template = "arena", timeoutTicks = WALK_TICKS, batch = "wall_top_path")
+    public static void villagerOnABrazierWalksDown(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        helper.setBlock(POT, BuiltInRegistries.BLOCK.getValue(BRAZIER));
+        helper.assertTrue(!helper.getBlockState(POT).isAir(), "The test needs the block " + BRAZIER);
+        Villager villager = villager(helper, Vec3.atBottomCenterOf(POT).add(0.0, WALL_TOP, 0.0));
+        long added = helper.getLevel().getGameTime();
+        BlockPos target = helper.absolutePos(TARGET);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(villager.onGround(), "The villager must stand on the brazier"))
+                .thenExecute(() -> {
+                    Path path = villager.getNavigation().createPath(target, 0);
+                    helper.assertTrue(path != null && path.canReach(), "The villager on the brazier must find a path "
+                            + "to the target: " + describe(path));
+                    villager.getNavigation().moveTo(path, SPEED);
+                })
+                .thenWaitUntil(() -> {
+                    TestSupport.assertTicks(helper, villager, added);
+                    helper.assertTrue(villager.position().closerThan(Vec3.atBottomCenterOf(target), AT_TARGET),
+                            "The villager must walk from the brazier to the target: " + villager.position());
                 })
                 .thenSucceed();
     }

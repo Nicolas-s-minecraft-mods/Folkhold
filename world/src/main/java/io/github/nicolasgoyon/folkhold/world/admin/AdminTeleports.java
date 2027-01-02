@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -143,11 +144,11 @@ public final class AdminTeleports {
                 return refused("gone");
             }
             BlockPos pos = feet.get();
-            player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(),
-                    player.getXRot());
+            player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, Set.of(), player.getYRot(),
+                    player.getXRot(), true);
             return new Result(done, true);
         } catch (RuntimeException e) {
-            LOGGER.error("The admin teleport of {} failed", player.getGameProfile().getName(), e);
+            LOGGER.error("The admin teleport of {} failed", player.getGameProfile().name(), e);
             return refused("error");
         }
     }

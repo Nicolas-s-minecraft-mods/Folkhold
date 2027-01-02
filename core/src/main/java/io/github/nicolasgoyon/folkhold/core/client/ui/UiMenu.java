@@ -6,8 +6,9 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -176,16 +177,16 @@ public class UiMenu extends UiOverlay {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!box.contains(mouseX, mouseY)) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (!box.contains(event.x(), event.y())) {
             onClose();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    protected void renderPanel(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         UiDraw.fill(graphics, box.inset(-1), 0xC0000000);
         UiDraw.box(graphics, box, UiTheme.WOOD_DARK, UiTheme.GOLD, false);
         int top = box.y() + 1;

@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.core.client.ui;
 
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
@@ -31,7 +31,9 @@ public class UiTextField extends EditBox {
         setTextColor(UiTheme.TEXT);
         setTextColorUneditable(UiTheme.TEXT_FAINT);
         if (hint != null) {
-            setHint(hint);
+            // The vanilla field draws the full hint, also out of the frame.
+            setHint(UiText.fit(Minecraft.getInstance().font, hint, rect.width() - 8).copy()
+                    .withColor(UiTheme.TEXT_MUTED));
         }
     }
 
@@ -41,21 +43,16 @@ public class UiTextField extends EditBox {
     }
 
     @Override
-    protected boolean clicked(double mouseX, double mouseY) {
-        return active && visible && frame.contains(mouseX, mouseY);
-    }
-
-    @Override
     public boolean isMouseOver(double mouseX, double mouseY) {
-        return visible && frame.contains(mouseX, mouseY);
+        return isActive() && frame.contains(mouseX, mouseY);
     }
 
     @Override
-    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (!isVisible()) {
             return;
         }
-        UiDraw.box(graphics, frame, UiTheme.WOOD_INPUT, isFocused() ? UiTheme.GOLD : UiTheme.WOOD_EDGE, false);
-        super.renderWidget(graphics, mouseX, mouseY, partialTick);
+        UiDraw.box(graphics, frame, UiTheme.WOOD_INPUT, isFocused() ? UiTheme.GOLD : UiTheme.CONTROL_EDGE, false);
+        super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
     }
 }

@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
@@ -18,9 +20,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -33,8 +34,6 @@ import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the garrison buildings (see {@link VillageBeds#isGarrison}): a building with the type
@@ -42,7 +41,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * for a catalogue barracks with a name that does not end with {@code barracks}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GarrisonBuildingGameTests {
     /** The start chunks of the layouts: far from the areas of the other tests and of the other plan tests. */
     private static final int FIRST_CHUNK = 20000;
@@ -89,9 +87,9 @@ public final class GarrisonBuildingGameTests {
             if (meta.beds() != 0) {
                 problems.add(meta.id() + " gives " + meta.beds() + " home beds in its file");
             }
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 if (!VillageBeds.isGarrison(id)) {
                     problems.add(id + " of " + meta.id() + " is not a garrison building");
                 }
@@ -115,7 +113,7 @@ public final class GarrisonBuildingGameTests {
     public static void homeBedsOfThePlanDoNotCountTheGarrisonBeds(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         List<FortifiedVillageStructure.Variant> variants = List.of(
                 new FortifiedVillageStructure.Variant(HolderSet.direct(), structure.startPool(), structure.wall(),
@@ -137,7 +135,7 @@ public final class GarrisonBuildingGameTests {
                 int homeBeds = 0;
                 int garrisonBeds = 0;
                 for (PoolElementStructurePiece piece : layout.buildings()) {
-                    Optional<ResourceLocation> id = VillageReference.templateOf(level, piece.getElement());
+                    Optional<Identifier> id = VillageReference.templateOf(level, piece.getElement());
                     Optional<StructureTemplate> template = id.flatMap(value -> level.getStructureManager().get(value));
                     if (template.isEmpty()) {
                         continue;

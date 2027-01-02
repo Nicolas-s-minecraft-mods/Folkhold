@@ -51,8 +51,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 /**
  * The bank of a faction village. The bank chests show the stocks of the village and a part of the treasury of its
@@ -124,7 +124,7 @@ public final class BankChests {
      * @param pos    the position of the chest
      */
     public static void onUse(ServerPlayer player, BlockPos pos) {
-        bank(player.serverLevel(), pos).ifPresent(bank -> {
+        bank(player.level(), pos).ifPresent(bank -> {
             if (isInUse(player, bank)) {
                 return;
             }
@@ -145,7 +145,7 @@ public final class BankChests {
         if (bank.settlement() == null) {
             return false;
         }
-        Optional<ServerPlayer> viewer = viewerOf(player.server, bank.chest());
+        Optional<ServerPlayer> viewer = viewerOf(player.level().getServer(), bank.chest());
         if (viewer.isEmpty() || viewer.get() == player) {
             return false;
         }
@@ -187,7 +187,7 @@ public final class BankChests {
      */
     public static BankPillageRequestPayload request(ServerPlayer player, BlockPos pos, VillageHeartBlockEntity heart,
             Settlement settlement) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<FactionSpec> faction = FactionData.get(server).byId(settlement.factionId());
         int before = 0;
         int after = WorldConfig.BANK_PILLAGE_VALUE.get();
@@ -226,7 +226,7 @@ public final class BankChests {
         if (player.distanceToSqr(pos.getCenter()) > MAX_CONFIRM_DISTANCE * MAX_CONFIRM_DISTANCE) {
             return;
         }
-        bank(player.serverLevel(), pos).ifPresent(bank -> {
+        bank(player.level(), pos).ifPresent(bank -> {
             if (isInUse(player, bank)) {
                 return;
             }
@@ -245,7 +245,7 @@ public final class BankChests {
      * @param settlement the settlement of the village
      */
     public static void pillage(ServerPlayer player, VillageHeartBlockEntity heart, Settlement settlement) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<FactionSpec> faction = FactionData.get(server).byId(settlement.factionId());
         if (faction.isPresent()) {
             ReputationData data = ReputationData.get(server);
@@ -274,8 +274,8 @@ public final class BankChests {
     private static void open(ServerPlayer player, Bank bank) {
         BankChestBlockEntity chest = bank.chest();
         if (bank.settlement() != null) {
-            settle(player.server, bank.settlement(), chest);
-            List<ItemStack> stacks = contentOf(player.server, bank.settlement());
+            settle(player.level().getServer(), bank.settlement(), chest);
+            List<ItemStack> stacks = contentOf(player.level().getServer(), bank.settlement());
             int index = bank.heart().getLayout().bankChests().indexOf(chest.getBlockPos());
             int first = Math.max(0, index) * BankChestBlockEntity.SIZE;
             for (int slot = 0; slot < BankChestBlockEntity.SIZE && first + slot < stacks.size(); slot++) {
@@ -563,7 +563,7 @@ public final class BankChests {
     }
 
     /** A player breaks a bank chest: a pillage. */
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+    public static void onBlockBreak(BreakBlockEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player && !isExempt(player)
                 && event.getState().is(ModBlocks.BANK_CHEST.get()) && event.getLevel() instanceof ServerLevel level) {
             bank(level, event.getPos())

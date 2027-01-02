@@ -124,6 +124,21 @@ public final class TickScheduler<T> {
         return new StepResult(processed, finished, currentNanos, currentSteps);
     }
 
+    /**
+     * Brings the next abstract tick closer, for time that passes with no game ticks (for example a fast night). The
+     * abstract ticks that become due run one after the other: one starts at most in each step.
+     *
+     * @param gameTicks the time that passed, in game ticks (0 or more)
+     */
+    public void advance(long gameTicks) {
+        if (gameTicks < 0) {
+            throw new IllegalArgumentException("The time must be 0 or more: " + gameTicks);
+        }
+        if (nextTickAt >= 0) {
+            nextTickAt = Math.max(0, nextTickAt - gameTicks);
+        }
+    }
+
     /** Number of the last abstract tick that started (0 before the first one). */
     public long tickNumber() {
         return tickNumber;

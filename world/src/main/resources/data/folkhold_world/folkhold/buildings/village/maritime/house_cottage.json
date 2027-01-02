@@ -1,6 +1,10 @@
 {
   "type": "home",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/maritime/house_cottage_step2",
+    "3": "folkhold_world:village/maritime/house_cottage_step3"
+  },
   "styles": [
     "maritime"
   ],
@@ -37,8 +41,7 @@
       ],
       "facing": "north",
       "form": "building",
-      "mount": "wall",
-      "size": "standard"
+      "mount": "wall"
     },
     "beds": 3,
     "work_blocks": 2

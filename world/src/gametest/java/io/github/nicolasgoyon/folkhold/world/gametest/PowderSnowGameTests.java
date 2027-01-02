@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.MemberRole;
@@ -12,17 +14,14 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.PowderSnowBlock;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the mobs of the mod on powder snow. See {@link TestSupport}. */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PowderSnowGameTests {
 
     private PowderSnowGameTests() {
@@ -39,7 +38,7 @@ public final class PowderSnowGameTests {
         GroupMember mule = new GroupMember(UUID.randomUUID(), MemberRole.PACK_ANIMAL, 20.0F);
         group.addMember(mule);
 
-        Mob merchant = ModEntities.CARAVAN_MERCHANT.get().create(helper.getLevel());
+        Mob merchant = ModEntities.CARAVAN_MERCHANT.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
         Mob packAnimal = GroupEntities.create(helper.getLevel(), group, mule, pos);
         GuardEntity guard = TestSupport.spawnGuard(helper, new BlockPos(3, 1, 3));
 

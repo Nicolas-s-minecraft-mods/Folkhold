@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Recipe;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
@@ -16,18 +18,14 @@ import java.util.SplittableRandom;
 import java.util.TreeSet;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the job data files of the mod.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class JobDataGameTests {
     /** Grid of the test positions in blocks, so that the test settlements are far from each other. */
     private static final int GRID = 256;
@@ -53,7 +51,7 @@ public final class JobDataGameTests {
         List<String> problems = new ArrayList<>();
         for (Job job : EconomyData.jobs().values()) {
             for (String item : items(job)) {
-                ResourceLocation id = ResourceLocation.tryParse(item);
+                Identifier id = Identifier.tryParse(item);
                 if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
                     problems.add(job.id() + ": unknown item " + item);
                 } else if (!EconomyData.catalog().contains(item)) {

@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.faction;
 
+import io.github.nicolasgoyon.folkhold.core.client.ui.UiContrast;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiReputation;
+import io.github.nicolasgoyon.folkhold.core.client.ui.UiTheme;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import java.util.Optional;
@@ -12,7 +14,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -55,9 +56,26 @@ public final class FactionVisuals {
         return FactionData.get(server).byId(factionId);
     }
 
-    /** The name of the faction in its color. */
+    /** The name of the faction in its color, lighter if the color is too dark for a text. */
     public static MutableComponent name(FactionSpec faction) {
-        return Component.literal(faction.name()).withStyle(style -> style.withColor(TextColor.fromRgb(faction.color())));
+        return name(faction.name(), faction.color());
+    }
+
+    /** A name in the color of its faction, lighter if the color is too dark for a text. */
+    public static MutableComponent name(String name, int color) {
+        return Component.literal(name).withColor(textColor(color));
+    }
+
+    /**
+     * The color of a text for the color of a faction. A dark color gets lighter until it is readable on wood and on a
+     * panel of the HUD above snow. The banners, the tabards and the areas of the maps keep the color of the faction.
+     *
+     * @param color the RGB color of the faction
+     * @return the RGB color of the text
+     */
+    public static int textColor(int color) {
+        return UiContrast.readable(UiContrast.readable(color, UiTheme.WOOD_RAISED),
+                UiContrast.over(UiTheme.HUD, 0xFFFFFF));
     }
 
     /**
@@ -72,11 +90,11 @@ public final class FactionVisuals {
         if (culture.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        ItemStack banner = new ItemStack(BannerBlock.byColor(culture.get().bannerBase()).asItem());
-        Registry<BannerPattern> patterns = level.registryAccess().registryOrThrow(Registries.BANNER_PATTERN);
+        ItemStack banner = new ItemStack(banner(culture.get().bannerBase()).asItem());
+        Registry<BannerPattern> patterns = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
         BannerPatternLayers.Builder layers = new BannerPatternLayers.Builder();
         for (Culture.BannerLayer layer : culture.get().bannerLayers()) {
-            patterns.getHolder(layer.pattern()).ifPresent(holder -> layers.add(holder, layer.color()));
+            patterns.get(layer.pattern()).ifPresent(holder -> layers.add(holder, layer.color()));
         }
         banner.set(DataComponents.BANNER_PATTERNS, layers.build());
         return banner;
@@ -103,16 +121,24 @@ public final class FactionVisuals {
             painted = wallBanner(color).defaultBlockState()
                     .setValue(WallBannerBlock.FACING, state.getValue(WallBannerBlock.FACING));
         } else {
-            painted = BannerBlock.byColor(color).defaultBlockState()
+            painted = banner(color).defaultBlockState()
                     .setValue(BannerBlock.ROTATION, state.getValue(BannerBlock.ROTATION));
         }
         level.setBlock(pos, painted, Block.UPDATE_ALL);
         if (level.getBlockEntity(pos) instanceof BannerBlockEntity entity) {
-            entity.fromItem(banner(level, faction), color);
+            entity.applyComponentsFromItemStack(banner(level, faction));
             entity.setChanged();
             level.sendBlockUpdated(pos, painted, painted, Block.UPDATE_CLIENTS);
         }
         return true;
+    }
+
+    /** The standing banner block of a color. */
+    private static Block banner(DyeColor color) {
+        return BuiltInRegistries.BLOCK.stream()
+                .filter(block -> block instanceof BannerBlock banner && banner.getColor() == color)
+                .findFirst()
+                .orElse(Blocks.WHITE_BANNER);
     }
 
     /** The wall banner block of a color. */

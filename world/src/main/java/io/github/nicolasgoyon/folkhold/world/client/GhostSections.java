@@ -47,7 +47,7 @@ final class GhostSections {
     static Long2ObjectMap<int[]> group(List<BlockPos> relatives) {
         Long2ObjectMap<IntArrayList> lists = new Long2ObjectOpenHashMap<>();
         for (int i = 0; i < relatives.size(); i++) {
-            lists.computeIfAbsent(key(relatives.get(i)), unused -> new IntArrayList()).add(i);
+            lists.computeIfAbsent(key(relatives.get(i)), _ -> new IntArrayList()).add(i);
         }
         Long2ObjectMap<int[]> sections = new Long2ObjectOpenHashMap<>(lists.size());
         for (Long2ObjectMap.Entry<IntArrayList> entry : lists.long2ObjectEntrySet()) {

@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "folkhold_blocks:item/job_sign"
+  }
+}

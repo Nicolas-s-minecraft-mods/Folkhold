@@ -8,7 +8,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the player enters a territory. The client shows a banner at the top of the screen for some
@@ -22,7 +22,7 @@ public record TerritoryTitlePayload(Component title, Optional<Component> subtitl
         implements CustomPacketPayload {
 
     public static final Type<TerritoryTitlePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory_title"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "territory_title"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, TerritoryTitlePayload> STREAM_CODEC =
             StreamCodec.composite(

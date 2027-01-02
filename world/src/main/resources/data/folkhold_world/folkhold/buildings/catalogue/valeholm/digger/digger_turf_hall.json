@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:digger",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/digger/digger_turf_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/digger/plains/digger_turf_hall",
+    "birch": "folkhold_world:catalogue/valeholm/digger/birch/digger_turf_hall",
+    "savanna": "folkhold_world:catalogue/valeholm/digger/savanna/digger_turf_hall",
+    "desert": "folkhold_world:catalogue/valeholm/digger/desert/digger_turf_hall",
+    "swamp": "folkhold_world:catalogue/valeholm/digger/swamp/digger_turf_hall"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

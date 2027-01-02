@@ -12,7 +12,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
@@ -29,10 +29,10 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class VillageMapMarkers {
     /** The id of the source of the markers. */
-    public static final ResourceLocation SOURCE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_heart");
+    public static final Identifier SOURCE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_heart");
     /** The id of the survey map item of Cartofold. */
-    static final ResourceLocation SURVEY_MAP = ResourceLocation.fromNamespaceAndPath("cartofold", "survey_map");
+    static final Identifier SURVEY_MAP = Identifier.fromNamespaceAndPath("cartofold", "survey_map");
 
     private VillageMapMarkers() {
     }

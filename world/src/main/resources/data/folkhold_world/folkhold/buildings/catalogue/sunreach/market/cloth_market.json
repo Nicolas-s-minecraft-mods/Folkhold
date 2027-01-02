@@ -1,0 +1,49 @@
+{
+  "type": "market",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/market/cloth_market",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/market/plains/cloth_market",
+    "birch": "folkhold_world:catalogue/sunreach/market/birch/cloth_market",
+    "savanna": "folkhold_world:catalogue/sunreach/market/savanna/cloth_market",
+    "desert": "folkhold_world:catalogue/sunreach/market/desert/cloth_market",
+    "swamp": "folkhold_world:catalogue/sunreach/market/swamp/cloth_market"
+  },
+  "footprint": [
+    15,
+    9
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      7,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        3
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 4
+  },
+  "pools": {
+    "market": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

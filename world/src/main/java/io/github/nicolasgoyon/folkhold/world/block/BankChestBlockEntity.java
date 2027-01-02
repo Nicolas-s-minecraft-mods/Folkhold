@@ -7,14 +7,16 @@ import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Content of a bank chest.
@@ -51,18 +53,20 @@ public class BankChestBlockEntity extends BlockEntity {
         }
 
         @Override
-        public void startOpen(Player player) {
-            super.startOpen(player);
-            viewer = player.getUUID();
+        public void startOpen(ContainerUser user) {
+            super.startOpen(user);
+            viewer = user.getLivingEntity().getUUID();
         }
 
         @Override
-        public void stopOpen(Player player) {
-            super.stopOpen(player);
-            if (player.getUUID().equals(viewer)) {
+        public void stopOpen(ContainerUser user) {
+            super.stopOpen(user);
+            if (user.getLivingEntity().getUUID().equals(viewer)) {
                 viewer = null;
             }
-            BankChests.onClose(BankChestBlockEntity.this, player);
+            if (user.getLivingEntity() instanceof Player player) {
+                BankChests.onClose(BankChestBlockEntity.this, player);
+            }
         }
 
         @Override
@@ -76,20 +80,17 @@ public class BankChestBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (!container.isEmpty()) {
-            tag.put(ITEMS_TAG, container.createTag(registries));
+            container.storeAsItemList(output.list(ITEMS_TAG, ItemStack.CODEC));
         }
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        container.clearContent();
-        if (tag.contains(ITEMS_TAG, Tag.TAG_LIST)) {
-            container.fromTag(tag.getList(ITEMS_TAG, Tag.TAG_COMPOUND), registries);
-        }
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        container.fromItemList(input.listOrEmpty(ITEMS_TAG, ItemStack.CODEC));
     }
 
     /** The items of the chest. */
@@ -114,5 +115,16 @@ public class BankChestBlockEntity extends BlockEntity {
     /** Forgets the viewer. */
     public void clearViewer() {
         viewer = null;
+    }
+
+    /**
+     * With no active village, the chest drops its items. In an active village, its items go into the stocks (see
+     * {@link BankChests#onChestRemoved}).
+     */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel serverLevel) {
+            BankChests.onChestRemoved(serverLevel, pos, this);
+        }
     }
 }

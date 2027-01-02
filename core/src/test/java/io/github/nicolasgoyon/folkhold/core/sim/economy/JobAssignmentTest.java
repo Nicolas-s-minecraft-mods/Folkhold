@@ -13,7 +13,8 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class JobAssignmentTest {
-    private static final Job BAKER = new Job("baker", new Recipe(List.of(), List.of(new Recipe.Output("bread", 1, 1.0))),
+    private static final Job BAKER =
+            new Job("baker", new Recipe(List.of(), List.of(new Recipe.Output("bread", 1, 1.0))),
             1, 1, List.of());
     private static final Job MINER = new Job("miner", new Recipe(List.of(), List.of(new Recipe.Output("ore", 1, 1.0))),
             1, 10, List.of());

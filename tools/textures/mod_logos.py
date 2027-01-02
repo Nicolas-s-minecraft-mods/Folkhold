@@ -7,8 +7,8 @@ Output, for each module (core, blocks, world, balance, events):
     python3 tools/textures/mod_logos.py
 
 A logo is a pixel drawing of 16 x 16 cells on a colored field with a darker border, as a PNG of 512 x 512 pixels.
-The mod list of the game shows it (`logoFile` in `neoforge.mods.toml`), and the project page of each mod uses it
-(see docs/curseforge/).
+The mod list of the game shows it (`iconFile` and `bannerFile` in `neoforge.mods.toml`), and the project page of each
+mod uses it (see docs/curseforge/).
 
 - core: the village heart, a crystal on a stone base.
 - blocks: a block seen from a corner.

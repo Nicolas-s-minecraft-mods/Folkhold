@@ -22,8 +22,8 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -32,7 +32,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.biome.Biome;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The start materials of the villages, from the data file {@code data/folkhold_world/folkhold/start_materials.json}.
@@ -67,8 +67,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * If the file is missing or not valid, the mod logs the error and gives no start materials.
  */
 public final class StartMaterials extends SimplePreparableReloadListener<StartMaterials.Table> {
-    public static final ResourceLocation FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/start_materials.json");
+    public static final Identifier FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/start_materials.json");
     /** The culture entry of the cultures with no entry of their own. */
     public static final String DEFAULT = "default";
 
@@ -80,8 +80,9 @@ public final class StartMaterials extends SimplePreparableReloadListener<StartMa
     }
 
     /** Adds the listener. */
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new StartMaterials());
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "start_materials"),
+                new StartMaterials());
     }
 
     @Override
@@ -174,7 +175,7 @@ public final class StartMaterials extends SimplePreparableReloadListener<StartMa
 
     /** The full id of an item: the namespace {@code minecraft} when the text has no namespace. */
     private static String id(String text) {
-        return ResourceLocation.parse(text).toString();
+        return Identifier.parse(text).toString();
     }
 
     /**
@@ -207,19 +208,19 @@ public final class StartMaterials extends SimplePreparableReloadListener<StartMa
     private static boolean matchesBiome(String entry, String biomeId,
             Optional<Holder.Reference<Biome>> biome) {
         if (entry.startsWith("#")) {
-            ResourceLocation tag = ResourceLocation.tryParse(entry.substring(1));
+            Identifier tag = Identifier.tryParse(entry.substring(1));
             return tag != null && biome.isPresent() && biome.get().is(TagKey.create(Registries.BIOME, tag));
         }
         return entry.equals(biomeId);
     }
 
     private static Optional<Holder.Reference<Biome>> biome(MinecraftServer server, String biomeId) {
-        ResourceLocation id = ResourceLocation.tryParse(biomeId);
+        Identifier id = Identifier.tryParse(biomeId);
         if (id == null || biomeId.isEmpty()) {
             return Optional.empty();
         }
-        return server.registryAccess().registryOrThrow(Registries.BIOME)
-                .getHolder(ResourceKey.create(Registries.BIOME, id));
+        return server.registryAccess().lookupOrThrow(Registries.BIOME)
+                .get(ResourceKey.create(Registries.BIOME, id));
     }
 
     /**

@@ -17,13 +17,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The level table of the settlements, from the data file {@code data/folkhold_world/folkhold/levels.json}. A data
@@ -48,8 +48,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * id: a settlement of the culture has the units of {@code garrison} plus these units.
  */
 public final class LevelTables extends SimplePreparableReloadListener<LevelTable> {
-    public static final ResourceLocation FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/levels.json");
+    public static final Identifier FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/levels.json");
 
     /** Volatile: the threads of the world generation read the table. */
     private static volatile LevelTable current = LevelTable.DEFAULT;
@@ -59,8 +59,9 @@ public final class LevelTables extends SimplePreparableReloadListener<LevelTable
         return current;
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new LevelTables());
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "level_tables"),
+                new LevelTables());
     }
 
     @Override

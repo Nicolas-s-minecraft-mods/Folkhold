@@ -1,0 +1,49 @@
+{
+  "type": "storehouse",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/granary/granary_stepped_store",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/granary/plains/granary_stepped_store",
+    "birch": "folkhold_world:catalogue/ashmark/granary/birch/granary_stepped_store",
+    "savanna": "folkhold_world:catalogue/ashmark/granary/savanna/granary_stepped_store",
+    "desert": "folkhold_world:catalogue/ashmark/granary/desert/granary_stepped_store",
+    "swamp": "folkhold_world:catalogue/ashmark/granary/swamp/granary_stepped_store"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 20,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "building"
+    },
+    "beds": 0,
+    "work_blocks": 9
+  },
+  "pools": {
+    "houses": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

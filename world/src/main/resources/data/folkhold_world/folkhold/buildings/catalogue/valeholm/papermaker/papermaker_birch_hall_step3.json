@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:papermaker",
+  "tier": 3,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/papermaker/papermaker_birch_hall_step3",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/papermaker/plains/papermaker_birch_hall_step3",
+    "birch": "folkhold_world:catalogue/valeholm/papermaker/birch/papermaker_birch_hall_step3",
+    "savanna": "folkhold_world:catalogue/valeholm/papermaker/savanna/papermaker_birch_hall_step3",
+    "desert": "folkhold_world:catalogue/valeholm/papermaker/desert/papermaker_birch_hall_step3",
+    "swamp": "folkhold_world:catalogue/valeholm/papermaker/swamp/papermaker_birch_hall_step3"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 23,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 6,
+    "work_blocks": 7
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

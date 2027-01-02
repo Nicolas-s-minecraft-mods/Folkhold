@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -29,25 +31,29 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.behavior.BehaviorControl;
+import net.minecraft.world.entity.ai.behavior.VillagerGoalPackages;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.BedBlock;
@@ -64,18 +70,15 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the sleep of the villagers of a generated village. Each test generates a village, places it in the
  * level, makes its settlement with the start level of the structure and activates its heart. Each bed of the homes
- * gets a villager, thus each run of a test has the same village with the same number of villagers. The heart gives the beds of the homes to the villagers. At night, each villager with
- * a bed walks to its bed and sleeps in it. A second test runs extra ticks of the level in each server tick, as a fast
- * night of Slumber does.
+ * gets a villager, thus each run of a test has the same village with the same number of villagers. The heart gives the
+ * beds of the homes to the villagers. At night, each villager with a bed walks to its bed and sleeps in it. A second
+ * test runs extra ticks of the level in each server tick, as another mod can do during a night.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillagerSleepGameTests {
     /** The first candidate chunk: far from the spawn and from the areas of the other tests. */
     private static final int FIRST_CHUNK = 23000;
@@ -118,6 +121,8 @@ public final class VillagerSleepGameTests {
     private static final double SLEEP_MIN_HEIGHT = 0.4;
     /** {@code SleepInBed} wakes a villager at this distance from the middle of its bed or more, in blocks. */
     private static final double SLEEP_MAX_DISTANCE = 1.14;
+    /** The distance of the bed of the far bed test, in blocks. */
+    private static final int FAR_BED = 200;
     /** The size of the arena of the deep room test, in blocks. */
     private static final int DEEP_ARENA = 32;
     /** A population target that is more than the places of each test village: all the beds get a villager. */
@@ -162,6 +167,10 @@ public final class VillagerSleepGameTests {
      * <p>The monster stands in the range of an archer on its tower, with a line of fire from the platform of the tower.
      * Thus the fight is real: the unit that fights the monster can shoot it. An archer with no line of fire to the
      * monster from its tower does not keep the monster as target.
+     *
+     * <p>The archers keep their towers in this test: with the calm rotation ({@link
+     * VillageHeartBlockEntity#rotateArchers}), the archer with the line of fire can leave for another tower when the
+     * monster appears.
      */
     @GameTest(template = "empty", timeoutTicks = 3000, batch = "villager_sleep_monster")
     public static void villagersSleepWhenTheUnitsFightAMonsterFarFromThem(GameTestHelper helper) {
@@ -204,6 +213,73 @@ public final class VillagerSleepGameTests {
                 .isPresent(), "The villager at the foot of its bed must sleep in it: " + near.getSleepingPos());
         helper.assertFalse(far.isSleeping(), "A villager 5 blocks from its bed must not lie down");
         helper.succeed();
+    }
+
+    /**
+     * 2 beds have the state of an occupied bed, and a villager sleeps in one of them. The heart frees the other bed
+     * only (see {@link VillageHomes#freeEmptyBeds}).
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, batch = "villager_sleep_empty_bed")
+    public static void occupiedBedWithNoSleeperBecomesFree(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos empty = new BlockPos(3, 1, 3);
+        BlockPos used = new BlockPos(6, 1, 6);
+        for (BlockPos head : List.of(empty, used)) {
+            helper.setBlock(head.west(), Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST)
+                    .setValue(BedBlock.PART, BedPart.FOOT));
+            helper.setBlock(head, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST)
+                    .setValue(BedBlock.PART, BedPart.HEAD).setValue(BedBlock.OCCUPIED, true));
+        }
+        Villager sleeper = helper.spawn(EntityType.VILLAGER, used);
+        TestSupport.atTestEnd(helper, sleeper::discard);
+        sleeper.startSleeping(helper.absolutePos(used));
+        int freed = VillageHomes.freeEmptyBeds(level, helper.absolutePos(empty), List.of(helper.absolutePos(empty),
+                helper.absolutePos(used)));
+        helper.assertTrue(freed == 1, "One bed must become free, not " + freed);
+        helper.assertFalse(helper.getBlockState(empty).getValue(BedBlock.OCCUPIED), "The empty bed must be free");
+        helper.assertTrue(helper.getBlockState(used).getValue(BedBlock.OCCUPIED) && sleeper.isSleeping(),
+                "The villager must keep its bed");
+        helper.succeed();
+    }
+
+    /**
+     * The bed of a villager is {@value #FAR_BED} blocks away, more than the limit of the vanilla walk to the bed (150
+     * blocks). The walk of the rest package gives a villager of a faction village the bed as its walk target (see
+     * {@link WorkerBrains#fromEachDistance}). A villager with no village does not walk to the bed itself.
+     */
+    @GameTest(template = "arena", timeoutTicks = 100, batch = "villager_sleep_far_bed")
+    public static void villagerWalksToAFarBed(GameTestHelper helper) {
+        TestSupport.buildFloor(helper);
+        ServerLevel level = helper.getLevel();
+        Villager folk = helper.spawn(EntityType.VILLAGER, new BlockPos(3, 1, 3));
+        Villager vanilla = helper.spawn(EntityType.VILLAGER, new BlockPos(6, 1, 6));
+        TestSupport.atTestEnd(helper, () -> {
+            folk.discard();
+            vanilla.discard();
+        });
+        folk.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
+        BlockPos bed = helper.absolutePos(new BlockPos(3, 1, 3)).east(FAR_BED);
+        // The walk to the bed is the first behavior of the package.
+        BehaviorControl<? super Villager> walk = VillagerGoalPackages.getRestPackage(0.5F).getFirst().getSecond();
+        for (Villager villager : List.of(folk, vanilla)) {
+            Brain<Villager> brain = villager.getBrain();
+            brain.removeAllBehaviors();
+            brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+            brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+            brain.setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), bed));
+            walk.tryStart(level, villager, level.getGameTime());
+        }
+        helper.assertTrue(walkTarget(folk).filter(bed::equals).isPresent(), "A villager of a village must walk to its "
+                + "far bed: " + walkTarget(folk));
+        helper.assertFalse(walkTarget(vanilla).filter(bed::equals).isPresent(), "A villager with no village must keep "
+                + "the limit of the vanilla walk");
+        helper.succeed();
+    }
+
+    private static Optional<BlockPos> walkTarget(Villager villager) {
+        return villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET)
+                .map(target -> target.getTarget().currentBlockPosition());
     }
 
     /**
@@ -290,7 +366,7 @@ public final class VillagerSleepGameTests {
         long added = level.getGameTime();
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(new BlockPos(0, 1, 0)).asLong());
-        claimBed(level, villager, bed);
+        claimBed(helper, level, villager, bed);
         helper.startSequence()
                 .thenWaitUntil(() -> {
                     TestSupport.assertTicks(helper, villager, added);
@@ -354,10 +430,10 @@ public final class VillagerSleepGameTests {
                             "The next search must give a copy of the failed path: " + again);
                     helper.assertTrue(navigation.usesLongSearch(other), "A search to an other target must be a long "
                             + "search");
-                    villager.moveTo(villager.getX() + FolkNavigation.FAILED_SEARCH_MOVE + 1, villager.getY(),
+                    villager.snapTo(villager.getX() + FolkNavigation.FAILED_SEARCH_MOVE + 1, villager.getY(),
                             villager.getZ());
                     helper.assertTrue(navigation.usesLongSearch(target), "A search after a move must be a long search");
-                    villager.moveTo(villager.getX() - FolkNavigation.FAILED_SEARCH_MOVE - 1, villager.getY(),
+                    villager.snapTo(villager.getX() - FolkNavigation.FAILED_SEARCH_MOVE - 1, villager.getY(),
                             villager.getZ());
                     helper.assertFalse(navigation.usesLongSearch(target), "The search from the start of the failed "
                             + "search must not be a long search");
@@ -492,7 +568,7 @@ public final class VillagerSleepGameTests {
         helper.startSequence()
                 .thenExecute(() -> {
                     // The move stops at the side of the post and at the side of the barrel, as a push into the corner.
-                    villager.moveTo(Vec3.atBottomCenterOf(postPos).add(0.45, 0.0, 0.15));
+                    villager.snapTo(Vec3.atBottomCenterOf(postPos).add(0.45, 0.0, 0.15));
                     villager.move(MoverType.SELF, new Vec3(-FENCE_CORNER_PUSH, 0.0, FENCE_CORNER_PUSH));
                     // A move with no vertical part sets the villager off the ground: the villager stands on the floor.
                     villager.setOnGround(true);
@@ -545,14 +621,16 @@ public final class VillagerSleepGameTests {
             holder.discard();
             owner.discard();
         });
-        owner.setVillagerData(owner.getVillagerData().setProfession(VillagerProfession.FARMER));
+        owner.setVillagerData(owner.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.FARMER)));
         for (Villager villager : List.of(holder, owner)) {
             villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());
         }
-        claimBed(level, holder, bed);
+        claimBed(helper, level, holder, bed);
         holder.startSleeping(bed);
         int claimed = VillageHomes.claim(level, heartPos, List.of(holder, owner),
-                List.of(new VillageFolk.Seat(VillagerProfession.FARMER, 0)), List.of(bed));
+                List.of(new VillageFolk.Seat(BuiltInRegistries.VILLAGER_PROFESSION.getValue(VillagerProfession.FARMER),
+                        0)), List.of(bed));
         helper.assertTrue(claimed == 1, "The owner must get the bed: " + claimed);
         helper.assertTrue(bed(level, owner).filter(bed::equals).isPresent(), "The owner must have the bed as its home");
         helper.assertTrue(bed(level, holder).isEmpty(), "The holder must lose the bed");
@@ -562,9 +640,9 @@ public final class VillagerSleepGameTests {
 
     /**
      * A builder of a faction village holds the bed of a place in the day: the vanilla rules let it take any free bed.
-     * The inhabitant of the place comes at night (see {@link VillageHomes#claim}). The claim in the day moves the builder
-     * to a free home bed with no place. At night the inhabitant gets the bed of its place, and the builder keeps its
-     * new bed.
+     * The inhabitant of the place comes at night (see {@link VillageHomes#claim}). The claim in the day moves the
+     * builder to a free home bed with no place. At night the inhabitant gets the bed of its place, and the builder
+     * keeps its new bed.
      */
     @GameTest(template = "arena", timeoutTicks = 100, batch = "villager_sleep_staff")
     public static void builderInTheBedOfAPlaceMovesToAFreeBed(GameTestHelper helper) {
@@ -578,17 +656,19 @@ public final class VillagerSleepGameTests {
         BlockPos freeBed = helper.absolutePos(freeHead);
         BlockPos heartPos = helper.absolutePos(new BlockPos(1, 1, 1));
         Villager builder = helper.spawn(EntityType.VILLAGER, placeHead.west(2));
-        builder.setVillagerData(builder.getVillagerData().setProfession(ModProfessions.BUILDER.get()));
+        builder.setVillagerData(builder.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.BUILDER.get())));
         builder.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());
         TestSupport.atTestEnd(helper, builder::discard);
-        claimBed(level, builder, placeBed);
+        claimBed(helper, level, builder, placeBed);
         List<VillageFolk.Seat> seats = List.of(new VillageFolk.Seat(ModProfessions.INHABITANT.get(), 0));
         List<BlockPos> homeBeds = List.of(placeBed, freeBed);
         VillageHomes.claim(level, heartPos, List.of(builder), seats, List.of(placeBed), Set.of(), homeBeds);
         helper.assertTrue(bed(level, builder).filter(freeBed::equals).isPresent(), "The builder must move to the free "
                 + "bed with no place: " + bed(level, builder));
         Villager inhabitant = helper.spawn(EntityType.VILLAGER, new BlockPos(10, 1, 10));
-        inhabitant.setVillagerData(inhabitant.getVillagerData().setProfession(ModProfessions.INHABITANT.get()));
+        inhabitant.setVillagerData(inhabitant.getVillagerData()
+                .withProfession(BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.INHABITANT.get())));
         inhabitant.getPersistentData().putLong(Merchants.VILLAGE_TAG, heartPos.asLong());
         TestSupport.atTestEnd(helper, inhabitant::discard);
         VillageHomes.claim(level, heartPos, List.of(builder, inhabitant), seats, List.of(placeBed), Set.of(),
@@ -604,8 +684,8 @@ public final class VillagerSleepGameTests {
      * 2 inhabitants with no job sleep in 2 beds side by side. The beds stand with their heads against the back wall of
      * a room, between 2 side walls, as in a small house. Each inhabitant has one of the beds as its home and stands 4
      * blocks from it. At night, the checks of the heart give them the inhabitant schedule (see
-     * {@link IdleVillagers}) and the rule of the lie down (see {@link VillageHomes#lieDown}). The rule of the clear line,
-     * the 2 beds side by side and the rule of the stay in bed must not keep an inhabitant awake.
+     * {@link IdleVillagers}) and the rule of the lie down (see {@link VillageHomes#lieDown}). The rule of the clear
+     * line, the 2 beds side by side and the rule of the stay in bed must not keep an inhabitant awake.
      */
     @GameTest(template = "arena", timeoutTicks = SIDE_BEDS_TICKS, batch = "villager_sleep_side_beds")
     public static void inhabitantsWithNoJobSleepInTwoBedsSideBySide(GameTestHelper helper) {
@@ -628,9 +708,11 @@ public final class VillagerSleepGameTests {
         List<Villager> inhabitants = new ArrayList<>();
         for (BlockPos bedHead : List.of(head, nextHead)) {
             Villager villager = helper.spawn(EntityType.VILLAGER, bedHead.west(4));
-            villager.setVillagerData(villager.getVillagerData().setProfession(ModProfessions.INHABITANT.get()));
+            villager.setVillagerData(villager.getVillagerData()
+                    .withProfession(BuiltInRegistries.VILLAGER_PROFESSION
+                            .wrapAsHolder(ModProfessions.INHABITANT.get())));
             villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
-            claimBed(level, villager, helper.absolutePos(bedHead));
+            claimBed(helper, level, villager, helper.absolutePos(bedHead));
             inhabitants.add(villager);
         }
         TestSupport.atTestEnd(helper, () -> inhabitants.forEach(Entity::discard));
@@ -642,8 +724,8 @@ public final class VillagerSleepGameTests {
         });
         helper.succeedWhen(() -> {
             for (Villager villager : inhabitants) {
-                BlockPos home = bed(level, villager).orElseThrow(() -> new GameTestAssertException(
-                        "The inhabitant must keep its bed as its home"));
+                BlockPos home = bed(level, villager).orElseThrow(() -> helper.assertionException(
+                        Component.literal("The inhabitant must keep its bed as its home")));
                 helper.assertTrue(villager.isSleeping() && villager.getSleepingPos().filter(home::equals).isPresent(),
                         "Each inhabitant must sleep in its bed: " + describe(level, villager));
             }
@@ -678,9 +760,9 @@ public final class VillagerSleepGameTests {
         Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(10, 1, 4));
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
-        claimBed(level, villager, closed);
+        claimBed(helper, level, villager, closed);
         // The villager stays still, as a villager at the end of a failed path. Its searches of a way do not change.
-        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, NO_WAY_TICKS, STILL_SLOWNESS));
+        villager.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, NO_WAY_TICKS, STILL_SLOWNESS));
         Map<BlockPos, Long> noWay = new HashMap<>();
         Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
         helper.onEachTick(() -> {
@@ -753,9 +835,9 @@ public final class VillagerSleepGameTests {
         TestSupport.atTestEnd(helper, villager::discard);
         villager.getPersistentData().putLong(Merchants.VILLAGE_TAG, helper.absolutePos(BlockPos.ZERO).asLong());
         FolkNavigation.equip(villager);
-        claimBed(level, villager, bed);
+        claimBed(helper, level, villager, bed);
         // The villager stays still, as a villager that waits at a gate.
-        villager.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, NO_WAY_TICKS, STILL_SLOWNESS));
+        villager.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, NO_WAY_TICKS, STILL_SLOWNESS));
         Map<BlockPos, Long> noWay = new HashMap<>();
         Map<UUID, VillageHomes.Watch> watches = new HashMap<>();
         int[] calls = {0};
@@ -814,8 +896,8 @@ public final class VillagerSleepGameTests {
         BlockPos bed = helper.absolutePos(head);
         // Each villager holds the ticket of its bed and has the bed as its home, as after VillageHomes#lieDown. With
         // no home, the vanilla activity REST gives a walk target, and the villager walks in its bed.
-        claimBed(level, sleeper, bed);
-        claimBed(level, walker, helper.absolutePos(nextHead));
+        claimBed(helper, level, sleeper, bed);
+        claimBed(helper, level, walker, helper.absolutePos(nextHead));
         sleeper.startSleeping(bed);
         Vec3 middle = Vec3.atCenterOf(bed);
         // The first move of the sleeper off the middle of its bed, for the message of a failure.
@@ -851,11 +933,11 @@ public final class VillagerSleepGameTests {
     }
 
     /** Gives a bed to a villager: the villager takes the ticket of the bed and gets the bed as its home. */
-    private static void claimBed(ServerLevel level, Villager villager, BlockPos bed) {
+    private static void claimBed(GameTestHelper helper, ServerLevel level, Villager villager, BlockPos bed) {
         BlockPos taken = level.getPoiManager()
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
-                .orElseThrow(() -> new GameTestAssertException("The bed at " + bed.toShortString()
-                        + " must have a free ticket"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The bed at "
+                        + bed.toShortString() + " must have a free ticket")));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
     }
 
@@ -869,6 +951,9 @@ public final class VillagerSleepGameTests {
     private static void checkSleep(GameTestHelper helper, int row, int fastTicks, boolean monster) {
         ServerLevel level = helper.getLevel();
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
+        if (monster) {
+            TestSupport.setConfigForTest(helper, WorldConfig.ARCHER_ROTATION_SECONDS, 0);
+        }
         long[] dayTime = {NOON};
         boolean[] night = {false};
         helper.onEachTick(() -> {
@@ -876,7 +961,7 @@ public final class VillagerSleepGameTests {
             if (night[0]) {
                 for (int i = 0; i < fastTicks; i++) {
                     level.tick(() -> true);
-                    level.setDayTime(dayTime[0]);
+                    TestSupport.setDayTime(level, dayTime[0]);
                 }
             }
         });
@@ -942,7 +1027,7 @@ public final class VillagerSleepGameTests {
                     dayTime[0] = NIGHT;
                     night[0] = true;
                 })
-                .thenWaitUntil(() -> assertAllSleep(level, heart, diagnostics, "at night"));
+                .thenWaitUntil(() -> assertAllSleep(helper, level, heart, diagnostics, "at night"));
         if (!monster) {
             sequence.thenSucceed();
             return;
@@ -951,7 +1036,9 @@ public final class VillagerSleepGameTests {
         // The heart rings the bells each 5 seconds in an alert: the wait covers some rings.
         sequence.thenWaitUntil(() -> helper.assertTrue(heart.getUnits().stream().anyMatch(
                         VillagerSleepGameTests::isOnTower), "An archer must be on its tower"))
-                .thenExecute(() -> {
+                // The first archer on its tower can have no line of fire: the step waits for the other archers.
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(helper.getTick() % 20 == 0, "Waiting for the next search of a place");
                     zombie[0] = monsterNearATower(helper, level, heart);
                     monsters.add(zombie[0]);
                 })
@@ -972,10 +1059,10 @@ public final class VillagerSleepGameTests {
                                     + "must not keep the monster: " + describeUnits(units, zombie[0]));
                         }
                     }
-                    assertAllSleep(level, heart, diagnostics, "with a monster far from the villagers");
+                    assertAllSleep(helper, level, heart, diagnostics, "with a monster far from the villagers");
                     // A monster near a villager is a threat for the villagers: it starts the alert.
                     Villager villager = VillageFolk.inhabitants(level, heartPos).get(0);
-                    zombie[0].moveTo(villager.getX() + 2.0, villager.getY(), villager.getZ());
+                    zombie[0].snapTo(villager.getX() + 2.0, villager.getY(), villager.getZ());
                 })
                 .thenWaitUntil(() -> {
                     fight(heart, zombie[0]);
@@ -1012,7 +1099,7 @@ public final class VillagerSleepGameTests {
      * Each villager with a bed sleeps in it. The message gives the details of the first awake villagers (see
      * {@link SleepDiagnostics}).
      */
-    private static void assertAllSleep(ServerLevel level, VillageHeartBlockEntity heart,
+    private static void assertAllSleep(GameTestHelper helper, ServerLevel level, VillageHeartBlockEntity heart,
             SleepDiagnostics diagnostics, String when) {
         List<Villager> villagers = VillageFolk.inhabitants(level, heart.getBlockPos());
         List<Villager> awake = villagers.stream()
@@ -1021,10 +1108,11 @@ public final class VillagerSleepGameTests {
             return;
         }
         long time = level.getGameTime();
-        throw new GameTestAssertException("Each villager with a bed must sleep in it " + when + ": " + awake.size()
+        throw helper.assertionException(Component.literal("Each villager with a bed must sleep in it " + when + ": "
+                + awake.size()
                 + " of " + villagers.size() + " awake, alert " + heart.getAlertState() + ": " + awake.stream()
                         .limit(4).map(villager -> describe(level, villager) + diagnostics.describe(level, villager,
-                                time)).toList());
+                                time)).toList()));
     }
 
     /**
@@ -1080,7 +1168,8 @@ public final class VillagerSleepGameTests {
      * Puts a monster on the ground in the range of an archer on its tower, with a line of fire from the platform of
      * the tower. The candidates are on circles around the post of each archer on its tower. The monster goes to the
      * candidate in the chase area of the archer that is farthest from the villagers, and at more than
-     * {@link #MONSTER_VILLAGER_DISTANCE} blocks from them. The monster does not move and does not die: the units fight it during the test.
+     * {@link #MONSTER_VILLAGER_DISTANCE} blocks from them. The monster does not move and does not die: the units fight
+     * it during the test.
      */
     private static Zombie monsterNearATower(GameTestHelper helper, ServerLevel level, VillageHeartBlockEntity heart) {
         List<Villager> villagers = VillageFolk.inhabitants(level, heart.getBlockPos());
@@ -1104,8 +1193,8 @@ public final class VillagerSleepGameTests {
                             || !archer.isInChaseArea(BlockPos.containing(pos))) {
                         continue;
                     }
-                    Zombie probe = EntityType.ZOMBIE.create(level);
-                    probe.moveTo(pos.x, pos.y, pos.z);
+                    Zombie probe = EntityType.ZOMBIE.create(level, EntitySpawnReason.EVENT);
+                    probe.snapTo(pos.x, pos.y, pos.z);
                     if (archer.hasLineOfFire(probe)) {
                         best = pos;
                         bestDistance = distance;
@@ -1117,11 +1206,11 @@ public final class VillagerSleepGameTests {
         helper.assertTrue(best != null, "A tower must have a line of fire to a place far from the villagers");
         FolkholdWorld.LOGGER.info("Villager sleep: monster at {}, {} blocks from the nearest villager", best,
                 Math.round(bestDistance));
-        Zombie zombie = EntityType.ZOMBIE.create(level);
-        zombie.moveTo(best.x, best.y, best.z);
+        Zombie zombie = EntityType.ZOMBIE.create(level, EntitySpawnReason.EVENT);
+        zombie.snapTo(best.x, best.y, best.z);
         zombie.setNoAi(true);
         // An invulnerable mob is not a target: the effect keeps the monster alive.
-        zombie.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4));
+        zombie.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, MobEffectInstance.INFINITE_DURATION, 4));
         zombie.setPersistenceRequired();
         level.addFreshEntity(zombie);
         return zombie;
@@ -1146,7 +1235,7 @@ public final class VillagerSleepGameTests {
             return pos.toShortString() + " d=" + Math.round(Math.sqrt(pos.distToCenterSqr(villager.position())))
                     + " " + state.getBlock().getDescriptionId() + (occupied ? " occupied" : "");
         }).orElse("none");
-        return villager.getVillagerData().getProfession() + (WorkerBrains.isWorker(villager) ? " worker" : "")
+        return villager.getVillagerData().profession().value() + (WorkerBrains.isWorker(villager) ? " worker" : "")
                 + " at " + villager.blockPosition().toShortString() + " bed " + bedText + " sleeping "
                 + villager.isSleeping() + " activity " + brain.getActiveNonCoreActivity().orElse(null) + " walk "
                 + brain.getMemory(MemoryModuleType.WALK_TARGET).map(target -> target.getTarget()
@@ -1159,12 +1248,13 @@ public final class VillagerSleepGameTests {
 
     /** Generates a village and places it in the level, in the first candidate chunk with no other structure. */
     private static StructureStart generate(ServerLevel level, int row) {
-        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         for (int i = 0; i < CANDIDATES; i++) {
             ChunkPos chunk = new ChunkPos(FIRST_CHUNK + i * CANDIDATE_STEP, FIRST_CHUNK + row * CANDIDATE_STEP);
-            StructureStart start = structure.generate(level.registryAccess(), generator, generator.getBiomeSource(),
+            StructureStart start = structure.generate(Holder.direct(structure), level.dimension(),
+                    level.registryAccess(), generator, generator.getBiomeSource(),
                     level.getChunkSource().randomState(), level.getServer().getStructureManager(), level.getSeed(),
                     chunk, 0, level, biome -> true);
             if (!start.isValid()) {
@@ -1177,8 +1267,8 @@ public final class VillagerSleepGameTests {
             for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
                 for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                     start.placeInChunk(level, level.structureManager(), generator, level.getRandom(),
-                            new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                    level.getMaxBuildHeight(), (z << 4) + 15),
+                            new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                    (level.getMaxY() + 1), (z << 4) + 15),
                             new ChunkPos(x, z));
                 }
             }

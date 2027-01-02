@@ -93,7 +93,7 @@ public class FollowEntityGoal extends Goal {
         boolean stuck = stuckTicks > STUCK_TICKS && !leader.isPassenger() && !leader.isInWater();
         if (mob.distanceTo(leader) > TELEPORT_DISTANCE || stuck) {
             mob.getNavigation().stop();
-            mob.moveTo(leader.getX(), leader.getY(), leader.getZ(), mob.getYRot(), mob.getXRot());
+            mob.snapTo(leader.getX(), leader.getY(), leader.getZ(), mob.getYRot(), mob.getXRot());
             stuckTicks = 0;
             return;
         }

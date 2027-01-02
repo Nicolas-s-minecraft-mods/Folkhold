@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.RegionPos;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.SettlementState;
@@ -15,18 +17,18 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -39,18 +41,17 @@ import net.minecraft.world.level.levelgen.structure.StructureCheck;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the check of a start chunk on a worker thread by the settlement discovery (see {@link StartCheck}).
  *
- * <p>In-game measure of the check of a start chunk in a mountain region, as the settlement discovery and {@code /locate}
- * do it on the server thread (see {@link io.github.nicolasgoyon.folkhold.world.settlement.SettlementDiscovery}). The
- * discovery asks the structure manager if the village can start in a chunk that is not generated. The structure
- * manager then calls {@code Structure.findValidGenerationPoint} with the biomes of the structure. The test calls the
- * same method with a noise chunk generator of the Overworld and the seed of {@link CaveSiteGameTests}, at each
- * mountain site (a mountain or a hill at the middle of the start chunk). It places no block and generates no chunk.
+ * <p>In-game measure of the check of a start chunk in a mountain region, as the settlement discovery and
+ * {@code /locate} do it on the server thread (see
+ * {@link io.github.nicolasgoyon.folkhold.world.settlement.SettlementDiscovery}). The discovery asks the structure
+ * manager if the village can start in a chunk that is not generated. The structure manager then calls
+ * {@code Structure.findValidGenerationPoint} with the biomes of the structure. The test calls the same method with a
+ * noise chunk generator of the Overworld and the seed of {@link CaveSiteGameTests}, at each mountain site (a mountain
+ * or a hill at the middle of the start chunk). It places no block and generates no chunk.
  *
  * <p>The measure uses 2 new structure checks with this generator and an empty storage, for 2 ways of the check:
  *
@@ -67,7 +68,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * regions in one server tick (default 2). The test is optional: it reads many chunks of the terrain.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class DiscoveryCheckGameTests {
     /** The seed of the measured world, as {@link CaveSiteGameTests}. */
     private static final long SEED = 20261026L;
@@ -79,6 +79,9 @@ public final class DiscoveryCheckGameTests {
     private static final int STEP = 7;
     /** The number of start chunks on each row of the measure. */
     private static final int ROW = 120;
+
+    /** The number of columns of the test of the biome. */
+    private static final int SURFACE_COLUMNS = 3000;
 
     /** The first placement region of the test of the discovery: far from the regions of the other tests. */
     private static final int REGION_X = 560;
@@ -100,9 +103,10 @@ public final class DiscoveryCheckGameTests {
         ServerLevel level = helper.getLevel();
         ChunkGeneratorStructureState structures = TestSupport.villageStructures(level);
         RandomSpreadStructurePlacement placement = (RandomSpreadStructurePlacement) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(SettlementDiscovery.VILLAGE_SET).placement();
-        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(SettlementDiscovery.VILLAGE_SET).value()
+                        .placement();
+        Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         StructureCheck fresh = new StructureCheck(level.getChunkSource().chunkScanner(), level.registryAccess(),
                 level.getStructureManager(), level.dimension(), generator, level.getChunkSource().randomState(), level,
@@ -116,8 +120,9 @@ public final class DiscoveryCheckGameTests {
                     region.minChunkX(placement.spacing()), region.minChunkZ(placement.spacing()));
             regions.add(region);
             candidates.add(candidate);
-            expected.add(placement.isStructureChunk(structures, candidate.x, candidate.z)
-                    && fresh.checkStart(candidate, structure, placement, false) != StructureCheckResult.START_NOT_PRESENT);
+            expected.add(placement.isStructureChunk(structures, candidate.x(), candidate.z())
+                    && fresh.checkStart(candidate, structure, placement,
+                            false) != StructureCheckResult.START_NOT_PRESENT);
         }
         helper.assertTrue(expected.contains(true), "No village can start in the regions of the test");
         regions.forEach(region -> SettlementDiscovery.checkRegionLater(level, structures, region));
@@ -129,7 +134,7 @@ public final class DiscoveryCheckGameTests {
                 "The regions must be checked")
                 .thenExecute(() -> {
                     for (int i = 0; i < REGIONS; i++) {
-                        List<Settlement> found = data.registry().byStart(candidates.get(i).x, candidates.get(i).z);
+                        List<Settlement> found = data.registry().byStart(candidates.get(i).x(), candidates.get(i).z());
                         helper.assertTrue(found.isEmpty() != expected.get(i), "The region " + regions.get(i)
                                 + " must have a settlement: " + expected.get(i) + ", found " + found.size());
                         // The settlement is at the middle of the plaza, as the generation places it.
@@ -148,21 +153,62 @@ public final class DiscoveryCheckGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * The position that gives a settlement its biome is on the surface of the terrain: in the Overworld, no such
+     * position is in the biome of a cave. The sea level of some of these columns is in such a biome.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "discovery_surface_biome")
+    public static void discoveredSettlementHasNoCaveBiome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RegistryAccess registries = level.registryAccess();
+        NoiseBasedChunkGenerator generator = overworld(registries);
+        RandomState random = RandomState.create(generator.generatorSettings().value(),
+                registries.lookupOrThrow(Registries.NOISE), SEED);
+        List<BlockPos> caves = new ArrayList<>();
+        int atSeaLevel = 0;
+        for (int i = 0; i < SURFACE_COLUMNS; i++) {
+            BlockPos column = new ChunkPos((i % ROW) * STEP, (i / ROW) * STEP)
+                    .getMiddleBlockPosition(generator.getSeaLevel());
+            if (isCave(generator, random, column)) {
+                atSeaLevel++;
+                BlockPos surface = SettlementDiscovery.surface(generator, random, level, column.getX(), column.getZ());
+                if (isCave(generator, random, surface)) {
+                    caves.add(surface);
+                }
+            }
+        }
+        helper.assertTrue(atSeaLevel > 0, "The test needs a column with a cave biome at the sea level");
+        helper.assertTrue(caves.isEmpty(), "The surface must not have the biome of a cave: " + caves);
+        helper.succeed();
+    }
+
+    private static boolean isCave(NoiseBasedChunkGenerator generator, RandomState random, BlockPos pos) {
+        Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(QuartPos.fromBlock(pos.getX()),
+                QuartPos.fromBlock(pos.getY()), QuartPos.fromBlock(pos.getZ()), random.sampler());
+        return biome.is(Biomes.DRIPSTONE_CAVES) || biome.is(Biomes.LUSH_CAVES) || biome.is(Biomes.DEEP_DARK);
+    }
+
+    /** The noise chunk generator of the Overworld. */
+    private static NoiseBasedChunkGenerator overworld(RegistryAccess registries) {
+        return new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
+                registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                        .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)),
+                registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD));
+    }
+
     /** The measure of the check of a start chunk: see {@link DiscoveryCheckGameTests}. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "discovery_check_measure", required = false)
     public static void measureDiscoveryChecks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
-        NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                        .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        NoiseBasedChunkGenerator generator = overworld(registries);
         RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
-        StructurePlacement placement = registries.registryOrThrow(Registries.STRUCTURE_SET)
-                .getOrThrow(SettlementDiscovery.VILLAGE_SET).placement();
+        StructurePlacement placement = registries.lookupOrThrow(Registries.STRUCTURE_SET)
+                .getOrThrow(SettlementDiscovery.VILLAGE_SET).value().placement();
         StructureCheck serverOnly = check(level, generator, random);
         StructureCheck withWorker = check(level, generator, random);
         long[] after = new long[MOUNTAIN_SITES];
@@ -214,16 +260,19 @@ public final class DiscoveryCheckGameTests {
                 other[otherCount++] = nanos;
             }
         }
-        FolkholdWorld.LOGGER.info("Discovery check measure | seed {} | {} mountain sites ({} starts, {} different results)"
-                + " | server thread only: all {} | too steep ({}) {} | other ({}) {} | with a worker thread: all {} | too"
-                + " steep {} | other {} |", SEED, mountains, starts, different, stats(all, mountains), steepCount,
+        FolkholdWorld.LOGGER.info("Discovery check measure | seed {} | {} mountain sites ({} starts, {} different "
+                + "results) | server thread only: all {} | too steep ({}) {} | other ({}) {} | with a worker thread: "
+                + "all {} | too steep {} | other {} "
+                + "|", SEED, mountains, starts, different, stats(all, mountains), steepCount,
                 stats(steep, steepCount), otherCount, stats(other, otherCount), stats(after, mountains),
                 stats(steepAfter, steepCount), stats(otherAfter, otherCount));
         helper.assertTrue(different == 0, different + " sites give a different result with a worker thread");
         helper.succeed();
     }
 
-    /** A new structure check of a generator, with an empty storage: the game did not generate the chunks of the measure. */
+    /**
+     * A new structure check of a generator, with an empty storage: the game did not generate the chunks of the measure.
+     */
     private static StructureCheck check(ServerLevel level, NoiseBasedChunkGenerator generator, RandomState random) {
         return new StructureCheck((chunk, visitor) -> CompletableFuture.completedFuture(null), level.registryAccess(),
                 level.getStructureManager(), level.dimension(), generator, random, level, generator.getBiomeSource(),

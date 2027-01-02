@@ -21,13 +21,13 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class BuildingFilesTest {
-    private static final ResourceLocation BUILT_IN = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+    private static final Identifier BUILT_IN = Identifier.fromNamespaceAndPath("folkhold_world",
             "village/house_cottage");
-    private static final ResourceLocation PACK = ResourceLocation.fromNamespaceAndPath("my_pack", "chapel");
+    private static final Identifier PACK = Identifier.fromNamespaceAndPath("my_pack", "chapel");
 
     private static JsonObject json(String text) {
         return JsonParser.parseString(text).getAsJsonObject();
@@ -73,8 +73,27 @@ class BuildingFilesTest {
         assertEquals(4, meta.workBlocks());
         assertEquals(Map.of("houses", 3, "homes", 1), meta.pools());
         assertTrue(meta.hasStyle(BuildingFiles.MARITIME));
-        assertEquals(ResourceLocation.parse("folkhold_world:village/desert/x"), meta.structure(Optional.of("desert")));
-        assertEquals(ResourceLocation.parse("folkhold_world:village/x"), meta.structure(Optional.of("birch")));
+        assertEquals(Identifier.parse("folkhold_world:village/desert/x"), meta.structure(Optional.of("desert")));
+        assertEquals(Identifier.parse("folkhold_world:village/x"), meta.structure(Optional.of("birch")));
+    }
+
+    @Test
+    void cultureAndReplacedBuildingComeFromTheFile() {
+        BuildingMeta all = BuildingFiles.parse(BUILT_IN, json(minimal("")), warning -> {
+        });
+        BuildingMeta port = BuildingFiles.parse(BUILT_IN, json(minimal(", \"styles\": [\"maritime\"],"
+                + " \"culture\": \"sunreach\", \"replaces\": \"folkhold_world:village/maritime/house_x\"")),
+                warning -> {
+                });
+
+        assertEquals(Optional.empty(), all.culture());
+        assertEquals(Optional.empty(), all.replaces());
+        assertTrue(all.isFor("base", Optional.empty()) && all.isFor("base", Optional.of("ashmark")));
+        assertEquals(Optional.of(Identifier.parse("folkhold_world:village/maritime/house_x")), port.replaces());
+        assertTrue(port.isFor(BuildingFiles.MARITIME, Optional.of("sunreach")));
+        assertTrue(!port.isFor(BuildingFiles.MARITIME, Optional.of("valeholm")));
+        assertTrue(!port.isFor(BuildingFiles.MARITIME, Optional.empty()));
+        assertTrue(!port.isFor("sunreach", Optional.of("sunreach")));
     }
 
     @Test
@@ -92,19 +111,13 @@ class BuildingFilesTest {
     }
 
     @Test
-    void signAnchorKeepsItsSize() {
+    void unknownFieldOfASignAnchorGivesAWarning() {
+        List<String> warnings = new ArrayList<>();
         BuildingMeta meta = BuildingFiles.parse(PACK, json(minimal(", \"markers\": {\"sign\": {\"pos\": [1, 1, 0],"
-                + " \"facing\": \"north\", \"size\": \"large\"}}")), warning -> {
-                });
+                + " \"facing\": \"north\", \"size\": \"large\"}}")), warnings::add);
 
-        assertEquals(Optional.of("large"), meta.sign().get().size());
-        assertEquals(Optional.empty(), BuildingFiles.parse(BUILT_IN, json(minimal(", \"markers\": {\"sign\":"
-                + " {\"pos\": [1, 1, 0], \"facing\": \"north\"}}")), warning -> {
-                }).sign().get().size());
-        assertThrows(BuildingFiles.BuildingFileException.class, () -> BuildingFiles.parse(PACK, json(minimal(
-                ", \"markers\": {\"sign\": {\"pos\": [1, 1, 0], \"facing\": \"north\", \"size\": \"huge\"}}")),
-                warning -> {
-                }));
+        assertEquals(new BlockPos(1, 1, 0), meta.sign().get().pos());
+        assertTrue(warnings.contains("unknown field \"markers.sign.size\""), warnings.toString());
     }
 
     @Test
@@ -171,13 +184,13 @@ class BuildingFilesTest {
 
     @Test
     void catalogueKeepsTheGoodFilesAndReportsTheBadFiles() {
-        Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
+        Map<Identifier, JsonElement> files = new LinkedHashMap<>();
         files.put(PACK, json(minimal("")));
-        files.put(ResourceLocation.fromNamespaceAndPath("my_pack", "bad"), json("{\"type\": \"home\"}"));
-        files.put(ResourceLocation.fromNamespaceAndPath("my_pack", "list"), JsonParser.parseString("[]"));
-        Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
+        files.put(Identifier.fromNamespaceAndPath("my_pack", "bad"), json("{\"type\": \"home\"}"));
+        files.put(Identifier.fromNamespaceAndPath("my_pack", "list"), JsonParser.parseString("[]"));
+        Map<Identifier, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
 
-        Map<ResourceLocation, BuildingMeta> loaded = BuildingCatalogue.load(files, problems);
+        Map<Identifier, BuildingMeta> loaded = BuildingCatalogue.load(files, problems);
 
         assertEquals(List.of(PACK), List.copyOf(loaded.keySet()));
         assertEquals(2, problems.size());
@@ -196,19 +209,20 @@ class BuildingFilesTest {
         assertTrue(paths.size() > 300, "files: " + paths.size());
         for (Path path : paths) {
             String relative = files.relativize(path).toString().replace('\\', '/');
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+            Identifier id = Identifier.fromNamespaceAndPath("folkhold_world",
                     relative.substring(0, relative.length() - ".json".length()));
             List<String> warnings = new ArrayList<>();
             BuildingMeta meta = BuildingFiles.parse(id, json(Files.readString(path, StandardCharsets.UTF_8)),
                     warnings::add);
             assertEquals(List.of(), warnings, id.toString());
             assertEquals(id, meta.structure(), id.toString());
+            assertEquals(meta, BuildingFiles.parse(id, BuildingWriter.write(meta), warnings::add), id.toString());
         }
     }
 
-    /** Each sign anchor of the mod has a size. The taverns and the churches have large signs. */
+    /** Each sign anchor of the mod has a known mount. The signs of the taverns and of the churches hang under a bar. */
     @Test
-    void eachSignOfTheModHasASize() throws IOException, URISyntaxException {
+    void eachSignOfTheModHasAKnownMount() throws IOException, URISyntaxException {
         Path files = Path.of(Objects.requireNonNull(BuildingFilesTest.class.getResource(
                 "/data/folkhold_world/folkhold/buildings/village/bank.json")).toURI()).getParent().getParent();
         List<Path> paths;
@@ -224,20 +238,12 @@ class BuildingFilesTest {
                 continue;
             }
             signs++;
-            Optional<String> size = meta.sign().get().size();
-            assertTrue(size.isPresent(), path + " has a sign with no size");
+            String mount = meta.sign().get().mount();
+            assertTrue(List.of("post", "wall", "board", "hanging").contains(mount), path + " has the mount " + mount);
             if (meta.type().equals("tavern") || meta.type().equals("church")) {
-                assertEquals(Optional.of("large"), size, path.toString());
+                assertTrue(List.of("wall", "board").contains(mount), path + " has the mount " + mount);
             }
         }
         assertTrue(signs > 300, "signs: " + signs);
-    }
-
-    @Test
-    void largeFacadesGetALargeSignByDefault() {
-        assertEquals("large", BuildingFiles.defaultSignSize("tavern"));
-        assertEquals("large", BuildingFiles.defaultSignSize("church"));
-        assertEquals("standard", BuildingFiles.defaultSignSize("job_post"));
-        assertEquals("standard", BuildingFiles.defaultSignSize("home"));
     }
 }

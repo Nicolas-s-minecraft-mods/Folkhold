@@ -19,8 +19,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
@@ -48,7 +48,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  */
 final class VillagePieces {
     /** The id of the empty pool of the game: it has no pieces. */
-    private static final ResourceLocation EMPTY_POOL = ResourceLocation.withDefaultNamespace("empty");
+    private static final Identifier EMPTY_POOL = Identifier.withDefaultNamespace("empty");
     /**
      * The names of the pools of the planned streets of a variant: the street segment that continues, the crossroad
      * and the start of a side street.
@@ -69,7 +69,7 @@ final class VillagePieces {
      * @param projection the projection of the piece: a street follows the terrain ({@code TERRAIN_MATCHING}), the
      *                   other pieces are rigid
      */
-    record Piece(ResourceLocation template, Optional<ResourceLocation> pool,
+    record Piece(Identifier template, Optional<Identifier> pool,
             StructureTemplatePool.Projection projection) {
         /** The name of the template: the last part of its path, for example {@code house_cottage}. */
         String name() {
@@ -91,19 +91,19 @@ final class VillagePieces {
      * @param problems the list that gets the problems
      * @return the pieces by template id
      */
-    static Map<ResourceLocation, Piece> all(ServerLevel level, List<String> problems) {
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+    static Map<Identifier, Piece> all(ServerLevel level, List<String> problems) {
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         List<FortifiedVillageStructure.Variant> variants = new ArrayList<>();
         variants.add(new FortifiedVillageStructure.Variant(HolderSet.direct(),
                 structure.startPool(), structure.wall(), structure.homes(), Optional.empty()));
         variants.addAll(structure.variants());
-        Map<ResourceLocation, Piece> pieces = new TreeMap<>();
-        Set<ResourceLocation> visited = new HashSet<>();
-        Deque<ResourceLocation> open = new ArrayDeque<>();
+        Map<Identifier, Piece> pieces = new TreeMap<>();
+        Set<Identifier> visited = new HashSet<>();
+        Deque<Identifier> open = new ArrayDeque<>();
         for (FortifiedVillageStructure.Variant variant : variants) {
-            ResourceLocation homes = id(variant.homes());
+            Identifier homes = id(variant.homes());
             open.add(id(variant.startPool()));
             open.add(homes);
             open.addAll(VillageGrowth.pools(homes));
@@ -121,9 +121,9 @@ final class VillagePieces {
             });
         }
         // The pools in sorted order: the pool of a piece is the same in each run.
-        List<ResourceLocation> found = new ArrayList<>();
+        List<Identifier> found = new ArrayList<>();
         while (!open.isEmpty()) {
-            ResourceLocation id = open.poll();
+            Identifier id = open.poll();
             if (id.equals(EMPTY_POOL) || !visited.add(id)) {
                 continue;
             }
@@ -140,9 +140,9 @@ final class VillagePieces {
             }
         }
         found.sort(null);
-        for (ResourceLocation id : found) {
+        for (Identifier id : found) {
             for (StructurePoolElement element : pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, id))
-                    .getShuffledTemplates(RandomSource.create(0L))) {
+                    .value().getShuffledTemplates(RandomSource.create(0L))) {
                 VillageReference.templateOf(level, element).ifPresent(template -> add(pieces,
                         new Piece(template, Optional.of(id), element.getProjection()), problems));
             }
@@ -151,7 +151,7 @@ final class VillagePieces {
     }
 
     /** Adds a piece. The first pool of a template stays. A template with 2 projections adds a problem. */
-    private static void add(Map<ResourceLocation, Piece> pieces, Piece piece, List<String> problems) {
+    private static void add(Map<Identifier, Piece> pieces, Piece piece, List<String> problems) {
         Piece old = pieces.putIfAbsent(piece.template(), piece);
         if (old != null && old.projection() != piece.projection()) {
             problems.add(piece.template() + " has the projections " + old.projection() + " and "
@@ -160,15 +160,15 @@ final class VillagePieces {
     }
 
     /** The pools that the jigsaw connectors of a template target. */
-    private static List<ResourceLocation> targets(StructureTemplate template) {
+    private static List<Identifier> targets(StructureTemplate template) {
         return template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW).stream()
                 .filter(info -> info.nbt() != null)
-                .map(info -> ResourceLocation.tryParse(info.nbt().getString(JigsawBlockEntity.POOL)))
+                .map(info -> Identifier.tryParse(info.nbt().getStringOr(JigsawBlockEntity.POOL, "")))
                 .filter(id -> id != null)
                 .toList();
     }
 
-    private static ResourceLocation id(Holder<StructureTemplatePool> pool) {
-        return pool.unwrapKey().orElseThrow().location();
+    private static Identifier id(Holder<StructureTemplatePool> pool) {
+        return pool.unwrapKey().orElseThrow().identifier();
     }
 }

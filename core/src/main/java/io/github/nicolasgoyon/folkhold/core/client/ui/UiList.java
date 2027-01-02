@@ -3,10 +3,12 @@ package io.github.nicolasgoyon.folkhold.core.client.ui;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
@@ -91,7 +93,7 @@ public abstract class UiList<T> extends AbstractWidget {
      * @param hovered  true if the mouse is on the row
      * @param selected true if the row is selected
      */
-    protected abstract void renderRow(GuiGraphics graphics, T item, int index, UiRect rect, boolean hovered,
+    protected abstract void renderRow(GuiGraphicsExtractor graphics, T item, int index, UiRect rect, boolean hovered,
             boolean selected, int mouseX, int mouseY);
 
     /** Called when the player selects a row. */
@@ -136,14 +138,14 @@ public abstract class UiList<T> extends AbstractWidget {
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY, int button) {
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
         UiRect rows = rowsRect();
         int y = rows.y() - scroll;
         for (int i = 0; i < items.size(); i++) {
             int h = rowHeight(items.get(i), i);
             UiRect rect = new UiRect(rows.x(), y, rows.width(), h);
-            if (rect.contains(mouseX, mouseY) && mouseY >= rows.y() && mouseY < rows.bottom()) {
-                if (onRowClick(items.get(i), i, rect, mouseX, mouseY)) {
+            if (rect.contains(event.x(), event.y()) && event.y() >= rows.y() && event.y() < rows.bottom()) {
+                if (onRowClick(items.get(i), i, rect, event.x(), event.y())) {
                     return;
                 }
                 if (selectable) {
@@ -157,11 +159,11 @@ public abstract class UiList<T> extends AbstractWidget {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         if (!selectable || items.isEmpty()) {
             return false;
         }
-        int delta = keyCode == GLFW.GLFW_KEY_DOWN ? 1 : keyCode == GLFW.GLFW_KEY_UP ? -1 : 0;
+        int delta = event.key() == GLFW.GLFW_KEY_DOWN ? 1 : event.key() == GLFW.GLFW_KEY_UP ? -1 : 0;
         if (delta == 0) {
             return false;
         }
@@ -188,7 +190,7 @@ public abstract class UiList<T> extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         UiRect all = new UiRect(getX(), getY(), width, height);
         if (items.isEmpty()) {
             UiRect box = all.top(UiTheme.CONTROL + 4).inset(4, 2);

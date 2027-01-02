@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
@@ -8,7 +10,6 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -20,8 +21,6 @@ import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the hole fill piece of a house that the ramp profile of the streets moves down (see
@@ -34,7 +33,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * of the house after the move. The row between the front of the box and the street keeps the high terrain: the bank.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class HouseHoleFillGameTests {
     /** The template of the house: the carpenter yard of the survey. */
     private static final String YARD = "folkhold_world:catalogue/ashmark/carpenter/plains/carpenter_yard";
@@ -167,6 +165,6 @@ public final class HouseHoleFillGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

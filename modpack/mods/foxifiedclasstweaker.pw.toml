@@ -1,0 +1,13 @@
+name = "FoxifiedClassTweaker"
+filename = "foxified-classtweaker-0.1.2.jar"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/bsJhdceD/versions/nq3u4UMi/foxified-classtweaker-0.1.2.jar"
+hash-format = "sha512"
+hash = "412f9a8e9f4121d4223f0b1c73fac2a660d65ae118733e43c263036dfba069af4673485613057bf82fc2a8c101b5d191426568475500d64f4a0eed14131f594a"
+
+[update]
+[update.modrinth]
+mod-id = "bsJhdceD"
+version = "nq3u4UMi"

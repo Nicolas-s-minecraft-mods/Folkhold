@@ -1,9 +1,10 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -14,8 +15,6 @@ import net.minecraft.world.level.block.CarvedPumpkinBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the golem check of a carved pumpkin (see the mixin {@code CarvedPumpkinBlockMixin}). A building
@@ -23,7 +22,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * head, and a village goes into the level chunk by chunk.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GolemCheckGameTests {
     /** A far X: no other test and no player loads the chunks there. */
     private static final int FAR_X = 23_000_000;
@@ -51,7 +49,7 @@ public final class GolemCheckGameTests {
         ChunkPos chunk = new ChunkPos(FAR_X >> 4, FAR_Z >> 4);
         BlockPos post = new BlockPos(chunk.getMaxBlockX(), POST_Y, chunk.getMiddleBlockZ());
         BlockPos head = post.above(2);
-        helper.assertTrue(!level.hasChunk(chunk.x + 1, chunk.z),
+        helper.assertTrue(!level.hasChunk(chunk.x() + 1, chunk.z()),
                 "The test needs a chunk that is not loaded east of the dummy");
 
         level.setBlock(post, Blocks.SPRUCE_FENCE.defaultBlockState(), PLACE);
@@ -60,7 +58,8 @@ public final class GolemCheckGameTests {
         level.setBlock(head, Blocks.CARVED_PUMPKIN.defaultBlockState()
                 .setValue(CarvedPumpkinBlock.FACING, Direction.EAST), PLACE);
 
-        helper.assertTrue(!level.hasChunk(chunk.x + 1, chunk.z), "The chunk east of the dummy must stay not loaded");
+        helper.assertTrue(!level.hasChunk(chunk.x() + 1, chunk.z()),
+                "The chunk east of the dummy must stay not loaded");
         helper.assertTrue(level.getBlockState(head).is(Blocks.CARVED_PUMPKIN),
                 "The head of the dummy must stay at " + head);
         helper.assertTrue(level.getBlockState(post.above()).is(Blocks.HAY_BLOCK),

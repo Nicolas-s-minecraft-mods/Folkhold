@@ -11,13 +11,13 @@ import io.github.nicolasgoyon.cartofold.api.LayerUpdate;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
 class LayerChangesTest {
-    private static final LayerInfo INFO = LayerInfo.of(ResourceLocation.fromNamespaceAndPath("test", "layer"),
+    private static final LayerInfo INFO = LayerInfo.of(Identifier.fromNamespaceAndPath("test", "layer"),
             Component.literal("Layer"), 10, false);
 
     /** An area with a square of chunks of a side, at a column. */

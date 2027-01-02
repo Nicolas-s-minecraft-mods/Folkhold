@@ -19,13 +19,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -99,9 +101,9 @@ public final class VillageHomes {
      * <ul>
      *   <li>A place of a post gets a bed of the home of the post. A place with no post ({@link JobPosts#NO_POST}) gets
      *       the first free bed of the other homes.</li>
-     *   <li>Then a place with no home of its own ({@link VillageFolk#ANY_BED}) gets the last free bed of the other homes,
-     *       else a free bed of the home of a post. Thus the bed of a builder or a handyman does not change when the
-     *       population grows: a new inhabitant takes a bed from the other end of the list.</li>
+     *   <li>Then a place with no home of its own ({@link VillageFolk#ANY_BED}) gets the last free bed of the other
+     *       homes, else a free bed of the home of a post. Thus the bed of a builder or a handyman does not change when
+     *       the population grows: a new inhabitant takes a bed from the other end of the list.</li>
      * </ul>
      *
      * @param seats the places of the inhabitants
@@ -201,7 +203,8 @@ public final class VillageHomes {
         sorted.sort(Comparator.comparing(Villager::getUUID));
         Map<BlockPos, Villager> owners = new LinkedHashMap<>();
         for (Villager villager : sorted) {
-            home(level, villager).filter(bed -> bedProfessions.get(bed) == villager.getVillagerData().getProfession())
+            home(level, villager)
+                    .filter(bed -> bedProfessions.get(bed) == villager.getVillagerData().profession().value())
                     .filter(bed -> !owners.containsKey(bed)).ifPresent(bed -> owners.put(bed, villager));
         }
         List<BlockPos> freeFirst = new ArrayList<>(bedProfessions.keySet());
@@ -209,7 +212,7 @@ public final class VillageHomes {
         for (BlockPos bed : freeFirst) {
             if (!owners.containsKey(bed)) {
                 VillagerProfession profession = bedProfessions.get(bed);
-                sorted.stream().filter(villager -> villager.getVillagerData().getProfession() == profession)
+                sorted.stream().filter(villager -> villager.getVillagerData().profession().value() == profession)
                         .filter(villager -> !owners.containsValue(villager)).findFirst()
                         .ifPresent(villager -> owners.put(bed, villager));
             }
@@ -272,6 +275,34 @@ public final class VillageHomes {
             Set<BlockPos> noWay, List<BlockPos> homeBeds) {
         return homeBeds.stream().filter(bed -> !placeBeds.contains(bed) && !noWay.contains(bed) && isFree(level, bed))
                 .min(Comparator.comparingDouble(bed -> bed.distToCenterSqr(villager.position())));
+    }
+
+    /**
+     * Frees each home bed that the block state shows as occupied with no sleeper in it. A bed can stay in this state,
+     * for example when the game stops between the save of the blocks and the save of the entities. The vanilla rules
+     * never free such a bed: its villager loses its memory {@code HOME} each time it comes near the bed.
+     *
+     * @param level the level
+     * @param heart the position of the village heart
+     * @param beds  the beds of the homes of the village (the head part of each bed)
+     * @return the number of freed beds
+     */
+    public static int freeEmptyBeds(ServerLevel level, BlockPos heart, List<BlockPos> beds) {
+        List<BlockPos> occupied = beds.stream().filter(level::isLoaded)
+                .filter(bed -> level.areEntitiesLoaded(ChunkPos.pack(bed)))
+                .filter(bed -> level.getBlockState(bed).is(BlockTags.BEDS)
+                        && level.getBlockState(bed).getValue(BedBlock.OCCUPIED))
+                .toList();
+        if (occupied.isEmpty()) {
+            return 0;
+        }
+        Set<BlockPos> used = new HashSet<>();
+        level.getEntitiesOfClass(LivingEntity.class, VillageHearts.area(level, heart), LivingEntity::isSleeping)
+                .forEach(sleeper -> sleeper.getSleepingPos().ifPresent(used::add));
+        List<BlockPos> empty = occupied.stream().filter(bed -> !used.contains(bed)).toList();
+        empty.forEach(bed -> level.setBlockAndUpdate(bed, level.getBlockState(bed).setValue(BedBlock.OCCUPIED,
+                false)));
+        return empty.size();
     }
 
     /**
@@ -355,8 +386,9 @@ public final class VillageHomes {
      *
      * <ul>
      *   <li>The villager has the activity {@code REST}, is awake and is more than {@value #LIE_DOWN_DISTANCE} blocks
-     *       from its bed. A builder and a handyman do not count: their work can keep them still on a site. It stays for {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS}
-     *       blocks around a position. A villager that walks to its bed on a long way is not still.</li>
+     *       from its bed. A builder and a handyman do not count: their work can keep them still on a site. It stays for
+     *       {@value #STILL_TICKS} ticks in a cube of {@value #STILL_RADIUS} blocks around a position. A villager that
+     *       walks to its bed on a long way is not still.</li>
      *   <li>A bed in an other region of the rings of the village (see {@link WallRings}) keeps its villager while a
      *       gate of the next wall on the way is not a tried gate for this bed (see
      *       {@link FolkNavigation#hasUntriedGate}). The walk through a gate can be much longer than the range of a
@@ -473,7 +505,7 @@ public final class VillageHomes {
 
     /** True if a villager is a builder or a handyman: the staff of the village (see {@link VillageBeds#staff}). */
     private static boolean isStaff(Villager villager) {
-        VillagerProfession profession = villager.getVillagerData().getProfession();
+        VillagerProfession profession = villager.getVillagerData().profession().value();
         return profession == ModProfessions.BUILDER.get() || profession == ModProfessions.HANDYMAN.get();
     }
 

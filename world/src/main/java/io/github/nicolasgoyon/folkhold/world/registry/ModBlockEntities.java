@@ -17,13 +17,11 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VillageHeartBlockEntity>> VILLAGE_HEART =
             BLOCK_ENTITY_TYPES.register("village_heart",
-                    () -> BlockEntityType.Builder.of(VillageHeartBlockEntity::new, ModBlocks.VILLAGE_HEART.get())
-                            .build(null));
+                    () -> new BlockEntityType<>(VillageHeartBlockEntity::new, ModBlocks.VILLAGE_HEART.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BankChestBlockEntity>> BANK_CHEST =
             BLOCK_ENTITY_TYPES.register("bank_chest",
-                    () -> BlockEntityType.Builder.of(BankChestBlockEntity::new, ModBlocks.BANK_CHEST.get())
-                            .build(null));
+                    () -> new BlockEntityType<>(BankChestBlockEntity::new, ModBlocks.BANK_CHEST.get()));
 
     private ModBlockEntities() {
     }

@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
-import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.command.DebugBuildings;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
@@ -11,12 +13,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -24,19 +25,16 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game test of the debug grid of the buildings (see {@link DebugBuildings}): a small grid of 2 rows, far from the
  * areas of the other tests.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class DebugBuildingsGameTests {
     /** The north-west corner of the grid: far from the spawn and from the areas of the other tests. */
     private static final BlockPos ORIGIN = new BlockPos(-384_000, -60, 384_000);
-    /** The buildings of the grid: a house-workshop with 3 steps and a cottage with 1 step. */
+    /** The buildings of the grid: a house-workshop and a cottage, with 3 steps each. */
     private static final List<String> BUILDINGS = List.of("job_baker", "house_cottage");
     /** The north-west corner of the grid of the building files. */
     private static final BlockPos FILES_ORIGIN = new BlockPos(-384_000, -60, 385_000);
@@ -52,12 +50,12 @@ public final class DebugBuildingsGameTests {
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "debug_buildings")
     public static void debugGridPlacesTheBuildingsAndTheirSteps(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        List<Map<Integer, ResourceLocation>> rows = DebugBuildings.styleRows(level.getStructureManager()
+        List<Map<Integer, Identifier>> rows = DebugBuildings.styleRows(level.getStructureManager()
                 .listTemplates(), DebugBuildings.folder("base", DebugBuildings.DEFAULT_VARIANT)).stream()
                 .filter(row -> BUILDINGS.contains(DebugBuildings.buildingOf(name(row.get(0))))).toList();
         helper.assertTrue(rows.size() == BUILDINGS.size(), "The style base must have the rows " + BUILDINGS + ": "
                 + rows);
-        helper.assertTrue(rows.stream().anyMatch(row -> row.size() == 3), "The baker must have 3 steps: " + rows);
+        helper.assertTrue(rows.stream().allMatch(row -> row.size() == 3), "Each building must have 3 steps: " + rows);
         List<Component> messages = new ArrayList<>();
         DebugBuildings.End[] end = {null};
         DebugBuildings.Result[] result = {null};
@@ -87,7 +85,9 @@ public final class DebugBuildingsGameTests {
         ServerLevel level = helper.getLevel();
         DebugBuildings.CatalogueGrid grid = DebugBuildings.catalogueRows(BuildingCatalogue.all().values(), "bank",
                 Optional.empty());
-        List<String> labels = List.of("bank", "maritime/bank", "sunreach/bank", "valeholm/bank");
+        List<String> labels = List.of("catalogue/ashmark/bank/bank_temple",
+                "catalogue/sunreach/bank/bank_dome", "catalogue/valeholm/bank/bank_hoard", "bank", "maritime/bank",
+                "sunreach/bank", "valeholm/bank");
         helper.assertTrue(grid.rows().size() == 1 && grid.rows().get(0).size() == labels.size(),
                 "The filter bank must give one row of " + labels.size() + " buildings: " + grid.rows());
         DebugBuildings.End[] end = {null};
@@ -111,7 +111,7 @@ public final class DebugBuildingsGameTests {
 
     private static void check(GameTestHelper helper, ServerLevel level, DebugBuildings.Result result) {
         List<DebugBuildings.Cell> cells = result.cells();
-        helper.assertTrue(cells.size() == 4, "The grid must have 4 templates: " + cells);
+        helper.assertTrue(cells.size() == 6, "The grid must have 6 templates: " + cells);
         helper.assertTrue(result.maxTemplatesInTick() >= 1
                 && result.maxTemplatesInTick() <= DebugBuildings.TEMPLATES_PER_TICK,
                 "The grid must place " + DebugBuildings.TEMPLATES_PER_TICK + " templates in one tick at most: "
@@ -133,7 +133,7 @@ public final class DebugBuildingsGameTests {
                 BlockState state = level.getBlockState(pos);
                 if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD) {
                     beds++;
-                } else if (state.is(ModBlocks.JOB_SIGN.get())) {
+                } else if (JobSignBlock.isJobSign(state)) {
                     jobSigns++;
                 }
             }
@@ -187,7 +187,7 @@ public final class DebugBuildingsGameTests {
         return values;
     }
 
-    private static String name(ResourceLocation id) {
+    private static String name(Identifier id) {
         String path = id.getPath();
         return path.substring(path.lastIndexOf('/') + 1);
     }

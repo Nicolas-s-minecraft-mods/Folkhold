@@ -1,5 +1,5 @@
 name: Set up packwiz
-description: Installs Go and packwiz, for scripts/export-modpack.sh.
+description: Installs Go and packwiz, for scripts/export-modpack.sh and the check of modpack/index.toml.
 
 runs:
   using: composite

@@ -15,6 +15,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestState;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.admin.AdminTeleports;
 import io.github.nicolasgoyon.folkhold.world.economy.Economies;
@@ -81,7 +82,7 @@ public final class GroupCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("caravan")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list").executes(GroupCommands::list))
                         .then(Commands.literal("info").then(groupArgument().executes(GroupCommands::info)))
                         .then(Commands.literal("spawn")
@@ -92,7 +93,7 @@ public final class GroupCommands {
                         .then(Commands.literal("tp").then(groupArgument().executes(GroupCommands::teleport)))
                         .then(Commands.literal("remove").then(groupArgument().executes(GroupCommands::remove))))
                 .then(Commands.literal("quest")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list")
                                 .executes(context -> listQuests(context, context.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
@@ -308,7 +309,8 @@ public final class GroupCommands {
         source.sendSuccess(() -> Component.translatable(KEY + "quest.list.header", player.getDisplayName(),
                 quests.size()), false);
         for (Quest quest : quests) {
-            source.sendSuccess(() -> Component.translatable(KEY + "quest.list.entry", quest.id(),
+            source.sendSuccess(() -> Component.translatable(
+                    CountedText.key(KEY + "quest.list.entry", quest.rewardEmeralds()), quest.id(),
                     QuestBoards.name(server, quest), settlementName(server, quest.settlementId()),
                     quest.rewardEmeralds()), false);
         }

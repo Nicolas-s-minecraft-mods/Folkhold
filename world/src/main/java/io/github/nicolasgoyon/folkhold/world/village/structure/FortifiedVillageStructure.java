@@ -45,7 +45,7 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -91,8 +91,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   <li>The street pieces and the buildings on the plots come from the plan (see {@link VillagePlanPieces}). The
  *       village has the buildings of its start level (see {@link VillageBuildingTable}), with the rows of the plan
  *       from the plan version {@link PlanVersion#PLAN_BUILDINGS} (for example a chapel or a church), and the job posts
- *       of its start level: one house-workshop for each job slot of the level, at most one for each job that the level and the
- *       biome allow (see {@link Economies#eligibleJobs(Holder, int, String)}). The other plots get homes (see
+ *       of its start level: one house-workshop for each job slot of the level, at most one for each job that the level
+ *       and the biome allow (see {@link Economies#eligibleJobs(Holder, int, String)}). The other plots get homes (see
  *       {@link PlotUses}). The spare plots stay free.</li>
  *   <li>Then the structure adds the wall around all the pieces and around the space of each free plot (see
  *       {@link VillageWall}). The wall has towers, a gate on each axis of the start piece and the palisade. Paths go
@@ -258,8 +258,37 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the start, or empty if no village starts there
      */
     public Optional<Start> generatedStart(GenerationContext context, int level) {
-        return start(context).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
+        return generatedStart(context, level, _ -> true);
+    }
+
+    /**
+     * As {@link #generatedStart(GenerationContext, int)}, for a village of some variants. The test of the variant comes
+     * before the search of the heart.
+     *
+     * @param context the context of the generation at the start chunk
+     * @param level   the start level
+     * @param variant the test of the variant of the site
+     * @return the start, or empty if no village of these variants starts there
+     */
+    Optional<Start> generatedStart(GenerationContext context, int level, Predicate<Variant> variant) {
+        return possibleStart(context).filter(start -> variant.test(start.variant()))
                 .map(start -> shifted(context, start, level));
+    }
+
+    /**
+     * True if a village of some variants starts at the start chunk of a context. The method makes no layout.
+     *
+     * @param context the context of the generation at the start chunk
+     * @param variant the test of the variant of the site
+     * @return true if a village starts there
+     */
+    public boolean canStart(GenerationContext context, Predicate<Variant> variant) {
+        return possibleStart(context).filter(start -> variant.test(start.variant())).isPresent();
+    }
+
+    /** The start of the village at the start chunk of a context, before the search of the heart. */
+    Optional<Start> possibleStart(GenerationContext context) {
+        return start(context).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())));
     }
 
     /**
@@ -269,6 +298,12 @@ public final class FortifiedVillageStructure extends Structure {
      * structure ({@code max_distance_from_center}).
      */
     private Start shifted(GenerationContext context, Start start, int level) {
+        if (FreeVillage.applies(context, start)) {
+            return moved(context, start, HeartSearch.offset(FreeVillage.key(context), () -> {
+                BlockPos plaza = FreeVillage.plaza(start.terrain(), context.chunkPos());
+                return new HeartSite.Offset(plaza.getX() - start.center().getX(), plaza.getZ() - start.center().getZ());
+            }));
+        }
         int shift = HeartSearch.shift();
         if (shift == 0 || start.cave().isPresent() || start.maritime()) {
             return start;
@@ -276,8 +311,12 @@ public final class FortifiedVillageStructure extends Structure {
         int radius = Math.min(firstRadius(VillageSizes.forLevel(level)), maxDistanceFromCenter);
         int limit = maxDistanceFromCenter - radius;
         HeartSearch.Key key = new HeartSearch.Key(context.chunkGenerator(), context.randomState(), context.seed(),
-                context.chunkPos().toLong(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
-        HeartSite.Offset offset = HeartSearch.offset(key, () -> search(context, start, shift, limit, radius));
+                context.chunkPos().pack(), shift, limit, SiteWater.maxWetPercent(), SiteWater.maxWideWetPercent());
+        return moved(context, start, HeartSearch.offset(key, () -> search(context, start, shift, limit, radius)));
+    }
+
+    /** The start with its plaza at an offset. */
+    private static Start moved(GenerationContext context, Start start, HeartSite.Offset offset) {
         if (offset.equals(HeartSite.Offset.ZERO)) {
             return start;
         }
@@ -334,8 +373,8 @@ public final class FortifiedVillageStructure extends Structure {
     }
 
     /**
-     * The largest distance of the first wall of a village of a level from the middle of the plaza, with the flat terrain
-     * and the piers of the gates: the core of the village that no ring of another village can enter.
+     * The largest distance of the first wall of a village of a level from the middle of the plaza, with the flat
+     * terrain and the piers of the gates: the core of the village that no ring of another village can enter.
      *
      * @param level the start level
      * @return the distance, in blocks
@@ -506,9 +545,17 @@ public final class FortifiedVillageStructure extends Structure {
         /**
          * The pieces of the village structure: the plaza first, then the streets, the buildings of the core, the
          * first wall and the ramp profiles of the streets. The ring districts place the rings and their bands (see
-         * {@link VillageRings}).
+         * {@link VillageRings}). In a village with a free outline, the streets are before the buildings: the ground
+         * comes first.
          */
         public List<StructurePiece> pieces() {
+            if (streets.stream().anyMatch(FreeOutlinePiece.class::isInstance)) {
+                List<StructurePiece> pieces = new ArrayList<>(village.subList(0, 1));
+                pieces.addAll(streets);
+                pieces.addAll(village.subList(1, village.size()));
+                pieces.addAll(wall);
+                return pieces;
+            }
             List<StructurePiece> pieces = new ArrayList<>(village);
             pieces.addAll(wall);
             pieces.addAll(streets);
@@ -662,6 +709,9 @@ public final class FortifiedVillageStructure extends Structure {
     Layout layout(GenerationContext context, Start start, int level) {
         if (start.cave().isPresent()) {
             return CaveVillage.layout(this, context, start, level);
+        }
+        if (FreeVillage.applies(context, start)) {
+            return FreeVillage.layout(context, start, level);
         }
         VillageSize size = VillageSizes.forLevel(level);
         boolean bands = hasBands(size);
@@ -819,12 +869,20 @@ public final class FortifiedVillageStructure extends Structure {
         int missingPlots = bandPlans.stream().mapToInt(VillagePlan::missingPlots).sum() + plan.missingPlots();
         int missingHomes = bandPlans.stream().mapToInt(VillagePlan::missingHomes).sum() + plan.missingHomes();
         if (!problems.isEmpty() || missingPlots > 0 || missingHomes > 0) {
-            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing plots, {} missing"
-                    + " homes and these problems: {}", level, context.chunkPos(), missingPlots, missingHomes,
+            FolkholdWorld.LOGGER.warn("The village of the level {} in the start chunk {} has {} missing plots, {} "
+                    + "missing homes and these problems: {}", level, context.chunkPos(), missingPlots, missingHomes,
                     problems);
         }
         List<PoolElementStructurePiece> corePieces = new ArrayList<>(List.of(start.plaza()));
         corePieces.addAll(core.pieces());
+        FreeVillage.pools(context, start.variant(), start.center()).ifPresent(catalogue -> {
+            TallerHomes homes = TallerHomes.of(context.registryAccess(), context.structureTemplateManager(), catalogue,
+                    pieces.pieces(), start.center(), level, posts.count(),
+                    VillageBeds.planBeds(LevelTables.get().traits(level).maxPopulation()));
+            corePieces.replaceAll(homes::piece);
+            rings.replaceAll(ring -> ring.withBand(ring.band().stream().map(piece -> piece
+                    instanceof PoolElementStructurePiece building ? homes.piece(building) : piece).toList()));
+        });
         if (VillagePlanVersion.atLeast(PlanVersion.KEEP_BUILDINGS)) {
             keepBuildings(corePieces, wallPieces, streets, rings);
         }
@@ -1047,7 +1105,7 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the style
      */
     public static StreetStyle styleOf(Variant variant) {
-        List<String> folders = variant.homes().unwrapKey().map(key -> List.of(key.location().getPath().split("/")))
+        List<String> folders = variant.homes().unwrapKey().map(key -> List.of(key.identifier().getPath().split("/")))
                 .orElse(List.of());
         return StreetStyle.ALL.stream().filter(style -> folders.contains(style.name())).findFirst()
                 .orElse(StreetStyle.BASE);
@@ -1056,7 +1114,7 @@ public final class FortifiedVillageStructure extends Structure {
     /** Sets the random of the context to its start value: the random of the structure at the chunk of the context. */
     private static void restartRandom(GenerationContext context) {
         ChunkPos chunk = context.chunkPos();
-        context.random().setLargeFeatureSeed(context.seed(), chunk.x, chunk.z);
+        context.random().setLargeFeatureSeed(context.seed(), chunk.x(), chunk.z());
     }
 
     /** The biome at a position, as the game checks the biome of a structure. */
@@ -1130,7 +1188,7 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the variant
      */
     public Variant variantOf(ServerLevel level, List<StructurePiece> pieces) {
-        Optional<ResourceLocation> start = pieces.stream().findFirst()
+        Optional<Identifier> start = pieces.stream().findFirst()
                 .filter(PoolElementStructurePiece.class::isInstance)
                 .map(PoolElementStructurePiece.class::cast)
                 .flatMap(piece -> VillageReference.templateOf(level, piece.getElement()));
@@ -1184,8 +1242,8 @@ public final class FortifiedVillageStructure extends Structure {
     /**
      * The spaces of a new home on each free plot connector of some pieces: the generation does not use this method (it
      * keeps the space of the free plots of the plan, see {@link Layout#reserved()}). The tests use it for a village of
-     * hand-placed pieces. The space holds each piece of the pool of the homes of the variant and of its pool of house-workshops
-     * (see {@link VillagePlots#reserved} and {@link VillagePlots#homePools}).
+     * hand-placed pieces. The space holds each piece of the pool of the homes of the variant and of its pool of
+     * house-workshops (see {@link VillagePlots#reserved} and {@link VillagePlots#homePools}).
      *
      * @param registries the registries of the server
      * @param templates  the structure templates of the server

@@ -1,14 +1,14 @@
 name = "Concurrent Chunk Management Engine (NeoForge)"
-filename = "c2me-neoforge-mc1.21.1-0.4.0-alpha.0.123.jar"
+filename = "c2me-neoforge-mc26.1.2-0.4.0-alpha.0.103.jar"
 side = "both"
 pin = true
 
 [download]
-url = "https://cdn.modrinth.com/data/COlSi5iR/versions/avwWYPbG/c2me-neoforge-mc1.21.1-0.4.0-alpha.0.123.jar"
+url = "https://cdn.modrinth.com/data/COlSi5iR/versions/PLEwXKuI/c2me-neoforge-mc26.1.2-0.4.0-alpha.0.103.jar"
 hash-format = "sha512"
-hash = "c7c485d856fa0118694ae8484e85a714db92ce7886195dbc355257d59d4254da2ce537ac18da8e05c9786c3a98f70cc5ffdfd089ad23b6822f854d72f3caa62d"
+hash = "8171a5ab0cf0919c56618d0aaa60883bb9e4064e606f469f700a940e21237e2ace95a78b833d469b60f0b4e3313b9f6aac9ef5d124da4c3edef1811b54a47c72"
 
 [update]
 [update.modrinth]
 mod-id = "COlSi5iR"
-version = "avwWYPbG"
+version = "PLEwXKuI"

@@ -5,7 +5,6 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -36,10 +35,10 @@ public class LineOfFireTargetGoal<T extends LivingEntity> extends NearestAttacka
      */
     public LineOfFireTargetGoal(FactionUnit unit, Class<T> type, int randomInterval,
             @Nullable Predicate<LivingEntity> predicate) {
-        super(unit, type, randomInterval, false, false, predicate);
+        super(unit, type, randomInterval, false, false,
+                (target, level) -> (predicate == null || predicate.test(target)) && unit.hasLineOfFire(target));
         this.unit = unit;
-        this.targetConditions = TargetingConditions.forCombat().range(getFollowDistance()).ignoreLineOfSight()
-                .selector(target -> (predicate == null || predicate.test(target)) && unit.hasLineOfFire(target));
+        this.targetConditions.ignoreLineOfSight();
     }
 
     @Override

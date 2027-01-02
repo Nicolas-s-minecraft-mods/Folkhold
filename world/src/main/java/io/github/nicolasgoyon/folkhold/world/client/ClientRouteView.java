@@ -8,7 +8,7 @@ import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The route of the journal on the client: the two villages that the player selects in the tab "Routes" of the
@@ -143,7 +143,7 @@ public final class ClientRouteView {
         version++;
         RouteRequestPayload request = request(from, to, false);
         if (request == CLEAR && Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(CLEAR);
+            ClientPacketDistributor.sendToServer(CLEAR);
         }
         refresh();
     }
@@ -183,7 +183,7 @@ public final class ClientRouteView {
             return;
         }
         pollTimer = POLL_TICKS;
-        PacketDistributor.sendToServer(request);
+        ClientPacketDistributor.sendToServer(request);
     }
 
     /** Receives a route from the server. A route for other villages is dropped. Called by the network handler. */

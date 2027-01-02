@@ -12,8 +12,8 @@ and #968 (greedy village plan). The note changes no code.
   roof line, thus a player names the type from 16 blocks.
 - A plot has a size class from XS (7 x 7) to XXL (21 x 29). The classes up to the wide plots of today fit the current
   plan. The larger classes need #1258.
-- A job sign shows an emblem of its job: a cut-out shape on an iron or wood bracket. One block serves all the jobs.
-  The emblem comes from the job file.
+- A job sign shows an emblem of its job: a cut-out shape on an iron or wood bracket. Each job has its own
+  block.
 - A building is a structure file with a metadata file. The files come from the mod, from data packs, or from a
   folder of the player. The mod reads `.nbt`, `.schem` (Sponge) and `.litematic` files.
 - A file of another person ships in the mod only under CC0 or CC BY with the attribution. The folder of the player is
@@ -29,8 +29,6 @@ and #968 (greedy village plan). The note changes no code.
   houses (17 x 10).
 - The village buildings are the bank, the storehouse, the barracks, the forge, the market and the windmill (9 x 8).
   The villages have no church, no tavern, no stables, no town hall and no watermill.
-- The job sign (`folkhold_blocks:job_sign`) is a stand with a square plaque. The block entity keeps the job and an icon
-  item. The renderer shows the icon item on a field of 8 x 8 pixels. All the jobs have the same outline.
 - The images of the playtests show rows of houses with the same gable, the same roof and the same width.
 
 ## Inspiration and sources
@@ -132,8 +130,25 @@ The job buildings of the catalogue in the mod (see "Building files" in `docs/des
 - Mason yard: `mason_yard` (base), `mason_quarry` (Valeholm), `mason_arcade` (Sunreach).
 - Fisher hut: `fisher_stilts` (base), `fisher_boathouse` (Valeholm), `fisher_blue_house` (Sunreach).
 - Apiary: `apiary_cottage` (base), `apiary_bee_wall` (Valeholm), `apiary_roof` (Sunreach).
-- Granary (type `storehouse`): `granary_staddle` (base), `granary_stabbur` (Valeholm), `granary_warehouse` (Sunreach).
-- Barracks: `barracks_yard` (base), `barracks_hall` (Valeholm).
+- Woodcutter lodge: `lumberjack_lodge` (base), `lumberjack_cabin` (Valeholm), `lumberjack_pole_house` (Sunreach).
+- Sawmill: `sawyer_saw_hall` (base), `sawyer_saw_pit` (Valeholm), `sawyer_saw_pergola` (Sunreach).
+- Mine head: `miner_mine_head` (base), `miner_adit` (Valeholm), `miner_winch_tower` (Sunreach).
+- Dig yard: `digger_bay_yard` (base), `digger_turf_hall` (Valeholm), `digger_pot_kiln` (Sunreach).
+- Smeltery: `smelter_furnace_house` (base), `smelter_furnace_mound` (Valeholm), `smelter_twin_kilns` (Sunreach).
+- Tannery: `tanner_drying_loft` (base), `tanner_hide_racks` (Valeholm), `tanner_vat_court` (Sunreach).
+- Dye works: `dyer_cloth_gallery` (base), `dyer_red_house` (Valeholm), `dyer_color_court` (Sunreach).
+- Weaver house: `weaver_loom_house` (base), `weaver_great_loom` (Valeholm), `weaver_shade_court` (Sunreach).
+- Scriptorium: `papermaker_book_house` (base), `papermaker_birch_hall` (Valeholm), `papermaker_paper_terrace` (Sunreach).
+- Bowyer house: `fletcher_arrow_lane` (base), `fletcher_archer_hall` (Valeholm), `fletcher_target_court` (Sunreach).
+- Tinker shop: `tinker_lantern_shop` (base), `tinker_lantern_tree` (Valeholm), `tinker_copper_dome` (Sunreach).
+- Pastry shop: `pastry_cook_gingerbread_house` (base), `pastry_cook_icing_cabin` (Valeholm), `pastry_cook_cake_dome` (Sunreach).
+- Farmstead: `farmer_farmstead` (base), `farmer_turf_farm` (Valeholm), `farmer_terrace_farm` (Sunreach).
+- Market garden: `gardener_trellis_house` (base), `gardener_glass_garden` (Valeholm), `gardener_water_garden` (Sunreach).
+- Sheepfold: `shepherd_fold_house` (base), `shepherd_long_fold` (Valeholm), `shepherd_wool_tent` (Sunreach).
+- Granary (type `storehouse`): `granary_staddle` and `granary_stepped_store` (base), `granary_stabbur` and `granary_quay_store` (Valeholm), `granary_warehouse` (Sunreach).
+- Barracks: `barracks_yard` (base), `barracks_hall` (Valeholm), `barracks_citadel` (Sunreach).
+- Forge: `blacksmith_hammer` (Valeholm), `blacksmith_fire_tower` (Sunreach).
+- Herbalist: `herbalist_tree_house` (Valeholm), `herbalist_roof_garden` (Sunreach).
 
 ### Village buildings
 
@@ -166,6 +181,11 @@ the market.
   is tall and narrow, a long house is long and low, and a manor is wide and tall.
 - Each family can hold a job sign. Then the home is a job post. The job buildings above are the first choice for a job.
 - The homes of the mod (folder `catalogue/<culture>/home/`, see "Building files" in `docs/design.md`):
+  - Homes of Ashmark (#1793): `home_stepped_house`, `home_straw_cottage`, `home_turret_house` and `home_twin_house` (9 x 9).
+  - Homes of Valeholm (#1744): `home_red_cabin`, `home_stave_house` (9 x 9), `home_loft_house` and `home_straw_farm`
+    (9 x 17).
+  - Homes of Sunreach (#1755): `home_tower_house` (9 x 9), `home_white_house`, `home_wind_house`, `home_tile_house`
+    and `home_palm_house` (9 x 13).
   - Huts (#1344): `hut_turf` (Valeholm, A-frame with a turf roof, 7 x 9), `hut_wattle` (all the cultures, round
     wattle hut with a cone of hay, 9 x 9), `hut_dome` (Sunreach, sandstone dome, 7 x 8).
   - Cottages (#1345): `cottage_stone` (all the cultures, fieldstone with the gable to the street, 9 x 9),
@@ -192,26 +212,27 @@ the market.
 
 ### Look
 
-- The emblem of a job is a cut-out shape with a dark outline and 2 or 3 flat colours. It is 12 to 14 pixels of a block
-  of 16 pixels. The emblem is the sign: no square plaque is behind it.
-- The sign has 3 forms. The wall form hangs from an arm out of a wall, as the sign of a medieval shop. The post form is
-  a stand, for a field or a yard. The hanging form hangs under a beam or an eave.
-- The frame shows the culture. Valeholm has a carved spruce arm with a dragon head. Ashmark has a black iron arm with
-  scrolls. Sunreach has a brass arm with a round end.
+- The emblem of a job is a picture in relief with a dark outline and shades. It is on the two faces of a small wooden
+  plaque. The signs have 32 pixels for each block, two times finer than a vanilla block.
+- The sign has 4 forms. The post form is a stand on the ground. The wall form hangs under a bar out of a wall, as the
+  sign of a medieval shop. The board form hangs under a bar flat on a wall. The hanging form hangs under a beam or an
+  eave.
+- The frame shows the culture. Valeholm has spruce, dragon heads and a blue field. Ashmark has dark oak, black iron
+  scrolls and a green field. Sunreach has birch and oak, brass and a light field.
 
 ### Block and models
 
-- The block `folkhold_blocks:job_sign` and its block entity stay. The saved job and the saved icon stay.
-- New block state properties: `form` (`wall`, `post`, `hanging`) and `frame` (`valeholm`, `ashmark`, `sunreach`). A
-  saved sign with no value gets `post` and `ashmark`: it keeps the look of a stand.
-- The job file gets an optional field `emblem`, for example `"emblem": "folkhold_blocks:anvil"`. With no field, the
-  emblem is `folkhold_blocks:<job path>` when this model exists. Else the sign shows a blank shield with the icon item.
-- Each emblem is a model in `assets/<namespace>/models/emblem/<id>.json`. The client loads all the models of this
-  folder. Thus a resource pack adds an emblem with no code.
-- A baked model adds the quads of the emblem to the quads of the frame. The block entity gives the emblem id as model
-  data. Thus the emblem is in the chunk mesh, and the sign has no cost on each frame.
-- One block with an emblem from the job is better than one block for each job. A data pack job gets a sign, the saved
-  signs do not change, and the item list stays short.
+- Each job of the mod has its own block `folkhold_blocks:job_sign_<job>`, and the block gives the job. The buildings
+  contain these blocks.
+- The block `folkhold_blocks:job_sign` is a blank sign for the jobs with no block, for example a job of a data pack.
+  Its block entity keeps the job.
+- The block state properties are `facing`, `form` (`wall`, `post`, `hanging`, `board`) and `frame` (`valeholm`,
+  `ashmark`, `sunreach`). A saved sign with no value gets `post` and `ashmark`.
+- Each emblem is a PixVox script in `tools/pixvox/emblems`. PixVox makes the models before the runtime.
+- The block states select the model of the frame and the model of the emblem. The signs have no client code.
+- One block for each job is better than one block with the job in its data: each sign is a simple block that a
+  resource pack or a structure file uses as any other block. The cost is a longer item list, and a job of a data pack
+  has no emblem.
 
 ### Emblems
 
@@ -243,17 +264,16 @@ the market.
 | tanner | Hide on a frame |
 | weaver | Spindle with thread |
 | tinker | Lantern |
-| no job or unknown job | Blank shield with the icon item |
+| no job or unknown job | Blank shield |
 
 The church, the tavern, the stables and the town hall get building sign kinds with the same 3 forms: a bell, a mug, a
 horseshoe on a door and a key.
 
 ### Textures and checks
 
-- The script `tools/pixvox/job_emblems.py` paints each emblem as a voxel volume of 16 x 16 x 2 with the palette of
-  `tools/pixvox/_palette.py`. The script `tools/pixvox/export.py` writes the models and the textures. The scripts make
-  all the textures.
-- A JUnit test checks that each job file has an emblem model, or the fallback on purpose.
+- The scripts of `tools/pixvox/emblems` paint each emblem as a voxel volume with 32 pixels for each block. The script
+  `tools/pixvox/export.py` writes the models and the textures. The scripts make all the textures.
+- A JUnit test checks that each job file has a job sign block.
 - A debug command places each emblem in the 3 forms and the 3 frames, with labels. A HeadlessPlaytest scenario takes
   images at 4, 8 and 16 blocks, at noon and at night, at 854 x 480 and 1280 x 720 pixels.
 - The agent looks at each image and names each emblem at 16 blocks before it reads the labels.

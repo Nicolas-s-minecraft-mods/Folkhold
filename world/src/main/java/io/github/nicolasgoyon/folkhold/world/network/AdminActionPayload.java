@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Client to server: an action of the admin screen (see
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 public record AdminActionPayload(String action, String settlementId, int value) implements CustomPacketPayload {
 
     public static final Type<AdminActionPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_action"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_action"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, AdminActionPayload> STREAM_CODEC =
             StreamCodec.composite(

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -14,7 +14,8 @@ import net.minecraft.util.FormattedCharSequence;
  * A confirmation dialog for an action that the player cannot undo: pillage, abandon a quest, ruin a settlement.
  *
  * <ul>
- *   <li>The cancel button has the focus when the dialog opens. Escape cancels.</li>
+ *   <li>The cancel button has the focus when the dialog opens. With a name to type, the text field has the focus.
+ *       Escape cancels.</li>
  *   <li>The dialog shows what the action does: a message, a "before → after" comparison, a list of consequences.</li>
  *   <li>Three ways to confirm: a click, a hold of the button ({@link Builder#hold}), or the name of the target in a
  *       text field ({@link Builder#typeToConfirm}).</li>
@@ -171,7 +172,7 @@ public final class UiDialog extends UiOverlay {
         addRenderableWidget(cancel);
         confirmButton = addRenderableWidget(confirm);
         updateConfirm();
-        setInitialFocus(cancel);
+        setInitialFocus(nameField != null ? nameField : cancel);
     }
 
     private boolean nameMatches() {
@@ -199,7 +200,7 @@ public final class UiDialog extends UiOverlay {
     }
 
     @Override
-    protected void renderPanel(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         boolean parchment = spec.parchment;
         int border = spec.danger ? (parchment ? UiTheme.WAX : UiTheme.DANGER_EDGE) : UiTheme.GILT;
         UiDraw.fill(graphics, box.inset(-1), 0xFF0E0A06);
@@ -231,7 +232,7 @@ public final class UiDialog extends UiOverlay {
         }
         if (spec.message != null) {
             for (FormattedCharSequence line : messageLines(innerWidth())) {
-                graphics.drawString(font, line, x, y, soft, false);
+                graphics.text(font, line, x, y, soft, false);
                 y += UiTheme.LINE;
             }
             y += 6;
@@ -247,31 +248,31 @@ public final class UiDialog extends UiOverlay {
             y += comparison + 6;
         }
         for (Component bullet : spec.bullets) {
-            graphics.drawString(font, "•", x, y, soft, false);
+            graphics.text(font, "•", x, y, soft, false);
             for (FormattedCharSequence line : bulletLines(bullet, innerWidth())) {
-                graphics.drawString(font, line, x + BULLET_INDENT, y, soft, false);
+                graphics.text(font, line, x + BULLET_INDENT, y, soft, false);
                 y += UiTheme.LINE;
             }
         }
         if (spec.expectedName != null && nameField != null) {
-            graphics.drawString(font, UiStrings.TYPE_NAME, x, nameField.frame().y() - UiTheme.LINE - 2,
+            graphics.text(font, UiStrings.TYPE_NAME, x, nameField.frame().y() - UiTheme.LINE - 2,
                     parchment ? UiTheme.INK_MUTED : UiTheme.TEXT_MUTED, false);
         }
         List<FormattedCharSequence> note = noteLines(innerWidth());
         int noteY = box.bottom() - PAD - note.size() * UiTheme.LINE + 1;
         for (FormattedCharSequence line : note) {
-            graphics.drawString(font, line, x, noteY, parchment ? UiTheme.INK_MUTED : UiTheme.TEXT_MUTED, false);
+            graphics.text(font, line, x, noteY, parchment ? UiTheme.INK_MUTED : UiTheme.TEXT_MUTED, false);
             noteY += UiTheme.LINE;
         }
     }
 
-    private void renderChip(GuiGraphics graphics, Chip chip, UiRect rect) {
+    private void renderChip(GuiGraphicsExtractor graphics, Chip chip, UiRect rect) {
         UiDraw.fill(graphics, rect, chip.background());
         UiText.drawCentered(graphics, font, chip.caption(), new UiRect(rect.x(), rect.y() + 3, rect.width(),
                 UiTheme.LINE), chip.text());
         int y = rect.y() + CHIP_CAPTION;
         for (FormattedCharSequence line : chipLines(chip, rect.width() * 2 + ARROW)) {
-            graphics.drawString(font, line, rect.x() + (rect.width() - font.width(line)) / 2, y, chip.text(),
+            graphics.text(font, line, rect.x() + (rect.width() - font.width(line)) / 2, y, chip.text(),
                     false);
             y += UiTheme.LINE;
         }

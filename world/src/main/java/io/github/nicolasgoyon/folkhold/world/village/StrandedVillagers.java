@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 
 /**
  * The move out of a place with no way: the last rule for a blocked villager (see {@link BlockedVillagers}) that no
@@ -101,7 +101,7 @@ public final class StrandedVillagers {
                 continue;
             }
             FolkholdWorld.LOGGER.debug("Stranded villager {} {} at {} moves to {} near its {} {}: blocked for {} ticks,"
-                    + " {}", villager.getVillagerData().getProfession(), id, from.toShortString(),
+                    + " {}", villager.getVillagerData().profession().value(), id, from.toShortString(),
                     to.get().toShortString(), bed.isPresent() ? "bed" : "heart", place.toShortString(), now - start,
                     cause);
             movedFrom.put(id, from);

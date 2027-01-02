@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Export the blocks of tools/pixvox into the resources of folkhold_blocks, with PixVox.
 
-Each file tools/pixvox/<name>.py (not this file, not a file that starts with "_") defines build(): a PixVox asset or a
-list of assets. The name of an asset is the name of a block model of folkhold_blocks.
+Each file <name>.py of tools/pixvox and of tools/pixvox/emblems defines build(): a PixVox asset or a list of assets.
+This file and the files that start with "_" have no asset. The name of an asset is the name of a block model of
+folkhold_blocks.
 
 Output (in blocks/src/main/resources/assets/folkhold_blocks):
 - models/block/<asset>.json: the model of the asset.
 - textures/block/<asset>/: the textures of the asset. The script makes this folder again at each run.
-- An asset emblem_<name> (see sign_emblems.py) is a sign emblem: its model goes to models/emblem/<name>.json and its
-  textures to textures/block/emblem/<name>/. Its faces have no cull face: the game moves the emblem under the arm of a
-  sign frame.
+- An asset emblem_<name> (see _emblem.py) is a sign emblem. It has one model for each place of a plaque (PLAQUES in
+  sign_frames.py): models/emblem/<name>/<place>.json. The middle of the emblem is at the middle of the plaque. The
+  faces have no cull face, and they have the light EMBLEM_LIGHT. The textures go to textures/block/emblem/<name>/.
+- The models are compact JSON: one line for each file.
 
 The block states and the item models of the mod do not change. PixVox writes the formats of Minecraft 1.21.4 and
 later. The script changes the models for Minecraft 1.21.1 (NeoForge):
@@ -43,10 +45,10 @@ def load_assets():
     """The assets of all the files of tools/pixvox, in the order of the file names."""
     sys.path.insert(0, str(HERE))
     assets = []
-    for path in sorted(HERE.glob("*.py")):
+    for path in sorted(HERE.glob("*.py")) + sorted(HERE.glob("emblems/*.py")):
         if path.name == "export.py" or path.name.startswith("_"):
             continue
-        spec = importlib.util.spec_from_file_location(f"folkhold_pixvox_{path.stem}", path)
+        spec = importlib.util.spec_from_file_location(f"folkhold_pixvox_{path.parent.stem}_{path.stem}", path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         built = module.build()
@@ -58,6 +60,8 @@ def load_assets():
 
 
 EMBLEM = "emblem_"
+# The light of an emblem: at night, it stays as bright as an emblem near a torch.
+EMBLEM_LIGHT = 11
 
 
 def folder_name(name):
@@ -65,9 +69,26 @@ def folder_name(name):
     return "emblem/" + name[len(EMBLEM):] if name.startswith(EMBLEM) else name
 
 
-def model_file(name):
-    """The path of the model file of an asset, under models."""
-    return f"emblem/{name[len(EMBLEM):]}.json" if name.startswith(EMBLEM) else f"block/{name}.json"
+def write_models(model, name):
+    """Writes the model of an asset, or the model of an emblem for each place of a plaque."""
+    if not name.startswith(EMBLEM):
+        write_json(ROOT / "models" / "block" / f"{name}.json", model)
+        return
+    from sign_frames import PLAQUES
+
+    folder = ROOT / "models" / folder_name(name)
+    shutil.rmtree(folder, ignore_errors=True)
+    for place, middle in PLAQUES.items():
+        write_json(folder / f"{place}.json", {**model, "elements": placed(model["elements"], middle)})
+
+
+def placed(elements, middle):
+    """The elements of an emblem, moved: the middle of their box is at a point in pixels."""
+    low = [min(element["from"][axis] for element in elements) for axis in range(3)]
+    high = [max(element["to"][axis] for element in elements) for axis in range(3)]
+    move = [point - (a + b) / 2 for point, a, b in zip(middle, low, high)]
+    return [{**element, **{end: [value + step for value, step in zip(element[end], move)] for end in ("from", "to")},
+             "light_emission": EMBLEM_LIGHT} for element in elements]
 
 
 def texture_path(reference, name):
@@ -94,6 +115,7 @@ def convert_model(model, name):
         model["render_type"] = "minecraft:cutout"
     model["textures"] = {key: texture_path(value, name) for key, value in model.get("textures", {}).items()}
     if name.startswith(EMBLEM):
+        model.pop("display", None)
         for element in model.get("elements", []):
             for side in element.get("faces", {}).values():
                 side.pop("cullface", None)
@@ -109,7 +131,7 @@ def owner(stem, assets):
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as out:
-        json.dump(data, out, indent=2)
+        json.dump(data, out, separators=(",", ":"))
         out.write("\n")
 
 
@@ -124,7 +146,7 @@ def export(assets, pack):
     for asset in assets:
         name = asset.name
         model = json.loads((source / "models" / "block" / f"{name}.json").read_text(encoding="utf-8"))
-        write_json(ROOT / "models" / model_file(name), convert_model(model, name))
+        write_models(convert_model(model, name), name)
         folder = ROOT / "textures" / "block" / folder_name(name)
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
@@ -135,8 +157,7 @@ def export(assets, pack):
             suffix = texture.name[len(name):]
             target = "atlas" + suffix if suffix.startswith(".") else suffix[1:]
             shutil.copyfile(texture, folder / target)
-        print(f"{name}: models/{model_file(name)}, textures/block/{folder_name(name)}/"
-              f" ({len(list(folder.iterdir()))} files)")
+        print(f"{name}: textures/block/{folder_name(name)}/ ({len(list(folder.iterdir()))} files)")
 
 
 def main():

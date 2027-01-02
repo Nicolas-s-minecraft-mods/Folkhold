@@ -1,0 +1,17 @@
+{
+  "values": [
+    "folkhold_blocks:building_sign_house",
+    "folkhold_blocks:building_sign_barracks",
+    "folkhold_blocks:building_sign_forge",
+    "folkhold_blocks:building_sign_storehouse",
+    "folkhold_blocks:building_sign_bank",
+    "folkhold_blocks:building_sign_hall",
+    "folkhold_blocks:building_sign_farm",
+    "folkhold_blocks:building_sign_market",
+    "folkhold_blocks:building_sign_tavern",
+    "folkhold_blocks:building_sign_mill",
+    "folkhold_blocks:building_sign_church",
+    "folkhold_blocks:building_sign_stables",
+    "folkhold_blocks:building_sign_town_hall"
+  ]
+}

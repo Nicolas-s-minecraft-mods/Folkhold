@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.RegionPos;
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerCamp;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -10,10 +12,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -23,18 +24,15 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheck;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the discovery of the pillager camps (see {@link PillagerDiscovery}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PillagerDiscoveryGameTests {
     /** The vanilla structure set of the pillager outposts. */
     private static final ResourceKey<StructureSet> OUTPOSTS = ResourceKey.create(Registries.STRUCTURE_SET,
-            ResourceLocation.withDefaultNamespace("pillager_outposts"));
+            Identifier.withDefaultNamespace("pillager_outposts"));
     /** The first placement region of the test: far from the other tests. */
     private static final int REGION_X = 700;
     private static final int REGION_Z = 611;
@@ -56,7 +54,7 @@ public final class PillagerDiscoveryGameTests {
         ServerChunkCache chunks = level.getChunkSource();
         ChunkGeneratorStructureState structures = ChunkGeneratorStructureState.createForFlat(chunks.randomState(),
                 level.getSeed(), chunks.getGenerator().getBiomeSource(), Stream.of(level.registryAccess()
-                        .registryOrThrow(Registries.STRUCTURE_SET).getHolderOrThrow(OUTPOSTS)));
+                        .lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(OUTPOSTS)));
         List<PillagerDiscovery.Site> sites = PillagerDiscovery.sites(structures);
         helper.assertTrue(sites.size() == 1, "The structure state must have one site of camps: " + sites);
         PillagerDiscovery.Site site = sites.get(0);
@@ -73,7 +71,7 @@ public final class PillagerDiscoveryGameTests {
             ChunkPos candidate = PillagerDiscovery.candidate(structures, site, region);
             regions.add(region);
             candidates.add(candidate);
-            expected.add(site.placement().isStructureChunk(structures, candidate.x, candidate.z)
+            expected.add(site.placement().isStructureChunk(structures, candidate.x(), candidate.z())
                     && fresh.checkStart(candidate, outpost, site.placement(), false)
                             != StructureCheckResult.START_NOT_PRESENT);
         }
@@ -87,14 +85,14 @@ public final class PillagerDiscoveryGameTests {
                 .thenExecute(() -> {
                     for (int i = 0; i < REGIONS; i++) {
                         ChunkPos candidate = candidates.get(i);
-                        Optional<PillagerCamp> camp = data.camp(PillagerCamp.id(candidate.x, candidate.z));
-                        data.removeCamp(PillagerCamp.id(candidate.x, candidate.z));
+                        Optional<PillagerCamp> camp = data.camp(PillagerCamp.id(candidate.x(), candidate.z()));
+                        data.removeCamp(PillagerCamp.id(candidate.x(), candidate.z()));
                         helper.assertTrue(camp.isPresent() == expected.get(i), "The candidate chunk " + candidate
                                 + " must have a camp: " + expected.get(i));
                         camp.ifPresent(found -> helper.assertTrue(found.x() == candidate.getMiddleBlockX()
                                 && found.z() == candidate.getMiddleBlockZ(),
                                 "The camp is at the middle of its start chunk: " + found));
-                        helper.assertTrue(!level.hasChunk(candidate.x, candidate.z),
+                        helper.assertTrue(!level.hasChunk(candidate.x(), candidate.z()),
                                 "The discovery must not load the chunk " + candidate);
                     }
                 })

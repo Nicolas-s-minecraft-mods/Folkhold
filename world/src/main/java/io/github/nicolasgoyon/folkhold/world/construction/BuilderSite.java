@@ -53,12 +53,12 @@ import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -68,7 +68,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -105,7 +105,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *   <li>The builders work only during the day and when the village is calm. At night or during an alert, they go
  *       down from the scaffolding and stop.</li>
  *   <li>When a player is in the work zone, the builders stop, look at the player and ask the player to go out.</li>
- *   <li>The sites of one village come one after the other: the builders work only on the oldest site.</li>
+ *   <li>The sites of one village come one after the other: the builders work only on the first site. A new site comes
+ *       after the other sites. A repair with its materials in the stock can come before a site that waits for its
+ *       materials (see {@link VillageRepairs#check}).</li>
  *   <li>The fences can go in any order: each builder takes the fence nearest to it.</li>
  *   <li>A block of the plan does not go into an entity. The entity moves out after some time.</li>
  *   <li>The site keeps its template, its position, its phase, its fences, its scaffolding and the positions of the
@@ -118,15 +120,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *   <li>A repair site (see {@link VillageRepairs}) builds only some positions of the structure pieces of its village:
  *       the damaged blocks. Its box is the box of these positions.</li>
  *   <li>In a repair site, a removal of a block that a later placement of the plan replaces waits until the stock has
- *       the materials of all such placements of the plan (see {@link #replacementInStock}). For example, the stone wall (see
- *       {@link io.github.nicolasgoyon.folkhold.world.village.StoneWall}) puts stone in place of the logs of the
+ *       the materials of all such placements of the plan (see {@link #replacementInStock}). For example, the stone wall
+ *       (see {@link io.github.nicolasgoyon.folkhold.world.village.StoneWall}) puts stone in place of the logs of the
  *       palisade. With no stone in the stock, the logs stay: the removals do not open a gap in the wall while the
  *       site waits for its materials.</li>
  *   <li>At the end of a construction site, the repairs of the village keep the blocks of its box (see
  *       {@link VillageRepairData}).</li>
  *   <li>The builders never change a block that a player placed (see {@link VillageRepairData#isPlayerBlock}): its
  *       step goes with no change.</li>
- *   <li>Chunks not loaded: during the day, the builders of the oldest site of a village go on with the work in the
+ *   <li>Chunks not loaded: during the day, the builders of the first site of a village go on with the work in the
  *       abstract. The site counts the steps of this work (see {@link WorldConfig#BUILDERS} and
  *       {@link WorldConfig#CONSTRUCTION_BUILDER_TICKS}). When the chunks load, the site applies these steps, with a
  *       limit for each tick ({@link WorldConfig#CONSTRUCTION_CATCH_UP_STEPS}). Then the builders go on. A step that
@@ -135,7 +137,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class BuilderSite {
     /** The template id of the repair sites, in the messages and in the saved data. */
-    public static final ResourceLocation REPAIR = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "repair");
+    public static final Identifier REPAIR = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "repair");
     /** The block of the fences around the work zone. */
     public static final Block FENCE = Blocks.SPRUCE_FENCE;
     /** The message of the builders to a player in the work zone. */
@@ -193,7 +195,7 @@ public final class BuilderSite {
     public enum Status {
         /** The site did not start its first tick. */
         STARTING,
-        /** An older site of the village is not finished. */
+        /** A site of the village that comes before this site is not finished. */
         QUEUED,
         /** A chunk of the site or of the heart of the village is not ready. */
         NOT_LOADED,
@@ -231,7 +233,7 @@ public final class BuilderSite {
     }
 
     private final int id;
-    private final ResourceLocation template;
+    private final Identifier template;
     private final BlockPos origin;
     private final Rotation rotation;
     private final Mirror mirror;
@@ -243,6 +245,10 @@ public final class BuilderSite {
     private final VillageReference repairReference;
     /** The damaged positions of a repair site. Empty for a construction site. */
     private final Set<BlockPos> repairPositions;
+    /** True for a site that builds in the place of an old building (see {@link #replacement}). */
+    private boolean replacement;
+    /** The number of layers that the site clears above its template (see {@link #replacement}). */
+    private int clearAbove;
     private Phase phase = Phase.FENCES;
     private boolean stopping;
     /** True after the site removed the trees of its work zone (see {@link #clearTrees}). */
@@ -289,12 +295,12 @@ public final class BuilderSite {
      */
     private Set<BlockPos> planBlocks = Set.of();
 
-    BuilderSite(int id, ResourceLocation template, BlockPos origin, Rotation rotation, Mirror mirror, BlockPos heart,
+    BuilderSite(int id, Identifier template, BlockPos origin, Rotation rotation, Mirror mirror, BlockPos heart,
             @Nullable UUID operator) {
         this(id, template, origin, rotation, mirror, heart, operator, null, Set.of());
     }
 
-    private BuilderSite(int id, ResourceLocation template, BlockPos origin, Rotation rotation, Mirror mirror,
+    private BuilderSite(int id, Identifier template, BlockPos origin, Rotation rotation, Mirror mirror,
             BlockPos heart, @Nullable UUID operator, @Nullable VillageReference repairReference,
             Set<BlockPos> repairPositions) {
         this.id = id;
@@ -324,6 +330,27 @@ public final class BuilderSite {
         return new BuilderSite(id, REPAIR, min, Rotation.NONE, Mirror.NONE, heart, null, reference, positions);
     }
 
+    /**
+     * A site that builds a template in the place of an old building with the same footprint. The site also removes the
+     * blocks of the layers of the old building above the template. It uses no materials: no stock has all the materials
+     * of a building, and a site that waits would leave a household with no home.
+     *
+     * @param id         the id of the site in its level
+     * @param template   the id of the structure template
+     * @param origin     the position of the origin of the template
+     * @param rotation   the turn of the template
+     * @param heart      the position of the village heart
+     * @param clearAbove the number of layers to clear above the template, 0 or more
+     * @return the site
+     */
+    static BuilderSite replacement(int id, Identifier template, BlockPos origin, Rotation rotation, BlockPos heart,
+            int clearAbove) {
+        BuilderSite site = new BuilderSite(id, template, origin, rotation, Mirror.NONE, heart, null);
+        site.replacement = true;
+        site.clearAbove = Math.max(0, clearAbove);
+        return site;
+    }
+
     /** True for a repair site (see {@link VillageRepairs}). */
     public boolean isRepair() {
         return repairReference != null;
@@ -339,7 +366,7 @@ public final class BuilderSite {
         return id;
     }
 
-    public ResourceLocation template() {
+    public Identifier template() {
         return template;
     }
 
@@ -428,7 +455,7 @@ public final class BuilderSite {
      *
      * @param level the level of the site
      * @param data  the sites of the level: the site marks them as changed
-     * @param first true if the site is the oldest site of its village: the builders work only on this site
+     * @param first true if the site is the first site of its village: the builders work only on this site
      * @return true when the site ended: the builders finished it, a command stopped it, or it cannot continue
      */
     boolean tick(ServerLevel level, BuilderSiteData data, boolean first) {
@@ -533,7 +560,7 @@ public final class BuilderSite {
 
     /** The village of a heart with an economy, or null: the builders of a village with no economy use no materials. */
     @Nullable
-    private static Settlement economyOf(ServerLevel level, VillageHeartBlockEntity village) {
+    static Settlement economyOf(ServerLevel level, VillageHeartBlockEntity village) {
         return Settlements.of(level.getServer(), village).filter(Settlement::isActive)
                 .filter(found -> found.economy().isInitialized()).orElse(null);
     }
@@ -582,9 +609,10 @@ public final class BuilderSite {
 
     /**
      * The materials of a step: the items of the block state of a placement of the plan (see
-     * {@link BuilderMaterials#placement}). The other steps use no materials. A repair that replants a crop with no seeds
-     * in the stock uses no materials when the setting allows it (see {@link VillageRepairs#isFreeReplant}). The block in place counts only when no
-     * removal step of the plan removes it before the placement: else the placement goes on air.
+     * {@link BuilderMaterials#placement}). The other steps use no materials. A repair that replants a crop with no
+     * seeds in the stock uses no materials when the setting allows it (see {@link VillageRepairs#isFreeReplant}). The
+     * block in place counts only when no removal step of the plan removes it before the placement: else the placement
+     * goes on air.
      *
      * @param level    the level
      * @param index    the index of the step
@@ -593,8 +621,7 @@ public final class BuilderSite {
     private List<BuilderMaterials.Material> materialsOf(ServerLevel level, int index, boolean absolute) {
         Step step = stepAt(index);
         ConstructionRun plan = run;
-        if (phase != Phase.BUILD || step.type() != StepType.PLACE || plan == null
-                || (isRepair() && WorldConfig.CONSTRUCTION_FREE_REPAIRS.get())) {
+        if (phase != Phase.BUILD || step.type() != StepType.PLACE || plan == null || isFree()) {
             return List.of();
         }
         BlockPos pos = BlockKinds.toBlockPos(step.pos());
@@ -610,11 +637,16 @@ public final class BuilderSite {
 
     /**
      * True if the village keeps the items of a change at a position: a village with an economy, out of the fences and
-     * the scaffolding of the site, and not a repair with free materials.
+     * the scaffolding of the site, and not a site with free materials.
      */
     private boolean keepsItems(BlockPos pos) {
         return settlement != null && !fences.contains(pos) && !scaffolding.contains(pos)
-                && !(isRepair() && WorldConfig.CONSTRUCTION_FREE_REPAIRS.get());
+                && !isFree();
+    }
+
+    /** True for a site that uses no materials: a replacement, or a repair with free materials in the settings. */
+    private boolean isFree() {
+        return replacement || (isRepair() && WorldConfig.CONSTRUCTION_FREE_REPAIRS.get());
     }
 
     /** True if the stock of the village has the materials of a step (see {@link SiteMaterials}). */
@@ -627,7 +659,8 @@ public final class BuilderSite {
      * True if a step can remove its block now: a step that is not a removal of a repair site, a removal with no later
      * placement at its position, or a removal with the materials of all the placements that replace the removed blocks
      * of the plan in the stock. The check records the missing materials: the site asks for them (see
-     * {@link SiteMaterials}).
+     * {@link SiteMaterials}). A block that goes for a short time and comes back is not in these materials when its
+     * removal gives its items (see {@link #comesBack}), for example a lantern on a log that becomes stone.
      *
      * @param level the level
      * @param index the index of the step
@@ -646,13 +679,26 @@ public final class BuilderSite {
         Set<Integer> replacements = new TreeSet<>();
         removals.forEach((pos, removal) -> {
             Integer place = placements.get(pos);
-            if (place != null && place > removal && !schedule().isApplied(place)) {
+            if (place != null && place > removal && !schedule().isApplied(place)
+                    && !comesBack(level, pos, removal, place)) {
                 replacements.add(place);
             }
         });
         List<BuilderMaterials.Material> needed = new ArrayList<>();
         replacements.forEach(place -> needed.addAll(materialsOf(level, place, true)));
         return materials.has(needed, settlement, level.getGameTime());
+    }
+
+    /**
+     * True if a block of the level goes for a short time and comes back, and its removal gives all the items of its
+     * placement to the village (see {@link BuilderMaterials#givesBackItsItems}).
+     */
+    private boolean comesBack(ServerLevel level, BlockPos pos, int removal, int place) {
+        ConstructionRun plan = run;
+        BlockState current = level.getBlockState(pos);
+        return plan != null && !schedule().isApplied(removal) && keepsItems(pos)
+                && plan.state(stepAt(place).state()).filter(current::equals).isPresent()
+                && BuilderMaterials.givesBackItsItems(level, pos, current);
     }
 
     /** The items that the builders wait for now, by item id. */
@@ -700,7 +746,7 @@ public final class BuilderSite {
 
     /** True during the work time of the builders: the day. */
     private static boolean isWorkTime(ServerLevel level) {
-        return level.isDay();
+        return level.isBrightOutside();
     }
 
     /** Finds the box and the work zone: from the size of the template, or from the positions of a repair. */
@@ -721,7 +767,9 @@ public final class BuilderSite {
         if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) {
             return false;
         }
-        box = GhostPlacement.box(size, rotation, mirror, origin);
+        BoundingBox built = GhostPlacement.box(size, rotation, mirror, origin);
+        box = new BoundingBox(built.minX(), built.minY(), built.minZ(), built.maxX(), built.maxY() + clearAbove,
+                built.maxZ());
         reach = WorldConfig.constructionReach();
         zone = new WorkZone(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ(),
                 reach.horizontal());
@@ -759,13 +807,16 @@ public final class BuilderSite {
     }
 
     /**
-     * Adds the builders of the village that can work, and removes the builders that cannot work any more. The search
-     * area is the area of the village and the work zone (see {@link #builderArea}).
+     * Adds the builders of the village that can work, and removes the builders that cannot work any more. A builder
+     * that did not leave another site yet does not come: it goes down from the scaffolding of that site first. The
+     * search area is the area of the village and the work zone (see {@link #builderArea}).
      */
     private void findBuilders(ServerLevel level) {
+        List<BuilderSite> others = BuilderSites.of(level, heart).stream().filter(site -> site != this).toList();
         Set<UUID> available = new HashSet<>();
         for (Villager villager : VillageFolk.of(level, heart, ModProfessions.BUILDER.get(), builderArea(level))) {
-            if (BuilderWorker.isAvailable(villager)) {
+            if (BuilderWorker.isAvailable(villager)
+                    && others.stream().allMatch(site -> site.worker(villager.getUUID()) == null)) {
                 available.add(villager.getUUID());
                 workers.computeIfAbsent(villager.getUUID(), BuilderWorker::new);
             }
@@ -860,7 +911,7 @@ public final class BuilderSite {
                 continue;
             }
             warned.put(player.getUUID(), now);
-            player.displayClientMessage(Component.translatable(LEAVE_KEY, speaker.getDisplayName()), true);
+            player.sendOverlayMessage(Component.translatable(LEAVE_KEY, speaker.getDisplayName()));
             speaker.setUnhappyCounter(UNHAPPY_TICKS);
             speaker.makeSound(SoundEvents.VILLAGER_NO);
         }
@@ -884,8 +935,8 @@ public final class BuilderSite {
     /**
      * Removes the trees of the work zone once, before the fences: the box, the band of the builders and the ring of
      * fences, from {@link WorkZone#BELOW} layers below the box to {@link WorkZone#ABOVE} layers above it (see
-     * {@link VillageClearing#clearSite}). The natural features higher than the lowest layer of the box also go. The trees of a free plot stay until a site uses the plot. A repair site and a
-     * site after its fences remove no tree.
+     * {@link VillageClearing#clearSite}). The natural features higher than the lowest layer of the box also go. The
+     * trees of a free plot stay until a site uses the plot. A repair site and a site after its fences remove no tree.
      *
      * @return false while a chunk of the clearing is not ready
      */
@@ -986,6 +1037,14 @@ public final class BuilderSite {
             }
             target = ConstructionTargets.fromTemplate(level, found.get(), origin,
                     GhostPlacement.settings(rotation, mirror));
+            BoundingBox current = box;
+            if (clearAbove > 0 && current != null) {
+                Map<BuildPos, BuildBlock> blocks = new HashMap<>(target.blocks());
+                BlockPos.betweenClosedStream(current.minX(), current.maxY() - clearAbove + 1, current.minZ(),
+                        current.maxX(), current.maxY(), current.maxZ())
+                        .forEach(pos -> blocks.put(BlockKinds.toBuildPos(pos), BuildBlock.AIR));
+                target = new Target(blocks);
+            }
         }
         Set<BuildPos> placedBefore = new HashSet<>();
         for (BlockPos pos : planBlocks) {
@@ -1576,6 +1635,8 @@ public final class BuilderSite {
      * <ul>
      *   <li>The fences and the scaffolding of the site give nothing.</li>
      *   <li>A village with no economy and a repair with free materials keep nothing: all the contents fall.</li>
+     *   <li>A replacement also keeps nothing. Its building has no item at the start: a player put the contents there
+     *       during the work, thus they stay on the ground with no time limit.</li>
      *   <li>A removal also keeps nothing when the block of the plan at this position uses no materials on air: a
      *       block of the tag {@link BuilderMaterials#FREE}, or a block with no item and no stable drops. Else a block
      *       that changes again and again at such a position gives items from nothing at each repair, because the
@@ -1595,7 +1656,7 @@ public final class BuilderSite {
         List<BlockPos> positions = new ArrayList<>(List.of(pos));
         step.partner().map(BlockKinds::toBlockPos).filter(other -> level.getBlockState(other).is(block))
                 .ifPresent(positions::add);
-        return BuilderMaterials.removedItems(level, positions, keep);
+        return BuilderMaterials.removedItems(level, positions, keep, replacement);
     }
 
     /** Puts a fence at a position that is still free. The fence connects to the fences next to it. */
@@ -1689,7 +1750,8 @@ public final class BuilderSite {
         if (repairReference != null) {
             VillageRepairs.onRepairEnded(level, heart, repairPositions);
         } else if (box != null) {
-            VillageRepairData.get(level).addConstruction(heart, box);
+            VillageRepairData.get(level).addConstruction(heart, new BoundingBox(box.minX(), box.minY(), box.minZ(),
+                    box.maxX(), box.maxY() - clearAbove, box.maxZ()));
         }
         UUID player = operator;
         ServerPlayer online = player == null ? null : level.getServer().getPlayerList().getPlayer(player);
@@ -1740,7 +1802,7 @@ public final class BuilderSite {
     /** The position of the feet on the ground below a position: in the bottom block of a scaffolding column. */
     static BlockPos groundBelow(Level level, BlockPos pos) {
         BlockPos.MutableBlockPos feet = pos.mutable();
-        for (int i = 0; i < MAX_COLUMN && feet.getY() > level.getMinBuildHeight(); i++) {
+        for (int i = 0; i < MAX_COLUMN && feet.getY() > level.getMinY(); i++) {
             BlockPos below = feet.below();
             if (!isScaffolding(level, below) && isFloor(level, below)) {
                 break;
@@ -1788,7 +1850,11 @@ public final class BuilderSite {
         tag.putString("Mirror", mirror.name());
         tag.putLong("Heart", heart.asLong());
         if (operator != null) {
-            tag.putUUID("Operator", operator);
+            tag.store("Operator", UUIDUtil.CODEC, operator);
+        }
+        if (replacement) {
+            tag.putBoolean("Replacement", true);
+            tag.putInt("ClearAbove", clearAbove);
         }
         tag.putString("Phase", phase.serializedName());
         tag.putBoolean("Stopping", stopping);
@@ -1816,43 +1882,45 @@ public final class BuilderSite {
      * @return the site, or empty for data that is not valid
      */
     public static Optional<BuilderSite> load(CompoundTag tag) {
-        ResourceLocation template = ResourceLocation.tryParse(tag.getString("Template"));
-        Optional<Rotation> rotation = enumValue(Rotation.class, tag.getString("Rotation"));
-        Optional<Mirror> mirror = enumValue(Mirror.class, tag.getString("Mirror"));
-        Optional<Phase> phase = enumValue(Phase.class, tag.getString("Phase").toUpperCase(Locale.ROOT));
+        Identifier template = Identifier.tryParse(tag.getStringOr("Template", ""));
+        Optional<Rotation> rotation = enumValue(Rotation.class, tag.getStringOr("Rotation", ""));
+        Optional<Mirror> mirror = enumValue(Mirror.class, tag.getStringOr("Mirror", ""));
+        Optional<Phase> phase = enumValue(Phase.class, tag.getStringOr("Phase", "").toUpperCase(Locale.ROOT));
         if (template == null || template.getPath().isEmpty() || rotation.isEmpty() || mirror.isEmpty()
-                || phase.isEmpty() || !tag.contains("Origin", Tag.TAG_LONG) || !tag.contains("Heart", Tag.TAG_LONG)) {
+                || phase.isEmpty() || !tag.contains("Origin") || !tag.contains("Heart")) {
             return Optional.empty();
         }
-        UUID operator = tag.hasUUID("Operator") ? tag.getUUID("Operator") : null;
+        UUID operator = tag.read("Operator", UUIDUtil.CODEC).orElse(null);
         VillageReference reference = null;
         Set<BlockPos> positions = new LinkedHashSet<>();
-        if (tag.contains("Repair", Tag.TAG_COMPOUND)) {
-            CompoundTag repair = tag.getCompound("Repair");
-            for (long pos : repair.getLongArray("Positions")) {
+        if (tag.contains("Repair")) {
+            CompoundTag repair = tag.getCompoundOrEmpty("Repair");
+            for (long pos : repair.getLongArray("Positions").orElse(new long[0])) {
                 positions.add(BlockPos.of(pos));
             }
-            reference = VillageReference.load(BuiltInRegistries.BLOCK.asLookup(), repair).orElse(null);
+            reference = VillageReference.load(BuiltInRegistries.BLOCK, repair).orElse(null);
             if (reference == null || positions.isEmpty()) {
                 return Optional.empty();
             }
         }
-        BuilderSite site = new BuilderSite(tag.getInt("Id"), template, BlockPos.of(tag.getLong("Origin")),
-                rotation.get(), mirror.get(), BlockPos.of(tag.getLong("Heart")), operator, reference, positions);
+        BuilderSite site = new BuilderSite(tag.getIntOr("Id", 0), template, BlockPos.of(tag.getLongOr("Origin", 0L)),
+                rotation.get(), mirror.get(), BlockPos.of(tag.getLongOr("Heart", 0L)), operator, reference, positions);
         site.phase = phase.get();
-        site.stopping = tag.getBoolean("Stopping");
+        site.replacement = tag.getBooleanOr("Replacement", false);
+        site.clearAbove = Math.max(0, tag.getIntOr("ClearAbove", 0));
+        site.stopping = tag.getBooleanOr("Stopping", false);
         // With no flag in the data, the site clears its trees only before its fences.
-        site.treesCleared = tag.contains("TreesCleared") ? tag.getBoolean("TreesCleared") : site.phase != Phase.FENCES;
-        site.pendingSteps = Math.clamp(tag.getDouble("PendingSteps"), 0.0, MAX_PENDING_STEPS);
-        for (long pos : tag.getLongArray("Fences")) {
+        site.treesCleared = tag.getBooleanOr("TreesCleared", site.phase != Phase.FENCES);
+        site.pendingSteps = Math.clamp(tag.getDoubleOr("PendingSteps", 0.0), 0.0, MAX_PENDING_STEPS);
+        for (long pos : tag.getLongArray("Fences").orElse(new long[0])) {
             site.fences.add(BlockPos.of(pos));
         }
-        for (long pos : tag.getLongArray("Scaffolding")) {
+        for (long pos : tag.getLongArray("Scaffolding").orElse(new long[0])) {
             site.scaffolding.add(BlockPos.of(pos));
         }
-        site.planBlocks = Arrays.stream(tag.getLongArray("PlanBlocks")).mapToObj(BlockPos::of)
+        site.planBlocks = Arrays.stream(tag.getLongArray("PlanBlocks").orElse(new long[0])).mapToObj(BlockPos::of)
                 .collect(Collectors.toUnmodifiableSet());
-        site.materials.load(tag.getCompound("Materials"));
+        site.materials.load(tag.getCompoundOrEmpty("Materials"));
         return Optional.of(site);
     }
 

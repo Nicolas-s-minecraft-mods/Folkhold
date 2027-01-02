@@ -10,8 +10,8 @@
     "CSC"
   ],
   "key": {
-    "C": {"item": "minecraft:copper_ingot"},
-    "S": {"tag": "minecraft:stone_crafting_materials"}
+    "C": "minecraft:copper_ingot",
+    "S": "#minecraft:stone_crafting_materials"
   },
   "result": {"id": "folkhold_blocks:stabilizer", "count": 1}
 }

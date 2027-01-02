@@ -1,0 +1,50 @@
+{
+  "type": "bank",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/bank/bank_dome",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/bank/plains/bank_dome",
+    "birch": "folkhold_world:catalogue/sunreach/bank/birch/bank_dome",
+    "savanna": "folkhold_world:catalogue/sunreach/bank/savanna/bank_dome",
+    "desert": "folkhold_world:catalogue/sunreach/bank/desert/bank_dome",
+    "swamp": "folkhold_world:catalogue/sunreach/bank/swamp/bank_dome"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        3,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {
+    "bank": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

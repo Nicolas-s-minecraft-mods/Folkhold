@@ -23,14 +23,15 @@ import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import io.github.nicolasgoyon.folkhold.world.quest.QuestData;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,7 +48,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 public final class Settlements {
     /** The structure of the faction villages. */
     public static final ResourceKey<Structure> VILLAGE_STRUCTURE = ResourceKey.create(Registries.STRUCTURE,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village"));
 
     private Settlements() {
     }
@@ -75,7 +76,7 @@ public final class Settlements {
     public static Settlement create(MinecraftServer server, UUID id, ChunkPos startChunk, BlockPos pos,
             int startLevel) {
         FactionSpec faction = FactionData.get(server).ownerAt(pos);
-        Settlement settlement = new Settlement(id.toString(), startChunk.x, startChunk.z, faction.id(),
+        Settlement settlement = new Settlement(id.toString(), startChunk.x(), startChunk.z(), faction.id(),
                 name(faction, id), pos.getX(), pos.getZ());
         settlement.setProgress(startLevel, 0);
         settlement.setBiome(Economies.biomeAt(server.overworld(), pos.getX(), pos.getY(), pos.getZ()));
@@ -105,7 +106,7 @@ public final class Settlements {
      * @return the start level
      */
     public static int startLevel(long worldSeed, ChunkPos startChunk) {
-        return LevelTables.get().startLevel(worldSeed, startChunk.x, startChunk.z);
+        return LevelTables.get().startLevel(worldSeed, startChunk.x(), startChunk.z());
     }
 
     /**
@@ -168,7 +169,7 @@ public final class Settlements {
      * @return the start chunk
      */
     public static ChunkPos startChunk(ServerLevel level, BlockPos pos) {
-        return structureStart(level, pos).orElseGet(() -> new ChunkPos(pos));
+        return structureStart(level, pos).orElseGet(() -> ChunkPos.containing(pos));
     }
 
     /**
@@ -179,7 +180,7 @@ public final class Settlements {
      * @return the start chunk, or empty outside a village structure
      */
     public static Optional<ChunkPos> structureStart(ServerLevel level, BlockPos pos) {
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(VILLAGE_STRUCTURE);
         if (structure.isPresent()) {
             StructureStart start = level.structureManager().getStructureWithPieceAt(pos, structure.get());
@@ -218,8 +219,8 @@ public final class Settlements {
         Settlement settlement = data.registry().byId(heartId).orElse(null);
         if (settlement == null) {
             Optional<ChunkPos> structureStart = structureStart(level, pos);
-            ChunkPos start = structureStart.orElseGet(() -> new ChunkPos(pos));
-            Settlement discovered = data.registry().byStart(start.x, start.z).stream()
+            ChunkPos start = structureStart.orElseGet(() -> ChunkPos.containing(pos));
+            Settlement discovered = data.registry().byStart(start.x(), start.z()).stream()
                     .filter(found -> !found.hasHeart())
                     .findFirst()
                     .orElse(null);
@@ -330,6 +331,9 @@ public final class Settlements {
      * <ul>
      *   <li>the settlement goes to the state {@link SettlementState#ACTIVE}.</li>
      *   <li>if its heart is not at its position, a new heart comes there, linked to the same settlement.</li>
+     *   <li>if its heart is not known, the heart of the generation links to the settlement. No player was near this
+     *       village before the restore, so this heart has no settlement yet. With no such heart, a new heart comes on
+     *       the surface.</li>
      *   <li>the items of the bank chests go back into the stock and the treasury
      *       ({@link BankChests#recoverFromRuins}).</li>
      * </ul>
@@ -350,7 +354,8 @@ public final class Settlements {
         }
         BlockPos surface = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 settlement.x(), settlement.z()), settlement.z());
-        BlockPos heartPos = heartPos(settlement, surface);
+        BlockPos heartPos = settlement.hasHeart() ? heartPos(settlement, surface)
+                : generatedHeart(level, settlement).orElse(surface);
         if (!level.getBlockState(heartPos).is(ModBlocks.VILLAGE_HEART.get())) {
             level.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get().defaultBlockState(), Block.UPDATE_ALL);
         }
@@ -364,6 +369,20 @@ public final class Settlements {
         SettlementData.get(level.getServer()).setDirty();
         FolkholdWorld.LOGGER.info("The settlement {} is active again", settlement);
         return heartPos;
+    }
+
+    /**
+     * The heart of the generation of a settlement with no known heart: the nearest heart with no settlement in the
+     * chunk of the settlement. This chunk must be ready.
+     */
+    private static Optional<BlockPos> generatedHeart(ServerLevel level, Settlement settlement) {
+        BlockPos center = new BlockPos(settlement.x(), seaLevel(level), settlement.z());
+        SettlementData data = SettlementData.get(level.getServer());
+        return level.getChunkAt(center).getBlockEntitiesPos().stream()
+                .filter(pos -> level.getBlockEntity(pos) instanceof VillageHeartBlockEntity heart
+                        && data.registry().byId(heart.getVillageId().toString()).isEmpty())
+                .min(Comparator.comparingDouble(pos -> pos.distSqr(center)))
+                .map(BlockPos::immutable);
     }
 
     /** The position of the heart of a settlement. A settlement with no known heart uses the given position. */

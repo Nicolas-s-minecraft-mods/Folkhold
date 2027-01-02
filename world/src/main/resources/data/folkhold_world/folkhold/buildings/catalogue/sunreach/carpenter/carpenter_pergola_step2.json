@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:carpenter",
+  "tier": 2,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/carpenter/carpenter_pergola_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/carpenter/plains/carpenter_pergola_step2",
+    "birch": "folkhold_world:catalogue/sunreach/carpenter/birch/carpenter_pergola_step2",
+    "savanna": "folkhold_world:catalogue/sunreach/carpenter/savanna/carpenter_pergola_step2",
+    "desert": "folkhold_world:catalogue/sunreach/carpenter/desert/carpenter_pergola_step2",
+    "swamp": "folkhold_world:catalogue/sunreach/carpenter/swamp/carpenter_pergola_step2"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 4,
+    "work_blocks": 7
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

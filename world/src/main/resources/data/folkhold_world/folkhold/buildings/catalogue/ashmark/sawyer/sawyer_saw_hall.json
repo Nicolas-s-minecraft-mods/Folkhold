@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:sawyer",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/ashmark/sawyer/sawyer_saw_hall_step2",
+    "3": "folkhold_world:catalogue/ashmark/sawyer/sawyer_saw_hall_step3"
+  },
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/sawyer/sawyer_saw_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/sawyer/plains/sawyer_saw_hall",
+    "birch": "folkhold_world:catalogue/ashmark/sawyer/birch/sawyer_saw_hall",
+    "savanna": "folkhold_world:catalogue/ashmark/sawyer/savanna/sawyer_saw_hall",
+    "desert": "folkhold_world:catalogue/ashmark/sawyer/desert/sawyer_saw_hall",
+    "swamp": "folkhold_world:catalogue/ashmark/sawyer/swamp/sawyer_saw_hall"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        1
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

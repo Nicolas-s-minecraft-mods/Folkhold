@@ -5,7 +5,6 @@ import com.mojang.brigadier.context.CommandContext;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.MobileGroup;
 import io.github.nicolasgoyon.folkhold.core.sim.group.Route;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerPatrolGroups;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -28,7 +27,7 @@ public final class PillagerCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("pillagers")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("patrols").executes(PillagerCommands::listPatrols))));
     }
 

@@ -92,6 +92,22 @@ public final class SimulationTicker {
     }
 
     /**
+     * Adds time that passed with no game ticks, for example during a fast night. The next abstract ticks come earlier.
+     *
+     * @param server    the server
+     * @param gameTicks the time, in game ticks
+     */
+    public static void advance(MinecraftServer server, int gameTicks) {
+        if (server instanceof GameTestServer) {
+            return;
+        }
+        SettlementData data = SettlementData.get(server);
+        TickScheduler<String> current = scheduler(data);
+        current.advance(gameTicks);
+        data.saveSchedule(current.tickNumber(), current.nextTickAt());
+    }
+
+    /**
      * Runs the systems for one settlement, now.
      *
      * @param server     the server

@@ -94,15 +94,15 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
     /** Loads a segment of palisade. */
     public PalisadePiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(ModStructures.PALISADE.get(), tag);
-        this.startX = tag.getInt("X");
-        this.startZ = tag.getInt("Z");
-        this.stepX = tag.getInt("StepX");
-        this.stepZ = tag.getInt("StepZ");
-        this.bases = tag.getIntArray("Bases");
+        this.startX = tag.getIntOr("X", 0);
+        this.startZ = tag.getIntOr("Z", 0);
+        this.stepX = tag.getIntOr("StepX", 0);
+        this.stepZ = tag.getIntOr("StepZ", 0);
+        this.bases = tag.getIntArray("Bases").orElse(new int[0]);
         // The data of a segment with no number of logs is a full palisade.
-        this.logs = tag.contains("Logs") ? tag.getInt("Logs") : PalisadeHeights.LOGS;
+        this.logs = tag.getIntOr("Logs", PalisadeHeights.LOGS);
         this.blocks = PalisadeBlocks.load(context.registryAccess().lookupOrThrow(Registries.BLOCK),
-                tag.getCompound("Blocks"));
+                tag.getCompoundOrEmpty("Blocks"));
     }
 
     private static BoundingBox boundingBox(int startX, int startZ, int stepX, int stepZ, int[] bases, int logs) {
@@ -196,14 +196,14 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
     /**
      * The Y of the highest ground block under a column of the palisade, from a top to a bottom (see {@link #isGround}).
      * A block of a natural feature (an ice spike, see {@link VillageClearing#NATURAL_FEATURES}) is not a ground block
-     * here: the column keeps its height in an ice spike, and the foundation replaces the ice under its base. If no
-     * ground block is there, bottom - 1.
+     * here: the column keeps its height in an ice spike, and the foundation replaces the ice under its base. A fence is
+     * not a ground block: the column keeps its height at the rail of a bridge. If no ground block is there, bottom - 1.
      */
     static int columnGround(BlockGetter level, BlockPos.MutableBlockPos pos, int x, int z, int top, int bottom) {
         for (int y = top; y >= bottom; y--) {
             pos.set(x, y, z);
             BlockState state = level.getBlockState(pos);
-            if (isGround(level, pos, state) && !VillageClearing.isFeature(state)) {
+            if (isGround(level, pos, state) && !state.is(BlockTags.FENCES) && !VillageClearing.isFeature(state)) {
                 return y;
             }
         }
@@ -212,11 +212,12 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
 
     /**
      * True if a block is a part of the ground: a block with a collision shape and no fluid. The logs and the leaves of
-     * a tree are not a part of the ground.
+     * a tree and the blocks of a giant mushroom are not a part of the ground.
      */
     static boolean isGround(BlockGetter level, BlockPos pos, BlockState state) {
         return !state.isAir() && state.getFluidState().isEmpty() && !state.is(BlockTags.LEAVES)
-                && !state.is(BlockTags.LOGS) && !state.getCollisionShape(level, pos).isEmpty();
+                && !state.is(BlockTags.LOGS) && !VillageClearing.isMushroom(state)
+                && !state.getCollisionShape(level, pos).isEmpty();
     }
 
     /** The X of the first column. */
@@ -265,7 +266,14 @@ public final class PalisadePiece extends StructurePiece implements PieceBeardifi
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

@@ -1,13 +1,13 @@
 name = "Chunky"
-filename = "Chunky-NeoForge-1.4.23.jar"
+filename = "Chunky-NeoForge-1.5.116.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/fALzjamp/versions/LuFhm4eU/Chunky-NeoForge-1.4.23.jar"
+url = "https://cdn.modrinth.com/data/fALzjamp/versions/6GAXXUsj/Chunky-NeoForge-1.5.116.jar"
 hash-format = "sha512"
-hash = "2db769dd723f243a21e1881e7c9f825e9c193da6f2bed454b70cb6fa9e51c57f63fdcf017c0657bbd26f7bba30815413e27c74d3c7be0783390a96ee9baa4bf7"
+hash = "7165fc0c202165ca934aa51390ac6e39fa6d370fdf64b7494c7713d8304970e77fb90eebb86bedcd5c2f5c41b58e626f130088b37939c05fd886b3853c99b58e"
 
 [update]
 [update.modrinth]
 mod-id = "fALzjamp"
-version = "LuFhm4eU"
+version = "6GAXXUsj"

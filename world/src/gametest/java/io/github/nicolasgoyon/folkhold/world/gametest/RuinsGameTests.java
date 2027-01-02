@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.SettlementState;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -12,9 +14,10 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,14 +27,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the destruction of a village. See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RuinsGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
 
@@ -39,14 +39,22 @@ public final class RuinsGameTests {
     }
 
     private static final BlockPos CHEST = new BlockPos(3, 1, 12);
+    /**
+     * The hearts of earlier tests at this distance or nearer go away before a test, in blocks. The bank chest of a
+     * village in ruins belongs to each active village with the chest in its area.
+     */
+    private static final double EARLIER_HEARTS_RADIUS = 256.0;
 
     private record Village(Settlement settlement, CaptainEntity captain) {
     }
 
     private static Village village(GameTestHelper helper) {
+        // A chest in ruins must not find the active village of an earlier test near it.
+        TestSupport.removeEarlierHearts(helper, helper.absolutePos(HEART), EARLIER_HEARTS_RADIUS);
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         CaptainEntity captain = TestSupport.spawnUnit(helper, ModEntities.CAPTAIN.get(), new BlockPos(4, 1, 4));
@@ -63,7 +71,7 @@ public final class RuinsGameTests {
     public static void captainThenHeartMakesRuins(GameTestHelper helper) {
         Village village = village(helper);
 
-        village.captain().kill();
+        village.captain().kill(helper.getLevel());
         boolean activeAfterCaptain = village.settlement().isActive();
         helper.setBlock(HEART, Blocks.AIR);
 
@@ -80,7 +88,7 @@ public final class RuinsGameTests {
 
         helper.setBlock(HEART, Blocks.AIR);
         boolean activeAfterHeart = village.settlement().isActive();
-        village.captain().kill();
+        village.captain().kill(helper.getLevel());
 
         helper.assertTrue(activeAfterHeart, "The village must stay active while its captain lives");
         helper.assertTrue(village.settlement().state() == SettlementState.RUINS, "The village must be ruins");
@@ -89,7 +97,7 @@ public final class RuinsGameTests {
 
     /** Counts the items of the bank chest of the test. */
     private static int count(GameTestHelper helper, Item item) {
-        BankChestBlockEntity chest = helper.getBlockEntity(CHEST);
+        BankChestBlockEntity chest = (BankChestBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(CHEST));
         int total = 0;
         for (int slot = 0; slot < chest.container().getContainerSize(); slot++) {
             ItemStack stack = chest.container().getItem(slot);
@@ -129,7 +137,7 @@ public final class RuinsGameTests {
 
     /** The captain dies, then the heart breaks: the village becomes ruins. */
     private static void ruin(GameTestHelper helper, Village village) {
-        village.captain().kill();
+        village.captain().kill(helper.getLevel());
         helper.setBlock(HEART, Blocks.AIR);
     }
 
@@ -163,7 +171,7 @@ public final class RuinsGameTests {
         player.setPos(chestPos.getX() + 0.5, chestPos.getY(), chestPos.getZ() + 1.5);
         BankChests.onConfirm(player, chestPos);
         boolean opened = player.containerMenu instanceof ChestMenu;
-        BankChestBlockEntity chest = helper.getBlockEntity(CHEST);
+        BankChestBlockEntity chest = (BankChestBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(CHEST));
         int taken = chest.container().removeItemType(Items.BREAD, 4).getCount();
 
         ruin(helper, village);
@@ -210,7 +218,7 @@ public final class RuinsGameTests {
         long treasury = data.treasury(village.settlement().factionId());
 
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        BankChests.onClose(helper.getBlockEntity(CHEST), player);
+        BankChests.onClose((BankChestBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(CHEST)), player);
         int afterClose = count(helper, Items.BREAD);
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.setBlock(CHEST, Blocks.AIR);
@@ -251,6 +259,43 @@ public final class RuinsGameTests {
         helper.assertTrue(stock == 10, "The bread must go back into the stock, found " + stock);
         helper.assertTrue(treasury == 100, "The emeralds must go back into the treasury, found " + treasury);
         helper.assertTrue(inChest == 0, "The chest must be empty");
+        helper.succeed();
+    }
+
+    /**
+     * Restore of ruins with no known heart, for example a far natural village that no player visited: the heart of
+     * the generation links to the settlement, and no second heart comes on the roof above it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 40, batch = "ruins_restore_generated")
+    public static void restoreUsesTheHeartOfTheGeneration(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        SettlementData data = SettlementData.get(level.getServer());
+        BlockPos pos = helper.absolutePos(HEART);
+        helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
+        BlockPos roof = HEART.above(3);
+        helper.setBlock(roof, Blocks.STONE);
+        Settlement settlement = new Settlement(UUID.randomUUID().toString(), pos.getX() >> 4, pos.getZ() >> 4,
+                "test_faction", "Far ruins", pos.getX(), pos.getZ());
+        settlement.setState(SettlementState.RUINS);
+        data.registry().add(settlement);
+
+        BlockPos heartPos = Settlements.restore(level, settlement);
+
+        boolean linked = level.getBlockEntity(pos) instanceof VillageHeartBlockEntity heart
+                && heart.getVillageId().toString().equals(settlement.id());
+        boolean second = level.getBlockState(helper.absolutePos(roof.above())).is(ModBlocks.VILLAGE_HEART.get());
+        boolean active = settlement.isActive();
+        int heartY = settlement.heartY();
+        helper.setBlock(HEART, Blocks.AIR);
+        helper.setBlock(roof, Blocks.AIR);
+        helper.setBlock(roof.above(), Blocks.AIR);
+        settlement.setState(SettlementState.RUINS);
+        data.setDirty();
+
+        helper.assertTrue(heartPos.equals(pos) && heartY == pos.getY() && linked,
+                "The restore must use the heart at " + pos + ", not " + heartPos);
+        helper.assertTrue(!second, "The restore must not put a second heart on the roof");
+        helper.assertTrue(active, "The settlement must be active");
         helper.succeed();
     }
 }

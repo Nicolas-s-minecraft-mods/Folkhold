@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the player wants to open a bank chest. The client shows the confirmation dialog of the pillage,
@@ -27,7 +27,7 @@ public record BankPillageRequestPayload(BlockPos pos, Component village, Compone
         int valueBefore, String tierAfter, int valueAfter, int guards, int archers) implements CustomPacketPayload {
 
     public static final Type<BankPillageRequestPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "bank_pillage_request"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "bank_pillage_request"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BankPillageRequestPayload> STREAM_CODEC = StreamCodec.of(
             (buf, payload) -> {

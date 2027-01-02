@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:weaver",
+  "tier": 2,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/weaver/weaver_great_loom_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/weaver/plains/weaver_great_loom_step2",
+    "birch": "folkhold_world:catalogue/valeholm/weaver/birch/weaver_great_loom_step2",
+    "savanna": "folkhold_world:catalogue/valeholm/weaver/savanna/weaver_great_loom_step2",
+    "desert": "folkhold_world:catalogue/valeholm/weaver/desert/weaver_great_loom_step2",
+    "swamp": "folkhold_world:catalogue/valeholm/weaver/swamp/weaver_great_loom_step2"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 16,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        2
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 4,
+    "work_blocks": 6
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

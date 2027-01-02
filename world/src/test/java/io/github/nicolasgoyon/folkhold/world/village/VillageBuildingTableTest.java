@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class VillageBuildingTableTest {
@@ -125,12 +125,13 @@ class VillageBuildingTableTest {
 
             assertTrue(rows.stream().noneMatch(row -> row.applies(4)), "A hamlet gets no row: " + rows);
             assertEquals(List.of("church", "tavern", "farmhouse"), kinds(rows, 5));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse", "stables"),
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "watermill", "farmhouse", "townhouse",
+                    "stables"),
                     kinds(rows, 9));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse",
-                    "townhouse_2", "manor", "stables"), kinds(rows, 13));
-            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "farmhouse", "townhouse",
-                    "townhouse_2", "manor", "manor_2", "stables"), kinds(rows, 20));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "town_hall", "watermill", "farmhouse",
+                    "townhouse", "townhouse_2", "manor", "stables"), kinds(rows, 13));
+            assertEquals(List.of("church", "tavern", VillageBuildings.MARKET, "town_hall", "watermill", "farmhouse",
+                    "townhouse", "townhouse_2", "manor", "manor_2", "stables"), kinds(rows, 20));
             assertEquals("plot_l_deep_edge", rows.stream().filter(row -> row.kind().equals("stables")).findFirst()
                     .orElseThrow().plot());
             for (VillageBuildingTable.PlanRow row : rows) {
@@ -142,7 +143,9 @@ class VillageBuildingTableTest {
         }
     }
 
-    /** A row reads its levels and its groups of ids. A row with no maximum level has all the levels from its minimum. */
+    /**
+     * A row reads its levels and its groups of ids. A row with no maximum level has all the levels from its minimum.
+     */
     @Test
     void planRowReadsItsLevelsAndGroups() {
         List<VillageBuildingTable.PlanRow> rows = VillageBuildingTable.parsePlan(JsonParser.parseString(
@@ -151,8 +154,8 @@ class VillageBuildingTableTest {
                 .getAsJsonObject());
 
         assertEquals(2, rows.size());
-        assertEquals(List.of(List.of(ResourceLocation.parse("a:b")),
-                List.of(ResourceLocation.parse("a:c"), ResourceLocation.parse("a:d"))), rows.get(0).buildings());
+        assertEquals(List.of(List.of(Identifier.parse("a:b")),
+                List.of(Identifier.parse("a:c"), Identifier.parse("a:d"))), rows.get(0).buildings());
         assertTrue(rows.get(0).applies(5) && rows.get(0).applies(8) && !rows.get(0).applies(9));
         assertTrue(rows.get(1).applies(20) && !rows.get(1).applies(8));
     }

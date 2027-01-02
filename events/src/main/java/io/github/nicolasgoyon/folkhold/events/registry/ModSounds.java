@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.events.registry;
 
 import io.github.nicolasgoyon.folkhold.events.FolkholdEvents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -25,7 +25,7 @@ public final class ModSounds {
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(
-                ResourceLocation.fromNamespaceAndPath(FolkholdEvents.MOD_ID, name)));
+                Identifier.fromNamespaceAndPath(FolkholdEvents.MOD_ID, name)));
     }
 
     public static void register(IEventBus modEventBus) {

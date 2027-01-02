@@ -6,7 +6,7 @@ import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /**
@@ -27,7 +27,8 @@ public final class FriendlyFire {
 
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof FactionUnit attacker
-                && (event.getEntity() instanceof AbstractVillager || isOfVillage(event.getEntity(), attacker.getVillagePos()))) {
+                && (event.getEntity() instanceof AbstractVillager
+                        || isOfVillage(event.getEntity(), attacker.getVillagePos()))) {
             event.setCanceled(true);
         }
     }

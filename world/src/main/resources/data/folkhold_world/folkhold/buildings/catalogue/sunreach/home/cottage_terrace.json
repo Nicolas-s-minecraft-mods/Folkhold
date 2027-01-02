@@ -1,6 +1,10 @@
 {
   "type": "home",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/sunreach/home/cottage_terrace_step2",
+    "3": "folkhold_world:catalogue/sunreach/home/cottage_terrace_step3"
+  },
   "styles": [
     "sunreach"
   ],
@@ -35,8 +39,7 @@
         0
       ],
       "facing": "north",
-      "form": "building",
-      "size": "standard"
+      "form": "building"
     },
     "beds": 3,
     "work_blocks": 2

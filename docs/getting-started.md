@@ -63,7 +63,11 @@ Other IDEs: IntelliJ IDEA can also open a dev container. The support depends on 
 
    The server starts, runs all GameTests, then stops. The result is in the console. The GameTest server uses the folder `dev/run-gametest`, with a new world for each run. It does not change the world of the dev server, `dev/run/world`. Each run also starts with the default options. The GameTest server does not watch the options files (`disableConfigWatcher = true` in `dev/run-gametest/config/fml.toml`). A GameTest sets an option in memory, and a reload of the file does not change this value.
 
+   To run only some tests, give the names of their batches: `./gradlew :dev:runGameTestServer -PgametestBatches=journal_map,journal_visit`. The name of the batch of a test is the value `batch` of its `@GameTest` annotation. A name that is not a batch stops the run with an error.
+
    To run one shard of the GameTests, as a job of the CI does, give the shard: `./gradlew :dev:runGameTestServer -PgametestShard=2/4`. See "GameTest shards" in "Continuous integration and releases".
+
+   To repeat a failure that depends on the order of the batches, save the log of the job of the CI to a file. Then give the file: `./gradlew :dev:runGameTestServer -PgametestOrder=/tmp/job.log`. The server runs only the batches of the log, in the same order (`GameTestOrder` in the GameTests of core). Remove the lines after the batch that failed for a shorter run.
 
 Without VS Code, use the scripts from a terminal on the host:
 
@@ -81,7 +85,7 @@ The scripts check that Docker runs. On Windows, if the computer has Docker Deskt
 | `core/` | Mod `folkhold_core`: shared library. Pure-Java simulation code goes in `core/src/main/java/.../core/sim`. |
 | `blocks/` | Mod `folkhold_blocks`: library of the blocks, with the behavior of similar vanilla blocks and no game logic. No dependency. |
 | `world/` | Mod `folkhold_world`: factions, villages, economy, quests. Depends on `core` and `blocks`. |
-| `balance/` | Mod `folkhold_balance`: limit of the fast nights of Slumber. Planned: farms, villagers, chunk loading. No dependency. |
+| `balance/` | Mod `folkhold_balance`: no rule in this version. Planned: farms, villagers, chunk loading. No dependency. |
 | `events/` | Mod `folkhold_events`: earthquakes, collapses. Depends on `core`. |
 | `dev/` | No code. Loads all mods in one game instance (client, server, GameTest server). |
 | `modpack/` | packwiz modpack. |
@@ -122,7 +126,7 @@ Run these commands in the container.
 ### 1. Prepare a Prism Launcher instance (one time)
 
 1. In Prism Launcher, click **Add Instance**.
-2. Select **Minecraft 1.21.1** and the loader **NeoForge 21.1.259** (the value of `neo_version` in `gradle.properties`).
+2. Select **Minecraft 26.1.2** and the loader **NeoForge 26.1.2.130** (the value of `neo_version` in `gradle.properties`).
 3. Name the instance `Folkhold-dev`.
 4. Start the instance one time, then close the game. Prism creates the game folder.
 
@@ -213,6 +217,26 @@ To see the work of the builders while the chunks are not loaded, start a site wi
 
 To see the handyman of a faction village at work, stand near the plaza of the village. Run `/time set 11000`: the handyman lights the 4 braziers of the plaza before the night. Run `/time set 0`: in the morning, the handyman puts out the braziers.
 
+## Building workshop
+
+The building workshop is a flat world with all the buildings of the mod. Change a building there, or load a schematic in its place. Then export the changed buildings and import them into the repository.
+
+1. Create a world: tab "World", then hold **Alt** and click "World Type" until it shows "Folkhold workshop". Accept the message about the experimental settings. The game puts the buildings on their plots in about 30 seconds.
+2. Press **U** to open the list. Search a name, or filter by culture, type, job, tier or state. Select a building, then click "Go there".
+3. Change the building. The blue box is the plot: 40 x 40 blocks. The gold box is the building: it follows your blocks, thus a building can have another size. The green box is the entrance. Do not use light gray concrete at the ground level: the workshop does not export it.
+4. To use a schematic, put the file (`.litematic`, `.schem` or `.nbt`) in the folder `schematics/` of the game. The menu "Folders" opens it. Then select a building and click "Building", "Load a schematic...".
+5. The menu "Definition" changes the type, the job, the tier, the cultures, the author, the source and the license. "New building" makes an empty plot for a building that the mod does not have.
+6. Click "Export". The zip is in the folder `folkhold/exports/` of the game, and has the changed buildings only.
+
+Import the zip into the repository, then check the buildings:
+
+```bash
+python3 scripts/buildings.py import buildings-<date>.zip
+python3 scripts/buildings.py check
+```
+
+The import refuses a building with no author, no source or no allowed license. The structure script does not change the imported buildings. To give a building back to the script, get its files from the script again: remove its metadata file, then run the script.
+
 ## Translations
 
 The mods support English and French. Each text that the player sees needs one key in `en_us.json` and in `fr_fr.json`. `./gradlew build` fails when a key is missing in one file. See [CONTRIBUTING.md](../CONTRIBUTING.md#translations).
@@ -221,7 +245,7 @@ The site of the project also has one file for each language (see [Site of the pr
 
 ## Structures
 
-The structure files of the village (`world/src/main/resources/data/folkhold_world/structure/village/`) come from a script. The script also writes the data files of the village structure. These files are the structure (`worldgen/structure/village.json`), its template pools, its processor lists and the tag of its biomes. Do not edit these files by hand. Change the script, then run it in the container:
+The structure files of the village (`world/src/main/resources/data/folkhold_world/structure/village/`) come from a script. The script also writes the data files of the village structure. These files are the structure (`worldgen/structure/village.json`), its template pools, its processor lists and the tag of its biomes. Do not edit these files by hand. Change the script, then run it in the container. The buildings of the [building workshop](#building-workshop) are the exception: the script does not write their files.
 
 ```bash
 python3 tools/structures/village.py
@@ -264,9 +288,9 @@ python3 tools/pixvox/export.py            # models/block/<model>.json and textur
 python3 tools/pixvox/export.py --review   # also the review boards, in build/pixvox
 ```
 
-A description can make more than one model. The brazier has a lit model (`brazier_lit`) and a model that does not burn (`brazier`). The building signs have a model for each kind of building (`building_sign_<kind>`). The quest board has a model for the board, a model for each paper and a model with all the papers for the item. The block states and the item models do not come from PixVox. Two descriptions also run as scripts and write the other resources of their blocks:
+A description can make more than one model. The brazier has a lit model (`brazier_lit`) and a model that does not burn (`brazier`). The signs have a model for each form and culture (`sign_frame_<culture>_<form>`), and each emblem has its own description in `tools/pixvox/emblems`. The quest board has a model for the board, a model for each paper and a model with all the papers for the item. The block states and the item models do not come from PixVox. Two descriptions also run as scripts and write the other resources of their blocks:
 
-- `building_signs.py`: the block states, the item models, the loot tables, the tag and the names of the signs.
+- `building_signs.py`: the block states, the items, the loot tables, the tags and the names of the signs. Each sign is one block.
 - `quest_board.py`: the multipart block state of the 9 parts of the board, the model of the other parts and the item model.
 
 ```bash
@@ -313,6 +337,10 @@ To use the folder for each build, put `cartofoldDir=/home/dev/cartofold` (an abs
 
 The published POM of `folkhold_world` (GitHub Packages) has a runtime dependency on `io.github.nicolasgoyon.cartofold:cartofold`. A project that uses `folkhold_world` must declare the ivy repository of `gradle/repositories.gradle`, or the GitHub Packages repository of Cartofold (token with `read:packages`).
 
+## Nightwork dependency
+
+The world mod compiles against the API of Nightwork (`nightwork_version` in `gradle.properties`). Nightwork is optional in the game. Gradle downloads the jar of its GitHub Release with no token. When the HEAD request of Gradle fails, put the jar in `<folder>/v<version>/nightwork-<version>.jar` and use `-PnightworkDir=<folder>`. When you change the version, change `modpack/mods/nightwork.pw.toml` too.
+
 ## Confee dependency
 
 The world mod and the events mod require Confee on the client: Confee gives the config screen of their client options. Gradle downloads the NeoForge jar of the GitHub Release of Confee with no token (`gradle/repositories.gradle`). `confee_version` in `gradle.properties` is the version of the mod, and `confee_release` is the tag of the release. Confee is not on Modrinth and has no Maven repository. Before the compilation, the task `verifyConfee` (`gradle/confee.gradle`) compares the sha256 of the jar with the hash in `modpack/mods/confee.pw.toml`.
@@ -355,7 +383,8 @@ After each green build of a push on `develop`, the site of the project contains 
 
 At each launch, packwiz-installer gets the latest build. It removes the jars of the earlier build. You do not import the instance again.
 
-- packwiz-installer does not change the version of NeoForge of the instance. When `modpack/pack.toml` changes the version of NeoForge, change it in the instance: **Edit**, **Version**, select NeoForge, then **Change version**.
+- When `modpack/pack.toml` changes the version of Minecraft or of NeoForge, packwiz-installer asks if you want to update the versions of the instance. Accept the update. The new versions apply at the next start.
+- After a change of the version of Minecraft, change LWJGL also. packwiz-installer does not change LWJGL, and a game with the wrong LWJGL does not start. In Prism Launcher, select **Edit**, **Version**, **LWJGL 3**, then **Change version**, and select the recommended version. If the game still does not start, import the instance again and copy the folder `saves` into it.
 - Use the dev instance for test worlds. A build of `develop` can change the data of a world.
 - `scripts/dev-instance.sh` makes the instance: `scripts/dev-instance.sh build/folkhold-dev-instance.zip <URL of pack.toml>`. `scripts/export-modpack.sh` writes the pack with a third argument: `scripts/export-modpack.sh build/folkhold-dev.mrpack <version> build/dev-pack`.
 
@@ -368,6 +397,14 @@ The site of the project is on GitHub Pages: <https://nicolas-s-minecraft-mods.gi
 | `site/page.html` | Template of the page of each language. The script replaces `$page_title` with the text of the key `page.title`. |
 | `site/lang/en_us.json`, `site/lang/fr_fr.json` | Texts of the pages. A text can contain HTML. The script gives the value of a field in braces, for example `{version}`. |
 | `site/static/` | Files that go to the root of the site with no change, for example `style.css`. |
+
+The site also contains the modpack of the newest published release, in the folder `pack/`. `scripts/release-pack.sh` makes these files. Their URLs do not contain the version:
+
+| URL | Content |
+| --- | --- |
+| <https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold-instance.zip> | Prism Launcher instance that updates itself from `pack.toml` before each start of the game. |
+| <https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/folkhold.mrpack> | The `.mrpack` file of the release, for the other launchers and for a server. |
+| <https://nicolas-s-minecraft-mods.github.io/Folkhold/pack/pack.toml> | packwiz pack with the Folkhold jars of the release. |
 
 The English page is `index.html`. The French page is `fr/index.html`. The notes come from the GitHub Releases, in English. The versions of Minecraft, NeoForge and GeckoLib come from `gradle.properties` at the tag of the latest release.
 
@@ -399,7 +436,7 @@ To add a language, add `site/lang/<language>.json` with all the keys of `en_us.j
   - A shard gets whole batches (the tests of one batch run together). The batches go to the shards by their measured time (`core/src/gametest/resources/folkhold_gametest_times.properties`), the longest first, each to the shard with the smallest total time. A batch that the file does not have counts 1 s. Thus a new test runs in one shard, and the shards stay near the same time. To measure again, take the times between the lines `Running test batch` of a full run.
   - Each run writes `dev/run-gametest/shard-report/all-tests.txt` (all the tests) and `shard-tests.txt` (the tests of the run). The job GameTests compares them.
   - Each shard job writes its failed required tests to `shard-report/failed-tests.txt` (`scripts/check_gametest_shards.py failures`), with an error annotation and a line of the job summary for each test. The job GameTests shows the failed tests of all the shards in its annotations and its summary.
-  - The tests of the earlier batches use the same cells as a later test. The framework removes only the blocks in the structure of the later test. A test that scans an area larger than its structure (for example the scan of a village heart) first removes the blocks of the earlier tests in this area (`TestSupport.clearEarlierBlocks`). Thus the result of a test does not depend on the batches before it in its shard.
+  - All the batches use the same cells. The framework removes only the blocks in the structure of the next test. Thus the first test of a batch removes all the blocks above the flat ground up to 64 blocks around the structures of its batch (`EarlierBlocks` in the GameTests of core). The beds, the signs and the village hearts of the earlier batches do not change the result of a test.
   - The tests of one batch start at the same time, in cells side by side. At its start, a test removes the units, the monsters and the villagers of the earlier tests near its cell (`TestSupport.sweep`). It also puts their settlements in ruins (`TestSupport.retireEarlierSettlements`). These two steps keep the entities and the settlements in the cells of the other running tests (`TestSupport.otherRunningAreas`). The test `TestSupportGameTests` runs 3 copies in one batch and checks this rule.
   - Some tests check the village of a position out of their area. Such a test first removes the hearts of the earlier tests near this position (`TestSupport.removeEarlierHearts`). The registry of the hearts keeps a heart of an earlier test, and this heart can own the position. A raid test does the same near its heart. The vanilla raid center is the middle of the claimed points of interest near the heart, also the points of earlier tests. The raid is at the village of the nearest heart to this center (`RaidShelterGameTests`).
   - A test of a share of random results uses a random source with a fixed seed when the code accepts one (for example `QuestSystem.offerDeliveries`). Then the test gives the same result on each run. A test with entities (for example the raid trials) cannot fix the seed of the entities. Such a test checks the majority of several trials, and its comment gives the probability of a wrong majority.
@@ -410,7 +447,7 @@ To add a language, add `site/lang/<language>.json` with all the keys of `en_us.j
 
 - "Run workflow" on the workflow **Build** has the input `release`. With this input, the run uses the version of the release and also makes the Maven files of the mods (artifact `folkhold-maven`). The run publishes nothing: use it to test a release build.
 - The shared steps of the workflows are composite actions in `.github/actions/`:
-  - `setup-gradle`: JDK 21 and Gradle.
+  - `setup-gradle`: JDK 25 and Gradle.
   - `setup-packwiz`: Go and packwiz.
   - `version`: the version of a build or of a release.
 - The workflow **Generated files** runs the tests of the scripts of `scripts/` and checks the output of the scripts of `tools/`.
@@ -448,4 +485,4 @@ If you use VS Code dev containers, also remove the container and the image `vsc-
 
 ## Without a container (alternative)
 
-If you prefer to run the game client from the IDE (`./gradlew :dev:runClient`), you need a JDK 21 on the host. IntelliJ IDEA can download one (File, Project Structure, SDK, Download JDK) into `~/.jdks`. Gradle then uses `~/.gradle` on the host (several GB). To clean up, delete these two folders.
+If you prefer to run the game client from the IDE (`./gradlew :dev:runClient`), you need a JDK 25 on the host. IntelliJ IDEA can download one (File, Project Structure, SDK, Download JDK) into `~/.jdks`. Gradle then uses `~/.gradle` on the host (several GB). To clean up, delete these two folders.

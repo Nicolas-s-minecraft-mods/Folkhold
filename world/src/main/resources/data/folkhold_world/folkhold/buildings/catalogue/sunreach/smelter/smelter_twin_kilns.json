@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:smelter",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/sunreach/smelter/smelter_twin_kilns_step2",
+    "3": "folkhold_world:catalogue/sunreach/smelter/smelter_twin_kilns_step3"
+  },
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/smelter/smelter_twin_kilns",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/smelter/plains/smelter_twin_kilns",
+    "birch": "folkhold_world:catalogue/sunreach/smelter/birch/smelter_twin_kilns",
+    "savanna": "folkhold_world:catalogue/sunreach/smelter/savanna/smelter_twin_kilns",
+    "desert": "folkhold_world:catalogue/sunreach/smelter/desert/smelter_twin_kilns",
+    "swamp": "folkhold_world:catalogue/sunreach/smelter/swamp/smelter_twin_kilns"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 13,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        4,
+        1
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 6
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

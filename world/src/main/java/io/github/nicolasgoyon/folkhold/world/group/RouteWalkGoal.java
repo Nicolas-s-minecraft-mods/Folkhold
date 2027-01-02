@@ -28,7 +28,8 @@ import net.minecraft.world.phys.Vec3;
  *       destination is known: the caravan yard of the market, or the heart at the plaza (see {@link CaravanStays}).
  *       The group arrives near the stop (see {@link GroupMaterializer#isAtDestination}).</li>
  *   <li>The merchant has the navigation of the faction units: its path to a target behind the walls of a village goes
- *       through a gate, and it opens the gate (see {@link io.github.nicolasgoyon.folkhold.world.entity.CaravanMerchant}).
+ *       through a gate, and it opens the gate (see
+ *       {@link io.github.nicolasgoyon.folkhold.world.entity.CaravanMerchant}).
  *       </li>
  *   <li>The merchant waits when a member of its group is farther than {@link #WAIT_DISTANCE}, for
  *       {@link #MAX_WAIT_TICKS} or less. Then it continues until all members are near again.</li>
@@ -189,7 +190,7 @@ public class RouteWalkGoal extends Goal {
                 : RoadNetwork.standY(level, route, targetProgress, x, z, ROAD_RADIUS);
         if (stuckTicks > STUCK_TICKS) {
             mob.getNavigation().stop();
-            mob.moveTo(x + 0.5, y, z + 0.5, mob.getYRot(), mob.getXRot());
+            mob.snapTo(x + 0.5, y, z + 0.5, mob.getYRot(), mob.getXRot());
             stuckTicks = 0;
             return;
         }

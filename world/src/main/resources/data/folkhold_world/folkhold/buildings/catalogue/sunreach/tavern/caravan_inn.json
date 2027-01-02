@@ -1,0 +1,48 @@
+{
+  "type": "tavern",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/tavern/caravan_inn",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/tavern/plains/caravan_inn",
+    "birch": "folkhold_world:catalogue/sunreach/tavern/birch/caravan_inn",
+    "savanna": "folkhold_world:catalogue/sunreach/tavern/savanna/caravan_inn",
+    "desert": "folkhold_world:catalogue/sunreach/tavern/desert/caravan_inn",
+    "swamp": "folkhold_world:catalogue/sunreach/tavern/swamp/caravan_inn"
+  },
+  "footprint": [
+    13,
+    13
+  ],
+  "height": 17,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        3,
+        6,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall"
+    },
+    "beds": 0,
+    "work_blocks": 11
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

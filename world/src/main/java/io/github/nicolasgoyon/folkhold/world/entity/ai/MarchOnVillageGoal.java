@@ -5,11 +5,17 @@ import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.village.RaidMarch;
 import io.github.nicolasgoyon.folkhold.world.village.VillageExits;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -30,6 +36,7 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -48,14 +55,17 @@ import net.neoforged.neoforge.event.EventHooks;
  *       {@link WorldConfig#RAID_GATE_BREAK_AFTER_SECONDS} seconds after its first hit breaks the gate column by
  *       column, as a zombie breaks a door, until the opening is as wide and as high as the raider (see
  *       {@link #breakGate}). When the gate is too narrow or too low for the raider with all its fence gates open, the
- *       raider also breaks the palisade next to the gate. The break follows the game rule {@code mobGriefing}.</li>
+ *       raider also breaks the palisade next to the gate. The break follows the game rule {@code mob_griefing}.</li>
  *   <li>A gate is open for a raider only when its open columns side by side are as wide as the raider, or as its
  *       vehicle, and as high (see {@link VillageExits.Approach#isOpen(net.minecraft.world.level.Level, double,
  *       double)}). The raider goes to the nearest gate that fits it with all its fence gates open (see
  *       {@link RaidMarch}).</li>
  *   <li>At {@link #ARRIVAL} blocks from the heart, the raider arrives and the goal stops: the vanilla goals of the
- *       raid move the raider in the village. After the arrival, the goal starts again only when the raider is
- *       outside the palisade.</li>
+ *       raid move the raider in the village. After the arrival, the goal starts again only when a wall is
+ *       between the raider and the heart (see {@link VillageWalls#isLockedOut}).</li>
+ *   <li>A raider refuses a gate that it has no path to, or no path through, and goes to another gate. A raider out of
+ *       the walls that refused all the gates {@link #MAX_ROUNDS} times leaves the raid, as a vanilla raider that stays
+ *       out of the village. Thus it does not keep the raid open.</li>
  *   <li>The navigation crosses the water: the raider swims across a river.</li>
  *   <li>When the raider has a target, the goal stops and the raider attacks. When it loses the target, the goal
  *       starts again. A raider outside the palisade with a target inside the palisade marches: the path to the
@@ -72,7 +82,25 @@ public class MarchOnVillageGoal extends Goal {
     private static final double RECRUIT_RADIUS = 16.0;
     /** The raider calculates a new path at this interval, in ticks. */
     private static final int PATH_INTERVAL = 40;
+    /** A raider with no way to the heart looks for a way again after this time, or when it opens a gate, in ticks. */
+    private static final int WAY_INTERVAL = 200;
     private static final double SPEED = 1.0;
+    /** A raider refuses a gate after this time with no complete path to its approach, in ticks. */
+    private static final int FAR_GATE_TICKS = 400;
+    /** A raider out of the walls leaves the raid when it refused all the gates this number of times. */
+    private static final int MAX_ROUNDS = 2;
+    /** The raider is behind a gate at this distance or nearer, in blocks. */
+    private static final double BEHIND_REACH = 1.5;
+    /**
+     * The length of the path search of the march, in blocks. The way from a gate to the heart goes around the buildings
+     * and the inner walls. With the search of the follow range (12 blocks for a vindicator), a raider stays behind an
+     * obstacle.
+     */
+    private static final float PATH_LENGTH = 128.0F;
+    /** The path finder visits this number of times the nodes of a vanilla mob: a village has many buildings. */
+    private static final float NODES_MULTIPLIER = 2.0F;
+    /** The length of the path search of a mob, in blocks: the value of the vanilla navigation. */
+    private static final float VANILLA_PATH_LENGTH = 16.0F;
     /** A raider forces a gate at this horizontal distance from the front of the gate, in blocks. */
     private static final double FORCE_REACH = 2.0;
     /**
@@ -120,6 +148,19 @@ public class MarchOnVillageGoal extends Goal {
     private boolean arrived;
     private int nextRecruit;
     private int nextPath;
+    private int nextWay;
+    /** The approaches of the gates with no path for the raider. */
+    private final Set<BlockPos> refused = new HashSet<>();
+    /** The age of the raider at the next check of the way to its target, in ticks. */
+    private int nextTargetCheck;
+    /** The result of the last check: a closed inner gate can be on the way to the target. */
+    private boolean targetBehindWall;
+    /** The number of times that the raider refused all the gates. */
+    private int rounds;
+    /** The time that the raider walks to each approach with no complete path, in ticks. */
+    private final Map<BlockPos, Integer> farGates = new HashMap<>();
+    /** The age of the raider at the last incomplete path to an approach, in ticks. */
+    private int farGateCheck;
 
     public MarchOnVillageGoal(Raider raider) {
         this.raider = raider;
@@ -139,7 +180,7 @@ public class MarchOnVillageGoal extends Goal {
         if (!marchesWithTarget(level)) {
             return false;
         }
-        if (arrived && !RaidMarch.isOutside(heart, VillageRaids.approaches(level, heart), raider.blockPosition())) {
+        if (arrived && !VillageRaids.walls(level, heart).isLockedOut(raider.blockPosition())) {
             return false;
         }
         arrived = isAtHeart();
@@ -158,7 +199,10 @@ public class MarchOnVillageGoal extends Goal {
 
     @Override
     public void start() {
+        raider.getNavigation().setRequiredPathLength(PATH_LENGTH);
+        raider.getNavigation().setMaxVisitedNodesMultiplier(NODES_MULTIPLIER);
         nextPath = 0;
+        nextWay = 0;
         entering = null;
         forcing = null;
     }
@@ -166,6 +210,8 @@ public class MarchOnVillageGoal extends Goal {
     @Override
     public void stop() {
         raider.getNavigation().stop();
+        raider.getNavigation().setRequiredPathLength(VANILLA_PATH_LENGTH);
+        raider.getNavigation().resetMaxVisitedNodesMultiplier();
         if (raider.level() instanceof ServerLevel level) {
             clearBreak(level);
         }
@@ -174,8 +220,9 @@ public class MarchOnVillageGoal extends Goal {
     }
 
     /**
-     * True if the target of the raider lets it march: the raider has no target, or the raider is outside the palisade
-     * and its target is inside. The raider then marches to a gate, and forces it when it is closed. In the other
+     * True if the target of the raider lets it march: the raider has no target, or the raider is outside a wall and its
+     * target is inside this wall. An inner wall that closes no ground counts when the raider does not see its target
+     * and has no complete path to it. The raider then marches to a gate, and forces it when it is closed. In the other
      * cases, the vanilla goals attack the target.
      */
     private boolean marchesWithTarget(ServerLevel level) {
@@ -183,9 +230,31 @@ public class MarchOnVillageGoal extends Goal {
         if (target == null) {
             return true;
         }
-        List<VillageExits.Approach> approaches = VillageRaids.approaches(level, heart);
-        return RaidMarch.isInside(heart, approaches, target.blockPosition())
-                && !RaidMarch.isInside(heart, approaches, raider.blockPosition());
+        VillageWalls walls = VillageRaids.walls(level, heart);
+        return walls.isGateBetween(raider.blockPosition(), target.blockPosition())
+                || isBehindInnerWall(level, walls, target);
+    }
+
+    /**
+     * True if a closed gate of an inner wall can be on the way to a target. The check runs each {@link #WAY_INTERVAL}.
+     */
+    private boolean isBehindInnerWall(ServerLevel level, VillageWalls walls, LivingEntity target) {
+        if (raider.getSensing().hasLineOfSight(target)) {
+            nextTargetCheck = 0;
+            targetBehindWall = false;
+            return false;
+        }
+        if (raider.tickCount >= nextTargetCheck) {
+            nextTargetCheck = raider.tickCount + WAY_INTERVAL;
+            targetBehindWall = walls.innerGates(raider.blockPosition()).stream()
+                    .anyMatch(approach -> !approach.isOpen(level, width(), height())) && !hasWayTo(target);
+        }
+        return targetBehindWall;
+    }
+
+    private boolean hasWayTo(LivingEntity target) {
+        Path way = raider.getNavigation().createPath(target, 1);
+        return way != null && way.canReach();
     }
 
     @Override
@@ -211,12 +280,45 @@ public class MarchOnVillageGoal extends Goal {
             return;
         }
         nextPath = raider.tickCount + PATH_INTERVAL;
-        RaidMarch.Leg leg = RaidMarch.next(heart, VillageRaids.approaches(level, heart),
-                approach -> approach.isOpen(level, width(), height()),
-                approach -> approach.fits(level, width(), height()), raider.blockPosition(), entering);
+        VillageWalls walls = VillageRaids.walls(level, heart);
+        Predicate<VillageExits.Approach> isOpen = approach -> approach.isOpen(level, width(), height());
+        Predicate<VillageExits.Approach> fits = approach -> !refused.contains(approach.point())
+                && approach.fits(level, width(), height());
+        if (!refused.isEmpty() && gatesAhead(walls).stream().noneMatch(fits)) {
+            refused.clear();
+            if (++rounds >= MAX_ROUNDS && !walls.isInside(raider.blockPosition())) {
+                // A raider that can join a raid joins the raid at its position again.
+                raider.setCanJoinRaid(false);
+                raid.removeFromRaid(level, raider, true);
+                return;
+            }
+        }
+        RaidMarch.Leg leg = RaidMarch.next(walls, isOpen, fits, raider.blockPosition(), entering);
+        if (leg.entering() == null && leg.target().equals(heart)) {
+            // A search for the heart replaces the target of the navigation: a raider on its way to a gate would start a
+            // new path each time.
+            Path way = raider.tickCount < nextWay ? null : raider.getNavigation().createPath(heart, 1);
+            if (way != null && way.canReach()) {
+                entering = null;
+                forcing = null;
+                raider.getNavigation().moveTo(way, SPEED);
+                return;
+            }
+            if (raider.tickCount >= nextWay) {
+                nextWay = raider.tickCount + WAY_INTERVAL;
+            }
+            leg = RaidMarch.nextInner(walls, isOpen, fits, raider.blockPosition(), entering);
+        }
         entering = leg.entering();
         forcing = leg.forcing();
+        if (entering != null && forcing == null) {
+            goThrough(walls.approachAt(entering));
+            return;
+        }
         BlockPos pos = leg.target();
+        if (!pos.equals(heart) && refusesFarGate(pos, forcing != null ? forcing.point() : pos)) {
+            return;
+        }
         if (!raider.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, SPEED)) {
             // No path at all: a step toward the target, as the vanilla march does.
             Vec3 step = DefaultRandomPos.getPosTowards(raider, 15, 4, Vec3.atBottomCenterOf(pos), Math.PI / 2.0);
@@ -227,11 +329,68 @@ public class MarchOnVillageGoal extends Goal {
     }
 
     /**
+     * The approaches of the next closed wall, or of the inner walls with openings when the raider is in all the others.
+     */
+    private List<VillageExits.Approach> gatesAhead(VillageWalls walls) {
+        List<VillageExits.Approach> next = walls.nextGates(raider.blockPosition());
+        return next.isEmpty() ? walls.innerGates(raider.blockPosition()) : next;
+    }
+
+    /**
+     * Refuses a gate that the raider has no complete path to for {@link #FAR_GATE_TICKS} ticks. An incomplete path can
+     * end at the wall, on the other side of the village.
+     *
+     * @param target   the target of the raider: the approach, or the front of the closed gate
+     * @param approach the approach of the gate
+     * @return true when the raider refuses the gate
+     */
+    private boolean refusesFarGate(BlockPos target, BlockPos approach) {
+        Path way = raider.getNavigation().createPath(target, 1);
+        if (way != null && way.canReach()) {
+            farGates.remove(approach);
+            return false;
+        }
+        int elapsed = Math.min(raider.tickCount - farGateCheck, PATH_INTERVAL);
+        farGateCheck = raider.tickCount;
+        if (farGates.merge(approach, elapsed, Integer::sum) < FAR_GATE_TICKS) {
+            return false;
+        }
+        farGates.remove(approach);
+        refused.add(approach);
+        entering = null;
+        forcing = null;
+        nextPath = 0;
+        return true;
+    }
+
+    /**
+     * Walks through an open gate: to the heart, or to the position behind the gate when the raider has no complete path
+     * to the heart. An incomplete path to the heart can end out of the wall, far from the gate. When the raider has no
+     * path through the gate, it refuses the gate and goes to another one.
+     */
+    private void goThrough(Optional<VillageExits.Approach> gate) {
+        Path way = raider.getNavigation().createPath(heart, 1);
+        if ((way == null || !way.canReach()) && gate.isPresent()) {
+            BlockPos behind = RaidMarch.behind(gate.get());
+            if (horizontalDistanceSqr(behind) > BEHIND_REACH * BEHIND_REACH) {
+                way = raider.getNavigation().createPath(behind, 1);
+                if (way == null || !way.canReach()) {
+                    refused.add(gate.get().point());
+                    entering = null;
+                    nextPath = 0;
+                    return;
+                }
+            }
+        }
+        raider.getNavigation().moveTo(way, SPEED);
+    }
+
+    /**
      * Forces the closed gate in front of the raider: the raider hits the gate, and after
      * {@link WorldConfig#RAID_GATE_FORCE_SECONDS} seconds in front of it, all the fence gates of the gate open, also
      * the stacked fence gates. A raider that comes back to the same gate in
      * {@link WorldConfig#RAID_GATE_FORCE_MEMORY_SECONDS} seconds continues from its time. Else it starts again from
-     * zero. A raider forces a gate also when the game rule {@code mobGriefing} is false: the gate opens, and no block
+     * zero. A raider forces a gate also when the game rule {@code mob_griefing} is false: the gate opens, and no block
      * breaks.
      *
      * <p>The raider is blocked at a gate from its first hit. When the gate was open while the raider was in front of
@@ -291,6 +450,7 @@ public class MarchOnVillageGoal extends Goal {
         forceGate = null;
         blockedOpened = true;
         nextPath = 0;
+        nextWay = 0;
         return false;
     }
 
@@ -354,6 +514,7 @@ public class MarchOnVillageGoal extends Goal {
         forceTicks = 0;
         forceGate = null;
         nextPath = 0;
+        nextWay = 0;
         return false;
     }
 
@@ -514,18 +675,17 @@ public class MarchOnVillageGoal extends Goal {
         if (!raider.hasActiveRaid() || raid == null || raid.isOver()) {
             return Optional.empty();
         }
-        return VillageRaids.heartOf(raid, raider.level());
+        return VillageRaids.heartOf(raid, (ServerLevel) raider.level());
     }
 
     /** The raiders near the raider with no raid join the raid, as in the vanilla march. */
     private void recruitNearby(Raid raid) {
-        if (!raid.isActive()) {
+        if (!raid.isActive() || !(raider.level() instanceof ServerLevel level)) {
             return;
         }
-        for (Raider other : raider.level().getEntitiesOfClass(Raider.class,
-                raider.getBoundingBox().inflate(RECRUIT_RADIUS),
-                other -> !other.hasActiveRaid() && Raids.canJoinRaid(other, raid))) {
-            raid.joinRaid(raid.getGroupsSpawned(), other, null, true);
+        for (Raider other : level.getEntitiesOfClass(Raider.class, raider.getBoundingBox().inflate(RECRUIT_RADIUS),
+                other -> !other.hasActiveRaid() && Raids.canJoinRaid(other))) {
+            raid.joinRaid(level, raid.getGroupsSpawned(), other, null, true);
         }
     }
 }

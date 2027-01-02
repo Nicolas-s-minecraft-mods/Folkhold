@@ -16,9 +16,9 @@ updates:
     commit-message:
       prefix: build
     ignore:
-      # NeoForge must stay on 21.1.x (Minecraft 1.21.1). Update it by hand in gradle.properties.
+      # NeoForge must stay on 26.1.2.x (Minecraft 26.1.2). Update it by hand in gradle.properties.
       - dependency-name: net.neoforged:neoforge
-      # The core tests use the gson of Minecraft 1.21.1 (2.10.1). Update it by hand with Minecraft.
+      # The core tests use the gson of Minecraft 26.1.2 (2.13.2). Update it by hand with Minecraft.
       - dependency-name: com.google.code.gson:gson
 
   - package-ecosystem: docker
@@ -29,6 +29,6 @@ updates:
     commit-message:
       prefix: build
     ignore:
-      # Minecraft 1.21.1 targets Java 21. Keep the JDK image on major version 21.
+      # Minecraft 26.1.2 targets Java 25. Keep the JDK image on major version 25.
       - dependency-name: eclipse-temurin
         update-types: ["version-update:semver-major"]

@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.entity.CaptainEntity;
@@ -11,22 +13,18 @@ import io.github.nicolasgoyon.folkhold.world.village.AlertState;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Pig;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.entity.animal.pig.Pig;
 
 /**
  * In-game tests for the captain. See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CaptainGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
 
@@ -36,7 +34,7 @@ public final class CaptainGameTests {
     private static VillageHeartBlockEntity placeHeart(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        return helper.getBlockEntity(HEART);
+        return (VillageHeartBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(HEART));
     }
 
     private static <T extends FactionUnit> T villageUnit(GameTestHelper helper, EntityType<T> type, BlockPos pos) {
@@ -52,7 +50,7 @@ public final class CaptainGameTests {
         CaptainEntity captain = villageUnit(helper, ModEntities.CAPTAIN.get(), new BlockPos(4, 1, 4));
         GuardEntity guard = villageUnit(helper, ModEntities.GUARD.get(), new BlockPos(6, 1, 4));
 
-        TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(guard.hasEffect(MobEffects.DAMAGE_BOOST),
+        TestSupport.succeedWhenAndRemove(helper, () -> helper.assertTrue(guard.hasEffect(MobEffects.STRENGTH),
                 "The guard must have Strength"), captain, guard);
     }
 
@@ -83,7 +81,7 @@ public final class CaptainGameTests {
             guards.add(villageUnit(helper, ModEntities.GUARD.get(), new BlockPos(2 + i * 3, 1, 12)));
         }
 
-        helper.runAfterDelay(5, captain::kill);
+        helper.runAfterDelay(5, () -> captain.kill(helper.getLevel()));
 
         List<Entity> all = new ArrayList<>(guards);
         all.add(captain);

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the village heart screen for one player. The player part comes first: the welcome, the
@@ -41,7 +41,7 @@ public record VillageHeartPayload(String settlementId, Component title, Componen
         Component advice, boolean adviceDanger, List<Section> sections) implements CustomPacketPayload {
 
     public static final Type<VillageHeartPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_heart"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_heart"));
 
     /** The service is available. */
     public static final int AVAILABLE = 0;

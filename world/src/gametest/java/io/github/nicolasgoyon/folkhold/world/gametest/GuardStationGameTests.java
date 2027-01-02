@@ -1,9 +1,12 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.GarrisonTraits;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.command.VillageGeneration;
@@ -19,10 +22,13 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import io.github.nicolasgoyon.folkhold.world.village.VillageGround;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.WallStations;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeOutlinePiece;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -35,12 +41,12 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,8 +56,6 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the day stations of the guards (see {@code VillageHeartBlockEntity#assignStations}): by day, the
@@ -60,7 +64,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * guards. A culture can give extra guards (see {@code culture_garrison} in the level table).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GuardStationGameTests {
     /** The number of the guards with no post in a city of the level {@link #CITY_LEVEL} with no extra guards. */
     private static final int CITY_GUARDS = 6;
@@ -98,10 +101,10 @@ public final class GuardStationGameTests {
 
     /**
      * By day, each guard with no post gets a station inside a gate or at the foot of a tower. Each gate has a guard
-     * near it, and the guards share the stations in turn. The anchor of the guard is its station, with the station radius. The night
-     * state gives each guard a night watch position, and the guard keeps its station. Then the guards walk to their
-     * stations. The test writes the distances
-     * of the guards to the heart in the log, at the spawn and at their stations.
+     * near it, and the guards share the stations in turn. The anchor of the guard is its station, with the station
+     * radius. The night state gives each guard a night watch position, and the guard keeps its station. Then the guards
+     * walk to their stations. The test writes the distances of the guards to the heart in the log, at the spawn and at
+     * their stations.
      */
     @GameTest(template = "village/center", timeoutTicks = WALK_TICKS + 100, batch = "guard_stations")
     public static void guardsKeepStationsAtTheGatesAndTowers(GameTestHelper helper) {
@@ -273,9 +276,10 @@ public final class GuardStationGameTests {
     }
 
     /**
-     * By day, the guards of a city keep stations at the gates and the towers of each wall: the first wall and the 2
-     * rings. The command places a city. Each wall has stations, and each wall gets 1 guard at least. The guards of the
-     * walls are in proportion to their stations (see {@link WallStations#shares}). The test turns the rounds off.
+     * By day, the guards of a city with a free outline keep stations at the gates of its inner walls and at the gates
+     * and the towers of its outer wall. The command places a city. A station near a gate of the outer wall is on
+     * the outer wall. The inner walls and the outer wall get 1 guard at least, in proportion to their stations (see
+     * {@link WallStations#shares}). The test turns the rounds off.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "guard_stations_walls")
     public static void guardsOfACityShareTheWalls(GameTestHelper helper) {
@@ -284,10 +288,12 @@ public final class GuardStationGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         TestSupport.setConfigForTest(helper, WorldConfig.ROUND_GUARD_SHARE, 0.0);
         CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(CITY_ORIGIN)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(CITY_ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                        .withSuppressedOutput();
         Set<String> before = new HashSet<>();
         SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
         VillageHeartBlockEntity[] heart = {null};
+        VillageGround[] ground = {null};
         List<BoundingBox> forced = new ArrayList<>();
         TestSupport.atTestEnd(helper, () -> {
             if (heart[0] != null) {
@@ -304,14 +310,16 @@ public final class GuardStationGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                            .get(Settlements.VILLAGE_STRUCTURE);
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                            .getValue(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());
                     StructureStart start = level.structureManager().getStructureAt(center, structure);
                     heart[0] = BlockPos.betweenClosedStream(start.getPieces().get(0).getBoundingBox())
                             .map(level::getBlockEntity).filter(VillageHeartBlockEntity.class::isInstance)
                             .map(VillageHeartBlockEntity.class::cast).findFirst().orElseThrow();
+                    ground[0] = start.getPieces().stream().filter(FreeOutlinePiece.class::isInstance)
+                            .map(FreeOutlinePiece.class::cast).findFirst().orElseThrow().ground();
                     forced.add(heart[0].scanArea(level));
                     forced.forEach(box -> setForced(level, box, true));
                 })
@@ -335,12 +343,28 @@ public final class GuardStationGameTests {
                             }
                         }
                     }
-                    FolkholdWorld.LOGGER.info("Guard walls: {} guards, stations of each wall {}, guards of each wall {}",
+                    FolkholdWorld.LOGGER.info("Guard walls: {} guards, stations of each wall {}, guards of each wall "
+                            + "{}",
                             guards.size(), walls.stream().map(wall -> wall.stream()
                                     .map(station -> Math.round(horizontal(station, heartPos))).toList()).toList(),
                             Arrays.toString(perWall));
-                    helper.assertTrue(walls.size() == 3 && walls.stream().noneMatch(List::isEmpty),
-                            "The city must have stations on 3 walls: " + walls);
+                    helper.assertTrue(walls.size() == 2 && walls.stream().noneMatch(List::isEmpty),
+                            "The city must have stations on its inner walls and on its outer wall: " + walls);
+                    int size = ground[0].outline().size();
+                    int outerGates = 0;
+                    for (WallSurface.Gateway gate : ground[0].outline().gates()) {
+                        BlockPos pos = new BlockPos(ground[0].minX() + gate.cell() % size, gate.height(),
+                                ground[0].minZ() + gate.cell() / size);
+                        // A gate with no free ground near it has no station.
+                        BlockPos nearest = walls.stream().flatMap(List::stream)
+                                .min(Comparator.comparingDouble(station -> horizontal(station, pos))).orElseThrow();
+                        if (horizontal(nearest, pos) <= MAX_WALL_DISTANCE) {
+                            helper.assertTrue(walls.get(1).contains(nearest), "The station " + nearest + " of the gate "
+                                    + pos + " must be on the outer wall: " + walls);
+                            outerGates++;
+                        }
+                    }
+                    helper.assertTrue(outerGates >= 1, "A gate of the outer wall must have a station: " + walls);
                     helper.assertTrue(guards.size() >= walls.size(), "The city must have a guard for each wall: "
                             + guards.size());
                     helper.assertTrue(Arrays.stream(perWall).allMatch(count -> count >= 1),
@@ -370,7 +394,8 @@ public final class GuardStationGameTests {
         MinecraftServer server = level.getServer();
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_GROWTH, false);
         CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(TOWN_ORIGIN)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(TOWN_ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER)
+                        .withSuppressedOutput();
         Set<String> before = new HashSet<>();
         SettlementData.get(server).registry().all().stream().map(Settlement::id).forEach(before::add);
         VillageHeartBlockEntity[] heart = {null};
@@ -408,8 +433,8 @@ public final class GuardStationGameTests {
                 .thenExecute(() -> {
                     Settlement settlement = SettlementData.get(server).registry().all().stream()
                             .filter(s -> !before.contains(s.id())).findFirst().orElseThrow();
-                    Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                            .get(Settlements.VILLAGE_STRUCTURE);
+                    Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                            .getValue(Settlements.VILLAGE_STRUCTURE);
                     BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                             settlement.x(), settlement.z()), settlement.z());
                     StructureStart start = level.structureManager().getStructureAt(center, structure);
@@ -429,9 +454,9 @@ public final class GuardStationGameTests {
                     BlockPos heartPos = heart[0].getBlockPos();
                     List<BlockPos> gates = heart[0].getLayout().gates();
                     List<String> wrong = new ArrayList<>();
-                    for (BlockPos gate : gates) {
+                    for (BlockPos gate : heart[0].floorGates()) {
                         BlockState state = level.getBlockState(gate);
-                        if (gates.contains(gate.below()) || !(state.getBlock() instanceof FenceGateBlock)) {
+                        if (!(state.getBlock() instanceof FenceGateBlock)) {
                             continue;
                         }
                         BlockPos watch = heart[0].gateWatchPosition(gate);
@@ -487,7 +512,8 @@ public final class GuardStationGameTests {
                             .map(guard -> "guard at " + guard.blockPosition().toShortString() + ", station "
                                     + guard.getStationPos() + ", night position " + guard.getNightPos())
                             .toList();
-                    FolkholdWorld.LOGGER.info("Gate watch walk: {} guards, {} ticks, {} guards far, {} ticks in a gate {}",
+                    FolkholdWorld.LOGGER.info("Gate watch walk: {} guards, {} ticks, {} guards far, {} ticks in a gate "
+                            + "{}",
                             guards(heart[0]).size(), nightTicks[0], far.size(), inGate.size(),
                             inGate.stream().limit(4).toList());
                     helper.assertTrue(inGate.isEmpty(), "No guard must go into a gate on its walk to its night "
@@ -550,7 +576,8 @@ public final class GuardStationGameTests {
                         && GarrisonRole.GUARD.count(garrison.forCulture(spec.cultureId()))
                                 == GarrisonRole.GUARD.count(garrison))
                 .findFirst()
-                .orElseThrow(() -> new GameTestAssertException("No faction of a culture with no extra guards"));
+                .orElseThrow(() -> helper.assertionException(Component.literal(
+                        "No faction of a culture with no extra guards")));
         Settlement settlement = Settlements.of(server, heart).orElseThrow();
         settlement.setFactionId(faction.id());
         heart.adoptSettlement(UUID.fromString(settlement.id()), faction.id(), settlement.name());

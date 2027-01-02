@@ -17,11 +17,11 @@ import net.minecraft.world.level.material.Fluids;
  * {@link PierPiece} and {@link PortPiece}). Each method changes a block only in the box of the generation, and never a
  * block with a block entity.
  */
-final class Decks {
+public final class Decks {
     /** The longest post under a deck, in blocks. */
     static final int MAX_DEPTH = 32;
     /** The free blocks above a deck. */
-    static final int HEADROOM = 2;
+    public static final int HEADROOM = 2;
     /** The most steps of a flight from a deck down into the water. */
     static final int MAX_STEPS = 8;
 
@@ -98,7 +98,7 @@ final class Decks {
      */
     static void flight(WorldGenLevel level, BoundingBox box, int x, int z, int deckY, int count, int stepX, int stepZ,
             BlockState stairs) {
-        Direction up = Direction.fromDelta(-stepX, 0, -stepZ);
+        Direction up = Direction.getNearest(-stepX, 0, -stepZ, null);
         for (int i = 0; i < count; i++) {
             BlockPos pos = new BlockPos(x + stepX * i, deckY - i, z + stepZ * i);
             if (!box.isInside(pos) || !canReplace(level.getBlockState(pos))) {

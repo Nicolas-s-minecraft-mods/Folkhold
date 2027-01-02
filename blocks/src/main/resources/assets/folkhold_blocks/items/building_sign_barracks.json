@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "folkhold_blocks:item/building_sign_barracks"
+  }
+}

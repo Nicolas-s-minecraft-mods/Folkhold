@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:dyer",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/sunreach/dyer/dyer_color_court_step2",
+    "3": "folkhold_world:catalogue/sunreach/dyer/dyer_color_court_step3"
+  },
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/dyer/dyer_color_court",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/dyer/plains/dyer_color_court",
+    "birch": "folkhold_world:catalogue/sunreach/dyer/birch/dyer_color_court",
+    "savanna": "folkhold_world:catalogue/sunreach/dyer/savanna/dyer_color_court",
+    "desert": "folkhold_world:catalogue/sunreach/dyer/desert/dyer_color_court",
+    "swamp": "folkhold_world:catalogue/sunreach/dyer/swamp/dyer_color_court"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        5,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

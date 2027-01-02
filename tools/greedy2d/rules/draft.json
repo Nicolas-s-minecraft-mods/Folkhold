@@ -1,0 +1,25 @@
+{
+  "name": "draft",
+  "extends": "baseline",
+  "description": "The draft of the village plan: plots of the large buildings before the lanes, a street in each band, bridge gates and pier gates, joined lanes and building tiers.",
+  "rules": {
+    "plaza_flat": {"enabled": true, "size": 15, "max_range": 2},
+    "ring_street": {"enabled": false},
+    "plaza_frontage": {"enabled": true},
+    "gate_spread": {"enabled": true},
+    "water_gates": {"enabled": true},
+    "two_banks": {"enabled": true},
+    "large_plots": {"enabled": true},
+    "band_street": {"enabled": true},
+    "lanes": {"enabled": true, "access_depth": "auto", "max_lanes": 80},
+    "building_slope": {"enabled": true, "long_side": 12, "long_step": 4},
+    "gate_rows": {"enabled": true, "reach": 2},
+    "floor_gap": {"enabled": true, "max": 5},
+    "small_footprints": {"enabled": true},
+    "any_ground": {"enabled": true, "max_slope": 5, "lane_reach": 40},
+    "joined_lanes": {"enabled": true},
+    "side_slope": {"enabled": true},
+    "fill_band": {"enabled": true, "cover": 0.3},
+    "tiers": {"enabled": true}
+  }
+}

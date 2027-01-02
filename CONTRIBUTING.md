@@ -31,6 +31,8 @@
 
 Do not push directly to `develop` or to `main`.
 
+Claude sessions also follow [docs/agent-workflow.md](docs/agent-workflow.md).
+
 ### Stacked pull requests
 
 Use a [stack of pull requests](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests) when a
@@ -136,7 +138,12 @@ of another person enters the repository only with a license that allows the dist
   source and the license. This file goes into the root of the jar, outside the data pack.
 - A build of another person is inspiration only. Do not copy a build with no license.
 
-`python3 scripts/buildings.py check` checks these rules. The CI runs it on each pull request (workflow "Generated
+`python3 scripts/buildings.py check` checks these rules. `python3 scripts/buildings.py import <zip>` imports an export of
+the building workshop, and writes the row and the line of a building of another person (see "Building workshop" in
+`docs/getting-started.md`).
+
+A schematic of another person in the schematics pack of the modpack follows the same license rules. See "Schematics
+of other authors" in `docs/research/schematics-pack.md`. The CI runs it on each pull request (workflow "Generated
 files"). A player can use any building in the folder `config/folkhold/buildings/` of his own game. The mod does not
 send these files to other players.
 
@@ -147,6 +154,7 @@ send these files to other players.
 - `javac` lints: all the lints are errors (`-Xlint:all -Werror`), except `this-escape`.
 - [Error Prone](https://errorprone.info): the bug patterns of the mods are errors. `ReferenceEquality` is off, because the game compares the registry objects and the entities by identity. To silence one finding, use `@SuppressWarnings("<pattern>")` on the smallest element with a comment that gives the reason.
 - [Spotless](https://github.com/diffplug/spotless): import order (one group in ASCII order, static imports first), unused imports, trailing spaces, tabs and the final newline. `./gradlew spotlessApply` fixes the files.
+- Line length: a line of Java code has 120 characters or less. The imports have no limit. `./gradlew checkLineLength` gives the lines that are too long.
 
 ## Versions and releases
 

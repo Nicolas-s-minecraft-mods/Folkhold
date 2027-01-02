@@ -1,9 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.village.building;
 
 import com.google.gson.JsonParser;
-import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
-import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -11,7 +9,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -28,7 +25,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.util.datafix.DataFixers;
@@ -46,16 +43,18 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
  * <ul>
  *   <li><b>Player folder</b> {@code config/folkhold/buildings/}: each file {@code <name>.json} is a building with the
  *       id {@code folkhold_local:<name>}. Its structure is the file {@code <name>.nbt}, {@code <name>.schem} or
- *       {@code <name>.litematic} next to it. The server reads the folder when it starts, after {@code /reload} and with {@code /folkhold buildings reload}. The game updates an
- *       older structure with the data fixer of its {@code DataVersion}. Limits: {@value #MAX_FILE_BYTES} bytes for a
- *       file, the NBT quota {@value #NBT_QUOTA} bytes, {@value BuildingFiles#MAX_SIZE} blocks on each axis.</li>
+ *       {@code <name>.litematic} next to it. The server reads the folder when it starts, after {@code /reload} and with
+ *       {@code /folkhold buildings reload}. The game updates an older structure with the data fixer of its
+ *       {@code DataVersion}. Limits: {@value #MAX_FILE_BYTES} bytes for a file, the NBT quota {@value #NBT_QUOTA}
+ *       bytes, {@value BuildingFiles#MAX_SIZE} blocks on each axis.</li>
  *   <li><b>Preparation</b>: the template of each building with another source than {@value #SCRIPT_SOURCE} gets these
  *       changes. The forbidden blocks become air and the entities go (see {@link TemplateTags#clean}). The markers of
  *       the structure blocks in the mode DATA give the entrance ({@code folkhold:entrance}) and the sign anchor
  *       ({@code folkhold:sign}) when the metadata does not give them. The building gets the door connector at its
  *       entrance and its sign at the sign anchor when the template does not have them.</li>
  *   <li>A prepared template of a data pack gets the id {@code folkhold_local:pack/<namespace>/<path>} (see
- *       {@link BuildingCatalogue#template}). The template of the data pack does not change.</li>
+ *       {@link BuildingCatalogue#template}). The template of the data pack does not change. A template that needs no
+ *       change keeps its id.</li>
  *   <li>Each problem is one log line. A problem of a file of the player folder also shows in the chat of the command
  *       {@code /folkhold buildings reload}.</li>
  * </ul>
@@ -78,10 +77,8 @@ public final class BuildingTemplates {
     private static final String LITEMATIC = ".litematic";
     /** The extensions of the structure files of the player folder, in the order of the search. */
     private static final List<String> EXTENSIONS = List.of(NBT, SCHEM, LITEMATIC);
-    /** The job sign block. */
-    private static final String JOB_SIGN = "folkhold_blocks:job_sign";
     /** The start of the id of a building sign block. */
-    private static final String BUILDING_SIGN = "folkhold_blocks:building_sign_";
+    public static final String BUILDING_SIGN = "folkhold_blocks:building_sign_";
 
     private BuildingTemplates() {
     }
@@ -113,34 +110,39 @@ public final class BuildingTemplates {
     public static List<BuildingCatalogue.Problem> prepare(MinecraftServer server, Path folder) {
         StructureTemplateManager templates = server.getStructureManager();
         HolderGetter<Block> blocks = server.registryAccess().lookupOrThrow(Registries.BLOCK);
-        Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
-        Map<ResourceLocation, BuildingMeta> local = loadFolder(folder, templates, blocks, problems);
-        Map<ResourceLocation, ResourceLocation> prepared = new LinkedHashMap<>();
-        Map<ResourceLocation, BuildingMeta> changed = new LinkedHashMap<>();
+        Map<Identifier, List<BuildingCatalogue.Problem>> problems = new LinkedHashMap<>();
+        Map<Identifier, BuildingMeta> local = loadFolder(folder, templates, blocks, problems);
+        Map<Identifier, Identifier> prepared = new LinkedHashMap<>();
+        Map<Identifier, BuildingMeta> changed = new LinkedHashMap<>();
         for (BuildingMeta meta : BuildingCatalogue.packs().values()) {
             if (meta.source().equals(SCRIPT_SOURCE)) {
                 continue;
             }
             BuildingMeta current = meta;
-            List<ResourceLocation> ids = new ArrayList<>();
+            List<Identifier> ids = new ArrayList<>();
             ids.add(meta.structure());
             ids.addAll(meta.variants().values());
-            for (ResourceLocation id : ids) {
+            for (Identifier id : ids) {
                 Optional<StructureTemplate> template = templates.get(id);
                 if (template.isEmpty()) {
                     continue;
                 }
                 CompoundTag tag = template.get().save(new CompoundTag());
+                CompoundTag source = tag.copy();
                 Optional<BuildingMeta> ready = prepareTag(current, tag, problem -> report(problems, problem));
                 if (ready.isPresent()) {
                     current = ready.get();
-                    ResourceLocation target = ResourceLocation.fromNamespaceAndPath(LOCAL, PACK + id.getNamespace()
+                    if (tag.equals(source)) {
+                        // The template has its connector and its sign: the game places it with its own id.
+                        continue;
+                    }
+                    Identifier target = Identifier.fromNamespaceAndPath(LOCAL, PACK + id.getNamespace()
                             + "/" + id.getPath());
                     templates.getOrCreate(target).load(blocks, tag);
                     prepared.put(id, target);
                 }
             }
-            if (current != meta) {
+            if (!current.equals(meta)) {
                 changed.put(meta.id(), current);
             }
         }
@@ -161,9 +163,9 @@ public final class BuildingTemplates {
      * @param problems  receives the problems of each file, by id
      * @return the buildings that load, by id
      */
-    static Map<ResourceLocation, BuildingMeta> loadFolder(Path folder, StructureTemplateManager templates,
-            HolderGetter<Block> blocks, Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems) {
-        Map<ResourceLocation, BuildingMeta> loaded = new LinkedHashMap<>();
+    static Map<Identifier, BuildingMeta> loadFolder(Path folder, StructureTemplateManager templates,
+            HolderGetter<Block> blocks, Map<Identifier, List<BuildingCatalogue.Problem>> problems) {
+        Map<Identifier, BuildingMeta> loaded = new LinkedHashMap<>();
         if (!Files.isDirectory(folder)) {
             return loaded;
         }
@@ -177,11 +179,11 @@ public final class BuildingTemplates {
         for (Path file : files) {
             String relative = folder.relativize(file).toString().replace('\\', '/');
             String name = relative.substring(0, relative.length() - JSON.length());
-            ResourceLocation id = ResourceLocation.tryBuild(LOCAL, name.toLowerCase(Locale.ROOT));
+            Identifier id = Identifier.tryBuild(LOCAL, name.toLowerCase(Locale.ROOT));
             if (id == null || !name.equals(id.getPath())) {
                 FolkholdWorld.LOGGER.error("[Folkhold] building file {}: the name must have only the characters a-z,"
                         + " 0-9, _, -, . and /", file);
-                report(problems, new BuildingCatalogue.Problem(ResourceLocation.fromNamespaceAndPath(LOCAL,
+                report(problems, new BuildingCatalogue.Problem(Identifier.fromNamespaceAndPath(LOCAL,
                         "invalid_name"), true, "the name of the file " + relative + " is not valid"));
                 continue;
             }
@@ -235,7 +237,7 @@ public final class BuildingTemplates {
      * @return the structure tag
      * @throws IOException for a file that the server cannot read
      */
-    static CompoundTag read(Path file) throws IOException {
+    public static CompoundTag read(Path file) throws IOException {
         if (!Files.isRegularFile(file)) {
             throw new BuildingFiles.BuildingFileException("no structure file " + file.getFileName());
         }
@@ -310,7 +312,8 @@ public final class BuildingTemplates {
         }
         sign.ifPresent(anchor -> placeSign(meta, tag, anchor, problems));
         BuildingMeta ready = new BuildingMeta(meta.id(), meta.type(), meta.job(), meta.tier(), meta.steps(),
-                meta.styles(), meta.structure(), meta.variants(), meta.width(), meta.depth(), meta.height(), entrance,
+                meta.cellar(), meta.styles(), meta.culture(), meta.replaces(), meta.structure(), meta.variants(),
+                meta.width(), meta.depth(), meta.height(), entrance,
                 entrance.map(value -> value.pos().getY()).orElse(meta.groundY()), meta.palette(), meta.paletteKeep(),
                 meta.foundation(), sign,
                 meta.beds(), meta.workBlocks(), meta.pools(), meta.author(), meta.source(), meta.license());
@@ -320,28 +323,18 @@ public final class BuildingTemplates {
     /**
      * Puts the job sign or the building sign of a building at its anchor, when the template has no such sign. The
      * mount of the anchor gives the form of the sign, and the style of the building gives the frame (see
-     * {@link #signFrame}). The size of the anchor goes on the sign, also on a sign of the template. A new sign with no
-     * size in the anchor gets the size of the building type (see {@link BuildingFiles#defaultSignSize}).
+     * {@link #signFrame}).
      */
     private static void placeSign(BuildingMeta meta, CompoundTag tag, BuildingMeta.Sign anchor,
             Consumer<BuildingCatalogue.Problem> problems) {
-        Map<String, String> facing = new HashMap<>(Map.of("facing", anchor.facing().getSerializedName(), "form",
-                anchor.mount(), "frame", signFrame(meta.styles())));
-        facing.put("size", anchor.size().orElse(BuildingFiles.defaultSignSize(meta.type())));
+        Map<String, String> properties = Map.of("facing", anchor.facing().getSerializedName(), "form", anchor.mount(),
+                "frame", signFrame(meta.styles()));
         if (meta.job().isPresent()) {
-            List<BlockPos> signs = TemplateTags.find(tag, JOB_SIGN);
-            if (!signs.isEmpty()) {
-                anchor.size().ifPresent(size -> signs.forEach(pos -> TemplateTags.setProperty(tag, pos, "size", size)));
-                return;
+            if (TemplateTags.find(tag, JobSigns::isJobSign).isEmpty()) {
+                String job = meta.job().get();
+                TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(JobSigns.blockId(job), properties),
+                        JobSigns.data(job));
             }
-            CompoundTag nbt = new CompoundTag();
-            nbt.putString("id", JOB_SIGN);
-            nbt.putString("job", meta.job().get());
-            Job job = EconomyData.jobs().get(meta.job().get());
-            if (job != null && !job.recipe().outputs().isEmpty()) {
-                nbt.putString("icon", job.recipe().outputs().get(0).item());
-            }
-            TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(JOB_SIGN, facing), nbt);
             return;
         }
         Optional<String> kind = signKind(meta.type());
@@ -351,11 +344,8 @@ public final class BuildingTemplates {
             return;
         }
         String block = BUILDING_SIGN + kind.get();
-        List<BlockPos> signs = TemplateTags.find(tag, block);
-        if (signs.isEmpty()) {
-            TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(block, facing), null);
-        } else {
-            anchor.size().ifPresent(size -> signs.forEach(pos -> TemplateTags.setProperty(tag, pos, "size", size)));
+        if (TemplateTags.find(tag, block).isEmpty()) {
+            TemplateTags.setBlock(tag, anchor.pos(), TemplateTags.state(block, properties), null);
         }
     }
 
@@ -374,16 +364,17 @@ public final class BuildingTemplates {
     }
 
     /** The kind of the building sign of a type, or empty for a type with no building sign. */
-    static Optional<String> signKind(String type) {
+    public static Optional<String> signKind(String type) {
         return Optional.ofNullable(switch (type) {
             case "home" -> "house";
-            case "storehouse", "barracks", "forge", "market", "bank", "mill", "tavern", "church", "stables", "town_hall" -> type;
+            case "storehouse", "barracks", "forge", "market", "bank", "mill", "tavern", "church", "stables",
+                    "town_hall" -> type;
             case "field" -> "farm";
             default -> null;
         });
     }
 
-    private static void report(Map<ResourceLocation, List<BuildingCatalogue.Problem>> problems,
+    private static void report(Map<Identifier, List<BuildingCatalogue.Problem>> problems,
             BuildingCatalogue.Problem problem) {
         BuildingCatalogue.log(problem);
         problems.computeIfAbsent(problem.id(), key -> new ArrayList<>()).add(problem);

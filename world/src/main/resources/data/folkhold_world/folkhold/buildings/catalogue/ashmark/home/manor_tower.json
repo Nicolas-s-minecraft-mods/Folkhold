@@ -1,6 +1,7 @@
 {
   "type": "home",
   "tier": 1,
+  "cellar": "folkhold_world:catalogue/ashmark/home/manor_tower_cellar",
   "styles": [
     "base"
   ],
@@ -35,8 +36,7 @@
         1
       ],
       "facing": "north",
-      "form": "building",
-      "size": "standard"
+      "form": "building"
     },
     "beds": 8,
     "work_blocks": 5

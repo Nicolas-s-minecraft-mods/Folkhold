@@ -1,29 +1,38 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
+import io.github.nicolasgoyon.folkhold.world.village.HangingGround;
+import io.github.nicolasgoyon.folkhold.world.village.TemplatePieces;
+import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the fill of the ground traps of a new village (see {@link GroundTrapFill}). Each scene is a ground
@@ -31,7 +40,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * cell (see {@link GroundTraps}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GroundTrapFillGameTests {
     private static final int ARENA = 32;
     private static final int DEPTH = 4;
@@ -74,6 +82,8 @@ public final class GroundTrapFillGameTests {
     /** The deep pond in the sand: 4 x 4 water sources, 2 blocks deep, with its surface 2 blocks below the ground. */
     private static final BlockPos SAND_POND = new BlockPos(22, 1, 22);
     private static final int SAND_POND_SIZE = 4;
+    /** The lowest hanging sand over the pond of the test of the hanging ground, at its corner. */
+    private static final BlockPos HANGING = new BlockPos(10, DEPTH - 1, 10);
     /** The test checks the scene again after this time, in ticks: a block of sand with no support falls before. */
     private static final int SETTLE_TICKS = 400;
 
@@ -99,6 +109,14 @@ public final class GroundTrapFillGameTests {
     private static final int DRY_CUT_MAX_Z = 20;
     /** The box of a building over the north end of the dry cut. The fill does not change it. */
     private static final BoundingBox BUILDING = new BoundingBox(8, 1, 6, 13, DEPTH + 4, 9);
+
+    /** The wide hole: a square hole in the ground. */
+    private static final int WIDE_MIN = 9;
+    private static final int WIDE_SIZE = 18;
+    private static final int WIDE_DEPTH = 7;
+
+    private static final Identifier TOWER_TEMPLATE
+            = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/plains/tower");
 
     private GroundTrapFillGameTests() {
     }
@@ -292,6 +310,54 @@ public final class GroundTrapFillGameTests {
     }
 
     /**
+     * A ground of sand over a pond of water sources, 2 blocks deep: the sand hangs over the water. The heart holds the
+     * hanging ground. The lowest sand of each column over the pond becomes sandstone, and the sand in the box of a
+     * template piece stays the same. Then the test changes a block next to the sand, as a builder does. After
+     * {@value #SETTLE_TICKS} ticks, the ground over the pond is in place, and the scene has no trap.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = SETTLE_TICKS + 20, batch = "ground_trap_fill_hanging",
+            skyAccess = true)
+    public static void hangingSandStaysInPlace(GameTestHelper helper) {
+        ground(helper);
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                setQuietly(helper, new BlockPos(x, DEPTH - 1, z), Blocks.SAND.defaultBlockState());
+                setQuietly(helper, new BlockPos(x, DEPTH, z), Blocks.SAND.defaultBlockState());
+            }
+        }
+        for (int x = 0; x < DEEP_SIZE; x++) {
+            for (int z = 0; z < DEEP_SIZE; z++) {
+                setQuietly(helper, HANGING.offset(x, -1, z), Blocks.WATER.defaultBlockState());
+                setQuietly(helper, HANGING.offset(x, -2, z), Blocks.WATER.defaultBlockState());
+            }
+        }
+        BlockPos kept = HANGING.offset(DEEP_SIZE - 1, 0, DEEP_SIZE - 1);
+        BlockPos corner = helper.absolutePos(BlockPos.ZERO);
+        BoundingBox arena = BoundingBox.fromCorners(corner, corner.offset(ARENA - 1, 0, ARENA - 1));
+        int held = HangingGround.hold(helper.getLevel(), helper.absolutePos(HEART), arena, area(helper),
+                List.of(absolute(helper, BoundingBox.fromCorners(kept, kept))));
+        helper.assertValueEqual(held, DEEP_SIZE * DEEP_SIZE - 1, "the number of held blocks");
+        helper.assertBlockPresent(Blocks.SANDSTONE, HANGING);
+        helper.assertBlockPresent(Blocks.SAND, HANGING.above());
+        helper.assertBlockPresent(Blocks.SAND, kept);
+        setQuietly(helper, kept, Blocks.SANDSTONE.defaultBlockState());
+        helper.setBlock(HANGING.above(2), Blocks.STONE);
+        helper.setBlock(HANGING.offset(-1, 1, 0), Blocks.STONE);
+        helper.runAtTickTime(SETTLE_TICKS, () -> {
+            for (int x = 0; x < DEEP_SIZE; x++) {
+                for (int z = 0; z < DEEP_SIZE; z++) {
+                    helper.assertBlockPresent(Blocks.SANDSTONE, HANGING.offset(x, 0, z));
+                    helper.assertBlockPresent(Blocks.SAND, HANGING.offset(x, 1, z));
+                }
+            }
+            GroundTraps.Result after = find(helper, false);
+            helper.assertTrue(after.trapCells() == 0, "The ground over the pond must stay in place: "
+                    + after.traps());
+            helper.succeed();
+        });
+    }
+
+    /**
      * A low bank of dry ground 2 blocks below the ground, next to a wide pond of sources at the same depth, with a
      * step out of the pond at its far end. The box of a tower with a stair covers the west half of the bank, as the
      * tower of the base town of seed {@code sqnew} (issue #1544). The check with no dry rule finds no trap: the bank
@@ -352,9 +418,9 @@ public final class GroundTrapFillGameTests {
             }
         }
         helper.assertTrue(stairs == 1, "The stair out of the low bank must be one block: " + stairs);
-        Villager villager = EntityType.VILLAGER.create(helper.getLevel());
+        Villager villager = EntityType.VILLAGER.create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
         TestSupport.atTestEnd(helper, villager::discard);
-        villager.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(ON_BANK)));
+        villager.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(ON_BANK)));
         helper.getLevel().addFreshEntity(villager);
         helper.runAtTickTime(WAY_TICKS, () -> {
             helper.assertTrue(FolkNavigation.hasWay(villager, heart, BlockedVillagers.HEART_DISTANCE),
@@ -391,6 +457,86 @@ public final class GroundTrapFillGameTests {
             }
         }
         helper.assertTrue(south == 1, "The stair must be one block far from the building: " + south);
+        helper.succeed();
+    }
+
+    /**
+     * The mouth of a wide and deep cave: a hole of {@value #WIDE_SIZE} x {@value #WIDE_SIZE} blocks,
+     * {@value #WIDE_DEPTH} blocks deep. The covers go on across the hole: 1 round closes it at the level of its rim.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_wide", skyAccess = true)
+    public static void wideDeepHoleClosesInOneRound(GameTestHelper helper) {
+        TestSupport.buildFloor(helper, ARENA);
+        for (int x = 0; x < ARENA; x++) {
+            for (int z = 0; z < ARENA; z++) {
+                boolean hole = x >= WIDE_MIN && x < WIDE_MIN + WIDE_SIZE && z >= WIDE_MIN && z < WIDE_MIN + WIDE_SIZE;
+                for (int y = 1; y <= WIDE_DEPTH && !hole; y++) {
+                    setQuietly(helper, new BlockPos(x, y, z), Blocks.STONE.defaultBlockState());
+                }
+            }
+        }
+        TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosedStream(helper.absolutePos(new BlockPos(0, 1, 0)),
+                helper.absolutePos(new BlockPos(ARENA - 1, WIDE_DEPTH, ARENA - 1))).forEach(pos -> helper.getLevel()
+                        .setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS)));
+        GroundTrapFill.Report report = GroundTrapFill.fill(helper.getLevel(),
+                helper.absolutePos(new BlockPos(3, WIDE_DEPTH + 1, 3)), area(helper), WallZones.NONE, pos -> false,
+                List.of(), true);
+        helper.assertTrue(report.before() == WIDE_SIZE * WIDE_SIZE && report.after() == 0 && report.rounds() == 1
+                && report.covers() == WIDE_SIZE * WIDE_SIZE, "1 round must close the hole: " + report);
+        for (int x = 0; x < WIDE_SIZE; x++) {
+            for (int z = 0; z < WIDE_SIZE; z++) {
+                BlockPos lid = new BlockPos(WIDE_MIN + x, WIDE_DEPTH, WIDE_MIN + z);
+                helper.assertTrue(!helper.getBlockState(lid).isAir() && helper.getBlockState(lid.below()).isAir()
+                        && helper.getBlockState(lid.above()).isAir(),
+                        "A cover must be at the level of the rim: " + lid);
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A low place in the columns of a tower with no block, next to its stair: the terrain is there. The fill closes the
+     * low place, also in the box of the tower, and each block of the tower stays.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_trap_fill_tower", skyAccess = true)
+    public static void lowPlaceNextToTheStairOfATowerCloses(GameTestHelper helper) {
+        ground(helper);
+        ServerLevel level = helper.getLevel();
+        VillageReference reference = new VillageReference(List.of(new VillageReference.Piece(TOWER_TEMPLATE,
+                helper.absolutePos(new BlockPos(12, DEPTH, 12)), Rotation.NONE)),
+                List.of(), Optional.of(absolute(helper, new BoundingBox(0, 1, 0, ARENA - 1, DEPTH + 12, ARENA - 1))));
+        StructureTemplate template = level.getStructureManager().get(TOWER_TEMPLATE).orElseThrow();
+        TemplatePieces pieces = TemplatePieces.of(level.getStructureManager(), reference);
+        BoundingBox box = pieces.boxes().getFirst();
+        template.placeInWorld(level, reference.pieces().getFirst().origin(), reference.pieces().getFirst().origin(),
+                new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosedStream(box).forEach(pos -> level.setBlock(pos,
+                Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS)));
+        int low = helper.absolutePos(new BlockPos(0, 1, 0)).getY();
+        int dug = 0;
+        for (int x = box.minX(); x <= box.maxX(); x++) {
+            for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                int column = x;
+                int row = z;
+                if (IntStream.rangeClosed(box.minY(), box.maxY()).noneMatch(y -> pieces.contains(new BlockPos(column, y,
+                        row)))) {
+                    dug++;
+                    for (int y = low; y < low + DEPTH; y++) {
+                        level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                }
+            }
+        }
+        Map<BlockPos, BlockState> before = new HashMap<>();
+        BlockPos.betweenClosedStream(box).map(BlockPos::immutable).filter(pieces::contains)
+                .forEach(pos -> before.put(pos, level.getBlockState(pos)));
+        GroundTrapFill.Report report = GroundTrapFill.fill(level, helper.absolutePos(HEART), reference, true,
+                false, true,
+                true, true);
+        helper.assertTrue(dug > 4 && report.before() > 0 && report.after() == 0, "The low place of " + dug
+                + " columns must close: " + report);
+        before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos).equals(state),
+                "The tower must stay: " + pos + " " + state));
         helper.succeed();
     }
 

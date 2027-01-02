@@ -23,7 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -70,11 +70,13 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *       cactus is in a zone, the full group goes.</li>
  *   <li>Each other block of a tree (the leaves, the vines, the cocoa pods, the bee nests, the propagules) belongs to
  *       the nearest trunk. The distance is the number of steps from face to face through the blocks of the trees. When
- *       a block is at the same distance from a trunk that goes and from a trunk that stays, it belongs to the trunk that
- *       stays. A block that goes with its trunk goes.</li>
+ *       a block is at the same distance from a trunk that goes and from a trunk that stays, it belongs to the trunk
+ *       that stays. A block that goes with its trunk goes.</li>
  *   <li>A block of a tree that is not a trunk block goes when it is in a zone, also when its trunk stays: the leaves
  *       of a tree out of the zone that hang over a street or a house.</li>
  * </ol>
+ *
+ * <p>A giant mushroom is a tree: its stem is the trunk, and its cap is the leaves.
  *
  * <p>Limits of this rule: the trunks of two trees that touch are one trunk, so both trees go (for example in a dark
  * forest or in a mangrove swamp). The leaves with no trunk block in the box of the clearing stay out of the zones. The
@@ -83,10 +85,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * <p>The clearing keeps:
  *
  * <ul>
- *   <li>the blocks of the structure pieces (see {@link VillageRepairs#expectedBlocks}). In a piece, the clearing removes
- *       a block of a tree only where the piece has air.</li>
- *   <li>the columns of the palisade, also their logs above the reference of the repairs. The leaves, the vines and the
- *       blocks of the natural features on a column go.</li>
+ *   <li>the blocks of the structure pieces (see {@link VillageRepairs#expectedBlocks}). In a piece, the clearing
+ *       removes a block of a tree only where the piece has air.</li>
+ *   <li>the columns of the palisade, also their logs above the reference of the repairs. The leaves, the vines, the
+ *       giant mushrooms and the blocks of the natural features on a column go.</li>
  *   <li>the blocks under the template pieces: their foundations and their stilts over water.</li>
  *   <li>the logs in the boxes of the piers: their posts.</li>
  *   <li>the blocks of the players and of the construction sites (see {@link VillageRepairData#keeps}).</li>
@@ -109,8 +111,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  *       top of the terrain, and it is not lower than the base of the palisade.</li>
  *   <li>the flat terrain in front of and behind each gate, larger by {@link #GATE_MARGIN} blocks, and the paths of
  *       the gates. The ground is the top of the terrain, and it is not lower than the lowest layer of the box.</li>
- *   <li>a street, and {@link #STREET_SIDE} block on each side of it. The ground is the top of the terrain, and it is not
- *       lower than the surface of the terrain that the generator of the level gives with no structure.</li>
+ *   <li>a street, and {@link #STREET_SIDE} block on each side of it. The ground is the top of the terrain, and it is
+ *       not lower than the surface of the terrain that the generator of the level gives with no structure.</li>
  * </ul>
  *
  * <p>The top of the terrain is the highest block of the column that is not air, a block of a natural feature, a block
@@ -131,7 +133,7 @@ public final class VillageClearing {
      * of the ice spikes and of the icebergs. A data pack can add blocks.
      */
     public static final TagKey<Block> NATURAL_FEATURES = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_clearing_features"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_clearing_features"));
     /** The zone of a template piece goes this number of blocks around its box. */
     public static final int PIECE_MARGIN = 2;
     /** The zone of a street goes this number of blocks on each side of it. */
@@ -172,7 +174,7 @@ public final class VillageClearing {
     private static final byte KIND = 3;
     /** The flag of a block of a tree in a zone. */
     private static final byte IN_ZONE = 4;
-    /** The flag of natural leaves: leaves that a tree grew, not leaves that a player placed. */
+    /** The flag of natural leaves: leaves that a tree grew (not a player), or the cap of a giant mushroom. */
     private static final byte NATURAL_LEAVES = 8;
     /** The label of a block that goes with its trunk. */
     private static final byte GOES = 1;
@@ -321,8 +323,8 @@ public final class VillageClearing {
     private static Long2ByteOpenHashMap trees(ServerLevel level, BoundingBox box, Kept kept, Zones zones,
             LongList features) {
         Long2ByteOpenHashMap trees = new Long2ByteOpenHashMap();
-        int minY = Math.max(box.minY(), level.getMinBuildHeight());
-        int maxY = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
+        int minY = Math.max(box.minY(), level.getMinY());
+        int maxY = Math.min(box.maxY(), (level.getMaxY() + 1) - 1);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int chunkX = SectionPos.blockToSectionCoord(box.minX());
                 chunkX <= SectionPos.blockToSectionCoord(box.maxX()); chunkX++) {
@@ -357,7 +359,7 @@ public final class VillageClearing {
                                 }
                                 byte kind = state.is(Blocks.CACTUS) ? CACTUS : isTrunk(state) ? TRUNK : OTHER;
                                 byte flags = zones.contains(level, pos) ? IN_ZONE : 0;
-                                if (state.is(BlockTags.LEAVES)) {
+                                if (state.is(BlockTags.LEAVES) || isMushroomCap(state)) {
                                     flags |= NATURAL_LEAVES;
                                 }
                                 trees.put(pos.asLong(), (byte) (kind | flags));
@@ -492,8 +494,8 @@ public final class VillageClearing {
         Map<BlockPos, BlockState> expected = VillageRepairs.expectedBlocks(level, reference);
         VillageRepairData data = VillageRepairData.get(level);
         BlockState snow = Blocks.SNOW_BLOCK.defaultBlockState();
-        int minY = Math.max(box.minY(), level.getMinBuildHeight());
-        int maxY = Math.min(box.maxY(), level.getMaxBuildHeight() - 1);
+        int minY = Math.max(box.minY(), level.getMinY());
+        int maxY = Math.min(box.maxY(), (level.getMaxY() + 1) - 1);
         int replaced = 0;
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), minY, box.minZ(), box.maxX(), maxY, box.maxZ())) {
             if (!level.getBlockState(pos).is(Blocks.POWDER_SNOW) || data.keeps(heart, pos)) {
@@ -510,13 +512,24 @@ public final class VillageClearing {
     }
 
     /**
-     * True for a block that the clearing removes: a block of a tree (a log, leaves, a vine, a cocoa pod, a bee nest, the
-     * roots or a propagule of a mangrove) or a cactus.
+     * True for a block that the clearing removes: a block of a tree (a log, leaves, a vine, a cocoa pod, a bee nest,
+     * the roots or a propagule of a mangrove, a block of a giant mushroom) or a cactus.
      */
     static boolean isCleared(BlockState state) {
         return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.VINE)
                 || state.is(Blocks.COCOA) || state.is(Blocks.BEE_NEST) || state.is(Blocks.MANGROVE_ROOTS)
-                || state.is(Blocks.MANGROVE_PROPAGULE) || state.is(Blocks.CACTUS);
+                || state.is(Blocks.MANGROVE_PROPAGULE) || state.is(Blocks.CACTUS)
+                || isMushroom(state);
+    }
+
+    /** True for a block of a giant mushroom: its stem or its cap. */
+    public static boolean isMushroom(BlockState state) {
+        return state.is(Blocks.MUSHROOM_STEM) || isMushroomCap(state);
+    }
+
+    /** True for a block of the cap of a giant mushroom. */
+    private static boolean isMushroomCap(BlockState state) {
+        return state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK);
     }
 
     /** True for a block of a natural feature: a block of the tag {@link #NATURAL_FEATURES}. */
@@ -540,9 +553,9 @@ public final class VillageClearing {
         return state.hasProperty(BlockStateProperties.PERSISTENT) && state.getValue(BlockStateProperties.PERSISTENT);
     }
 
-    /** True for a block of the trunk of a tree: a log or a root of a mangrove. */
+    /** True for a block of the trunk of a tree: a log, a root of a mangrove or the stem of a giant mushroom. */
     private static boolean isTrunk(BlockState state) {
-        return state.is(BlockTags.LOGS) || state.is(Blocks.MANGROVE_ROOTS);
+        return state.is(BlockTags.LOGS) || state.is(Blocks.MANGROVE_ROOTS) || state.is(Blocks.MUSHROOM_STEM);
     }
 
     /**
@@ -552,7 +565,7 @@ public final class VillageClearing {
      * @param data       the repair data of the level
      * @param expected   the blocks of the structure pieces
      * @param pieceBoxes the boxes of the template pieces
-     * @param palisade   the columns of the palisade, as {@link ChunkPos#asLong} of their X and Z
+     * @param palisade   the columns of the palisade, as {@link ChunkPos#pack(int, int)} of their X and Z
      * @param piers      the boxes of the piers
      */
     private record Kept(BlockPos heart, VillageRepairData data, Map<BlockPos, BlockState> expected,
@@ -561,7 +574,7 @@ public final class VillageClearing {
         static Kept of(ServerLevel level, BlockPos heart, VillageReference reference) {
             Set<Long> palisade = new HashSet<>();
             for (BlockPos column : reference.palisadeBlocks().keySet()) {
-                palisade.add(ChunkPos.asLong(column.getX(), column.getZ()));
+                palisade.add(ChunkPos.pack(column.getX(), column.getZ()));
             }
             return new Kept(heart, VillageRepairData.get(level), VillageRepairs.expectedBlocks(level, reference),
                     VillageClearing.pieceBoxes(level, reference), palisade, reference.piers());
@@ -574,8 +587,8 @@ public final class VillageClearing {
 
         /** True if the clearing keeps the block of a tree at a position. */
         boolean keeps(BlockPos pos, BlockState state) {
-            if (palisade.contains(ChunkPos.asLong(pos.getX(), pos.getZ())) && !state.is(BlockTags.LEAVES)
-                    && !state.is(Blocks.VINE) && !isFeature(state)) {
+            if (palisade.contains(ChunkPos.pack(pos.getX(), pos.getZ())) && !state.is(BlockTags.LEAVES)
+                    && !state.is(Blocks.VINE) && !isMushroom(state) && !isFeature(state)) {
                 return true;
             }
             BlockState wanted = expected.get(pos);
@@ -681,7 +694,7 @@ public final class VillageClearing {
                 return NO_GROUND;
             }
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int y = Math.min(box.maxY(), level.getMaxBuildHeight() - 1); y > limit; y--) {
+            for (int y = Math.min(box.maxY(), (level.getMaxY() + 1) - 1); y > limit; y--) {
                 if (isFeatureGround(level.getBlockState(pos.set(x, y, z)))) {
                     return y;
                 }

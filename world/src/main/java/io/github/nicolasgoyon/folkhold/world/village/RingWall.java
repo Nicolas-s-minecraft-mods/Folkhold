@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.RingDistricts;
+import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSize;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -13,6 +14,10 @@ import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeOutlinePiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreePlotPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeRings;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadeBlocks;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.RingBands;
@@ -39,8 +44,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
@@ -143,9 +147,23 @@ public final class RingWall {
         public Optional<VillageReference> reference(ServerLevel level) {
             if (reference == null) {
                 List<StructurePiece> parts = startedPieces(level);
-                reference = parts.isEmpty() ? null : referenceOf(level, parts);
+                reference = parts.isEmpty() ? null : referenceOf(level, parts).withGrounds(closedGrounds());
             }
             return Optional.ofNullable(reference);
+        }
+
+        /** The ground in each planned wall of a village with a free outline, when all the parts have a site. */
+        private List<VillageGround> closedGrounds() {
+            List<VillageGround> grounds = new ArrayList<>();
+            int open = parts(pieces).stream().mapToInt(Part::first).filter(first -> !started.contains(first)).min()
+                    .orElse(pieces.size());
+            // The outline of a wall is the last piece of its plan.
+            for (StructurePiece piece : pieces.subList(0, open)) {
+                if (piece instanceof FreeOutlinePiece outline) {
+                    grounds.add(outline.ground());
+                }
+            }
+            return grounds;
         }
 
         /**
@@ -190,7 +208,8 @@ public final class RingWall {
             if (saved != null) {
                 tag.put("Pieces", saved.copy());
             } else if (level != null) {
-                tag.put("Pieces", new PiecesContainer(pieces).save(StructurePieceSerializationContext.fromLevel(level)));
+                tag.put("Pieces", new PiecesContainer(pieces)
+                        .save(StructurePieceSerializationContext.fromLevel(level)));
             }
             tag.put("Started", new IntArrayTag(started.stream().mapToInt(Integer::intValue).toArray()));
             return tag;
@@ -199,8 +218,8 @@ public final class RingWall {
         /** Reads the plans from NBT data (see {@link #save}). The pieces load at the first read with a level. */
         public void load(CompoundTag tag) {
             clear();
-            saved = tag.getList("Pieces", Tag.TAG_COMPOUND);
-            for (int index : tag.getIntArray("Started")) {
+            saved = tag.getListOrEmpty("Pieces");
+            for (int index : tag.getIntArray("Started").orElse(new int[0])) {
                 started.add(index);
             }
         }
@@ -221,12 +240,19 @@ public final class RingWall {
      * @param start   the start chunk of the village
      * @param center  the middle of the plaza, on its surface
      * @param plaza   the plaza piece of the village: the plan of the band turns with it, or empty for no band streets
+     * @param outline the ground of a village with a free outline, or empty for another village
      */
     public record Site(FortifiedVillageStructure.Variant variant, ChunkPos start, BlockPos center,
-            Optional<PoolElementStructurePiece> plaza) {
+            Optional<PoolElementStructurePiece> plaza, Optional<FreeOutlinePiece> outline) {
+        /** The site of a village with no free outline. */
+        public Site(FortifiedVillageStructure.Variant variant, ChunkPos start, BlockPos center,
+                Optional<PoolElementStructurePiece> plaza) {
+            this(variant, start, center, plaza, Optional.empty());
+        }
+
         /** The site of the village structure at a heart, or empty with no structure start. */
         static Optional<Site> find(ServerLevel level, BlockPos heart) {
-            Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+            Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                     .getOptional(Settlements.VILLAGE_STRUCTURE);
             if (structure.isEmpty() || !(structure.get() instanceof FortifiedVillageStructure village)) {
                 return Optional.empty();
@@ -239,7 +265,8 @@ public final class RingWall {
             BoundingBox plaza = first.getBoundingBox();
             return Optional.of(new Site(village.variantOf(level, start.getPieces()), start.getChunkPos(),
                     new BlockPos((plaza.minX() + plaza.maxX()) / 2, heart.getY(), (plaza.minZ() + plaza.maxZ()) / 2),
-                    first instanceof PoolElementStructurePiece piece ? Optional.of(piece) : Optional.empty()));
+                    first instanceof PoolElementStructurePiece piece ? Optional.of(piece) : Optional.empty(),
+                    outlineOf(start.getPieces())));
         }
     }
 
@@ -254,13 +281,19 @@ public final class RingWall {
         }
     }
 
+    /** The ground of a village with a free outline from its pieces: the last wall gives it. */
+    private static Optional<FreeOutlinePiece> outlineOf(List<StructurePiece> pieces) {
+        return pieces.stream().filter(FreeOutlinePiece.class::isInstance).map(FreeOutlinePiece.class::cast)
+                .reduce((_, last) -> last);
+    }
+
     /** The parts of the pieces of the planned rings, in the order of the plan. */
     static List<Part> parts(List<StructurePiece> pieces) {
         List<Integer> main = new ArrayList<>();
         Map<Integer, List<Integer>> terrain = new LinkedHashMap<>();
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
-            if (piece instanceof PalisadePiece || piece instanceof VillagePathPiece
+            if (piece instanceof PalisadePiece || isPath(piece) || piece instanceof FreePlotPiece
                     || piece instanceof PoolElementStructurePiece) {
                 main.add(i);
                 terrain.put(i, new ArrayList<>(List.of(i)));
@@ -269,7 +302,7 @@ public final class RingWall {
         if (main.isEmpty()) {
             return List.of();
         }
-        List<Integer> walls = main.stream().filter(index -> !(pieces.get(index) instanceof VillagePathPiece)
+        List<Integer> walls = main.stream().filter(index -> !isPath(pieces.get(index))
                 && !isStreet(pieces.get(index))).toList();
         for (int i = 0; i < pieces.size(); i++) {
             if (pieces.get(i) instanceof TerrainPiece flat && !walls.isEmpty()) {
@@ -280,6 +313,11 @@ public final class RingWall {
             }
         }
         return terrain.values().stream().map(Part::new).toList();
+    }
+
+    /** True for a piece with the ground of streets. */
+    private static boolean isPath(StructurePiece piece) {
+        return piece instanceof VillagePathPiece || piece instanceof FreeStreetPiece;
     }
 
     /** True for a street piece of a band: a piece of a pool on the terrain (projection {@code terrain_matching}). */
@@ -306,6 +344,7 @@ public final class RingWall {
         List<BoundingBox> boxes = new ArrayList<>();
         List<BoundingBox> fronts = new ArrayList<>();
         List<BlockPos> streetColumns = new ArrayList<>();
+        List<VillagePlots.Plot> plots = new ArrayList<>(VillagePlots.of(level.getStructureManager(), pieces));
         for (StructurePiece piece : pieces) {
             if (isStreet(piece)) {
                 BoundingBox box = piece.getBoundingBox();
@@ -314,6 +353,10 @@ public final class RingWall {
                         streetColumns.add(new BlockPos(x, 0, z));
                     }
                 }
+            } else if (piece instanceof FreeStreetPiece streets) {
+                streetColumns.addAll(streets.streetColumns());
+            } else if (piece instanceof FreePlotPiece spare) {
+                plots.add(spare.plot());
             } else if (piece instanceof PoolElementStructurePiece pool) {
                 VillageReference.templateOf(level, pool.getElement()).ifPresent(id -> templates.add(
                         new VillageReference.Piece(id, pool.getPosition(), pool.getRotation())));
@@ -326,8 +369,8 @@ public final class RingWall {
             }
         }
         return new VillageReference(templates, palisades, BoundingBox.encapsulatingBoxes(boxes),
-                VillagePlots.of(level.getStructureManager(), pieces), Optional.empty(), List.of(), streetColumns,
-                Map.of(), List.of(), fronts);
+                plots, Optional.empty(), List.of(), streetColumns,
+                Map.of(), List.of(), fronts, List.of());
     }
 
     /**
@@ -409,6 +452,9 @@ public final class RingWall {
             return false;
         }
         Site site = state.site;
+        if (site.outline().isPresent()) {
+            return planFree(level, heart, villageLevel, outlineOf(state.pieces(level)).or(site::outline).get());
+        }
         Optional<RingPlans.Planned> planned = RingPlans.planned(level.getStructureManager(), reference.get(),
                 site.variant(), villageLevel, site.start(), site.center(), RingPlans.worldHeight(level),
                 level.getChunkSource().getGenerator().getSeaLevel());
@@ -418,7 +464,7 @@ public final class RingWall {
             return false;
         }
         List<StructurePiece> ring = new ArrayList<>(planned.get().ring().pieces());
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(Settlements.VILLAGE_STRUCTURE);
         if (site.plaza().isPresent() && structure.isPresent()
                 && structure.get() instanceof FortifiedVillageStructure village) {
@@ -431,10 +477,40 @@ public final class RingWall {
         return !state.waiting(level).isEmpty();
     }
 
+    /** Plans the next wall of a village with a free outline (see {@link FreeRings}). */
+    private static boolean planFree(ServerLevel level, VillageHeartBlockEntity heart, int villageLevel,
+            FreeOutlinePiece outline) {
+        State state = heart.ringWall();
+        VillageSize size = VillageSizes.forLevel(villageLevel);
+        FortifiedVillageStructure.Variant variant = state.site.variant();
+        long towers = heart.repairReference(level).stream().flatMap(reference -> reference.pieces().stream())
+                .filter(piece -> WallZones.isTower(piece.template())).count();
+        IntBinaryOperator height = RingPlans.worldHeight(level);
+        Optional<List<StructurePiece>> ring = outline.style().walls() > size.rings() ? Optional.empty()
+                : FreeRings.next(level.getStructureManager(), outline, variant.wall(),
+                        FortifiedVillageStructure.bandOf(size, variant),
+                        Math.max(0, FortifiedVillageStructure.towers(size) - Math.toIntExact(towers)), height,
+                        (x, z) -> !level.getFluidState(new BlockPos(x, height.applyAsInt(x, z), z)).isEmpty());
+        if (ring.isEmpty() || isBlocked(level, boxOf(outlineOf(ring.get()).orElseThrow()), state.site.start())) {
+            state.noRingLevel = villageLevel;
+            return false;
+        }
+        FolkholdWorld.LOGGER.debug("Village {}: plan of a new wall with {} pieces", heart.getBlockPos(),
+                ring.get().size());
+        state.plan(level, ring.get());
+        heart.onRingWallChanged(level);
+        return !state.waiting(level).isEmpty();
+    }
+
+    private static WallLayout.Box boxOf(StructurePiece piece) {
+        BoundingBox box = piece.getBoundingBox();
+        return new WallLayout.Box(box.minX(), box.minZ(), box.maxX(), box.maxZ());
+    }
+
     /**
-     * True when the box of a ring, with its flat terrain and its exits ({@link #READY_MARGIN} blocks), touches the pieces
-     * of another village: a faction village with another start chunk, the ring districts of another village, or a
-     * vanilla village. The rule reads the structure references of the chunks of the box.
+     * True when the box of a ring, with its flat terrain and its exits ({@link #READY_MARGIN} blocks), touches the
+     * pieces of another village: a faction village with another start chunk, the ring districts of another village, or
+     * a vanilla village. The rule reads the structure references of the chunks of the box.
      *
      * @param level the level
      * @param box   the box of the outline of the ring
@@ -442,12 +518,12 @@ public final class RingWall {
      * @return true when the ring cannot go there
      */
     static boolean isBlocked(ServerLevel level, WallLayout.Box box, ChunkPos start) {
-        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        Structure village = structures.get(Settlements.VILLAGE_STRUCTURE);
-        Structure district = structures.get(VillageRings.STRUCTURE);
+        Registry<Structure> structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+        Structure village = structures.getValue(Settlements.VILLAGE_STRUCTURE);
+        Structure district = structures.getValue(VillageRings.STRUCTURE);
         Set<Long> anchors = new HashSet<>();
         for (RingDistricts.District cell : RingDistricts.all()) {
-            anchors.add(ChunkPos.asLong(cell.anchorX(start.x), cell.anchorZ(start.z)));
+            anchors.add(ChunkPos.pack(cell.anchorX(start.x()), cell.anchorZ(start.z())));
         }
         WallLayout.Box reach = box.grow(READY_MARGIN);
         for (int x = reach.minX() >> 4; x <= reach.maxX() >> 4; x++) {
@@ -457,7 +533,7 @@ public final class RingWall {
                 for (Map.Entry<Structure, LongSet> entry : references.entrySet()) {
                     Structure structure = entry.getKey();
                     boolean other = structure == village ? entry.getValue().longStream().anyMatch(ref -> ref != start
-                            .toLong()) : structure == district ? entry.getValue().longStream()
+                            .pack()) : structure == district ? entry.getValue().longStream()
                                     .anyMatch(ref -> !anchors.contains(ref))
                                     : structures.wrapAsHolder(structure).is(StructureTags.VILLAGE);
                     if (other) {
@@ -536,7 +612,7 @@ public final class RingWall {
             if (isStreet(piece)) {
                 street(level, (PoolElementStructurePiece) piece, height, target);
             } else if (piece instanceof PoolElementStructurePiece pool) {
-                Optional<ResourceLocation> id = VillageReference.templateOf(level, pool.getElement());
+                Optional<Identifier> id = VillageReference.templateOf(level, pool.getElement());
                 Optional<StructureTemplate> template = id.flatMap(level.getStructureManager()::get);
                 if (id.isEmpty() || template.isEmpty()) {
                     continue;
@@ -552,6 +628,10 @@ public final class RingWall {
                 });
             } else if (piece instanceof VillagePathPiece path) {
                 path.place(new Recorder(level, target), BoundingBox.infinite());
+            } else if (piece instanceof FreeStreetPiece streets) {
+                streets.place(new Recorder(level, target), BoundingBox.infinite());
+            } else if (piece instanceof FreePlotPiece plot) {
+                plot.place(new Recorder(level, target), BoundingBox.infinite());
             } else if (piece instanceof PalisadePiece column) {
                 PalisadeBlocks blocks = column.blocks();
                 int[] bases = column.bases();

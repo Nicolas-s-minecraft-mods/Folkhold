@@ -36,7 +36,7 @@ public final class QuestBoardFeature implements BlockFeature {
         if (player instanceof ServerPlayer serverPlayer) {
             QuestBoards.openAt(serverPlayer, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     /** The middle part of a new board starts its updates. */

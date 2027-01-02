@@ -12,8 +12,7 @@ import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -109,7 +108,7 @@ public final class VillageMarket {
      * @param origin   the position of the origin of the template
      * @param rotation the turn of the template
      */
-    public record Plot(ResourceLocation template, BlockPos origin, Rotation rotation) {
+    public record Plot(Identifier template, BlockPos origin, Rotation rotation) {
         private static final String TEMPLATE_TAG = "Template";
         private static final String ORIGIN_TAG = "Origin";
         private static final String ROTATION_TAG = "Rotation";
@@ -124,7 +123,7 @@ public final class VillageMarket {
         public CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString(TEMPLATE_TAG, template.toString());
-            tag.put(ORIGIN_TAG, NbtUtils.writeBlockPos(origin));
+            tag.store(ORIGIN_TAG, BlockPos.CODEC, origin);
             tag.putString(ROTATION_TAG, rotation.name());
             return tag;
         }
@@ -136,11 +135,11 @@ public final class VillageMarket {
          * @return the plot, or empty for a tag that is not valid
          */
         public static Optional<Plot> load(CompoundTag tag) {
-            ResourceLocation template = ResourceLocation.tryParse(tag.getString(TEMPLATE_TAG));
-            Optional<BlockPos> origin = NbtUtils.readBlockPos(tag, ORIGIN_TAG);
+            Identifier template = Identifier.tryParse(tag.getStringOr(TEMPLATE_TAG, ""));
+            Optional<BlockPos> origin = tag.read(ORIGIN_TAG, BlockPos.CODEC);
             Rotation rotation;
             try {
-                rotation = Rotation.valueOf(tag.getString(ROTATION_TAG));
+                rotation = Rotation.valueOf(tag.getStringOr(ROTATION_TAG, ""));
             } catch (IllegalArgumentException e) {
                 return Optional.empty();
             }

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the quests of a village for a player. The client opens the quest board screen with it, or
@@ -44,7 +44,7 @@ public record QuestBoardPayload(Component title, String settlementId, String tie
     public static final int ACTION_DELIVER = 3;
 
     public static final Type<QuestBoardPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_board"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_board"));
 
     /**
      * An offer of the village: one row on the board, and the detail panel of the row.
@@ -94,21 +94,23 @@ public record QuestBoardPayload(Component title, String settlementId, String tie
      * @param questId     the id of the quest
      * @param itemId      the item of the icon
      * @param name        what to do, short
-     * @param info        the village, the reward, the progress or the state of the caravan
+     * @param progress    the items or the monsters done, or the state of the caravan of an escort (can be empty)
+     * @param info        the second text of the quest: the progress, the village, the reward and the loss of a failure
      * @param secondsLeft the seconds before the deadline
      * @param action      {@link #ACTION_DELIVER} if the player can give the items here, else {@link #ACTION_NONE}
      * @param blocked     the reason why the player cannot deliver now (missing items, other village), or empty
      * @param ready       true if the quest is ready to complete here: the player has all the items
      * @param failureReputation the reputation that the player loses at an abandon, 0 or more
      */
-    public record Active(String questId, String itemId, Component name, Component info, int secondsLeft,
-            int action, Optional<Component> blocked, boolean ready, int failureReputation) {
+    public record Active(String questId, String itemId, Component name, Component progress, Component info,
+            int secondsLeft, int action, Optional<Component> blocked, boolean ready, int failureReputation) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Active> STREAM_CODEC = StreamCodec.of(
                 (buf, active) -> {
                     buf.writeUtf(active.questId);
                     buf.writeUtf(active.itemId);
                     ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, active.name);
+                    ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, active.progress);
                     ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, active.info);
                     buf.writeVarInt(active.secondsLeft);
                     buf.writeVarInt(active.action);
@@ -117,6 +119,7 @@ public record QuestBoardPayload(Component title, String settlementId, String tie
                     buf.writeVarInt(active.failureReputation);
                 },
                 buf -> new Active(buf.readUtf(), buf.readUtf(),
+                        ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf),
                         ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf),
                         ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf),
                         buf.readVarInt(), buf.readVarInt(),

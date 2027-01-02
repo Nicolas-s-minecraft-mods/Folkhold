@@ -10,7 +10,7 @@ import io.github.nicolasgoyon.folkhold.world.block.QuestBoardFeature;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartFeature;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -45,8 +45,8 @@ public final class ModBlockFeatures {
         BlockFeatures.register(ModBlocks.BANK_CHEST.getId(), new BankChestFeature());
         BlockFeatures.register(ModBlocks.QUEST_BOARD.getId(), new QuestBoardFeature());
         for (String block : aliasedBlocks()) {
-            ResourceLocation from = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, block);
-            ResourceLocation to = ResourceLocation.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, block);
+            Identifier from = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, block);
+            Identifier to = Identifier.fromNamespaceAndPath(FolkholdBlocks.MOD_ID, block);
             BLOCK_ALIASES.addAlias(from, to);
             ITEM_ALIASES.addAlias(from, to);
         }

@@ -1,0 +1,50 @@
+{
+  "type": "bank",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/bank/bank_hoard",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/bank/plains/bank_hoard",
+    "birch": "folkhold_world:catalogue/valeholm/bank/birch/bank_hoard",
+    "savanna": "folkhold_world:catalogue/valeholm/bank/savanna/bank_hoard",
+    "desert": "folkhold_world:catalogue/valeholm/bank/desert/bank_hoard",
+    "swamp": "folkhold_world:catalogue/valeholm/bank/swamp/bank_hoard"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 18,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        3,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {
+    "bank": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:forager",
+  "tier": 2,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/herbalist/herbalist_roof_garden_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/herbalist/plains/herbalist_roof_garden_step2",
+    "birch": "folkhold_world:catalogue/sunreach/herbalist/birch/herbalist_roof_garden_step2",
+    "savanna": "folkhold_world:catalogue/sunreach/herbalist/savanna/herbalist_roof_garden_step2",
+    "desert": "folkhold_world:catalogue/sunreach/herbalist/desert/herbalist_roof_garden_step2",
+    "swamp": "folkhold_world:catalogue/sunreach/herbalist/swamp/herbalist_roof_garden_step2"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 18,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        1
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 4,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

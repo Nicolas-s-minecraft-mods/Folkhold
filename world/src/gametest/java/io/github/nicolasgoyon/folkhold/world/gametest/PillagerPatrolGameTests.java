@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupState;
@@ -13,22 +15,21 @@ import io.github.nicolasgoyon.folkhold.world.pillager.PillagerData;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerPatrolGroups;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerPatrols;
 import io.github.nicolasgoyon.folkhold.world.pillager.PillagerTerritories;
+import io.github.nicolasgoyon.folkhold.world.settlement.Territories;
+import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the abstract patrols of the pillager camps. See {@link TestSupport} for the templates and the
@@ -38,7 +39,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * end. Each test has its own batch.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PillagerPatrolGameTests {
     private static final BlockPos MIDDLE = new BlockPos(8, 1, 8);
     private static final int TERRITORY_RADIUS = 3;
@@ -167,12 +167,17 @@ public final class PillagerPatrolGameTests {
         }));
         ServerPlayer player = TestSupport.mockPlayer(helper);
         BlockPos start = helper.absolutePos(MIDDLE.offset(20, 0, 0));
-        player.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5);
+        player.snapTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5);
         List<UUID> entities = new ArrayList<>();
 
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(PatrolEntities.isMaterialized(patrol),
-                        "The patrol must get its entities near the player"))
+                        "The patrol must get its entities near the player " + player.position() + ": "
+                                + patrol + ", camp at the player "
+                                + PillagerTerritories.campAt(server, player.blockPosition()) + ", settlement "
+                                + Territories.settlementAt(server, player.blockPosition()) + ", alive "
+                                + player.isAlive() + ", in the level " + level.players().contains(player)
+                                + ", hearts " + VillageHearts.registered(level)))
                 .thenExecute(() -> {
                     entities.addAll(PillagerPatrols.patrol(player.getUUID()));
                     helper.assertTrue(entities.size() == PATROL_SIZE,
@@ -185,11 +190,11 @@ public final class PillagerPatrolGameTests {
                     }
                     List<Pillager> tagged = level.getEntitiesOfClass(Pillager.class,
                             new AABB(helper.absolutePos(MIDDLE)).inflate(96),
-                            pillager -> pillager.getTags().contains(PillagerPatrols.MEMBER_TAG));
+                            pillager -> pillager.entityTags().contains(PillagerPatrols.MEMBER_TAG));
                     helper.assertTrue(tagged.size() == PATROL_SIZE,
                             "No other pillager must spawn for the player: " + tagged.size());
                     ((Pillager) level.getEntity(entities.get(0))).setHealth(DAMAGED_HEALTH);
-                    player.moveTo(start.getX() + 300.5, start.getY(), start.getZ() + 0.5);
+                    player.snapTo(start.getX() + 300.5, start.getY(), start.getZ() + 0.5);
                 })
                 .thenWaitUntil(() -> helper.assertFalse(PatrolEntities.isMaterialized(patrol),
                         "The patrol must be abstract again when the player goes away"))

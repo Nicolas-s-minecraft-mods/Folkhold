@@ -33,12 +33,14 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.CollisionGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
@@ -78,9 +80,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       {@link #stepDown} and {@link Pits#landing}): for example the eave of a low roof next to a slope, or the top
  *       of a palisade column between 2 points.</li>
  *   <li>A villager of a faction village keeps away from the drops (see {@link Pits}). The navigation gives no path to
- *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of {@value #FALL} blocks or
- *       more into a pit, and a position at the edge of a drop of 2 blocks or more costs {@value #EDGE_COST} blocks of
- *       walk more. Thus the wander targets and the paths of the villagers do not go into a pit.</li>
+ *       a target in a pit or at the edge of a pit, except for a villager in a pit. The path finder gives no fall of
+ *       {@value #FALL} blocks or more into a pit, and a position at the edge of a drop of 2 blocks or more costs
+ *       {@value #EDGE_COST} blocks of walk more. Thus the wander targets and the paths of the villagers do not go into
+ *       a pit.</li>
  *   <li>A path of a villager of a faction village stops before its first fall of {@value #FALL} blocks or more
  *       into a trap (see {@link Pits#isTrap} and {@link #beforeTrap}). A trap can be too large for a pit, for
  *       example a long trench along the wall of the village. The last node of a failed search can be at the bottom
@@ -110,6 +113,10 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       The move control does not follow a diagonal line: the villager slides along the block of the step. Thus a
  *       diagonal jump onto a water cauldron next to a corner under an eave stops under the eave, and the villager
  *       jumps there all night.</li>
+ *   <li>A villager of a faction village has room for its head on each step between 2 floors of different heights (see
+ *       {@code Evaluator.hasStepRoom}). A path from a low block, for example a flower pot, starts on the top of the
+ *       block. A flower pot is next to a cloth that is 2 blocks above the floor at the front of a dye works: a
+ *       villager on the pot goes off it on another side.</li>
  *   <li>A villager of a faction village does not walk on the top of a wall, a fence or a fence gate. Such a top is
  *       1.5 blocks high. The vanilla path finder steps up to it from a block of 1 block, for example a cauldron or a
  *       barrel next to a garden wall. The path finder gives no node on such a top, except the start of a path (see
@@ -137,9 +144,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
  *       not a failed search: the next search on the ground searches again.</li>
  *   <li>The gates of the village (see {@link VillageHeartBlockEntity#gateSet}): with the village calm, a closed fence
  *       gate of a gate is a closed wooden door for the path finder of a villager of the village. The villager opens
- *       the gate on its path. At night, the villager closes the gate after it (see {@link UsePassageGoal}). An other fence gate, for example
- *       the gate of a pen, stays closed for the villagers. During an alert, the villagers do not open the
- *       gates.</li>
+ *       the gate on its path. At night, the villager closes the gate after it (see {@link UsePassageGoal}). An other
+ *       fence gate, for example the gate of a pen, stays closed for the villagers. During an alert, the villagers do
+ *       not open the gates.</li>
  *   <li>A block with a new collision shape asks for a new search of the paths near it (vanilla
  *       {@code ServerLevel.sendBlockUpdated}). A wooden door and a gate of the calm village are open for this path
  *       finder in both states. Thus a door or a gate that opens or closes asks for no new search of the path of a
@@ -201,6 +208,11 @@ public final class FolkNavigation extends GroundPathNavigation {
     public static final float SHALLOW_MAX = 0.8F;
     /** A path of a villager of a faction village walks this number of blocks at most. */
     public static final float PATH_RANGE = 96.0F;
+    /**
+     * The required path length of the vanilla navigation of a villager, in blocks. A navigation that replaces it keeps
+     * this length: the follow range of a villager is shorter.
+     */
+    public static final float VILLAGER_PATH_LENGTH = 48.0F;
     /** The search of a way (see {@link #hasWay}) goes this number of blocks farther than the target. */
     static final int WAY_MARGIN = 16;
     /** The search of a way goes this number of blocks from the villager at least. */
@@ -225,6 +237,8 @@ public final class FolkNavigation extends GroundPathNavigation {
      * feet and at the head, as in the vanilla check of a jump: a box that only touches a block has no collision.
      */
     private static final double COLLISION_MARGIN = 0.001;
+    /** The feet of a villager on a low block are at the top of the block, with this margin in blocks. */
+    private static final double LOW_BLOCK_MARGIN = 0.01;
 
     /**
      * After a long search with no complete path, the searches to the same targets give the failed path again for this
@@ -283,6 +297,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         super(villager, villager.level());
         setCanOpenDoors(true);
         setCanFloat(original.canFloat());
+        setRequiredPathLength(VILLAGER_PATH_LENGTH);
     }
 
     @Override
@@ -308,14 +323,14 @@ public final class FolkNavigation extends GroundPathNavigation {
         Path path;
         boolean failed = folk && failedLongSearch(allowed);
         if (failed && reusesPath(allowed)) {
-            path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
+            path = searchPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
         } else if (failed) {
             path = failedPath == null ? null : failedPath.copy();
         } else if (folk && followRange < PATH_RANGE) {
             searches++;
             setMaxVisitedNodesMultiplier(PATH_RANGE / followRange);
             try {
-                path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+                path = searchAroundTraps(allowed, regionOffset, offsetUpward, accuracy);
             } finally {
                 resetMaxVisitedNodesMultiplier();
             }
@@ -329,10 +344,10 @@ public final class FolkNavigation extends GroundPathNavigation {
             if (!reusesPath(allowed)) {
                 searches++;
             }
-            path = super.createPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
+            path = searchPath(allowed, regionOffset, offsetUpward, accuracy, followRange);
         }
         if (folk) {
-            path = offWallTop(beforeTrap(path));
+            path = offWallTop(beforeTrap(level, path));
         }
         if (path != null && !zones.isEmpty()) {
             skipStepsUp(path, zones, mob.blockPosition().getY());
@@ -343,8 +358,8 @@ public final class FolkNavigation extends GroundPathNavigation {
     /**
      * The result of a long search with no complete path: the route through a gate when there is one (see
      * {@link #routeThroughGate}). With no route from an enclosed place (see {@link Pits#isEnclosed}), the searches
-     * again with steps over the tops of the walls (see {@link #overWallTops}). Else the failed path. The searches to the same targets give this result again for
-     * {@value #FAILED_SEARCH_TICKS} ticks.
+     * again with steps over the tops of the walls (see {@link #overWallTops}). Else the failed path. The searches to
+     * the same targets give this result again for {@value #FAILED_SEARCH_TICKS} ticks.
      *
      * @return the route, the path over a top, or the failed path, or null
      */
@@ -473,7 +488,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             BlockPos end = lineGate(serverLevel, heart, from, target);
             return end == null ? null : longPath(Set.of(end), regionOffset, offsetUpward, 1, followRange, false);
         }
-        WallRings rings = new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos());
+        WallRings rings = zones.rings(heart.gateSet(), heart.getBlockPos());
         int region = rings.region(from);
         if (region > 0 && rings.region(target) == region && failed != null) {
             Path band = bandPath(targets, rings, heart.getBlockPos(), region, from, target, regionOffset,
@@ -490,7 +505,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (path != null && path.canReach()) {
             return path;
         }
-        Path stage = region == 0 ? coreStage(beforeTrap(path), from, end)
+        Path stage = region == 0 ? coreStage(beforeTrap(level, path), from, end)
                 : bandPath(Set.of(end), rings, heart.getBlockPos(), region, from, end, regionOffset, offsetUpward, 1,
                         followRange);
         if (stage == null && lastGate != null && path != null) {
@@ -528,7 +543,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             if (toGoal && path != null && path.canReach()) {
                 return path;
             }
-            Path stage = stage(beforeTrap(path), rings, region, heart, from, goal);
+            Path stage = stage(beforeTrap(level, path), rings, region, heart, from, goal);
             if (stage != null || toGoal) {
                 return stage;
             }
@@ -596,10 +611,40 @@ public final class FolkNavigation extends GroundPathNavigation {
         setMaxVisitedNodesMultiplier(PATH_RANGE / followRange);
         evaluator.closedGates = closedGates;
         try {
-            return super.createPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+            return searchAroundTraps(targets, regionOffset, offsetUpward, accuracy);
         } finally {
             evaluator.closedGates = false;
             resetMaxVisitedNodesMultiplier();
+        }
+    }
+
+    /**
+     * A search with the range {@value #PATH_RANGE}. The villager stops before a fall into a trap (see
+     * {@link #beforeTrap}). Thus a complete path with such a fall does not get the villager to its target. The search
+     * then occurs again with no fall of {@value #FALL} blocks or more: a longer walk can go around the drop. A search
+     * over the tops of the walls (see {@link #overWallTops}) does not occur again: a step down from the top of a wall
+     * can also go into the trap, with no way back.
+     *
+     * @return the path, the path around the drop, or the part of the path before the fall, or null
+     */
+    @Nullable
+    private Path searchAroundTraps(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy) {
+        Path found = searchPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+        Path cut = beforeTrap(level, found);
+        Evaluator evaluator = (Evaluator) nodeEvaluator;
+        if (cut == found || !found.canReach() || evaluator.wallTopSteps) {
+            return cut;
+        }
+        // The vanilla search gives the current path again for the targets of the last search.
+        Path current = path;
+        path = null;
+        evaluator.noFalls = true;
+        try {
+            Path around = searchPath(targets, regionOffset, offsetUpward, accuracy, PATH_RANGE);
+            return around != null && around.canReach() ? around : cut;
+        } finally {
+            evaluator.noFalls = false;
+            path = current;
         }
     }
 
@@ -625,11 +670,12 @@ public final class FolkNavigation extends GroundPathNavigation {
      * a trap (see {@link Pits#isTrap}). The node before the step is the top of the drop. The part does
      * not reach the target. The search of a trap occurs only at a fall, so most paths cost no more.
      *
-     * @param path the path, or null
+     * @param level the level
+     * @param path  the path, or null
      * @return the path, its part before the fall, or null for a null path
      */
     @Nullable
-    private Path beforeTrap(@Nullable Path path) {
+    private static Path beforeTrap(Level level, @Nullable Path path) {
         if (path == null) {
             return null;
         }
@@ -885,12 +931,33 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
-     * True if the vanilla navigation gives the current path again with no search: the path is not done, and its
-     * target is one of the targets.
+     * True if the navigation gives the current path again with no search (see {@link #searchPath}): the path is not
+     * done, and its target is one of the targets.
      */
     private boolean reusesPath(Set<BlockPos> targets) {
         BlockPos current = getTargetPos();
-        return path != null && !path.isDone() && current != null && targets.contains(current);
+        return path != null && !path.isDone() && current != null && targets.contains(current)
+                && targets.contains(path.getTarget());
+    }
+
+    /**
+     * The vanilla search of a path. The vanilla navigation gives the current path again when the target of the last
+     * search is one of the targets. The last search can have another target than the current path: for example, one
+     * request makes 2 searches, and the villager is on a random walk. The current path then goes to another place.
+     * Thus the search uses the current path only when this path goes to one of the targets.
+     */
+    @Nullable
+    private Path searchPath(Set<BlockPos> targets, int regionOffset, boolean offsetUpward, int accuracy,
+            float followRange) {
+        Path current = path;
+        if (current != null && !targets.contains(current.getTarget())) {
+            path = null;
+        }
+        try {
+            return super.createPath(targets, regionOffset, offsetUpward, accuracy, followRange);
+        } finally {
+            path = current;
+        }
     }
 
     /**
@@ -972,6 +1039,22 @@ public final class FolkNavigation extends GroundPathNavigation {
     }
 
     /**
+     * True if a villager walks through an other villager with no push. Two villagers of a faction village that both
+     * have a walk target do not push each other. A stair or a lane of 1 block of width has no space at the
+     * sides: two villagers that walk in opposite directions push each other back and stop there. A villager with no
+     * walk target keeps the vanilla push, thus a group of still villagers spreads out.
+     *
+     * @param villager the villager that pushes
+     * @param other    the villager that gets the push
+     * @return true if the push does not occur
+     */
+    public static boolean passesThrough(Villager villager, Villager other) {
+        return VillageFolk.isVillageFolk(villager) && VillageFolk.isVillageFolk(other)
+                && villager.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET)
+                && other.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET);
+    }
+
+    /**
      * Gives this navigation to a villager, if it does not have it.
      *
      * @param villager the villager
@@ -1002,7 +1085,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (!(villager.level() instanceof ServerLevel level) || !VillageFolk.isVillageFolk(villager)) {
             return null;
         }
-        BlockPos heart = BlockPos.of(villager.getPersistentData().getLong(Merchants.VILLAGE_TAG));
+        BlockPos heart = BlockPos.of(villager.getPersistentData().getLongOr(Merchants.VILLAGE_TAG, 0L));
         if (!level.isLoaded(heart) || !(level.getBlockEntity(heart) instanceof VillageHeartBlockEntity entity)) {
             return null;
         }
@@ -1055,7 +1138,7 @@ public final class FolkNavigation extends GroundPathNavigation {
         if (zones.hasNoColumn()) {
             return false;
         }
-        WallRings rings = new WallRings(zones::isWall, heart.gateSet(), heart.getBlockPos());
+        WallRings rings = zones.rings(heart.gateSet(), heart.getBlockPos());
         int region = rings.region(villager.blockPosition());
         int targetRegion = rings.region(target);
         if (targetRegion == region) {
@@ -1124,18 +1207,31 @@ public final class FolkNavigation extends GroundPathNavigation {
         BlockPos from = mob.blockPosition();
         PathNavigationRegion region = new PathNavigationRegion(mob.level(), from.offset(-range, -range, -range),
                 from.offset(range, range, range));
-        WalkNodeEvaluator evaluator;
         if (mob.getNavigation() instanceof UnitNavigation) {
-            evaluator = UnitNavigation.newEvaluator();
-        } else {
-            evaluator = new Evaluator();
-            evaluator.setCanPassDoors(true);
-            evaluator.setCanOpenDoors(true);
+            Path path = findWay(UnitNavigation.newEvaluator(), region, mob, target, closeEnough, range, nodes);
+            return path != null && path.canReach();
         }
+        Evaluator evaluator = new Evaluator();
+        evaluator.setCanPassDoors(true);
+        evaluator.setCanOpenDoors(true);
+        Path path = findWay(evaluator, region, mob, target, closeEnough, range, nodes);
+        if (path == null || !path.canReach()) {
+            return false;
+        }
+        if (!(mob.getNavigation() instanceof FolkNavigation) || beforeTrap(mob.level(), path) == path) {
+            return true;
+        }
+        // The villager stops before a fall into a trap: only a way around the drop counts.
+        evaluator.noFalls = true;
+        Path around = findWay(evaluator, region, mob, target, closeEnough, range, nodes);
+        return around != null && around.canReach();
+    }
+
+    @Nullable
+    private static Path findWay(WalkNodeEvaluator evaluator, PathNavigationRegion region, PathfinderMob mob,
+            BlockPos target, int closeEnough, int range, int nodes) {
         evaluator.setCanFloat(mob.getNavigation().canFloat());
-        PathFinder finder = new PathFinder(evaluator, nodes);
-        Path path = finder.findPath(region, mob, Set.of(target), range, closeEnough, 1.0F);
-        return path != null && path.canReach();
+        return new PathFinder(evaluator, nodes).findPath(region, mob, Set.of(target), range, closeEnough, 1.0F);
     }
 
     /**
@@ -1250,7 +1346,7 @@ public final class FolkNavigation extends GroundPathNavigation {
             Vec3 push = toHeart.normalize().scale(JUMP_OFF_SPEED);
             villager.getNavigation().stop();
             villager.setDeltaMovement(push.x, JUMP_OFF_LIFT, push.z);
-            villager.hasImpulse = true;
+            villager.needsSync = true;
             count++;
         }
         return count;
@@ -1550,6 +1646,10 @@ public final class FolkNavigation extends GroundPathNavigation {
          * the top of a wall, a fence or a closed fence gate.
          */
         private boolean wallTopSteps;
+        /**
+         * True in the search around a drop (see {@link #searchAroundTraps}): no fall of {@value #FALL} blocks or more.
+         */
+        private boolean noFalls;
         /** The pits of this search (see {@link Pits#isPit}), by position. */
         private final Long2BooleanMap pits = new Long2BooleanOpenHashMap();
         /** The node of the search that gets its neighbors, or null. */
@@ -1580,10 +1680,15 @@ public final class FolkNavigation extends GroundPathNavigation {
          * example a barrel. Then the corner on this side is in the cell of the block next to the box. This cell can
          * be across a corner of 2 blocks, for example a fence post and a barrel. The mob cannot walk to it, and it
          * stays in the corner. This rule makes the box smaller by a very small margin, and takes the first corner of
-         * this box that is a start.
+         * this box that is a start. A villager of a faction village on a low block, for example a flower pot, starts
+         * on the top of this block (see {@link #isOnLowBlock}).
          */
         @Override
         public Node getStart() {
+            BlockPos above = mob.blockPosition().above();
+            if (folk && isOnLowBlock() && canStartAt(above)) {
+                return getStartNode(above);
+            }
             Node start = super.getStart();
             AABB box = mob.getBoundingBox().deflate(BOX_MARGIN, 0.0, BOX_MARGIN);
             if (isUnder(box, start.x, start.z)) {
@@ -1599,6 +1704,20 @@ public final class FolkNavigation extends GroundPathNavigation {
                 }
             }
             return start;
+        }
+
+        /**
+         * True if the mob stands on a block in its own cell that is not a start, for example a flower pot or a bed.
+         * The paths of other mobs onto this block end at the cell above it. With a vanilla start in a cell next to the
+         * block, the first step has no check of the room for the head of the villager.
+         */
+        private boolean isOnLowBlock() {
+            BlockPos feet = mob.blockPosition();
+            CollisionGetter level = currentContext.level();
+            VoxelShape shape = level.getBlockState(feet).getCollisionShape(level, feet);
+            return mob.onGround() && !shape.isEmpty()
+                    && Math.abs(feet.getY() + shape.max(Direction.Axis.Y) - mob.getY()) < LOW_BLOCK_MARGIN
+                    && !canStartAt(feet);
         }
 
         private static boolean isUnder(AABB box, int x, int z) {
@@ -1649,7 +1768,14 @@ public final class FolkNavigation extends GroundPathNavigation {
         protected Node findAcceptedNode(int x, int y, int z, int verticalDeltaLimit, double nodeFloorLevel,
                 Direction direction, PathType pathType) {
             Node node = super.findAcceptedNode(x, y, z, verticalDeltaLimit, nodeFloorLevel, direction, pathType);
-            if (node != null && folk && node.type == PathType.WALKABLE && (!fits(node) || !hasJumpRoom(node))) {
+            if (node != null && folk && node.type == PathType.WALKABLE && (!fits(node) || !hasJumpRoom(node)
+                    || !hasStepRoom(node))) {
+                return null;
+            }
+            if (node != null && folk && crossesOpenTrapdoor(node)) {
+                return null;
+            }
+            if (node != null && folk && entersLowWater(node)) {
                 return null;
             }
             if (node != null && folk) {
@@ -1735,8 +1861,104 @@ public final class FolkNavigation extends GroundPathNavigation {
             }
             double half = mob.getBbWidth() / 2.0;
             return currentContext.level().noCollision(new AABB(Math.min(from.x, node.x) + 0.5 - half,
-                    floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half, Math.max(from.x, node.x) + 0.5
-                            + half, floor + mob.getBbHeight() - COLLISION_MARGIN, Math.max(from.z, node.z) + 0.5 + half));
+                    floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half,
+                    Math.max(from.x, node.x) + 0.5 + half, floor + mob.getBbHeight() - COLLISION_MARGIN,
+                    Math.max(from.z, node.z) + 0.5 + half));
+        }
+
+        /**
+         * True if the villager has room for a step between 2 floors of different heights. The villager goes over the
+         * side between the 2 nodes at the height of the higher floor. Thus its box at this height, over the 2 nodes,
+         * must touch no block. For example, a villager on a flower pot is 0.375 blocks higher than the floor: its head
+         * touches a block that is 2 blocks above the floor next to the pot, and the villager stays on the pot. A stair
+         * has 2 heights in its cell: this rule does not apply to it. A jump has its own rule (see
+         * {@link #hasJumpRoom}). The first step starts at the feet of the villager: on a block of 1.5 blocks, for
+         * example a brazier, the floor of the start node is lower than the top of the block.
+         */
+        private boolean hasStepRoom(Node node) {
+            Node from = expanded;
+            if (from == null || isOnStair(from) || isOnStair(node)) {
+                return true;
+            }
+            double start = from.cameFrom == null && mob.onGround() ? mob.getY()
+                    : getFloorLevel(new BlockPos(from.x, from.y, from.z));
+            double end = getFloorLevel(new BlockPos(node.x, node.y, node.z));
+            if (start == end || end - start > mob.maxUpStep()) {
+                return true;
+            }
+            double floor = Math.max(start, end);
+            double half = mob.getBbWidth() / 2.0;
+            return currentContext.level().noCollision(new AABB(Math.min(from.x, node.x) + 0.5 - half,
+                    floor + COLLISION_MARGIN, Math.min(from.z, node.z) + 0.5 - half,
+                    Math.max(from.x, node.x) + 0.5 + half, floor + mob.getBbHeight() - COLLISION_MARGIN,
+                    Math.max(from.z, node.z) + 0.5 + half));
+        }
+
+        /** True if a node is in the cell of a stair or on a stair. */
+        private boolean isOnStair(Node node) {
+            BlockPos pos = new BlockPos(node.x, node.y, node.z);
+            return currentContext.getBlockState(pos).getBlock() instanceof StairBlock
+                    || currentContext.getBlockState(pos.below()).getBlock() instanceof StairBlock;
+        }
+
+        /**
+         * True if the plate of an open trapdoor is between the start node and a node. An open trapdoor stands on one
+         * side of its block, for example a shutter in the front of a stall. For the vanilla path finder, a trapdoor is
+         * always free: the path goes through the plate, and the villager stays in front of it. The check reads the
+         * blocks at the feet and at the head of the villager, at the higher of the 2 nodes.
+         */
+        private boolean crossesOpenTrapdoor(Node node) {
+            Node from = expanded;
+            if (from == null) {
+                return false;
+            }
+            int dx = node.x - from.x;
+            int dz = node.z - from.z;
+            int feet = Math.max(from.y, node.y);
+            for (int y = feet; y <= feet + 1; y++) {
+                if (hasPlateToward(new BlockPos(from.x, y, from.z), dx, dz)
+                        || hasPlateToward(new BlockPos(node.x, y, node.z), -dx, -dz)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * True if a node is a step into low water (see {@link #isLowWater}) from a place that is not in low water. A
+         * villager that floats is higher than a villager that stands: its head touches the side of the ceiling, and it
+         * stays in front of it. A step in low water from low water, and a step out of low water, stay possible.
+         */
+        private boolean entersLowWater(Node node) {
+            Node from = expanded;
+            return from != null && isLowWater(node) && !isLowWater(from);
+        }
+
+        /**
+         * True if a node is in water with a ceiling 2 blocks above the node, for example the steps of a pier. A
+         * villager in such water floats, and it has no room for its head.
+         */
+        private boolean isLowWater(Node node) {
+            CollisionGetter level = currentContext.level();
+            BlockPos pos = new BlockPos(node.x, node.y, node.z);
+            FluidState fluid = currentContext.getBlockState(pos).getFluidState();
+            if (!fluid.is(FluidTags.WATER) || fluid.getHeight(level, pos) < mob.getFluidJumpThreshold()) {
+                return false;
+            }
+            double half = mob.getBbWidth() / 2.0;
+            return !level.noCollision(new AABB(node.x + 0.5 - half, node.y + 2.0 + COLLISION_MARGIN,
+                    node.z + 0.5 - half, node.x + 0.5 + half, node.y + mob.getFluidJumpThreshold() + mob.getBbHeight(),
+                    node.z + 0.5 + half));
+        }
+
+        /** True if a block is an open trapdoor with its plate on the side of a horizontal move out of the block. */
+        private boolean hasPlateToward(BlockPos pos, int dx, int dz) {
+            BlockState state = currentContext.getBlockState(pos);
+            if (!(state.getBlock() instanceof TrapDoorBlock) || !state.getValue(TrapDoorBlock.OPEN)) {
+                return false;
+            }
+            Direction plate = state.getValue(TrapDoorBlock.FACING).getOpposite();
+            return plate.getStepX() * dx + plate.getStepZ() * dz > 0;
         }
 
         /**
@@ -1764,13 +1986,14 @@ public final class FolkNavigation extends GroundPathNavigation {
         /**
          * The rules of the drops for a node of a villager of a faction village: a fall of {@value #FALL} blocks or
          * more into a pit gives no node, and a node at the edge of a drop costs {@value #EDGE_COST} blocks of walk
-         * more. A fall in a pit where the search starts stays possible.
+         * more. A fall in a pit where the search starts stays possible. The search around a drop has no fall (see
+         * {@link #searchAroundTraps}).
          */
         @Nullable
         private Node withDrops(Node node) {
             Node from = expanded;
-            if (from != null && from.y - node.y >= FALL && isPit(node.x, node.y, node.z)
-                    && !isPit(from.x, from.y, from.z)) {
+            if (from != null && from.y - node.y >= FALL
+                    && (noFalls || (isPit(node.x, node.y, node.z) && !isPit(from.x, from.y, from.z)))) {
                 return null;
             }
             if (node.costMalus >= 0.0F && Pits.isEdge(currentContext.level(), new BlockPos(node.x, node.y, node.z))) {

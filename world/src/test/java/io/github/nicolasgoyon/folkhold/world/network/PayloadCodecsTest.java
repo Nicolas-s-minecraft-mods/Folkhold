@@ -18,7 +18,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -172,8 +172,8 @@ class PayloadCodecsTest {
                                 Component.empty(), List.of(), Component.empty(), 90, 12, 30,
                                 Optional.of(Component.literal("Friends only")))),
                 List.of(new QuestBoardPayload.Active("q-3", "minecraft:bread", Component.literal("Bring"),
-                        Component.literal("Northam · 5"), 600, QuestBoardPayload.ACTION_DELIVER,
-                        Optional.of(Component.literal("Missing 2")), false, 16)),
+                        Component.literal("1 / 3"), Component.literal("1 / 3 · Northam · 5"), 600,
+                        QuestBoardPayload.ACTION_DELIVER, Optional.of(Component.literal("Missing 2")), false, 16)),
                 Optional.of(Component.literal("Quest accepted")), true);
         assertEquals(payload, roundTrip(QuestBoardPayload.STREAM_CODEC, payload));
     }
@@ -212,8 +212,8 @@ class PayloadCodecsTest {
     @Test
     void constructionTemplates() {
         ConstructionTemplatesPayload payload = new ConstructionTemplatesPayload(List.of(
-                ResourceLocation.fromNamespaceAndPath("folkhold_world", "village/house_cottage"),
-                ResourceLocation.withDefaultNamespace("igloo/top")));
+                Identifier.fromNamespaceAndPath("folkhold_world", "village/house_cottage"),
+                Identifier.withDefaultNamespace("igloo/top")));
         assertEquals(payload, roundTrip(ConstructionTemplatesPayload.STREAM_CODEC, payload));
     }
 
@@ -221,7 +221,7 @@ class PayloadCodecsTest {
     void constructionPreview() {
         BlockState stairs = Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
         ConstructionPreviewPayload payload = new ConstructionPreviewPayload(
-                ResourceLocation.fromNamespaceAndPath("folkhold_world", "village/house_cottage"), new Vec3i(9, 10, 9),
+                Identifier.fromNamespaceAndPath("folkhold_world", "village/house_cottage"), new Vec3i(9, 10, 9),
                 List.of(Blocks.STONE.defaultBlockState(), stairs), List.of(new ConstructionPreviewPayload.Entry(0, 0, 0,
                         0), new ConstructionPreviewPayload.Entry(8, 9, 8, 1)));
         assertEquals(payload, roundTrip(ConstructionPreviewPayload.STREAM_CODEC, payload));
@@ -230,16 +230,16 @@ class PayloadCodecsTest {
     @Test
     void constructionRequests() {
         ConstructionPreviewRequestPayload request = new ConstructionPreviewRequestPayload(
-                ResourceLocation.fromNamespaceAndPath("folkhold_world", "village/bank"));
+                Identifier.fromNamespaceAndPath("folkhold_world", "village/bank"));
         assertEquals(request, roundTrip(ConstructionPreviewRequestPayload.STREAM_CODEC, request));
         ConstructionPlacePayload place = new ConstructionPlacePayload(
-                ResourceLocation.fromNamespaceAndPath("folkhold_world", "village/bank"), new BlockPos(10, -20, 300),
+                Identifier.fromNamespaceAndPath("folkhold_world", "village/bank"), new BlockPos(10, -20, 300),
                 Rotation.COUNTERCLOCKWISE_90, Mirror.FRONT_BACK, 4);
         assertEquals(place, roundTrip(ConstructionPlacePayload.STREAM_CODEC, place));
         ConstructionStatusPayload status = new ConstructionStatusPayload(Component.literal("Too far"), false);
         assertEquals(status, roundTrip(ConstructionStatusPayload.STREAM_CODEC, status));
         ConstructionEndPayload end = new ConstructionEndPayload(
-                ResourceLocation.fromNamespaceAndPath("folkhold_world", "village/bank"), new BlockPos(-7, 64, 12), false);
+                Identifier.fromNamespaceAndPath("folkhold_world", "village/bank"), new BlockPos(-7, 64, 12), false);
         assertEquals(end, roundTrip(ConstructionEndPayload.STREAM_CODEC, end));
     }
 }

@@ -1,10 +1,13 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import io.github.nicolasgoyon.folkhold.world.economy.Economies;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
@@ -13,30 +16,29 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageHomes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import java.util.List;
 import java.util.Optional;
+import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the places of the inhabitants of a village: the beds of the homes (see {@link VillageBeds}). A
- * village has an inhabitant only if it has a bed for it, also for a builder or a handyman. See {@link TestSupport} for the templates and the helpers.
+ * village has an inhabitant only if it has a bed for it, also for a builder or a handyman. See {@link TestSupport} for
+ * the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillagePlacesGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
-    private static final ResourceLocation BARRACKS =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_barracks");
+    private static final Identifier BARRACKS =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_barracks");
     /** A catalogue barracks with a name that does not end with {@code barracks}: 9 x 14 x 9 blocks. */
-    private static final ResourceLocation CATALOGUE_BARRACKS = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier CATALOGUE_BARRACKS = Identifier.fromNamespaceAndPath(
             FolkholdWorld.MOD_ID, "catalogue/ashmark/barracks/plains/barracks_yard");
     /** The tests call the checks of the heart this number of times to create all the villagers. */
     private static final int FILL_CHECKS = 30;
@@ -55,7 +57,8 @@ public final class VillagePlacesGameTests {
     private static VillageHeartBlockEntity heart(GameTestHelper helper, List<VillageReference.Piece> pieces) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         BoundingBox arena = BoundingBox.fromCorners(helper.absolutePos(BlockPos.ZERO),
                 helper.absolutePos(new BlockPos(TestSupport.ARENA_SIZE - 1, 3, TestSupport.ARENA_SIZE - 1)));
@@ -107,9 +110,9 @@ public final class VillagePlacesGameTests {
     }
 
     /**
-     * A catalogue barracks houses only the garrison: its beds give no place, and no villager of the village has its home
-     * bed in it, also a builder or a handyman. The barracks has a name that does not end with {@code barracks}: the
-     * type of its building file makes it a garrison building.
+     * A catalogue barracks houses only the garrison: its beds give no place, and no villager of the village has its
+     * home bed in it, also a builder or a handyman. The barracks has a name that does not end with {@code barracks}:
+     * the type of its building file makes it a garrison building.
      */
     @GameTest(template = "arena", timeoutTicks = 40, batch = "village_places_catalogue_barracks")
     public static void catalogueBarracksHousesOnlyTheGarrison(GameTestHelper helper) {
@@ -139,7 +142,7 @@ public final class VillagePlacesGameTests {
         List<BlockPos> homes = created.stream().map(villager -> VillageHomes.home(helper.getLevel(), villager))
                 .flatMap(Optional::stream).toList();
         List<BlockPos> inBarracks = homes.stream().filter(barracks::isInside).toList();
-        long staff = created.stream().map(villager -> villager.getVillagerData().getProfession())
+        long staff = created.stream().map(villager -> villager.getVillagerData().profession().value())
                 .filter(job -> job == ModProfessions.BUILDER.get() || job == ModProfessions.HANDYMAN.get()).count();
         clear(helper, heart);
         int expected = 3;
@@ -179,6 +182,43 @@ public final class VillagePlacesGameTests {
         helper.assertTrue(inhabitants == expected, "Expected " + expected + " inhabitants, found " + inhabitants);
         helper.assertTrue(withBed == expected, "Each inhabitant must have its own bed: " + withBed + " beds for "
                 + inhabitants + " inhabitants");
+        helper.succeed();
+    }
+
+    /**
+     * The village comes first, then its inhabitants. A village with fewer beds than the population of the
+     * simulation has an inhabitant for each bed at once, and the next cycle of the economy sets its population to its
+     * beds. After a new bed, the next cycle gives a new inhabitant.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "village_places_population")
+    public static void bedsOfTheVillageSetItsPopulation(GameTestHelper helper) {
+        VillageHeartBlockEntity heart = heart(helper, List.of());
+        Settlement settlement = settlement(helper, heart);
+        MinecraftServer server = helper.getLevel().getServer();
+        settlement.economy().setInitialized(true);
+        settlement.economy().setPopulation(20);
+        TestSupport.placeBed(helper, new BlockPos(11, 1, 12), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(12, 1, 12), Direction.SOUTH);
+        TestSupport.placeBed(helper, new BlockPos(13, 1, 12), Direction.SOUTH);
+
+        long now = helper.getLevel().getGameTime();
+        heart.ensureGarrison(now);
+        int first = VillageFolk.inhabitantCount(settlement);
+        Economies.runCycle(server, settlement, new SplittableRandom(1));
+        int afterCycle = settlement.economy().population();
+
+        TestSupport.placeBed(helper, new BlockPos(11, 1, 9), Direction.SOUTH);
+        heart.requestScan();
+        heart.ensureGarrison(now + 1);
+        Economies.runCycle(server, settlement, new SplittableRandom(1));
+        int afterBed = settlement.economy().population();
+        clear(helper, heart);
+
+        helper.assertTrue(first == 3, "The 3 beds must limit the inhabitants at the first count, found " + first);
+        helper.assertTrue(afterCycle == 3, "A cycle must set the population to the beds, found "
+                + afterCycle);
+        helper.assertTrue(afterBed == 4, "The new bed must give one inhabitant at the next cycle, found "
+                + afterBed);
         helper.succeed();
     }
 

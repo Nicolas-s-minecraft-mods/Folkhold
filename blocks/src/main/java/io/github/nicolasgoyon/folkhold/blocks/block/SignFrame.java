@@ -8,11 +8,11 @@ import net.minecraft.util.StringRepresentable;
  * models come from {@code tools/pixvox/sign_frames.py}.
  */
 public enum SignFrame implements StringRepresentable {
-    /** A dark oak post and a black wrought iron arm with a scroll. */
+    /** Dark oak and black wrought iron, with a green field. The plaque has a point at its bottom. */
     ASHMARK,
-    /** A spruce post and a spruce arm with a carved dragon head. */
+    /** Spruce with carved dragon heads, with a blue field. The plaque has 3 planks. */
     VALEHOLM,
-    /** A light birch post and a brass arm with a round end, under a striped awning. */
+    /** Light birch and brass, with a light field. The plaque has round corners. */
     SUNREACH;
 
     @Override

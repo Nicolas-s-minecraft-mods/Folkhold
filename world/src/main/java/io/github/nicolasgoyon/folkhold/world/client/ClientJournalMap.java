@@ -6,7 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.network.RoutePayload;
 import io.github.nicolasgoyon.folkhold.world.network.TerritoryMapPayload;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The map of the journal on the client: the discovered territories (see {@link TerritoryMapPayload}) and the relief
@@ -98,6 +98,6 @@ public final class ClientJournalMap {
 
     private static void request() {
         pollTimer = POLL_TICKS;
-        PacketDistributor.sendToServer(MapReliefRequestPayload.INSTANCE);
+        ClientPacketDistributor.sendToServer(MapReliefRequestPayload.INSTANCE);
     }
 }

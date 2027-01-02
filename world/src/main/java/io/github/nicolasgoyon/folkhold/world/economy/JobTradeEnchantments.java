@@ -12,7 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -42,7 +42,7 @@ import net.neoforged.fml.config.ModConfigs;
 public final class JobTradeEnchantments {
     /** The enchantments that the job trades do not give. */
     public static final TagKey<Enchantment> NOT_IN_JOB_TRADES = TagKey.create(Registries.ENCHANTMENT,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "not_in_job_trades"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "not_in_job_trades"));
     /** The id of the mod Clean Market. */
     static final String CLEAN_MARKET = "cleanmarket";
     /** The path of the list of the blocked enchantments in the server config of Clean Market. */
@@ -89,7 +89,7 @@ public final class JobTradeEnchantments {
      * @return the enchantments
      */
     public static List<Holder<Enchantment>> pool(RegistryAccess registries) {
-        Registry<Enchantment> registry = registries.registryOrThrow(Registries.ENCHANTMENT);
+        Registry<Enchantment> registry = registries.lookupOrThrow(Registries.ENCHANTMENT);
         Predicate<Holder<Enchantment>> blocked = cleanMarketBlocked();
         List<Holder<Enchantment>> pool = new ArrayList<>();
         for (Holder<Enchantment> enchantment : registry.getTagOrEmpty(EnchantmentTags.TRADEABLE)) {
@@ -157,10 +157,10 @@ public final class JobTradeEnchantments {
 
     private static boolean matches(Holder<Enchantment> enchantment, String entry) {
         if (entry.startsWith("#")) {
-            ResourceLocation tag = ResourceLocation.tryParse(entry.substring(1));
+            Identifier tag = Identifier.tryParse(entry.substring(1));
             return tag != null && enchantment.is(TagKey.create(Registries.ENCHANTMENT, tag));
         }
-        ResourceLocation id = ResourceLocation.tryParse(entry);
+        Identifier id = Identifier.tryParse(entry);
         return id != null && enchantment.is(id);
     }
 }

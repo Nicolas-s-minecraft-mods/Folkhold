@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PathRamp;
 import io.github.nicolasgoyon.folkhold.core.sim.village.StreetSteps;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -11,7 +13,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -21,15 +22,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The stairs of the streets on a slope (see {@link StreetSteps}): the paths from the gates ({@link VillagePathPiece})
  * and the street pieces of the plan ({@link StreetStepsPiece}). The streets go along +z, from z = 1.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StreetStairsGameTests {
     /** The Y of the floor of the arena. */
     private static final int GROUND = 1;
@@ -167,6 +165,6 @@ public final class StreetStairsGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

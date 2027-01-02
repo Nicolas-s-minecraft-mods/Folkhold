@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:farmer",
+  "tier": 2,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/farmer/farmer_farmstead_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/farmer/plains/farmer_farmstead_step2",
+    "birch": "folkhold_world:catalogue/ashmark/farmer/birch/farmer_farmstead_step2",
+    "savanna": "folkhold_world:catalogue/ashmark/farmer/savanna/farmer_farmstead_step2",
+    "desert": "folkhold_world:catalogue/ashmark/farmer/desert/farmer_farmstead_step2",
+    "swamp": "folkhold_world:catalogue/ashmark/farmer/swamp/farmer_farmstead_step2"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 4,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -75,7 +75,7 @@ public final class JobTradeOffers {
 
     /** The week of the game time of a level (see {@link JobTradeRules#week}). */
     public static long week(ServerLevel level) {
-        return JobTradeRules.week(Math.max(0, level.getDayTime()) / DAY_TICKS);
+        return JobTradeRules.week(Math.max(0, level.getOverworldClockTime()) / DAY_TICKS);
     }
 
     /** The job trade of an offer, or empty for an other offer. */
@@ -111,7 +111,8 @@ public final class JobTradeOffers {
         }
         int skill = JobSkills.level(source.experience(settlement));
         int tier = JobTradeRules.goodsTier(Economies.wealthTier(settlement), skill);
-        return JobTradeRules.select(job.trades(), tier, JobTradeRules.tradeCount(skill), seed(settlement, source, week));
+        return JobTradeRules.select(job.trades(), tier, JobTradeRules.tradeCount(skill),
+                seed(settlement, source, week));
     }
 
     /** The seed of the selection of a source in a week (see {@link JobTradeRules#seed}). */
@@ -208,9 +209,10 @@ public final class JobTradeOffers {
         int weekly = JobTradeRules.weeklyUses(trade, context.goodsTier());
         int remaining = weekly - settlement.jobTradeUses().used(context.key(), source.jobId(), week, trade);
         int maxStack = new ItemStack(item.get()).getMaxStackSize();
-        double price = JobTradeRules.price(trade, context.items(), EconomyData.catalog(), context.population(),
-                context.economy(), context.settings()) * factor;
         boolean sell = trade.direction() == JobTrade.Direction.SELL;
+        // The discount of the reputation is for the player who buys, not for the village.
+        double price = JobTradeRules.price(trade, context.items(), EconomyData.catalog(), context.population(),
+                context.economy(), context.settings()) * (sell ? factor : 1.0);
         JobTradeRules.Offer offer = JobTradeRules.offer(trade, price, maxStack,
                 sell ? 2 * EMERALD_STACK : EMERALD_STACK);
         JobTrade use = offer.trade();

@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.RingDistricts;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -23,14 +25,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
@@ -40,15 +42,12 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The rings of the villages of old worlds: a town with its first wall only gets its ring at runtime, and a village
  * with another first wall than its layout gets no new ring district.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class OldWorldRingGameTests {
     /**
      * The start chunk of the town is this number of chunks east and south of the chunk (0, 0) (see
@@ -87,7 +86,7 @@ public final class OldWorldRingGameTests {
     private static void townWithNoFlag(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkPos start = TestSupport.villageStart(DISTANCE, DISTANCE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator,
@@ -154,12 +153,12 @@ public final class OldWorldRingGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "old_world_ring_holds")
     public static void heldVillageGetsNoNewRingDistrict(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        StructureSet villages = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(
+        StructureSet villages = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(
                 ResourceKey.create(Registries.STRUCTURE_SET,
-                        ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages")));
-        StructureSet rings = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).getOrThrow(
+                        Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages"))).value();
+        StructureSet rings = level.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET).getOrThrow(
                 ResourceKey.create(Registries.STRUCTURE_SET,
-                        ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_rings")));
+                        Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_rings"))).value();
         Structure village = villages.structures().get(0).structure().value();
         Structure district = rings.structures().get(0).structure().value();
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(
@@ -183,8 +182,8 @@ public final class OldWorldRingGameTests {
             List<StructurePiece> ringPieces = new ArrayList<>();
             List<List<StructurePiece>> byDistrict = new ArrayList<>();
             for (RingDistricts.District cell : RingDistricts.all()) {
-                StructureStart ring = generate(level, district, new ChunkPos(cell.anchorX(start.x),
-                        cell.anchorZ(start.z)));
+                StructureStart ring = generate(level, district, new ChunkPos(cell.anchorX(start.x()),
+                        cell.anchorZ(start.z())));
                 if (ring.isValid()) {
                     ringPieces.addAll(ring.getPieces());
                     byDistrict.add(ring.getPieces());
@@ -204,7 +203,7 @@ public final class OldWorldRingGameTests {
                     "A first wall with one segment less must not be the first wall of the layout");
             RingDistrictHolds.hold(start);
             for (RingDistricts.District cell : RingDistricts.all()) {
-                ChunkPos anchor = new ChunkPos(cell.anchorX(start.x), cell.anchorZ(start.z));
+                ChunkPos anchor = new ChunkPos(cell.anchorX(start.x()), cell.anchorZ(start.z()));
                 helper.assertFalse(generate(level, district, anchor).isValid(),
                         "A held village must get no ring district at " + anchor);
             }
@@ -221,7 +220,8 @@ public final class OldWorldRingGameTests {
     }
 
     private static StructureStart generate(ServerLevel level, Structure structure, ChunkPos chunk) {
-        return structure.generate(level.registryAccess(), level.getChunkSource().getGenerator(),
+        return structure.generate(Holder.direct(structure), level.dimension(), level.registryAccess(),
+                level.getChunkSource().getGenerator(),
                 level.getChunkSource().getGenerator().getBiomeSource(), level.getChunkSource().randomState(),
                 level.getStructureManager(), level.getSeed(), chunk, 0, level, biome -> true);
     }
@@ -233,8 +233,8 @@ public final class OldWorldRingGameTests {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
             }
         }
     }

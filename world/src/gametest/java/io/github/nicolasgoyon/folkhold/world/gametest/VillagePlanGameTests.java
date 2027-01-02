@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.level.LevelTable;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
@@ -15,6 +17,8 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageBuildingTable;
 import io.github.nicolasgoyon.folkhold.world.village.VillageGrowth;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
@@ -34,10 +38,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -50,8 +53,6 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the villages from the plan of their tier: for each start level and style, the layout of a village
@@ -60,7 +61,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * of the terrain from the chunk generator, and the signs from the templates of the pieces.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillagePlanGameTests {
     /** The first start chunk of the villages: far from the areas of the other tests. */
     private static final int FIRST_CHUNK = 20000;
@@ -130,8 +130,8 @@ public final class VillagePlanGameTests {
      *       {@code CATALOGUE}) is in a village of the style: the pieces with no
      *       building sign of a level kind, and with no job sign or a job sign of an allowed job (see
      *       {@link #checkVariety}).</li>
-     *   <li>the pieces of the plan stay in the maximum distance from the middle, and all the pieces stay in the range of
-     *       chunks of the game.</li>
+     *   <li>the pieces of the plan stay in the maximum distance from the middle, and all the pieces stay in the range
+     *       of chunks of the game.</li>
      *   <li>the wall has 4 gates and 4 arms.</li>
      *   <li>no 2 template pieces touch, and no template piece and no palisade is in the space of a free plot.</li>
      * </ul>
@@ -144,7 +144,7 @@ public final class VillagePlanGameTests {
             int row) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         FortifiedVillageStructure.Variant variant = variantOf.apply(structure);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         List<String> problems = new ArrayList<>();
@@ -225,8 +225,8 @@ public final class VillagePlanGameTests {
         }
         for (StructurePiece piece : layout.pieces()) {
             BoundingBox box = piece.getBoundingBox();
-            if ((box.minX() >> 4) < chunk.x - CHUNK_RANGE || (box.maxX() >> 4) > chunk.x + CHUNK_RANGE
-                    || (box.minZ() >> 4) < chunk.z - CHUNK_RANGE || (box.maxZ() >> 4) > chunk.z + CHUNK_RANGE) {
+            if ((box.minX() >> 4) < chunk.x() - CHUNK_RANGE || (box.maxX() >> 4) > chunk.x() + CHUNK_RANGE
+                    || (box.minZ() >> 4) < chunk.z() - CHUNK_RANGE || (box.maxZ() >> 4) > chunk.z() + CHUNK_RANGE) {
                 problems.add(name + ": the piece " + box + " is out of the range of the start chunk " + chunk);
             }
         }
@@ -330,7 +330,8 @@ public final class VillagePlanGameTests {
     /**
      * The villages of a style keep the variety of the pool {@code houses} of the variant: each piece with no building
      * sign of a level kind (for example the forge, the fish market) is in a village. A piece with a job sign (the
-     * fishing hut) is in a village when its job is in the jobs that the top level allows.
+     * fishing hut) is in a village when its job is in the jobs that the top level allows. A building of a culture that
+     * replaces a piece counts as this piece (see {@code FishingPortGameTests} for each culture).
      *
      * @param placed   the templates of the pieces of all the villages of the style
      * @param eligible the jobs of the top level in the biome of the villages
@@ -338,26 +339,38 @@ public final class VillagePlanGameTests {
     private static void checkVariety(ServerLevel level, FortifiedVillageStructure.Variant variant, Set<String> placed,
             List<String> eligible, List<String> problems) {
         Set<String> kinds = new HashSet<>(VillageBuildings.kinds(VillageBuildingTable.get(), Integer.MAX_VALUE));
-        ResourceLocation homes = variant.homes().unwrapKey().orElseThrow().location();
+        Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
         ResourceKey<StructureTemplatePool> houses = ResourceKey.create(Registries.TEMPLATE_POOL,
                 VillagePlots.sibling(homes, "houses"));
         // A plan of the version CATALOGUE takes the houses from the catalogue when the catalogue has them.
         Optional<BuildingPools> catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)
-                ? BuildingPools.of(level.registryAccess(), homes) : Optional.empty();
+                ? BuildingPools.of(level.registryAccess(), homes, Optional.empty()) : Optional.empty();
         List<StructurePoolElement> elements = catalogue.filter(pools -> pools.has("houses"))
                 .map(pools -> pools.shuffled("houses", RandomSource.create(0L)))
-                .orElseGet(() -> level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
-                        .getShuffledTemplates(RandomSource.create(0L)));
+                .orElseGet(() -> level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL).getOrThrow(houses)
+                        .value().getShuffledTemplates(RandomSource.create(0L)));
         for (var element : elements) {
             VillageReference.templateOf(level, element).ifPresent(id -> {
-                TemplateSigns signs = level.getStructureManager().get(id).map(template -> TemplateSigns.of(id, template))
+                TemplateSigns signs = level.getStructureManager().get(id)
+                        .map(template -> TemplateSigns.of(id, template))
                         .orElseThrow();
                 if (signs.kinds().keySet().stream().noneMatch(kinds::contains) && eligible.containsAll(signs.jobs())
-                        && !placed.contains(id.getPath())) {
+                        && !placed.contains(id.getPath()) && !placedReplacement(catalogue, element, variant, placed)) {
                     problems.add("the home " + id + " is in no village of the style");
                 }
             });
         }
+    }
+
+    /** True if a building of a culture that replaces a building of the catalogue is in a village of the style. */
+    private static boolean placedReplacement(Optional<BuildingPools> catalogue, StructurePoolElement element,
+            FortifiedVillageStructure.Variant variant, Set<String> placed) {
+        Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
+        Optional<String> biome = BuildingPools.Variant.of(homes).flatMap(BuildingPools.Variant::variant);
+        Optional<Identifier> replaced = catalogue.flatMap(pools -> pools.meta(element)).map(BuildingMeta::id);
+        return replaced.isPresent() && BuildingCatalogue.all().values().stream()
+                .filter(meta -> meta.replaces().equals(replaced))
+                .anyMatch(meta -> placed.contains(meta.structure(biome).getPath()));
     }
 
     /** True if 2 layouts have the same pieces at the same positions and the same posts. */

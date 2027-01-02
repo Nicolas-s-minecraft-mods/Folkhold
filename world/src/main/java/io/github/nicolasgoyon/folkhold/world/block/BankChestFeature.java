@@ -3,7 +3,6 @@ package io.github.nicolasgoyon.folkhold.world.block;
 import io.github.nicolasgoyon.folkhold.blocks.feature.BlockFeature;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -29,18 +28,6 @@ public final class BankChestFeature implements BlockFeature {
         if (player instanceof ServerPlayer serverPlayer) {
             BankChests.onUse(serverPlayer, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
-    }
-
-    /**
-     * With no active village, the chest drops its items. In an active village, its items go into the stocks (see
-     * {@link BankChests#onChestRemoved}).
-     */
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel
-                && level.getBlockEntity(pos) instanceof BankChestBlockEntity chest) {
-            BankChests.onChestRemoved(serverLevel, pos, chest);
-        }
+        return InteractionResult.SUCCESS;
     }
 }

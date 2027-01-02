@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.events.storm;
 
+import io.github.nicolasgoyon.folkhold.core.sound.PlayerSounds;
 import io.github.nicolasgoyon.folkhold.events.block.BlockClass;
 import io.github.nicolasgoyon.folkhold.events.block.EventBlockTags;
 import io.github.nicolasgoyon.folkhold.events.common.BlockChanges;
@@ -28,6 +29,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,12 +40,12 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -77,14 +79,14 @@ import net.minecraft.world.phys.Vec3;
  * {@code doEntityDrops} false, a flying block that cannot land drops nothing, as in vanilla.
  *
  * <p>The storm never changes a protected block (see {@link EventBlockTags#isProtected}), a fluid, a part of a double
- * block, an attached block, the trunk of a natural tree or a block of the tag {@code folkhold_events:natural_tree}. It does not move the support of a protected block, of a
- * block with a block entity or of an attached block, and it does not move a block with an item frame or a painting on
- * it. It examines {@value #MAX_COLUMNS_PER_TICK} columns at most in one tick and changes
- * {@link StormSettings#blocksPerTick()} blocks at most in one tick. It does not load chunks: it ignores the columns,
- * the entities and the lightning targets of the chunks that do not tick.
+ * block, an attached block, the trunk of a natural tree or a block of the tag {@code folkhold_events:natural_tree}. It
+ * does not move the support of a protected block, of a block with a block entity or of an attached block, and it does
+ * not move a block with an item frame or a painting on it. It examines {@value #MAX_COLUMNS_PER_TICK} columns at most
+ * in one tick and changes {@link StormSettings#blocksPerTick()} blocks at most in one tick. It does not load chunks: it
+ * ignores the columns, the entities and the lightning targets of the chunks that do not tick.
  *
- * <p>Weather: the storm sets the vanilla weather only when the game rule {@code doWeatherCycle} is true. When the rain of
- * the storm stops before the end (a player sleeps, the command {@code /weather clear}, another mod), the storm ends.
+ * <p>Weather: the storm sets the vanilla weather only when the game rule {@code advance_weather} is true. When the rain
+ * of the storm stops before the end (a player sleeps, the command {@code /weather clear}, another mod), the storm ends.
  * The extra lightning strikes occur only while it rains.
  */
 public final class Storm implements WorldEvent {
@@ -202,7 +204,7 @@ public final class Storm implements WorldEvent {
                 upwindFaces.add(direction);
             }
         }
-        this.downwind = Direction.getNearest(windX, 0.0, windZ);
+        this.downwind = Direction.getApproximateNearest(windX, 0.0, windZ);
     }
 
     @Override
@@ -261,7 +263,7 @@ public final class Storm implements WorldEvent {
         if (phase == Phase.DONE) {
             return;
         }
-        if (weatherSet && !level.getLevelData().isRaining()) {
+        if (weatherSet && !level.getServer().getWeatherData().isRaining()) {
             // A player slept, a command or another mod cleared the weather of the storm: the storm ends with it.
             weatherSet = false;
             phase = Phase.DONE;
@@ -302,11 +304,11 @@ public final class Storm implements WorldEvent {
 
     private void announce() {
         for (ServerPlayer player : nearPlayers()) {
-            player.displayClientMessage(Component.translatable("folkhold_events.storm.announce"), true);
+            player.sendOverlayMessage(Component.translatable("folkhold_events.storm.announce"));
         }
         if (canSetWeather()) {
-            level.setWeatherParameters(0, settings.announceTicks() + settings.durationTicks() + WEATHER_MARGIN, true,
-                    false);
+            level.getServer().setWeatherParameters(0,
+                    settings.announceTicks() + settings.durationTicks() + WEATHER_MARGIN, true, false);
             weatherSet = true;
         }
         int radius = settings.radius();
@@ -327,22 +329,22 @@ public final class Storm implements WorldEvent {
     private void startWind() {
         phase = Phase.WIND;
         for (ServerPlayer player : nearPlayers()) {
-            player.displayClientMessage(Component.translatable("folkhold_events.storm.start"), true);
+            player.sendOverlayMessage(Component.translatable("folkhold_events.storm.start"));
         }
         if (canSetWeather()) {
-            level.setWeatherParameters(0, settings.durationTicks() + WEATHER_MARGIN, true, true);
+            level.getServer().setWeatherParameters(0, settings.durationTicks() + WEATHER_MARGIN, true, true);
             weatherSet = true;
         }
         nextGust = elapsed + GUST_MIN_INTERVAL / 2;
     }
 
     /**
-     * True if the storm sets the weather: the settings ask for it, the game rule {@code doWeatherCycle} is true, and
-     * the dimension has sky light. With {@code doWeatherCycle} false, the weather does not change by itself, so a
+     * True if the storm sets the weather: the settings ask for it, the game rule {@code advance_weather} is true, and
+     * the dimension has sky light. With {@code advance_weather} false, the weather does not change by itself, so a
      * weather of the storm that stays after an error stays for ever.
      */
     private boolean canSetWeather() {
-        return settings.weather() && level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)
+        return settings.weather() && level.getGameRules().get(GameRules.ADVANCE_WEATHER)
                 && level.dimensionType().hasSkyLight();
     }
 
@@ -354,7 +356,7 @@ public final class Storm implements WorldEvent {
             boolean otherStorm = Storms.active(level).stream()
                     .anyMatch(other -> other != this && other.weatherSet && !other.isDone());
             if (!otherStorm) {
-                level.setWeatherParameters(ServerLevel.RAIN_DELAY.sample(random), 0, false, false);
+                level.getServer().setWeatherParameters(ServerLevel.RAIN_DELAY.sample(random), 0, false, false);
             }
         }
     }
@@ -374,7 +376,7 @@ public final class Storm implements WorldEvent {
         for (ServerPlayer player : nearPlayers()) {
             float closeness = (float) Math.max(0.0,
                     1.0 - Math.sqrt(horizontalDistanceSquared(player.getX(), player.getZ())) / range);
-            player.playNotifySound(ModSounds.STORM_WIND.get(), SoundSource.WEATHER,
+            PlayerSounds.play(player, ModSounds.STORM_WIND.get(), SoundSource.WEATHER,
                     loudness * (0.3F + 0.7F * closeness), 0.8F + 0.3F * random.nextFloat());
         }
     }
@@ -405,7 +407,7 @@ public final class Storm implements WorldEvent {
         }
         double front = StormMath.front(x - center.getX(), z - center.getZ(), windX, windZ, settings.radius());
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-        int bottom = Math.max(level.getMinBuildHeight(), top - EventsConfig.STORM_SCAN_DEPTH.get() + 1);
+        int bottom = Math.max(level.getMinY(), top - EventsConfig.STORM_SCAN_DEPTH.get() + 1);
         for (int y = top; y >= bottom; y--) {
             BlockPos pos = new BlockPos(x, y, z);
             BlockState state = level.getBlockState(pos);
@@ -461,9 +463,9 @@ public final class Storm implements WorldEvent {
     }
 
     /**
-     * True if the wind can tear up a block: no stabilizer near it, a block that an event can change, not the trunk of a natural tree, not the
-     * support of a block that must stay, natural leaves or a block with an item (not a double slab), and with a free
-     * path for a block that flies (see {@link #flightStart}).
+     * True if the wind can tear up a block: no stabilizer near it, a block that an event can change, not the trunk of a
+     * natural tree, not the support of a block that must stay, natural leaves or a block with an item (not a double
+     * slab), and with a free path for a block that flies (see {@link #flightStart}).
      */
     private boolean canTear(BlockPos pos, BlockState state) {
         if (isStabilized(pos) || !BlockRules.isChangeable(level, pos, state)
@@ -538,7 +540,7 @@ public final class Storm implements WorldEvent {
                 (LAUNCH_SPEED + random.nextDouble() * LAUNCH_SPEED_RANDOM) * Math.sqrt(settings.strength()));
         falling.setDeltaMovement(windX * speed, LAUNCH_LIFT + random.nextDouble() * LAUNCH_LIFT_RANDOM,
                 windZ * speed);
-        falling.hasImpulse = true;
+        falling.needsSync = true;
         if (flying.size() < MAX_FLYING) {
             flying.add(new Flying(falling, new IntOpenHashSet()));
         }
@@ -560,7 +562,7 @@ public final class Storm implements WorldEvent {
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                     entity.getBoundingBox().inflate(0.2), target -> target.isAlive() && !target.isSpectator())) {
                 if (block.hit().add(target.getId())) {
-                    target.hurt(level.damageSources().fallingBlock(entity), damage);
+                    target.hurtServer(level, level.damageSources().fallingBlock(entity), damage);
                 }
             }
         }
@@ -636,7 +638,7 @@ public final class Storm implements WorldEvent {
      * while it rains in the level: the rain puts out a part of the fires of the strikes.
      */
     private void lightning() {
-        if (settings.lightningTicks() <= 0 || !level.getLevelData().isRaining()
+        if (settings.lightningTicks() <= 0 || !level.getServer().getWeatherData().isRaining()
                 || random.nextInt(settings.lightningTicks()) != 0) {
             return;
         }
@@ -649,9 +651,9 @@ public final class Storm implements WorldEvent {
         }
         BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
         BlockPos target = lightningRod(top).orElse(top);
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
         if (bolt != null) {
-            bolt.moveTo(Vec3.atBottomCenterOf(target));
+            bolt.snapTo(Vec3.atBottomCenterOf(target));
             level.addFreshEntity(bolt);
             lightningStrikes++;
         }
@@ -663,12 +665,12 @@ public final class Storm implements WorldEvent {
      * these chunks are loaded: for a chunk that is not loaded, the search reads the points of interest from the disk.
      */
     private Optional<BlockPos> lightningRod(BlockPos target) {
-        ChunkPos chunk = new ChunkPos(target);
+        ChunkPos chunk = ChunkPos.containing(target);
         // The search reads the points of interest of the same range of chunks (see PoiManager#getInSquare).
         int chunks = Math.floorDiv(LIGHTNING_ROD_RANGE, 16) + 1;
         for (int dx = -chunks; dx <= chunks; dx++) {
             for (int dz = -chunks; dz <= chunks; dz++) {
-                if (!level.hasChunk(chunk.x + dx, chunk.z + dz)) {
+                if (!level.hasChunk(chunk.x() + dx, chunk.z() + dz)) {
                     return Optional.empty();
                 }
             }

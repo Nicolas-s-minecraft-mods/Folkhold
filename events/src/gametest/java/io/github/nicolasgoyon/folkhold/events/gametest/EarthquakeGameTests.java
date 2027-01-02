@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.events.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.events.FolkholdEvents;
 import io.github.nicolasgoyon.folkhold.events.block.BlockClass;
 import io.github.nicolasgoyon.folkhold.events.block.EventBlockTags;
@@ -16,15 +18,16 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Cow;
-import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,8 +38,6 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the earthquakes.
@@ -52,7 +53,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * access to the sky: no barrier blocks cover the test area, and the top block of a column is a block of the test.
  */
 @GameTestHolder(FolkholdEvents.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class EarthquakeGameTests {
     private static final long SEED = 130L;
     private static final int LANDING_TICKS = EventTestSupport.LANDING_TICKS;
@@ -143,7 +143,7 @@ public final class EarthquakeGameTests {
         List<Block> candidates = new ArrayList<>(List.of(Blocks.BEDROCK, Blocks.REINFORCED_DEEPSLATE,
                 Blocks.END_PORTAL_FRAME, Blocks.SPAWNER));
         // The village heart of the blocks mod, when it is loaded. The events mod does not depend on it.
-        BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("folkhold_blocks", "village_heart"))
+        BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("folkhold_blocks", "village_heart"))
                 .ifPresent(candidates::add);
         int x = 4;
         for (Block block : candidates) {
@@ -155,7 +155,7 @@ public final class EarthquakeGameTests {
         }
         BlockPos chestPos = new BlockPos(4, 4, 9);
         helper.setBlock(chestPos, Blocks.CHEST);
-        if (helper.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
+        if (helper.getLevel().getBlockEntity(helper.absolutePos(chestPos)) instanceof ChestBlockEntity chest) {
             chest.setItem(0, new ItemStack(Items.DIAMOND));
         }
         BlockPos control = new BlockPos(10, 4, 9);
@@ -174,7 +174,8 @@ public final class EarthquakeGameTests {
                         helper.assertTrue(state.is(states.get(i).getBlock()),
                                 "A protected block must stay in place: " + states.get(i));
                     }
-                    helper.assertTrue(helper.getBlockEntity(chestPos) instanceof ChestBlockEntity chest
+                    helper.assertTrue(helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(chestPos)) instanceof ChestBlockEntity chest
                             && chest.getItem(0).is(Items.DIAMOND), "The chest and its content must stay in place");
                 })
                 .thenSucceed();
@@ -189,7 +190,7 @@ public final class EarthquakeGameTests {
         prepare(helper, 40, 32);
         EventTestSupport.setConfigForTest(helper, EventsConfig.STABILIZER_RADIUS, 16);
         Block stabilizer = BuiltInRegistries.BLOCK
-                .getOptional(ResourceLocation.fromNamespaceAndPath("folkhold_blocks", "stabilizer"))
+                .getOptional(Identifier.fromNamespaceAndPath("folkhold_blocks", "stabilizer"))
                 .orElseThrow(() -> new IllegalStateException("The test needs the stabilizer of the blocks mod"));
         BlockPos stabilizerPos = new BlockPos(6, 0, 16);
         helper.setBlock(stabilizerPos, stabilizer);
@@ -322,8 +323,8 @@ public final class EarthquakeGameTests {
 
     /**
      * A crack does not cut a wall or a platform of stone: a wall of 3 blocks across the area through the epicenter and
-     * a platform of 7 × 7 × 2 blocks on a grass floor stay complete. The test sets the chance of the resistant blocks to
-     * 0, so only the cracks can remove the stone blocks.
+     * a platform of 7 × 7 × 2 blocks on a grass floor stay complete. The test sets the chance of the resistant blocks
+     * to 0, so only the cracks can remove the stone blocks.
      */
     @GameTest(template = "quake_arena", timeoutTicks = 400, batch = "earthquake_crack_walls", skyAccess = true)
     public static void cracksDoNotCutWallsAndPlatforms(GameTestHelper helper) {
@@ -394,7 +395,7 @@ public final class EarthquakeGameTests {
         BlockPos signPos = support.north();
         helper.setBlock(signPos, Blocks.OAK_WALL_SIGN.defaultBlockState()
                 .setValue(WallSignBlock.FACING, Direction.NORTH));
-        if (helper.getBlockEntity(signPos) instanceof SignBlockEntity sign) {
+        if (helper.getLevel().getBlockEntity(helper.absolutePos(signPos)) instanceof SignBlockEntity sign) {
             sign.setText(sign.getFrontText().setMessage(0, Component.literal("Folkhold")), true);
         }
         Earthquake earthquake = start(helper, new BlockPos(8, 1, 6), new EarthquakeSettings(8, 10.0, 0, 20, 64));
@@ -415,7 +416,8 @@ public final class EarthquakeGameTests {
                     helper.assertTrue(wallLost > 0, "The earthquake must reach the wall");
                     helper.assertTrue(helper.getBlockState(support).is(Blocks.OAK_PLANKS),
                             "The support of the sign must stay");
-                    helper.assertTrue(helper.getBlockEntity(signPos) instanceof SignBlockEntity sign
+                    helper.assertTrue(helper.getLevel()
+                            .getBlockEntity(helper.absolutePos(signPos)) instanceof SignBlockEntity sign
                             && sign.getFrontText().getMessage(0, false).getString().equals("Folkhold"),
                             "The sign must keep its text");
                 })
@@ -461,7 +463,8 @@ public final class EarthquakeGameTests {
      *   <li>The cow has a navigation target farther from the epicenter than the cow at the start, then the cow is
      *       {@value #FLEE_DISTANCE} blocks farther from the epicenter than at the start. The earthquake gives an order
      *       to run away each 20 ticks. The target of an order comes from the random source of the cow, with no seed,
-     *       and an order can find no target. Thus the limit of each step is {@value #FLEE_ORDERS} orders. A step also stops when the earthquake ends before this limit.</li>
+     *       and an order can find no target. Thus the limit of each step is {@value #FLEE_ORDERS} orders. A step also
+     *       stops when the earthquake ends before this limit.</li>
      * </ol>
      */
     @GameTest(template = "quake_arena", timeoutTicks = FLEE_TIMEOUT_TICKS, batch = "earthquake_flee")
@@ -508,8 +511,8 @@ public final class EarthquakeGameTests {
                 .thenExecute(() -> helper.assertTrue(isAway(cow, epicenter, startDistance[0]), "The cow must run "
                         + FLEE_DISTANCE + " blocks away from the epicenter after " + fleeOrders(earthquake[0])
                         + " orders: " + fleeState(cow, earthquake[0], epicenter, startDistance[0])))
-                .thenExecute(() -> FolkholdEvents.LOGGER.info("Earthquake flee test: the cow has a flee target after {} "
-                        + "orders and is away after {} orders", targetOrders[0], fleeOrders(earthquake[0])))
+                .thenExecute(() -> FolkholdEvents.LOGGER.info("Earthquake flee test: the cow has a flee target after "
+                        + "{} orders and is away after {} orders", targetOrders[0], fleeOrders(earthquake[0])))
                 .thenSucceed();
     }
 
@@ -566,7 +569,8 @@ public final class EarthquakeGameTests {
         Earthquakes.stop(level);
         MinecraftServer server = level.getServer();
         BlockPos pos = helper.absolutePos(new BlockPos(8, 1, 8));
-        CommandSourceStack source = server.createCommandSourceStack().withLevel(level).withPermission(2)
+        CommandSourceStack source = server.createCommandSourceStack().withLevel(level)
+                .withPermission(LevelBasedPermissionSet.GAMEMASTER)
                 .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(source, String.format(Locale.ROOT,
                 "folkhold earthquake start %d %d %d 8 0.5", pos.getX(), pos.getY(), pos.getZ()));
@@ -576,7 +580,8 @@ public final class EarthquakeGameTests {
         List<Earthquake> overlap = Earthquakes.active(level);
         server.getCommands().performPrefixedCommand(source, "folkhold earthquake stop");
         List<Earthquake> afterStop = Earthquakes.active(level);
-        CommandSourceStack player = server.createCommandSourceStack().withLevel(level).withPermission(0)
+        CommandSourceStack player = server.createCommandSourceStack().withLevel(level)
+                .withPermission(PermissionSet.NO_PERMISSIONS)
                 .withSuppressedOutput();
         server.getCommands().performPrefixedCommand(player, String.format(Locale.ROOT,
                 "folkhold earthquake start %d %d %d", pos.getX(), pos.getY(), pos.getZ()));

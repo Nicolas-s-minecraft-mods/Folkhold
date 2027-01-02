@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.core.client.ui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -85,7 +85,7 @@ public class UiKeyValueList extends UiList<UiRow> {
     }
 
     @Override
-    protected void renderRow(GuiGraphics graphics, UiRow row, int index, UiRect rect, boolean hovered,
+    protected void renderRow(GuiGraphicsExtractor graphics, UiRow row, int index, UiRect rect, boolean hovered,
             boolean selected, int mouseX, int mouseY) {
         Font font = Minecraft.getInstance().font;
         UiRect text = rect.top(UiTheme.ROW).inset(TEXT_INSET, 0);
@@ -102,7 +102,7 @@ public class UiKeyValueList extends UiList<UiRow> {
         if (lines > 1) {
             int lineY = y;
             for (FormattedCharSequence line : UiText.wrap(font, row.label(), text.width(), lines - 1)) {
-                graphics.drawString(font, line, text.x(), lineY, UiTheme.TEXT_MUTED, false);
+                graphics.text(font, line, text.x(), lineY, UiTheme.TEXT_MUTED, false);
                 lineY += LINE_STEP;
             }
             UiText.drawRight(graphics, font, row.value(), text.right(), y + (lines - 1) * LINE_STEP, text.width(),

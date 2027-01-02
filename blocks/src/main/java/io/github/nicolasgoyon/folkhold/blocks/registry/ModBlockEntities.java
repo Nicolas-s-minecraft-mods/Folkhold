@@ -15,7 +15,7 @@ public final class ModBlockEntities {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<JobSignBlockEntity>> JOB_SIGN =
             BLOCK_ENTITY_TYPES.register("job_sign",
-                    () -> BlockEntityType.Builder.of(JobSignBlockEntity::new, ModBlocks.JOB_SIGN.get()).build(null));
+                    () -> new BlockEntityType<>(JobSignBlockEntity::new, ModBlocks.JOB_SIGN.get()));
 
     private ModBlockEntities() {
     }

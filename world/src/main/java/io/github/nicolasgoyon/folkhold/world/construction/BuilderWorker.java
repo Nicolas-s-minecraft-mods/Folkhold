@@ -19,7 +19,7 @@ import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.behavior.PositionTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -177,7 +177,7 @@ final class BuilderWorker {
         Brain<Villager> brain = villager.getBrain();
         return villager.isAlive() && !villager.isBaby() && !villager.isSleeping() && !villager.isPassenger()
                 && !villager.isLeashed()
-                && villager.getVillagerData().getProfession() == ModProfessions.BUILDER.get()
+                && villager.getVillagerData().profession().value() == ModProfessions.BUILDER.get()
                 && !brain.isActive(Activity.PANIC) && !brain.isActive(Activity.HIDE)
                 && !brain.isActive(Activity.RAID) && !brain.isActive(Activity.PRE_RAID);
     }
@@ -648,7 +648,8 @@ final class BuilderWorker {
         }
         stand = null;
         climbBase = null;
-        if (BuilderSite.isOnScaffolding(level, villager) || BuilderSite.isScaffolding(level, villager.blockPosition())) {
+        if (BuilderSite.isOnScaffolding(level, villager)
+                || BuilderSite.isScaffolding(level, villager.blockPosition())) {
             FolkholdWorld.LOGGER.debug("Builder {}: a step removes the column at {}, the builder goes down", id,
                     villager.blockPosition());
             startDescent(villager);

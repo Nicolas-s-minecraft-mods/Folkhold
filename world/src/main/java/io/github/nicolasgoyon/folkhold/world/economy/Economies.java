@@ -30,8 +30,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
@@ -117,12 +117,26 @@ public final class Economies {
         }
         LevelTraits traits = LevelTables.get().traits(settlement.level());
         EconomyState state = settlement.economy();
-        state.setPopulation(Math.max(2, (int) Math.round(traits.maxPopulation() * START_POPULATION)));
+        int start = Math.max(2, (int) Math.round(traits.maxPopulation() * START_POPULATION));
+        state.setPopulation(VillagePlaces.inhabitants(start, settlement.beds()));
         updateJobs(server, settlement);
         Economy.seedStock(state, jobs(settlement), 2 + settlement.level(), traits.stockCapacity());
         StartMaterials.addTo(server, settlement, traits.stockCapacity());
         state.setInitialized(true);
         SettlementData.get(server).setDirty();
+    }
+
+    /**
+     * The maximum population of a settlement: the maximum of its level, or the places of its village when they are
+     * fewer (see {@link VillagePlaces}). A settlement with no counted bed has the maximum of its level: its village
+     * is not in the world yet.
+     *
+     * @param settlement the settlement
+     * @return the maximum population
+     */
+    public static int maxPopulation(Settlement settlement) {
+        return VillagePlaces.inhabitants(LevelTables.get().traits(settlement.level()).maxPopulation(),
+                settlement.beds());
     }
 
     /**
@@ -136,7 +150,7 @@ public final class Economies {
     public static CycleReport runCycle(MinecraftServer server, Settlement settlement, SplittableRandom random) {
         updateJobs(server, settlement);
         LevelTraits traits = LevelTables.get().traits(settlement.level());
-        CycleReport report = Economy.runCycle(settlement.economy(), activeJobs(settlement), traits.maxPopulation(),
+        CycleReport report = Economy.runCycle(settlement.economy(), activeJobs(settlement), maxPopulation(settlement),
                 traits.stockCapacity(), settings(), random);
         settlement.jobSkills().addCycle(activeSlots(settlement), WorldConfig.ECONOMY_SKILL_CYCLE_EXPERIENCE.get());
         SettlementData.get(server).setDirty();
@@ -200,7 +214,7 @@ public final class Economies {
      * @return the jobs
      */
     public static List<Job> eligibleJobs(Holder<Biome> biome, int level, @Nullable String culture) {
-        String biomeId = biome.unwrapKey().map(key -> key.location().toString()).orElse("");
+        String biomeId = biome.unwrapKey().map(key -> key.identifier().toString()).orElse("");
         List<Job> result = new ArrayList<>();
         for (Job job : EconomyData.jobs().values()) {
             if (job.minLevel() <= level && matchesBiome(job, biomeId, Optional.of(biome))) {
@@ -255,7 +269,8 @@ public final class Economies {
 
     /**
      * True if a job is valid in a settlement: the job file exists, its minimum level is not above the level of the
-     * settlement, and the biome of the settlement matches.
+     * settlement, and the biome of the settlement matches. A job of the water needs no biome in a village next to
+     * water.
      *
      * @param server     the server, or null to skip the biome check
      * @param settlement the settlement
@@ -267,7 +282,7 @@ public final class Economies {
         if (job == null || job.minLevel() > settlement.level()) {
             return false;
         }
-        return server == null || matchesBiome(job, settlement.biome(), biomeHolder(server, settlement.biome()));
+        return server == null || matchesPlace(server, settlement, job);
     }
 
     /**
@@ -291,7 +306,7 @@ public final class Economies {
             return true;
         }
         Job job = EconomyData.jobs().get(jobId);
-        return job != null && !matchesBiome(job, settlement.biome(), biomeHolder(server, settlement.biome()));
+        return job != null && !matchesPlace(server, settlement, job);
     }
 
     /**
@@ -324,13 +339,22 @@ public final class Economies {
         return result;
     }
 
+    /**
+     * True if the biome of a settlement allows a job, or if the settlement is next to water and the job is a job of the
+     * water.
+     */
+    private static boolean matchesPlace(MinecraftServer server, Settlement settlement, Job job) {
+        return (job.nearWater() && settlement.nearWater())
+                || matchesBiome(job, settlement.biome(), biomeHolder(server, settlement.biome()));
+    }
+
     private static boolean matchesBiome(Job job, String biomeId, Optional<? extends Holder<Biome>> biome) {
         if (job.biomes().isEmpty()) {
             return true;
         }
         for (String entry : job.biomes()) {
             if (entry.startsWith("#")) {
-                ResourceLocation tag = ResourceLocation.tryParse(entry.substring(1));
+                Identifier tag = Identifier.tryParse(entry.substring(1));
                 if (tag != null && biome.isPresent() && biome.get().is(TagKey.create(Registries.BIOME, tag))) {
                     return true;
                 }
@@ -342,12 +366,12 @@ public final class Economies {
     }
 
     private static Optional<Holder.Reference<Biome>> biomeHolder(MinecraftServer server, String biomeId) {
-        ResourceLocation id = ResourceLocation.tryParse(biomeId);
+        Identifier id = Identifier.tryParse(biomeId);
         if (id == null || biomeId.isEmpty()) {
             return Optional.empty();
         }
-        return server.registryAccess().registryOrThrow(Registries.BIOME)
-                .getHolder(ResourceKey.create(Registries.BIOME, id));
+        return server.registryAccess().lookupOrThrow(Registries.BIOME)
+                .get(ResourceKey.create(Registries.BIOME, id));
     }
 
     /**
@@ -361,7 +385,7 @@ public final class Economies {
      */
     public static String biomeAt(ServerLevel level, int x, int y, int z) {
         return level.getUncachedNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z))
-                .unwrapKey().map(key -> key.location().toString()).orElse("");
+                .unwrapKey().map(key -> key.identifier().toString()).orElse("");
     }
 
 }

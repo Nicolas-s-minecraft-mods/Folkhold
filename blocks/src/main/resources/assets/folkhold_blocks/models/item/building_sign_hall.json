@@ -1,3 +1,1 @@
-{
-  "parent": "folkhold_blocks:emblem/hall"
-}
+{"parent":"folkhold_blocks:emblem/hall/post","gui_light":"front","display":{"gui":{"rotation":[0,180,0],"translation":[0,-6.818,0],"scale":[1.364,1.364,1.364]}}}

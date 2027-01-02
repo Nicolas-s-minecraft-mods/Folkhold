@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Walk;
 import io.github.nicolasgoyon.folkhold.core.sim.village.CaveSite;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan;
@@ -28,7 +30,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
@@ -54,14 +55,11 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the cave villages (see {@link CaveVillage}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class CaveVillageGameTests {
     /** The seed of the measured world, as {@link CaveSiteGameTests}. */
     private static final long SEED = 20261026L;
@@ -105,7 +103,7 @@ public final class CaveVillageGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         NoiseBasedChunkGenerator generator = generator(registries);
         RandomState random = random(registries);
         int mountains = 0;
@@ -145,7 +143,7 @@ public final class CaveVillageGameTests {
                 if (frame.isPresent()) {
                     generated++;
                 }
-                found.append(" [").append(chunk.x).append(" ").append(chunk.z).append(frame.isPresent()
+                found.append(" [").append(chunk.x()).append(" ").append(chunk.z()).append(frame.isPresent()
                         ? " generated" : " biome").append("]");
             }
         }
@@ -175,10 +173,10 @@ public final class CaveVillageGameTests {
     public static void caveVillageGatesAndDoorsAreReachable(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         Structure.GenerationContext context = context(level, generator, level.getChunkSource().randomState(),
-                new ChunkPos(FOOT));
+                ChunkPos.containing(FOOT));
         CaveSite.Site site = new CaveSite.Site(FOOT.getX(), FOOT.getZ(), VillagePlan.Dir.SOUTH, FOOT.getY(),
                 CaveSite.Rules.DEFAULT.roof(), CaveSite.MAX_DEPTH);
         FortifiedVillageStructure.Layout layout = structure.caveLayout(context, site, LEVEL).orElseThrow();
@@ -194,7 +192,7 @@ public final class CaveVillageGameTests {
         }
         for (StructurePiece piece : pieces) {
             piece.postProcess(level, level.structureManager(), generator, level.getRandom(), piece.getBoundingBox(),
-                    new ChunkPos(piece.getBoundingBox().getCenter()), piece.getBoundingBox().getCenter());
+                    ChunkPos.containing(piece.getBoundingBox().getCenter()), piece.getBoundingBox().getCenter());
         }
         BlockPos heart = find(level, layout.village().get(0).getBoundingBox(), ModBlocks.VILLAGE_HEART.get())
                 .get(0);
@@ -271,7 +269,7 @@ public final class CaveVillageGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         NoiseBasedChunkGenerator generator = generator(registries);
         Structure.GenerationContext context = new Structure.GenerationContext(registries, generator,
                 generator.getBiomeSource(), random(registries), level.getStructureManager(), SEED, SEED_VILLAGE,
@@ -313,17 +311,17 @@ public final class CaveVillageGameTests {
 
     /** The noise chunk generator of the Overworld. */
     private static NoiseBasedChunkGenerator generator(RegistryAccess registries) {
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         return new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                        .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                        .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
     }
 
     /** The random state of the noise of the Overworld with the seed {@link #SEED}. */
     private static RandomState random(RegistryAccess registries) {
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         return RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
     }
 

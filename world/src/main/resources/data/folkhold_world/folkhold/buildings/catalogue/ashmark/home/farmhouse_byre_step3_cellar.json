@@ -1,0 +1,50 @@
+{
+  "type": "home",
+  "tier": 3,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/home/farmhouse_byre_step3_cellar",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/home/plains/farmhouse_byre_step3_cellar",
+    "birch": "folkhold_world:catalogue/ashmark/home/birch/farmhouse_byre_step3_cellar",
+    "savanna": "folkhold_world:catalogue/ashmark/home/savanna/farmhouse_byre_step3_cellar",
+    "desert": "folkhold_world:catalogue/ashmark/home/desert/farmhouse_byre_step3_cellar",
+    "swamp": "folkhold_world:catalogue/ashmark/home/swamp/farmhouse_byre_step3_cellar"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 30,
+  "entrance": {
+    "pos": [
+      4,
+      5,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 5,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        8,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall"
+    },
+    "beds": 9,
+    "work_blocks": 4
+  },
+  "pools": {
+    "homes_cellar": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Block;
  * </ul>
  */
 public final class BlockFeatures {
-    private static final Map<ResourceLocation, BlockFeature> FEATURES = new ConcurrentHashMap<>();
+    private static final Map<Identifier, BlockFeature> FEATURES = new ConcurrentHashMap<>();
 
     private BlockFeatures() {
     }
@@ -29,7 +29,7 @@ public final class BlockFeatures {
      * @param feature the feature
      * @throws IllegalStateException if the block has a feature
      */
-    public static void register(ResourceLocation blockId, BlockFeature feature) {
+    public static void register(Identifier blockId, BlockFeature feature) {
         Objects.requireNonNull(feature, "feature");
         BlockFeature existing = FEATURES.putIfAbsent(blockId, feature);
         if (existing != null) {

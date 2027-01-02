@@ -1,0 +1,52 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:fisher",
+  "tier": 2,
+  "styles": [
+    "maritime"
+  ],
+  "culture": "ashmark",
+  "structure": "folkhold_world:catalogue/ashmark/fishing_port/fishing_hut_ashmark_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/fishing_port/plains/fishing_hut_ashmark_step2",
+    "birch": "folkhold_world:catalogue/ashmark/fishing_port/birch/fishing_hut_ashmark_step2",
+    "savanna": "folkhold_world:catalogue/ashmark/fishing_port/savanna/fishing_hut_ashmark_step2",
+    "desert": "folkhold_world:catalogue/ashmark/fishing_port/desert/fishing_hut_ashmark_step2",
+    "swamp": "folkhold_world:catalogue/ashmark/fishing_port/swamp/fishing_hut_ashmark_step2"
+  },
+  "footprint": [
+    9,
+    9
+  ],
+  "height": 14,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        4,
+        1
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 4,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

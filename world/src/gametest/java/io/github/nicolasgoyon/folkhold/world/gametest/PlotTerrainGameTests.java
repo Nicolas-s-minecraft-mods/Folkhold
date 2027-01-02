@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.level.Tier;
 import io.github.nicolasgoyon.folkhold.core.sim.village.CliffSide;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanGround;
@@ -26,7 +28,10 @@ import io.github.nicolasgoyon.folkhold.world.village.structure.HeartSearch;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PlotTerrains;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePathPiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillageReach;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.TreeMap;
 import java.util.function.IntBinaryOperator;
 import java.util.function.Predicate;
@@ -49,10 +55,9 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.ChunkPos;
@@ -71,8 +76,6 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game measure of the terrain of the plots (see {@link PlotTerrain}) on the vanilla Overworld terrain. The GameTest
@@ -88,7 +91,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * deep water of its plot.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PlotTerrainGameTests {
     /** The seed of the measured world. */
     private static final long SEED = 783L;
@@ -197,6 +199,42 @@ public final class PlotTerrainGameTests {
         measure.end(helper, found, MARITIME_VILLAGES, problems);
     }
 
+    /**
+     * The reach of the capital at some natural sites, in a world of the last plan version. A maritime capital has its
+     * rings, and a village on land has a free outline with no ring. A start chunk in the sea gives no village, thus it
+     * takes no space.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "village_reach")
+    public static void aVillageTakesOnlyItsRealSpace(GameTestHelper helper) {
+        Measure measure = new Measure(helper.getLevel());
+        Map<VillageSite.Result, OptionalInt> reaches = new EnumMap<>(VillageSite.Result.class);
+        int capital = LevelTables.get().maxLevel();
+        int version = VillagePlanVersion.current();
+        try {
+            VillagePlanVersion.set(PlanVersion.LATEST);
+            for (int i = 0; i < TRIES && !reaches.containsKey(VillageSite.Result.MARITIME); i++) {
+                measure.maritimeSite(i).ifPresent(context -> reaches.put(VillageSite.Result.MARITIME,
+                        VillageReach.at(measure.structure, context, capital)));
+            }
+            for (int i = 0; i < TRIES && reaches.size() < 3; i++) {
+                Structure.GenerationContext context = measure.context(new ChunkPos((i % ROW) * COAST_STEP,
+                        (i / ROW) * COAST_STEP));
+                measure.structure.site(context).filter(site -> site == VillageSite.Result.ACCEPTED
+                        || site == VillageSite.Result.WATER_IN_THE_MIDDLE).ifPresent(site -> reaches.computeIfAbsent(
+                                site, _ -> VillageReach.at(measure.structure, context, capital)));
+            }
+        } finally {
+            VillagePlanVersion.set(version);
+        }
+        helper.assertTrue(reaches.equals(Map.of(
+                VillageSite.Result.MARITIME, OptionalInt.of(VillageReach.of(measure.structure, capital, true)),
+                VillageSite.Result.ACCEPTED, OptionalInt.of(VillageSiteGrid.MAX_RADIUS),
+                VillageSite.Result.WATER_IN_THE_MIDDLE, OptionalInt.empty())), "The reach at each site: " + reaches);
+        helper.assertTrue(reaches.get(VillageSite.Result.MARITIME).getAsInt() > VillageSiteGrid.MAX_RADIUS,
+                "A maritime capital must have the space of its rings: " + reaches);
+        helper.succeed();
+    }
+
     /** The measure of the tiers of the base style: see {@link #measureTiers}. */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_measure_base", required = false)
     public static void measureBaseTiers(GameTestHelper helper) {
@@ -273,8 +311,8 @@ public final class PlotTerrainGameTests {
                 problems.add(name + ": " + spare + " spare plots for " + plots.size() + " plots");
             }
             Map<String, Integer> signs = VillagePlanGameTests.signs(level, layout);
-            FolkholdWorld.LOGGER.info("Village measure | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} / {} / {} "
-                    + "| {} | {} | {} | {} | {} |", tier.id(), style.name(), tier.maxLevel(), plots.size(),
+            FolkholdWorld.LOGGER.info("Village measure | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} / "
+                    + "{} / {} | {} | {} | {} | {} | {} |", tier.id(), style.name(), tier.maxLevel(), plots.size(),
                     layout.plans().stream().map(part -> String.valueOf(part.plots().size()))
                             .collect(Collectors.joining(" + ")),
                     layout.free(), spare, signs.getOrDefault(VillagePlanGameTests.HOME, 0) - layout.posts().size(),
@@ -311,8 +349,8 @@ public final class PlotTerrainGameTests {
             return;
         }
         Measure measure = new Measure(helper.getLevel());
-        Holder<StructureSet> set = measure.registries.registryOrThrow(Registries.STRUCTURE_SET)
-                .getHolderOrThrow(SettlementDiscovery.VILLAGE_SET);
+        Holder<StructureSet> set = measure.registries.lookupOrThrow(Registries.STRUCTURE_SET)
+                .getOrThrow(SettlementDiscovery.VILLAGE_SET);
         ChunkGeneratorStructureState state = ChunkGeneratorStructureState.createForFlat(measure.random, SEED,
                 measure.generator.getBiomeSource(), Stream.of(set));
         Structure.GenerationContext anchor = measure.context(ChunkPos.ZERO);
@@ -444,14 +482,14 @@ public final class PlotTerrainGameTests {
      *       narrower: the greedy growth of the plan leaves the plots that the ground does not hold.</li>
      *   <li>For a plan with the level rule, each grid point of each plot with a building is
      *       {@link PlanGround#MAX_PLOT_RISE} blocks or less above or below the surface at its connector. The plots of
-     *       the first pieces of the axis streets (the bank and the first jobs) do not obey this rule. A cliff plot obeys
-     *       the rule of the cliff plots in place of this rule: its front is at the level of the street, and it has a rock
-     *       face behind it (see {@link PlanGround#cliff}).</li>
+     *       the first pieces of the axis streets (the bank and the first jobs) do not obey this rule. A cliff plot
+     *       obeys the rule of the cliff plots in place of this rule: its front is at the level of the street, and it
+     *       has a rock face behind it (see {@link PlanGround#cliff}).</li>
      *   <li>Each cliff plot of a plan has no setback and no shift. The core of the layout has a cliff house (a piece
      *       {@code cliff_house_<n>}) for each cliff plot of the core with a home.</li>
      *   <li>For a core plan with the outline rule, the line of the first wall (its free outline, see
-     *       {@link WallLayout#free}) climbs no more than the line of the rectangle around the plaza and the first pieces
-     *       of the axis streets (see {@link PlanGround#climb}).</li>
+     *       {@link WallLayout#free}) climbs no more than the line of the rectangle around the plaza and the first
+     *       pieces of the axis streets (see {@link PlanGround#climb}).</li>
      *   <li>Each ring has no more blocks of its line on high ground than the rectangle around the wall inside it,
      *       larger by the band (see {@link WallLayout#ring} and {@link WallLayout#highBlocks}). One ring at least has
      *       fewer: it goes around the high ground of its band.</li>
@@ -585,7 +623,7 @@ public final class PlotTerrainGameTests {
             // The pieces of the core: the ring districts place the pieces of the bands.
             long cliffHouses = layout.village().stream()
                     .map(piece -> VillageReference.templateOf(helper.getLevel(), piece.getElement())
-                            .map(ResourceLocation::getPath).orElse(""))
+                            .map(Identifier::getPath).orElse(""))
                     .filter(path -> path.substring(path.lastIndexOf('/') + 1).startsWith("cliff_house_")).count();
             if (cliffHouses != cliffHomes) {
                 problems.add(name + ": " + cliffHouses + " cliff houses for " + cliffHomes
@@ -597,7 +635,8 @@ public final class PlotTerrainGameTests {
                     name, rules(layout), cut, cliffPlots, cliffHouses);
         }
         FolkholdWorld.LOGGER.info("Ground of the plan: {} mountain sites, {} with a steep side, rules {}, {} rings"
-                + " cut, {} rings with less high ground than the rectangle, cliff plots {}, cliff houses {}, problems {}",
+                + " cut, {} rings with less high ground than the rectangle, cliff plots {}, cliff houses {}, problems "
+                + "{}",
                 sites, steep, rules, cutRings, lowerRings, allCliffPlots, allCliffHouses, problems);
         helper.assertTrue(sites == MOUNTAIN_SITES, "Only " + sites + " mountain sites of " + MOUNTAIN_SITES);
         helper.assertTrue(steep > 0, "No mountain site has a steep side");
@@ -662,7 +701,7 @@ public final class PlotTerrainGameTests {
                         List<String> names = layout.pieces().stream()
                                 .filter(piece -> piece instanceof PoolElementStructurePiece)
                                 .map(piece -> VillageReference.templateOf(level,
-                                        ((PoolElementStructurePiece) piece).getElement()).map(ResourceLocation::getPath)
+                                        ((PoolElementStructurePiece) piece).getElement()).map(Identifier::getPath)
                                         .orElse(""))
                                 .map(path -> path.substring(path.lastIndexOf('/') + 1)).toList();
                         List<String> missed = new ArrayList<>();
@@ -707,8 +746,8 @@ public final class PlotTerrainGameTests {
      * (true when the first wall is not a rectangle), the climb of the line of the first wall, and the climb of the line
      * of the rectangle around the same pieces. A climb counts the blocks of the grid points near the line more than
      * {@link PlanGround#HIGH_RISE} blocks above the plaza (see {@link PlanGround#climb}). The last line {@code Mountain
-     * measure |} gives the plans of each rule set, the free outlines, and the walls with a climb of the free line and of
-     * the rectangle.
+     * measure |} gives the plans of each rule set, the free outlines, and the walls with a climb of the free line and
+     * of the rectangle.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "plot_terrain_mountains", required = false)
     public static void measureMountainPlans(GameTestHelper helper) {
@@ -772,9 +811,10 @@ public final class PlotTerrainGameTests {
                 free += wall.isRectangle() ? 0 : 1;
                 climbing += climb > 0 ? 1 : 0;
                 climbingRectangles += rectangleClimb > 0 ? 1 : 0;
-                FolkholdWorld.LOGGER.info("Mountain measure: chunk {} {} level {}: rules {}, free outline {} ({} edges),"
-                        + " climb {}, climb of the rectangle {}, {} plots of {}, {} missing plots, {} missing homes,"
-                        + " {} home beds, {} job posts, heart {}", context.chunkPos(), layout.style().name(), level,
+                FolkholdWorld.LOGGER.info("Mountain measure: chunk {} {} level {}: rules {}, free outline {} ({} "
+                        + "edges), climb {}, climb of the rectangle {}, {} plots of {}, {} missing plots, {} missing "
+                        + "homes, {} home beds, {} job posts, heart "
+                        + "{}", context.chunkPos(), layout.style().name(), level,
                         layout.plan().rules(), !wall.isRectangle(), wall.edges(), climb, rectangleClimb,
                         layout.plan().plots().size(), layout.plan().target(), layout.plan().missingPlots(),
                         layout.plan().missingHomes(), beds, layout.posts().size(), layout.center());
@@ -796,8 +836,9 @@ public final class PlotTerrainGameTests {
                     climbingBoxes += boxClimb > 0 ? 1 : 0;
                     missingBand += band.missingPlots() + band.missingHomes() > 0 ? 1 : 0;
                     FolkholdWorld.LOGGER.info("Mountain measure: chunk {} {} level {} ring {}: {} edges, {} blocks on"
-                            + " high ground ({} for the rectangle), climb {}, climb of the rectangle {}, band rules {}, {}"
-                            + " plots of {}, {} missing homes", context.chunkPos(), layout.style().name(), level, r,
+                            + " high ground ({} for the rectangle), climb {}, climb of the rectangle {}, band rules "
+                            + "{}, {} plots of {}, {} missing "
+                            + "homes", context.chunkPos(), layout.style().name(), level, r,
                             ring.edges(), ring.highBlocks(high), rectangle(box).highBlocks(high), ringClimb, boxClimb,
                             band.rules(), band.plots().size(), band.target(), band.missingHomes());
                     inside = ring;
@@ -874,8 +915,9 @@ public final class PlotTerrainGameTests {
         int range = 8;
         for (StructurePiece piece : after.pieces()) {
             BoundingBox box = piece.getBoundingBox();
-            helper.assertTrue((box.minX() >> 4) >= STEEP_START.x - range && (box.maxX() >> 4) <= STEEP_START.x + range
-                    && (box.minZ() >> 4) >= STEEP_START.z - range && (box.maxZ() >> 4) <= STEEP_START.z + range,
+            helper.assertTrue((box.minX() >> 4) >= STEEP_START.x() - range && (box.maxX() >> 4) <= STEEP_START.x()
+                    + range
+                    && (box.minZ() >> 4) >= STEEP_START.z() - range && (box.maxZ() >> 4) <= STEEP_START.z() + range,
                     "The piece " + box + " must be in the range of the start chunk " + STEEP_START);
         }
         helper.succeed();
@@ -946,8 +988,8 @@ public final class PlotTerrainGameTests {
                     heart.center().getZ() - origin.center().getZ(), heart.center().getY() - origin.center().getY(),
                     before, after);
         }
-        FolkholdWorld.LOGGER.info("Heart measure | search {} | {} sites | {} moved | mean check {} ms | mean start {} ms"
-                + " | slowest start {} ms | mean region {} at the start, {} at the heart |", search, sites, moved,
+        FolkholdWorld.LOGGER.info("Heart measure | search {} | {} sites | {} moved | mean check {} ms | mean start {} "
+                + "ms | slowest start {} ms | mean region {} at the start, {} at the heart |", search, sites, moved,
                 sites == 0 ? 0 : checkNanos / sites / 1_000_000, sites == 0 ? 0 : startNanos / sites / 1_000_000,
                 slowest / 1_000_000, sites == 0 ? 0 : sumBefore / sites, sites == 0 ? 0 : sumAfter / sites);
         helper.assertTrue(sites == MEASURE_MOUNTAIN_SITES, "Only " + sites + " mountain sites");
@@ -998,7 +1040,7 @@ public final class PlotTerrainGameTests {
             if (piece instanceof PalisadePiece palisade) {
                 int[] columns = palisade.bases();
                 for (int i = 0; i < columns.length; i++) {
-                    bases.put(ChunkPos.asLong(palisade.startX() + palisade.stepX() * i,
+                    bases.put(ChunkPos.pack(palisade.startX() + palisade.stepX() * i,
                             palisade.startZ() + palisade.stepZ() * i), columns[i]);
                 }
             }
@@ -1006,14 +1048,14 @@ public final class PlotTerrainGameTests {
         int[] levels = new int[layout.ringSize()];
         for (int i = 0; i < levels.length; i++) {
             WallLayout.Cell cell = layout.ringCell(i);
-            levels[i] = bases.getOrDefault(ChunkPos.asLong(cell.x(), cell.z()), height.applyAsInt(cell.x(), cell.z()));
+            levels[i] = bases.getOrDefault(ChunkPos.pack(cell.x(), cell.z()), height.applyAsInt(cell.x(), cell.z()));
         }
         int[] baseDrops = CliffSide.drops(layout, levels, height);
         Map<Long, Boolean> cliffs = new HashMap<>();
         int count = 0;
         for (int i = 0; i < baseDrops.length; i++) {
             WallLayout.Cell cell = layout.ringCell(i);
-            cliffs.put(ChunkPos.asLong(cell.x(), cell.z()), CliffSide.isCliff(baseDrops[i]));
+            cliffs.put(ChunkPos.pack(cell.x(), cell.z()), CliffSide.isCliff(baseDrops[i]));
             count += CliffSide.isCliff(baseDrops[i]) ? 1 : 0;
         }
         if (wall.gateLevels().isEmpty()) {
@@ -1044,7 +1086,7 @@ public final class PlotTerrainGameTests {
         for (StructurePiece piece : wall.pieces()) {
             if (piece instanceof PalisadePiece palisade) {
                 for (int i = 0; i < palisade.bases().length; i++) {
-                    long column = ChunkPos.asLong(palisade.startX() + palisade.stepX() * i,
+                    long column = ChunkPos.pack(palisade.startX() + palisade.stepX() * i,
                             palisade.startZ() + palisade.stepZ() * i);
                     boolean cliff = cliffs.getOrDefault(column, false);
                     if (palisade.logs() != CliffSide.logs(cliff)) {
@@ -1075,13 +1117,13 @@ public final class PlotTerrainGameTests {
         Measure(ServerLevel level) {
             this.level = level;
             this.registries = level.registryAccess();
-            this.structure = (FortifiedVillageStructure) registries.registryOrThrow(Registries.STRUCTURE)
-                    .getOrThrow(Settlements.VILLAGE_STRUCTURE);
-            Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                    .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+            this.structure = (FortifiedVillageStructure) registries.lookupOrThrow(Registries.STRUCTURE)
+                    .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+            Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                    .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
             this.generator = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
-                    registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                            .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
+                    registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                            .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)), settings);
             this.random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
             this.cultures = new CultureMap(SEED, generator.getBiomeSource(), random.sampler());
         }
@@ -1228,7 +1270,8 @@ public final class PlotTerrainGameTests {
             long end = System.nanoTime();
             String name = "chunk " + context.chunkPos() + " level " + startLevel + (maritime ? " maritime" : "");
             FolkholdWorld.LOGGER.info("Terrain cache {}: {} ms with {} noise objects of chunks, {} ms with one read "
-                    + "for each column", name, (middle - start) / 1_000_000, chunks.chunks(), (end - middle) / 1_000_000);
+                    + "for each column", name, (middle - start) / 1_000_000, chunks.chunks(),
+                    (end - middle) / 1_000_000);
             if (chunks.chunks() == 0) {
                 problems.add(name + ": no noise object of a chunk");
             }
@@ -1258,8 +1301,8 @@ public final class PlotTerrainGameTests {
 
         /** The terrain of a box on the grid of {@link #FINE_STEP} blocks, with no cache. */
         private PlotTerrain.Result fine(Structure.GenerationContext context, BoundingBox box) {
-            int minY = context.heightAccessor().getMinBuildHeight();
-            int maxY = context.heightAccessor().getMaxBuildHeight();
+            int minY = context.heightAccessor().getMinY();
+            int maxY = (context.heightAccessor().getMaxY() + 1);
             List<PlotTerrain.Column> columns = new ArrayList<>();
             for (int x : fineAxis(box.minX(), box.maxX())) {
                 for (int z : fineAxis(box.minZ(), box.maxZ())) {

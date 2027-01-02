@@ -50,8 +50,8 @@ class PlanGroundTest {
     }
 
     /**
-     * The half width of the flat ground of {@link #valley}. With the line of the first wall around it (the margin and the
-     * slack of the outline), a home of 10 blocks fits, and a home of 17 blocks does not.
+     * The half width of the flat ground of {@link #valley}. With the line of the first wall around it (the margin and
+     * the slack of the outline), a home of 10 blocks fits, and a home of 17 blocks does not.
      */
     private static final int VALLEY = 24;
 
@@ -182,7 +182,8 @@ class PlanGroundTest {
                     < StreetStyle.VALEHOLM.home().depth() && plot.area().equals(plot.area())
                     && Math.min(plot.area().maxX() - plot.area().minX(), plot.area().maxZ() - plot.area().minZ()) + 1
                     == plot.homes().get(1).depth()).count();
-            assertTrue(shallow > 0, name + ": no less deep home, " + plan.rules() + ", " + plan.plots().size() + " plots, "
+            assertTrue(shallow > 0, name + ": no less deep home, " + plan.rules() + ", " + plan.plots().size()
+                    + " plots, "
                     + plan.missingHomes() + " missing homes, wide " + plan.plots().stream().filter(Plot::wide).count());
             for (Plot plot : plan.plots()) {
                 if (plan.pieces().get(plot.piece()).parent() >= 0) {
@@ -221,7 +222,9 @@ class PlanGroundTest {
         assertTrue(ground.level(new Box(-10, 0, -1, 8), 0, 4));
     }
 
-    /** The ground turns with the plaza: a cliff to the east of the world is to the north of a plan turned 90 degrees. */
+    /**
+     * The ground turns with the plaza: a cliff to the east of the world is to the north of a plan turned 90 degrees.
+     */
     @Test
     void theGroundTurnsWithThePlaza() {
         int centerX = 100;
@@ -279,8 +282,8 @@ class PlanGroundTest {
         PlanGround lava = PlanGround.core((x, z) -> new PlotTerrain.Column(x < 8 ? LEVEL : LEVEL + 12,
                 x < 8 ? LEVEL : LEVEL + 12, x == 12), 0, 0, 0, LEVEL, 80, MARGIN);
         assertEquals(0, lava.cliff(plot, 0, 4, PlanGround.MAX_RISE));
-        // The ground turns with the plaza: in a plan turned 90 degrees, the plot is to the south of its connector in the
-        // world, and the face is to the south of the plot.
+        // The ground turns with the plaza: in a plan turned 90 degrees, the plot is to the south of its connector in
+        // the world, and the face is to the south of the plot.
         PlanGround turned = PlanGround.core((x, z) -> step(8, 12).at(z, x), 0, 0, 1, LEVEL, 80, MARGIN);
         assertEquals(PlanGround.HIGH_CLIFF_STOREYS, turned.cliff(plot, 0, 4, PlanGround.MAX_RISE));
     }

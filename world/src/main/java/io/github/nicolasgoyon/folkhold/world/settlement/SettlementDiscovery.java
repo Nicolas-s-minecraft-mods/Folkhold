@@ -15,17 +15,21 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheck;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
@@ -76,7 +80,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class SettlementDiscovery {
     /** The structure set of the faction villages. */
     public static final ResourceKey<StructureSet> VILLAGE_SET = ResourceKey.create(Registries.STRUCTURE_SET,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "villages"));
     /** The discovery adds the regions around the players to the queue every 5 seconds. */
     private static final int SCAN_INTERVAL = 100;
     /** The scan around the players, one time in each {@link #SCAN_INTERVAL} of game time. */
@@ -130,7 +134,7 @@ public final class SettlementDiscovery {
 
     public static void onServerStarted(ServerStartedEvent event) {
         ServerLevel overworld = event.getServer().overworld();
-        enqueueAround(overworld, overworld.getSharedSpawnPos());
+        enqueueAround(overworld, overworld.getRespawnData().pos());
         checkFixedChunk(overworld, structures(overworld));
     }
 
@@ -182,7 +186,7 @@ public final class SettlementDiscovery {
         }
         ChunkPos candidate = candidate(structures, placement.get(), region);
         StructureCheck check = StartCheck.of(level);
-        if (!placement.get().isStructureChunk(structures, candidate.x, candidate.z)) {
+        if (!placement.get().isStructureChunk(structures, candidate.x(), candidate.z())) {
             checkRegion(level, structures, region);
             return;
         }
@@ -226,7 +230,7 @@ public final class SettlementDiscovery {
             placing--;
             if (placement.middle() != null) {
                 SettlementData data = SettlementData.get(placement.level().getServer());
-                for (Settlement settlement : data.registry().byStart(placement.chunk().x, placement.chunk().z)) {
+                for (Settlement settlement : data.registry().byStart(placement.chunk().x(), placement.chunk().z())) {
                     settlement.setPlannedPosition(placement.middle().getX(), placement.middle().getZ());
                 }
                 data.setDirty();
@@ -267,9 +271,9 @@ public final class SettlementDiscovery {
         }
         int spacing = placement.get().spacing();
         int radiusChunks = radius >> 4;
-        ChunkPos chunk = new ChunkPos(center);
-        RegionPos min = RegionPos.ofChunk(chunk.x - radiusChunks, chunk.z - radiusChunks, spacing);
-        RegionPos max = RegionPos.ofChunk(chunk.x + radiusChunks, chunk.z + radiusChunks, spacing);
+        ChunkPos chunk = ChunkPos.containing(center);
+        RegionPos min = RegionPos.ofChunk(chunk.x() - radiusChunks, chunk.z() - radiusChunks, spacing);
+        RegionPos max = RegionPos.ofChunk(chunk.x() + radiusChunks, chunk.z() + radiusChunks, spacing);
         List<RegionPos> regions = new ArrayList<>();
         for (int x = min.x(); x <= max.x(); x++) {
             for (int z = min.z(); z <= max.z(); z++) {
@@ -400,7 +404,7 @@ public final class SettlementDiscovery {
     private static Optional<Settlement> checkCandidate(ServerLevel level, ChunkGeneratorStructureState structures,
             ChunkPos candidate, StructurePlacement placement, Structure structure, @Nullable BlockPos middle) {
         // The structure manager does not apply the exclusion zone. The chunk generation applies it.
-        if (!placement.isStructureChunk(structures, candidate.x, candidate.z)) {
+        if (!placement.isStructureChunk(structures, candidate.x(), candidate.z())) {
             return Optional.empty();
         }
         StructureCheckResult result = level.structureManager()
@@ -410,12 +414,13 @@ public final class SettlementDiscovery {
             return Optional.empty();
         }
         SettlementData data = SettlementData.get(level.getServer());
-        List<Settlement> known = data.registry().byStart(candidate.x, candidate.z);
+        List<Settlement> known = data.registry().byStart(candidate.x(), candidate.z());
         if (!known.isEmpty()) {
             return Optional.of(known.get(0));
         }
         BlockPos plaza = middle != null ? middle : candidate.getMiddleBlockPosition(0);
-        BlockPos pos = new BlockPos(plaza.getX(), Settlements.seaLevel(level), plaza.getZ());
+        BlockPos pos = surface(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level,
+                plaza.getX(), plaza.getZ());
         Settlement settlement = Settlements.create(level.getServer(), UUID.randomUUID(), candidate, pos);
         data.registry().add(settlement);
         data.setDirty();
@@ -424,6 +429,22 @@ public final class SettlementDiscovery {
         }
         FolkholdWorld.LOGGER.debug("Discovered the settlement {}", settlement);
         return Optional.of(settlement);
+    }
+
+    /**
+     * The first free position above the terrain of a column, water included, before the generation of its chunk. The
+     * biome of a settlement comes from this position: under high terrain, the sea level can be in the biome of a cave.
+     *
+     * @param generator the chunk generator
+     * @param random    the random state of the generator
+     * @param height    the heights of the level
+     * @param x         the X of the column
+     * @param z         the Z of the column
+     * @return the position
+     */
+    public static BlockPos surface(ChunkGenerator generator, RandomState random, LevelHeightAccessor height, int x,
+            int z) {
+        return new BlockPos(x, generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, height, random), z);
     }
 
     /**
@@ -468,6 +489,6 @@ public final class SettlementDiscovery {
 
     /** The village structure. */
     private static Optional<Structure> villageStructure(ServerLevel level) {
-        return level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOptional(Settlements.VILLAGE_STRUCTURE);
+        return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOptional(Settlements.VILLAGE_STRUCTURE);
     }
 }

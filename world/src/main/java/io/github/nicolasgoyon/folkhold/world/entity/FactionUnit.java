@@ -1,5 +1,13 @@
 package io.github.nicolasgoyon.folkhold.world.entity;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.constant.DefaultAnimations;
+import com.geckolib.util.GeckoLibUtil;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
@@ -33,10 +41,9 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -44,11 +51,11 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -61,6 +68,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
@@ -69,15 +77,10 @@ import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.constant.DefaultAnimations;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Base class of the faction units (guard, archer, captain, healer, faction golem, rider).
@@ -103,6 +106,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>The attributes come from the config of the unit type when the unit spawns.
  */
 public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
+    /** The reach of the melee attack above the head of the unit, in blocks. */
+    private static final double REACH_ABOVE = 1.0;
     private static final RawAnimation SWING = RawAnimation.begin().thenPlay("attack.swing");
     private static final RawAnimation BLOCK = RawAnimation.begin().thenPlay("attack.block");
     private static final RawAnimation DRAW_BOW = RawAnimation.begin().thenPlay("attack.charge");
@@ -140,6 +145,10 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     private static final String VILLAGE_TAG = "VillagePos";
     private static final String POST_TAG = "PostPos";
     private static final String ROUTED_TAG = "RoutedUntil";
+    /** A rallied unit attacks the raiders at this distance from the rally position or nearer, in blocks. */
+    public static final double RALLY_RANGE = 32.0;
+    /** A rallied unit attacks the raiders at this distance from it or nearer, in blocks. */
+    private static final double RALLY_REACH = 10.0;
     private static final String NIGHT_TAG = "NightPos";
     private static final String STATION_TAG = "StationPos";
     private static final String FACTION_TAG = "Faction";
@@ -149,6 +158,11 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
      * from the chase area stops this time (see {@link #setLastHurtByMob}).
      */
     public static final int GIVE_UP_TICKS = 100;
+    /**
+     * The chase area goes this number of blocks out of the structure area of the village: the units of a large village
+     * fight in front of its outer wall.
+     */
+    private static final double WALL_CHASE = 24.0;
     /** Water of this depth, in blocks, or more is deep: a unit does not chase a target in it. */
     public static final int DEEP_WATER = 3;
     /** A unit stops the chase after this time with no path to its target and no line of sight to it. */
@@ -191,6 +205,11 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     /** Position of the day station (inside a gate or at the foot of a tower), or null. The village heart sets it. */
     @Nullable
     private BlockPos stationPos;
+    /** Position where the garrison comes together during a raid, or null. The village heart sets it. Not saved. */
+    @Nullable
+    private BlockPos rallyPos;
+    /** Game time until which the unit goes to {@link #rallyPos}. */
+    private long ralliedUntil;
     /** Game time until which the unit is routed (runs away and does not fight). */
     private long routedUntil;
     /** Game time until which the unit ignores all targets, after the end of a chase. Not saved. */
@@ -299,17 +318,20 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     }
 
     /**
-     * The center of the area where the unit must stay now: the post, else the night watch position at night, else the
-     * day station, else the home position.
+     * The center of the area where the unit must stay now: the rally position during a raid (see {@link #rally}),
+     * else the post, else the night watch position at night, else the day station, else the home position.
      *
-     * <p>The unit does not use the vanilla restriction ({@code restrictTo}): vanilla target goals ignore all
-     * targets outside the restriction, and a unit on a post must see the targets below its tower.
+     * <p>The unit does not use the vanilla home ({@code setHomeTo}): vanilla target goals ignore all
+     * targets outside the home area, and a unit on a post must see the targets below its tower.
      */
     public BlockPos getAnchorPos() {
+        if (isRallied()) {
+            return rallyPos;
+        }
         if (postPos != null) {
             return postPos;
         }
-        if (nightPos != null && level().isNight()) {
+        if (nightPos != null && level().isDarkOutside()) {
             return nightPos;
         }
         if (stationPos != null) {
@@ -320,13 +342,41 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
 
     /** The radius of the area around {@link #getAnchorPos()}, in blocks. */
     public int getAnchorRadius() {
+        if (isRallied()) {
+            return STATION_RADIUS;
+        }
         if (postPos != null) {
             return POST_RADIUS;
         }
-        if (level().isNight()) {
+        if (level().isDarkOutside()) {
             return NIGHT_RADIUS;
         }
         return stationPos != null ? STATION_RADIUS : WorldConfig.PATROL_RADIUS.get();
+    }
+
+    /**
+     * Calls the unit to a position: with no target, the unit goes there and stays there, also when it has a post. The
+     * unit accepts a raider as target only when the raider is at {@link #RALLY_RANGE} blocks or less from the position,
+     * or at {@link #RALLY_REACH} blocks or less from the unit. Thus the units at the position fight together.
+     *
+     * @param pos   the position
+     * @param ticks the duration of the call in game ticks
+     */
+    public void rally(BlockPos pos, int ticks) {
+        rallyPos = pos.immutable();
+        ralliedUntil = level().getGameTime() + ticks;
+    }
+
+    /** True while the unit goes to its rally position or stays there (see {@link #rally}). */
+    public boolean isRallied() {
+        return rallyPos != null && level().getGameTime() < ralliedUntil;
+    }
+
+    /** True for a target that the unit must leave to the others: a raider far from the rally position. */
+    private boolean isOutOfRally(LivingEntity target) {
+        return target instanceof Raider && isRallied()
+                && target.distanceToSqr(rallyPos.getCenter()) > RALLY_RANGE * RALLY_RANGE
+                && target.distanceToSqr(this) > RALLY_REACH * RALLY_REACH;
     }
 
     /** The night watch position (near a gate), or null. At night, the unit stays near it. */
@@ -444,8 +494,8 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
 
     /** A unit that hits its target makes the sound of an attack. */
     @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hit = super.doHurtTarget(target);
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hit = super.doHurtTarget(level, target);
         if (hit) {
             playVoice(UnitVoice.ATTACK);
         }
@@ -517,20 +567,22 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     }
 
     /**
-     * Tells if the target is in the chase area (see {@link #isInChaseArea}).
+     * Tells if the target is in the chase area (see {@link #isInChaseArea}), and not far from the rally position during
+     * a raid (see {@link #rally}).
      *
      * @param target the possible target
      * @return true if the unit can chase this target
      */
     public boolean canTargetFromHome(LivingEntity target) {
-        return isInChaseArea(target.blockPosition());
+        return isInChaseArea(target.blockPosition()) && !isOutOfRally(target);
     }
 
     /**
      * Tells if a position is in the chase area of the unit:
      * <ul>
      *   <li>not farther than the chase radius ({@link #chaseRadius()}) from the center of the chase area
-     *       ({@link #chaseCenter()}).</li>
+     *       ({@link #chaseCenter()}), or not farther than {@link #WALL_CHASE} blocks from the structure area of the
+     *       village when this center is the heart.</li>
      *   <li>not in the territory of another faction, for a unit with a faction.</li>
      *   <li>not in deep water (see {@link #isDeepWater}).</li>
      * </ul>
@@ -559,10 +611,15 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         return true;
     }
 
-    /** True if the position is not farther than the chase radius from the center of the chase area. */
+    /**
+     * True if the position is not farther than the chase radius from the center of the chase area, or if it is near the
+     * structure area of the village (see {@link #isInChaseArea}).
+     */
     private boolean isInChaseRadius(BlockPos pos) {
         double chase = chaseRadius();
-        return pos.getCenter().distanceToSqr(chaseCenter().getCenter()) <= chase * chase;
+        BlockPos center = chaseCenter();
+        return pos.getCenter().distanceToSqr(center.getCenter()) <= chase * chase
+                || (center.equals(villagePos) && VillageHearts.isNearStructure(level(), villagePos, pos, WALL_CHASE));
     }
 
     /** The center of the chase area: the village heart, or the home position for a unit without a village. */
@@ -600,7 +657,8 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
      */
     private void updatePostTravel(@Nullable LivingEntity target) {
         BlockPos post = getPostPos();
-        if (post == null || target != null || distanceToSqr(Vec3.atBottomCenterOf(post)) <= POST_ARRIVED_SQR) {
+        if (post == null || target != null || isRallied()
+                || distanceToSqr(Vec3.atBottomCenterOf(post)) <= POST_ARRIVED_SQR) {
             postTravelTicks = 0;
             noPathTicks = 0;
             return;
@@ -613,7 +671,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         }
         if (noPathTicks > NO_PATH_TICKS || postTravelTicks > POST_TRAVEL_MAX_TICKS) {
             getNavigation().stop();
-            moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, getYRot(), getXRot());
+            snapTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, getYRot(), getXRot());
             postTravelTicks = 0;
             noPathTicks = 0;
         }
@@ -671,7 +729,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
 
     /**
      * Animation controllers (GeckoLib). The animations are in
-     * {@code assets/folkhold_world/animations/entity/faction_unit.animation.json}.
+     * {@code assets/folkhold_world/geckolib/animations/entity/faction_unit.animation.json}.
      * <ul>
      *   <li>movement: walk or idle (see {@link #movementController()}).</li>
      *   <li>attack: wind-up and swing of the weapon arm, when the unit swings.</li>
@@ -684,14 +742,14 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(movementController());
-        controllers.add(new AnimationController<>(this, "attack", 2, state -> {
+        controllers.add(new AnimationController<>("attack", 2, state -> {
             if (swinging) {
                 return state.setAndContinue(SWING);
             }
-            state.getController().forceAnimationReset();
+            state.controller().reset();
             return PlayState.STOP;
         }));
-        controllers.add(new AnimationController<>(this, HOLD_CONTROLLER, 3, state -> {
+        controllers.add(new AnimationController<>(HOLD_CONTROLLER, 3, state -> {
             if (isBlocking()) {
                 return state.setAndContinue(BLOCK);
             }
@@ -709,11 +767,11 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
             }
             return PlayState.STOP;
         }).triggerableAnim(CROSSBOW_SHOT, SHOOT_CROSSBOW));
-        controllers.add(new AnimationController<>(this, "hurt", 0, state -> {
+        controllers.add(new AnimationController<>("hurt", 0, state -> {
             if (hurtTime > 0) {
                 return state.setAndContinue(HURT);
             }
-            state.getController().forceAnimationReset();
+            state.controller().reset();
             return PlayState.STOP;
         }));
     }
@@ -730,7 +788,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
 
     /** The controller of the movement animations: walk when the unit moves, else idle. */
     protected AnimationController<FactionUnit> movementController() {
-        return DefaultAnimations.genericWalkIdleController(this);
+        return DefaultAnimations.genericWalkIdleController();
     }
 
     @Override
@@ -749,8 +807,8 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         tridentThrow.tick();
 
         if (isRouted()) {
@@ -849,8 +907,8 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
         if (player instanceof ServerPlayer serverPlayer && !player.isSpectator() && isFriendlyTo(player)) {
             lastGreetingTick = level().getGameTime();
             int variant = getRandom().nextInt(3);
-            serverPlayer.displayClientMessage(Component.translatable(
-                    "message.folkhold_world.greeting." + variant, getDisplayName()), true);
+            serverPlayer.sendOverlayMessage(Component.translatable(
+                    "message.folkhold_world.greeting." + variant, getDisplayName()));
         }
     }
 
@@ -867,7 +925,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     @Override
     @Nullable
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-            MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+            EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         if (homePos == null) {
             setHomePos(blockPosition());
@@ -961,7 +1019,7 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     /** A leather chestplate in the given color. Units wear it as a tabard. */
     protected static ItemStack tabard(int color) {
         ItemStack stack = new ItemStack(Items.LEATHER_CHESTPLATE);
-        stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color, false));
+        stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color));
         return stack;
     }
 
@@ -1012,24 +1070,24 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         if (homePos != null) {
-            tag.put(HOME_TAG, NbtUtils.writeBlockPos(homePos));
+            tag.store(HOME_TAG, BlockPos.CODEC, homePos);
         }
         if (villagePos != null) {
-            tag.put(VILLAGE_TAG, NbtUtils.writeBlockPos(villagePos));
+            tag.store(VILLAGE_TAG, BlockPos.CODEC, villagePos);
         }
         if (postPos != null) {
-            tag.put(POST_TAG, NbtUtils.writeBlockPos(postPos));
+            tag.store(POST_TAG, BlockPos.CODEC, postPos);
         }
         tag.putLong(ROUTED_TAG, routedUntil);
-        tridentThrow.save(tag, registryAccess());
+        tridentThrow.save(tag);
         if (nightPos != null) {
-            tag.put(NIGHT_TAG, NbtUtils.writeBlockPos(nightPos));
+            tag.store(NIGHT_TAG, BlockPos.CODEC, nightPos);
         }
         if (stationPos != null) {
-            tag.put(STATION_TAG, NbtUtils.writeBlockPos(stationPos));
+            tag.store(STATION_TAG, BlockPos.CODEC, stationPos);
         }
         if (factionId != null) {
             tag.putString(FACTION_TAG, factionId);
@@ -1038,18 +1096,25 @@ public abstract class FactionUnit extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        NbtUtils.readBlockPos(tag, HOME_TAG).ifPresent(this::setHomePos);
-        NbtUtils.readBlockPos(tag, VILLAGE_TAG).ifPresent(this::setVillagePos);
-        NbtUtils.readBlockPos(tag, POST_TAG).ifPresent(this::setPostPos);
-        routedUntil = tag.getLong(ROUTED_TAG);
-        NbtUtils.readBlockPos(tag, NIGHT_TAG).ifPresent(this::setNightPos);
-        NbtUtils.readBlockPos(tag, STATION_TAG).ifPresent(this::setStationPos);
-        factionId = tag.contains(FACTION_TAG) ? tag.getString(FACTION_TAG) : null;
-        if (tag.contains(EQUIPMENT_TAG)) {
-            equipmentSet = tag.getString(EQUIPMENT_TAG);
-        }
-        tridentThrow.load(tag, registryAccess());
+        tag.read(HOME_TAG, BlockPos.CODEC).ifPresent(this::setHomePos);
+        tag.read(VILLAGE_TAG, BlockPos.CODEC).ifPresent(this::setVillagePos);
+        tag.read(POST_TAG, BlockPos.CODEC).ifPresent(this::setPostPos);
+        routedUntil = tag.getLongOr(ROUTED_TAG, 0L);
+        tag.read(NIGHT_TAG, BlockPos.CODEC).ifPresent(this::setNightPos);
+        tag.read(STATION_TAG, BlockPos.CODEC).ifPresent(this::setStationPos);
+        factionId = tag.getString(FACTION_TAG).orElse(null);
+        tag.getString(EQUIPMENT_TAG).ifPresent(equipment -> equipmentSet = equipment);
+        tridentThrow.load(tag);
+    }
+
+    /**
+     * The attack box of a melee unit also covers {@link #REACH_ABOVE} blocks above its head. Thus a unit hits a target
+     * on a block that it cannot get to, for example a raider on a lamp post.
+     */
+    @Override
+    protected AABB getAttackBoundingBox(double horizontalExpansion) {
+        return super.getAttackBoundingBox(horizontalExpansion).expandTowards(0.0, REACH_ABOVE, 0.0);
     }
 }

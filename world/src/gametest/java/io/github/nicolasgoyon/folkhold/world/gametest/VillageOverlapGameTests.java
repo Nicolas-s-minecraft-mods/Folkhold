@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
@@ -13,12 +15,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -37,8 +37,6 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the space of the buildings and the streets of a village on the terrain of the overworld.
@@ -47,7 +45,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * and generate the village structure at some start chunks of this generator. The chunks of the world do not change.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageOverlapGameTests {
     /**
      * The villages of the test: a seed and a start chunk. On each of them, a gate of the first wall is off the axis of
@@ -81,12 +78,12 @@ public final class VillageOverlapGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         Holder<MultiNoiseBiomeSourceParameterList> parameters = registries
-                .registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+                .lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
         MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(parameters);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, settings);
         List<String> problems = new ArrayList<>();
@@ -94,7 +91,8 @@ public final class VillageOverlapGameTests {
         for (Site site : SITES) {
             RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE),
                     site.seed());
-            StructureStart start = structure.generate(registries, generator, biomes, random,
+            StructureStart start = structure.generate(Holder.direct(structure), level.dimension(), registries,
+                    generator, biomes, random,
                     level.getServer().getStructureManager(), site.seed(), site.chunk(), 0, level, biome -> true);
             if (start.isValid()) {
                 villages++;
@@ -149,12 +147,12 @@ public final class VillageOverlapGameTests {
         ServerLevel level = helper.getLevel();
         RegistryAccess registries = level.registryAccess();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) registries
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Holder<NoiseGeneratorSettings> settings = registries.registryOrThrow(Registries.NOISE_SETTINGS)
-                .getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        Holder<NoiseGeneratorSettings> settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         Holder<MultiNoiseBiomeSourceParameterList> parameters = registries
-                .registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+                .lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
         MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(parameters);
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, settings);
         List<String> missing = new ArrayList<>();
@@ -162,15 +160,16 @@ public final class VillageOverlapGameTests {
         for (Site site : BLOCK_SITES) {
             RandomState random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE),
                     site.seed());
-            StructureStart start = structure.generate(registries, generator, biomes, random,
+            StructureStart start = structure.generate(Holder.direct(structure), level.dimension(), registries,
+                    generator, biomes, random,
                     level.getServer().getStructureManager(), site.seed(), site.chunk(), 0, level, biome -> true);
             helper.assertTrue(start.isValid(), "A village must start at the site " + site);
             BoundingBox box = start.getBoundingBox();
             for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
                 for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                     start.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                            level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4,
-                                    (x << 4) + 15, level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                            level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4,
+                                    (x << 4) + 15, (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
                 }
             }
             List<BoundingBox> paths = start.getPieces().stream().filter(VillagePathPiece.class::isInstance)
@@ -198,27 +197,28 @@ public final class VillageOverlapGameTests {
      */
     private static int missingNextToPaths(ServerLevel level, Site site, PoolElementStructurePiece building,
             List<BoundingBox> paths, List<String> missing) {
-        Optional<ResourceLocation> id = VillageReference.templateOf(level, building.getElement());
+        Optional<Identifier> id = VillageReference.templateOf(level, building.getElement());
         if (id.isEmpty()) {
             return 0;
         }
         CompoundTag saved = level.getStructureManager().getOrCreate(id.get()).save(new CompoundTag());
-        ListTag palette = saved.getList("palette", Tag.TAG_COMPOUND);
-        ListTag blocks = saved.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag palette = saved.getListOrEmpty("palette");
+        ListTag blocks = saved.getListOrEmpty("blocks");
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(building.getRotation());
         int count = 0;
         for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag info = blocks.getCompound(i);
-            ListTag local = info.getList("pos", Tag.TAG_INT);
-            BlockPos pos = StructureTemplate.calculateRelativePosition(settings, new BlockPos(local.getInt(0),
-                    local.getInt(1), local.getInt(2))).offset(building.getPosition());
+            CompoundTag info = blocks.getCompoundOrEmpty(i);
+            ListTag local = info.getListOrEmpty("pos");
+            BlockPos pos = StructureTemplate.calculateRelativePosition(settings, new BlockPos(local.getIntOr(0, 0),
+                    local.getIntOr(1, 0), local.getIntOr(2, 0))).offset(building.getPosition());
             if (paths.stream().noneMatch(path -> path.minX() <= pos.getX() && pos.getX() <= path.maxX()
                     && path.minZ() <= pos.getZ() && pos.getZ() <= path.maxZ())) {
                 continue;
             }
             count++;
-            BlockState expected = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(palette.getCompound(
-                    info.getInt("state")).getString("Name"))).defaultBlockState();
+            BlockState expected =
+                    BuiltInRegistries.BLOCK.getValue(Identifier.parse(palette.getCompoundOrEmpty(info.getIntOr("state",
+                    0)).getStringOr("Name", ""))).defaultBlockState();
             boolean post = expected.is(BlockTags.FENCES) || expected.is(BlockTags.FENCE_GATES)
                     || expected.is(BlockTags.WALLS) || expected.is(BlockTags.LOGS)
                     || expected.is(Blocks.LANTERN);

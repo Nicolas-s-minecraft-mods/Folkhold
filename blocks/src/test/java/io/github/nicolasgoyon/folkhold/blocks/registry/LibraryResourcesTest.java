@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class LibraryResourcesTest {
@@ -25,14 +25,14 @@ class LibraryResourcesTest {
      */
     @Test
     void eachBlockHasItsResources() throws IOException {
-        List<ResourceLocation> blocks = BuiltInRegistries.BLOCK.keySet().stream()
+        List<Identifier> blocks = BuiltInRegistries.BLOCK.keySet().stream()
                 .filter(id -> id.getNamespace().equals(FolkholdBlocks.MOD_ID))
                 .toList();
         JsonObject english = lang("en_us");
         JsonObject french = lang("fr_fr");
 
         assertFalse(blocks.isEmpty(), "The library must register blocks");
-        for (ResourceLocation id : blocks) {
+        for (Identifier id : blocks) {
             String path = id.getPath();
             assertTrue(BuiltInRegistries.ITEM.containsKey(id), "No item " + id);
             for (String file : List.of("/assets/folkhold_blocks/blockstates/" + path + ".json",

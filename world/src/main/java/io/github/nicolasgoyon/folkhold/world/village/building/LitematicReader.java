@@ -7,7 +7,6 @@ import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 
 /**
  * The reader of the Litematica files ({@code .litematic}). It converts a file into a vanilla structure tag. The reader
@@ -44,21 +43,21 @@ public final class LitematicReader {
      * @throws BuildingFiles.BuildingFileException for a file that is not valid
      */
     public static CompoundTag read(CompoundTag root) {
-        CompoundTag regions = root.getCompound("Regions");
+        CompoundTag regions = root.getCompoundOrEmpty("Regions");
         if (regions.isEmpty()) {
             throw new BuildingFiles.BuildingFileException("the Litematica file has no region");
         }
         List<Region> list = new ArrayList<>();
-        for (String name : regions.getAllKeys().stream().sorted().toList()) {
-            CompoundTag region = regions.getCompound(name);
-            CompoundTag position = region.getCompound("Position");
-            CompoundTag size = region.getCompound("Size");
+        for (String name : regions.keySet().stream().sorted().toList()) {
+            CompoundTag region = regions.getCompoundOrEmpty(name);
+            CompoundTag position = region.getCompoundOrEmpty("Position");
+            CompoundTag size = region.getCompoundOrEmpty("Size");
             int[] min = new int[3];
             int[] length = new int[3];
             String[] axes = {"x", "y", "z"};
             for (int i = 0; i < 3; i++) {
-                int pos = position.getInt(axes[i]);
-                int value = size.getInt(axes[i]);
+                int pos = position.getIntOr(axes[i], 0);
+                int value = size.getIntOr(axes[i], 0);
                 if (value == 0) {
                     throw new BuildingFiles.BuildingFileException("the region " + name + " has a size of 0");
                 }
@@ -80,34 +79,34 @@ public final class LitematicReader {
                     + (maxY - minY) + " x " + (maxZ - minZ) + ": the limit is " + BuildingFiles.MAX_SIZE);
         }
         CompoundTag structure = TemplateTags.empty(maxX - minX, maxY - minY, maxZ - minZ,
-                root.getInt("MinecraftDataVersion"));
-        ListTag palette = structure.getList("palette", Tag.TAG_COMPOUND);
-        ListTag blocks = structure.getList("blocks", Tag.TAG_COMPOUND);
+                root.getIntOr("MinecraftDataVersion", 0));
+        ListTag palette = structure.getListOrEmpty("palette");
+        ListTag blocks = structure.getListOrEmpty("blocks");
         Map<CompoundTag, Integer> indexes = new HashMap<>();
         for (Region region : list) {
-            ListTag states = region.tag().getList("BlockStatePalette", Tag.TAG_COMPOUND);
+            ListTag states = region.tag().getListOrEmpty("BlockStatePalette");
             if (states.isEmpty()) {
                 throw new BuildingFiles.BuildingFileException("a region has no block state palette");
             }
             int[] toStructure = new int[states.size()];
             for (int i = 0; i < states.size(); i++) {
-                CompoundTag state = states.getCompound(i);
+                CompoundTag state = states.getCompoundOrEmpty(i);
                 toStructure[i] = indexes.computeIfAbsent(state, key -> {
                     palette.add(key.copy());
                     return palette.size() - 1;
                 });
             }
             Map<Long, CompoundTag> entities = new HashMap<>();
-            ListTag tiles = region.tag().getList("TileEntities", Tag.TAG_COMPOUND);
+            ListTag tiles = region.tag().getListOrEmpty("TileEntities");
             for (int i = 0; i < tiles.size(); i++) {
-                CompoundTag tile = tiles.getCompound(i).copy();
-                long key = key(tile.getInt("x"), tile.getInt("y"), tile.getInt("z"));
+                CompoundTag tile = tiles.getCompoundOrEmpty(i).copy();
+                long key = key(tile.getIntOr("x", 0), tile.getIntOr("y", 0), tile.getIntOr("z", 0));
                 tile.remove("x");
                 tile.remove("y");
                 tile.remove("z");
                 entities.put(key, tile);
             }
-            long[] data = region.tag().getLongArray("BlockStates");
+            long[] data = region.tag().getLongArray("BlockStates").orElse(new long[0]);
             int bits = Math.max(2, Integer.SIZE - Integer.numberOfLeadingZeros(states.size() - 1));
             long needed = ((long) region.sizeX() * region.sizeY() * region.sizeZ() * bits + 63) / 64;
             if (data.length < needed) {

@@ -1,27 +1,35 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.level.Tier;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.BuildingType;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plaza;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.VillageOutline;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeOutlinePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.LavaCoverPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
+import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -29,15 +37,12 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the cover of the lava at the surface inside the walls of a village ({@link LavaCoverPiece}), on the
  * flat terrain of the GameTest world.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class LavaCoverGameTests {
     /**
      * The start chunk of the village of the pool test is this number of chunks east of the chunk (0, 0) (see
@@ -53,6 +58,10 @@ public final class LavaCoverGameTests {
     private static final int OVERHANG_DISTANCE = 650;
     /** The lava under the overhang is this number of blocks under the top block of the terrain. */
     private static final int OVERHANG = 3;
+    /** The site of the free outline is this number of chunks from the chunk (0, 0), on each axis. */
+    private static final int FREE_DISTANCE = 1100;
+    /** The size of the site of the free outline, in blocks. The ground is its west half. */
+    private static final int FREE_SIZE = 48;
     /** The width of a lava pool, in blocks. */
     private static final int POOL = 4;
     /** The depth of a lava pool, in blocks. */
@@ -66,8 +75,8 @@ public final class LavaCoverGameTests {
     }
 
     /**
-     * A village of the top level of the first tier with no ring, with a lava pool of 4 x 4 blocks and 2 blocks deep on a
-     * free space inside its first wall, and a second pool outside the wall. The test places the pieces of the first
+     * A village of the top level of the first tier with no ring, with a lava pool of 4 x 4 blocks and 2 blocks deep on
+     * a free space inside its first wall, and a second pool outside the wall. The test places the pieces of the first
      * wall after the pools, as the world generation places the pieces after the lava lakes.
      *
      * <ul>
@@ -132,6 +141,50 @@ public final class LavaCoverGameTests {
                 BlockPos top = inside.offset(dx, 0, dz).atY(surface);
                 if (!level.getBlockState(top).is(Blocks.GRASS_BLOCK)) {
                     problems.add("top block " + level.getBlockState(top) + " at " + top);
+                }
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), "Problems of the lava cover: " + problems);
+        helper.succeed();
+    }
+
+    /**
+     * The ground of a village with a free outline covers a lava pool inside it. The top block of the pool is grass, as
+     * the terrain around it. A second pool, outside the ground, stays.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "free_village_lava")
+    public static void groundOfAFreeVillageCoversItsLava(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        VillageSiteGrid site = FreeSites.hill(level, TestSupport.villageStart(FREE_DISTANCE, FREE_DISTANCE),
+                FREE_SIZE, x -> 0);
+        BitSet cells = new BitSet();
+        for (int z = 0; z < FREE_SIZE; z++) {
+            cells.set(z * FREE_SIZE, z * FREE_SIZE + FREE_SIZE / 2);
+        }
+        int surface = FreeSites.feet(site, 0, site.grid().height(0)).getY() - 1;
+        BlockPos inside = new BlockPos(site.minX() + FREE_SIZE / 4, 0, site.minZ() + FREE_SIZE / 2);
+        BlockPos outside = inside.offset(FREE_SIZE / 2, 0, 0);
+        pool(level, inside, surface);
+        pool(level, outside, surface);
+
+        FreeSites.build(level, new FreeOutlinePiece(site, new VillageOutline(FREE_SIZE, cells,
+                new Plaza(0, 0, site.grid().height(0)), List.of()), new FreeOutlinePiece.Style(1,
+                        new BuildingType.Footprint(9, 9), FreeSites.MATERIALS)));
+
+        List<String> problems = new ArrayList<>();
+        for (int dx = 0; dx < POOL; dx++) {
+            for (int dz = 0; dz < POOL; dz++) {
+                BlockState top = level.getBlockState(inside.offset(dx, 0, dz).atY(surface));
+                if (!top.is(Blocks.GRASS_BLOCK)) {
+                    problems.add("top block " + top + " at " + dx + " " + dz);
+                }
+                for (int dy = 0; dy < POOL_DEPTH; dy++) {
+                    if (!level.getFluidState(inside.offset(dx, 0, dz).atY(surface - dy)).isEmpty()) {
+                        problems.add("lava inside at " + dx + " " + dy + " " + dz);
+                    }
+                    if (!level.getBlockState(outside.offset(dx, 0, dz).atY(surface - dy)).is(Blocks.LAVA)) {
+                        problems.add("no lava outside at " + dx + " " + dy + " " + dz);
+                    }
                 }
             }
         }
@@ -280,8 +333,8 @@ public final class LavaCoverGameTests {
     }
 
     private static FortifiedVillageStructure structure(ServerLevel level) {
-        return (FortifiedVillageStructure) level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                .getOrThrow(Settlements.VILLAGE_STRUCTURE);
+        return (FortifiedVillageStructure) level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
     }
 
     /** The base variant of the structure, on land. */
@@ -307,8 +360,8 @@ public final class LavaCoverGameTests {
         for (int x = box.minX() >> 4; x <= box.maxX() >> 4; x++) {
             for (int z = box.minZ() >> 4; z <= box.maxZ() >> 4; z++) {
                 placed.placeInChunk(level, level.structureManager(), level.getChunkSource().getGenerator(),
-                        level.getRandom(), new BoundingBox(x << 4, level.getMinBuildHeight(), z << 4, (x << 4) + 15,
-                                level.getMaxBuildHeight(), (z << 4) + 15), new ChunkPos(x, z));
+                        level.getRandom(), new BoundingBox(x << 4, level.getMinY(), z << 4, (x << 4) + 15,
+                                (level.getMaxY() + 1), (z << 4) + 15), new ChunkPos(x, z));
             }
         }
     }

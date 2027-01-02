@@ -8,7 +8,7 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: an information screen with sections of label-value rows, for example the caravans and quests
@@ -23,7 +23,7 @@ import net.minecraft.resources.ResourceLocation;
 public record VillageInfoPayload(Component title, List<Section> sections) implements CustomPacketPayload {
 
     public static final Type<VillageInfoPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_info"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_info"));
 
     /** No meter below the row. */
     public static final int METER_NONE = 0;

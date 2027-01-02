@@ -50,9 +50,18 @@ public final class TerrainCache {
     @Nullable
     private final NoiseBasedChunkGenerator noise;
     private final Long2ObjectMap<PlotTerrain.Column> columns = new Long2ObjectOpenHashMap<>();
+    /** The columns of {@link #ground}. */
+    private final Long2ObjectMap<PlotTerrain.Column> grounds = new Long2ObjectOpenHashMap<>();
+    @Nullable
+    private GroundNoise groundNoise;
+    /** The ravines of the level, or null when the cache does not show them. */
+    @Nullable
+    private final Ravines ravines;
     private int chunks;
 
-    private TerrainCache(ChunkGenerator generator, RandomState random, LevelHeightAccessor height, boolean chunked) {
+    private TerrainCache(ChunkGenerator generator, RandomState random, LevelHeightAccessor height, boolean chunked,
+            @Nullable Ravines ravines) {
+        this.ravines = ravines;
         this.generator = generator;
         this.random = random;
         this.height = height;
@@ -63,7 +72,7 @@ public final class TerrainCache {
 
     /**
      * Makes the cache of a generator, with one noise object for each chunk when the generator is a
-     * {@link NoiseBasedChunkGenerator}.
+     * {@link NoiseBasedChunkGenerator}. This cache does not show the ravines.
      *
      * @param generator the chunk generator
      * @param random    the random state of the generator
@@ -71,17 +80,22 @@ public final class TerrainCache {
      * @return the cache
      */
     public static TerrainCache of(ChunkGenerator generator, RandomState random, LevelHeightAccessor height) {
-        return new TerrainCache(generator, random, height, true);
+        return new TerrainCache(generator, random, height, true, null);
     }
 
     /**
-     * Makes the cache of the generator of a structure context.
+     * Makes the cache of the generator of a structure context, with the ravines of the level.
      *
      * @param context the context of the generation
      * @return the cache
      */
     public static TerrainCache of(Structure.GenerationContext context) {
-        return of(context.chunkGenerator(), context.randomState(), context.heightAccessor());
+        Ravines ravines = context.chunkGenerator() instanceof NoiseBasedChunkGenerator noise
+                ? new Ravines(noise, context.randomState(), context.heightAccessor(), context.registryAccess(),
+                        context.seed())
+                : null;
+        return new TerrainCache(context.chunkGenerator(), context.randomState(), context.heightAccessor(), true,
+                ravines);
     }
 
     /**
@@ -94,7 +108,7 @@ public final class TerrainCache {
      * @return the cache
      */
     public static TerrainCache direct(ChunkGenerator generator, RandomState random, LevelHeightAccessor height) {
-        return new TerrainCache(generator, random, height, false);
+        return new TerrainCache(generator, random, height, false, null);
     }
 
     /**
@@ -127,8 +141,8 @@ public final class TerrainCache {
             return column;
         }
         if (noise == null) {
-            column = TerrainColumns.column(generator.getBaseColumn(x, z, height, random), height.getMinBuildHeight(),
-                    height.getMaxBuildHeight());
+            column = TerrainColumns.column(generator.getBaseColumn(x, z, height, random), height.getMinY(),
+                    (height.getMaxY() + 1));
         } else {
             int width = settings(noise).getCellWidth();
             int cellX = Math.floorDiv(x, width) * width;
@@ -144,6 +158,34 @@ public final class TerrainCache {
     }
 
     /**
+     * The ground of a grid column: the column with the fluid of the sea level. A hole in the land, for example the
+     * entrance of a cave, has the fluid of its aquifer. This read is faster than {@link #column} for a large area. A
+     * generator with no noise gives {@link #column}.
+     *
+     * @param x the X of the column, a multiple of {@link #GRID}
+     * @param z the Z of the column, a multiple of {@link #GRID}
+     * @return the column
+     */
+    public PlotTerrain.Column ground(int x, int z) {
+        if (noise == null || GRID % settings(noise).getCellWidth() != 0) {
+            return column(x, z);
+        }
+        if (groundNoise == null) {
+            groundNoise = new GroundNoise(noise, random, settings(noise), height.getMinY());
+        }
+        long key = BlockPos.asLong(x, 0, z);
+        PlotTerrain.Column ground = grounds.get(key);
+        if (ground == null) {
+            ground = groundNoise.column(x, z);
+            if (ground.depth() > 0 && groundNoise.land(x, z, ground.surface())) {
+                ground = column(x, z);
+            }
+            grounds.put(key, ground);
+        }
+        return ground;
+    }
+
+    /**
      * The Y of the first free block above the terrain at a position, water included: the value of
      * {@link ChunkGenerator#getBaseHeight} with {@link Heightmap.Types#WORLD_SURFACE_WG}.
      *
@@ -153,6 +195,18 @@ public final class TerrainCache {
      */
     public int surface(int x, int z) {
         return column(x, z).surface();
+    }
+
+    /**
+     * True if a ravine opens the ground at a position (see {@link Ravines#open}).
+     *
+     * @param x       the X of the column
+     * @param z       the Z of the column
+     * @param surface the Y of the first free block above the ground
+     * @return true for an open ravine
+     */
+    public boolean ravine(int x, int z, int surface) {
+        return ravines != null && ravines.open(x, z, surface);
     }
 
     /** The number of chunks that the cache read with one noise object. */
@@ -194,7 +248,7 @@ public final class TerrainCache {
         int cellHeight = settings.getCellHeight();
         int firstCellY = Math.floorDiv(settings.minY(), cellHeight);
         BlockState fill = generator.generatorSettings().value().defaultBlock();
-        int minY = height.getMinBuildHeight();
+        int minY = height.getMinY();
         int surface = minY;
         boolean lava = false;
         boolean surfaceFound = false;

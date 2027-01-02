@@ -1,0 +1,112 @@
+{
+  "comment": "Building types with the footprints of the buildings of the game (base style). See README.md for the fields. The beds and the jobs of the tiers are values of the draft, not values of the game.",
+  "types": {
+    "church": {
+      "footprint": [13, 21], "entrance": "front", "priority": 1, "max_slope": 3, "prefer": "plaza",
+      "rules": {"street_access": true, "max_plaza_distance": 45},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 0}]
+    },
+    "town_hall": {
+      "footprint": [13, 13], "entrance": "front", "priority": 2, "max_slope": 3, "prefer": "plaza",
+      "rules": {"street_access": true, "max_plaza_distance": 45},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 0}]
+    },
+    "market_hall": {
+      "footprint": [13, 17], "entrance": "front", "priority": 3, "max_slope": 3, "prefer": "plaza",
+      "rules": {"street_access": true, "max_plaza_distance": 45},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 0}]
+    },
+    "inn": {
+      "footprint": [13, 17], "entrance": "front", "priority": 4, "max_slope": 3, "prefer": "plaza",
+      "rules": {"street_access": true, "max_plaza_distance": 60},
+      "tiers": [{"floors": 2, "beds": 0, "jobs": 1}, {"floors": 3, "beds": 0, "jobs": 2}]
+    },
+    "manor": {
+      "footprint": [17, 21], "entrance": "front", "priority": 5, "max_slope": 3, "prefer": "plaza",
+      "rules": {"street_access": true},
+      "tiers": [{"floors": 2, "beds": 6, "jobs": 0}, {"floors": 3, "beds": 8, "jobs": 0}]
+    },
+    "stables": {
+      "footprint": [13, 21], "entrance": "front", "priority": 6, "max_slope": 3, "prefer": "edge",
+      "rules": {"street_access": true, "min_plaza_distance": 30},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 1}, {"floors": 2, "beds": 0, "jobs": 2}]
+    },
+    "windmill": {
+      "footprint": [13, 13], "entrance": "front", "priority": 7, "max_slope": 3, "prefer": "edge",
+      "rules": {"street_access": true, "min_plaza_distance": 20},
+      "tiers": [{"floors": 3, "beds": 0, "jobs": 1}]
+    },
+    "watermill": {
+      "footprint": [9, 13], "entrance": "front", "priority": 8, "max_slope": 3, "prefer": "water",
+      "rules": {"street_access": true, "max_water_distance": 12},
+      "without_water": "windmill",
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 1}, {"floors": 2, "beds": 0, "jobs": 2}]
+    },
+    "fishing_hut": {
+      "footprint": [9, 9], "entrance": "front", "priority": 9, "max_slope": 3, "prefer": "water",
+      "rules": {"street_access": true, "max_water_distance": 12},
+      "without_water": null,
+      "tiers": [{"floors": 1, "beds": 2, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 2}]
+    },
+    "barracks": {
+      "footprint": [15, 11], "entrance": "front", "priority": 10, "max_slope": 2, "prefer": "gate",
+      "rules": {"street_access": true, "max_gate_distance": 30},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 0}]
+    },
+    "warehouse": {
+      "footprint": [15, 9], "entrance": "front", "priority": 11, "max_slope": 2, "prefer": "gate",
+      "rules": {"street_access": true, "max_gate_distance": 45},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 1}, {"floors": 2, "beds": 0, "jobs": 2}]
+    },
+    "bank": {
+      "footprint": [9, 9], "entrance": "front", "priority": 12, "max_slope": 3, "prefer": "plaza",
+      "rules": {"street_access": true, "max_plaza_distance": 45},
+      "tiers": [{"floors": 1, "beds": 0, "jobs": 0}]
+    },
+    "farmhouse": {
+      "footprint": [9, 17], "entrance": "front", "priority": 13, "max_slope": 3, "prefer": "edge",
+      "rules": {"street_access": true, "min_plaza_distance": 30},
+      "tiers": [{"floors": 1, "beds": 2, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 2}]
+    },
+    "townhouse": {
+      "footprint": [9, 13], "entrance": "front", "priority": 14, "max_slope": 3, "prefer": "plaza",
+      "rules": {"street_access": true},
+      "tiers": [{"floors": 2, "beds": 4, "jobs": 0}, {"floors": 3, "beds": 6, "jobs": 0}]
+    },
+    "workshop": {
+      "footprint": [9, 9], "entrance": "front", "priority": 15, "max_slope": 3, "prefer": "plaza",
+      "rules": {"street_access": true},
+      "tiers": [{"floors": 1, "beds": 2, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 1}, {"floors": 2, "beds": 4, "jobs": 2}]
+    },
+    "detached_home": {
+      "footprint": [9, 9], "small_footprint": [9, 9], "entrance": "front", "priority": 16, "max_slope": 3,
+      "prefer": "plaza",
+      "rules": {"street_access": true},
+      "tiers": [{"floors": 1, "beds": 2, "jobs": 0}, {"floors": 2, "beds": 4, "jobs": 0}, {"floors": 3, "beds": 6, "jobs": 0}]
+    }
+  },
+  "filler": "detached_home",
+  "levels": {
+    "hamlet": {
+      "walls": 1, "cover": 0.3, "beds": 24, "jobs": 5,
+      "counts": {"watermill": 1, "workshop": 3, "farmhouse": 1, "bank": 1, "detached_home": 8}
+    },
+    "village": {
+      "walls": 1, "cover": 0.3, "beds": 44, "jobs": 9,
+      "counts": {"church": 1, "watermill": 1, "fishing_hut": 1, "barracks": 1, "warehouse": 1,
+                 "bank": 1, "farmhouse": 2, "workshop": 5, "townhouse": 1, "detached_home": 12}
+    },
+    "town": {
+      "walls": 2, "cover": 0.3, "beds": 64, "jobs": 13, "ring_share": [0.45],
+      "counts": {"church": 1, "town_hall": 1, "market_hall": 1, "inn": 1, "stables": 1, "watermill": 1,
+                 "fishing_hut": 2, "barracks": 1, "warehouse": 1, "bank": 1, "farmhouse": 2,
+                 "townhouse": 4, "workshop": 7, "detached_home": 15}
+    },
+    "city": {
+      "walls": 3, "cover": 0.3, "beds": 84, "jobs": 17, "ring_share": [0.3, 0.62],
+      "counts": {"church": 1, "town_hall": 1, "market_hall": 1, "inn": 2, "manor": 1, "stables": 1,
+                 "watermill": 1, "fishing_hut": 2, "barracks": 2, "warehouse": 2, "bank": 1,
+                 "farmhouse": 3, "townhouse": 6, "workshop": 9, "detached_home": 19}
+    }
+  }
+}

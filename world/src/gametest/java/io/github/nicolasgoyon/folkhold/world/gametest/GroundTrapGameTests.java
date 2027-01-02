@@ -1,24 +1,22 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the check of the ground traps of a village (see {@link GroundTraps}). The scene is a ground of
  * stone, {@value #DEPTH} blocks above the floor of the arena, with holes, a cave and ponds in it.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class GroundTrapGameTests {
     private static final int ARENA = 32;
     private static final int DEPTH = 4;
@@ -55,8 +53,8 @@ public final class GroundTrapGameTests {
 
     /**
      * The check finds the bottom of the cut, the floor of the cave under its mouth, and the pond of shallow flowing
-     * water with a bank of 1 block. The hollow with steps out of it, the pond of sources and the pond with dry ground at
-     * the level of its bottom are not traps: a walk goes out of them.
+     * water with a bank of 1 block. The hollow with steps out of it, the pond of sources and the pond with dry ground
+     * at the level of its bottom are not traps: a walk goes out of them.
      */
     @GameTest(template = "arena_large", timeoutTicks = 20, batch = "ground_traps_check", skyAccess = true)
     public static void checkFindsTheCutTheCaveAndTheShallowPond(GameTestHelper helper) {

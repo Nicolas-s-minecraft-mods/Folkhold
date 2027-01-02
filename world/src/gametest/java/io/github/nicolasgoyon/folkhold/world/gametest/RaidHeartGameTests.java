@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
@@ -9,21 +11,20 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.PoiTypeTags;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.raid.Raid;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the village of a raid (see {@link VillageRaids#heartOf}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RaidHeartGameTests {
     /** The heart of the village where the raid starts. */
     private static final BlockPos HOME_HEART = new BlockPos(8, 1, 28);
@@ -33,6 +34,8 @@ public final class RaidHeartGameTests {
     private static final int ARENA = 56;
     /** The number of claimed beds near the other heart. */
     private static final int OTHER_BEDS = 12;
+    /** The vanilla raid takes the claimed points of interest in this radius around its start, in blocks. */
+    private static final int RAID_POI_RADIUS = 64;
     /** The hearts of earlier tests this far from the test are removed, in blocks. */
     private static final double EARLIER_HEARTS_RADIUS = 160.0;
 
@@ -52,6 +55,15 @@ public final class RaidHeartGameTests {
         BlockPos home = helper.absolutePos(HOME_HEART);
         BlockPos other = helper.absolutePos(OTHER_HEART);
         TestSupport.removeEarlierHearts(helper, home, EARLIER_HEARTS_RADIUS);
+        // An earlier test can leave claimed points of interest near the scene: a villager that goes away keeps the
+        // ticket of its bed or of its job site. An earlier raid near the scene takes the place of a new raid. Both
+        // move the vanilla center of the raid.
+        level.getPoiManager().getInRange(type -> type.is(PoiTypeTags.VILLAGE), home, RAID_POI_RADIUS,
+                PoiManager.Occupancy.IS_OCCUPIED).map(PoiRecord::getPos).toList()
+                .forEach(pos -> level.getPoiManager().release(pos));
+        for (Raid earlier = level.getRaidAt(home); earlier != null; earlier = level.getRaidAt(home)) {
+            earlier.stop();
+        }
         List<BlockPos> beds = new ArrayList<>();
         beds.add(placeBed(helper, new BlockPos(8, 1, 20)));
         for (int i = 0; i < OTHER_BEDS; i++) {

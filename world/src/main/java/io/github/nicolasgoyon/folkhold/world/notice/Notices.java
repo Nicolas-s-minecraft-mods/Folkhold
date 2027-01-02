@@ -69,7 +69,7 @@ public final class Notices {
      * @return true if the player got the warning
      */
     public static boolean warn(ServerPlayer player, String kind, Component title, @Nullable Component details) {
-        long now = player.serverLevel().getGameTime();
+        long now = player.level().getGameTime();
         Map<String, Long> last = LAST_WARNINGS.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
         Long previous = last.get(kind);
         if (previous != null && now - previous < WARNING_COOLDOWN_TICKS && now >= previous) {

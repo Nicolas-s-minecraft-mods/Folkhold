@@ -7,8 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -26,9 +26,9 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
  * The seal of a free plot of a cave village (see {@link CaveVillage}): the row in front of the opening of the plot in
- * the wall of its tunnel. A free plot has no room behind the opening: the seal closes a hole of the world there (a cave,
- * water, lava). Each block of the row gets the block of the shell of the cave pieces (see {@link RockShellProcessor}):
- * a dressed rock, the solid block of the world, or the rock block for a hole.
+ * the wall of its tunnel. A free plot has no room behind the opening: the seal closes a hole of the world there (a
+ * cave, water, lava). Each block of the row gets the block of the shell of the cave pieces (see
+ * {@link RockShellProcessor}): a dressed rock, the solid block of the world, or the rock block for a hole.
  *
  * <p>The seal has no template: it is not a part of the reference of the village, and the builders of a new room on the
  * plot remove its blocks as rock. It has no terrain adaptation.
@@ -36,7 +36,7 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 public final class CaveSealPiece extends StructurePiece implements PieceBeardifierModifier {
     /** The processor list of the shell of the cave pieces. */
     public static final ResourceKey<StructureProcessorList> SHELL = ResourceKey.create(Registries.PROCESSOR_LIST,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/rock"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/cave/rock"));
     /** The width of the opening of a plot in the wall of a tunnel, in blocks. */
     public static final int WIDTH = 7;
     /** The height of the opening of a plot in the wall of a tunnel, in blocks. */
@@ -73,7 +73,7 @@ public final class CaveSealPiece extends StructurePiece implements PieceBeardifi
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
-        Optional<RockShellProcessor> shell = level.registryAccess().registry(Registries.PROCESSOR_LIST)
+        Optional<RockShellProcessor> shell = level.registryAccess().lookup(Registries.PROCESSOR_LIST)
                 .flatMap(lists -> lists.getOptional(SHELL))
                 .flatMap(list -> list.list().stream().filter(RockShellProcessor.class::isInstance)
                         .map(RockShellProcessor.class::cast).findFirst());
@@ -86,7 +86,8 @@ public final class CaveSealPiece extends StructurePiece implements PieceBeardifi
             if (shell.isPresent()) {
                 block = shell.get().shell(level, pos, world);
             } else {
-                block = RockShellProcessor.isSolidRock(level, pos, world) ? null : Blocks.COBBLESTONE.defaultBlockState();
+                block = RockShellProcessor.isSolidRock(level, pos, world)
+                        ? null : Blocks.COBBLESTONE.defaultBlockState();
             }
             if (block != null) {
                 level.setBlock(pos, block, Block.UPDATE_CLIENTS);
@@ -105,7 +106,14 @@ public final class CaveSealPiece extends StructurePiece implements PieceBeardifi
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

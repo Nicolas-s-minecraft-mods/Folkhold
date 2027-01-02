@@ -3,12 +3,14 @@ package io.github.nicolasgoyon.folkhold.world.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingStubs;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingTemplates;
+import io.github.nicolasgoyon.folkhold.world.workshop.Workshop;
+import io.github.nicolasgoyon.folkhold.world.workshop.WorkshopActions;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -19,11 +21,12 @@ import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -41,6 +44,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       at the level of the source. The front of the template faces the north.</li>
  *   <li>{@code /folkhold buildings stub <name>}: writes a metadata file {@code <name>.json} for the structure file
  *       {@code <name>.nbt} of the player folder (see {@link BuildingStubs}).</li>
+ *   <li>{@code /folkhold buildings workshop}: opens the screen of the building workshop, in a workshop world (see
+ *       {@link Workshop}).</li>
  *   <li>{@code /folkhold buildings validate [id]}: the problems of all the buildings or of one building (see
  *       {@link BuildingCatalogue#validate}). The chat shows at most {@value #MAX_LINES} lines. The log has all the
  *       lines.</li>
@@ -57,7 +62,7 @@ public final class BuildingCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("buildings")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("list")
                                 .executes(BuildingCommands::listTypes)
                                 .then(Commands.argument("type", StringArgumentType.word())
@@ -66,16 +71,17 @@ public final class BuildingCommands {
                                         .executes(BuildingCommands::listType)))
                         .then(Commands.literal("reload").executes(BuildingCommands::reload))
                         .then(Commands.literal("place")
-                                .then(Commands.argument("id", ResourceLocationArgument.id())
+                                .then(Commands.argument("id", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 BuildingCatalogue.all().keySet(), builder))
                                         .executes(BuildingCommands::place)))
                         .then(Commands.literal("stub")
                                 .then(Commands.argument("name", StringArgumentType.string())
                                         .executes(BuildingCommands::stub)))
+                        .then(Commands.literal("workshop").executes(BuildingCommands::workshop))
                         .then(Commands.literal("validate")
                                 .executes(BuildingCommands::validateAll)
-                                .then(Commands.argument("id", ResourceLocationArgument.id())
+                                .then(Commands.argument("id", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 BuildingCatalogue.all().keySet(), builder))
                                         .executes(BuildingCommands::validateOne)))));
@@ -105,6 +111,16 @@ public final class BuildingCommands {
         return buildings.size();
     }
 
+    private static int workshop(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        if (!WorkshopActions.isAllowed(player)) {
+            context.getSource().sendFailure(Component.translatable(KEY + "workshop.none"));
+            return 0;
+        }
+        WorkshopActions.sendList(player, true);
+        return 1;
+    }
+
     private static int validateAll(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         List<BuildingCatalogue.Problem> problems = BuildingCatalogue.validate(source.getServer()
@@ -114,7 +130,7 @@ public final class BuildingCommands {
 
     private static int validateOne(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "id");
+        Identifier id = IdentifierArgument.getId(context, "id");
         if (!BuildingCatalogue.known(id)) {
             source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));
             return 0;
@@ -133,14 +149,14 @@ public final class BuildingCommands {
 
     private static int place(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "id");
+        Identifier id = IdentifierArgument.getId(context, "id");
         BuildingMeta meta = BuildingCatalogue.all().get(id);
         if (meta == null) {
             source.sendFailure(Component.translatable(KEY + "unknown", id.toString()));
             return 0;
         }
         ServerLevel level = source.getLevel();
-        ResourceLocation template = BuildingCatalogue.template(meta.structure());
+        Identifier template = BuildingCatalogue.template(meta.structure());
         Optional<StructureTemplate> found = level.getStructureManager().get(template);
         if (found.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "no_template", template.toString()));

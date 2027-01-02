@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Client to server: a button of the quest board screen or of the tab "Quests" of the journal (see
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 public record QuestActionPayload(int action, String questId, String settlementId) implements CustomPacketPayload {
 
     public static final Type<QuestActionPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_action"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_action"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, QuestActionPayload> STREAM_CODEC =
             StreamCodec.composite(

@@ -6,7 +6,6 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Target;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSite;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSites;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionPlacement;
@@ -19,12 +18,12 @@ import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -79,9 +78,9 @@ public final class ConstructionCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("construction")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("build")
-                                .then(Commands.argument("template", ResourceLocationArgument.id())
+                                .then(Commands.argument("template", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 context.getSource().getLevel().getStructureManager().listTemplates(),
                                                 builder))
@@ -92,7 +91,7 @@ public final class ConstructionCommands {
                                                 .executes(context -> build(context, stepsPerTick(context))))))
                         .then(Commands.literal("place")
                                 .executes(ConstructionCommands::openMenu)
-                                .then(Commands.argument("template", ResourceLocationArgument.id())
+                                .then(Commands.argument("template", IdentifierArgument.id())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
                                                 context.getSource().getLevel().getStructureManager().listTemplates(),
                                                 builder))
@@ -124,7 +123,7 @@ public final class ConstructionCommands {
     private static int build(CommandContext<CommandSourceStack> context, int stepsPerTick) {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "template");
+        Identifier id = IdentifierArgument.getId(context, "template");
         Optional<StructureTemplate> template = level.getStructureManager().get(id);
         if (template.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "unknown_template", id.toString()));
@@ -143,7 +142,7 @@ public final class ConstructionCommands {
     private static int buildWithBuilders(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
         ServerLevel level = source.getLevel();
-        ResourceLocation id = ResourceLocationArgument.getId(context, "template");
+        Identifier id = IdentifierArgument.getId(context, "template");
         Optional<StructureTemplate> template = level.getStructureManager().get(id);
         if (template.isEmpty()) {
             source.sendFailure(Component.translatable(KEY + "unknown_template", id.toString()));
@@ -236,7 +235,7 @@ public final class ConstructionCommands {
 
     private static int place(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ConstructionPlacement.sendPreview(context.getSource().getPlayerOrException(),
-                ResourceLocationArgument.getId(context, "template"));
+                IdentifierArgument.getId(context, "template"));
         return 1;
     }
 

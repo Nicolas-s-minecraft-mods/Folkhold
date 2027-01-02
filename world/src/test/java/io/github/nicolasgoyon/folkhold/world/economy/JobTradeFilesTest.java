@@ -12,6 +12,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTrade;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTrade.Direction;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobTrade.Material;
+import io.github.nicolasgoyon.folkhold.world.testing.TestComponents;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -29,7 +30,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.Test;
 
@@ -119,9 +120,10 @@ class JobTradeFilesTest {
      */
     @Test
     void jobFilesLoad() throws IOException, URISyntaxException {
-        URL url = Objects.requireNonNull(JobTradeFilesTest.class.getResource(JOBS), JOBS);
+        // The class loader finds files, not folders: the folder of a known job file is the folder of the jobs.
+        URL url = Objects.requireNonNull(JobTradeFilesTest.class.getResource(JOBS + "baker.json"), JOBS);
         List<Path> files;
-        try (Stream<Path> stream = Files.list(Path.of(url.toURI()))) {
+        try (Stream<Path> stream = Files.list(Path.of(url.toURI()).getParent())) {
             files = stream.filter(path -> path.toString().endsWith(".json")).sorted().toList();
         }
         assertFalse(files.isEmpty(), "No job files");
@@ -197,8 +199,9 @@ class JobTradeFilesTest {
                     assertTrue(catalog.contains(material.item()), id + ": no values for " + material.item());
                 }
                 if (trade.enchant()) {
+                    TestComponents.bind();
                     ItemStack stack = new ItemStack(
-                            BuiltInRegistries.ITEM.get(ResourceLocation.parse(trade.item())));
+                            BuiltInRegistries.ITEM.getValue(Identifier.parse(trade.item())));
                     assertTrue(stack.isEnchantable(), id + ": no enchantments for " + trade.item());
                 }
             }
@@ -206,9 +209,10 @@ class JobTradeFilesTest {
     }
 
     private static Map<String, JsonObject> jobFiles() throws IOException, URISyntaxException {
-        URL url = Objects.requireNonNull(JobTradeFilesTest.class.getResource(JOBS), JOBS);
+        // The class loader finds files, not folders: the folder of a known job file is the folder of the jobs.
+        URL url = Objects.requireNonNull(JobTradeFilesTest.class.getResource(JOBS + "baker.json"), JOBS);
         Map<String, JsonObject> files = new TreeMap<>();
-        try (Stream<Path> stream = Files.list(Path.of(url.toURI()))) {
+        try (Stream<Path> stream = Files.list(Path.of(url.toURI()).getParent())) {
             for (Path file : stream.filter(path -> path.toString().endsWith(".json")).toList()) {
                 try (InputStream input = Files.newInputStream(file);
                         Reader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {

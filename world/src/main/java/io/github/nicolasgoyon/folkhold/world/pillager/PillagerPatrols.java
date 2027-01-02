@@ -21,10 +21,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.monster.PatrollingMonster;
-import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -208,7 +209,7 @@ public final class PillagerPatrols {
      */
     static Optional<PatrollingMonster> spawnMember(ServerLevel level, BlockPos spawn, int index, BlockPos target,
             Consumer<Pillager> setup) {
-        Pillager member = EntityType.PILLAGER.create(level);
+        Pillager member = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         if (member == null) {
             return Optional.empty();
         }
@@ -216,8 +217,8 @@ public final class PillagerPatrols {
         if (index == 0) {
             member.setPatrolLeader(true);
         }
-        member.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
-        EventHooks.finalizeMobSpawn(member, level, level.getCurrentDifficultyAt(pos), MobSpawnType.PATROL, null);
+        member.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360.0F, 0.0F);
+        EventHooks.finalizeMobSpawn(member, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.PATROL, null);
         member.setPatrolTarget(target);
         member.addTag(MEMBER_TAG);
         setup.accept(member);
@@ -227,7 +228,7 @@ public final class PillagerPatrols {
     /** A player kills an illager in a pillager territory: the reputation with the pillagers goes down. */
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)
-                || !event.getEntity().getType().is(EntityTypeTags.ILLAGER)
+                || !event.getEntity().is(EntityTypeTags.ILLAGER)
                 || !(event.getEntity().level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) {
             return;
         }

@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:rancher",
+  "tier": 3,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/stables/stables_yard_step3",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/stables/plains/stables_yard_step3",
+    "birch": "folkhold_world:catalogue/ashmark/stables/birch/stables_yard_step3",
+    "savanna": "folkhold_world:catalogue/ashmark/stables/savanna/stables_yard_step3",
+    "desert": "folkhold_world:catalogue/ashmark/stables/desert/stables_yard_step3",
+    "swamp": "folkhold_world:catalogue/ashmark/stables/swamp/stables_yard_step3"
+  },
+  "footprint": [
+    13,
+    21
+  ],
+  "height": 25,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "board"
+    },
+    "beds": 6,
+    "work_blocks": 5
+  },
+  "pools": {
+    "jobs_step3": 0
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

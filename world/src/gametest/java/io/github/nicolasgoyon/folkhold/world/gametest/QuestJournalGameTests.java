@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestState;
@@ -17,16 +19,12 @@ import io.github.nicolasgoyon.folkhold.world.quest.QuestData;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the tab "Quests" of the journal (see {@link QuestBoards#journal}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class QuestJournalGameTests {
     private static final int FAR_X = 31_000_000;
 
@@ -53,7 +51,7 @@ public final class QuestJournalGameTests {
 
     private static ServerPlayer neutral(GameTestHelper helper, List<Settlement> villages) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        PlayerReputation reputation = ReputationData.get(player.server).get(player.getUUID());
+        PlayerReputation reputation = ReputationData.get(player.level().getServer()).get(player.getUUID());
         reputation.setFaction(villages.get(0).factionId(), 0);
         villages.forEach(village -> reputation.setVillage(village.id(), 0));
         return player;

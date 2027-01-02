@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Side;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLine;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallOutline;
+import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
@@ -95,7 +96,8 @@ public final class RingPlans {
                         line.z() + side.alongZ() * (WallLayout.GATE / 2)), piece.origin().getY());
             }
         }
-        // A corner tower: the line does not go on before the tower, on its edge. It covers the end of the edge before it.
+        // A corner tower: the line does not go on before the tower, on its edge. It covers the end of the edge before
+        // it.
         Set<Cell> corners = new HashSet<>();
         for (VillageReference.Piece tower : towers) {
             Side side = side(tower.rotation());
@@ -195,9 +197,10 @@ public final class RingPlans {
         return (x, z) -> {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x,
                     level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
-            while (pos.getY() > level.getMinBuildHeight()) {
+            while (pos.getY() > level.getMinY()) {
                 BlockState state = level.getBlockState(pos);
                 boolean natural = state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)
+                        || VillageClearing.isMushroom(state)
                         || (state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty());
                 if (!natural) {
                     break;

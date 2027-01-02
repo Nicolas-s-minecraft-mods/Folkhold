@@ -62,13 +62,13 @@ public final class EventsCommands {
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("earthquake")
-                        .requires(source -> source.hasPermission(PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(startCommand(EventsConfig.EARTHQUAKE_RADIUS::get, 4, 64,
                                 EventsCommands::startEarthquake))
                         .then(Commands.literal("stop").executes(EventsCommands::stopEarthquakes))
                         .then(Commands.literal("status").executes(EventsCommands::earthquakeStatus)))
                 .then(Commands.literal("storm")
-                        .requires(source -> source.hasPermission(PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(startCommand(EventsConfig.STORM_RADIUS::get, 8, 96, EventsCommands::startStorm))
                         .then(Commands.literal("stop").executes(EventsCommands::stopStorms))
                         .then(Commands.literal("status").executes(EventsCommands::stormStatus))));

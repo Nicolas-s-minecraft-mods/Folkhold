@@ -9,6 +9,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -18,8 +19,8 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
  * A pier from a water gate of a fortified village: a straight deck of 3 blocks over the water, with rails on its two
- * sides, posts under it and steps down into the water. A bridge between 2 walls is a pier from a gate to the gate of the
- * next ring (see {@link io.github.nicolasgoyon.folkhold.core.sim.village.WaterExit}).
+ * sides, posts under it and steps down into the water. A bridge between 2 walls is a pier from a gate to the gate of
+ * the next ring (see {@link io.github.nicolasgoyon.folkhold.core.sim.village.WaterExit}).
  *
  * <ul>
  *   <li>The deck is at the level of the gate. A block of the deck replaces the block of the level there: the water,
@@ -31,10 +32,12 @@ import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
  *       no rails on its last row: the gate of the next ring opens there.</li>
  *   <li>The steps: a flight of stairs along the side of the deck (the side of the higher X or Z), from the level of the
  *       deck down to the lowest step, one block under the top block of the water. A person in the water climbs onto
- *       the deck there. The flight ends at the last row of a pier, and it is in the middle of a bridge. The rail is open
- *       next to the top step. A pier of an earlier save has no steps.</li>
+ *       the deck there. The flight ends at the last row of a pier, and it is in the middle of a bridge. The rail is
+ *       open next to the top step. A pier of an earlier save has no steps.</li>
  *   <li>A pier with steps has a moored boat on the water next to the row before the top step, on the side of the
  *       steps (see {@link MooredBoats}). A bridge has no boat.</li>
+ *   <li>The bridge of a street in a village is wider (see {@link #street}): the rails and the posts are on its border
+ *       blocks, and some rails have a lantern.</li>
  *   <li>The pier does not change the terrain before the generation of the chunks.</li>
  * </ul>
  */
@@ -47,10 +50,12 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
     public static final int POST_SPACING = 3;
     /** The longest post, in blocks. */
     public static final int MAX_DEPTH = Decks.MAX_DEPTH;
-    /** The number of blocks on each side of the middle of the deck. */
+    /** The number of blocks on each side of the middle of the deck of a pier. */
     private static final int HALF_WIDTH = 1;
+    /** The number of rows between 2 rows with lanterns on a wide bridge. */
+    private static final int LANTERN_SPACING = 6;
     /** The Y of the lowest step of a pier with no steps. */
-    private static final int NO_STEPS = Integer.MIN_VALUE;
+    static final int NO_STEPS = Integer.MIN_VALUE;
 
     private final int startX;
     private final int startZ;
@@ -61,6 +66,7 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
     private final PierBlocks blocks;
     private final int lowestStep;
     private final boolean openEnd;
+    private final int halfWidth;
 
     /**
      * Makes a pier with no steps.
@@ -92,8 +98,13 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
      */
     public PierPiece(int startX, int startZ, int stepX, int stepZ, int length, int deckY, PierBlocks blocks,
             int lowestStep, boolean openEnd) {
+        this(startX, startZ, stepX, stepZ, length, deckY, blocks, lowestStep, openEnd, HALF_WIDTH);
+    }
+
+    private PierPiece(int startX, int startZ, int stepX, int stepZ, int length, int deckY, PierBlocks blocks,
+            int lowestStep, boolean openEnd, int halfWidth) {
         super(ModStructures.PIER.get(), 0, boundingBox(startX, startZ, stepX, stepZ, length, deckY,
-                lowestStep != NO_STEPS));
+                lowestStep != NO_STEPS, halfWidth));
         this.startX = startX;
         this.startZ = startZ;
         this.stepX = stepX;
@@ -103,33 +114,53 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
         this.blocks = blocks;
         this.lowestStep = lowestStep;
         this.openEnd = openEnd;
+        this.halfWidth = halfWidth;
     }
 
-    /** Loads a pier. A pier of an earlier save has no steps and no open end. */
+    /**
+     * Makes the wide bridge of a street, with no steps.
+     *
+     * @param startX    the X of the middle of the first row
+     * @param startZ    the Z of the middle of the first row
+     * @param stepX     the X step from a row to the next one: -1, 0 or 1
+     * @param stepZ     the Z step from a row to the next one: -1, 0 or 1
+     * @param length    the number of rows, at least one
+     * @param deckY     the Y of the deck
+     * @param blocks    the blocks of the bridge
+     * @param halfWidth the number of blocks on each side of the middle of the deck, the rails included
+     * @return the bridge
+     */
+    static PierPiece street(int startX, int startZ, int stepX, int stepZ, int length, int deckY, PierBlocks blocks,
+            int halfWidth) {
+        return new PierPiece(startX, startZ, stepX, stepZ, length, deckY, blocks, NO_STEPS, true, halfWidth);
+    }
+
+    /** Loads a pier. Data with no steps, no open end or no width gives a pier of 3 blocks with none of them. */
     public PierPiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(ModStructures.PIER.get(), tag);
-        this.startX = tag.getInt("X");
-        this.startZ = tag.getInt("Z");
-        this.stepX = tag.getInt("StepX");
-        this.stepZ = tag.getInt("StepZ");
-        this.length = tag.getInt("Length");
-        this.deckY = tag.getInt("DeckY");
+        this.startX = tag.getIntOr("X", 0);
+        this.startZ = tag.getIntOr("Z", 0);
+        this.stepX = tag.getIntOr("StepX", 0);
+        this.stepZ = tag.getIntOr("StepZ", 0);
+        this.length = tag.getIntOr("Length", 0);
+        this.deckY = tag.getIntOr("DeckY", 0);
         this.blocks = PierBlocks.load(context.registryAccess().lookupOrThrow(Registries.BLOCK),
-                tag.getCompound("Blocks"));
-        this.lowestStep = tag.contains("LowestStep") ? tag.getInt("LowestStep") : NO_STEPS;
-        this.openEnd = tag.getBoolean("OpenEnd");
+                tag.getCompoundOrEmpty("Blocks"));
+        this.lowestStep = tag.getIntOr("LowestStep", NO_STEPS);
+        this.openEnd = tag.getBooleanOr("OpenEnd", false);
+        this.halfWidth = tag.getIntOr("HalfWidth", HALF_WIDTH);
     }
 
     private static BoundingBox boundingBox(int startX, int startZ, int stepX, int stepZ, int length, int deckY,
-            boolean steps) {
+            boolean steps, int halfWidth) {
         if (length < 1) {
             throw new IllegalArgumentException("A pier needs at least one row");
         }
         int endX = startX + stepX * (length - 1);
         int endZ = startZ + stepZ * (length - 1);
         // The width goes across the direction of the pier. The steps are on the side of the higher X or Z.
-        int wideX = stepZ != 0 ? HALF_WIDTH : 0;
-        int wideZ = stepX != 0 ? HALF_WIDTH : 0;
+        int wideX = stepZ != 0 ? halfWidth : 0;
+        int wideZ = stepX != 0 ? halfWidth : 0;
         int stepsX = steps && stepZ != 0 ? 1 : 0;
         int stepsZ = steps && stepX != 0 ? 1 : 0;
         return new BoundingBox(Math.min(startX, endX) - wideX, deckY - MAX_DEPTH, Math.min(startZ, endZ) - wideZ,
@@ -150,6 +181,7 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
             tag.putInt("LowestStep", lowestStep);
         }
         tag.putBoolean("OpenEnd", openEnd);
+        tag.putInt("HalfWidth", halfWidth);
     }
 
     @Override
@@ -162,16 +194,19 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
         for (int row = 0; row < length; row++) {
             boolean postRow = row % POST_SPACING == 0 || row == length - 1;
             boolean open = row == 0 || (openEnd && row == length - 1);
-            for (int side = -HALF_WIDTH; side <= HALF_WIDTH; side++) {
+            for (int side = -halfWidth; side <= halfWidth; side++) {
                 int x = startX + stepX * row + acrossX * side;
                 int z = startZ + stepZ * row + acrossZ * side;
                 Decks.deck(level, box, x, deckY, z, blocks.deck());
-                if (side == 0) {
+                if (Math.abs(side) != halfWidth) {
                     continue;
                 }
-                boolean toSteps = steps > 0 && side == HALF_WIDTH && row == topStep;
+                boolean toSteps = steps > 0 && side == halfWidth && row == topStep;
                 if (!open && !toSteps) {
                     Decks.rail(level, box, x, deckY, z, blocks.rail());
+                    if (hasLantern(row)) {
+                        Decks.on(level, box, x, deckY + 2, z, Blocks.LANTERN.defaultBlockState());
+                    }
                 }
                 if (postRow) {
                     Decks.post(level, box, x, deckY, z, blocks.post());
@@ -179,13 +214,18 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
             }
         }
         if (steps > 0) {
-            Decks.flight(level, box, startX + stepX * topStep + acrossX * (HALF_WIDTH + 1),
-                    startZ + stepZ * topStep + acrossZ * (HALF_WIDTH + 1), deckY, steps, stepX, stepZ,
+            Decks.flight(level, box, startX + stepX * topStep + acrossX * (halfWidth + 1),
+                    startZ + stepZ * topStep + acrossZ * (halfWidth + 1), deckY, steps, stepX, stepZ,
                     blocks.stairs());
             if (!openEnd) {
                 moorBoat(level, box, topStep, acrossX, acrossZ);
             }
         }
+    }
+
+    /** True for a row with a lantern on its 2 rails: only on a wide bridge, near its ends and between them. */
+    private boolean hasLantern(int row) {
+        return halfWidth > HALF_WIDTH && ((row - 1) % LANTERN_SPACING == 0 || row == length - 2);
     }
 
     /**
@@ -195,10 +235,10 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
      */
     private void moorBoat(WorldGenLevel level, BoundingBox box, int topStep, int acrossX, int acrossZ) {
         for (int row = topStep - 1; row > 0; row--) {
-            int x = startX + stepX * row + acrossX * (HALF_WIDTH + 1);
-            int z = startZ + stepZ * row + acrossZ * (HALF_WIDTH + 1);
+            int x = startX + stepX * row + acrossX * (halfWidth + 1);
+            int z = startZ + stepZ * row + acrossZ * (halfWidth + 1);
             if (MooredBoats.waterTop(level, x, deckY, z).isPresent()) {
-                MooredBoats.moor(level, box, x, deckY, z, Direction.fromDelta(stepX, 0, stepZ), blocks.deck());
+                MooredBoats.moor(level, box, x, deckY, z, Direction.getNearest(stepX, 0, stepZ, null), blocks.deck());
                 return;
             }
         }
@@ -266,7 +306,14 @@ public final class PierPiece extends StructurePiece implements PieceBeardifierMo
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

@@ -1,0 +1,48 @@
+{
+  "type": "town_hall",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/town_hall/jarl_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/town_hall/plains/jarl_hall",
+    "birch": "folkhold_world:catalogue/valeholm/town_hall/birch/jarl_hall",
+    "savanna": "folkhold_world:catalogue/valeholm/town_hall/savanna/jarl_hall",
+    "desert": "folkhold_world:catalogue/valeholm/town_hall/desert/jarl_hall",
+    "swamp": "folkhold_world:catalogue/valeholm/town_hall/swamp/jarl_hall"
+  },
+  "footprint": [
+    13,
+    17
+  ],
+  "height": 24,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        10,
+        3,
+        2
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board"
+    },
+    "beds": 0,
+    "work_blocks": 3
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

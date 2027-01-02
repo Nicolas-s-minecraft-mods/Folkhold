@@ -25,7 +25,8 @@ class WaterExitTest {
         int next = 32;
         assertEquals(Kind.BRIDGE, WaterExit.choose(shoreAt(next - WaterExit.BRIDGE_SHORE + 1), 0,
                 OptionalInt.of(next), false));
-        assertEquals(Kind.BRIDGE, WaterExit.choose(WaterExitTest::sea, WaterExit.PORT_WIDTH, OptionalInt.of(next), false));
+        assertEquals(Kind.BRIDGE,
+                WaterExit.choose(WaterExitTest::sea, WaterExit.PORT_WIDTH, OptionalInt.of(next), false));
     }
 
     /** Land in the band before the shore of the next ring: a simple pier, not a bridge. */
@@ -52,7 +53,8 @@ class WaterExitTest {
     void aSmallLakeGivesAPier() {
         assertEquals(Kind.PIER, WaterExit.choose(shoreAt(WaterExit.PORT_REACH), WaterExit.PORT_WIDTH,
                 OptionalInt.empty(), true));
-        assertEquals(Kind.PIER, WaterExit.choose(WaterExitTest::sea, WaterExit.PORT_WIDTH - 1, OptionalInt.empty(), true));
+        assertEquals(Kind.PIER,
+                WaterExit.choose(WaterExitTest::sea, WaterExit.PORT_WIDTH - 1, OptionalInt.empty(), true));
         assertEquals(Kind.PIER, WaterExit.choose(shoreAt(8), 3, OptionalInt.empty(), true));
     }
 }

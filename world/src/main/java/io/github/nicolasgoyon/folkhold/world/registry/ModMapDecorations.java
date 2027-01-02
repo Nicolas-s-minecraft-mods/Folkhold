@@ -2,7 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.registry;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -21,7 +21,7 @@ public final class ModMapDecorations {
      * {@link io.github.nicolasgoyon.folkhold.world.village.VillageMapMarkers}).
      */
     public static final DeferredHolder<MapDecorationType, MapDecorationType> VILLAGE = TYPES.register("village",
-            () -> new MapDecorationType(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village"), true,
+            () -> new MapDecorationType(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village"), true,
                     -1, false, false));
 
     private ModMapDecorations() {

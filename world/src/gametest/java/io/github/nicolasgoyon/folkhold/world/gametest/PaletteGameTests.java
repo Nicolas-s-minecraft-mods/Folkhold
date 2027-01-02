@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
@@ -14,28 +16,23 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the palette processor (see {@link PaletteProcessor}) against the biome variants that
  * {@code tools/structures/village.py} writes.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PaletteGameTests {
     private PaletteGameTests() {
     }
@@ -57,7 +54,7 @@ public final class PaletteGameTests {
                 continue;
             }
             StructureTemplate base = level.getStructureManager().get(meta.structure()).orElseThrow();
-            for (Map.Entry<String, ResourceLocation> variant : meta.variants().entrySet()) {
+            for (Map.Entry<String, Identifier> variant : meta.variants().entrySet()) {
                 StructureTemplate prebaked = level.getStructureManager().get(variant.getValue()).orElseThrow();
                 Map<BlockPos, BlockState> expected = states(level, blocks, prebaked, null);
                 Map<BlockPos, BlockState> actual = states(level, blocks, base, new PaletteProcessor(
@@ -81,15 +78,16 @@ public final class PaletteGameTests {
     private static Map<BlockPos, BlockState> states(ServerLevel level, HolderGetter<Block> blocks,
             StructureTemplate template, @Nullable PaletteProcessor palette) {
         CompoundTag tag = template.save(new CompoundTag());
-        ListTag paletteTag = tag.getList("palette", Tag.TAG_COMPOUND);
-        ListTag blockTags = tag.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag paletteTag = tag.getListOrEmpty("palette");
+        ListTag blockTags = tag.getListOrEmpty("blocks");
         List<StructureTemplate.StructureBlockInfo> infos = new ArrayList<>();
         for (int i = 0; i < blockTags.size(); i++) {
-            CompoundTag block = blockTags.getCompound(i);
-            ListTag pos = block.getList("pos", Tag.TAG_INT);
-            infos.add(new StructureTemplate.StructureBlockInfo(new BlockPos(pos.getInt(0), pos.getInt(1),
-                    pos.getInt(2)), NbtUtils.readBlockState(blocks, paletteTag.getCompound(block.getInt("state"))),
-                    block.contains("nbt", Tag.TAG_COMPOUND) ? block.getCompound("nbt") : null));
+            CompoundTag block = blockTags.getCompoundOrEmpty(i);
+            ListTag pos = block.getListOrEmpty("pos");
+            infos.add(new StructureTemplate.StructureBlockInfo(new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0),
+                    pos.getIntOr(2, 0)), NbtUtils.readBlockState(blocks,
+                            paletteTag.getCompoundOrEmpty(block.getIntOr("state", 0))),
+                    block.contains("nbt") ? block.getCompoundOrEmpty("nbt") : null));
         }
         StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(
                 JigsawReplacementProcessor.INSTANCE);

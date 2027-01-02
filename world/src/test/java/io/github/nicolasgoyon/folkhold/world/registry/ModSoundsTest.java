@@ -18,7 +18,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class ModSoundsTest {
@@ -33,12 +33,12 @@ class ModSoundsTest {
         JsonObject sounds = read(ASSETS + "sounds.json");
         JsonObject english = read(ASSETS + "lang/en_us.json");
         JsonObject french = read(ASSETS + "lang/fr_fr.json");
-        List<ResourceLocation> events = BuiltInRegistries.SOUND_EVENT.keySet().stream()
+        List<Identifier> events = BuiltInRegistries.SOUND_EVENT.keySet().stream()
                 .filter(id -> id.getNamespace().equals(FolkholdWorld.MOD_ID))
                 .toList();
 
         assertFalse(events.isEmpty(), "The mod must register sound events");
-        for (ResourceLocation id : events) {
+        for (Identifier id : events) {
             JsonObject entry = sounds.getAsJsonObject(id.getPath());
             assertNotNull(entry, "No sounds for " + id);
             String subtitle = entry.get("subtitle").getAsString();
@@ -48,7 +48,7 @@ class ModSoundsTest {
             for (JsonElement element : entry.getAsJsonArray("sounds")) {
                 JsonObject sound = element.getAsJsonObject();
                 if (sound.has("type") && sound.get("type").getAsString().equals("event")) {
-                    ResourceLocation event = ResourceLocation.parse(sound.get("name").getAsString());
+                    Identifier event = Identifier.parse(sound.get("name").getAsString());
                     assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(event), "Unknown event " + event);
                 }
             }

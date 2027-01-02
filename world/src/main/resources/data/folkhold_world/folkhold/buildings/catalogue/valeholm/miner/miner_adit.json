@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:miner",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/valeholm/miner/miner_adit_step2",
+    "3": "folkhold_world:catalogue/valeholm/miner/miner_adit_step3"
+  },
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/miner/miner_adit",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/miner/plains/miner_adit",
+    "birch": "folkhold_world:catalogue/valeholm/miner/birch/miner_adit",
+    "savanna": "folkhold_world:catalogue/valeholm/miner/savanna/miner_adit",
+    "desert": "folkhold_world:catalogue/valeholm/miner/desert/miner_adit",
+    "swamp": "folkhold_world:catalogue/valeholm/miner/swamp/miner_adit"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        2,
+        4,
+        1
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -75,7 +75,7 @@ public final class RouteViews {
      * @return true if the server forgot the route
      */
     public static boolean recalculate(ServerPlayer player, String fromId, String toId) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Map<String, JournalData.Visit> journal = JournalData.get(server).visits(player.getUUID());
         if (fromId.equals(toId) || !journal.containsKey(fromId) || !journal.containsKey(toId)
                 || CaravanRoutes.state(CaravanRoutes.coarseKey(fromId, toId)).isPresent()
@@ -103,7 +103,7 @@ public final class RouteViews {
      *         status is {@link Status#PENDING}.
      */
     public static RoutePayload answer(ServerPlayer player, String fromId, String toId) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Map<String, JournalData.Visit> journal = JournalData.get(server).visits(player.getUUID());
         if (fromId.equals(toId) || !journal.containsKey(fromId) || !journal.containsKey(toId)) {
             return RoutePayload.empty(fromId, toId, Status.REFUSED);

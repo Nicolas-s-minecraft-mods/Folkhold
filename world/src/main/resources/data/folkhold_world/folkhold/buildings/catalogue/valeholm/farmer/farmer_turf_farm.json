@@ -1,0 +1,54 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:farmer",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/valeholm/farmer/farmer_turf_farm_step2",
+    "3": "folkhold_world:catalogue/valeholm/farmer/farmer_turf_farm_step3"
+  },
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/farmer/farmer_turf_farm",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/farmer/plains/farmer_turf_farm",
+    "birch": "folkhold_world:catalogue/valeholm/farmer/birch/farmer_turf_farm",
+    "savanna": "folkhold_world:catalogue/valeholm/farmer/savanna/farmer_turf_farm",
+    "desert": "folkhold_world:catalogue/valeholm/farmer/desert/farmer_turf_farm",
+    "swamp": "folkhold_world:catalogue/valeholm/farmer/swamp/farmer_turf_farm"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 12,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        2,
+        1,
+        0
+      ],
+      "facing": "north",
+      "form": "job"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

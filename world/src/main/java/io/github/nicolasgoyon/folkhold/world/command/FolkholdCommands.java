@@ -9,9 +9,9 @@ import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.Relations;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.PlayerReputation;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.faction.Cultures;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionData;
+import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.faction.ReputationData;
 import java.util.List;
 import java.util.Locale;
@@ -22,7 +22,6 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -37,8 +36,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <p>{@link SettlementCommands} adds the commands of the abstract simulation. {@link GroupCommands} adds the
  * commands of the caravans and the quests. {@link ConstructionCommands} adds the commands of the construction plans.
  * {@link PillagerCommands} adds the commands of the pillager faction. {@link JobSkillCommands} adds the commands of
- * the skill of the job posts. {@link DebugCommands} adds the debug commands of the playtests. {@link BuildingCommands} adds the commands of the
- * building files.
+ * the skill of the job posts. {@link DebugCommands} adds the debug commands of the playtests. {@link BuildingCommands}
+ * adds the commands of the building files.
  */
 public final class FolkholdCommands {
     private static final String KEY = "commands.folkhold_world.";
@@ -67,7 +66,7 @@ public final class FolkholdCommands {
                                 .executes(context -> showReputation(context,
                                         EntityArgument.getPlayer(context, "player"))))
                         .then(Commands.literal("set")
-                                .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("faction", StringArgumentType.word())
                                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(
@@ -80,7 +79,7 @@ public final class FolkholdCommands {
     }
 
     private static MutableComponent factionName(FactionSpec faction) {
-        return Component.literal(faction.name()).withStyle(style -> style.withColor(TextColor.fromRgb(faction.color())));
+        return FactionVisuals.name(faction);
     }
 
     private static Component cultureName(FactionSpec faction) {

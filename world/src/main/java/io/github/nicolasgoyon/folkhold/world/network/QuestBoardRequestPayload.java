@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Client to server: the player opens the quest board screen of a village from the village heart screen, or the open
@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 public record QuestBoardRequestPayload(String settlementId) implements CustomPacketPayload {
 
     public static final Type<QuestBoardRequestPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_board_request"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "quest_board_request"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, QuestBoardRequestPayload> STREAM_CODEC =
             StreamCodec.composite(ByteBufCodecs.STRING_UTF8, QuestBoardRequestPayload::settlementId,

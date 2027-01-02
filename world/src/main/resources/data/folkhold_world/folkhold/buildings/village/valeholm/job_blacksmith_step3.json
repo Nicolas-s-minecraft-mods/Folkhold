@@ -37,11 +37,10 @@
         0
       ],
       "facing": "north",
-      "form": "job",
-      "size": "standard"
+      "form": "job"
     },
     "beds": 6,
-    "work_blocks": 6
+    "work_blocks": 8
   },
   "pools": {
     "jobs_step3": 1

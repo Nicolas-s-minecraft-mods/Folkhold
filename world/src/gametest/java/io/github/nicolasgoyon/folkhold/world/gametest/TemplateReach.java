@@ -113,8 +113,8 @@ final class TemplateReach {
     }
 
     /**
-     * True when the walk of {@link #reached} reaches the head of a bed: a reached position is next to the head, with the
-     * feet at the level of the bed, on one of the 3 sides that are not the side of the foot. The vanilla behavior
+     * True when the walk of {@link #reached} reaches the head of a bed: a reached position is next to the head, with
+     * the feet at the level of the bed, on one of the 3 sides that are not the side of the foot. The vanilla behavior
      * {@code SleepInBed} starts at 2 blocks or less from the head of the bed: a villager at the foot does not lie down.
      *
      * @param reached the positions of the walk
@@ -173,7 +173,7 @@ final class TemplateReach {
     static List<StructureTemplate.StructureBlockInfo> fronts(StructureTemplate template) {
         return template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW).stream()
                 .filter(info -> info.nbt() != null
-                        && HOUSE_FRONT.equals(info.nbt().getString(JigsawBlockEntity.NAME)))
+                        && HOUSE_FRONT.equals(info.nbt().getStringOr(JigsawBlockEntity.NAME, "")))
                 .toList();
     }
 

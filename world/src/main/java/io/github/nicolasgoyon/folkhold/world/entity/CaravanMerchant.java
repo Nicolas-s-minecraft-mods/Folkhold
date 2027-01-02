@@ -24,7 +24,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TradeWithPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.npc.WanderingTrader;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
@@ -89,7 +89,7 @@ public class CaravanMerchant extends WanderingTrader {
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, STROLL_SPEED) {
             @Override
             public boolean canUse() {
-                return hasRestriction() && super.canUse();
+                return hasHome() && super.canUse();
             }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -114,7 +114,7 @@ public class CaravanMerchant extends WanderingTrader {
 
     /** No offers of the wandering trader. */
     @Override
-    protected void updateTrades() {
+    protected void updateTrades(ServerLevel level) {
     }
 
     /**
@@ -134,7 +134,7 @@ public class CaravanMerchant extends WanderingTrader {
      */
     public void stay(String settlementId, CaravanStays.Stop stop) {
         staySettlement = settlementId;
-        restrictTo(stop.pos(), stop.radius());
+        setHomeTo(stop.pos(), stop.radius());
     }
 
     /** The id of the destination settlement during the stay, or null when the merchant does not stay. */
@@ -159,7 +159,7 @@ public class CaravanMerchant extends WanderingTrader {
 
         @Override
         public boolean canUse() {
-            return staySettlement != null && hasRestriction() && !isWithinRestriction();
+            return staySettlement != null && hasHome() && !isWithinHome();
         }
 
         @Override
@@ -180,12 +180,12 @@ public class CaravanMerchant extends WanderingTrader {
 
         @Override
         public void tick() {
-            BlockPos stop = getRestrictCenter();
+            BlockPos stop = getHomePosition();
             if (++farTicks > STAY_STUCK_TICKS) {
                 // The stop at the plaza is the heart, a solid block: the merchant stands on a free position.
                 BlockPos stand = CaravanStays.standPos(level(), stop);
                 getNavigation().stop();
-                moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, getYRot(), getXRot());
+                snapTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, getYRot(), getXRot());
                 farTicks = 0;
                 return;
             }

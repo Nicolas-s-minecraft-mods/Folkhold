@@ -17,7 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -98,10 +98,7 @@ public final class ClientRouteOverlay {
         return ClientRouteView.inWorld() ? segments.size() : 0;
     }
 
-    public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-            return;
-        }
+    public static void onRenderLevel(RenderLevelStageEvent.AfterTranslucentBlocks event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         LocalPlayer player = minecraft.player;
@@ -116,13 +113,13 @@ public final class ClientRouteOverlay {
             return;
         }
         int routeColor = ClientRouteView.isDetailed() ? DETAILED_COLOR : COARSE_COLOR;
-        Vec3 camera = event.getCamera().getPosition();
+        Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
         Matrix4f matrix = pose.last().pose();
-        VertexConsumer quads = buffers.getBuffer(RenderType.debugQuads());
+        VertexConsumer quads = buffers.getBuffer(RenderTypes.debugQuads());
         for (Segment segment : segments) {
             int color = segment.columns ? COLUMNS_COLOR : routeColor;
             float px = -segment.dirZ * WIDTH / 2;
@@ -137,7 +134,7 @@ public final class ClientRouteOverlay {
                         segment.az, segment.bx, segment.by + HEIGHT, segment.bz, segment.bx, segment.by, segment.bz);
             }
         }
-        buffers.endBatch(RenderType.debugQuads());
+        buffers.endBatch(RenderTypes.debugQuads());
         pose.popPose();
     }
 
@@ -204,7 +201,7 @@ public final class ClientRouteOverlay {
             }
             start = walker.highestStandable(first.x(), first.z(),
                     level.getHeight(Heightmap.Types.MOTION_BLOCKING, first.x(), first.z()),
-                    level.getMinBuildHeight() + 1);
+                    level.getMinY() + 1);
         }
         if (start != null) {
             List<Step> steps = walker.walk(start, path);

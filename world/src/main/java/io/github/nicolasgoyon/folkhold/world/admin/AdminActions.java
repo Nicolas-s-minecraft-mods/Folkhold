@@ -30,6 +30,7 @@ import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.settlement.SimulationTicker;
 import io.github.nicolasgoyon.folkhold.world.village.AlertState;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
+import io.github.nicolasgoyon.folkhold.world.village.VillageLife;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -45,6 +46,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 
 /**
  * The server side of the admin screen. An operator (permission level 2) sees all settlements of the world, also
@@ -81,11 +84,16 @@ import net.minecraft.server.level.ServerPlayer;
  *       (see {@link AdminTeleports}).</li>
  * </ul>
  * After an action, the server sends the result ({@link AdminResultPayload}), the list and the details of the
- * settlement again. A teleport or a restore that waits for its chunks sends only its result later, after the action.
+ * settlement again. A teleport that waits for its chunks sends only its result later, after the action. A restore that
+ * waits for its chunks sends its result and the details later. It does not send the list, because the list opens the
+ * screen.
  */
 public final class AdminActions {
     /** The permission level of the admin screen, its actions and the operator commands. */
     public static final int PERMISSION_LEVEL = 2;
+    /** The permission of the admin screen, its actions and the operator commands. */
+    public static final Permission PERMISSION =
+            new Permission.HasCommandLevel(PermissionLevel.byId(PERMISSION_LEVEL));
 
     private static final String KEY = "screen.folkhold_world.admin.";
     /** The number of stock items that the details show. */
@@ -124,12 +132,12 @@ public final class AdminActions {
      * @return true for an operator
      */
     public static boolean isAllowed(ServerPlayer player) {
-        return player.hasPermissions(PERMISSION_LEVEL);
+        return player.permissions().hasPermission(PERMISSION);
     }
 
     /** Opens the admin screen of the player, or updates it: sends the list of the settlements. */
     public static void sendList(ServerPlayer player) {
-        ModNetwork.send(player, list(player.server, player.blockPosition()));
+        ModNetwork.send(player, list(player.level().getServer(), player.blockPosition()));
     }
 
     /**
@@ -149,12 +157,12 @@ public final class AdminActions {
             return;
         }
         if (payload.action().equals("groups")) {
-            ModNetwork.send(player, GroupOverview.build(player.server));
+            ModNetwork.send(player, GroupOverview.build(player.level().getServer()));
             return;
         }
         if (payload.action().equals("job_trades")) {
-            SettlementData.get(player.server).registry().byId(payload.settlementId()).ifPresentOrElse(
-                    settlement -> ModNetwork.send(player, JobTradeView.build(player.server, settlement)),
+            SettlementData.get(player.level().getServer()).registry().byId(payload.settlementId()).ifPresentOrElse(
+                    settlement -> ModNetwork.send(player, JobTradeView.build(player.level().getServer(), settlement)),
                     () -> sendResult(player, Result.refused("unknown")));
             return;
         }
@@ -166,13 +174,18 @@ public final class AdminActions {
             sendResult(player, teleportToGroup(player, payload.settlementId()));
             return;
         }
-        perform(player.server, player, payload).ifPresent(result -> sendResult(player, result));
+        perform(player.level().getServer(), player, payload).ifPresent(result -> sendResult(player, result));
         if (!DETAILS_ONLY_ACTIONS.contains(payload.action())) {
             sendList(player);
         }
         if (!payload.settlementId().isEmpty()) {
-            details(player.server, payload.settlementId()).ifPresent(details -> ModNetwork.send(player, details));
+            sendDetails(player, payload.settlementId());
         }
+    }
+
+    /** Sends the details of a settlement to the player. The client shows them only in the open admin screen. */
+    private static void sendDetails(ServerPlayer player, String id) {
+        details(player.level().getServer(), id).ifPresent(details -> ModNetwork.send(player, details));
     }
 
     /**
@@ -363,7 +376,7 @@ public final class AdminActions {
             sections.add(new Section(Component.translatable(KEY + "section.economy"), economyRows));
             if (!jobs.isEmpty()) {
                 List<Row> jobRows = new ArrayList<>();
-                jobs.forEach((job, count) -> jobRows.add(new Row(Component.literal(job),
+                jobs.forEach((job, count) -> jobRows.add(new Row(VillageLife.jobName(job),
                         Component.literal(String.valueOf(count)))));
                 sections.add(new Section(Component.translatable(KEY + "section.jobs"), jobRows));
             }
@@ -395,8 +408,14 @@ public final class AdminActions {
             return area.isReady(server.overworld()) ? restoreNow(server, id)
                     : Result.refused("heart_not_loaded", Component.literal(settlement.name()));
         }
-        return RESTORES.request(player, server.overworld(), area, AreaWaits.TIMEOUT_SECONDS,
-                current -> restoreNow(server, id));
+        boolean waits = !area.isReady(server.overworld());
+        return RESTORES.request(player, server.overworld(), area, AreaWaits.TIMEOUT_SECONDS, current -> {
+            Result result = restoreNow(server, id);
+            if (waits) {
+                sendDetails(current, id);
+            }
+            return result;
+        });
     }
 
     /** Finds the settlement again by its id and restores it. The chunks of {@link #restoreArea} must be ready. */
@@ -456,14 +475,16 @@ public final class AdminActions {
 
     /** Teleports a player to the surface at the position of a caravan or a traveling merchant of the admin map. */
     public static Result teleportToGroup(ServerPlayer player, String id) {
-        Optional<MobileGroup> group = MobileGroupData.get(player.server).groups().byId(id);
+        Optional<MobileGroup> group = MobileGroupData.get(player.level().getServer()).groups().byId(id);
         if (group.isEmpty()) {
             return Result.refused("group_unknown");
         }
         int x = (int) Math.floor(group.get().position().x());
         int z = (int) Math.floor(group.get().position().z());
-        return AdminTeleports.request(player, player.server.overworld(), new AdminTeleports.Area(x, z, x, z),
-                level -> Optional.of(AdminTeleports.surface(level, x, z)), Result.done("teleport_group", x, z).message());
+        return AdminTeleports.request(player, player.level().getServer().overworld(),
+                new AdminTeleports.Area(x, z, x, z),
+                level -> Optional.of(AdminTeleports.surface(level, x, z)),
+                Result.done("teleport_group", x, z).message());
     }
 
     /**

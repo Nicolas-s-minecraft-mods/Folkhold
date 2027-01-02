@@ -15,11 +15,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
- * A pool element with no terrain adaptation: a piece of a cave village (see {@link CaveVillage}), or a cliff house on a
- * cliff plot (see {@link VillagePlanPieces}). The village structure has the terrain adaptation {@code beard_thin}: it
- * shapes the terrain around its pieces before the generation of the blocks. The rock around a cave piece and behind a
- * cliff house must stay, thus the piece tells the game to change no terrain for it, and its junctions add no terrain
- * too.
+ * A pool element with no terrain adaptation: a piece of a cave village (see {@link CaveVillage}), a cliff house on a
+ * cliff plot (see {@link VillagePlanPieces}) or a building or a gate of a plan with a free outline (see
+ * {@link FreeBuildings}). The village structure has the terrain adaptation {@code beard_thin}: it shapes the terrain
+ * around its pieces before the generation of the blocks. The rock around a cave piece and behind a cliff house must
+ * stay, thus the piece tells the game to change no terrain for it, and its junctions add no terrain too.
  *
  * <p>The piece places no water in its blocks: a cave piece in an aquifer does not get waterlogged blocks.
  */
@@ -34,8 +34,35 @@ public final class CavePiece extends PoolElementStructurePiece implements PieceB
      */
     public CavePiece(StructureTemplateManager templates, StructurePoolElement element, BlockPos origin,
             Rotation rotation) {
-        super(templates, element, origin, element.getGroundLevelDelta(), rotation,
+        this(templates, element, origin, element.getGroundLevelDelta(), rotation);
+    }
+
+    /**
+     * Makes a piece with layers below the ground, for example a cellar.
+     *
+     * @param templates the structure templates of the server
+     * @param element   the pool element
+     * @param origin    the position of the origin of the template
+     * @param ground    the number of layers of the template from its origin to the ground
+     * @param rotation  the turn of the template
+     */
+    public CavePiece(StructureTemplateManager templates, StructurePoolElement element, BlockPos origin,
+            int ground, Rotation rotation) {
+        super(templates, element, origin, ground, rotation,
                 element.getBoundingBox(templates, origin, rotation), LiquidSettings.IGNORE_WATERLOGGING);
+    }
+
+    /** The ground level of the pool element, as for a vanilla jigsaw piece. */
+    @Override
+    public int getBeardifierGroundLevelDelta() {
+        return super.getGroundLevelDelta();
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return super.getGroundLevelDelta();
     }
 
     /** Loads a piece. */

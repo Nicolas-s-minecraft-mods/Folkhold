@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  */
 public final class BuildingChecks {
     /** The name of the jigsaw connector of the door of a building: the connector of a plot targets it. */
-    public static final ResourceLocation HOUSE_FRONT = ResourceLocation.fromNamespaceAndPath("folkhold_world",
+    public static final Identifier HOUSE_FRONT = Identifier.fromNamespaceAndPath("folkhold_world",
             "house_front");
 
     private BuildingChecks() {
@@ -51,7 +51,7 @@ public final class BuildingChecks {
             problems.add(error(meta, "the template " + meta.structure() + " has the size "
                     + base.get().getSize().toShortString() + ", not " + size.toShortString()));
         }
-        for (Map.Entry<String, ResourceLocation> variant : meta.variants().entrySet()) {
+        for (Map.Entry<String, Identifier> variant : meta.variants().entrySet()) {
             Optional<StructureTemplate> template = templates.get(BuildingCatalogue.template(variant.getValue()));
             if (template.isEmpty()) {
                 problems.add(error(meta, "no template " + variant.getValue() + " for the variant "
@@ -61,11 +61,13 @@ public final class BuildingChecks {
                         + " has another size than the base template"));
             }
         }
-        for (ResourceLocation step : meta.steps().values()) {
+        for (Identifier step : meta.steps().values()) {
             if (templates.get(step).isEmpty()) {
                 problems.add(error(meta, "no template " + step + " for a step"));
             }
         }
+        meta.cellar().filter(cellar -> templates.get(cellar).isEmpty())
+                .ifPresent(cellar -> problems.add(error(meta, "no template " + cellar + " for the cellar")));
         if (meta.job().isPresent() && !EconomyData.jobs().isEmpty()
                 && !EconomyData.jobs().containsKey(meta.job().get())) {
             problems.add(error(meta, "unknown job " + meta.job().get()));
@@ -73,7 +75,8 @@ public final class BuildingChecks {
         meta.entrance().ifPresent(entrance -> {
             List<StructureTemplate.StructureBlockInfo> fronts = base.get().filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), Blocks.JIGSAW).stream()
-                    .filter(info -> info.nbt() != null && HOUSE_FRONT.toString().equals(info.nbt().getString("name")))
+                    .filter(info -> info.nbt() != null
+                            && HOUSE_FRONT.toString().equals(info.nbt().getStringOr("name", "")))
                     .toList();
             if (fronts.isEmpty()) {
                 problems.add(warning(meta, "no door connector " + HOUSE_FRONT + ": the village plan adds one at the"
@@ -89,7 +92,8 @@ public final class BuildingChecks {
             problems.add(warning(meta, "the template has " + signs.beds() + " beds, the metadata says "
                     + meta.beds()));
         }
-        if (meta.job().isPresent() && !signs.jobs().isEmpty() && !signs.jobs().equals(List.of(meta.job().get()))) {
+        // A building of a higher tier has one job sign of its job on each storey.
+        if (meta.job().isPresent() && !signs.jobs().stream().allMatch(meta.job().get()::equals)) {
             problems.add(warning(meta, "the job signs of the template are " + signs.jobs() + ", the metadata says "
                     + meta.job().get()));
         }

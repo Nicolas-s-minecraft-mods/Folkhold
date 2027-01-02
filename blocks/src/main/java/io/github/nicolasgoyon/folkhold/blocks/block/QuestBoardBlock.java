@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.blocks.feature.HorizontalFeatureBlock;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -203,21 +204,20 @@ public class QuestBoardBlock extends HorizontalFeatureBlock {
 
     /** When a part goes away, the other parts go away too, with no drops. */
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!level.isClientSide() && !state.is(newState.getBlock())) {
-            Direction facing = state.getValue(FACING);
-            BlockPos base = basePos(pos, state);
-            for (int column = 0; column < SIZE; column++) {
-                for (int row = 0; row < SIZE; row++) {
-                    BlockPos other = partPos(base, facing, column, row);
-                    if (!other.equals(pos) && isPart(level.getBlockState(other), facing, column, row)) {
-                        level.setBlock(other, Blocks.AIR.defaultBlockState(),
-                                Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
-                    }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
+            boolean movedByPiston) {
+        Direction facing = state.getValue(FACING);
+        BlockPos base = basePos(pos, state);
+        for (int column = 0; column < SIZE; column++) {
+            for (int row = 0; row < SIZE; row++) {
+                BlockPos other = partPos(base, facing, column, row);
+                if (!other.equals(pos) && isPart(level.getBlockState(other), facing, column, row)) {
+                    level.setBlock(other, Blocks.AIR.defaultBlockState(),
+                            Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
                 }
             }
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     /** Not passable: the collision boxes are not full blocks, but a mob cannot walk or jump through them. */

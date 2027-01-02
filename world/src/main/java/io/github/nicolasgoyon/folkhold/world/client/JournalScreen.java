@@ -18,6 +18,7 @@ import io.github.nicolasgoyon.folkhold.core.client.ui.UiTheme;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTone;
 import io.github.nicolasgoyon.folkhold.core.sim.group.Route;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.journal.CartofoldMaps;
 import io.github.nicolasgoyon.folkhold.world.network.JournalPayload;
@@ -40,44 +41,46 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The journal of the player: the villages and the factions that the player discovered (see
  * {@link io.github.nicolasgoyon.folkhold.world.journal.Journals}). The key of the journal (default J) opens it.
  *
  * <ul>
+ *   <li>Tab "Quests": the active quests of the player, then the offers of the villages that the player visited,
+ *       (see {@link io.github.nicolasgoyon.folkhold.world.quest.QuestBoards#journal}). A click shows the
+ *       village, the progress or the offer, the time, the reward and the loss of a failure, with a button that shows
+ *       the village on the map. The player accepts the quests at the board of the village. The button "Abandon"
+ *       of an active quest abandons it at any distance, after the confirmation of the quest board.</li>
  *   <li>Tab "Villages": a text filter and two chips (discovered or visited, sort order) select the villages. The name
  *       of a village that the player only discovered is in italics. A click shows the details of the village: its
  *       faction, the reputation of the player in it, its position and direction, the day of the discovery and of
  *       the last visit.</li>
  *   <li>Tab "Factions": the factions of the discovered villages, with their culture, their attitude and the
  *       reputation of the player.</li>
- *   <li>Tab "Routes": the player selects two discovered villages, and the screen shows the route of the caravans
- *       between them on a map frame of Cartofold (see {@link ClientRouteView}). The color of the route shows the
- *       surface. A button shows the route in the world ({@link ClientRouteOverlay}).</li>
  *   <li>Tab "Map": a map frame of Cartofold with the discovered territories and villages on the relief
  *       ({@link ClientJournalMap}). A click on a village selects it. A button opens the map of the world of Cartofold
  *       at the selected village. The tab "Villages" shows a village on the map.</li>
- *   <li>Tab "Quests": the active quests of the player, then the offers of the villages that the player visited,
- *       (see {@link io.github.nicolasgoyon.folkhold.world.quest.QuestBoards#journal}). A click shows the
- *       village, the progress or the offer, the time, the reward and the loss of a failure, with a button that shows
- *       the village on the map. The player accepts the quests at the board of the village. The button "Abandon"
- *       of an active quest abandons it at any distance, after the confirmation of the quest board.</li>
+ *   <li>Tab "Routes": the player selects two discovered villages, and the screen shows the route of the caravans
+ *       between them on a map frame of Cartofold (see {@link ClientRouteView}). The color of the route shows the
+ *       surface. A button shows the route in the world ({@link ClientRouteOverlay}).</li>
  *   <li>The frames keep their views between two openings. The arrow keys move a focused frame, and the keys + and -
  *       zoom ({@link JournalMapViews}).</li>
  * </ul>
- * In the compact layout, the screen shows the list or the details, with a back button. The screen keeps the tab, the
- * filters and the selection for the next opening.
+ * In the compact layout, the screen shows the list or the details, with a back button. In the wide layout, a list with
+ * no selection selects its first row. The screen keeps the tab, the filters and the selection for the next opening. The
+ * first opening shows the quests, or the villages when there is no quest.
  */
 public class JournalScreen extends UiScreen {
     private static final String KEY = "screen.folkhold_world.journal.";
@@ -86,14 +89,16 @@ public class JournalScreen extends UiScreen {
     private static final int CHIP = 14;
     private static final int LIST_ROW = 14;
     private static final int DETAILS_HEADER = 24;
-    /** The index of the tab of the villages. */
-    private static final int TAB_VILLAGES = 0;
-    /** The index of the tab of the routes, after the tab of the factions. */
-    private static final int TAB_ROUTES = 2;
-    /** The index of the tab of the map. */
-    private static final int TAB_MAP = 3;
     /** The index of the tab of the quests. */
-    private static final int TAB_QUESTS = 4;
+    private static final int TAB_QUESTS = 0;
+    /** The index of the tab of the villages. */
+    private static final int TAB_VILLAGES = 1;
+    /** The index of the tab of the map, after the tab of the factions. */
+    private static final int TAB_MAP = 3;
+    /** The index of the tab of the routes. */
+    private static final int TAB_ROUTES = 4;
+    /** No tab yet: the first opening shows the quests, or the villages when there is no quest. */
+    private static final int NO_TAB = -1;
     /** The preferred width of the journal on the tab of the map. */
     private static final int MAP_TAB_WIDTH = 520;
     /** The preferred height of the journal on the tab of the map. */
@@ -139,7 +144,7 @@ public class JournalScreen extends UiScreen {
     }
 
     // State kept between two openings.
-    private static int lastTab = TAB_VILLAGES;
+    private static int lastTab = NO_TAB;
     private static String lastText = "";
     private static VisitFilter lastFilter = VisitFilter.ALL;
     private static Sort lastSort = Sort.DISTANCE;
@@ -224,6 +229,9 @@ public class JournalScreen extends UiScreen {
             screen.rebuild();
             return;
         }
+        if (lastTab == NO_TAB) {
+            lastTab = payload.quests().isEmpty() ? TAB_VILLAGES : TAB_QUESTS;
+        }
         ClientRouteView.refresh();
         Minecraft.getInstance().setScreen(new JournalScreen(payload));
     }
@@ -252,7 +260,7 @@ public class JournalScreen extends UiScreen {
         Minecraft minecraft = Minecraft.getInstance();
         while (JournalKeys.OPEN.consumeClick()) {
             if (minecraft.player != null && minecraft.screen == null) {
-                PacketDistributor.sendToServer(JournalRequestPayload.INSTANCE);
+                ClientPacketDistributor.sendToServer(JournalRequestPayload.INSTANCE);
             }
         }
     }
@@ -265,7 +273,7 @@ public class JournalScreen extends UiScreen {
 
     /** Forgets the state kept between two openings. Called when the player leaves a world or a server. */
     public static void clear() {
-        lastTab = TAB_VILLAGES;
+        lastTab = NO_TAB;
         lastText = "";
         lastFilter = VisitFilter.ALL;
         lastSort = Sort.DISTANCE;
@@ -318,7 +326,13 @@ public class JournalScreen extends UiScreen {
 
     @Override
     protected Component subtitle() {
-        return Component.translatable(KEY + "subtitle", journal.villages().size(), journal.factions().size());
+        return Component.translatable(KEY + "subtitle", counted("villages", journal.villages().size()),
+                counted("factions", journal.factions().size()));
+    }
+
+    /** A number with its noun: "1 village", "2 villages". */
+    private static Component counted(String noun, int count) {
+        return Component.translatable(CountedText.key(KEY + "count." + noun, count), count);
     }
 
     private boolean hasSelection() {
@@ -347,11 +361,11 @@ public class JournalScreen extends UiScreen {
         list = null;
         UiRect tabsRect = body.inset(UiTheme.PADDING, 4).top(UiTheme.CONTROL);
         UiTabs tabs = addRenderableWidget(new UiTabs(tabsRect, List.of(
+                Component.translatable(KEY + "tab.quests", journal.quests().size()),
                 Component.translatable(KEY + "tab.villages", journal.villages().size()),
                 Component.translatable(KEY + "tab.factions", journal.factions().size()),
-                Component.translatable(KEY + "tab.routes"),
                 Component.translatable(KEY + "tab.map"),
-                Component.translatable(KEY + "tab.quests", journal.quests().size())), lastTab, index -> {
+                Component.translatable(KEY + "tab.routes")), lastTab, index -> {
                     lastTab = index;
                     compactDetails = false;
                     listScroll = 0;
@@ -485,6 +499,9 @@ public class JournalScreen extends UiScreen {
                         || village.faction().getString().toLowerCase(Locale.ROOT).contains(text))
                 .sorted(routes ? Sort.DISTANCE.comparator : lastSort.comparator)
                 .toList();
+        if (lastTab == TAB_VILLAGES && !isCompact() && selectedVillage().isEmpty() && !visibleVillages.isEmpty()) {
+            lastVillage = visibleVillages.getFirst().id();
+        }
         if (list instanceof VillageList villages) {
             villages.setItems(visibleVillages);
             String selected = !routes ? lastVillage
@@ -530,7 +547,6 @@ public class JournalScreen extends UiScreen {
 
     private List<UiRow> villageRows(Village village) {
         List<UiRow> rows = new ArrayList<>();
-        rows.add(UiRow.of(Component.translatable(KEY + "row.faction"), village.faction()));
         rows.add(UiRow.of(Component.translatable(KEY + "row.reputation"), tierText(village.reputation())));
         rows.add(UiRow.of(Component.translatable(KEY + "row.level"),
                 Component.translatable(KEY + "level", village.level(), village.tier())));
@@ -563,7 +579,7 @@ public class JournalScreen extends UiScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, Village item, int index, UiRect rect, boolean hovered,
+        protected void renderRow(GuiGraphicsExtractor graphics, Village item, int index, UiRect rect, boolean hovered,
                 boolean selected, int mouseX, int mouseY) {
             rowBackground(graphics, rect, index, hovered, selected);
             UiRect text = rect.inset(UiTheme.PADDING, 0);
@@ -585,7 +601,7 @@ public class JournalScreen extends UiScreen {
             if (!item.visited()) {
                 name.withStyle(ChatFormatting.ITALIC);
             }
-            int color = !item.active() ? UiTheme.TEXT_FAINT : selected ? UiTheme.GOLD : UiTheme.TEXT;
+            int color = !item.active() ? UiTheme.TEXT_MUTED : selected ? UiTheme.GOLD : UiTheme.TEXT;
             UiText.draw(graphics, font, name, text.x(), y, text.width() - infoWidth - UiTheme.PADDING, color);
         }
 
@@ -618,6 +634,9 @@ public class JournalScreen extends UiScreen {
         quests.setSelectable(true);
         quests.setEmptyText(Component.translatable(KEY + "empty_quests"));
         quests.setItems(journal.quests());
+        if (!isCompact() && selectedQuest().isEmpty() && !journal.quests().isEmpty()) {
+            lastQuest = journal.quests().getFirst().questId();
+        }
         int index = -1;
         for (int i = 0; i < journal.quests().size(); i++) {
             if (journal.quests().get(i).questId().equals(lastQuest)) {
@@ -747,7 +766,7 @@ public class JournalScreen extends UiScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, JournalPayload.Quest item, int index, UiRect rect,
+        protected void renderRow(GuiGraphicsExtractor graphics, JournalPayload.Quest item, int index, UiRect rect,
                 boolean hovered, boolean selected, int mouseX, int mouseY) {
             rowBackground(graphics, rect, index, hovered, selected);
             UiRect text = rect.inset(UiTheme.PADDING, 0);
@@ -756,11 +775,14 @@ public class JournalScreen extends UiScreen {
             if (item.active()) {
                 UiRect button = abandonButton(rect);
                 boolean over = button.contains(mouseX, mouseY);
-                UiDraw.box(graphics, button, over ? 0xFF6E2820 : UiTheme.DANGER,
-                        over ? 0xFFE06A55 : UiTheme.DANGER_EDGE, false);
-                UiText.drawCentered(graphics, font, Component.literal("✕"), button, UiTheme.DANGER_TEXT);
+                // Red only under the pointer: the names and the progress stay the strong elements of the list.
+                UiDraw.box(graphics, button, over ? UiTheme.DANGER : UiTheme.WOOD_RAISED,
+                        over ? UiTheme.DANGER_EDGE : UiTheme.CONTROL_EDGE, false);
+                UiText.drawCentered(graphics, font, Component.literal("✕"), button,
+                        over ? UiTheme.DANGER_TEXT : UiTheme.TEXT_MUTED);
                 if (over) {
-                    setTooltipForNextRenderPass(Component.translatable(KEY + "quest.abandon_hint"));
+                    graphics.setTooltipForNextFrame(font, Component.translatable(KEY + "quest.abandon_hint"), mouseX,
+                            mouseY);
                 }
                 right = button.x() - UiTheme.GAP;
             }
@@ -798,6 +820,9 @@ public class JournalScreen extends UiScreen {
         factions.setSelectable(true);
         factions.setEmptyText(Component.translatable(KEY + "empty_factions"));
         factions.setItems(journal.factions());
+        if (!isCompact() && selectedFaction().isEmpty() && !journal.factions().isEmpty()) {
+            lastFaction = journal.factions().getFirst().id();
+        }
         int index = -1;
         for (int i = 0; i < journal.factions().size(); i++) {
             if (journal.factions().get(i).id().equals(lastFaction)) {
@@ -815,7 +840,6 @@ public class JournalScreen extends UiScreen {
 
     private List<UiRow> factionRows(Faction faction) {
         List<UiRow> rows = new ArrayList<>();
-        rows.add(UiRow.of(Component.translatable(KEY + "row.culture"), faction.culture()));
         rows.add(UiRow.of(Component.translatable(KEY + "row.attitude"), faction.attitude()));
         rows.add(UiRow.of(Component.translatable(KEY + "row.reputation"),
                 Component.translatable(KEY + "reputation", tierText(faction.reputation()), faction.value())));
@@ -841,7 +865,7 @@ public class JournalScreen extends UiScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, Faction item, int index, UiRect rect, boolean hovered,
+        protected void renderRow(GuiGraphicsExtractor graphics, Faction item, int index, UiRect rect, boolean hovered,
                 boolean selected, int mouseX, int mouseY) {
             rowBackground(graphics, rect, index, hovered, selected);
             UiRect text = rect.inset(UiTheme.PADDING, 0);
@@ -931,7 +955,7 @@ public class JournalScreen extends UiScreen {
      * @return the frame, or null when the area is too small
      */
     @Nullable
-    private MapFrame frame(@Nullable MapFrame kept, UiRect area, Predicate<ResourceLocation> layers,
+    private MapFrame frame(@Nullable MapFrame kept, UiRect area, Predicate<Identifier> layers,
             Supplier<RoutePayload.Relief> relief) {
         if (area.width() <= 2 || area.height() <= 2) {
             return null;
@@ -945,7 +969,7 @@ public class JournalScreen extends UiScreen {
     }
 
     /** A click on a village of the frame of the tab "Map" selects it. */
-    private void selectOnMap(ResourceLocation layer, String marker) {
+    private void selectOnMap(Identifier layer, String marker) {
         if (layer.equals(CartofoldMaps.VILLAGES) && !marker.equals(lastVillage)
                 && journal.villages().stream().anyMatch(village -> village.id().equals(marker))) {
             lastVillage = marker;
@@ -999,7 +1023,7 @@ public class JournalScreen extends UiScreen {
     }
 
     /** Draws the row above the map: the selected village, or a hint, and the state of the relief. */
-    private void renderMapHeader(GuiGraphics graphics, UiRect header) {
+    private void renderMapHeader(GuiGraphicsExtractor graphics, UiRect header) {
         int right = header.right();
         int badgeY = header.y() + (header.height() - UiTheme.BADGE) / 2;
         if (ClientJournalMap.pending() && !ClientJournalMap.territories().isEmpty()) {
@@ -1023,14 +1047,14 @@ public class JournalScreen extends UiScreen {
                 : village.visited() ? UiTone.GOOD : UiTone.INFO);
         right -= UiTheme.GAP;
         UiText.draw(graphics, font, Component.translatable(KEY + "map.selected", village.name(), village.faction()),
-                header.x(), y, right - header.x(), village.active() ? UiTheme.TEXT : UiTheme.TEXT_FAINT);
+                header.x(), y, right - header.x(), village.active() ? UiTheme.TEXT : UiTheme.TEXT_MUTED);
     }
 
     /**
      * Draws the legend of the map: the color and the name of each faction with a discovered territory, and the pillager
      * faction when the player entered a pillager territory.
      */
-    private void renderMapLegend(GuiGraphics graphics, UiRect legend) {
+    private void renderMapLegend(GuiGraphicsExtractor graphics, UiRect legend) {
         int x = legend.x();
         for (TerritoryMapPayload.LegendEntry faction : ClientJournalMap.legend()) {
             if (x >= legend.right() - 10) {
@@ -1198,7 +1222,7 @@ public class JournalScreen extends UiScreen {
         return new UiRect(Math.min(x, row.right()), row.y(), width, row.height());
     }
 
-    private void renderRouteHeader(GuiGraphics graphics, UiRect header, Village from, Village to) {
+    private void renderRouteHeader(GuiGraphicsExtractor graphics, UiRect header, Village from, Village to) {
         RoutePayload payload = ClientRouteView.route();
         Component state;
         UiTone tone;
@@ -1236,7 +1260,7 @@ public class JournalScreen extends UiScreen {
     }
 
     /** Draws the state of the calculation of the route: the progress, or why the route is coarse. */
-    private void renderRouteStatus(GuiGraphics graphics, UiRect rect) {
+    private void renderRouteStatus(GuiGraphicsExtractor graphics, UiRect rect) {
         RoutePayload payload = ClientRouteView.route();
         if (payload == null || rect.width() <= 0) {
             return;
@@ -1282,7 +1306,7 @@ public class JournalScreen extends UiScreen {
     }
 
     /** Draws the legend: for each surface on the route, its color, its name and its part of the length. */
-    private void renderRouteLegend(GuiGraphics graphics, int x, int y, int right) {
+    private void renderRouteLegend(GuiGraphicsExtractor graphics, int x, int y, int right) {
         Optional<Route> route = shownRoute();
         if (route.isEmpty()) {
             return;
@@ -1316,7 +1340,7 @@ public class JournalScreen extends UiScreen {
 
     // ------------------------------------------------------------------ rendering
 
-    private static void rowBackground(GuiGraphics graphics, UiRect rect, int index, boolean hovered,
+    private static void rowBackground(GuiGraphicsExtractor graphics, UiRect rect, int index, boolean hovered,
             boolean selected) {
         if (selected) {
             UiDraw.fill(graphics, rect, UiTheme.WOOD_RAISED);
@@ -1339,7 +1363,7 @@ public class JournalScreen extends UiScreen {
     }
 
     @Override
-    protected void renderBody(GuiGraphics graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
+    protected void renderBody(GuiGraphicsExtractor graphics, UiRect body, int mouseX, int mouseY, float partialTick) {
         if (lastTab == TAB_MAP) {
             renderMapHeader(graphics, mapHeader);
             renderMapLegend(graphics, mapLegend);
@@ -1411,21 +1435,21 @@ public class JournalScreen extends UiScreen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         // The focused frame takes the arrow keys and the keys + and - before the tabs. The frames of Cartofold have
         // no keys.
         if (getFocused() instanceof MapFrame frame) {
-            Optional<MapFrame.View> view = JournalMapViews.onKey(frame.view(), keyCode);
+            Optional<MapFrame.View> view = JournalMapViews.onKey(frame.view(), event.key());
             if (view.isPresent()) {
                 setView(frame, view.get());
                 return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    protected void renderOverlay(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (mapFrame != null && journal.villages().isEmpty()) {
             UiText.drawWrapped(graphics, font, Component.translatable(KEY + "map.empty"),
                     mapArea.inset(UiTheme.PADDING * 4, mapArea.height() / 3), UiTheme.INK_MUTED);
@@ -1438,7 +1462,7 @@ public class JournalScreen extends UiScreen {
         }
     }
 
-    private void renderVillageHeader(GuiGraphics graphics, UiRect header, Village village) {
+    private void renderVillageHeader(GuiGraphicsExtractor graphics, UiRect header, Village village) {
         List<Component> texts = new ArrayList<>();
         List<UiTone> tones = new ArrayList<>();
         texts.add(Component.translatable(KEY + (village.visited() ? "visited" : "discovered")));
@@ -1458,7 +1482,7 @@ public class JournalScreen extends UiScreen {
             right -= UiTheme.GAP;
         }
         UiText.draw(graphics, font, Component.literal(village.name()), header.x(), header.y() + 2,
-                right - header.x() - UiTheme.GAP, village.active() ? UiTheme.TEXT : UiTheme.TEXT_FAINT);
+                right - header.x() - UiTheme.GAP, village.active() ? UiTheme.TEXT : UiTheme.TEXT_MUTED);
         UiText.draw(graphics, font, village.faction(), header.x(), header.y() + 14, header.width(),
                 UiTheme.TEXT_MUTED);
     }

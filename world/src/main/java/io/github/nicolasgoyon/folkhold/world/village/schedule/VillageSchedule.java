@@ -55,7 +55,7 @@ public final class VillageSchedule {
      * @return the phase
      */
     public static DayPhase phase(Level level, Settlement settlement) {
-        return schedule().phaseAt(level.getDayTime(), isMarketDay(level, settlement));
+        return schedule().phaseAt(level.getOverworldClockTime(), isMarketDay(level, settlement));
     }
 
     /**
@@ -71,7 +71,7 @@ public final class VillageSchedule {
         DaySchedule schedule = schedule();
         UUID id = worker.getUUID();
         int delay = schedule.workerDelay(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
-        return schedule.phaseAt(level.getDayTime() - delay, isMarketDay(level, settlement));
+        return schedule.phaseAt(level.getOverworldClockTime() - delay, isMarketDay(level, settlement));
     }
 
     /**
@@ -117,7 +117,7 @@ public final class VillageSchedule {
      */
     public static boolean isMarketDay(Level level, Settlement settlement) {
         DaySchedule schedule = schedule();
-        return schedule.isMarketDay(DaySchedule.day(level.getDayTime()), shift(schedule, settlement));
+        return schedule.isMarketDay(DaySchedule.day(level.getOverworldClockTime()), shift(schedule, settlement));
     }
 
     /**
@@ -129,7 +129,7 @@ public final class VillageSchedule {
      */
     public static int daysToMarketDay(Level level, Settlement settlement) {
         DaySchedule schedule = schedule();
-        return schedule.daysToMarketDay(DaySchedule.day(level.getDayTime()), shift(schedule, settlement));
+        return schedule.daysToMarketDay(DaySchedule.day(level.getOverworldClockTime()), shift(schedule, settlement));
     }
 
     /**
@@ -142,7 +142,7 @@ public final class VillageSchedule {
      *         for no settlement or for a settlement in ruins.
      */
     public static int nextMarketDays(Level level, Optional<Settlement> settlement) {
-        return nextMarketDays(level.getDayTime(), settlement);
+        return nextMarketDays(level.getOverworldClockTime(), settlement);
     }
 
     /**
@@ -170,7 +170,7 @@ public final class VillageSchedule {
      */
     public static int extraOffers(Level level, Settlement settlement) {
         DaySchedule schedule = schedule();
-        return schedule.extraOffers(DaySchedule.day(level.getDayTime()), shift(schedule, settlement));
+        return schedule.extraOffers(DaySchedule.day(level.getOverworldClockTime()), shift(schedule, settlement));
     }
 
     /**

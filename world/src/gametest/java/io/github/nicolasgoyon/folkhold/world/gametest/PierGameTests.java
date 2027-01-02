@@ -1,9 +1,14 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.sim.village.PalisadeHeights;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout.Side;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadeBlocks;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PierBlocks;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PierPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PortPiece;
@@ -13,20 +18,17 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the exits of the water gates: the pier ({@link PierPiece}), the bridge between 2 walls and the port
@@ -34,7 +36,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * over it.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PierGameTests {
     private static final int LENGTH = 8;
     private static final int DECK_Y = 3;
@@ -75,7 +76,7 @@ public final class PierGameTests {
         PierPiece pier = new PierPiece(start.getX(), start.getZ(), 0, 1, LENGTH, start.getY(), BLOCKS);
 
         pier.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                pier.getBoundingBox(), new ChunkPos(start), start);
+                pier.getBoundingBox(), ChunkPos.containing(start), start);
 
         for (int row = 0; row < LENGTH; row++) {
             boolean postRow = row % PierPiece.POST_SPACING == 0 || row == LENGTH - 1;
@@ -104,6 +105,34 @@ public final class PierGameTests {
         helper.assertBlockPresent(Blocks.DIRT, new BlockPos(1, 0, 1));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, DECK_Y + 1, 1));
         helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, DECK_Y + 1, 2));
+        helper.succeed();
+    }
+
+    /**
+     * A palisade that ends at the side of a deck: its last column replaces the rail there and has all its logs, no more
+     * and no less. The rail before it and the rail after it stay.
+     */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "village_pier")
+    public static void aPalisadeAtTheSideOfADeckHasAllItsLogs(GameTestHelper helper) {
+        int row = 3;
+        helper.setBlock(new BlockPos(0, DECK_Y, 1 + row), Blocks.DIRT);
+        BlockPos start = helper.absolutePos(new BlockPos(2, DECK_Y, 1));
+        place(helper, new PierPiece(start.getX(), start.getZ(), 0, 1, LENGTH, start.getY(), BLOCKS));
+        PalisadeBlocks blocks = new PalisadeBlocks(Blocks.OAK_LOG.defaultBlockState(),
+                Blocks.COBBLESTONE.defaultBlockState(), Blocks.OAK_FENCE.defaultBlockState(),
+                Blocks.COBBLESTONE.defaultBlockState());
+        place(helper, new PalisadePiece(start.getX() - 2, start.getZ() + row, 1, 0,
+                new int[] {start.getY(), start.getY()}, blocks));
+
+        BlockPos base = new BlockPos(1, DECK_Y, 1 + row);
+        helper.assertBlockPresent(Blocks.COBBLESTONE, base);
+        for (int log = 1; log <= PalisadeHeights.LOGS; log++) {
+            helper.assertBlockPresent(Blocks.OAK_LOG, base.above(log));
+        }
+        helper.assertBlockNotPresent(Blocks.OAK_LOG, base.above(PalisadeHeights.LOGS + 1));
+        helper.assertBlockPresent(Blocks.SPRUCE_FENCE, base.above().north());
+        helper.assertBlockPresent(Blocks.SPRUCE_FENCE, base.above().south());
+        helper.assertBlockPresent(Blocks.AIR, base.above().east());
         helper.succeed();
     }
 
@@ -265,7 +294,7 @@ public final class PierGameTests {
         List<Boat> boats = boats(helper);
         TestSupport.atTestEnd(helper, () -> boats.forEach(Boat::discard));
         helper.assertTrue(boats.stream().anyMatch(boat -> boat.blockPosition().equals(absolute)
-                && boat.getVariant() == Boat.Type.SPRUCE), "A spruce boat must float at " + pos.toShortString()
+                && boat.getType() == EntityType.SPRUCE_BOAT), "A spruce boat must float at " + pos.toShortString()
                 + ": " + boats.stream().map(boat -> boat.blockPosition().toShortString()).toList());
     }
 
@@ -274,6 +303,6 @@ public final class PierGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pivot = piece.getBoundingBox().getCenter();
         piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
-                piece.getBoundingBox(), new ChunkPos(pivot), pivot);
+                piece.getBoundingBox(), ChunkPos.containing(pivot), pivot);
     }
 }

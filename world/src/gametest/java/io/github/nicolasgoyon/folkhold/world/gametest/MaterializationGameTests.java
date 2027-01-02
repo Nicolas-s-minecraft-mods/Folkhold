@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupKind;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupMember;
 import io.github.nicolasgoyon.folkhold.core.sim.group.GroupState;
@@ -14,23 +16,20 @@ import io.github.nicolasgoyon.folkhold.world.group.MobileGroupData;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.horse.Mule;
-import net.minecraft.world.entity.npc.Villager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.entity.animal.equine.Mule;
+import net.minecraft.world.entity.npc.villager.Villager;
 
 /**
  * In-game tests for the materialization of the mobile groups. The tests call the materializer directly, so the
  * result does not depend on the players. See {@link TestSupport} for the templates.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class MaterializationGameTests {
     private static final BlockPos START = new BlockPos(2, 1, 8);
 
@@ -100,9 +99,9 @@ public final class MaterializationGameTests {
         TestSupport.buildFloor(helper);
         ServerLevel level = helper.getLevel();
         MobileGroup group = caravan(helper);
-        Villager stale = EntityType.VILLAGER.create(level);
+        Villager stale = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
         BlockPos pos = helper.absolutePos(START);
-        stale.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        stale.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         stale.setUUID(group.members().get(0).id());
         stale.getPersistentData().putString(GroupMaterializer.GROUP_TAG, group.id());
 
@@ -122,9 +121,9 @@ public final class MaterializationGameTests {
         MobileGroup group = caravan(helper);
         GroupMaterializer.materialize(level, group);
 
-        level.getEntity(group.members().get(2).id()).kill();
+        level.getEntity(group.members().get(2).id()).kill(helper.getLevel());
         boolean guardDead = !group.members().get(2).isAlive() && group.state() == GroupState.TRAVELING;
-        level.getEntity(group.members().get(0).id()).kill();
+        level.getEntity(group.members().get(0).id()).kill(helper.getLevel());
         boolean lost = group.state() == GroupState.LOST;
 
         removeGroup(helper, group);

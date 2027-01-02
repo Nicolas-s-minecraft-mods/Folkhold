@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.events.earthquake;
 
+import io.github.nicolasgoyon.folkhold.core.sound.PlayerSounds;
 import io.github.nicolasgoyon.folkhold.events.block.BlockClass;
 import io.github.nicolasgoyon.folkhold.events.block.EventBlockTags;
 import io.github.nicolasgoyon.folkhold.events.common.BlockChanges;
@@ -61,15 +62,17 @@ import net.minecraft.world.phys.Vec3;
  *         <li>else, a block with a cracked variant (stone bricks, deepslate bricks) becomes this variant</li>
  *       </ul>
  *       The roof of a cavity below the surface can collapse into falling blocks. Some cracks open in the natural
- *       ground (tags {@code folkhold_events:crack_surface} and {@code folkhold_events:crackable}). The falling blocks hurt the entities below them.</li>
+ *       ground (tags {@code folkhold_events:crack_surface} and {@code folkhold_events:crackable}). The falling blocks
+ *       hurt the entities below them.</li>
  * </ol>
  *
  * <p>The earthquake never changes a protected block (see {@link EventBlockTags#isProtected}), the two parts of a door
  * or a tall plant, the attached blocks (torches, flowers), a fluid, and the natural trees (natural leaves and the
  * logs below them). It does not move the support of a protected block, of a block with a block entity or of an
- * attached block, and it does not move a block with an item frame or a painting on it. It examines {@value #MAX_COLUMNS_PER_TICK} columns at most in one tick and changes
- * {@link EarthquakeSettings#blocksPerTick()} blocks at most in one tick. The other columns and changes wait for the
- * next ticks. It does not load chunks: it ignores the columns of chunks that do not tick.
+ * attached block, and it does not move a block with an item frame or a painting on it. It examines
+ * {@value #MAX_COLUMNS_PER_TICK} columns at most in one tick and changes {@link EarthquakeSettings#blocksPerTick()}
+ * blocks at most in one tick. The other columns and changes wait for the next ticks. It does not load chunks: it
+ * ignores the columns of chunks that do not tick.
  */
 public final class Earthquake implements WorldEvent {
     /** Strength of the camera shake at the epicenter for a strength of 1, in degrees. */
@@ -233,7 +236,7 @@ public final class Earthquake implements WorldEvent {
 
     private void announce() {
         for (ServerPlayer player : nearPlayers()) {
-            player.displayClientMessage(Component.translatable("folkhold_events.earthquake.announce"), true);
+            player.sendOverlayMessage(Component.translatable("folkhold_events.earthquake.announce"));
         }
         if (settings.announceTicks() > 0) {
             sendShake(ANNOUNCE_SHAKE, settings.announceTicks());
@@ -291,7 +294,7 @@ public final class Earthquake implements WorldEvent {
     private void rumble() {
         for (ServerPlayer player : nearPlayers()) {
             float volume = 0.4F + 1.2F * closeness(player);
-            player.playNotifySound(ModSounds.EARTHQUAKE_RUMBLE.get(), SoundSource.AMBIENT, volume,
+            PlayerSounds.play(player, ModSounds.EARTHQUAKE_RUMBLE.get(), SoundSource.AMBIENT, volume,
                     0.8F + 0.2F * random.nextFloat());
         }
     }
@@ -363,7 +366,7 @@ public final class Earthquake implements WorldEvent {
             return;
         }
         int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-        int bottom = Math.max(level.getMinBuildHeight(), top - EventsConfig.EARTHQUAKE_SCAN_DEPTH.get() + 1);
+        int bottom = Math.max(level.getMinY(), top - EventsConfig.EARTHQUAKE_SCAN_DEPTH.get() + 1);
         for (int y = top; y >= bottom; y--) {
             BlockPos pos = new BlockPos(x, y, z);
             BlockState state = level.getBlockState(pos);
@@ -422,7 +425,7 @@ public final class Earthquake implements WorldEvent {
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
         int y = surface;
         int thickness = 0;
-        while (thickness <= maxDepth && y > level.getMinBuildHeight()
+        while (thickness <= maxDepth && y > level.getMinY()
                 && !FallingBlock.isFree(level.getBlockState(new BlockPos(x, y, z)))) {
             thickness++;
             y--;

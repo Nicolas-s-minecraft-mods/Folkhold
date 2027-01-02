@@ -12,6 +12,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Dir;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Piece;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlan.Plot;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
+import io.github.nicolasgoyon.folkhold.world.faction.CultureMap;
 import io.github.nicolasgoyon.folkhold.world.level.TerrainCache;
 import io.github.nicolasgoyon.folkhold.world.village.TemplateSigns;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
@@ -34,15 +35,15 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -172,7 +173,7 @@ final class VillagePlanPieces {
         private final PoolElementStructurePiece plaza;
         private final BlockPos center;
         private final Rotation rotation;
-        private final ResourceLocation homes;
+        private final Identifier homes;
         private final List<StructureTemplatePool> homePools;
         private final Registry<StructureTemplatePool> pools;
         private final Set<String> levelKinds;
@@ -221,11 +222,23 @@ final class VillagePlanPieces {
             this.plaza = plaza;
             this.center = center;
             this.rotation = plaza.getRotation();
-            this.homes = homes.unwrapKey().orElseThrow().location();
+            this.homes = homes.unwrapKey().orElseThrow().identifier();
             this.homePools = VillagePlots.homePools(context.registryAccess(), homes);
-            this.pools = context.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+            this.pools = context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
             this.catalogue = VillagePlanVersion.atLeast(PlanVersion.CATALOGUE)
-                    ? BuildingPools.of(context.registryAccess(), this.homes) : Optional.empty();
+                    ? BuildingPools.of(context.registryAccess(), this.homes, culture(context, center))
+                    : Optional.empty();
+        }
+
+        /**
+         * The culture of the village for the buildings of one culture, or empty in a world of a plan version before
+         * {@link PlanVersion#FISHING_PORTS}: the village gets only the buildings of all the cultures.
+         */
+        private static Optional<String> culture(Structure.GenerationContext context, BlockPos center) {
+            return VillagePlanVersion.atLeast(PlanVersion.FISHING_PORTS)
+                    ? Optional.of(new CultureMap(context.seed(), context.biomeSource(), context.randomState().sampler())
+                            .cultureAt(center.getX(), center.getZ()))
+                    : Optional.empty();
         }
 
         /**
@@ -265,7 +278,7 @@ final class VillagePlanPieces {
             }
             for (int i = 0; i < rows.size(); i++) {
                 VillageBuildingTable.PlanRow row = rows.get(i);
-                if (!row.applies(level, VillagePlanVersion.current())) {
+                if (row.water() || !row.applies(level, VillagePlanVersion.current())) {
                     continue;
                 }
                 RandomSource random = RandomSource.create(seed + i);
@@ -306,8 +319,8 @@ final class VillagePlanPieces {
         }
 
         /**
-         * Gives a kind the piece of its earlier row back, when the plan with the piece of the later row of a plan version
-         * misses a wide plot: for example the manor with a tower in a capital on small ground.
+         * Gives a kind the piece of its earlier row back, when the plan with the piece of the later row of a plan
+         * version misses a wide plot: for example the manor with a tower in a capital on small ground.
          *
          * @param kind the kind of the building
          * @return true if the kind has a piece of an earlier row
@@ -659,7 +672,7 @@ final class VillagePlanPieces {
                 if (job.isEmpty()) {
                     break;
                 }
-                ResourceLocation id = ResourceLocation.tryParse(job.get());
+                Identifier id = Identifier.tryParse(job.get());
                 // A home of the pool of the houses with the job sign of the job comes first: the fishing hut of the
                 // maritime villages is the house-workshop of the fisher.
                 List<StructurePoolElement> workshops = new ArrayList<>(shuffled(HOUSES, random).stream()
@@ -806,8 +819,8 @@ final class VillagePlanPieces {
         }
 
         /**
-         * Places the first element of a list that fits a plot, with the junctions of a jigsaw connection. A piece on the
-         * rock has no terrain adaptation (see {@link CavePiece}), as each piece of a cave village.
+         * Places the first element of a list that fits a plot, with the junctions of a jigsaw connection. A piece on
+         * the rock has no terrain adaptation (see {@link CavePiece}), as each piece of a cave village.
          *
          * @return the placed element, or empty if no element fits the plot
          */
@@ -888,7 +901,8 @@ final class VillagePlanPieces {
          * garrison building of the plan version (see {@link VillageBeds#planGarrison()}).
          */
         private TemplateSigns signs(StructurePoolElement element) {
-            return signs.computeIfAbsent(element, key -> TemplateSigns.ofPlan(context.registryAccess(), templates, key));
+            return signs.computeIfAbsent(element,
+                    key -> TemplateSigns.ofPlan(context.registryAccess(), templates, key));
         }
 
         /** The elements of a pool of the variant, with no empty element, in a fixed order. */
@@ -968,6 +982,6 @@ final class VillagePlanPieces {
 
     /** The seed of the choices of a village: from the seed of the world and the start chunk. */
     static long seed(long worldSeed, ChunkPos chunk) {
-        return worldSeed ^ (chunk.toLong() * 0x9E3779B97F4A7C15L);
+        return worldSeed ^ (chunk.pack() * 0x9E3779B97F4A7C15L);
     }
 }

@@ -1,14 +1,14 @@
 name = "Forgematica"
-filename = "forgematica-0.4.3+mc1.21.1.jar"
+filename = "forgematica-0.5.1+mc26.1.2.jar"
 side = "client"
 pin = true
 
 [download]
-url = "https://cdn.modrinth.com/data/dCKRaeBC/versions/PFUOWUDF/forgematica-0.4.3%2Bmc1.21.1.jar"
+url = "https://cdn.modrinth.com/data/dCKRaeBC/versions/ZkftJFiQ/forgematica-0.5.1%2Bmc26.1.2.jar"
 hash-format = "sha512"
-hash = "babad424d23c39f196d931f4c63ba0d9f35791f59d5dee03daca3b9c3700430e7677f10a580f1567db6ae93e59fa5bd5b59b73a6d0a160e5a7200f7a15c7bdd0"
+hash = "d7ca69587d567001bc2f716deea48a2948258453feba5e769a0ac8e1e498cab060a343e59ca023baf6c19a1d78a97073871e0ee357c6d193cf50e5bdbaeab1df"
 
 [update]
 [update.modrinth]
 mod-id = "dCKRaeBC"
-version = "PFUOWUDF"
+version = "ZkftJFiQ"

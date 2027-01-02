@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.entity.ArcherEntity;
@@ -10,13 +12,13 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -27,18 +29,15 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Firing positions of an archer on a tower of the palisade: a measure over a set of target positions around the
  * tower, at the foot of the tower and farther away. See {@link TestSupport} for the templates and the helpers.
  *
- * <p>The tower is the template {@code folkhold_world:village/tower} in the arena {@code arena_large}. The outside of the
- * template is to the west and to the north. The east side and the south side are the inside of the village.
+ * <p>The tower is the template {@code folkhold_world:village/tower} in the arena {@code arena_large}. The outside of
+ * the template is to the west and to the north. The east side and the south side are the inside of the village.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class ArcherTowerGameTests {
     /** The size of the arena {@code arena_large}, in blocks. */
     private static final int ARENA = 32;
@@ -161,7 +160,8 @@ public final class ArcherTowerGameTests {
                     problems.add(name + ": off the platform");
                 }
             }
-            helper.assertTrue(problems.isEmpty(), "Problems of the archer on the tower: " + problems);
+            helper.assertTrue(problems.isEmpty(), "Problems of the archer on the tower: " + problems
+                    + measure.firstFall);
         });
     }
 
@@ -183,6 +183,8 @@ public final class ArcherTowerGameTests {
         private boolean fromPlatform;
         private boolean offPlatform;
         private int rest = REST_TICKS;
+        /** The state of the archer at its first tick off the platform, or an empty text. */
+        private String firstFall = "";
 
         Measure(GameTestHelper helper, ArcherEntity archer, BlockPos post) {
             this.helper = helper;
@@ -197,6 +199,9 @@ public final class ArcherTowerGameTests {
         void tick() {
             if (done()) {
                 return;
+            }
+            if (firstFall.isEmpty() && !isOnPlatform(archer, post)) {
+                firstFall = ", first step off the platform: " + describe();
             }
             if (rest > 0) {
                 rest--;
@@ -226,6 +231,19 @@ public final class ArcherTowerGameTests {
             } else if (phaseTick > HIT_TICKS) {
                 finish(target, mode, -1);
             }
+        }
+
+        /** The state of the archer and the living entities near it, for the message of a failure. */
+        private String describe() {
+            Vec3 pos = archer.position().subtract(Vec3.atBottomCenterOf(post));
+            String near = helper.getLevel().getEntitiesOfClass(LivingEntity.class,
+                    archer.getBoundingBox().inflate(48.0), entity -> entity != archer).stream()
+                    .map(entity -> entity.getType().toShortString() + " at " + entity.blockPosition().subtract(post)
+                            .toShortString()).toList().toString();
+            return "case " + index + ", " + (rest > 0 ? "rest " + rest : "tick " + phaseTick) + ", " + pos
+                    + " from the post, speed " + archer.getDeltaMovement() + ", health " + archer.getHealth()
+                    + ", last damage " + archer.getLastDamageSource() + ", target " + archer.getTarget()
+                    + ", removed " + archer.isRemoved() + ", post " + archer.getPostPos() + ", entities near " + near;
         }
 
         private void start(Case target, Mode mode) {
@@ -313,9 +331,9 @@ public final class ArcherTowerGameTests {
 
     /**
      * A husk out of the attack radius of the archer: the archer sees it from its post, and it cannot shoot it. The husk
-     * stands on a column near the level of the platform, thus the parapet does not hide it. The archer does not take the husk as target. Thus the husk goes to an other unit: a guard on the ground
-     * takes it and hits it. With an archer that keeps the husk, the attack goal of the archer drops it after 100 ticks,
-     * and no unit fights the husk.
+     * stands on a column near the level of the platform, thus the parapet does not hide it. The archer does not take
+     * the husk as target. Thus the husk goes to an other unit: a guard on the ground takes it and hits it. With an
+     * archer that keeps the husk, the attack goal of the archer drops it after 100 ticks, and no unit fights the husk.
      */
     @GameTest(template = "arena_large", timeoutTicks = 600, batch = "archer_tower_out_of_range", skyAccess = true)
     public static void towerArcherLeavesATargetOutOfItsRangeToAGuard(GameTestHelper helper) {
@@ -411,12 +429,13 @@ public final class ArcherTowerGameTests {
         TestSupport.buildFloor(helper, ARENA);
         ServerLevel level = helper.getLevel();
         StructureTemplate tower = level.getStructureManager()
-                .get(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/tower")).orElseThrow();
+                .get(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/tower")).orElseThrow();
         BlockPos origin = helper.absolutePos(ORIGIN);
         BlockPos corner = origin.offset(tower.getSize()).offset(-1, -1, -1);
         TestSupport.atTestEnd(helper, () -> BlockPos.betweenClosed(origin, corner).forEach(pos ->
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS)));
-        tower.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
+        tower.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(),
+                Block.UPDATE_CLIENTS);
         helper.assertBlockPresent(ModBlocks.WATCH_POST.get(), POST.below());
         return helper.absolutePos(POST);
     }

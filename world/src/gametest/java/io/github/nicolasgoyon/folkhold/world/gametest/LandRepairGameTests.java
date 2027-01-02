@@ -1,10 +1,13 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
+import io.github.nicolasgoyon.folkhold.world.construction.BuilderMaterials;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSite;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSites;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionRun;
@@ -21,12 +24,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -36,8 +38,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the repairs of the land of a village outside its palisade: the builders replant the crops of its
@@ -45,7 +45,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * east of it, as a land piece of the heart.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class LandRepairGameTests {
     private static final int SIZE = 32;
     private static final BlockPos HEART = new BlockPos(4, 1, 4);
@@ -53,7 +52,7 @@ public final class LandRepairGameTests {
     private static final BlockPos AREA_MAX = new BlockPos(8, 3, 8);
     /** The origin of the small field: outside the area. */
     private static final BlockPos FIELD_ORIGIN = new BlockPos(14, 0, 4);
-    private static final ResourceLocation FIELD = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
+    private static final Identifier FIELD = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID,
             "village/field_small");
     /** A crop of the field that a player breaks, in the coordinates of the template. */
     private static final BlockPos BROKEN_CROP = new BlockPos(2, 1, 4);
@@ -84,7 +83,8 @@ public final class LandRepairGameTests {
         StructurePlaceSettings settings = GhostPlacement.settings(Rotation.NONE, Mirror.NONE).setKnownShape(true);
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         BlockPos heartPos = heart.getBlockPos();
         BoundingBox area = BoundingBox.fromCorners(helper.absolutePos(AREA_MIN), helper.absolutePos(AREA_MAX));
         VillageReference reference = new VillageReference(List.of(), List.of(), Optional.of(area));
@@ -123,6 +123,8 @@ public final class LandRepairGameTests {
             helper.assertTrue(site.isPresent() && site.get().isRepair(), "The village must start a repair");
             helper.assertTrue(site.get().repairPositions().equals(expected), "The repair must be the damage: "
                     + site.get().repairPositions().stream().map(pos -> pos.subtract(origin)).toList());
+            helper.assertTrue(BuilderMaterials.placement(level, trampled, Blocks.FARMLAND.defaultBlockState(),
+                    level.getBlockState(trampled)).isEmpty(), "The farmland must use no materials");
             Plan plan = site.get().plan(level).orElseThrow();
             helper.assertTrue(plan.warnings().isEmpty(), "The plan of the repair has no warning: " + plan.warnings());
             new ConstructionRun(level, plan, 1).finish();

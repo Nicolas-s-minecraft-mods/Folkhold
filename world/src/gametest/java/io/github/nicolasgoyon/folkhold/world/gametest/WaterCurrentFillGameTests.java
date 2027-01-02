@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTraps;
@@ -8,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Block;
@@ -17,8 +18,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the water rule of the fill of a new village (see {@link GroundTrapFill}). Each scene is a ground of
@@ -27,7 +26,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * out, so it is not a trap. After the fill and after the water moves, no flowing water must stay in the area.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class WaterCurrentFillGameTests {
     private static final int ARENA = 32;
     private static final int DEPTH = 4;
@@ -107,8 +105,8 @@ public final class WaterCurrentFillGameTests {
      * The plaza in a lake: the ground is 1 block higher than the floor of the plaza, and the east half of the plaza
      * box is in a lake with its surface at the level of the feet on the plaza. The lake covers the east half of the
      * plaza and flows over its west half. The water in the box of a template piece stays with the water rule alone. The
-     * plaza rule makes the plaza dry, and each block of the lake next to the plaza gets a bank. After the fill and after
-     * the water moves, the plaza has no water, and the area has no current and no leak.
+     * plaza rule makes the plaza dry, and each block of the lake next to the plaza gets a bank. After the fill and
+     * after the water moves, the plaza has no water, and the area has no current and no leak.
      */
     @GameTest(template = "arena_large", timeoutTicks = 2 * FLOW_TICKS + 40, batch = "water_current_fill_plaza",
             skyAccess = true)

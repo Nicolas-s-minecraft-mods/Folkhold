@@ -34,16 +34,16 @@ import net.minecraft.world.level.material.FluidState;
  *       the top block of water in a column, with a free block above it: the villager floats there.</li>
  *   <li>A block is free when it has no collision shape, or when it is a wooden door, a climbable block or a fence
  *       gate of a gate of the village (see {@link FolkNavigation}). The floor of a ground cell has a collision shape.
- *       The top of a wall, a fence or a fence gate is not a floor. Lava at the feet or at the head gives no cell. A cell in
- *       a zone of the wall (see {@link WallZones}) is not a cell: the villagers do not walk there.</li>
+ *       The top of a wall, a fence or a fence gate is not a floor. Lava at the feet or at the head gives no cell. A
+ *       cell in a zone of the wall (see {@link WallZones}) is not a cell: the villagers do not walk there.</li>
  *   <li>A walk goes from a cell to a cell next to it on the horizontal plane: 1 block up at most, or
  *       {@value #WALK_DOWN} blocks down at most, as the path finder of the villagers (see {@link Pits}). A step up
  *       needs a free block above the head. A villager does not jump when the block above its feet is in a zone of the
- *       wall (see {@link FolkNavigation#allowsJump}): from such a cell, there is no step up. From a water cell, a step up needs deep water: a fluid height of
- *       {@value #CLIMB_WATER} blocks or more (a source or a falling column), or a fluid height of {@value #JUMP_WATER}
- *       blocks or less (the villager jumps from the bottom). In shallow flowing water between these heights, the
- *       villager swims near the bottom: it does not jump, and its box does not get out of the water for the climb.
- *       Thus it gets over no bank, also not over a bottom slab.</li>
+ *       wall (see {@link FolkNavigation#allowsJump}): from such a cell, there is no step up. From a water cell, a step
+ *       up needs deep water: a fluid height of {@value #CLIMB_WATER} blocks or more (a source or a falling column), or
+ *       a fluid height of {@value #JUMP_WATER} blocks or less (the villager jumps from the bottom). In shallow flowing
+ *       water between these heights, the villager swims near the bottom: it does not jump, and its box does not get out
+ *       of the water for the climb. Thus it gets over no bank, also not over a bottom slab.</li>
  *   <li>The reach of the plaza is the set of the cells that a villager gets to from the plaza: a walk, or a fall of any
  *       height. The cells of the plaza are the cells {@value #PLAZA_RADIUS} blocks from the heart or nearer, and
  *       {@value #PLAZA_HEIGHT} blocks above or below the heart at most. A trap is a cell of the reach with no walk to
@@ -194,7 +194,8 @@ public final class GroundTraps {
      * them and the heart (see {@link WallRings}). The count of the walls of the outer wall is the largest count from
      * the heart to a gate or to a corner of the box. A column on the outer wall is inside. A village with no wall has
      * all the box. With no gates, a line through a gate counts one wall less: a column just out of a gate can be
-     * inside.
+     * inside. A village with a free outline has the ground in its outer wall (see {@link VillageGround}): a natural
+     * barrier with no column closes a part of it.
      *
      * @param zones the zones of the wall of the village
      * @param gates the fence gates of the gates of the village (see {@link BlockPos#asLong}), or an empty set
@@ -203,6 +204,11 @@ public final class GroundTraps {
      * @return the area
      */
     public static Area insideOuterWall(WallZones zones, LongSet gates, BlockPos heart, BoundingBox box) {
+        if (!zones.grounds().isEmpty()) {
+            VillageGround ground = zones.grounds().getLast();
+            return (x, z) -> x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ()
+                    && ground.contains(x, z);
+        }
         WallRings rings = new WallRings(zones::isWall, gates, heart);
         int walls = 0;
         for (long gate : gates) {
@@ -216,7 +222,7 @@ public final class GroundTraps {
         int outer = walls;
         Long2BooleanMap inside = new Long2BooleanOpenHashMap();
         return (x, z) -> x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ()
-                && inside.computeIfAbsent(ChunkPos.asLong(x, z),
+                && inside.computeIfAbsent(ChunkPos.pack(x, z),
                         key -> outer == 0 || rings.region(new BlockPos(x, heart.getY(), z)) < outer);
     }
 
@@ -293,7 +299,7 @@ public final class GroundTraps {
             this.zones = zones;
             this.gates = gates;
             this.dry = dry;
-            this.minY = level.getMinBuildHeight();
+            this.minY = level.getMinY();
             index.defaultReturnValue(-1);
         }
 
@@ -366,8 +372,8 @@ public final class GroundTraps {
         }
 
         /**
-         * The cells with a walk to a seed. With the dry rule, a ground cell that a villager gets to on the ground needs a
-         * walk on ground cells only (see the rules of the class).
+         * The cells with a walk to a seed. With the dry rule, a ground cell that a villager gets to on the ground needs
+         * a walk on ground cells only (see the rules of the class).
          */
         boolean[] walksOut(IntArrayList seeds) {
             boolean[] water = new boolean[cells.size()];

@@ -1,0 +1,48 @@
+{
+  "type": "town_hall",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/town_hall/palace_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/town_hall/plains/palace_hall",
+    "birch": "folkhold_world:catalogue/sunreach/town_hall/birch/palace_hall",
+    "savanna": "folkhold_world:catalogue/sunreach/town_hall/savanna/palace_hall",
+    "desert": "folkhold_world:catalogue/sunreach/town_hall/desert/palace_hall",
+    "swamp": "folkhold_world:catalogue/sunreach/town_hall/swamp/palace_hall"
+  },
+  "footprint": [
+    13,
+    17
+  ],
+  "height": 23,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        11,
+        3,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board"
+    },
+    "beds": 0,
+    "work_blocks": 3
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

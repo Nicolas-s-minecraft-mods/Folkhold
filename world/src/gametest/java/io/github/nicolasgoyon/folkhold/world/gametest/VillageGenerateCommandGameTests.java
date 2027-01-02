@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.level.Tier;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.village.RingDistricts;
@@ -17,21 +19,27 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
+import io.github.nicolasgoyon.folkhold.world.village.structure.RingDistrictHolds;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageRings;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -43,14 +51,11 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the command {@code /folkhold village generate <tier> [style]}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class VillageGenerateCommandGameTests {
     /** The position of the source: far from the areas of the other tests. */
     private static final BlockPos ORIGIN = new BlockPos(-24000, 0, 24000);
@@ -77,8 +82,9 @@ public final class VillageGenerateCommandGameTests {
      * the source, and no 2 boxes overlap. The heart of the plaza binds to the settlement.
      *
      * <p>The work of a run goes over many ticks (see {@link VillageGeneration}): the test waits for the end of each
-     * run with a real-time limit ({@link TestSupport#thenWaitForWorker}), and the tick limit is a safety limit only. A second command during a run fails. The longest work of each run on the server thread in one tick is
-     * below {@link #MAX_TICK_MILLIS} milliseconds.
+     * run with a real-time limit ({@link TestSupport#thenWaitForWorker}), and the tick limit is a safety limit only. A
+     * second command during a run fails. The longest work of each run on the server thread in one tick is below
+     * {@link #MAX_TICK_MILLIS} milliseconds.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_generate_command")
     public static void generateCommandPlacesVillagesApart(GameTestHelper helper) {
@@ -86,7 +92,7 @@ public final class VillageGenerateCommandGameTests {
         MinecraftServer server = level.getServer();
         CommandSourceStack source = source(level);
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getValue(Settlements.VILLAGE_STRUCTURE);
         List<StructureStart> starts = new ArrayList<>();
         Set<String> before = new HashSet<>();
         String[] style = new String[1];
@@ -127,7 +133,7 @@ public final class VillageGenerateCommandGameTests {
                         }
                     }
                     helper.assertTrue(server.getCommands().getDispatcher().parse(COMMAND + "hamlet",
-                            source.withPermission(0)).getContext().getNodes().stream()
+                            source.withPermission(PermissionSet.NO_PERMISSIONS)).getContext().getNodes().stream()
                             .noneMatch(node -> node.getNode().getName().equals("village")),
                             "A source with no permission level 2 must not have the command");
                 })
@@ -138,17 +144,17 @@ public final class VillageGenerateCommandGameTests {
      * The command places a city with its 2 rings. Each ring district with pieces is a structure start of the ring
      * structure in its anchor chunk. The districts have the 4 gates of each ring, and each gate has its fence gates
      * in the world. The area of the village, its scan area and its territory contain each ring gate (see
-     * {@link #checkAreaOfTheRings}). The origin of this test is far from the origin of the other tests: their villages do not take
-     * the space of the rings.
+     * {@link #checkAreaOfTheRings}). The origin of this test is far from the origin of the other tests: their villages
+     * do not take the space of the rings.
      */
     @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_generate_command_rings")
     public static void generateCommandPlacesTheRingsOfACity(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         CommandSourceStack source = source(level).withPosition(Vec3.atBottomCenterOf(RINGS_ORIGIN));
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
-        Structure ringStructure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                .get(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
+                .lookupOrThrow(Registries.STRUCTURE).getValue(Settlements.VILLAGE_STRUCTURE);
+        Structure ringStructure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getValue(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village_ring"));
         List<StructureStart> starts = new ArrayList<>();
         Set<String> before = new HashSet<>();
         GameTestSequence sequence = helper.startSequence().thenExecute(() -> start(helper, source, "city", before));
@@ -161,7 +167,7 @@ public final class VillageGenerateCommandGameTests {
                     int gates = 0;
                     List<BlockPos> ringGates = new ArrayList<>();
                     for (RingDistricts.District district : RingDistricts.all()) {
-                        StructureStart ring = level.getChunk(district.anchorX(start.x), district.anchorZ(start.z))
+                        StructureStart ring = level.getChunk(district.anchorX(start.x()), district.anchorZ(start.z()))
                                 .getStartForStructure(ringStructure);
                         if (ring == null) {
                             continue;
@@ -226,8 +232,8 @@ public final class VillageGenerateCommandGameTests {
                     BlockPos pos = heart[0].getBlockPos();
                     ChunkPos start = Settlements.structureStart(level, pos).orElseThrow();
                     StructureStart village = level.structureManager().getStructureWithPieceAt(pos,
-                            level.registryAccess().registryOrThrow(Registries.STRUCTURE)
-                                    .get(Settlements.VILLAGE_STRUCTURE));
+                            level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                                    .getValue(Settlements.VILLAGE_STRUCTURE));
                     long villagePalisades = village.getPieces().stream().filter(PalisadePiece.class::isInstance)
                             .count();
                     VillageReference searched = heart[0].repairReference(level).orElseThrow();
@@ -243,13 +249,67 @@ public final class VillageGenerateCommandGameTests {
                     helper.assertTrue(searched.palisades().size() == again.palisades().size(), "The reference of the"
                             + " heart must have the palisades of a new search: " + searched.palisades().size()
                             + " of " + again.palisades().size());
+                    helper.assertTrue(RingDistrictHolds.isHeld(start) && RingDistrictHolds.isComplete(start),
+                            "The town of the command must be a held village with all its ring districts");
                     helper.assertTrue(settlementLevel[0] == top, "The settlement of the town must exist at the search"
                             + " with the level " + top + ", not " + settlementLevel[0]);
                 })
                 .thenSucceed();
     }
 
-    /** The command fails with no village for an unknown tier, an unknown style and a level that is not the Overworld. */
+    /**
+     * The area around the source has no site of the style: the command tries each start chunk, then it fails. It sends
+     * the progress of the search at regular times. The percentages go up, from 0 to 100.
+     */
+    @GameTest(template = "empty", timeoutTicks = TestSupport.WORKER_TICKS, batch = "village_generate_command_search")
+    public static void generateCommandShowsTheProgressOfItsSearch(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<TranslatableContents> messages = new ArrayList<>();
+        CommandSourceStack source = openSource(level).withSource(new CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                // A failure is in a red component around its message.
+                Stream.concat(Stream.of(message), message.getSiblings().stream()).map(Component::getContents)
+                        .filter(TranslatableContents.class::isInstance).map(TranslatableContents.class::cast)
+                        .forEach(messages::add);
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        });
+        Set<String> before = new HashSet<>();
+        GameTestSequence sequence = helper.startSequence()
+                .thenExecute(() -> start(helper, source, "village sunreach", before));
+        TestSupport.thenWaitForWorker(helper, sequence, () -> !VillageGeneration.isRunning(),
+                "The search must end")
+                .thenExecute(() -> {
+                    List<Integer> percents = messages.stream().filter(message -> message.getKey()
+                            .endsWith("generate.search")).map(message -> (Integer) message.getArgs()[0]).toList();
+                    FolkholdWorld.LOGGER.info("Village generate test: the progress of the search is {}", percents);
+                    helper.assertTrue(percents.size() > 1 && percents.equals(percents.stream().sorted().toList())
+                            && percents.getFirst() >= 0 && percents.getLast() <= 100,
+                            "The command must show the progress of the search: " + percents);
+                    helper.assertTrue(messages.getLast().getKey().contains("generate.no_site"),
+                            "The command must find no site: " + messages.getLast().getKey());
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The command fails with no village for an unknown tier, an unknown style and a level that is not the Overworld.
+     */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_generate_command_failures")
     public static void generateCommandRefusesBadArguments(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -269,8 +329,13 @@ public final class VillageGenerateCommandGameTests {
     }
 
     private static CommandSourceStack source(ServerLevel level) {
+        return openSource(level).withSuppressedOutput();
+    }
+
+    /** A source that shows the messages of its command. */
+    private static CommandSourceStack openSource(ServerLevel level) {
         return level.getServer().createCommandSourceStack().withLevel(level)
-                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(2).withSuppressedOutput();
+                .withPosition(Vec3.atBottomCenterOf(ORIGIN)).withPermission(LevelBasedPermissionSet.GAMEMASTER);
     }
 
     /**
@@ -356,12 +421,12 @@ public final class VillageGenerateCommandGameTests {
         helper.assertTrue(settlement.level() == top, "The settlement must have the level " + top + ", not "
                 + settlement.level());
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).get(Settlements.VILLAGE_STRUCTURE);
+                .lookupOrThrow(Registries.STRUCTURE).getValue(Settlements.VILLAGE_STRUCTURE);
         BlockPos center = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.WORLD_SURFACE,
                 settlement.x(), settlement.z()), settlement.z());
         StructureStart start = level.structureManager().getStructureAt(center, structure);
-        helper.assertTrue(start.isValid() && start.getChunkPos().x == settlement.startChunkX()
-                && start.getChunkPos().z == settlement.startChunkZ(),
+        helper.assertTrue(start.isValid() && start.getChunkPos().x() == settlement.startChunkX()
+                && start.getChunkPos().z() == settlement.startChunkZ(),
                 "The structure manager must find the village of the settlement at " + center);
         BoundingBox box = start.getBoundingBox();
         BlockPos corner = new BlockPos(box.minX(), (box.minY() + box.maxY()) / 2, box.minZ());

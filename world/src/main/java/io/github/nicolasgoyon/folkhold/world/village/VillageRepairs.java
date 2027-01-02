@@ -13,17 +13,21 @@ import io.github.nicolasgoyon.folkhold.world.construction.ConstructionTargets;
 import io.github.nicolasgoyon.folkhold.world.construction.GhostPlacement;
 import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
+import it.unimi.dsi.fastutil.HashCommon;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.CropBlock;
@@ -34,6 +38,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
@@ -46,10 +51,13 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       {@link VillageReference#area()}). The stairs of the gates are outside the area.</li>
  *   <li>A loaded village heart looks for the damaged blocks of its area at an interval (see
  *       {@link WorldConfig#CONSTRUCTION_REPAIR_CHECK_SECONDS}), when the village is calm, has builders and has no
- *       construction site. The comparison ignores the changes that come with the life of a village (see
+ *       construction site. When the only site of the village waits for materials, a repair with all its materials in
+ *       the stock comes before this site. The comparison ignores the changes that come with the life of a village (see
  *       {@link RepairRules}).</li>
  *   <li>The repairs keep the blocks that the players placed, the blocks of the construction sites of the village (see
  *       {@link VillageRepairData}), the village heart, and the work zones of the sites of the other villages.</li>
+ *   <li>The repairs keep the blocks of the generation when a new version of the mod has another template (see
+ *       {@link TemplateChanges}).</li>
  *   <li>The damaged blocks make groups (see {@link Clusters}). The builders repair the largest group first, with a
  *       repair site (see {@link BuilderSite#repair}): fences around the work zone, materials of the stock, quests for
  *       the rare blocks.</li>
@@ -75,12 +83,16 @@ public final class VillageRepairs {
     public static final long RETRY_TICKS = 20L * 60L * 20L;
     /** The blocks of the templates, in the coordinates of the templates. The keys are the templates of the server. */
     private static final Map<StructureTemplate, List<ConstructionTargets.TemplateBlock>> BLOCKS = new WeakHashMap<>();
+    /** The contents of the templates (see {@link #content}). The keys are the templates of the server. */
+    private static final Map<StructureTemplate, Integer> CONTENTS = new WeakHashMap<>();
 
     private VillageRepairs() {
     }
 
     /**
-     * Looks for the damaged blocks of a village, and starts a repair site for the largest group.
+     * Looks for the damaged blocks of a village, and starts a repair site for the largest group. When the only site of
+     * the village waits for materials, the repair site is for the largest group with all its materials in the stock,
+     * and it comes before the site that waits.
      *
      * @param level the level
      * @param heart the village heart
@@ -89,8 +101,11 @@ public final class VillageRepairs {
     public static Optional<BuilderSite> check(ServerLevel level, VillageHeartBlockEntity heart) {
         BlockPos heartPos = heart.getBlockPos();
         if (!WorldConfig.CONSTRUCTION_REPAIRS.get() || !VillageLayout.isAreaReady(level, heart.scanArea(level))
-                || !BuilderSites.of(level, heartPos).isEmpty()
                 || VillageFolk.of(level, heartPos, ModProfessions.BUILDER.get()).isEmpty()) {
+            return Optional.empty();
+        }
+        List<BuilderSite> sites = BuilderSites.of(level, heartPos);
+        if (sites.size() > 1 || (sites.size() == 1 && sites.get(0).status() != BuilderSite.Status.MATERIALS)) {
             return Optional.empty();
         }
         Optional<VillageReference> reference = heart.repairReference(level).map(found -> withStreets(level, heart,
@@ -98,17 +113,40 @@ public final class VillageRepairs {
         if (reference.isEmpty()) {
             return Optional.empty();
         }
+        TemplateChanges.record(level, heart, reference.get());
         Set<BlockPos> damaged = damaged(level, heart, reference.get());
         if (damaged.isEmpty()) {
             return Optional.empty();
         }
         List<Set<BuildPos>> groups = Clusters.of(damaged.stream().map(BlockKinds::toBuildPos).toList(),
                 GROUP_DISTANCE);
-        Set<BlockPos> positions = groups.get(0).stream().map(BlockKinds::toBlockPos)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (!sites.isEmpty()) {
+            Map<BlockPos, BlockState> expected = expectedBlocks(level, reference.get());
+            reference.get().streets().forEach(expected::putIfAbsent);
+            Optional<Set<BlockPos>> inStock = groups.stream().map(VillageRepairs::positions)
+                    .filter(group -> BuilderSites.isRepairInStock(level, heart, blocks(expected, group))).findFirst();
+            return inStock.map(group -> BuilderSites.startRepairBefore(level, sites.get(0), reference.get(), group));
+        }
+        Set<BlockPos> positions = positions(groups.get(0));
         FolkholdWorld.LOGGER.debug("Village {}: {} damaged blocks in {} groups, repair of {} blocks", heartPos,
                 damaged.size(), groups.size(), positions.size());
         return Optional.of(BuilderSites.startRepair(level, heartPos, reference.get(), positions));
+    }
+
+    private static Set<BlockPos> positions(Set<BuildPos> group) {
+        return group.stream().map(BlockKinds::toBlockPos).collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /** The blocks that a repair places at some positions. */
+    private static Map<BlockPos, BlockState> blocks(Map<BlockPos, BlockState> expected, Set<BlockPos> positions) {
+        Map<BlockPos, BlockState> blocks = new HashMap<>();
+        for (BlockPos pos : positions) {
+            BlockState state = expected.get(pos);
+            if (state != null) {
+                blocks.put(pos, replanted(state));
+            }
+        }
+        return blocks;
     }
 
     /**
@@ -160,7 +198,7 @@ public final class VillageRepairs {
             boolean kept = landOnly
                     ? data.isPlayerBlock(heartPos, pos) || (entry.getValue().isAir() && !actual.isAir())
                     : data.keeps(heartPos, pos);
-            if (!pos.equals(heartPos) && !kept && !heart.isRecentlyRepaired(pos, now)
+            if (!pos.equals(heartPos) && !kept && !data.isOldBlock(heartPos, pos) && !heart.isRecentlyRepaired(pos, now)
                     && zones.stream().noneMatch(zone -> isInZone(zone, pos))
                     && RepairRules.isDamaged(actual, entry.getValue())) {
                 damaged.add(pos);
@@ -276,6 +314,24 @@ public final class VillageRepairs {
         return state.getBlock() instanceof CropBlock && !inStock && WorldConfig.CONSTRUCTION_FREE_REPLANT.get();
     }
 
+    /**
+     * The content of a template: a number of its positions and its block states. Two templates with the same blocks
+     * have the same number, in any order of the blocks.
+     *
+     * @param level the level
+     * @param id    the id of the template
+     * @return the number, or empty with no template
+     */
+    static OptionalInt content(ServerLevel level, Identifier id) {
+        Optional<StructureTemplate> template = level.getStructureManager().get(id);
+        if (template.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        return OptionalInt.of(CONTENTS.computeIfAbsent(template.get(), key -> blocks(level, key).stream()
+                .mapToInt(block -> 31 * block.pos().hashCode() + BlockStateParser.serialize(block.state()).hashCode())
+                .map(HashCommon::mix).sum()));
+    }
+
     /** The blocks of a template. The method keeps them for the next checks. */
     private static List<ConstructionTargets.TemplateBlock> blocks(ServerLevel level, StructureTemplate template) {
         return BLOCKS.computeIfAbsent(template, key -> new ArrayList<>(ConstructionTargets.templateBlocks(level,
@@ -291,7 +347,8 @@ public final class VillageRepairs {
      * @param positions the positions of the repair
      */
     public static void onRepairEnded(ServerLevel level, BlockPos heart, Set<BlockPos> positions) {
-        if (ReadyChunks.isReady(level, heart) && level.getBlockEntity(heart) instanceof VillageHeartBlockEntity village) {
+        if (ReadyChunks.isReady(level, heart)
+                && level.getBlockEntity(heart) instanceof VillageHeartBlockEntity village) {
             village.onRepaired(positions, level.getGameTime());
         }
     }
@@ -319,7 +376,7 @@ public final class VillageRepairs {
     }
 
     /** A player breaks a block in a village: a block of the player is not kept any more. */
-    public static void onBlockBroken(BlockEvent.BreakEvent event) {
+    public static void onBlockBroken(BreakBlockEvent event) {
         if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
@@ -332,8 +389,9 @@ public final class VillageRepairs {
         });
     }
 
-    /** Forgets the blocks of the templates. */
+    /** Forgets the blocks and the contents of the templates. */
     public static void onServerStopped(ServerStoppedEvent event) {
         BLOCKS.clear();
+        CONTENTS.clear();
     }
 }

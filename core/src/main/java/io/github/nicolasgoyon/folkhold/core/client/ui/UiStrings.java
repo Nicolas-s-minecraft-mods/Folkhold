@@ -10,6 +10,8 @@ public final class UiStrings {
 
     /** The label of a waiting button. */
     public static final Component WAITING = Component.translatable(KEY + "waiting");
+    /** The status line when the server does not answer to a button. */
+    public static final Component NO_ANSWER = Component.translatable(KEY + "no_answer");
     /** The tooltip of the close button. */
     public static final Component CLOSE = Component.translatable(KEY + "close");
     /** The tooltip of the back button. */

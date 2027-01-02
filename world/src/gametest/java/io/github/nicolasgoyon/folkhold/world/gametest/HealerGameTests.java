@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -13,7 +15,6 @@ import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -21,14 +22,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the healer of the garrison. See {@link TestSupport} for the templates and the helpers.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class HealerGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
 
@@ -40,7 +38,8 @@ public final class HealerGameTests {
         TestSupport.sweep(helper);
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         TestSupport.setLevel(helper, heart, 1);
         return heart;
     }
@@ -138,7 +137,7 @@ public final class HealerGameTests {
         heart.setAlertState(AlertState.ALERT);
 
         succeedWhenAndClean(helper, () -> helper.assertTrue(
-                guard.hasEffect(MobEffects.REGENERATION) && guard.hasEffect(MobEffects.DAMAGE_RESISTANCE),
+                guard.hasEffect(MobEffects.REGENERATION) && guard.hasEffect(MobEffects.RESISTANCE),
                 "The guard must get regeneration and resistance"), guard, healer);
     }
 

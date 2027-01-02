@@ -51,6 +51,22 @@ class TickSchedulerTest {
     }
 
     @Test
+    void theTimeOfAFastNightBringsTheAbstractTicksCloser() {
+        TickScheduler<String> scheduler = new TickScheduler<>();
+        FakeClock clock = new FakeClock(0);
+        scheduler.advance(50);
+        scheduler.step(0, List::of, (item, tick) -> { }, clock::read, SETTINGS);
+        // 60 game ticks run and 540 are missing: the time of 6 abstract ticks.
+        for (long time = 1; time <= 60; time++) {
+            scheduler.advance(9);
+            scheduler.step(time, List::of, (item, tick) -> { }, clock::read, SETTINGS);
+        }
+
+        assertEquals(6, scheduler.tickNumber());
+        assertThrows(IllegalArgumentException.class, () -> scheduler.advance(-1));
+    }
+
+    @Test
     void eachThirdAbstractTickIsACycle() {
         TickScheduler<String> scheduler = new TickScheduler<>();
         List<TickInfo> ticks = new ArrayList<>();

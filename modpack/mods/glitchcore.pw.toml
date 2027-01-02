@@ -1,13 +1,13 @@
 name = "GlitchCore"
-filename = "GlitchCore-neoforge-1.21.1-2.1.0.2.jar"
+filename = "GlitchCore-neoforge-26.1.2-26.1.2.0.2.jar"
 side = "both"
 
 [download]
-url = "https://cdn.modrinth.com/data/s3dmwKy5/versions/S2TfWrZR/GlitchCore-neoforge-1.21.1-2.1.0.2.jar"
+url = "https://cdn.modrinth.com/data/s3dmwKy5/versions/mYUbCfgT/GlitchCore-neoforge-26.1.2-26.1.2.0.2.jar"
 hash-format = "sha512"
-hash = "7a009ed163d03536fdfaee7b37cb1ec3073204dffcb06a683369aa88da8dbc3780b0ac69d466bb32a3ad9394c97b698d0fda676e1b4dd4edfc50ac5aa2283c32"
+hash = "0fb4caffefabc4158d57f9d10f39e96062f96210a4ad994131a8013465fc2be3b9b5a5bc727a1197354357d726ee3e22d61da2c7500092b91de207f39581f383"
 
 [update]
 [update.modrinth]
 mod-id = "s3dmwKy5"
-version = "S2TfWrZR"
+version = "mYUbCfgT"

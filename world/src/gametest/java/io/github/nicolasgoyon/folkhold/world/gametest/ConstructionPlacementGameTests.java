@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.BlockKind;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.BuildBlock;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.BuildPos;
@@ -17,11 +19,12 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,18 +36,15 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the construction tool of the operators: the blocks of the ghost, the placement with a turn and a
  * mirror, and the checks of the server.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class ConstructionPlacementGameTests {
-    private static final ResourceLocation COTTAGE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_cottage");
+    private static final Identifier COTTAGE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/house_cottage");
     private static final int STEPS_PER_TICK = 20;
     /** The test waits this number of ticks after the last step. */
     private static final int SETTLE_TICKS = 10;
@@ -133,7 +133,7 @@ public final class ConstructionPlacementGameTests {
     public static void placeNeedsAnOperator(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 8))));
+        player.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 8))));
         BlockPos origin = helper.absolutePos(new BlockPos(3, 1, 3));
 
         boolean started = ConstructionPlacement.place(player,
@@ -201,15 +201,16 @@ public final class ConstructionPlacementGameTests {
     /** A mock player in the middle of the test, with the permission level of the operators. */
     private static ServerPlayer operator(GameTestHelper helper) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
-        player.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 8))));
+        player.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(8, 1, 8))));
         // The operator level of the GameTest server is 0: the entry sets the level of the operators.
         helper.getLevel().getServer().getPlayerList().getOps()
-                .add(new ServerOpListEntry(player.getGameProfile(), 2, false));
+                .add(new ServerOpListEntry(new NameAndId(player.getGameProfile()), LevelBasedPermissionSet.GAMEMASTER,
+                        false));
         return player;
     }
 
     private static void removeOperator(ServerLevel level, ServerPlayer player) {
-        level.getServer().getPlayerList().getOps().remove(player.getGameProfile());
+        level.getServer().getPlayerList().getOps().remove(new NameAndId(player.getGameProfile()));
         level.getServer().getPlayerList().remove(player);
     }
 

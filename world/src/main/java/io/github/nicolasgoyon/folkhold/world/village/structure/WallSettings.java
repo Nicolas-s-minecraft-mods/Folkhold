@@ -5,7 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import java.util.Optional;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList;
@@ -30,7 +30,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
  *                     is cobblestone stairs.
  * @param stone        the pieces and the blocks of the stone wall (see {@link StoneWall}), if the variant has them
  */
-public record WallSettings(int margin, int towerSpacing, ResourceLocation tower, ResourceLocation gate,
+public record WallSettings(int margin, int towerSpacing, Identifier tower, Identifier gate,
         Holder<StructureProcessorList> processors, PalisadeBlocks palisade, PierBlocks pier, BlockState streetStairs,
         Optional<StoneWall> stone) {
     /** The largest margin. */
@@ -42,8 +42,8 @@ public record WallSettings(int margin, int towerSpacing, ResourceLocation tower,
             Codec.intRange(0, MAX_MARGIN).fieldOf("margin").forGetter(WallSettings::margin),
             Codec.intRange(WallLayout.MIN_TOWER_SPACING, MAX_TOWER_SPACING).fieldOf("tower_spacing")
                     .forGetter(WallSettings::towerSpacing),
-            ResourceLocation.CODEC.fieldOf("tower").forGetter(WallSettings::tower),
-            ResourceLocation.CODEC.fieldOf("gate").forGetter(WallSettings::gate),
+            Identifier.CODEC.fieldOf("tower").forGetter(WallSettings::tower),
+            Identifier.CODEC.fieldOf("gate").forGetter(WallSettings::gate),
             StructureProcessorType.LIST_CODEC.fieldOf("processors").forGetter(WallSettings::processors),
             PalisadeBlocks.CODEC.fieldOf("palisade").forGetter(WallSettings::palisade),
             PierBlocks.CODEC.fieldOf("pier").forGetter(WallSettings::pier),
@@ -53,19 +53,19 @@ public record WallSettings(int margin, int towerSpacing, ResourceLocation tower,
             .apply(instance, WallSettings::new));
 
     /**
-     * The stone wall of a village: the pieces and the blocks that take the place of the wooden pieces and of the logs of
-     * the palisade. A stone piece has the shape of its wooden piece: the same blocks with a collision shape, the same
-     * stairs and the same watch post (see {@code tools/structures/village.py}).
+     * The stone wall of a village: the pieces and the blocks that take the place of the wooden pieces and of the logs
+     * of the palisade. A stone piece has the shape of its wooden piece: the same blocks with a collision shape, the
+     * same stairs and the same watch post (see {@code tools/structures/village.py}).
      *
      * @param tower    the structure template of a stone tower, with the size and the stair of {@link #tower()}
      * @param gate     the structure template of a stone gate, with the size of {@link #gate()}
      * @param palisade the blocks of a stone column: the stone in place of the logs, and a wall block on top of every
      *                 second column
      */
-    public record StoneWall(ResourceLocation tower, ResourceLocation gate, PalisadeBlocks palisade) {
+    public record StoneWall(Identifier tower, Identifier gate, PalisadeBlocks palisade) {
         public static final Codec<StoneWall> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ResourceLocation.CODEC.fieldOf("tower").forGetter(StoneWall::tower),
-                ResourceLocation.CODEC.fieldOf("gate").forGetter(StoneWall::gate),
+                Identifier.CODEC.fieldOf("tower").forGetter(StoneWall::tower),
+                Identifier.CODEC.fieldOf("gate").forGetter(StoneWall::gate),
                 PalisadeBlocks.CODEC.fieldOf("palisade").forGetter(StoneWall::palisade))
                 .apply(instance, StoneWall::new));
     }

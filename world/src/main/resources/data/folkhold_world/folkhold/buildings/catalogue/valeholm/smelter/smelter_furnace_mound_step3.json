@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:smelter",
+  "tier": 3,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/smelter/smelter_furnace_mound_step3",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/smelter/plains/smelter_furnace_mound_step3",
+    "birch": "folkhold_world:catalogue/valeholm/smelter/birch/smelter_furnace_mound_step3",
+    "savanna": "folkhold_world:catalogue/valeholm/smelter/savanna/smelter_furnace_mound_step3",
+    "desert": "folkhold_world:catalogue/valeholm/smelter/desert/smelter_furnace_mound_step3",
+    "swamp": "folkhold_world:catalogue/valeholm/smelter/swamp/smelter_furnace_mound_step3"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 23,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        7,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 6,
+    "work_blocks": 8
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -15,7 +15,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -116,20 +116,20 @@ public class WhatsNewScreen extends UiScreen {
         }
 
         @Override
-        protected void renderRow(GuiGraphics graphics, Line line, int index, UiRect rect, boolean hovered,
+        protected void renderRow(GuiGraphicsExtractor graphics, Line line, int index, UiRect rect, boolean hovered,
                 boolean selected, int mouseX, int mouseY) {
             Font font = Minecraft.getInstance().font;
             int y = rect.bottom() - UiTheme.LINE;
             if (line.heading()) {
                 y = rect.bottom() - UiTheme.ROW + 2;
-                graphics.drawString(font, line.text(), rect.x() + 3, y, UiTheme.GOLD, false);
+                graphics.text(font, line.text(), rect.x() + 3, y, UiTheme.GOLD, false);
                 UiDraw.hLine(graphics, rect.x() + 3, rect.bottom() - 1, rect.width() - 6, UiTheme.GILT_DARK);
                 return;
             }
             if (line.first()) {
-                graphics.drawString(font, "•", rect.x() + 4, y, UiTheme.GILT, false);
+                graphics.text(font, "•", rect.x() + 4, y, UiTheme.GILT, false);
             }
-            graphics.drawString(font, line.text(), rect.x() + 12, y, UiTheme.TEXT, false);
+            graphics.text(font, line.text(), rect.x() + 12, y, UiTheme.TEXT, false);
         }
     }
 }

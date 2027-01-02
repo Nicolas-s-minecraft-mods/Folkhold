@@ -184,7 +184,7 @@ public final class RouteWalker {
     private Step column(int x, int z, @Nullable Step previous) {
         int top = blocks.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         Step lowestAbove = null;
-        for (int y = top; y > blocks.getMinBuildHeight(); y--) {
+        for (int y = top; y > blocks.getMinY(); y--) {
             double floor = floorAt(x, y, z);
             if (Double.isNaN(floor)) {
                 continue;

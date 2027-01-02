@@ -1,6 +1,10 @@
 {
   "type": "home",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/valeholm/home/longhouse_hall_step2",
+    "3": "folkhold_world:catalogue/valeholm/home/longhouse_hall_step3"
+  },
   "styles": [
     "valeholm"
   ],
@@ -35,8 +39,7 @@
         0
       ],
       "facing": "north",
-      "form": "building",
-      "size": "standard"
+      "form": "building"
     },
     "beds": 4,
     "work_blocks": 3

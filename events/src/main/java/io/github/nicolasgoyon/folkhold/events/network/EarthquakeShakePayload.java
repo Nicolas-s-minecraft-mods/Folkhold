@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the camera of the player shakes for a time.
@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 public record EarthquakeShakePayload(float amplitude, int ticks) implements CustomPacketPayload {
 
     public static final Type<EarthquakeShakePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdEvents.MOD_ID, "earthquake_shake"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdEvents.MOD_ID, "earthquake_shake"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EarthquakeShakePayload> STREAM_CODEC =
             StreamCodec.composite(

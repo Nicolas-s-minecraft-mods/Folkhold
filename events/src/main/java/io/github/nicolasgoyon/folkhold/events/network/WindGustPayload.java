@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: a gust of a storm pushes the player. The client adds the push to the motion of its player: the
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 public record WindGustPayload(float x, float y, float z) implements CustomPacketPayload {
 
     public static final Type<WindGustPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdEvents.MOD_ID, "wind_gust"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdEvents.MOD_ID, "wind_gust"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, WindGustPayload> STREAM_CODEC =
             StreamCodec.composite(

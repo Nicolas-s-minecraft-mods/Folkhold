@@ -76,7 +76,7 @@ public class MountHorseGoal extends Goal {
         ticks++;
         if (rider.distanceTo(horse) <= MOUNT_DISTANCE) {
             rider.getNavigation().stop();
-            rider.startRiding(horse, true);
+            rider.startRiding(horse, true, true);
             return;
         }
         if (--repathTicks <= 0) {

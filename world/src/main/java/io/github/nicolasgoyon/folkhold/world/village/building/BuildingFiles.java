@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * The parser of the metadata files of the buildings (see {@link BuildingMeta}).
@@ -26,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
  *   "job": "folkhold_world:baker",
  *   "tier": 1,
  *   "steps": {"2": "folkhold_world:village/job_baker_step2"},
+ *   "cellar": "folkhold_world:village/job_baker_cellar",
  *   "styles": ["base"],
  *   "structure": "folkhold_world:village/job_baker",
  *   "variants": {"plains": "folkhold_world:village/plains/job_baker"},
@@ -52,17 +53,19 @@ import net.minecraft.resources.ResourceLocation;
  *   <li>{@code palette}: the palette rule set of the biome variants with no template in {@code variants}. No
  *       palette, or {@code none}: the building keeps its blocks in all the biomes. {@code palette_keep}: the
  *       positions that keep their blocks.</li>
+ *   <li>{@code cellar}: the template of the building with a cellar. It has its own metadata file. Its {@code ground_y}
+ *       is higher: the layers of the cellar are below the building. By default, no cellar.</li>
  *   <li>{@code tier}: 1 by default. {@code styles}: all the land styles by default. {@code ground_y}: the Y of the
  *       entrance, else 1. {@code foundation}: {@code fill} by default.</li>
+ *   <li>{@code culture}: the culture of the villages that use the building, for example {@code sunreach} for a
+ *       maritime building of the Sunreach villages. By default, all the cultures of the styles. {@code replaces}: the
+ *       id of the building that this building replaces in the villages that use it.</li>
  *   <li>{@code pools}: by default, the pool of the type (see {@link #defaultPool}) with the weight {@code weight} (1 by
  *       default). A type with no pool gives no pool: the village plan does not place the building yet.</li>
  *   <li>{@code author}, {@code source} and {@code license}: necessary for a building of the mod, with a license of
  *       {@link #LICENSES}. A building of another source with no author, source or license gets a warning.</li>
- *   <li>{@code markers.sign.mount}: the form of the frame of the sign, {@code post} (the default), {@code wall},
+ *   <li>{@code markers.sign.mount}: the form of the sign, {@code post} (the default), {@code wall},
  *       {@code hanging} or {@code board} (see {@link #MOUNTS}).</li>
- *   <li>{@code markers.sign.size}: the size of the sign, {@code small}, {@code standard} or {@code large} (see
- *       {@link #SIGN_SIZES}). The size goes on the sign of the template. With no size, the sign of the template keeps
- *       its size, and a new sign at the anchor gets the size of the type (see {@link #defaultSignSize}).</li>
  *   <li>A field that this version of the mod does not use gives a warning.</li>
  * </ul>
  */
@@ -78,29 +81,16 @@ public final class BuildingFiles {
     public static final Set<String> LICENSES = Set.of("CC0-1.0", "CC-BY-4.0");
     /** The largest building, in blocks, on each axis. */
     public static final int MAX_SIZE = 64;
-    private static final Set<String> FIELDS = Set.of("type", "job", "tier", "steps", "styles", "structure",
-            "variants", "footprint", "height", "entrance", "ground_y", "palette", "palette_keep", "foundation",
+    private static final Set<String> FIELDS = Set.of("type", "job", "tier", "steps", "cellar", "styles",
+            "culture", "replaces", "structure", "variants", "footprint", "height", "entrance", "ground_y", "palette",
+            "palette_keep", "foundation",
             "markers", "pools", "weight", "author", "source", "license");
     private static final Set<String> MARKER_FIELDS = Set.of("sign", "beds", "work_blocks");
-    /** The mounts of a sign anchor: the forms of the frame of the sign. */
+    /** The mounts of a sign anchor: the forms of the sign. */
     public static final Set<String> MOUNTS = Set.of(BuildingMeta.Sign.POST, "wall", "hanging", "board");
-    /** The sizes of a sign anchor (see {@code SignSize} of the blocks library). */
-    public static final Set<String> SIGN_SIZES = Set.of("small", "standard", "large");
-    /** The building types with a large facade: their sign is large by default. */
-    public static final Set<String> LARGE_SIGN_TYPES = Set.of("tavern", "church", "market", "barracks", "stables",
-            "town_hall");
+    private static final Set<String> SIGN_FIELDS = Set.of("pos", "facing", "form", "mount");
 
     private BuildingFiles() {
-    }
-
-    /**
-     * The size of a new sign of a building type with no size in its anchor: {@code large} for the types of
-     * {@link #LARGE_SIGN_TYPES}, else {@code standard}.
-     *
-     * @param type the building type
-     */
-    public static String defaultSignSize(String type) {
-        return LARGE_SIGN_TYPES.contains(type) ? "large" : "standard";
     }
 
     /** An error in a metadata file: the file gives no building. */
@@ -134,7 +124,7 @@ public final class BuildingFiles {
      *
      * @param id the id of the building
      */
-    public static boolean builtIn(ResourceLocation id) {
+    public static boolean builtIn(Identifier id) {
         return id.getNamespace().equals(FolkholdWorld.MOD_ID);
     }
 
@@ -147,7 +137,7 @@ public final class BuildingFiles {
      * @return the metadata
      * @throws BuildingFileException for an error: the building does not load
      */
-    public static BuildingMeta parse(ResourceLocation id, JsonObject json, Consumer<String> warnings) {
+    public static BuildingMeta parse(Identifier id, JsonObject json, Consumer<String> warnings) {
         for (String key : json.keySet()) {
             if (!FIELDS.contains(key)) {
                 warnings.accept("unknown field \"" + key + "\"");
@@ -165,7 +155,7 @@ public final class BuildingFiles {
         if (tier < 1) {
             throw error("the tier must be 1 or more");
         }
-        Map<Integer, ResourceLocation> steps = new LinkedHashMap<>();
+        Map<Integer, Identifier> steps = new LinkedHashMap<>();
         if (json.has("steps")) {
             for (Map.Entry<String, JsonElement> entry : object(json, "steps").entrySet()) {
                 try {
@@ -175,14 +165,18 @@ public final class BuildingFiles {
                 }
             }
         }
+        Optional<Identifier> cellar = json.has("cellar")
+                ? Optional.of(location(json.get("cellar"), "cellar")) : Optional.empty();
         List<String> styles = new ArrayList<>();
         if (json.has("styles")) {
             for (JsonElement style : array(json, "styles")) {
                 styles.add(style.getAsString());
             }
         }
-        ResourceLocation structure = json.has("structure") ? location(json.get("structure"), "structure") : id;
-        Map<String, ResourceLocation> variants = new LinkedHashMap<>();
+        Optional<Identifier> replaces = json.has("replaces")
+                ? Optional.of(location(json.get("replaces"), "replaces")) : Optional.empty();
+        Identifier structure = json.has("structure") ? location(json.get("structure"), "structure") : id;
+        Map<String, Identifier> variants = new LinkedHashMap<>();
         if (json.has("variants")) {
             for (Map.Entry<String, JsonElement> entry : object(json, "variants").entrySet()) {
                 variants.put(entry.getKey(), location(entry.getValue(), "variants"));
@@ -211,7 +205,7 @@ public final class BuildingFiles {
             entrance = Optional.of(new BuildingMeta.Entrance(pos, side));
         }
         int groundY = integer(json, "ground_y", entrance.map(value -> value.pos().getY()).orElse(1));
-        Optional<ResourceLocation> palette = Optional.empty();
+        Optional<Identifier> palette = Optional.empty();
         if (json.has("palette") && !string(json, "palette").orElse("").equals("none")) {
             palette = Optional.of(location(json.get("palette"), "palette"));
         }
@@ -237,6 +231,11 @@ public final class BuildingFiles {
             }
             if (markers.has("sign")) {
                 JsonObject value = object(markers, "sign");
+                for (String key : value.keySet()) {
+                    if (!SIGN_FIELDS.contains(key)) {
+                        warnings.accept("unknown field \"markers.sign." + key + "\"");
+                    }
+                }
                 BlockPos pos = pos(value, "pos");
                 if (!inside(pos, width, height, depth)) {
                     throw error("the sign " + pos.toShortString() + " is not in the box");
@@ -245,12 +244,8 @@ public final class BuildingFiles {
                 if (!MOUNTS.contains(mount)) {
                     throw error("the sign mount \"" + mount + "\" is not one of " + MOUNTS);
                 }
-                Optional<String> size = string(value, "size");
-                if (size.isPresent() && !SIGN_SIZES.contains(size.get())) {
-                    throw error("the sign size \"" + size.get() + "\" is not one of " + SIGN_SIZES);
-                }
                 sign = Optional.of(new BuildingMeta.Sign(pos, horizontal(value, "facing"),
-                        string(value, "form").orElse("building"), mount, size));
+                        string(value, "form").orElse("building"), mount));
             }
             beds = integer(markers, "beds", 0);
             workBlocks = integer(markers, "work_blocks", 0);
@@ -281,8 +276,10 @@ public final class BuildingFiles {
         } else if (author.isEmpty() || source.isEmpty() || license.isEmpty()) {
             warnings.accept("no author, source or license");
         }
-        return new BuildingMeta(id, type, job, tier, steps, styles, structure, variants, width, depth, height,
-                entrance, groundY, palette, paletteKeep, foundation, sign, beds, workBlocks, pools, author, source,
+        return new BuildingMeta(id, type, job, tier, steps, cellar, styles, string(json, "culture"),
+                replaces, structure, variants,
+                width, depth, height, entrance, groundY, palette, paletteKeep, foundation, sign, beds, workBlocks,
+                pools, author, source,
                 license);
     }
 
@@ -346,8 +343,8 @@ public final class BuildingFiles {
         return value.getAsJsonArray();
     }
 
-    private static ResourceLocation location(JsonElement value, String key) {
-        ResourceLocation id = value.isJsonPrimitive() ? ResourceLocation.tryParse(value.getAsString()) : null;
+    private static Identifier location(JsonElement value, String key) {
+        Identifier id = value.isJsonPrimitive() ? Identifier.tryParse(value.getAsString()) : null;
         if (id == null) {
             throw error("the field \"" + key + "\" has an id that is not valid: " + value);
         }

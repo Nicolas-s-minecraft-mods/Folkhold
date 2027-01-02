@@ -2,6 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
@@ -14,6 +16,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -27,12 +30,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -50,8 +51,6 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the market square ({@code village/market}, written by {@code tools/structures/village.py}):
@@ -66,7 +65,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * </ul>
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class MarketGameTests {
     private static final int ARENA = 32;
     private static final BlockPos HEART = new BlockPos(24, 1, 24);
@@ -102,7 +100,7 @@ public final class MarketGameTests {
         for (String style : STYLES) {
             Vec3i size = style.equals(DEEP_STYLE) ? DEEP : WIDE;
             for (String variant : VARIANTS) {
-                ResourceLocation id = piece(style + variant, "market");
+                Identifier id = piece(style + variant, "market");
                 Optional<StructureTemplate> template = templates.get(id);
                 if (template.isEmpty()) {
                     problems.add("no template " + id);
@@ -114,19 +112,19 @@ public final class MarketGameTests {
                 StructurePlaceSettings settings = new StructurePlaceSettings();
                 List<StructureTemplate.StructureBlockInfo> signs = template.get().filterBlocks(BlockPos.ZERO,
                         settings, marketSign);
-                int jobSigns = template.get().filterBlocks(BlockPos.ZERO, settings, ModBlocks.JOB_SIGN.get()).size();
+                int jobSigns = JobSigns.of(template.get()).size();
                 if (signs.size() != 1 || jobSigns != 0) {
                     problems.add(id + " has " + signs.size() + " market signs and " + jobSigns + " job signs");
                 } else if (!hasPost(template.get(), signs.get(0))) {
                     problems.add(id + " has no market post behind its market sign");
                 }
-                if (!template.get().save(new CompoundTag()).getList("entities", Tag.TAG_COMPOUND).isEmpty()) {
+                if (!template.get().save(new CompoundTag()).getListOrEmpty("entities").isEmpty()) {
                     problems.add(id + " has entities");
                 }
             }
         }
         for (String variant : VARIANTS) {
-            ResourceLocation id = piece("maritime/" + variant, "house_fish_market");
+            Identifier id = piece("maritime/" + variant, "house_fish_market");
             StructureTemplate fishMarket = templates.get(id).orElseThrow();
             for (StructureTemplate.StructureBlockInfo sign : fishMarket.filterBlocks(BlockPos.ZERO,
                     new StructurePlaceSettings(), marketSign)) {
@@ -157,8 +155,8 @@ public final class MarketGameTests {
     public static void marketFitsEachPlot(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .registryOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE);
-        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        Registry<StructureTemplatePool> pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         StructureTemplateManager templates = level.getStructureManager();
         List<String> problems = new ArrayList<>();
@@ -210,7 +208,7 @@ public final class MarketGameTests {
                 }
                 // The plan of the version CATALOGUE makes its own element for the template of the market. A town
                 // gets a market hall: a building file of the type market.
-                Set<ResourceLocation> markets = new HashSet<>();
+                Set<Identifier> markets = new HashSet<>();
                 VillageReference.templateOf(level, market).ifPresent(markets::add);
                 BuildingCatalogue.all().values().stream().filter(meta -> meta.type().equals(VillageBuildings.MARKET))
                         .forEach(meta -> {
@@ -240,7 +238,7 @@ public final class MarketGameTests {
         TestSupport.buildFloor(helper, ARENA);
         ServerLevel level = helper.getLevel();
         Block marketSign = ModBlocks.BUILDING_SIGNS.get(BuildingSignKind.MARKET).get();
-        List<ResourceLocation> markets = List.of(piece("", "market"), piece("desert/", "market"),
+        List<Identifier> markets = List.of(piece("", "market"), piece("desert/", "market"),
                 piece(DEEP_STYLE, "market"), piece("sunreach/", "market"));
         List<BlockPos> origins = List.of(new BlockPos(1, 1, 1), new BlockPos(17, 1, 1), new BlockPos(1, 1, 12),
                 new BlockPos(17, 1, 11));
@@ -270,7 +268,8 @@ public final class MarketGameTests {
             fishMarket.placeInWorld(level, fishOrigin, fishOrigin, settings, level.getRandom(), Block.UPDATE_CLIENTS);
             JobBuildingTemplateGameTests.checkFences(helper, marketBoxes);
             helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-            VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+            VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                    .getBlockEntity(helper.absolutePos(HEART));
             helper.assertTrue(heart.getLayout().scan(level, heart.getBlockPos()), "The scan area must be ready");
             helper.assertTrue(new HashSet<>(heart.getLayout().markets()).equals(expected)
                     && heart.getLayout().markets().size() == expected.size(),
@@ -320,7 +319,7 @@ public final class MarketGameTests {
     }
 
     private static Holder<StructureTemplatePool> pool(Registry<StructureTemplatePool> pools, String name) {
-        return pools.getHolderOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, piece("", name)));
+        return pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, piece("", name)));
     }
 
     /** The first element of a pool with one element. */
@@ -328,7 +327,7 @@ public final class MarketGameTests {
         return pool.value().getShuffledTemplates(RandomSource.create(0L)).get(0);
     }
 
-    private static ResourceLocation piece(String folder, String name) {
-        return ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
+    private static Identifier piece(String folder, String name) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "village/" + folder + name);
     }
 }

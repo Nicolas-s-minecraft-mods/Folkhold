@@ -1,0 +1,48 @@
+{
+  "type": "tavern",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/tavern/post_house",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/tavern/plains/post_house",
+    "birch": "folkhold_world:catalogue/ashmark/tavern/birch/post_house",
+    "savanna": "folkhold_world:catalogue/ashmark/tavern/savanna/post_house",
+    "desert": "folkhold_world:catalogue/ashmark/tavern/desert/post_house",
+    "swamp": "folkhold_world:catalogue/ashmark/tavern/swamp/post_house"
+  },
+  "footprint": [
+    17,
+    21
+  ],
+  "height": 22,
+  "entrance": {
+    "pos": [
+      8,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        6,
+        6,
+        1
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall"
+    },
+    "beds": 0,
+    "work_blocks": 23
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

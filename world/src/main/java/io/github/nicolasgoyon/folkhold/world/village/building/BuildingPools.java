@@ -3,6 +3,7 @@ package io.github.nicolasgoyon.folkhold.world.village.building;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePlots;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -11,13 +12,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.Util;
+import java.util.stream.Collectors;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
@@ -37,6 +39,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
  *       building is in the list as many times as its weight, as in a template pool. Its element is the template of
  *       the biome variant, with the processor list {@code foundation} of the variant and the projection
  *       {@code rigid}.</li>
+ *   <li>A building with a culture is only in the lists of the villages of this culture. A building that it replaces
+ *       (see {@link BuildingMeta#replaces}) is not in these lists.</li>
  *   <li>A building with a palette and no template for the biome variant gets the palette processor of the variant
  *       (see {@link PaletteProcessor}). Thus one file serves all the biome variants.</li>
  *   <li>A pool with no building in the catalogue has no list: the plan uses the template pool.</li>
@@ -57,24 +61,25 @@ public final class BuildingPools {
 
     private final Map<String, List<StructurePoolElement>> lists;
     private final Map<StructurePoolElement, BuildingMeta> metas;
-    private final Map<ResourceLocation, StructurePoolElement> byId;
+    private final Map<Identifier, StructurePoolElement> byId;
 
     private BuildingPools(Map<String, List<StructurePoolElement>> lists, Map<StructurePoolElement, BuildingMeta> metas,
-            Map<ResourceLocation, StructurePoolElement> byId) {
+            Map<Identifier, StructurePoolElement> byId) {
         this.lists = lists;
         this.metas = metas;
         this.byId = byId;
     }
 
-    private record Key(ResourceLocation homes, Map<ResourceLocation, BuildingMeta> catalogue) {
+    private record Key(Identifier homes, Optional<String> culture, Map<Identifier, BuildingMeta> catalogue) {
         @Override
         public boolean equals(Object other) {
-            return other instanceof Key key && key.homes.equals(homes) && key.catalogue == catalogue;
+            return other instanceof Key key && key.homes.equals(homes) && key.culture.equals(culture)
+                    && key.catalogue == catalogue;
         }
 
         @Override
         public int hashCode() {
-            return homes.hashCode() * 31 + System.identityHashCode(catalogue);
+            return (homes.hashCode() * 31 + culture.hashCode()) * 31 + System.identityHashCode(catalogue);
         }
     }
 
@@ -91,7 +96,7 @@ public final class BuildingPools {
          *
          * @param homes the id of a pool of the variant, for example its pool of homes
          */
-        public static Optional<Variant> of(ResourceLocation homes) {
+        public static Optional<Variant> of(Identifier homes) {
             String[] parts = homes.getPath().split("/");
             if (parts.length < 2 || !parts[0].equals("village")) {
                 return Optional.empty();
@@ -113,30 +118,37 @@ public final class BuildingPools {
      *
      * @param registries the registries of the server
      * @param homes      the id of the pool of the homes of the variant
+     * @param culture    the culture of the village, or empty for only the buildings of all the cultures
      * @return the lists, or empty for a variant with no catalogue lists
      */
-    public static Optional<BuildingPools> of(RegistryAccess registries, ResourceLocation homes) {
-        Map<ResourceLocation, BuildingMeta> catalogue = BuildingCatalogue.all();
+    public static Optional<BuildingPools> of(RegistryAccess registries, Identifier homes,
+            Optional<String> culture) {
+        Map<Identifier, BuildingMeta> catalogue = BuildingCatalogue.all();
         if (CACHE.size() > 256) {
             CACHE.clear();
         }
-        return CACHE.computeIfAbsent(new Key(homes, catalogue), key -> build(registries, homes, catalogue));
+        return CACHE.computeIfAbsent(new Key(homes, culture, catalogue),
+                key -> build(registries, homes, culture, catalogue));
     }
 
-    private static Optional<BuildingPools> build(RegistryAccess registries, ResourceLocation homes,
-            Map<ResourceLocation, BuildingMeta> catalogue) {
+    private static Optional<BuildingPools> build(RegistryAccess registries, Identifier homes,
+            Optional<String> culture, Map<Identifier, BuildingMeta> catalogue) {
         Optional<Variant> variant = Variant.of(homes);
         Optional<Holder.Reference<StructureProcessorList>> processors = registries
-                .registryOrThrow(Registries.PROCESSOR_LIST)
-                .getHolder(ResourceKey.create(Registries.PROCESSOR_LIST, VillagePlots.sibling(homes, FOUNDATION)));
+                .lookupOrThrow(Registries.PROCESSOR_LIST)
+                .get(ResourceKey.create(Registries.PROCESSOR_LIST, VillagePlots.sibling(homes, FOUNDATION)));
         if (variant.isEmpty() || processors.isEmpty()) {
             return Optional.empty();
         }
         Map<String, List<StructurePoolElement>> lists = new LinkedHashMap<>();
         Map<StructurePoolElement, BuildingMeta> metas = new HashMap<>();
-        Map<ResourceLocation, StructurePoolElement> byId = new HashMap<>();
-        for (BuildingMeta meta : catalogue.values()) {
-            if (!meta.hasStyle(variant.get().style())) {
+        Map<Identifier, StructurePoolElement> byId = new HashMap<>();
+        List<BuildingMeta> buildings = catalogue.values().stream()
+                .filter(meta -> meta.isFor(variant.get().style(), culture)).toList();
+        Set<Identifier> replaced = buildings.stream().flatMap(meta -> meta.replaces().stream())
+                .collect(Collectors.toSet());
+        for (BuildingMeta meta : buildings) {
+            if (replaced.contains(meta.id())) {
                 continue;
             }
             StructurePoolElement element = null;
@@ -170,7 +182,7 @@ public final class BuildingPools {
      */
     private static StructurePoolElement element(BuildingMeta meta, Variant variant,
             Holder<StructureProcessorList> processors) {
-        ResourceLocation template = BuildingCatalogue.template(meta.structure(variant.variant()));
+        Identifier template = BuildingCatalogue.template(meta.structure(variant.variant()));
         Holder<StructureProcessorList> list = processors;
         if (variant.variant().isPresent() && !meta.variants().containsKey(variant.variant().get())
                 && meta.palette().isPresent()) {
@@ -205,8 +217,13 @@ public final class BuildingPools {
      * @param id the id of the building
      * @return the element, or empty for a building with no entrance, of another style or not in the catalogue
      */
-    public Optional<StructurePoolElement> building(ResourceLocation id) {
+    public Optional<StructurePoolElement> building(Identifier id) {
         return Optional.ofNullable(byId.get(id));
+    }
+
+    /** The elements of the buildings of the style with an entrance, also of the buildings with no list. */
+    public Collection<StructurePoolElement> elements() {
+        return byId.values();
     }
 
     /** The building of an element of the lists, or empty for another element. */

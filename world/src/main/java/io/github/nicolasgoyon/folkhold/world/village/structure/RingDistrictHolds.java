@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.world.village.structure;
 
+import io.github.nicolasgoyon.folkhold.core.data.TagSavedData;
 import io.github.nicolasgoyon.folkhold.core.sim.village.WallLayout;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
@@ -46,12 +47,18 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *       {@link io.github.nicolasgoyon.folkhold.world.village.RingWall}). The blocks of the districts that the world
  *       placed stay in the world.</li>
  *   <li>A village stays held: the check does not remove it from the list.</li>
+ *   <li>A village of the command {@code /folkhold village generate} is held as a complete village (see
+ *       {@link #holdComplete}). The command places all its ring districts, for its own level and style. The layout of
+ *       its start chunk can have another level and another style: the check does not apply to it. Its reference keeps
+ *       all the pieces of its districts.</li>
  * </ul>
  */
 public final class RingDistrictHolds {
     private static final String FILE_ID = "folkhold_ring_holds";
     /** The start chunks of the held villages. Written on the server thread, read by the threads of the generation. */
     private static final Set<Long> HELD = ConcurrentHashMap.newKeySet();
+    /** The start chunks of the held villages that have all their ring districts. Server thread only. */
+    private static final Set<Long> COMPLETE = new HashSet<>();
     /** The start chunks that the check read in this server run. Server thread only. */
     private static final Set<Long> CHECKED = new HashSet<>();
     private static volatile Holds data;
@@ -61,16 +68,18 @@ public final class RingDistrictHolds {
 
     /** True if the ring districts of the village of a start chunk do not generate. */
     public static boolean isHeld(ChunkPos start) {
-        return HELD.contains(start.toLong());
+        return HELD.contains(start.pack());
     }
 
     /** Reads the list of the held villages when the overworld loads. */
     public static void onLevelLoad(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD) {
-            data = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Holds::new, Holds::load, null),
-                    FILE_ID);
+            data = TagSavedData.get(level,
+                    TagSavedData.type(FolkholdWorld.MOD_ID, FILE_ID, Holds::new, Holds::load, Holds::save));
             HELD.clear();
             HELD.addAll(data.starts);
+            COMPLETE.clear();
+            COMPLETE.addAll(data.complete);
             CHECKED.clear();
         }
     }
@@ -78,6 +87,7 @@ public final class RingDistrictHolds {
     /** Clears the list. */
     public static void onServerStopped(ServerStoppedEvent event) {
         HELD.clear();
+        COMPLETE.clear();
         CHECKED.clear();
         data = null;
     }
@@ -88,20 +98,45 @@ public final class RingDistrictHolds {
      * @param start the start chunk of the village
      */
     public static void hold(ChunkPos start) {
-        HELD.add(start.toLong());
+        HELD.add(start.pack());
         Holds saved = data;
-        if (saved != null && saved.starts.add(start.toLong())) {
+        if (saved != null && saved.starts.add(start.pack())) {
             saved.setDirty();
         }
     }
 
+    /**
+     * Holds a village that has all its ring districts: no other ring district of the village generates, and the
+     * reference of the village keeps the pieces of its districts with no check of its walls.
+     *
+     * @param start the start chunk of the village
+     */
+    public static void holdComplete(ChunkPos start) {
+        hold(start);
+        COMPLETE.add(start.pack());
+        Holds saved = data;
+        if (saved != null && saved.complete.add(start.pack())) {
+            saved.setDirty();
+        }
+    }
+
+    /** True if a held village has all its ring districts (see {@link #holdComplete}). */
+    public static boolean isComplete(ChunkPos start) {
+        return COMPLETE.contains(start.pack());
+    }
+
     /** Removes a village from the list, for the tests. */
     public static void release(ChunkPos start) {
-        HELD.remove(start.toLong());
-        CHECKED.remove(start.toLong());
+        HELD.remove(start.pack());
+        COMPLETE.remove(start.pack());
+        CHECKED.remove(start.pack());
         Holds saved = data;
-        if (saved != null && saved.starts.remove(start.toLong())) {
-            saved.setDirty();
+        if (saved != null) {
+            boolean held = saved.starts.remove(start.pack());
+            boolean complete = saved.complete.remove(start.pack());
+            if (held || complete) {
+                saved.setDirty();
+            }
         }
     }
 
@@ -115,7 +150,7 @@ public final class RingDistrictHolds {
      * @return the pieces of the districts, or no piece
      */
     public static List<StructurePiece> ringPieces(ServerLevel level, ChunkPos start, List<StructurePiece> village) {
-        if (VillageRings.enabled() && !isHeld(start) && CHECKED.add(start.toLong())
+        if (VillageRings.enabled() && !isHeld(start) && CHECKED.add(start.pack())
                 && VillageSizes.forLevel(Settlements.startLevel(level.getSeed(), start)).rings() > 0
                 && !firstWallInLine(level, start, village)) {
             FolkholdWorld.LOGGER.warn("The village in the start chunk {} has another first wall than the layout of this"
@@ -123,7 +158,7 @@ public final class RingDistrictHolds {
             hold(start);
         }
         List<StructurePiece> rings = VillageRings.generatedPieces(level, start);
-        if (rings.isEmpty() || !isHeld(start) || onClosedWalls(level, village, rings)) {
+        if (rings.isEmpty() || !isHeld(start) || isComplete(start) || onClosedWalls(level, village, rings)) {
             return rings;
         }
         FolkholdWorld.LOGGER.warn("The ring districts of the village in the start chunk {} are not closed walls: the"
@@ -141,7 +176,7 @@ public final class RingDistrictHolds {
      * @return true when the two first walls have the same palisade columns
      */
     public static boolean firstWallInLine(ServerLevel level, ChunkPos start, List<StructurePiece> village) {
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(Settlements.VILLAGE_STRUCTURE);
         if (structure.isEmpty() || !(structure.get() instanceof FortifiedVillageStructure fortified)) {
             return true;
@@ -171,7 +206,7 @@ public final class RingDistrictHolds {
         List<StructurePiece> all = new ArrayList<>(village);
         all.addAll(rings);
         Optional<VillageReference> reference = VillageReference.of(level, all);
-        Optional<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+        Optional<Structure> structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
                 .getOptional(Settlements.VILLAGE_STRUCTURE);
         if (reference.isEmpty() || structure.isEmpty()
                 || !(structure.get() instanceof FortifiedVillageStructure fortified)) {
@@ -184,19 +219,19 @@ public final class RingDistrictHolds {
             WallLayout layout = wall.layout();
             for (int i = 0; i < layout.ringSize(); i++) {
                 WallLayout.Cell cell = layout.ringCell(i);
-                lines.add(ChunkPos.asLong(cell.x(), cell.z()));
+                lines.add(ChunkPos.pack(cell.x(), cell.z()));
             }
         }
         return lines.containsAll(columns(rings));
     }
 
-    /** The horizontal positions of the palisade columns of some pieces, as {@link ChunkPos#asLong} values. */
+    /** The horizontal positions of the palisade columns of some pieces, as {@link ChunkPos#pack(int, int)} values. */
     public static Set<Long> columns(List<StructurePiece> pieces) {
         Set<Long> columns = new HashSet<>();
         for (StructurePiece piece : pieces) {
             if (piece instanceof PalisadePiece palisade) {
                 for (int i = 0; i < palisade.bases().length; i++) {
-                    columns.add(ChunkPos.asLong(palisade.startX() + palisade.stepX() * i,
+                    columns.add(ChunkPos.pack(palisade.startX() + palisade.stepX() * i,
                             palisade.startZ() + palisade.stepZ() * i));
                 }
             }
@@ -207,18 +242,22 @@ public final class RingDistrictHolds {
     /** The list of the held villages in the overworld data ({@code folkhold_ring_holds.dat}). */
     private static final class Holds extends SavedData {
         private final Set<Long> starts = new HashSet<>();
+        private final Set<Long> complete = new HashSet<>();
 
         static Holds load(CompoundTag tag, HolderLookup.Provider registries) {
             Holds holds = new Holds();
-            for (long start : tag.getLongArray("Held")) {
+            for (long start : tag.getLongArray("Held").orElse(new long[0])) {
                 holds.starts.add(start);
+            }
+            for (long start : tag.getLongArray("Complete").orElse(new long[0])) {
+                holds.complete.add(start);
             }
             return holds;
         }
 
-        @Override
-        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             tag.putLongArray("Held", starts.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("Complete", complete.stream().mapToLong(Long::longValue).toArray());
             return tag;
         }
     }

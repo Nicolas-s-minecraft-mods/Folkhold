@@ -1,0 +1,48 @@
+{
+  "type": "church",
+  "tier": 1,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/church/blue_chapel",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/church/plains/blue_chapel",
+    "birch": "folkhold_world:catalogue/sunreach/church/birch/blue_chapel",
+    "savanna": "folkhold_world:catalogue/sunreach/church/savanna/blue_chapel",
+    "desert": "folkhold_world:catalogue/sunreach/church/desert/blue_chapel",
+    "swamp": "folkhold_world:catalogue/sunreach/church/swamp/blue_chapel"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 15,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        3,
+        3
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "board"
+    },
+    "beds": 0,
+    "work_blocks": 0
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

@@ -13,6 +13,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
 import io.github.nicolasgoyon.folkhold.core.sim.trade.TradeMatcher;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillagePlaces;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.Economies;
@@ -39,10 +40,9 @@ import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
 
 /**
  * The content of the village heart screen, for one player.
@@ -51,23 +51,22 @@ import net.minecraft.world.item.Item;
  * <ul>
  *   <li>the welcome line, for the reputation tier of the player.</li>
  *   <li>the reputation: tier, effective value, village value and faction value with their weights.</li>
- *   <li>what the player can do here: quests (with a link to the quest board), trade (discount, jobs that trade, the items
- *       that the village looks for), shelter at night, inn.</li>
+ *   <li>what the player can do here: quests (with a link to the quest board), trade (discount, jobs that trade, the
+ *       items that the village looks for), shelter at night, inn.</li>
  *   <li>an advice: what not to do, or how to improve a bad reputation.</li>
  * </ul>
  *
  * <p>The village part is in sections:
  * <ul>
- *   <li><b>village</b>: faction, culture, level and tier, experience (bar), alert state, position.</li>
- *   <li><b>growth</b>: the next level, the buildings of the next tier and what stops them, the free job posts and
- *       the state of the new home (see {@link VillageGrowthInfo}).</li>
+ *   <li><b>village</b>: the experience (bar), the next level, the buildings of the next tier and what stops them, the
+ *       free job posts and the state of the new home (see {@link VillageGrowthInfo}), the number of claimed chunks and
+ *       the position. The header of the screen shows the faction, the culture, the level and the alert state.</li>
  *   <li><b>garrison</b>: for each role, the units alive and dead, and the configured count (segments).</li>
  *   <li><b>economy</b>: the market (state, hours, market day, see {@link VillageLife}), population (bar), housing
  *       (bar), treasury of the faction, and the main stocks with their price.</li>
- *   <li><b>jobs</b>: the active jobs and the job posts (see {@link VillageLife}).</li>
- *   <li><b>territory</b>: number of claimed territory chunks.</li>
+ *   <li><b>jobs</b>: the active jobs, the job posts and the skill of the jobs (see {@link VillageLife}).</li>
  * </ul>
- * The services, the economy, the jobs and the territory need the settlement of the village.
+ * The services, the economy, the jobs, the growth and the territory need the settlement of the village.
  */
 public final class VillageInfo {
     private static final String KEY = "screen.folkhold_world.village_heart.";
@@ -96,7 +95,7 @@ public final class VillageInfo {
      * @return the payload
      */
     public static VillageHeartPayload build(VillageHeartBlockEntity heart, ServerPlayer player) {
-        MinecraftServer server = player.server;
+        MinecraftServer server = player.level().getServer();
         Optional<FactionSpec> faction = FactionVisuals.faction(server, heart.getFactionId());
         Optional<Settlement> settlement = Settlements.of(server, heart);
         String name = heart.getVillageName();
@@ -130,7 +129,7 @@ public final class VillageInfo {
             services.add(shelterService(tier));
             services.add(innService(settlement.get()));
             if (tier.isHostile()) {
-                advice = Component.translatable(KEY + "advice.improve", FactionVisuals.name(faction.get()));
+                advice = Component.translatable(KEY + "advice.improve", faction.get().name());
             } else {
                 advice = Component.translatable(KEY + "advice.avoid");
                 adviceDanger = true;
@@ -138,13 +137,11 @@ public final class VillageInfo {
         }
 
         List<Section> sections = new ArrayList<>();
-        sections.add(villageSection(heart, faction, settlement, culture));
+        sections.add(villageSection(server, heart, settlement));
         sections.add(garrisonSection(heart));
         settlement.ifPresent(found -> {
             sections.add(economySection(server, heart, found));
             sections.add(VillageLife.jobsSection(heart, found));
-            sections.add(VillageGrowthInfo.growthSection(heart, found));
-            sections.add(territorySection(server, found));
         });
         int level = settlement.map(Settlement::level).orElse(0);
         return new VillageHeartPayload(settlement.map(Settlement::id).orElse(""), title,
@@ -171,7 +168,8 @@ public final class VillageInfo {
         int max = WorldConfig.QUEST_MAX_ACTIVE.get();
         Component state = offers.isEmpty()
                 ? Component.translatable(KEY + "quests.none").withColor(INK_MUTED)
-                : available(Component.translatable(KEY + "quests.offers", offers.size()));
+                : available(Component.translatable(
+                        KEY + (offers.size() == 1 ? "quests.offer" : "quests.offers"), offers.size()));
         Component details = forFriends > 0
                 ? Component.translatable(KEY + "quests.details_friends", forFriends, active, max)
                 : Component.translatable(KEY + "quests.details", active, max);
@@ -242,17 +240,10 @@ public final class VillageInfo {
 
     // ------------------------------------------------------------------ sections
 
-    private static Section villageSection(VillageHeartBlockEntity heart, Optional<FactionSpec> faction,
-            Optional<Settlement> settlement, Component culture) {
+    private static Section villageSection(MinecraftServer server, VillageHeartBlockEntity heart,
+            Optional<Settlement> settlement) {
         List<Row> rows = new ArrayList<>();
-        rows.add(row("faction", faction.<Component>map(FactionVisuals::name)
-                .orElse(Component.translatable(KEY + "none"))));
-        if (!culture.getString().isEmpty()) {
-            rows.add(row("culture", culture));
-        }
         settlement.ifPresent(found -> {
-            rows.add(row("level", Component.translatable(KEY + "level_value", found.level(),
-                    SettlementLevels.tierName(found.level()))));
             int needed = LevelTables.get().traits(found.level()).experience();
             if (found.level() >= LevelTables.get().maxLevel()) {
                 rows.add(row("experience", Component.translatable(KEY + "experience_max")));
@@ -261,8 +252,10 @@ public final class VillageInfo {
                         Component.translatable(KEY + "value", found.experience(), needed), found.experience(),
                         needed));
             }
+            rows.addAll(VillageGrowthInfo.growthRows(heart, found));
+            rows.add(row("claimed_chunks", Component.literal(String.valueOf(
+                    SettlementData.get(server).claims().chunkCount(found.id())))));
         });
-        rows.add(row("state", Component.translatable(heart.getAlertState().translationKey())));
         rows.add(row("position", Component.translatable(KEY + "position_value",
                 heart.getBlockPos().getX(), heart.getBlockPos().getZ())));
         return new Section(Component.translatable(KEY + "village"), rows);
@@ -308,9 +301,8 @@ public final class VillageInfo {
         if (heart.rescues().waitsForLadders()) {
             rows.add(row("rescue", Component.translatable(KEY + "rescue.no_ladders").withColor(TEXT_BAD)));
         }
-        rows.add(row("treasury", Component.translatable(KEY + "emeralds",
-                SettlementData.get(server).treasury(settlement.factionId()))));
-        rows.addAll(VillageLife.skillRows(settlement));
+        long treasury = SettlementData.get(server).treasury(settlement.factionId());
+        rows.add(row("treasury", Component.translatable(CountedText.key(KEY + "emeralds", treasury), treasury)));
         economy.stock().asMap().entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
                 .limit(STOCK_ROWS)
@@ -324,17 +316,11 @@ public final class VillageInfo {
         return new Section(Component.translatable(KEY + "economy"), rows);
     }
 
-    private static Section territorySection(MinecraftServer server, Settlement settlement) {
-        int chunks = SettlementData.get(server).claims().chunkCount(settlement.id());
-        return new Section(Component.translatable(KEY + "territory"),
-                List.of(row("claimed_chunks", Component.literal(String.valueOf(chunks)))));
-    }
-
     private static Component itemName(String id) {
-        ResourceLocation location = ResourceLocation.tryParse(id);
+        Identifier location = Identifier.tryParse(id);
         return location == null ? Component.literal(id)
                 : BuiltInRegistries.ITEM.getOptional(location)
-                        .<Component>map(Item::getDescription)
+                        .<Component>map(item -> Component.translatable(item.getDescriptionId()))
                         .orElse(Component.literal(id));
     }
 

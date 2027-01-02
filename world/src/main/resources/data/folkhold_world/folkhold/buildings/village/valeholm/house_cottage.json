@@ -1,6 +1,10 @@
 {
   "type": "home",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/valeholm/house_cottage_step2",
+    "3": "folkhold_world:village/valeholm/house_cottage_step3"
+  },
   "styles": [
     "valeholm"
   ],
@@ -31,20 +35,18 @@
   "markers": {
     "sign": {
       "pos": [
-        4,
-        4,
+        7,
+        1,
         0
       ],
       "facing": "north",
-      "form": "building",
-      "mount": "wall",
-      "size": "standard"
+      "form": "building"
     },
     "beds": 3,
     "work_blocks": 4
   },
   "pools": {
-    "houses": 2,
+    "houses": 1,
     "homes": 1
   },
   "author": "nicolas-goyon",

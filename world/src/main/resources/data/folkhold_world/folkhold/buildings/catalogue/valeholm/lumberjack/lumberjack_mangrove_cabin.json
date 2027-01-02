@@ -1,0 +1,55 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:lumberjack_mangrove",
+  "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/valeholm/lumberjack/lumberjack_mangrove_cabin_step2",
+    "3": "folkhold_world:catalogue/valeholm/lumberjack/lumberjack_mangrove_cabin_step3"
+  },
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/lumberjack/lumberjack_mangrove_cabin",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/lumberjack/plains/lumberjack_mangrove_cabin",
+    "birch": "folkhold_world:catalogue/valeholm/lumberjack/birch/lumberjack_mangrove_cabin",
+    "savanna": "folkhold_world:catalogue/valeholm/lumberjack/savanna/lumberjack_mangrove_cabin",
+    "desert": "folkhold_world:catalogue/valeholm/lumberjack/desert/lumberjack_mangrove_cabin",
+    "swamp": "folkhold_world:catalogue/valeholm/lumberjack/swamp/lumberjack_mangrove_cabin"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 13,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        1,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

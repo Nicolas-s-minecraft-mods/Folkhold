@@ -13,7 +13,6 @@ import org.lwjgl.glfw.GLFW;
  * {@link ConstructionGhost}).
  */
 public final class ConstructionKeys {
-    private static final String CATEGORY = "key.categories.folkhold_world";
     private static final String KEY = "key.folkhold_world.construction.";
 
     /** Opens the construction menu. */
@@ -49,7 +48,8 @@ public final class ConstructionKeys {
     }
 
     private static KeyMapping key(String name, int keyCode) {
-        return new KeyMapping(KEY + name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, keyCode, CATEGORY);
+        return new KeyMapping(KEY + name, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, keyCode,
+                JournalKeys.CATEGORY);
     }
 
     public static void register(RegisterKeyMappingsEvent event) {

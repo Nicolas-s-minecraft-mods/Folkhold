@@ -6,7 +6,7 @@ import javax.annotation.Nullable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: the relief of the map of the journal, around the discovered territories of the player (see
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 public record MapReliefPayload(Status status, @Nullable Relief relief) implements CustomPacketPayload {
 
     public static final Type<MapReliefPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "map_relief"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "map_relief"));
 
     /** The player discovered no territory: the map has no relief. */
     public static final MapReliefPayload EMPTY = new MapReliefPayload(Status.EMPTY, null);

@@ -20,7 +20,6 @@ add immediatelyfast
 add entityculling
 add c2me-neoforge               # alpha: chunk generation, I/O and loading on more CPU cores
 add scalablelux                 # alpha: faster light engine
-add noisiumforked               # faster noise generation
 add chunky                      # pre-generation of the world
 
 # Nature
@@ -29,22 +28,17 @@ add serene-seasons
 add 4dEFIhvD                    # Smart Feeding Troughs (confirm, see issue #5)
 add dirigo                      # required by Smart Feeding Troughs, not declared on Modrinth
 
-# Terrain and aging
+# Terrain
 add 74oZhrEe                    # The Roads More Travelled (beta)
-add immersive-weather-renewed   # beta, unofficial port
-add moonlight                   # required by Immersive Weathering: Renewed, not declared on Modrinth
 
-# Navigation
-add small-ships                 # beta
+# Aging. Immersive Weathering comes from its GitHub Release (see README.md).
+add moonlight                   # required by Immersive Weathering
 
 # Terrain shape: continents, oceans, mountain ranges
 add tectonic
 
-# Sleep
-add slumbermod                  # the world runs extra ticks while all the players sleep, in place of the night skip
-
 # Light
-add lambdynamiclights           # client only, NeoForge build of the 1.21.1 line
+add lambdynamiclights           # client only
 
 # Libraries of the Folkhold mods
 add geckolib                    # unit models and animations of folkhold_world
@@ -53,7 +47,6 @@ add geckolib                    # unit models and animations of folkhold_world
 add jei
 add jade
 add spark
-add inventory-tweaks-refoxed    # client only: sort, refill of the stacks, new tools
 add default-options             # client only: default keys of the pack (config/defaultoptions). Adds Balm
 
 # Only Default Options uses Balm, on the client.
@@ -75,12 +68,9 @@ pin_project() {
 }
 
 pin_project 74oZhrEe
-pin_project immersive-weather-renewed
-pin_project small-ships
 pin_project serene-seasons
 pin_project c2me-neoforge
 pin_project scalablelux
-pin_project slumbermod
 
 packwiz refresh
 echo

@@ -1,6 +1,5 @@
 package io.github.nicolasgoyon.folkhold.world.economy;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -21,13 +20,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 
 /**
  * The jobs and the item values of the economy, from the data packs.
@@ -40,19 +41,15 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * <p>Job format:
  * <pre>
  * {
- *   "inputs": [{"item": "minecraft:wheat", "count": 6}, {"item": "minecraft:stone_pickaxe", "count": 1, "chance": 0.1}],
- *   "outputs": [{"item": "minecraft:bread", "count": 4, "chance": 1.0}],
- *   "min_level": 1,
- *   "weight": 10,
- *   "biomes": ["#minecraft:is_taiga", "minecraft:plains"],
- *   "profession": "minecraft:farmer",
- *   "trades": [
- *     {"sell": {"item": "minecraft:bread", "count": 4}, "level": 1, "volume": 8},
- *     {"buy": {"item": "minecraft:wheat", "count": 12}, "level": 1, "volume": 4, "weight": 2},
- *     {"sell": {"item": "minecraft:cake", "count": 1}, "level": 3, "volume": 1,
- *      "materials": [{"item": "minecraft:wheat", "count": 3}, {"item": "minecraft:sugar", "count": 2}]}
- *   ]
- * }
+ *   "inputs": [{"item": "minecraft:wheat", "count": 6},
+ *   {"item": "minecraft:stone_pickaxe", "count": 1, "chance": 0.1}], "outputs":
+ *   [{"item": "minecraft:bread", "count": 4, "chance": 1.0}], "min_level": 1, "weight": 10, "biomes":
+ *   ["#minecraft:is_taiga", "minecraft:plains"], "profession": "minecraft:farmer", "trades": [
+ *   {"sell": {"item": "minecraft:bread", "count": 4}, "level": 1, "volume": 8},
+ *   {"buy": {"item": "minecraft:wheat", "count": 12}, "level": 1, "volume": 4, "weight": 2},
+ *   {"sell": {"item": "minecraft:cake", "count": 1}, "level": 3, "volume": 1, "materials": [
+ *     {"item": "minecraft:wheat", "count": 3}, {"item": "minecraft:sugar", "count": 2}]}
+ *   ] }
  * </pre>
  * {@code inputs}, {@code chance} (1), {@code min_level} (1), {@code weight} (10), {@code biomes} (all biomes),
  * {@code profession} and {@code trades} are optional. A file with no list {@code trades} gets the trade list of its
@@ -68,22 +65,23 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  *
  * <p>A file that is not valid is ignored, with an error in the log.
  */
-public final class EconomyData extends SimpleJsonResourceReloadListener {
+public final class EconomyData extends SimpleJsonResourceReloadListener<JsonElement> {
     public static final String JOBS_DIRECTORY = "folkhold/jobs";
-    public static final ResourceLocation ITEMS_FILE =
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/items.json");
+    public static final Identifier ITEMS_FILE =
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "folkhold/items.json");
 
     /** Volatile: the threads of the world generation read the jobs, the item values and the professions. */
     private static volatile Map<String, Job> jobs = Map.of();
     private static volatile ItemCatalog catalog = ItemCatalog.EMPTY;
-    private static volatile Map<String, ResourceLocation> professions = Map.of();
+    private static volatile Map<String, Identifier> professions = Map.of();
 
     public EconomyData() {
-        super(new Gson(), JOBS_DIRECTORY);
+        super(ExtraCodecs.JSON, FileToIdConverter.json(JOBS_DIRECTORY));
     }
 
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
-        event.addListener(new EconomyData());
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "economy_data"),
+                new EconomyData());
     }
 
     /** The jobs, by id. */
@@ -102,7 +100,7 @@ public final class EconomyData extends SimpleJsonResourceReloadListener {
      * @param jobId the job id
      * @return the profession id, or empty if the job file gives no profession
      */
-    public static Optional<ResourceLocation> profession(String jobId) {
+    public static Optional<Identifier> profession(String jobId) {
         return Optional.ofNullable(professions.get(jobId));
     }
 
@@ -112,16 +110,16 @@ public final class EconomyData extends SimpleJsonResourceReloadListener {
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+    protected void apply(Map<Identifier, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
         Map<String, Job> loaded = new LinkedHashMap<>();
-        Map<String, ResourceLocation> loadedProfessions = new LinkedHashMap<>();
-        for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
+        Map<String, Identifier> loadedProfessions = new LinkedHashMap<>();
+        for (Map.Entry<Identifier, JsonElement> entry : files.entrySet()) {
             String id = entry.getKey().toString();
             try {
                 JsonObject json = entry.getValue().getAsJsonObject();
                 loaded.put(id, parseJob(id, json));
                 if (json.has("profession")) {
-                    loadedProfessions.put(id, ResourceLocation.parse(GsonHelper.getAsString(json, "profession")));
+                    loadedProfessions.put(id, Identifier.parse(GsonHelper.getAsString(json, "profession")));
                 }
             } catch (RuntimeException e) {
                 FolkholdWorld.LOGGER.error("The job {} is not valid", id, e);
@@ -207,7 +205,8 @@ public final class EconomyData extends SimpleJsonResourceReloadListener {
             trades = JobTrade.fromRecipe(recipe);
         }
         return new Job(id, recipe, GsonHelper.getAsInt(json, "min_level", 1),
-                GsonHelper.getAsInt(json, "weight", 10), biomes, cultures, trades);
+                GsonHelper.getAsInt(json, "weight", 10), biomes, cultures, trades,
+                GsonHelper.getAsBoolean(json, "near_water", false));
     }
 
     /**
@@ -255,7 +254,7 @@ public final class EconomyData extends SimpleJsonResourceReloadListener {
 
     /** True for an item of the item registry, except air. */
     private static boolean isKnownItem(String item) {
-        ResourceLocation key = ResourceLocation.tryParse(item);
+        Identifier key = Identifier.tryParse(item);
         return key != null && !key.equals(BuiltInRegistries.ITEM.getDefaultKey())
                 && BuiltInRegistries.ITEM.containsKey(key);
     }

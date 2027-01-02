@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.village.structure;
 
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.world.registry.ModStructures;
+import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -170,17 +171,17 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
     /** Loads a piece. */
     public HoleFillPiece(CompoundTag tag) {
         super(ModStructures.HOLE_FILL.get(), tag);
-        this.ground = tag.getInt("Ground");
+        this.ground = tag.getIntOr("Ground", 0);
         List<BoundingBox> boxes = new ArrayList<>();
-        for (Tag entry : tag.getList("Kept", Tag.TAG_INT_ARRAY)) {
+        for (Tag entry : tag.getListOrEmpty("Kept")) {
             int[] values = ((IntArrayTag) entry).getAsIntArray();
             if (values.length == 6) {
                 boxes.add(new BoundingBox(values[0], values[1], values[2], values[3], values[4], values[5]));
             }
         }
         this.kept = List.copyOf(boxes);
-        this.cut = tag.getBoolean("Cut");
-        this.solid = readBoxes(tag.getList("Solid", Tag.TAG_INT_ARRAY));
+        this.cut = tag.getBooleanOr("Cut", false);
+        this.solid = readBoxes(tag.getListOrEmpty("Solid"));
     }
 
     @Override
@@ -334,10 +335,10 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
         }
     }
 
-    /** True for a block that the cut removes: terrain, an ore, a plant, leaves or a log. */
+    /** True for a block that the cut removes: terrain, an ore, a plant, leaves, a log or a giant mushroom. */
     private static boolean isCut(BlockState state) {
         return TerrainPiece.isTerrain(state) || state.is(Tags.Blocks.ORES) || TerrainPiece.isPlant(state)
-                || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS);
+                || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || VillageClearing.isMushroom(state);
     }
 
     /** True if a column is in the box of another piece of the village. */
@@ -371,7 +372,14 @@ public final class HoleFillPiece extends StructurePiece implements PieceBeardifi
     }
 
     @Override
-    public int getGroundLevelDelta() {
+    public int getBeardifierGroundLevelDelta() {
         return 0;
+    }
+
+    /** The interface requires this method. The game reads {@link #getBeardifierGroundLevelDelta()}. */
+    @Override
+    @SuppressWarnings("removal")
+    public int getGroundLevelDelta() {
+        return getBeardifierGroundLevelDelta();
     }
 }

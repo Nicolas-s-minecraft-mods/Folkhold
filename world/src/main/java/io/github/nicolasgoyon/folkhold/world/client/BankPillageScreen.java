@@ -9,7 +9,7 @@ import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.network.BankPillageConfirmPayload;
 import io.github.nicolasgoyon.folkhold.world.network.BankPillageRequestPayload;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * The confirmation dialog before the pillage of a bank chest: the village and its faction, the reputation of the
@@ -37,7 +37,7 @@ public final class BankPillageScreen {
                 .hold(UiHoldButton.DEFAULT_HOLD_MILLIS)
                 .note(UiStrings.holdHint(UiHoldButton.DEFAULT_HOLD_MILLIS))
                 .confirm(Component.translatable(KEY + "confirm"),
-                        () -> PacketDistributor.sendToServer(new BankPillageConfirmPayload(payload.pos())))
+                        () -> ClientPacketDistributor.sendToServer(new BankPillageConfirmPayload(payload.pos())))
                 .open();
     }
 

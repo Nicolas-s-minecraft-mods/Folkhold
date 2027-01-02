@@ -12,8 +12,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,6 +39,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *       starts {@value #ABOVE_ORIGIN} blocks above its base: on the first log. A gap in the palisade, with no log
  *       above the base, is not a part of the zone.</li>
  *   <li>A position is in a zone when the feet of a villager at this position are in it.</li>
+ *   <li>A village with a free outline also gives the ground in each of its closed walls (see
+ *       {@link VillageGround}).</li>
  * </ul>
  */
 public final class WallZones {
@@ -48,18 +49,21 @@ public final class WallZones {
     /** The zone of a tower or of a column starts this number of blocks above its origin or its base. */
     public static final int ABOVE_ORIGIN = 2;
     /** No zone: a village with no tower and no palisade. */
-    public static final WallZones NONE = new WallZones(List.of(), List.of(), new Long2IntOpenHashMap());
+    public static final WallZones NONE = new WallZones(List.of(), List.of(), new Long2IntOpenHashMap(), List.of());
 
     private final List<BoundingBox> towers;
-    /** The columns of each tower with a block of the template in the zone (see {@link ChunkPos#asLong}). */
+    /** The columns of each tower with a block of the template in the zone (see {@link ChunkPos#pack(int, int)}). */
     private final List<LongSet> towerColumns;
-    /** The lowest Y of the zone of each palisade column, for each column (see {@link ChunkPos#asLong}). */
+    /** The lowest Y of the zone of each palisade column, for each column (see {@link ChunkPos#pack(int, int)}). */
     private final Long2IntMap columns;
+    private final List<VillageGround> grounds;
 
-    private WallZones(List<BoundingBox> towers, List<LongSet> towerColumns, Long2IntMap columns) {
+    private WallZones(List<BoundingBox> towers, List<LongSet> towerColumns, Long2IntMap columns,
+            List<VillageGround> grounds) {
         this.towers = List.copyOf(towers);
         this.towerColumns = List.copyOf(towerColumns);
         this.columns = columns;
+        this.grounds = List.copyOf(grounds);
     }
 
     /**
@@ -93,12 +97,12 @@ public final class WallZones {
         for (VillageReference.Palisade palisade : reference.palisades()) {
             List<Integer> bases = palisade.bases();
             for (int i = 0; i < bases.size(); i++) {
-                long key = ChunkPos.asLong(palisade.start().getX() + palisade.stepX() * i,
+                long key = ChunkPos.pack(palisade.start().getX() + palisade.stepX() * i,
                         palisade.start().getZ() + palisade.stepZ() * i);
                 columns.put(key, Math.min(columns.get(key), bases.get(i) + ABOVE_ORIGIN));
             }
         }
-        return new WallZones(towers, towerColumns, columns);
+        return new WallZones(towers, towerColumns, columns, reference.grounds());
     }
 
     /**
@@ -109,29 +113,29 @@ public final class WallZones {
      * @param template the template
      * @param settings the settings of the placement
      * @param origin   the origin of the placement
-     * @return the columns (see {@link ChunkPos#asLong})
+     * @return the columns (see {@link ChunkPos#pack(int, int)})
      */
     private static LongSet blockColumns(StructureTemplate template, StructurePlaceSettings settings, BlockPos origin) {
         LongSet found = new LongOpenHashSet();
         CompoundTag saved = template.save(new CompoundTag());
-        ListTag palette = saved.contains("palette") ? saved.getList("palette", Tag.TAG_COMPOUND)
-                : saved.getList("palettes", Tag.TAG_LIST).getList(0);
+        ListTag palette = saved.contains("palette") ? saved.getListOrEmpty("palette")
+                : saved.getListOrEmpty("palettes").getListOrEmpty(0);
         List<Boolean> counts = new ArrayList<>();
         for (int i = 0; i < palette.size(); i++) {
-            BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), palette.getCompound(i));
+            BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, palette.getCompoundOrEmpty(i));
             counts.add(state.isAir() || !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty());
         }
-        ListTag blocks = saved.getList("blocks", Tag.TAG_COMPOUND);
+        ListTag blocks = saved.getListOrEmpty("blocks");
         for (int i = 0; i < blocks.size(); i++) {
-            CompoundTag block = blocks.getCompound(i);
-            ListTag pos = block.getList("pos", Tag.TAG_INT);
-            int state = block.getInt("state");
-            if (pos.getInt(1) < ABOVE_ORIGIN || state >= counts.size() || !counts.get(state)) {
+            CompoundTag block = blocks.getCompoundOrEmpty(i);
+            ListTag pos = block.getListOrEmpty("pos");
+            int state = block.getIntOr("state", 0);
+            if (pos.getIntOr(1, 0) < ABOVE_ORIGIN || state >= counts.size() || !counts.get(state)) {
                 continue;
             }
             BlockPos placed = StructureTemplate.calculateRelativePosition(settings,
-                    new BlockPos(pos.getInt(0), pos.getInt(1), pos.getInt(2))).offset(origin);
-            found.add(ChunkPos.asLong(placed.getX(), placed.getZ()));
+                    new BlockPos(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0))).offset(origin);
+            found.add(ChunkPos.pack(placed.getX(), placed.getZ()));
         }
         return found;
     }
@@ -142,7 +146,7 @@ public final class WallZones {
      * @param template the id of the template
      * @return true for a tower
      */
-    public static boolean isTower(ResourceLocation template) {
+    public static boolean isTower(Identifier template) {
         String path = template.getPath();
         return path.equals(TOWER) || path.endsWith("/" + TOWER);
     }
@@ -168,7 +172,7 @@ public final class WallZones {
      * @return true on a column
      */
     public boolean onColumn(int x, int y, int z) {
-        return y >= columns.get(ChunkPos.asLong(x, z));
+        return y >= columns.get(ChunkPos.pack(x, z));
     }
 
     /**
@@ -182,7 +186,7 @@ public final class WallZones {
      */
     public boolean inTower(int x, int y, int z) {
         for (int i = 0; i < towers.size(); i++) {
-            if (towers.get(i).isInside(x, y, z) && towerColumns.get(i).contains(ChunkPos.asLong(x, z))) {
+            if (towers.get(i).isInside(x, y, z) && towerColumns.get(i).contains(ChunkPos.pack(x, z))) {
                 return true;
             }
         }
@@ -217,7 +221,7 @@ public final class WallZones {
      * @return true on the wall
      */
     public boolean isWall(int x, int z) {
-        if (columns.containsKey(ChunkPos.asLong(x, z))) {
+        if (columns.containsKey(ChunkPos.pack(x, z))) {
             return true;
         }
         for (BoundingBox tower : towers) {
@@ -226,6 +230,24 @@ public final class WallZones {
             }
         }
         return false;
+    }
+
+    /**
+     * The ground in each closed wall of a village with a free outline, the inner wall first. Another village has none.
+     */
+    public List<VillageGround> grounds() {
+        return grounds;
+    }
+
+    /**
+     * The rings of the wall of the village.
+     *
+     * @param gates the fence gates of the gates of the village (see {@link BlockPos#asLong})
+     * @param heart the position of the heart
+     * @return the rings
+     */
+    public WallRings rings(LongSet gates, BlockPos heart) {
+        return new WallRings(this::isWall, gates, heart, grounds);
     }
 
     /** True if the village has no column of the palisade. */

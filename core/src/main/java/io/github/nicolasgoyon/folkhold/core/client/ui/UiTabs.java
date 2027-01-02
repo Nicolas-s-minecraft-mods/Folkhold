@@ -5,11 +5,12 @@ import java.util.List;
 import java.util.function.IntConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -216,11 +217,11 @@ public class UiTabs extends AbstractWidget {
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY, int button) {
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
         Font font = Minecraft.getInstance().font;
         List<UiRect> rects = tabs(font);
         for (int i = 0; i < labels.size(); i++) {
-            if (rects.get(i).contains(mouseX, mouseY)) {
+            if (rects.get(i).contains(event.x(), event.y())) {
                 select(i);
                 return;
             }
@@ -228,18 +229,18 @@ public class UiTabs extends AbstractWidget {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_LEFT) {
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_LEFT) {
             return move(-1);
         }
-        if (keyCode == GLFW.GLFW_KEY_RIGHT) {
+        if (event.key() == GLFW.GLFW_KEY_RIGHT) {
             return move(1);
         }
         return false;
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         Font font = Minecraft.getInstance().font;
         UiDraw.fill(graphics, new UiRect(getX(), getY(), width, height), UiTheme.WOOD_DARK);
         List<UiRect> rects = tabs(font);
@@ -255,9 +256,8 @@ public class UiTabs extends AbstractWidget {
             }
             UiText.drawCentered(graphics, font, labels.get(i), rect.inset(2, 0),
                     active ? UiTheme.GOLD : hovered ? UiTheme.TEXT : UiTheme.TEXT_MUTED);
-            Screen screen = Minecraft.getInstance().screen;
-            if (hovered && screen != null && UiText.isCut(font, labels.get(i), rect.width() - 4)) {
-                screen.setTooltipForNextRenderPass(labels.get(i));
+            if (hovered && UiText.isCut(font, labels.get(i), rect.width() - 4)) {
+                graphics.setTooltipForNextFrame(labels.get(i), mouseX, mouseY);
             }
         }
         if (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard() && !labels.isEmpty()) {

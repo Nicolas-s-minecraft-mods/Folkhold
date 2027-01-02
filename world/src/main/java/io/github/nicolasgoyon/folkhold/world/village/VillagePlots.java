@@ -13,7 +13,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.JigsawBlock;
@@ -44,7 +44,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  */
 public final class VillagePlots {
     /** The name of the connector of a plot, in the street templates. */
-    public static final ResourceLocation PLOT = ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "plot");
+    public static final Identifier PLOT = Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "plot");
     /** The name of the pool of the house-workshops of a variant, in the folder of the pool of its homes. */
     public static final String JOBS = "jobs";
     /** The order of the connectors of a template does not matter here: a fixed random source is enough. */
@@ -60,15 +60,85 @@ public final class VillagePlots {
      * @param facing    the direction from the street to the plot
      * @param target    the name of the connector of a house for this plot
      * @param built     true if the generation put a building on the plot
+     * @param area      the area of the plot of a plan with a free outline: a building stays in it. Empty for a plot of
+     *                  a street piece
      */
-    public record Plot(BlockPos connector, Direction facing, ResourceLocation target, boolean built) {
+    public record Plot(BlockPos connector, Direction facing, Identifier target, boolean built, Optional<Area> area) {
         public Plot {
             connector = connector.immutable();
+        }
+
+        /** A plot of a street piece. */
+        public Plot(BlockPos connector, Direction facing, Identifier target, boolean built) {
+            this(connector, facing, target, built, Optional.empty());
+        }
+
+        /** A plot with an area and no building. Its connector is in front of the middle of the entrance side. */
+        public static Plot free(Area area, Direction facing, Identifier target) {
+            return new Plot(area.front(facing, area.side(facing) / 2), facing, target, false, Optional.of(area));
         }
 
         /** The position in front of the connector of the plot: the connector of the house goes there. */
         public BlockPos front() {
             return connector.relative(facing);
+        }
+    }
+
+    /**
+     * The area of a plot of a plan with a free outline.
+     *
+     * @param minX  the smallest X
+     * @param minZ  the smallest Z
+     * @param maxX  the largest X
+     * @param maxZ  the largest Z
+     * @param floor the Y of the first free block above the ground of the plot
+     */
+    public record Area(int minX, int minZ, int maxX, int maxZ, int floor) {
+        /** The number of blocks of the entrance side, for the direction from the street to the plot. */
+        int side(Direction facing) {
+            return facing.getAxis() == Direction.Axis.Z ? maxX - minX + 1 : maxZ - minZ + 1;
+        }
+
+        /**
+         * The position in front of a door on the entrance side.
+         *
+         * @param facing the direction from the street to the plot
+         * @param door   the number of blocks between the door and the smallest X or Z of the side
+         */
+        public BlockPos front(Direction facing, int door) {
+            return switch (facing) {
+                case EAST -> new BlockPos(minX - 1, floor, minZ + door);
+                case WEST -> new BlockPos(maxX + 1, floor, minZ + door);
+                case SOUTH -> new BlockPos(minX + door, floor, minZ - 1);
+                case NORTH -> new BlockPos(minX + door, floor, maxZ + 1);
+                default -> throw new IllegalArgumentException("Not a horizontal direction: " + facing);
+            };
+        }
+
+        /**
+         * The place of the door of a building in the middle of the entrance side.
+         *
+         * @param templates the structure templates of the server
+         * @param element   the building
+         * @param facing    the direction from the street to the plot
+         * @param target    the name of the connector of the building
+         * @return the number of blocks between the door and the smallest X or Z of the side. Empty for a building with
+         *         no connector, or for a building that is larger than the area
+         */
+        public Optional<Integer> door(StructureTemplateManager templates, StructurePoolElement element,
+                Direction facing, Identifier target) {
+            // The connector of the building goes at (0, 0): the box then gives the blocks on each side of the door.
+            Optional<BoundingBox> box = place(templates, element,
+                    new Plot(BlockPos.ZERO.relative(facing.getOpposite()), facing, target, false), 0)
+                    .map(Placement::box);
+            int sizeX = maxX - minX + 1;
+            int sizeZ = maxZ - minZ + 1;
+            if (box.isEmpty() || box.get().getXSpan() > sizeX || box.get().getZSpan() > sizeZ) {
+                return Optional.empty();
+            }
+            return Optional.of(facing.getAxis() == Direction.Axis.Z
+                    ? (sizeX - box.get().getXSpan()) / 2 - box.get().minX()
+                    : (sizeZ - box.get().getZSpan()) / 2 - box.get().minZ());
         }
     }
 
@@ -97,7 +167,7 @@ public final class VillagePlots {
             }
             Set<Long> junctions = new HashSet<>();
             for (JigsawJunction junction : pool.getJunctions()) {
-                junctions.add(ChunkPos.asLong(junction.getSourceX(), junction.getSourceZ()));
+                junctions.add(ChunkPos.pack(junction.getSourceX(), junction.getSourceZ()));
             }
             for (StructureTemplate.StructureBlockInfo info : connectors(templates, pool.getElement(),
                     pool.getPosition(), pool.getRotation())) {
@@ -106,10 +176,10 @@ public final class VillagePlots {
                 }
                 Direction facing = JigsawBlock.getFrontFacing(info.state());
                 BlockPos front = info.pos().relative(facing);
-                ResourceLocation target = name(info, "target");
+                Identifier target = name(info, "target");
                 if (target != null) {
                     plots.add(new Plot(info.pos(), facing, target,
-                            junctions.contains(ChunkPos.asLong(front.getX(), front.getZ()))));
+                            junctions.contains(ChunkPos.pack(front.getX(), front.getZ()))));
                 }
             }
         }
@@ -118,7 +188,8 @@ public final class VillagePlots {
 
     /**
      * Places a pool element on a plot: the connector of the element with the target name of the plot goes in front of
-     * the connector of the plot, and faces it.
+     * the connector of the plot, and faces it. On a plot with an area, the element goes in the middle of the entrance
+     * side, on the floor of the area.
      *
      * @param templates the structure templates of the server
      * @param element   the pool element
@@ -131,6 +202,12 @@ public final class VillagePlots {
             int ground) {
         if (element == EmptyPoolElement.INSTANCE) {
             return Optional.empty();
+        }
+        if (plot.area().isPresent()) {
+            Area area = plot.area().get();
+            return area.door(templates, element, plot.facing(), plot.target()).flatMap(door -> place(templates, element,
+                    new Plot(area.front(plot.facing(), door), plot.facing(), plot.target(), plot.built()),
+                    area.floor()));
         }
         for (Rotation rotation : Rotation.values()) {
             for (StructureTemplate.StructureBlockInfo info : connectors(templates, element, BlockPos.ZERO, rotation)) {
@@ -182,15 +259,15 @@ public final class VillagePlots {
             Holder<StructureTemplatePool> homes) {
         List<StructureTemplatePool> pools = new ArrayList<>();
         pools.add(homes.value());
-        Optional<ResourceLocation> jobs = homes.unwrapKey().map(key -> sibling(key.location(), JOBS));
+        Optional<Identifier> jobs = homes.unwrapKey().map(key -> sibling(key.identifier(), JOBS));
         Optional<StructureTemplatePool> pool = jobs
-                .flatMap(id -> registries.registryOrThrow(Registries.TEMPLATE_POOL).getOptional(id));
+                .flatMap(id -> registries.lookupOrThrow(Registries.TEMPLATE_POOL).getOptional(id));
         if (pool.isPresent()) {
             pools.add(pool.get());
         } else {
             FolkholdWorld.LOGGER.warn("The pool of the homes {} has no pool {} in its folder: the space of a free plot"
-                    + " holds only the homes", homes.unwrapKey().map(key -> key.location().toString())
-                    .orElse("(no id)"), jobs.map(ResourceLocation::toString).orElse(JOBS));
+                    + " holds only the homes", homes.unwrapKey().map(key -> key.identifier().toString())
+                    .orElse("(no id)"), jobs.map(Identifier::toString).orElse(JOBS));
         }
         return pools;
     }
@@ -219,7 +296,7 @@ public final class VillagePlots {
      * @param name  the name of the pool
      * @return the id of the pool with this name in the same folder
      */
-    public static ResourceLocation sibling(ResourceLocation homes, String name) {
+    public static Identifier sibling(Identifier homes, String name) {
         String path = homes.getPath();
         return homes.withPath(path.substring(0, path.lastIndexOf('/') + 1) + name);
     }
@@ -235,7 +312,7 @@ public final class VillagePlots {
      * @return the Y of the connector, or empty if the piece has no such connector
      */
     public static OptionalInt connectorY(StructureTemplateManager templates, PoolElementStructurePiece piece,
-            ResourceLocation name, int x, int z) {
+            Identifier name, int x, int z) {
         for (StructureTemplate.StructureBlockInfo info : connectors(templates, piece.getElement(),
                 piece.getPosition(), piece.getRotation())) {
             if (info.pos().getX() == x && info.pos().getZ() == z && name.equals(name(info, "name"))) {
@@ -247,12 +324,13 @@ public final class VillagePlots {
 
     private static List<StructureTemplate.StructureBlockInfo> connectors(StructureTemplateManager templates,
             StructurePoolElement element, BlockPos pos, Rotation rotation) {
-        return element.getShuffledJigsawBlocks(templates, pos, rotation, RandomSource.create(SEED));
+        return element.getShuffledJigsawBlocks(templates, pos, rotation, RandomSource.create(SEED)).stream()
+                .map(StructureTemplate.JigsawBlockInfo::info).toList();
     }
 
     /** A name of the data of a jigsaw connector, or null. */
     @Nullable
-    private static ResourceLocation name(StructureTemplate.StructureBlockInfo info, String key) {
-        return info.nbt() == null ? null : ResourceLocation.tryParse(info.nbt().getString(key));
+    private static Identifier name(StructureTemplate.StructureBlockInfo info, String key) {
+        return info.nbt() == null ? null : Identifier.tryParse(info.nbt().getStringOr(key, ""));
     }
 }

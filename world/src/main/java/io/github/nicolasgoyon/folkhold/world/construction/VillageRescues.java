@@ -6,7 +6,6 @@ import io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.BlockedVillagers;
-import io.github.nicolasgoyon.folkhold.world.village.FolkNavigation;
 import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import java.util.ArrayList;
@@ -24,14 +23,13 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -344,12 +342,12 @@ public final class VillageRescues {
      */
     public void load(HolderGetter<Block> blocks, CompoundTag tag) {
         leftovers.clear();
-        ListTag list = tag.getList(BLOCKS_TAG, Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty(BLOCKS_TAG);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            leftovers.add(new Placed(BlockPos.of(entry.getLong(POS_TAG)),
-                    NbtUtils.readBlockState(blocks, entry.getCompound(PREVIOUS_TAG)),
-                    NbtUtils.readBlockState(blocks, entry.getCompound(PLACED_TAG))));
+            CompoundTag entry = list.getCompoundOrEmpty(i);
+            leftovers.add(new Placed(BlockPos.of(entry.getLongOr(POS_TAG, 0L)),
+                    NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty(PREVIOUS_TAG)),
+                    NbtUtils.readBlockState(blocks, entry.getCompoundOrEmpty(PLACED_TAG))));
         }
     }
 
@@ -393,7 +391,8 @@ public final class VillageRescues {
             stateTicks++;
             PathfinderMob mob = level.getEntity(target) instanceof PathfinderMob found && found.isAlive() ? found
                     : null;
-            if (state != State.CLEAR && state != State.DONE && (mob == null || (builtAt >= 0 && now - builtAt > TIME_LIMIT))) {
+            if (state != State.CLEAR && state != State.DONE
+                    && (mob == null || (builtAt >= 0 && now - builtAt > TIME_LIMIT))) {
                 setState(State.CLEAR);
             }
             Villager worker = builder(level, heart.getBlockPos());
@@ -452,7 +451,7 @@ public final class VillageRescues {
                 // The builder works from the nearest position of its walk, or goes to the exit directly.
                 if (worker.distanceToSqr(exit) > WORK_REACH * WORK_REACH) {
                     worker.getNavigation().stop();
-                    worker.moveTo(exit);
+                    worker.snapTo(exit);
                 }
                 setState(State.PLACE);
             } else if (stateTicks % WALK_REFRESH == 1 && !(worker.navigation instanceof BuilderNavigation)) {
@@ -523,7 +522,7 @@ public final class VillageRescues {
             }
             double y = Math.max(mob.getY(), base.y) + CLIMB_SPEED;
             if (y >= plan.exit().getY()) {
-                mob.moveTo(Vec3.atBottomCenterOf(plan.exit()));
+                mob.snapTo(Vec3.atBottomCenterOf(plan.exit()));
                 mob.setDeltaMovement(Vec3.ZERO);
                 mob.resetFallDistance();
                 setState(State.LEAVE);
@@ -544,7 +543,7 @@ public final class VillageRescues {
             }
             if (mob.distanceToSqr(Vec3.atBottomCenterOf(plan.exit())) > LEAVE_DISTANCE * LEAVE_DISTANCE
                     || stateTicks >= LEAVE_TICKS) {
-                again = !FolkNavigation.hasWay(mob, heart, BlockedVillagers.HEART_DISTANCE);
+                again = !BlockedVillagers.hasWayToHeart(mob, heart);
                 setState(State.CLEAR);
             }
         }

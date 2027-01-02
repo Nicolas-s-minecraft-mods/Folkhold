@@ -2,11 +2,8 @@ package io.github.nicolasgoyon.folkhold.world.village;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignKind;
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
-import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
-import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
-import java.util.ArrayList;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -17,7 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -59,7 +56,7 @@ public record TemplateSigns(Map<String, Integer> kinds, List<String> jobs, int b
      * @param template the template
      * @return the signs
      */
-    public static TemplateSigns of(ResourceLocation id, StructureTemplate template) {
+    public static TemplateSigns of(Identifier id, StructureTemplate template) {
         return of(id, template, VillageBeds::isGarrison);
     }
 
@@ -87,7 +84,7 @@ public record TemplateSigns(Map<String, Integer> kinds, List<String> jobs, int b
      * @param garrison the test of a garrison building: a template with no home beds
      * @return the signs
      */
-    public static TemplateSigns of(ResourceLocation id, StructureTemplate template, Predicate<ResourceLocation> garrison) {
+    public static TemplateSigns of(Identifier id, StructureTemplate template, Predicate<Identifier> garrison) {
         StructurePlaceSettings settings = new StructurePlaceSettings();
         Set<BlockPos> posts = new HashSet<>();
         for (Holder<Block> post : BuiltInRegistries.BLOCK.getTagOrEmpty(VillageLayout.MARKET_POSTS)) {
@@ -104,12 +101,7 @@ public record TemplateSigns(Map<String, Integer> kinds, List<String> jobs, int b
                 }
             }
         }
-        List<String> jobs = new ArrayList<>();
-        for (StructureTemplate.StructureBlockInfo info : template.filterBlocks(BlockPos.ZERO, settings,
-                ModBlocks.JOB_SIGN.get())) {
-            jobs.add(JobPosts.jobId(info.nbt() == null ? "" : info.nbt().getString(JobSignBlockEntity.JOB),
-                    FolkholdWorld.MOD_ID));
-        }
+        List<String> jobs = JobSigns.of(template).stream().map(JobSigns::job).toList();
         int beds = 0;
         if (!garrison.test(id)) {
             for (Holder<Block> bed : BuiltInRegistries.BLOCK.getTagOrEmpty(BlockTags.BEDS)) {

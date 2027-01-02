@@ -1,17 +1,19 @@
 package io.github.nicolasgoyon.folkhold.world.admin;
 
 import io.github.nicolasgoyon.folkhold.world.admin.AdminActions.Result;
+import io.github.nicolasgoyon.folkhold.world.registry.ModTickets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
-import net.minecraft.Util;
+import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -33,9 +35,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       time limit is in real time, not in ticks. The request checks the time limit before the area.</li>
  * </ol>
  *
- * <p>Each action has one instance, with its own ticket and its own requests. All the instances are static fields of
- * this class, and {@link #ALL} does not change after the initialization of the class: the listeners can read it at
- * all times.
+ * <p>Each action has one instance, with its own ticket type and its own requests. The game keeps one ticket for each
+ * type and chunk: the instance counts the requests that hold each chunk, and removes the ticket after the last one.
+ * All the instances are static fields of this class, and {@link #ALL} does not change after the initialization of
+ * the class: the listeners can read it at all times.
  *
  * <p>A player has a maximum of one request for each instance. A new request of the player cancels the request
  * before it. A request releases its tickets in all cases: action, time limit, logout of the player, and stop of the
@@ -52,16 +55,18 @@ public final class AreaWaits {
     private static final String KEY = "screen.folkhold_world.admin.";
 
     /** The teleports of the admin screen and of the operator commands (see {@link AdminTeleports}). */
-    static final AreaWaits TELEPORTS = new AreaWaits("folkhold_world_admin_teleport", KEY + "teleport.");
+    static final AreaWaits TELEPORTS = new AreaWaits(ModTickets.ADMIN_TELEPORT, KEY + "teleport.");
     /** The restore action of the admin screen (see {@link AdminActions}). */
-    static final AreaWaits RESTORES = new AreaWaits("folkhold_world_admin_restore", KEY + "restore.");
+    static final AreaWaits RESTORES = new AreaWaits(ModTickets.ADMIN_RESTORE, KEY + "restore.");
     /** All the instances. The list does not change after the initialization of this class. */
     private static final List<AreaWaits> ALL = List.of(TELEPORTS, RESTORES);
 
     private static long nextId;
 
-    /** The ticket that keeps the chunks of a request at the full status. The value is the id of the request. */
-    private final TicketType<Long> ticket;
+    /** The type of the ticket that keeps the chunks of a request at the full status. */
+    private final Supplier<TicketType> ticket;
+    /** The number of requests that hold each chunk, for each level. */
+    private final Map<ServerLevel, Map<ChunkPos, Integer>> holders = new HashMap<>();
     private final String key;
     private final Map<UUID, Request> requests = new HashMap<>();
 
@@ -73,11 +78,11 @@ public final class AreaWaits {
     /**
      * Makes the requests of one action.
      *
-     * @param ticketName the name of the chunk ticket
-     * @param key        the prefix of the keys of the messages {@code loading} and {@code timeout}
+     * @param ticket the type of the chunk ticket
+     * @param key    the prefix of the keys of the messages {@code loading} and {@code timeout}
      */
-    private AreaWaits(String ticketName, String key) {
-        this.ticket = TicketType.create(ticketName, Long::compare);
+    private AreaWaits(Supplier<TicketType> ticket, String key) {
+        this.ticket = ticket;
         this.key = key;
     }
 
@@ -105,7 +110,9 @@ public final class AreaWaits {
                 Util.getMillis() + timeoutSeconds * 1000L);
         requests.put(request.player(), request);
         for (ChunkPos chunk : request.chunks()) {
-            level.getChunkSource().addRegionTicket(ticket, chunk, TICKET_DISTANCE, request.id());
+            if (holders.computeIfAbsent(level, _ -> new HashMap<>()).merge(chunk, 1, Integer::sum) == 1) {
+                level.getChunkSource().addTicketWithRadius(ticket.get(), chunk, TICKET_DISTANCE);
+            }
         }
         return new Result(Component.translatable(key + "loading"), true);
     }
@@ -179,8 +186,17 @@ public final class AreaWaits {
     /** Removes the request and its tickets. */
     private void release(Request request) {
         requests.remove(request.player(), request);
+        Map<ChunkPos, Integer> counts = holders.get(request.level());
+        if (counts == null) {
+            return;
+        }
         for (ChunkPos chunk : request.chunks()) {
-            request.level().getChunkSource().removeRegionTicket(ticket, chunk, TICKET_DISTANCE, request.id());
+            if (counts.computeIfPresent(chunk, (_, count) -> count > 1 ? count - 1 : null) == null) {
+                request.level().getChunkSource().removeTicketWithRadius(ticket.get(), chunk, TICKET_DISTANCE);
+            }
+        }
+        if (counts.isEmpty()) {
+            holders.remove(request.level());
         }
     }
 }

@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.client.ClientJournalMap;
 import io.github.nicolasgoyon.folkhold.world.client.ClientQuestLog;
 import io.github.nicolasgoyon.folkhold.world.client.ClientRouteView;
 import io.github.nicolasgoyon.folkhold.world.client.ClientTerritory;
+import io.github.nicolasgoyon.folkhold.world.client.ClientWorkshop;
 import io.github.nicolasgoyon.folkhold.world.client.ConstructionGhost;
 import io.github.nicolasgoyon.folkhold.world.client.ConstructionScreen;
 import io.github.nicolasgoyon.folkhold.world.client.InfoScreen;
@@ -16,12 +17,14 @@ import io.github.nicolasgoyon.folkhold.world.client.NoticeToasts;
 import io.github.nicolasgoyon.folkhold.world.client.QuestBoardScreen;
 import io.github.nicolasgoyon.folkhold.world.client.TerritoryTitleHud;
 import io.github.nicolasgoyon.folkhold.world.client.VillageHeartScreen;
+import io.github.nicolasgoyon.folkhold.world.client.WorkshopScreen;
 import io.github.nicolasgoyon.folkhold.world.construction.ConstructionPlacement;
 import io.github.nicolasgoyon.folkhold.world.journal.Journals;
 import io.github.nicolasgoyon.folkhold.world.journal.RouteViews;
 import io.github.nicolasgoyon.folkhold.world.journal.TerritoryReliefs;
 import io.github.nicolasgoyon.folkhold.world.quest.QuestBoards;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
+import io.github.nicolasgoyon.folkhold.world.workshop.WorkshopActions;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -119,6 +122,18 @@ public final class ModNetwork {
                 (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         QuestBoards.handle(player, payload);
+                    }
+                });
+        registrar.playToClient(WorkshopListPayload.TYPE, WorkshopListPayload.STREAM_CODEC,
+                (payload, context) -> ClientWorkshop.set(payload));
+        registrar.playToClient(WorkshopEntryPayload.TYPE, WorkshopEntryPayload.STREAM_CODEC,
+                (payload, context) -> ClientWorkshop.set(payload.entry()));
+        registrar.playToClient(WorkshopResultPayload.TYPE, WorkshopResultPayload.STREAM_CODEC,
+                (payload, context) -> WorkshopScreen.showResult(payload));
+        registrar.playToServer(WorkshopActionPayload.TYPE, WorkshopActionPayload.STREAM_CODEC,
+                (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        WorkshopActions.handle(player, payload);
                     }
                 });
         registrar.playToClient(AdminListPayload.TYPE, AdminListPayload.STREAM_CODEC,

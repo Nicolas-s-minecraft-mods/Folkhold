@@ -1,5 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.group.MobileGroup;
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerCamp;
 import io.github.nicolasgoyon.folkhold.core.sim.pillager.PillagerReputation;
@@ -18,17 +20,14 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Pillager;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.entity.monster.illager.Pillager;
 
 /**
  * In-game tests for the pillager faction: its territory, its patrols and its reputation. See {@link TestSupport} for
@@ -38,7 +37,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * end. Each test has its own batch: a mock player of another test cannot enter the camp.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class PillagerGameTests {
     private static final BlockPos MIDDLE = new BlockPos(8, 1, 8);
     private static final int DELAY_SECONDS = 3;
@@ -63,7 +61,7 @@ public final class PillagerGameTests {
     private static ServerPlayer playerAt(GameTestHelper helper, BlockPos relative) {
         ServerPlayer player = TestSupport.mockPlayer(helper);
         BlockPos pos = helper.absolutePos(relative);
-        player.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        player.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         return player;
     }
 
@@ -116,7 +114,7 @@ public final class PillagerGameTests {
                     .toList();
             snapshot[0] = new Snapshot(level.getGameTime() - start, members.size(),
                     members.stream().filter(Pillager::isPatrolLeader).count(),
-                    members.stream().allMatch(member -> member.getTags().contains(PillagerPatrols.MEMBER_TAG)),
+                    members.stream().allMatch(member -> member.entityTags().contains(PillagerPatrols.MEMBER_TAG)),
                     members.stream().allMatch(member -> member.hasPatrolTarget()
                             && member.getPatrolTarget().equals(player.blockPosition())),
                     members.stream().allMatch(member -> Math.abs(member.getBlockX() - spawn.getX()) <= 2
@@ -126,7 +124,8 @@ public final class PillagerGameTests {
         helper.succeedWhen(() -> {
             Snapshot found = snapshot[0];
             if (found == null) {
-                throw new GameTestAssertException("No patrol after " + (level.getGameTime() - start) + " ticks");
+                throw helper.assertionException(Component.literal("No patrol after " + (level.getGameTime() - start)
+                        + " ticks"));
             }
             boolean discovered = PillagerData.get(level.getServer()).discovered(player.getUUID()).contains(camp);
             helper.assertTrue(found.arrival() >= DELAY_SECONDS * 20L,
@@ -192,7 +191,7 @@ public final class PillagerGameTests {
         Pillager pillager = helper.spawn(EntityType.PILLAGER, MIDDLE.offset(2, 0, 0));
         int start = PillagerFaction.reputation(server, player.getUUID());
 
-        pillager.hurt(player.damageSources().playerAttack(player), 1000.0F);
+        pillager.hurtServer(helper.getLevel(), player.damageSources().playerAttack(player), 1000.0F);
         int after = PillagerFaction.reputation(server, player.getUUID());
         pillager.discard();
 

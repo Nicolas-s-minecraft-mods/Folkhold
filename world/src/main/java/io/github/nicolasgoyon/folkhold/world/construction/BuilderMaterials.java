@@ -6,29 +6,34 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import io.github.nicolasgoyon.folkhold.world.economy.ItemIds;
+import io.github.nicolasgoyon.folkhold.world.village.RepairRules;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -38,6 +43,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CandleCakeBlock;
@@ -57,16 +63,17 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *
  * <ul>
  *   <li>The materials of a block are the items of its state (see {@link #itemsOf}): usually its item, 2 slabs for a
- *       double slab, a flower pot and a plant for a pot with a plant. The cost of an item comes from the recipes of
- *       the server: the crafting, smelting and stonecutting recipes, and the axe that strips a log. The cost is in
- *       items of the economy (see {@link MaterialCosts}). Example: 1 oak stairs costs 3/8 of an oak log.</li>
+ *       double slab, a flower pot and a plant for a pot with a plant, dirt for a grass block.
+ *       The cost of an item comes from the recipes of the server: the crafting, smelting and stonecutting recipes,
+ *       and the axe that strips a log. The cost is in items of the economy
+ *       (see {@link MaterialCosts}). Example: 1 oak stairs costs 3/8 of an oak log.</li>
  *   <li>A common block has a cost: the builders take it from the stock of the village.</li>
  *   <li>A rare block has no cost: no recipe makes it from the items of the economy, for example calcite. A valuable
  *       block has a cost at the price {@link WorldConfig#CONSTRUCTION_VALUABLE_PRICE} or more, for example a gold
  *       block. The builders take a rare or a valuable block as it is from the stock: the village asks the players for
  *       it with a quest.</li>
- *   <li>The blocks of the tag {@link #FREE}, for example the blocks of the village library, are free: the village
- *       makes them.</li>
+ *   <li>The blocks of the tag {@link #FREE} are free: the village makes them. Examples: the blocks of the village
+ *       library, and the farmland and the paths that the builders make with a tool.</li>
  *   <li>With the setting {@link WorldConfig#CONSTRUCTION_FREE_MATERIALS}, or with no economy, all the blocks are
  *       free.</li>
  *   <li>The village keeps the blocks that the builders remove, as items of the economy (see
@@ -78,7 +85,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 public final class BuilderMaterials {
     /** The blocks that use no materials of the village: the village makes them. */
     public static final TagKey<Block> FREE = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction/free_materials"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "construction/free_materials"));
     private static final String STRIPPED = "stripped_";
 
     @Nullable
@@ -250,6 +257,7 @@ public final class BuilderMaterials {
      *   <li>A block with an item: its stable drops when they are only this item, for example 2 slabs for a double
      *       slab, 4 candles for {@code candles=4}, 3 sea pickles for {@code pickles=3}. Else 1 item of the block, for
      *       example 1 stone (its drop is cobblestone) or 1 leaves block (its drops are random).</li>
+     *   <li>A soil that drops dirt, for example a grass block: dirt. The farmland and the paths are free.</li>
      *   <li>A block with no item: its stable drops, for example a flower pot and a poppy for a pot with a poppy. With
      *       no stable drops, the block has no items.</li>
      *   <li>A cake with a candle also has a cake: its loot table drops only the candle.</li>
@@ -266,11 +274,13 @@ public final class BuilderMaterials {
             return known;
         }
         Item item = state.getBlock().asItem();
+        boolean isSoil = state.is(RepairRules.SOIL) && !state.is(FREE);
         Optional<Map<Item, Integer>> drops = stableDrops(level, pos, state);
         Map<Item, Integer> items = new LinkedHashMap<>();
         if (item == Items.AIR) {
             drops.ifPresent(items::putAll);
-        } else if (drops.filter(found -> found.keySet().equals(Set.of(item))).isPresent()) {
+        } else if (drops.filter(found -> found.keySet().equals(Set.of(item))
+                || (isSoil && found.keySet().equals(Set.of(Items.DIRT)))).isPresent()) {
             items.putAll(drops.get());
         } else {
             items.put(item, 1);
@@ -283,9 +293,27 @@ public final class BuilderMaterials {
         return result;
     }
 
+    /**
+     * True if the removal of a block gives all the items of its placement (see {@link #itemsOf}): the builders can
+     * remove the block and place it again with no other item, for example a lantern. A stone block does not: it drops
+     * cobblestone.
+     *
+     * @param level the level: it gives the loot tables
+     * @param pos   the position of the block, for the loot table
+     * @param state the block state
+     * @return true if the drops are the items of the placement
+     */
+    public static boolean givesBackItsItems(ServerLevel level, BlockPos pos, BlockState state) {
+        return !state.is(FREE) && stableDrops(level, pos, state).filter(itemsOf(level, pos, state)::equals).isPresent();
+    }
+
     /** The drops of a state with no tool and no block entity, if they are the same for all the seeds. */
     private static Optional<Map<Item, Integer>> stableDrops(ServerLevel level, BlockPos pos, BlockState state) {
-        LootTable table = level.getServer().reloadableRegistries().getLootTable(state.getBlock().getLootTable());
+        Optional<ResourceKey<LootTable>> key = state.getBlock().getLootTable();
+        if (key.isEmpty()) {
+            return Optional.of(Map.of());
+        }
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(key.get());
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
                 .withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
                 .withParameter(LootContextParams.BLOCK_STATE, state).create(LootContextParamSets.BLOCK);
@@ -369,9 +397,11 @@ public final class BuilderMaterials {
      * @param level     the level
      * @param positions the positions of the blocks, before the removal: one block, or the two parts of a block
      * @param keep      true if the village keeps the drops and the contents
+     * @param stay      true if the contents that fall stay on the ground with no time limit
      * @return the items of the drops, and the contents that can go into the stock
      */
-    public static Removal removedItems(ServerLevel level, List<BlockPos> positions, boolean keep) {
+    public static Removal removedItems(ServerLevel level, List<BlockPos> positions, boolean keep,
+            boolean stay) {
         @Nullable MaterialCosts current = keep && !areFree() ? costs(level.getServer()) : null;
         Map<String, Double> items = new TreeMap<>();
         List<Content> kept = new ArrayList<>();
@@ -382,13 +412,17 @@ public final class BuilderMaterials {
             }
             BlockEntity blockEntity = level.getBlockEntity(pos);
             List<ItemStack> contents = contents(blockEntity);
-            Clearable.tryClear(blockEntity);
+            if (blockEntity instanceof Clearable clearable) {
+                clearable.clearContent();
+            }
             for (ItemStack content : contents) {
                 Optional<Map<String, Double>> cost = current == null || !content.getComponentsPatch().isEmpty()
                         ? Optional.empty() : DROP_COSTS.computeIfAbsent(content.getItem(),
                                 key -> current.cost(ItemIds.id(key)));
                 if (cost.isPresent()) {
                     kept.add(new Content(pos.immutable(), content, cost.get()));
+                } else if (stay) {
+                    dropForever(level, pos, content);
                 } else {
                     drop(level, pos, content);
                 }
@@ -409,6 +443,16 @@ public final class BuilderMaterials {
     /** Drops an item in the level at the center of a position: a player can take it. */
     public static void drop(ServerLevel level, BlockPos pos, ItemStack stack) {
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+    }
+
+    /**
+     * Drops an item in the level at the center of a position, with no time limit: the item stays on the ground until a
+     * player takes it.
+     */
+    private static void dropForever(ServerLevel level, BlockPos pos, ItemStack stack) {
+        ItemEntity item = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+        item.setUnlimitedLifetime();
+        level.addFreshEntity(item);
     }
 
     /** Adds the cost of a stack to the items. An item with no cost adds nothing. */
@@ -470,6 +514,7 @@ public final class BuilderMaterials {
      */
     private static MaterialCosts.Recipes index(MinecraftServer server, RecipeManager manager) {
         Map<String, List<MaterialCosts.Recipe>> byOutput = new HashMap<>();
+        ContextMap context = SlotDisplayContext.fromLevel(server.overworld());
         for (RecipeHolder<?> holder : manager.getRecipes()) {
             Recipe<?> recipe = holder.value();
             RecipeType<?> type = recipe.getType();
@@ -478,8 +523,9 @@ public final class BuilderMaterials {
             if (!used || recipe.isSpecial()) {
                 continue;
             }
-            ItemStack result = recipe.getResultItem(server.registryAccess());
-            Optional<List<MaterialCosts.Input>> inputs = inputs(recipe.getIngredients());
+            ItemStack result = recipe.display().isEmpty() ? ItemStack.EMPTY
+                    : recipe.display().getFirst().result().resolveForFirstStack(context);
+            Optional<List<MaterialCosts.Input>> inputs = inputs(recipe.placementInfo().ingredients());
             if (result.isEmpty() || inputs.isEmpty()) {
                 continue;
             }
@@ -487,11 +533,11 @@ public final class BuilderMaterials {
                     .add(new MaterialCosts.Recipe(inputs.get(), result.getCount()));
         }
         for (Item item : BuiltInRegistries.ITEM) {
-            ResourceLocation key = BuiltInRegistries.ITEM.getKey(item);
+            Identifier key = BuiltInRegistries.ITEM.getKey(item);
             if (!key.getPath().startsWith(STRIPPED)) {
                 continue;
             }
-            ResourceLocation source = key.withPath(key.getPath().substring(STRIPPED.length()));
+            Identifier source = key.withPath(key.getPath().substring(STRIPPED.length()));
             if (BuiltInRegistries.ITEM.containsKey(source)) {
                 byOutput.computeIfAbsent(key.toString(), id -> new ArrayList<>()).add(new MaterialCosts.Recipe(
                         List.of(new MaterialCosts.Input(List.of(source.toString()), 1)), 1));
@@ -504,14 +550,17 @@ public final class BuilderMaterials {
      * The inputs of a recipe: the ingredients with the same items make one input. An ingredient with no item makes
      * the recipe impossible.
      */
-    private static Optional<List<MaterialCosts.Input>> inputs(NonNullList<Ingredient> ingredients) {
+    private static Optional<List<MaterialCosts.Input>> inputs(List<Ingredient> ingredients) {
         Map<List<String>, Integer> counts = new LinkedHashMap<>();
         for (Ingredient ingredient : ingredients) {
             if (ingredient.isEmpty()) {
                 continue;
             }
-            List<String> options = Arrays.stream(ingredient.getItems()).filter(stack -> !stack.isEmpty())
-                    .map(stack -> ItemIds.id(stack.getItem())).distinct().sorted().toList();
+            // A custom ingredient (a NeoForge ingredient) has no holder set: it gives its items itself.
+            Stream<Holder<Item>> items = ingredient.isCustom()
+                    ? Objects.requireNonNull(ingredient.getCustomIngredient()).items()
+                    : ingredient.getValues().stream();
+            List<String> options = items.map(item -> ItemIds.id(item.value())).distinct().sorted().toList();
             if (options.isEmpty()) {
                 return Optional.empty();
             }

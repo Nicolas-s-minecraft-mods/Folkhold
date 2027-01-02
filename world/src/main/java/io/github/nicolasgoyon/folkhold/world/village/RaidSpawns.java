@@ -6,21 +6,22 @@ import io.github.nicolasgoyon.folkhold.world.pillager.PillagerTerritories;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.illager.Pillager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.block.Block;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
  * ({@code raid.campSideSpread} degrees from its direction), and the other tries go in random directions. The rules of a
  * good position:
  * <ul>
+ *   <li>Wall: the position is out of the outer wall (see {@link #WALL_DISTANCE}).</li>
  *   <li>Ground: the position is on the ground of its column. Leaves do not count as ground.</li>
  *   <li>Land: the ground is a block of the tag {@link #GROUND}, natural ground. A roof, a wall or a palisade is not
  *       in the tag. Water is not land.</li>
@@ -52,9 +54,13 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 public final class RaidSpawns {
     /** The blocks of natural ground where raiders can spawn. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "raid_spawn_ground"));
+            Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "raid_spawn_ground"));
     /** A position this many blocks lower than the terrain around it is in a hole. */
     public static final int HOLLOW_DEPTH = 3;
+    /** The smallest distance from the outer wall to a position in the direction of the position, in blocks. */
+    public static final int WALL_DISTANCE = 12;
+    /** The number of directions that give the farthest part of the outer wall. */
+    private static final int SIDES = 32;
     /** The number of random positions that the method tries. */
     private static final int TRIES = 24;
     /** The number of paths that the method calculates, at most. A path costs more than the other checks. */
@@ -93,22 +99,33 @@ public final class RaidSpawns {
     /**
      * A spawn position in the ring of {@link WorldConfig#RAID_SPAWN_MIN_DISTANCE} to
      * {@link WorldConfig#RAID_SPAWN_MAX_DISTANCE} blocks around a heart. When the maximum is less than the minimum, the
-     * ring has the minimum distance as its two radii.
+     * ring has the minimum distance as its two radii. In a direction where the outer wall is at the inner radius or
+     * farther, the ring starts {@link #WALL_DISTANCE} blocks out of the wall.
      *
-     * @param level      the level
-     * @param heart      the position of the heart
-     * @param approaches the positions outside the gates of the village (see {@link VillageExits#approaches})
-     * @param random     the random source
+     * @param level  the level
+     * @param walls  the walls of the village
+     * @param random the random source
      * @return a good position, or empty if the method finds none
      */
-    public static Optional<BlockPos> find(ServerLevel level, BlockPos heart, List<BlockPos> approaches,
-            RandomSource random) {
+    public static Optional<BlockPos> find(ServerLevel level, VillageWalls walls, RandomSource random) {
         int min = WorldConfig.RAID_SPAWN_MIN_DISTANCE.get();
         OptionalDouble side = level.dimension() == Level.OVERWORLD
-                ? campDirection(level.getServer(), heart, WorldConfig.RAID_CAMP_SIDE_DISTANCE.get())
+                ? campDirection(level.getServer(), walls.heart(), WorldConfig.RAID_CAMP_SIDE_DISTANCE.get())
                 : OptionalDouble.empty();
-        return find(level, heart, approaches, random, min, Math.max(min, WorldConfig.RAID_SPAWN_MAX_DISTANCE.get()),
+        return find(level, walls, random, min, Math.max(min, WorldConfig.RAID_SPAWN_MAX_DISTANCE.get()),
                 side, Math.toRadians(WorldConfig.RAID_CAMP_SIDE_SPREAD.get()));
+    }
+
+    /**
+     * The distance from the heart of the farthest spawn position of a wave, with the values of the config.
+     *
+     * @param walls the walls of the village
+     * @return the distance in blocks
+     */
+    public static double farthest(VillageWalls walls) {
+        int min = WorldConfig.RAID_SPAWN_MIN_DISTANCE.get();
+        double reach = IntStream.range(0, SIDES).mapToDouble(i -> walls.reach(i * 2 * Math.PI / SIDES)).max().orElse(0);
+        return Math.max(min, reach + WALL_DISTANCE) + Math.max(0, WorldConfig.RAID_SPAWN_MAX_DISTANCE.get() - min);
     }
 
     /**
@@ -151,16 +168,15 @@ public final class RaidSpawns {
      * A spawn position in a ring around a heart.
      *
      * @param level       the level
-     * @param heart       the position of the heart
-     * @param approaches  the positions outside the gates of the village
+     * @param walls       the walls of the village
      * @param random      the random source
      * @param minDistance the inner radius of the ring, in blocks
      * @param maxDistance the outer radius of the ring, in blocks
      * @return a good position (the position of the feet), or empty if the method finds none
      */
-    public static Optional<BlockPos> find(ServerLevel level, BlockPos heart, List<BlockPos> approaches,
-            RandomSource random, int minDistance, int maxDistance) {
-        return find(level, heart, approaches, random, minDistance, maxDistance, OptionalDouble.empty(), 0.0);
+    public static Optional<BlockPos> find(ServerLevel level, VillageWalls walls, RandomSource random, int minDistance,
+            int maxDistance) {
+        return find(level, walls, random, minDistance, maxDistance, OptionalDouble.empty(), 0.0);
     }
 
     /**
@@ -168,8 +184,7 @@ public final class RaidSpawns {
      * the tries go in random directions: a wave always gets the best position that the search finds.
      *
      * @param level       the level
-     * @param heart       the position of the heart
-     * @param approaches  the positions outside the gates of the village
+     * @param walls       the walls of the village
      * @param random      the random source
      * @param minDistance the inner radius of the ring, in blocks
      * @param maxDistance the outer radius of the ring, in blocks
@@ -177,13 +192,15 @@ public final class RaidSpawns {
      * @param spread      the largest angle from the direction of the side, in radians
      * @return a good position (the position of the feet), or empty if the method finds none
      */
-    public static Optional<BlockPos> find(ServerLevel level, BlockPos heart, List<BlockPos> approaches,
-            RandomSource random, int minDistance, int maxDistance, OptionalDouble side, double spread) {
+    public static Optional<BlockPos> find(ServerLevel level, VillageWalls walls, RandomSource random, int minDistance,
+            int maxDistance, OptionalDouble side, double spread) {
+        BlockPos heart = walls.heart();
         int paths = 0;
         Map<Check, Integer> rejected = new EnumMap<>(Check.class);
         for (int i = 0; i < TRIES && paths < MAX_PATHS; i++) {
             double angle = angle(random, side, spread, i);
-            double distance = minDistance + random.nextDouble() * (maxDistance - minDistance);
+            double distance = Math.max(minDistance, walls.reach(angle) + WALL_DISTANCE)
+                    + random.nextDouble() * (maxDistance - minDistance);
             BlockPos pos = surface(level, heart.getX() + Mth.floor(Math.cos(angle) * distance),
                     heart.getZ() + Mth.floor(Math.sin(angle) * distance));
             Check check = check(level, pos);
@@ -191,7 +208,8 @@ public final class RaidSpawns {
                 rejected.merge(check, 1, Integer::sum);
                 continue;
             }
-            BlockPos target = approaches.stream().min(Comparator.comparingDouble(pos::distSqr)).orElse(heart);
+            BlockPos target = walls.nextGates(pos).stream().map(VillageExits.Approach::point)
+                    .min(Comparator.comparingDouble(pos::distSqr)).orElse(heart);
             paths++;
             if (canWalk(level, pos, target)) {
                 return Optional.of(pos);
@@ -270,11 +288,11 @@ public final class RaidSpawns {
      * @return true if the path reaches the target
      */
     public static boolean canWalk(ServerLevel level, BlockPos from, BlockPos to) {
-        Pillager walker = EntityType.PILLAGER.create(level);
+        Pillager walker = EntityType.PILLAGER.create(level, EntitySpawnReason.EVENT);
         if (walker == null) {
             return false;
         }
-        walker.moveTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, 0.0F, 0.0F);
+        walker.snapTo(from.getX() + 0.5, from.getY(), from.getZ() + 0.5, 0.0F, 0.0F);
         walker.setOnGround(true);
         WalkNodeEvaluator evaluator = new WalkNodeEvaluator();
         evaluator.setCanPassDoors(true);

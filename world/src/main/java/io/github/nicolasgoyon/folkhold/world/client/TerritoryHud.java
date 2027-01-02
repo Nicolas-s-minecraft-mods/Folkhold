@@ -17,7 +17,7 @@ import java.util.function.ToIntFunction;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -44,7 +44,7 @@ public final class TerritoryHud {
     private TerritoryHud() {
     }
 
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (minecraft.options.hideGui || minecraft.getDebugOverlay().showDebugScreen() || player == null) {
@@ -74,7 +74,8 @@ public final class TerritoryHud {
     }
 
     /**
-     * The size of the panel now, or empty when the panel does not show (client option off, or no territory).
+     * The size of the panel now, or empty when the panel does not show (client option off, no territory, or a
+     * building workshop).
      *
      * @param font   the font
      * @param player the player
@@ -82,7 +83,7 @@ public final class TerritoryHud {
      */
     static Optional<HudLayout.Size> size(Font font, LocalPlayer player) {
         TerritoryStatusPayload status = ClientTerritory.get();
-        if (!ClientConfig.get().showTerritoryHud || status.faction().isEmpty()) {
+        if (!ClientConfig.get().showTerritoryHud || status.faction().isEmpty() || ClientWorkshop.isActive()) {
             return Optional.empty();
         }
         return Optional.of(size(font::width, lines(player, status), status.factionColor() >= 0));

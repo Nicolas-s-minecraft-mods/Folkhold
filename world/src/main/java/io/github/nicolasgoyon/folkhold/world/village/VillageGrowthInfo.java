@@ -11,7 +11,6 @@ import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSite;
 import io.github.nicolasgoyon.folkhold.world.construction.BuilderSites;
 import io.github.nicolasgoyon.folkhold.world.network.VillageInfoPayload.Row;
-import io.github.nicolasgoyon.folkhold.world.network.VillageInfoPayload.Section;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.settlement.LevelTables;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementLevels;
@@ -59,13 +58,13 @@ public final class VillageGrowthInfo {
     }
 
     /**
-     * The growth section of a village.
+     * The rows of the growth of a village.
      *
      * @param heart      the village heart
      * @param settlement the settlement of the village
-     * @return the section
+     * @return the rows
      */
-    public static Section growthSection(VillageHeartBlockEntity heart, Settlement settlement) {
+    public static List<Row> growthRows(VillageHeartBlockEntity heart, Settlement settlement) {
         List<Row> rows = new ArrayList<>();
         LevelTable table = LevelTables.get();
         int level = settlement.level();
@@ -97,7 +96,7 @@ public final class VillageGrowthInfo {
             rows.add(new Row(Component.translatable(KEY + "new_home"), isBad(home)
                     ? value.copy().withColor(TEXT_BAD) : value));
         }
-        return new Section(Component.translatable(KEY + "growth"), rows);
+        return rows;
     }
 
     /**

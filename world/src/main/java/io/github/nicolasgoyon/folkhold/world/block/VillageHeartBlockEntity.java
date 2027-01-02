@@ -1,6 +1,7 @@
 package io.github.nicolasgoyon.folkhold.world.block;
 
-import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlockEntity;
+import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.core.data.TagValues;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.Job;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobAssignment;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
@@ -9,6 +10,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.faction.VillageNames;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.GarrisonTraits;
 import io.github.nicolasgoyon.folkhold.core.sim.garrison.PostAssignment;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
+import io.github.nicolasgoyon.folkhold.core.sim.village.BuildingRebuild;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.VillageSize;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
@@ -44,11 +46,14 @@ import io.github.nicolasgoyon.folkhold.world.village.Garrison;
 import io.github.nicolasgoyon.folkhold.world.village.GarrisonRole;
 import io.github.nicolasgoyon.folkhold.world.village.GroundTrapFill;
 import io.github.nicolasgoyon.folkhold.world.village.Handymen;
+import io.github.nicolasgoyon.folkhold.world.village.HangingGround;
+import io.github.nicolasgoyon.folkhold.world.village.RaidHunts;
 import io.github.nicolasgoyon.folkhold.world.village.RaidShelters;
 import io.github.nicolasgoyon.folkhold.world.village.RingWall;
 import io.github.nicolasgoyon.folkhold.world.village.RoundGuards;
 import io.github.nicolasgoyon.folkhold.world.village.StoneWall;
 import io.github.nicolasgoyon.folkhold.world.village.StrandedVillagers;
+import io.github.nicolasgoyon.folkhold.world.village.VillageBedHalves;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBraziers;
 import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
@@ -61,14 +66,20 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageLand;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLayout;
 import io.github.nicolasgoyon.folkhold.world.village.VillageMarket;
 import io.github.nicolasgoyon.folkhold.world.village.VillagePens;
+import io.github.nicolasgoyon.folkhold.world.village.VillageRaids;
+import io.github.nicolasgoyon.folkhold.world.village.VillageRebuild;
 import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.VillageSizes;
 import io.github.nicolasgoyon.folkhold.world.village.VillageTickets;
+import io.github.nicolasgoyon.folkhold.world.village.VillageWalls;
+import io.github.nicolasgoyon.folkhold.world.village.WallGates;
+import io.github.nicolasgoyon.folkhold.world.village.WallRings;
 import io.github.nicolasgoyon.folkhold.world.village.WallStations;
 import io.github.nicolasgoyon.folkhold.world.village.WallZones;
 import io.github.nicolasgoyon.folkhold.world.village.WarHorn;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.IdleVillagers;
 import io.github.nicolasgoyon.folkhold.world.village.schedule.VillageWorkers;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePlanVersion;
@@ -92,25 +103,24 @@ import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BellBlock;
@@ -118,7 +128,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -188,6 +201,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private static final String MARKET_PLOT_TAG = "MarketPlot";
     private static final String LAND_TAG = "LandPieces";
     private static final String LAST_HOME_TAG = "LastHomeTick";
+    private static final String LAST_REBUILD_TAG = "LastRebuildTick";
     private static final String GROWN_HOMES_TAG = "GrownHomes";
     private static final String STONE_WALL_TAG = "StoneWall";
     private static final String RING_WALL_TAG = "RingWall";
@@ -200,6 +214,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private String factionId;
     /** A guard on night watch stays at this distance from the gate, toward the heart. */
     private static final int GATE_WATCH_DISTANCE = 2;
+    /** The largest distance of the job sign of a job of the water to the water, in blocks. */
+    private static final int WATER_REACH = 30;
     /** A faction golem guards a gate at this distance from the middle of the gate, toward the heart. */
     private static final int GOLEM_GATE_DISTANCE = 4;
     /** The first distance of a guard station from a gate or a tower post, toward the heart, in blocks. */
@@ -239,6 +255,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /** The zones of the wall where the villagers do not walk, or null before the first use. Not saved. */
     @Nullable
     private WallZones wallZones;
+    /** The gates of the walls, or null before the first use. Not saved. */
+    @Nullable
+    private WallGates wallGates;
     /**
      * The beds with no way from their villagers, with the game time of the end of the rule (see
      * {@link VillageHomes#reroute}). The map is not saved.
@@ -277,7 +296,10 @@ public class VillageHeartBlockEntity extends BlockEntity {
     private final RingWall.State ringWall = new RingWall.State();
     /** The game time of the start of the last new home of the growth, or -1 with no such home. */
     private long lastHomeTick = -1;
-    /** The fields and the mills that the builders of the village started outside the palisade (see {@link VillageLand}). */
+    private long lastRebuildTick = BuildingRebuild.NEVER;
+    /**
+     * The fields and the mills that the builders of the village started outside the palisade (see {@link VillageLand}).
+     */
     private final List<VillageReference.Piece> landPieces = new ArrayList<>();
     /** The positions of the last repairs, with the game time of their end. Not saved. */
     private final Map<BlockPos, Long> repaired = new HashMap<>();
@@ -426,7 +448,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         offense.count++;
         offense.lastTick = now;
-        Reputations.apply(player.server, player, factionId, villageId.toString(),
+        Reputations.apply(player.level().getServer(), player, factionId, villageId.toString(),
                 WorldConfig.REPUTATION_OFFENSE.get());
         if (offense.count == 1) {
             warn(player);
@@ -447,7 +469,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 .filter(FactionUnit::canSpeak)
                 .min((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player)))
                 .orElse(null);
-        Component name = speaker != null ? speaker.getDisplayName() : Component.translatable("entity.folkhold_world.guard");
+        Component name = speaker != null ? speaker.getDisplayName()
+                : Component.translatable("entity.folkhold_world.guard");
         Notices.send(player, Component.translatable("message.folkhold_world.warning", name),
                 Component.translatable("message.folkhold_world.warning.details"), Notices.Tone.BAD);
         if (speaker != null) {
@@ -746,6 +769,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * The posts with a job that trades come first (see {@link JobPosts#order}). A heart with no village structure has
      * no homes to find: its posts stay unknown, and the village keeps the job slots of its level. All the beds of its
      * scan are its home beds.
+     *
+     * <p>In a village with a free outline, a post of a job of the water (see {@link Job#nearWater}) with water near its
+     * sign makes the settlement a settlement next to water, for all its life.
      */
     public void recordJobPosts() {
         if (!(level instanceof ServerLevel serverLevel) || !layout.isScanned()) {
@@ -763,7 +789,27 @@ public class VillageHeartBlockEntity extends BlockEntity {
             if (settlement.setJobPosts(Optional.of(posts))) {
                 SettlementData.get(serverLevel.getServer()).setDirty();
             }
+            if (!settlement.nearWater() && !reference.get().grounds().isEmpty() && posts.stream()
+                    .anyMatch(post -> isAtWater(serverLevel, post))) {
+                settlement.setNearWater(true);
+                SettlementData.get(serverLevel.getServer()).setDirty();
+            }
         });
+    }
+
+    /**
+     * True if a post has a job of the water and the surface of water is {@link #WATER_REACH} blocks from its sign or
+     * less.
+     */
+    private static boolean isAtWater(ServerLevel level, JobPosts.Post post) {
+        Job job = EconomyData.jobs().get(post.jobId());
+        if (job == null || !job.nearWater()) {
+            return false;
+        }
+        BlockPos sign = new BlockPos(post.x(), post.y(), post.z());
+        return BlockPos.betweenClosedStream(sign.offset(-WATER_REACH, 0, -WATER_REACH),
+                sign.offset(WATER_REACH, 0, WATER_REACH)).anyMatch(pos -> level.isLoaded(pos) && level.getFluidState(
+                        level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, pos).below()).is(FluidTags.WATER));
     }
 
     /**
@@ -799,20 +845,16 @@ public class VillageHeartBlockEntity extends BlockEntity {
         });
     }
 
-    /** Writes the job of a post and its icon on its job sign. Returns false when the sign is not there. */
+    /** Puts the sign of the job of a post in the place of its job sign. Returns false when the sign is not there. */
     private boolean writeJobSign(ServerLevel serverLevel, JobPosts.Post post) {
         BlockPos pos = new BlockPos(post.x(), post.y(), post.z());
-        if (!serverLevel.isLoaded(pos) || !(serverLevel.getBlockEntity(pos) instanceof JobSignBlockEntity sign)) {
+        Optional<String> old = serverLevel.isLoaded(pos) ? JobSigns.jobAt(serverLevel, pos) : Optional.empty();
+        if (old.isEmpty()) {
             return false;
         }
-        Job job = EconomyData.jobs().get(post.jobId());
-        ResourceLocation icon = job == null || job.recipe().outputs().isEmpty() ? null
-                : ResourceLocation.tryParse(job.recipe().outputs().get(0).item());
-        String prefix = FolkholdWorld.MOD_ID + ":";
-        String signJob = post.jobId().startsWith(prefix) ? post.jobId().substring(prefix.length()) : post.jobId();
         FolkholdWorld.LOGGER.info("Village {}: the job post at {} gets the job {} (job of the sign: '{}')",
-                worldPosition, pos, post.jobId(), sign.job());
-        sign.setJob(signJob, icon);
+                worldPosition, pos, post.jobId(), old.get());
+        JobSignBlock.setJob(serverLevel, pos, post.jobId());
         layout.setJob(pos, post.jobId());
         return true;
     }
@@ -821,7 +863,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * Removes the trees of the village, replaces its powder snow with snow blocks, and fills its ground traps, once,
      * before its first garrison (see {@link VillageClearing} and {@link GroundTrapFill}). Each of the 3 steps occurs
      * once, and a call does one step at most: the large reads of blocks do not occur in the same tick. A heart with no
-     * village structure has nothing to clear. The heart waits while a chunk of a step is not ready. The fill of the
+     * village structure has nothing to clear. The first step also gives the two halves to each bed (see
+     * {@link VillageBedHalves}). The heart waits while a chunk of a step is not ready. The fill of the
      * ground traps applies only in a world of the plan version {@link PlanVersion#GROUND_TRAPS} or later: the villages
      * of an older world keep their ground. The water rule of the fill (the removal of the currents and the leaks)
      * applies only in a world of the plan version {@link PlanVersion#WATER_CURRENTS} or later. The plaza rule of the
@@ -829,9 +872,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * {@link PlanVersion#PLAZA_WATER} or later. The column rule of the fill (a cover of a water cell fills its column)
      * applies only in a world of the plan version {@link PlanVersion#COVER_COLUMNS} or later. The solid rule of the
      * fill (a block with no support below it does not fall) applies only in a world of the plan version
-     * {@link PlanVersion#SOLID_COVERS} or later. The exit rule of the fill (the dry rule of the check and the stairs out
-     * of the low places) applies only in a world of the plan version {@link PlanVersion#GROUND_EXITS} or later. A
-     * village with no template piece, for example a palisade of a test, gets no fill.
+     * {@link PlanVersion#SOLID_COVERS} or later. The exit rule of the fill (the dry rule of the check and the stairs
+     * out of the low places) applies only in a world of the plan version {@link PlanVersion#GROUND_EXITS} or later. In
+     * a world of the plan version {@link PlanVersion#HANGING_GROUND} or later, the heart first holds the natural sand
+     * and gravel with no support (see {@link HangingGround}). A village with no template piece, for example a palisade
+     * of a test, gets no fill.
      *
      * @param serverLevel the level of the heart
      */
@@ -848,6 +893,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
             Optional<Integer> removed = VillageClearing.clear(serverLevel, worldPosition, reference.get());
             if (removed.isPresent()) {
                 FolkholdWorld.LOGGER.debug("Village {}: {} blocks of trees removed", worldPosition, removed.get());
+                int halves = VillageBedHalves.restore(serverLevel, worldPosition, reference.get());
+                FolkholdWorld.LOGGER.debug("Village {}: {} halves of beds restored", worldPosition, halves);
                 cleared = true;
                 setChanged();
             }
@@ -866,14 +913,18 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         if (!groundFilled) {
             if (VillagePlanVersion.atLeast(PlanVersion.GROUND_TRAPS) && !reference.get().pieces().isEmpty()) {
+                int held = VillagePlanVersion.atLeast(PlanVersion.HANGING_GROUND)
+                        ? HangingGround.hold(serverLevel, worldPosition, reference.get()) : 0;
+                FolkholdWorld.LOGGER.debug("Village {}: {} blocks of hanging ground held", worldPosition, held);
                 GroundTrapFill.Report report = GroundTrapFill.fill(serverLevel, worldPosition, reference.get(),
                         VillagePlanVersion.atLeast(PlanVersion.WATER_CURRENTS),
                         VillagePlanVersion.atLeast(PlanVersion.PLAZA_WATER),
                         VillagePlanVersion.atLeast(PlanVersion.COVER_COLUMNS),
                         VillagePlanVersion.atLeast(PlanVersion.SOLID_COVERS),
                         VillagePlanVersion.atLeast(PlanVersion.GROUND_EXITS));
-                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps, {} stairs and {} water "
-                        + "changes in {} rounds, {} trap cells and {} currents and leaks after the fill", worldPosition,
+                FolkholdWorld.LOGGER.info("Village {}: {} ground trap cells, {} covers, {} steps, {} stairs and {} "
+                        + "water changes in {} rounds, {} trap cells and {} currents and leaks after the "
+                        + "fill", worldPosition,
                         report.before(), report.covers(), report.steps(), report.stairs(), report.water(),
                         report.rounds(), report.after(), report.wet());
             }
@@ -1021,15 +1072,16 @@ public class VillageHeartBlockEntity extends BlockEntity {
         List<BlockPos> anchors = catAnchors();
         for (int i = 0; i < missing; i++) {
             BlockPos anchor = anchors.get((cats.size() + i) % anchors.size());
-            VillageCat cat = ModEntities.VILLAGE_CAT.get().create(serverLevel);
+            VillageCat cat = ModEntities.VILLAGE_CAT.get().create(serverLevel, EntitySpawnReason.EVENT);
             if (cat == null) {
                 continue;
             }
-            cat.moveTo(anchor.getX() + 0.5, anchor.getY(), anchor.getZ() + 0.5,
-                    serverLevel.random.nextFloat() * 360.0F, 0.0F);
+            cat.snapTo(anchor.getX() + 0.5, anchor.getY(), anchor.getZ() + 0.5,
+                    serverLevel.getRandom().nextFloat() * 360.0F, 0.0F);
             cat.setAnchorPos(anchor);
             cat.setVillagePos(worldPosition);
-            EventHooks.finalizeMobSpawn(cat, serverLevel, serverLevel.getCurrentDifficultyAt(anchor), MobSpawnType.STRUCTURE, null);
+            EventHooks.finalizeMobSpawn(cat, serverLevel, serverLevel.getCurrentDifficultyAt(anchor),
+                    EntitySpawnReason.STRUCTURE, null);
             serverLevel.addFreshEntity(cat);
         }
         catsSpawned = true;
@@ -1041,8 +1093,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * Creates the missing villagers of the village: the inhabitants ({@link VillageFolk#inhabitantCount}) with the
      * professions of the settlement ({@link VillageFolk#professions}). When the jobs change, the inhabitants get the
      * new professions at once ({@link VillageFolk#assign}). Then the inhabitants get their beds ({@link VillageHomes})
-     * and the workers get the places of their daily schedule ({@link VillageWorkers}) and the skill level of their posts
-     * ({@link WorkerSkills}).
+     * and the workers get the places of their daily schedule ({@link VillageWorkers}) and the skill level of their
+     * posts ({@link WorkerSkills}).
      *
      * <ul>
      *   <li>The villagers appear in groups of {@link #VILLAGER_GROUP} at most, one group at each call. A large
@@ -1072,8 +1124,10 @@ public class VillageHeartBlockEntity extends BlockEntity {
                 wanted.add(seats.get(i).profession());
             }
         }
-        List<VillagerProfession> missingInhabitants = VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
+        List<VillagerProfession> missingInhabitants =
+                VillageFolk.assign(VillageFolk.members(serverLevel, worldPosition),
                 wanted);
+        VillageHomes.freeEmptyBeds(serverLevel, worldPosition, homeBedList());
         VillageHomes.claim(serverLevel, worldPosition, inhabitants, seats, beds, noWayBeds.keySet(), homeBedList());
         VillageHomes.lieDown(serverLevel, inhabitants);
         List<PathfinderMob> mobs = new ArrayList<>(inhabitants);
@@ -1244,8 +1298,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         }
         Optional<VillageReference> rings = ringWall.reference(serverLevel);
         return Optional.ofNullable(repairReference)
-                .map(reference -> stoneWall.apply(reference.withReplaced(grownHomes)))
-                .map(reference -> rings.map(reference::with).orElse(reference));
+                .map(stoneWall::apply)
+                .map(reference -> rings.map(reference::with).orElse(reference))
+                .map(reference -> reference.withReplaced(grownHomes));
     }
 
     /**
@@ -1264,8 +1319,10 @@ public class VillageHeartBlockEntity extends BlockEntity {
      */
     public void onRingWallChanged(ServerLevel serverLevel) {
         wallZones = null;
+        wallGates = null;
         tradePlaceCache = null;
-        VillageHearts.register(serverLevel, worldPosition, repairReference(serverLevel).flatMap(VillageReference::area));
+        VillageHearts.register(serverLevel, worldPosition,
+                repairReference(serverLevel).flatMap(VillageReference::area));
         setChanged();
     }
 
@@ -1280,29 +1337,32 @@ public class VillageHeartBlockEntity extends BlockEntity {
     /** The parts of the stone wall changed: the zones of the wall come again from the reference. */
     public void onStoneWallChanged() {
         wallZones = null;
+        wallGates = null;
         setChanged();
     }
 
     /**
-     * The homes of the village structure that grow in place: the piece of the step of each home (see
-     * {@link VillageGrowth}). The reference of the repairs has these pieces (see {@link #repairReference}).
+     * The homes of the village structure with another piece: the piece of the step of each home that grows in place
+     * (see {@link VillageGrowth}), and the new piece of each rebuilt building (see {@link VillageRebuild}). The
+     * reference of the repairs has these pieces (see {@link #repairReference}).
      *
-     * @return the pieces, in the order of their first growth
+     * @return the pieces, in the order of their last change
      */
     public List<VillageReference.Piece> grownHomes() {
         return Collections.unmodifiableList(grownHomes);
     }
 
     /**
-     * Records the piece of the next step of a home that grows in place. The piece takes the place of the piece of the
-     * home with the same origin and the same turn.
+     * Records the piece of the next step of a home that grows in place, or the new piece of a rebuilt building. The
+     * piece takes the place of the piece with the same origin and the same turn.
      *
-     * @param piece the piece of the step
+     * @param piece the new piece
      */
     public void addGrownHome(VillageReference.Piece piece) {
         grownHomes.removeIf(found -> found.origin().equals(piece.origin()) && found.rotation() == piece.rotation());
         grownHomes.add(piece);
         wallZones = null;
+        wallGates = null;
         setChanged();
     }
 
@@ -1333,6 +1393,21 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
+     * The gates of the walls of the village, from the structure pieces of the village.
+     *
+     * @param serverLevel the level of the heart
+     * @return the gates, or {@link WallGates#NONE} for a heart outside a village structure
+     */
+    public WallGates wallGates(ServerLevel serverLevel) {
+        if (wallGates == null) {
+            wallGates = repairReference(serverLevel)
+                    .map(reference -> WallGates.of(serverLevel, reference))
+                    .orElse(WallGates.NONE);
+        }
+        return wallGates;
+    }
+
+    /**
      * The positions of the fence gates of the gates of the village (see {@link VillageLayout#gates}), as a set of
      * {@link BlockPos#asLong} values. The set follows the last scan of the layout. The path finder of the villagers
      * reads it (see {@link FolkNavigation}).
@@ -1359,6 +1434,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
         repairReference = reference;
         repairReferenceSearched = true;
         wallZones = null;
+        wallGates = null;
         tradePlaceCache = null;
         if (level != null) {
             VillageHearts.register(level, worldPosition,
@@ -1428,6 +1504,21 @@ public class VillageHeartBlockEntity extends BlockEntity {
      */
     public long lastHomeTick() {
         return lastHomeTick;
+    }
+
+    /**
+     * The game time of the start of the last rebuild of a building (see {@link VillageRebuild}).
+     *
+     * @return the game time, or {@link BuildingRebuild#NEVER}
+     */
+    public long lastRebuildTick() {
+        return lastRebuildTick;
+    }
+
+    /** Records the start of a rebuild. */
+    public void setLastRebuildTick(long tick) {
+        lastRebuildTick = tick;
+        setChanged();
     }
 
     /** Records the start of a new home of the growth. */
@@ -1582,9 +1673,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *       post) watch the gates. A gate with an entity in it, or on the path of a mob near it, stays open (see
      *       {@link UsePassageGoal#isFree}). Thus a gate does not close on a villager that walks through it to its
      *       bed. The check of the heart closes this gate when it is free (see {@link #closeGates}).</li>
-     *   <li>Day: the gates open, and the guards go back to their day stations (see {@link #assignStations()}). In a village with no handymen, the
-     *       braziers go out. In a village with handymen, the braziers burn until the handymen put them out in the
-     *       morning (see {@link VillageBraziers}).</li>
+     *   <li>Day: the gates open, and the guards go back to their day stations (see {@link #assignStations()}). In a
+     *       village with no handymen, the braziers go out. In a village with handymen, the braziers burn until the
+     *       handymen put them out in the morning (see {@link VillageBraziers}).</li>
      *   <li>A campfire of the layout becomes a brazier of the block library, which does not burn the entities.</li>
      * </ul>
      *
@@ -1620,9 +1711,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * Closes the open fence gates of the gates of the village at night, at each check of the heart in a calm
      * village. A gate with an entity in it, or on the path of a mob near it, stays open (see
      * {@link UsePassageGoal#isFree}). A gate with a monster or a raider at {@value #GATE_ENEMY_DISTANCE} blocks or
-     * nearer also stays open: a raider keeps the gate that it forced. Thus a gate stays closed at night when the mob that opened it did not close it,
-     * for example a unit with an entity near the gate at the end of its goal. A villager or a unit with a path through
-     * the gate opens it again.
+     * nearer also stays open: a raider keeps the gate that it forced. Thus a gate stays closed at night when the mob
+     * that opened it did not close it, for example a unit with an entity near the gate at the end of its goal. A
+     * villager or a unit with a path through the gate opens it again.
      *
      * @return the number of fence gates that the heart closed
      */
@@ -1662,7 +1753,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * to the handymen: in the evening they light the braziers, in the morning they put them out.
      */
     private void updateBraziers(ServerLevel serverLevel) {
-        VillageBraziers.Period period = VillageBraziers.period(serverLevel.getDayTime(), nightMode);
+        VillageBraziers.Period period = VillageBraziers.period(serverLevel.getOverworldClockTime(), nightMode);
         if (period != brazierPeriod) {
             brazierPeriod = period;
             if (period == VillageBraziers.Period.DAY) {
@@ -1683,7 +1774,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *
      * <ul>
      *   <li>A guard with a station watches the gate of the wall of its station that is nearest to its station. The
-     *       wall of a gate and of a station comes from {@link WallStations#walls}. Thus the guard does not go
+     *       wall of a gate and of a station comes from {@link #walls}. Thus the guard does not go
      *       through the gates of the other walls at the start of the night, and the heart can close them.</li>
      *   <li>A guard with no station, or with a station on a wall with no gate, watches the gates of the village in
      *       turn.</li>
@@ -1731,11 +1822,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
             BlockPos middle = gate.get(gate.size() / 2);
             gates.add(middle.atY(gate.stream().mapToInt(BlockPos::getY).min().orElse(middle.getY())));
         }
-        List<BlockPos> sources = new ArrayList<>(stations.stream().map(Station::source).toList());
-        sources.addAll(gates);
-        int[] walls = WallStations.walls(
-                sources.stream().mapToInt(source -> source.getX() - worldPosition.getX()).toArray(),
-                sources.stream().mapToInt(source -> source.getZ() - worldPosition.getZ()).toArray());
+        List<Station> sources = new ArrayList<>(stations);
+        gates.forEach(gate -> sources.add(new Station(gate, gate, true)));
+        int[] walls = walls(sources);
         Map<BlockPos, BlockPos> watches = new HashMap<>();
         for (int i = 0; i < stations.size(); i++) {
             BlockPos station = stations.get(i).pos();
@@ -1756,7 +1845,7 @@ public class VillageHeartBlockEntity extends BlockEntity {
      *       route is the list of the stations in the order of their angle around the heart (see
      *       {@link #advanceRounds()}). At least one guard keeps a station, and a route has 3 stations or more. A guard
      *       on a round keeps its station of the route, else it starts at its own part of the route.</li>
-     *   <li>The other guards, in the order of their UUIDs, go to the walls: the first wall and each ring. Each wall
+     *   <li>The other guards, in the order of their UUIDs, go to the walls (see {@link #walls}). Each wall
      *       gets a share of the guards in proportion to its stations, and 1 guard at least (see
      *       {@link WallStations}). The guards of a wall share its stations in turn, the gates first: each station of
      *       the wall gets a guard before a station gets a second guard.</li>
@@ -1803,13 +1892,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * The stations of each wall: the first wall, then each ring (see {@link WallStations#walls}). Each list has the
-     * stations of the gates first, then the stations of the towers.
+     * The stations of each wall (see {@link #walls}). Each list has the stations of the gates first, then the stations
+     * of the towers.
      */
     private List<List<Station>> stationWalls(List<Station> stations) {
-        int[] walls = WallStations.walls(
-                stations.stream().mapToInt(station -> station.source().getX() - worldPosition.getX()).toArray(),
-                stations.stream().mapToInt(station -> station.source().getZ() - worldPosition.getZ()).toArray());
+        int[] walls = walls(stations);
         List<List<Station>> result = new ArrayList<>();
         for (int i = 0; i < stations.size(); i++) {
             while (result.size() <= walls[i]) {
@@ -1820,7 +1907,33 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return result;
     }
 
-    /** The stations of each wall, the first wall first (see {@link #assignStations()}). For the tests. */
+    /**
+     * The index of the wall of the gate or the tower of each station.
+     *
+     * <ul>
+     *   <li>In a village with a free outline, 0 is for the inner walls: they have openings, thus they are one group.
+     *       The closed walls have the next indexes, from the heart to the outer wall (see {@link WallRings}).</li>
+     *   <li>In another village, 0 is the first wall, and the rings have the next indexes (see
+     *       {@link WallStations#walls}).</li>
+     * </ul>
+     */
+    private int[] walls(List<Station> stations) {
+        if (level instanceof ServerLevel serverLevel) {
+            WallZones zones = wallZones(serverLevel);
+            int closed = zones.grounds().size();
+            if (closed > 0) {
+                WallRings rings = zones.rings(gateSet(), worldPosition);
+                // A tower stands in the ground of its closed wall.
+                return stations.stream().mapToInt(station -> station.gate() ? rings.wallOf(station.source())
+                        : Math.min(closed, rings.region(station.source()) + 1)).toArray();
+            }
+        }
+        return WallStations.walls(
+                stations.stream().mapToInt(station -> station.source().getX() - worldPosition.getX()).toArray(),
+                stations.stream().mapToInt(station -> station.source().getZ() - worldPosition.getZ()).toArray());
+    }
+
+    /** The stations of each wall, the first wall first (see {@link #walls}). For the tests. */
     public List<List<BlockPos>> guardStationsByWall() {
         return stationWalls(stations()).stream().map(wall -> wall.stream().map(Station::pos).toList()).toList();
     }
@@ -1926,13 +2039,14 @@ public class VillageHeartBlockEntity extends BlockEntity {
 
     /**
      * The first station position toward the heart from a gate or a post, see {@link #guardStations()}. The search
-     * follows the main axis toward the heart first, then the other axis. A tower in a corner of the wall can have its
-     * stair on one axis.
+     * follows the way in of a gate of a wall, then the main axis toward the heart, then the other axis. A tower in a
+     * corner of the wall can have its stair on one axis.
      */
     private Optional<BlockPos> station(BlockPos from) {
         int dx = Integer.signum(worldPosition.getX() - from.getX());
         int dz = Integer.signum(worldPosition.getZ() - from.getZ());
         List<BlockPos> steps = new ArrayList<>();
+        wallOut(from).ifPresent(out -> steps.add(BlockPos.ZERO.relative(out.getOpposite())));
         BlockPos alongX = new BlockPos(dx, 0, 0);
         BlockPos alongZ = new BlockPos(0, 0, dz);
         boolean xFirst = Math.abs(worldPosition.getX() - from.getX()) >= Math.abs(worldPosition.getZ() - from.getZ());
@@ -1978,12 +2092,16 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     /**
-     * The fence gates of the village at the floor level: the fence gates with no fence gate of the village below them.
-     * A gate can have fence gates stacked in its opening, and the stacked fence gates are above the floor.
+     * The fence gates that the guards watch, at the floor level: the fence gates of the walls with no fence gate of the
+     * village below them. A gate can have fence gates stacked in its opening, and the stacked fence gates are above the
+     * floor. The fence gate of a pen is not a gate of a wall. A village with no gate of a wall gives all its fence
+     * gates.
      */
-    private List<BlockPos> floorGates() {
+    public List<BlockPos> floorGates() {
         List<BlockPos> gates = layout.gates();
-        return gates.stream().filter(gate -> !gates.contains(gate.below())).toList();
+        List<BlockPos> floor = gates.stream().filter(gate -> !gates.contains(gate.below())).toList();
+        List<BlockPos> walls = floor.stream().filter(gate -> wallOut(gate).isPresent()).toList();
+        return walls.isEmpty() ? floor : walls;
     }
 
     /**
@@ -1996,8 +2114,20 @@ public class VillageHeartBlockEntity extends BlockEntity {
         return towardHeart(gate, GATE_WATCH_DISTANCE);
     }
 
-    /** The position at the given distance from a gate block, toward the heart, on the main axis to the heart. */
+    /** The way out of a gate of a wall, empty for another fence gate. */
+    private Optional<Direction> wallOut(BlockPos gate) {
+        return level instanceof ServerLevel serverLevel ? wallGates(serverLevel).out(gate) : Optional.empty();
+    }
+
+    /**
+     * The position at the given distance from a gate block, in the village: on the way in of a gate of a wall, else on
+     * the main axis to the heart.
+     */
     private BlockPos towardHeart(BlockPos gate, int distance) {
+        Optional<Direction> out = wallOut(gate);
+        if (out.isPresent()) {
+            return gate.relative(out.get().getOpposite(), distance);
+        }
         int dx = worldPosition.getX() - gate.getX();
         int dz = worldPosition.getZ() - gate.getZ();
         if (Math.abs(dx) >= Math.abs(dz)) {
@@ -2064,6 +2194,11 @@ public class VillageHeartBlockEntity extends BlockEntity {
      */
     void setBreaker(ServerPlayer player) {
         breaker = player;
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        onDestroyed();
     }
 
     /**
@@ -2135,14 +2270,14 @@ public class VillageHeartBlockEntity extends BlockEntity {
         int rotationSeconds = WorldConfig.ARCHER_ROTATION_SECONDS.get();
         if (rotationSeconds > 0 && heart.alertState == AlertState.CALM && heart.layout.isScanned()
                 && time % ROTATION_INTERVAL == 0) {
-            heart.rotateArchers(level.random, (double) ROTATION_INTERVAL / (rotationSeconds * 20.0));
+            heart.rotateArchers(level.getRandom(), (double) ROTATION_INTERVAL / (rotationSeconds * 20.0));
         }
-        if (heart.layout.isScanned() && level.isNight() != heart.nightMode) {
-            heart.applyDayNight(level.isNight());
+        if (heart.layout.isScanned() && level.isDarkOutside() != heart.nightMode) {
+            heart.applyDayNight(level.isDarkOutside());
         } else if (heart.layout.isScanned() && heart.nightMode && heart.alertState == AlertState.CALM) {
             heart.closeGates();
         }
-        if (heart.layout.isScanned() && !level.isNight() && heart.alertState == AlertState.CALM) {
+        if (heart.layout.isScanned() && !level.isDarkOutside() && heart.alertState == AlertState.CALM) {
             heart.advanceRounds();
         }
         if (heart.layout.isScanned() && level instanceof ServerLevel serverLevel) {
@@ -2156,20 +2291,27 @@ public class VillageHeartBlockEntity extends BlockEntity {
                     && VillageRepairs.check(serverLevel, heart).isEmpty()
                     && VillageGrowth.check(serverLevel, heart).isEmpty()
                     && StoneWall.check(serverLevel, heart).isEmpty()
-                    && RingWall.check(serverLevel, heart).isEmpty()) {
-                VillageLand.check(serverLevel, heart);
+                    && RingWall.check(serverLevel, heart).isEmpty()
+                    && VillageLand.check(serverLevel, heart).isEmpty()) {
+                VillageRebuild.check(serverLevel, heart);
             }
         }
-        if (heart.layout.isScanned() && level instanceof ServerLevel serverLevel
-                && RaidShelters.raidAt(serverLevel, pos).isPresent()) {
-            RaidShelters.shelter(serverLevel, VillageFolk.inhabitants(serverLevel, pos), heart.layout.beds());
+        if (heart.layout.isScanned() && level instanceof ServerLevel serverLevel) {
+            RaidShelters.raidAt(serverLevel, pos).ifPresent(raid -> {
+                RaidShelters.shelter(serverLevel, VillageFolk.inhabitants(serverLevel, pos), heart.layout.beds());
+                VillageWalls walls = VillageRaids.walls(serverLevel, pos);
+                RaidHunts.gather(heart.getUnits(), walls);
+                RaidHunts.hunt(heart.getUnits(), raid, walls,
+                        level.getGameTime() - heart.lastThreatTick >= RaidHunts.QUIET_TICKS);
+            });
         }
         long calmDelayTicks = WorldConfig.CALM_DELAY_SECONDS.get() * 20L;
         if (heart.alertState != AlertState.CALM && level.getGameTime() - heart.lastBellTick >= BELL_INTERVAL) {
             heart.ringBells();
         }
         long hornTicks = WarHorn.intervalTicks();
-        if (heart.alertState != AlertState.CALM && hornTicks > 0 && level.getGameTime() - heart.lastHornTick >= hornTicks) {
+        if (heart.alertState != AlertState.CALM && hornTicks > 0
+                && level.getGameTime() - heart.lastHornTick >= hornTicks) {
             heart.soundWarHorn();
         }
         if (heart.alertState != AlertState.CALM && level.getGameTime() - heart.lastThreatTick > calmDelayTicks) {
@@ -2210,9 +2352,10 @@ public class VillageHeartBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putUUID(ID_TAG, villageId);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        tag.store(ID_TAG, UUIDUtil.CODEC, villageId);
         tag.putString(ALERT_TAG, alertState.serializedName());
         tag.putLong(LAST_THREAT_TAG, lastThreatTick);
         tag.put(GARRISON_TAG, garrison.save());
@@ -2244,6 +2387,9 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (lastHomeTick >= 0) {
             tag.putLong(LAST_HOME_TAG, lastHomeTick);
         }
+        if (lastRebuildTick >= 0) {
+            tag.putLong(LAST_REBUILD_TAG, lastRebuildTick);
+        }
         if (!stoneWall.isEmpty()) {
             tag.put(STONE_WALL_TAG, stoneWall.save());
         }
@@ -2253,48 +2399,49 @@ public class VillageHeartBlockEntity extends BlockEntity {
         if (!grownHomes.isEmpty()) {
             tag.put(GROWN_HOMES_TAG, VillageLand.save(grownHomes));
         }
+        TagValues.write(output, tag);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.hasUUID(ID_TAG)) {
-            villageId = tag.getUUID(ID_TAG);
-        }
-        alertState = AlertState.fromSerializedName(tag.getString(ALERT_TAG)).orElseGet(() -> {
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = TagValues.read(input);
+        tag.read(ID_TAG, UUIDUtil.CODEC).ifPresent(id -> villageId = id);
+        alertState = AlertState.fromSerializedName(tag.getStringOr(ALERT_TAG, "")).orElseGet(() -> {
             if (tag.contains(ALERT_TAG)) {
                 FolkholdWorld.LOGGER.warn("Unknown alert state '{}' at {}: the village is calm",
-                        tag.getString(ALERT_TAG), worldPosition);
+                        tag.getStringOr(ALERT_TAG, ""), worldPosition);
             }
             return AlertState.CALM;
         });
-        lastThreatTick = tag.getLong(LAST_THREAT_TAG);
-        garrison.load(tag.getList(GARRISON_TAG, Garrison.TAG_TYPE));
-        pens.load(tag.getList(PENS_TAG, Tag.TAG_COMPOUND));
-        rescues.load(registries.lookupOrThrow(Registries.BLOCK), tag.getCompound(RESCUES_TAG));
-        layout.load(tag.getCompound(LAYOUT_TAG));
+        lastThreatTick = tag.getLongOr(LAST_THREAT_TAG, 0L);
+        garrison.load(tag.getListOrEmpty(GARRISON_TAG));
+        pens.load(tag.getListOrEmpty(PENS_TAG));
+        rescues.load(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty(RESCUES_TAG));
+        layout.load(tag.getCompoundOrEmpty(LAYOUT_TAG));
         tradePlaceCache = null;
-        nightMode = tag.getBoolean(NIGHT_TAG);
-        exitStairs = tag.getBoolean(EXITS_TAG);
-        catsSpawned = tag.getBoolean(CATS_TAG);
-        cleared = tag.getBoolean(CLEARED_TAG);
-        snowCleared = tag.getBoolean(SNOW_CLEARED_TAG);
-        groundFilled = tag.getBoolean(GROUND_FILLED_TAG);
-        lastCatSpawn = tag.getLong(CAT_SPAWN_TAG);
-        villagersSpawned = tag.getBoolean(VILLAGERS_TAG);
-        lastVillagerSpawn = tag.getLong(VILLAGER_SPAWN_TAG);
-        villagersFilling = tag.getBoolean(VILLAGERS_FILLING_TAG);
-        factionId = tag.contains(FACTION_TAG) ? tag.getString(FACTION_TAG) : null;
-        villageName = tag.contains(NAME_TAG) ? tag.getString(NAME_TAG) : null;
-        marketPlot = tag.contains(MARKET_PLOT_TAG, Tag.TAG_COMPOUND)
-                ? VillageMarket.Plot.load(tag.getCompound(MARKET_PLOT_TAG)).orElse(null)
+        nightMode = tag.getBooleanOr(NIGHT_TAG, false);
+        exitStairs = tag.getBooleanOr(EXITS_TAG, false);
+        catsSpawned = tag.getBooleanOr(CATS_TAG, false);
+        cleared = tag.getBooleanOr(CLEARED_TAG, false);
+        snowCleared = tag.getBooleanOr(SNOW_CLEARED_TAG, false);
+        groundFilled = tag.getBooleanOr(GROUND_FILLED_TAG, false);
+        lastCatSpawn = tag.getLongOr(CAT_SPAWN_TAG, 0L);
+        villagersSpawned = tag.getBooleanOr(VILLAGERS_TAG, false);
+        lastVillagerSpawn = tag.getLongOr(VILLAGER_SPAWN_TAG, 0L);
+        villagersFilling = tag.getBooleanOr(VILLAGERS_FILLING_TAG, false);
+        factionId = tag.contains(FACTION_TAG) ? tag.getStringOr(FACTION_TAG, "") : null;
+        villageName = tag.contains(NAME_TAG) ? tag.getStringOr(NAME_TAG, "") : null;
+        marketPlot = tag.contains(MARKET_PLOT_TAG)
+                ? VillageMarket.Plot.load(tag.getCompoundOrEmpty(MARKET_PLOT_TAG)).orElse(null)
                 : null;
         landPieces.clear();
-        landPieces.addAll(VillageLand.load(tag.getList(LAND_TAG, Tag.TAG_COMPOUND)));
-        lastHomeTick = tag.contains(LAST_HOME_TAG, Tag.TAG_LONG) ? tag.getLong(LAST_HOME_TAG) : -1;
+        landPieces.addAll(VillageLand.load(tag.getListOrEmpty(LAND_TAG)));
+        lastHomeTick = tag.getLongOr(LAST_HOME_TAG, -1);
+        lastRebuildTick = tag.getLongOr(LAST_REBUILD_TAG, BuildingRebuild.NEVER);
         grownHomes.clear();
-        grownHomes.addAll(VillageLand.load(tag.getList(GROWN_HOMES_TAG, Tag.TAG_COMPOUND)));
-        stoneWall.load(registries.lookupOrThrow(Registries.BLOCK), tag.getCompound(STONE_WALL_TAG));
-        ringWall.load(tag.getCompound(RING_WALL_TAG));
+        grownHomes.addAll(VillageLand.load(tag.getListOrEmpty(GROWN_HOMES_TAG)));
+        stoneWall.load(BuiltInRegistries.BLOCK, tag.getCompoundOrEmpty(STONE_WALL_TAG));
+        ringWall.load(tag.getCompoundOrEmpty(RING_WALL_TAG));
     }
 }

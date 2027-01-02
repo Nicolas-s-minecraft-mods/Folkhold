@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server to client: all settlements of the world, for the admin screen. The client opens the admin screen, or
@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 public record AdminListPayload(List<Summary> settlements) implements CustomPacketPayload {
 
     public static final Type<AdminListPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_list"));
+            new Type<>(Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, "admin_list"));
 
     /**
      * One settlement in the list.

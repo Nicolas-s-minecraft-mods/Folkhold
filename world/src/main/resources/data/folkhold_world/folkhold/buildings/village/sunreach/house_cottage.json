@@ -1,6 +1,10 @@
 {
   "type": "home",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:village/sunreach/house_cottage_step2",
+    "3": "folkhold_world:village/sunreach/house_cottage_step3"
+  },
   "styles": [
     "sunreach"
   ],
@@ -36,14 +40,13 @@
         0
       ],
       "facing": "north",
-      "form": "building",
-      "size": "standard"
+      "form": "building"
     },
     "beds": 3,
     "work_blocks": 2
   },
   "pools": {
-    "houses": 3,
+    "houses": 1,
     "homes": 1
   },
   "author": "nicolas-goyon",

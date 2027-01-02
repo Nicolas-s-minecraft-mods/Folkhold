@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:pastry_cook",
+  "tier": 2,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/pastry_cook/pastry_cook_icing_cabin_step2",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/pastry_cook/plains/pastry_cook_icing_cabin_step2",
+    "birch": "folkhold_world:catalogue/valeholm/pastry_cook/birch/pastry_cook_icing_cabin_step2",
+    "savanna": "folkhold_world:catalogue/valeholm/pastry_cook/savanna/pastry_cook_icing_cabin_step2",
+    "desert": "folkhold_world:catalogue/valeholm/pastry_cook/desert/pastry_cook_icing_cabin_step2",
+    "swamp": "folkhold_world:catalogue/valeholm/pastry_cook/swamp/pastry_cook_icing_cabin_step2"
+  },
+  "footprint": [
+    9,
+    17
+  ],
+  "height": 19,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 4,
+    "work_blocks": 6
+  },
+  "pools": {
+    "jobs_step2": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

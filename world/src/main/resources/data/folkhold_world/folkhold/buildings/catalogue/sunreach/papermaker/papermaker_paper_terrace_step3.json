@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:papermaker",
+  "tier": 3,
+  "styles": [
+    "sunreach"
+  ],
+  "structure": "folkhold_world:catalogue/sunreach/papermaker/papermaker_paper_terrace_step3",
+  "variants": {
+    "plains": "folkhold_world:catalogue/sunreach/papermaker/plains/papermaker_paper_terrace_step3",
+    "birch": "folkhold_world:catalogue/sunreach/papermaker/birch/papermaker_paper_terrace_step3",
+    "savanna": "folkhold_world:catalogue/sunreach/papermaker/savanna/papermaker_paper_terrace_step3",
+    "desert": "folkhold_world:catalogue/sunreach/papermaker/desert/papermaker_paper_terrace_step3",
+    "swamp": "folkhold_world:catalogue/sunreach/papermaker/swamp/papermaker_paper_terrace_step3"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 22,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        2
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 6,
+    "work_blocks": 8
+  },
+  "pools": {
+    "jobs_step3": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

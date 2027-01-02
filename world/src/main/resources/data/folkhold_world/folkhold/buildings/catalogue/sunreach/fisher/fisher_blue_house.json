@@ -2,6 +2,10 @@
   "type": "job_post",
   "job": "folkhold_world:fisher",
   "tier": 1,
+  "steps": {
+    "2": "folkhold_world:catalogue/sunreach/fisher/fisher_blue_house_step2",
+    "3": "folkhold_world:catalogue/sunreach/fisher/fisher_blue_house_step3"
+  },
   "styles": [
     "sunreach"
   ],
@@ -31,14 +35,13 @@
   "markers": {
     "sign": {
       "pos": [
+        1,
         4,
-        4,
-        0
+        2
       ],
       "facing": "north",
       "form": "job",
-      "mount": "wall",
-      "size": "standard"
+      "mount": "wall"
     },
     "beds": 2,
     "work_blocks": 4

@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.block.VillageHeartBlockEntity;
 import io.github.nicolasgoyon.folkhold.world.economy.Merchants;
@@ -14,14 +16,13 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -30,15 +31,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.pathfinder.Path;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game test of the routes of the villagers through the gates of a wall (see {@link FolkNavigation}). The walk from
  * a gate to a home in the band behind the wall can be longer than {@link FolkNavigation#PATH_RANGE}.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class RingBandRouteGameTests {
     /** The side of the arena, in blocks. The test framework closes the arena with barriers. */
     private static final int SIZE = 56;
@@ -88,7 +86,7 @@ public final class RingBandRouteGameTests {
         FolkNavigation.equip(villager);
         BlockPos taken = level.getPoiManager()
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
-                .orElseThrow(() -> new GameTestAssertException("The bed must have a free ticket"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The bed must have a free ticket")));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
         helper.startSequence()
                 .thenWaitUntil(() -> {
@@ -186,7 +184,8 @@ public final class RingBandRouteGameTests {
         helper.setBlock(head.south(), bed(helper, BedPart.FOOT));
         helper.setBlock(head, bed(helper, BedPart.HEAD));
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.setRepairReference(new VillageReference(List.of(), palisades, Optional.empty()));
         helper.assertTrue(heart.getLayout().scan(level, area), "The heart must scan the test area");
         List<BlockPos> gates = heart.getLayout().gates();
@@ -200,7 +199,7 @@ public final class RingBandRouteGameTests {
         FolkNavigation.equip(villager);
         BlockPos taken = level.getPoiManager()
                 .take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1)
-                .orElseThrow(() -> new GameTestAssertException("The bed must have a free ticket"));
+                .orElseThrow(() -> helper.assertionException(Component.literal("The bed must have a free ticket")));
         villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), taken));
         helper.startSequence()
                 .thenWaitUntil(() -> {
@@ -264,7 +263,8 @@ public final class RingBandRouteGameTests {
         helper.setBlock(BED.south(), bed(helper, BedPart.FOOT));
         helper.setBlock(BED, bed(helper, BedPart.HEAD));
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.setRepairReference(new VillageReference(List.of(), palisades, Optional.empty()));
         helper.assertTrue(heart.getLayout().scan(level, area), "The heart must scan the test area");
         BlockPos gate = helper.absolutePos(GATE);

@@ -23,7 +23,7 @@ abstract class LevelChunkMixin implements RoadChunk {
     private volatile boolean folkhold_world$blocksChanged;
 
     @Inject(method = "setBlockState", at = @At("RETURN"))
-    private void folkhold_world$blockChanged(BlockPos pos, BlockState state, boolean isMoving,
+    private void folkhold_world$blockChanged(BlockPos pos, BlockState state, int flags,
             CallbackInfoReturnable<BlockState> info) {
         // The vanilla method returns null when the block does not change.
         if (info.getReturnValue() != null) {

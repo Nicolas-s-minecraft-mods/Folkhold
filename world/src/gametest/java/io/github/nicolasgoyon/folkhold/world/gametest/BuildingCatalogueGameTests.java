@@ -2,8 +2,13 @@ package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.block.BuildingSignBlock;
 import io.github.nicolasgoyon.folkhold.blocks.block.JobSignBlock;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.BuildBlock;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.ConstructionPlanner;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.LevelView;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Plan;
+import io.github.nicolasgoyon.folkhold.core.sim.construction.PlanWarning;
 import io.github.nicolasgoyon.folkhold.core.sim.construction.Reach;
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
@@ -15,10 +20,12 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageReference;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingCatalogue;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingFiles;
 import io.github.nicolasgoyon.folkhold.world.village.building.BuildingMeta;
+import io.github.nicolasgoyon.folkhold.world.village.building.JobSigns;
 import io.github.nicolasgoyon.folkhold.world.village.structure.HoleFillPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageWall;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,10 +34,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -50,18 +56,15 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests of the catalogue of the building files (see {@link BuildingCatalogue}).
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class BuildingCatalogueGameTests {
     /** The pools of the buildings on the plots, as {@code tools/structures/village.py} names them. */
     private static final Set<String> BUILDING_POOLS = Set.of("houses", "homes", "bank", "jobs", "jobs_step2",
-            "jobs_step3", "market", "cliff_houses", "fields", "mills");
+            "jobs_step3", "homes_step2", "homes_step3", "market", "cliff_houses", "fields", "mills");
 
     /** The folder of the catalogue buildings of the mod, in the ids of the building files. */
     private static final String CATALOGUE_FOLDER = "catalogue/";
@@ -90,17 +93,17 @@ public final class BuildingCatalogueGameTests {
     @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
     public static void eachTemplateOfTheBuildingPoolsHasAFile(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Map<ResourceLocation, BuildingMeta> buildings = BuildingCatalogue.all();
-        Set<ResourceLocation> covered = new HashSet<>();
+        Map<Identifier, BuildingMeta> buildings = BuildingCatalogue.all();
+        Set<Identifier> covered = new HashSet<>();
         for (BuildingMeta meta : buildings.values()) {
             covered.add(meta.structure());
             covered.addAll(meta.variants().values());
         }
         List<String> missing = new ArrayList<>();
         int templates = 0;
-        var pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        var pools = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         for (ResourceKey<StructureTemplatePool> key : pools.registryKeySet()) {
-            ResourceLocation id = key.location();
+            Identifier id = key.identifier();
             String path = id.getPath();
             String name = path.substring(path.lastIndexOf('/') + 1);
             if (!id.getNamespace().equals(FolkholdWorld.MOD_ID) || !path.startsWith("village/")
@@ -108,7 +111,8 @@ public final class BuildingCatalogueGameTests {
                     || !BUILDING_POOLS.contains(name)) {
                 continue;
             }
-            for (StructurePoolElement element : pools.getOrThrow(key).getShuffledTemplates(RandomSource.create(0L))) {
+            for (StructurePoolElement element : pools.getOrThrow(key).value()
+                    .getShuffledTemplates(RandomSource.create(0L))) {
                 var template = VillageReference.templateOf(level, element);
                 if (template.isEmpty()) {
                     continue;
@@ -154,9 +158,9 @@ public final class BuildingCatalogueGameTests {
                         && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values().stream().sorted().toList());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 Optional<StructureTemplate> template = level.getStructureManager().get(id);
                 if (template.isEmpty()) {
                     problems.add("no template " + id);
@@ -190,9 +194,9 @@ public final class BuildingCatalogueGameTests {
                         && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values().stream().sorted().toList());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 Optional<StructureTemplate> template = level.getStructureManager().get(id);
                 if (template.isEmpty()) {
                     problems.add("no template " + id);
@@ -229,9 +233,9 @@ public final class BuildingCatalogueGameTests {
                         && meta.id().getPath().startsWith(CATALOGUE_FOLDER))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values().stream().sorted().toList());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 if (level.getStructureManager().get(id).isEmpty()) {
                     problems.add("no template " + id);
                     continue;
@@ -260,12 +264,117 @@ public final class BuildingCatalogueGameTests {
     }
 
     /**
+     * The building files give the tier of each template and the template of its next tier, in the same biome variant.
+     * The name of a template has no effect: a building with another name than {@code job_<id>} has a next tier when its
+     * file has the field {@code steps}.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
+    public static void buildingFilesGiveTheNextTier(GameTestHelper helper) {
+        Map<Identifier, BuildingMeta> catalogue = BuildingCatalogue.packs();
+        for (String variant : List.of("village/", "village/desert/", "village/valeholm/swamp/", "village/maritime/")) {
+            Identifier first = id(variant + "job_baker");
+            Identifier second = id(variant + "job_baker_step2");
+            Identifier third = id(variant + "job_baker_step3");
+            assertTier(helper, first, 1, Optional.of(second));
+            assertTier(helper, second, 2, Optional.of(third));
+            assertTier(helper, third, 3, Optional.empty());
+        }
+        Identifier cottage = id("village/house_cottage");
+        BuildingMeta meta = catalogue.get(cottage);
+        Map<Identifier, BuildingMeta> test = new LinkedHashMap<>(catalogue);
+        test.put(cottage, new BuildingMeta(cottage, meta.type(), meta.job(), 1,
+                Map.of(2, id("village/job_baker_step2")), meta.cellar(), meta.styles(), meta.culture(),
+                meta.replaces(),
+                meta.structure(), meta.variants(), meta.width(), meta.depth(), meta.height(), meta.entrance(),
+                meta.groundY(), meta.palette(), meta.paletteKeep(), meta.foundation(), meta.sign(), meta.beds(),
+                meta.workBlocks(), meta.pools(), meta.author(), meta.source(), meta.license()));
+        try {
+            BuildingCatalogue.replaceAll(test, Map.of());
+            assertTier(helper, cottage, 1, Optional.of(id("village/job_baker_step2")));
+            assertTier(helper, id("village/desert/house_cottage"), 1,
+                    Optional.of(id("village/desert/job_baker_step2")));
+        } finally {
+            BuildingCatalogue.replaceAll(catalogue, Map.of());
+        }
+        helper.succeed();
+    }
+
+    private static void assertTier(GameTestHelper helper, Identifier template, int tier, Optional<Identifier> next) {
+        BuildingCatalogue.TemplateTier expected = new BuildingCatalogue.TemplateTier(tier, next);
+        Optional<BuildingCatalogue.TemplateTier> found = BuildingCatalogue.tierOfTemplate(template);
+        helper.assertTrue(found.equals(Optional.of(expected)), template + " must be " + expected + ": " + found);
+    }
+
+    /**
+     * Each tier of a home and of a house-workshop of the catalogue has 2 beds more than the tier below, the same
+     * footprint and the same entrance, in each biome variant. Each new storey of a house-workshop has a job sign.
+     * And each job of a village has a house-workshop with 3 tiers in the base style and in the style of each culture:
+     * a town and a city can make a house of the job larger.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "building_catalogue")
+    public static void eachTierOfACatalogueHomeAddsAStorey(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Map<Identifier, BuildingMeta> all = BuildingCatalogue.packs();
+        Map<Identifier, BuildingMeta> byStructure = new LinkedHashMap<>();
+        all.values().forEach(meta -> byStructure.put(meta.structure(), meta));
+        List<String> problems = new ArrayList<>();
+        int checked = 0;
+        for (BuildingMeta first : all.values()) {
+            if (!first.id().getPath().startsWith(CATALOGUE_FOLDER) || first.tier() != 1) {
+                continue;
+            }
+            BuildingMeta below = first;
+            for (int tier = 2; first.steps().containsKey(tier); tier++) {
+                BuildingMeta next = byStructure.get(first.steps().get(tier));
+                checked++;
+                if (next.tier() != tier || next.beds() != below.beds() + 2 || next.width() != first.width()
+                        || next.depth() != first.depth() || !next.entrance().equals(first.entrance())
+                        || !next.job().equals(first.job())
+                        || !next.variants().keySet().equals(first.variants().keySet())) {
+                    problems.add(next.id() + " is not a tier of " + below.id());
+                }
+                int signs = first.job().isPresent() ? tier : 0;
+                List<Identifier> templates = new ArrayList<>(List.of(next.structure()));
+                templates.addAll(next.variants().values());
+                for (Identifier id : templates) {
+                    int found = JobSigns.of(level.getStructureManager().get(id).orElseThrow()).size();
+                    if (found != signs) {
+                        problems.add(id + " has " + found + " job signs");
+                    }
+                }
+                below = next;
+            }
+        }
+        for (String style : List.of("base", "valeholm", "sunreach")) {
+            Map<String, Integer> highest = new LinkedHashMap<>();
+            all.values().stream().filter(meta -> meta.tier() == 1 && meta.styles().contains(style)
+                    && meta.pools().getOrDefault("jobs", 0) > 0).forEach(meta -> meta.job().ifPresent(job -> highest
+                            .merge(job, 1 + meta.steps().size(), Math::max)));
+            highest.forEach((job, tiers) -> {
+                if (tiers < 3) {
+                    problems.add(style + ": the largest house of the job " + job + " has the tier " + tiers);
+                }
+            });
+            helper.assertTrue(!highest.isEmpty(), "No house-workshop of the style " + style);
+        }
+        helper.assertTrue(checked > 0, "No tier of a catalogue building to check");
+        helper.assertTrue(problems.isEmpty(), "Problems of the tiers of the catalogue: " + problems);
+        helper.succeed();
+    }
+
+    /** True if a pool of the building has a weight above 0. */
+    private static boolean inPool(BuildingMeta meta) {
+        return meta.pools().values().stream().anyMatch(weight -> weight > 0);
+    }
+
+    /**
      * Each catalogue building of the mod that the village plan places (the building files in the folder
-     * {@code catalogue/} with a pool of a weight above 0) places with its markers.
+     * {@code catalogue/} with a pool of a weight above 0), and each large home (weight 0) places with its markers.
      *
      * <ul>
      *   <li>The builders can build each template of the building, in each biome variant: the construction plan on a
-     *       flat floor has no warning.</li>
+     *       flat ground has no warning. The layers of a cellar are in the ground. The builders can have no position to
+     *       stand for some blocks of the roof of a large home.</li>
      *   <li>After the placement of the template of the base variant, the entrance is free (the door connector becomes
      *       air), the sign anchor has the job sign or the building sign of the metadata, and the box has the beds and
      *       the work blocks of the metadata. The metadata of a garrison building gives 0 home beds, and its box has
@@ -281,22 +390,25 @@ public final class BuildingCatalogueGameTests {
         List<BuildingMeta> buildings = BuildingCatalogue.all().values().stream()
                 .filter(meta -> meta.id().getNamespace().equals(FolkholdWorld.MOD_ID)
                         && meta.id().getPath().startsWith(CATALOGUE_FOLDER)
-                        && meta.pools().values().stream().anyMatch(weight -> weight > 0))
+                        && (inPool(meta) || meta.beds() > 0))
                 .sorted((a, b) -> a.id().compareTo(b.id())).toList();
         for (BuildingMeta meta : buildings) {
-            List<ResourceLocation> templates = new ArrayList<>(List.of(meta.structure()));
+            List<Identifier> templates = new ArrayList<>(List.of(meta.structure()));
             templates.addAll(meta.variants().values().stream().sorted().toList());
-            for (ResourceLocation id : templates) {
+            for (Identifier id : templates) {
                 Optional<StructureTemplate> template = level.getStructureManager().get(id);
                 if (template.isEmpty()) {
                     problems.add("no template " + id);
                     continue;
                 }
                 Plan plan = ConstructionPlanner.plan(ConstructionTargets.fromTemplate(level, template.get(), origin,
-                        new StructurePlaceSettings()), ConstructionTargets.view(level), Reach.DEFAULT);
-                if (!plan.warnings().isEmpty()) {
-                    var first = plan.warnings().get(0);
-                    problems.add(id + ": " + plan.warnings().size() + " warnings, first " + first.problem() + " at "
+                        new StructurePlaceSettings()), groundView(level, origin.getY() + meta.groundY() - 1),
+                        Reach.DEFAULT);
+                List<PlanWarning> warnings = plan.warnings().stream()
+                        .filter(warning -> inPool(meta) || warning.problem() != PlanWarning.Problem.NO_STAND).toList();
+                if (!warnings.isEmpty()) {
+                    var first = warnings.get(0);
+                    problems.add(id + ": " + warnings.size() + " warnings, first " + first.problem() + " at "
                             + (first.pos().x() - origin.getX()) + " " + (first.pos().y() - origin.getY()) + " "
                             + (first.pos().z() - origin.getZ()));
                 }
@@ -307,6 +419,13 @@ public final class BuildingCatalogueGameTests {
         helper.assertTrue(!buildings.isEmpty(), "The catalogue must have buildings in the folder " + CATALOGUE_FOLDER);
         helper.assertTrue(problems.isEmpty(), "Problems of the catalogue buildings: " + problems);
         helper.succeed();
+    }
+
+    /** A view of the level with ground below a height. */
+    private static LevelView groundView(ServerLevel level, int top) {
+        LevelView view = ConstructionTargets.view(level);
+        BuildBlock ground = BuildBlock.solid("minecraft:dirt");
+        return pos -> pos.y() < top ? ground : view.blockAt(pos);
     }
 
     /** Places the template of a building, checks its markers, and removes it. */
@@ -324,11 +443,11 @@ public final class BuildingCatalogueGameTests {
                 }
             });
             meta.sign().ifPresent(sign -> {
-                Block block = level.getBlockState(origin.offset(sign.pos())).getBlock();
+                BlockState state = level.getBlockState(origin.offset(sign.pos()));
                 boolean job = sign.form().equals("job");
-                if (job ? !(block instanceof JobSignBlock)
-                        : !(block instanceof BuildingSignBlock) || block instanceof JobSignBlock) {
-                    problems.add(meta.id() + ": no " + sign.form() + " sign at the anchor, found " + block);
+                if (job ? !JobSignBlock.isJobSign(state)
+                        : !(state.getBlock() instanceof BuildingSignBlock) || JobSignBlock.isJobSign(state)) {
+                    problems.add(meta.id() + ": no " + sign.form() + " sign at the anchor, found " + state);
                 }
             });
             int[] counts = new int[2];
@@ -411,5 +530,9 @@ public final class BuildingCatalogueGameTests {
             }
         }
         return beds;
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, path);
     }
 }

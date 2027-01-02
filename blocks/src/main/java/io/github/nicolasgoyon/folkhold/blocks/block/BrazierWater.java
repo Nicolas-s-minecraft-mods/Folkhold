@@ -3,7 +3,7 @@ package io.github.nicolasgoyon.folkhold.blocks.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
@@ -29,7 +29,7 @@ public final class BrazierWater {
      * @param event the impact of a projectile
      */
     public static void onProjectileImpact(ProjectileImpactEvent event) {
-        if (!(event.getProjectile() instanceof ThrownPotion potion)
+        if (!(event.getProjectile() instanceof AbstractThrownPotion potion)
                 || !(event.getRayTraceResult() instanceof BlockHitResult hit)) {
             return;
         }

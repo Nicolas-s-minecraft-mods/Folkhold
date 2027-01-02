@@ -3,11 +3,12 @@ package io.github.nicolasgoyon.folkhold.world.group;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.neoforged.fml.ModList;
 
 /**
@@ -79,18 +80,18 @@ public final class SmallShips {
         }
         ShipType type = typeFor(passengers);
         Optional<EntityType<?>> entityType = BuiltInRegistries.ENTITY_TYPE
-                .getOptional(ResourceLocation.fromNamespaceAndPath(MOD_ID, type.id()));
+                .getOptional(Identifier.fromNamespaceAndPath(MOD_ID, type.id()));
         if (entityType.isEmpty()) {
             return Optional.empty();
         }
-        Entity entity = entityType.get().create(level);
+        Entity entity = entityType.get().create(level, EntitySpawnReason.EVENT);
         if (!(entity instanceof Boat ship)) {
             if (entity != null) {
                 entity.discard();
             }
             return Optional.empty();
         }
-        ship.moveTo(x, y, z, 0.0F, 0.0F);
+        ship.snapTo(x, y, z, 0.0F, 0.0F);
         return Optional.of(ship);
     }
 }

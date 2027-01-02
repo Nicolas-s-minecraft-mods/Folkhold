@@ -8,6 +8,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageFolk;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -25,11 +26,9 @@ import net.minecraft.world.entity.ai.behavior.OneShot;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.entity.schedule.Activity;
-import net.minecraft.world.entity.schedule.Schedule;
-import net.minecraft.world.entity.schedule.ScheduleBuilder;
 
 /**
  * The brain of a worker of a faction village. The vanilla villager brain does the walks, the work, the meeting and
@@ -89,8 +88,9 @@ public final class WorkerBrains {
         if (villager.isBaby() || !VillageFolk.isVillageFolk(villager)) {
             return false;
         }
-        VillagerProfession profession = villager.getVillagerData().getProfession();
-        return profession != VillagerProfession.NONE && profession != VillagerProfession.NITWIT
+        VillagerProfession profession = villager.getVillagerData().profession().value();
+        return !villager.getVillagerData().profession().is(VillagerProfession.NONE)
+                && !villager.getVillagerData().profession().is(VillagerProfession.NITWIT)
                 && profession != ModProfessions.INHABITANT.get() && profession != ModProfessions.MERCHANT.get()
                 && profession != ModProfessions.BUILDER.get() && profession != ModProfessions.HANDYMAN.get();
     }
@@ -101,7 +101,7 @@ public final class WorkerBrains {
      * @param villager the worker
      * @return the schedule
      */
-    public static Schedule scheduleOf(Villager villager) {
+    public static ActivitySchedule scheduleOf(Villager villager) {
         return scheduleOf(villager, false);
     }
 
@@ -112,7 +112,7 @@ public final class WorkerBrains {
      * @param marketDay true on a market day of the village of the worker
      * @return the schedule
      */
-    public static Schedule scheduleOf(Villager villager, boolean marketDay) {
+    public static ActivitySchedule scheduleOf(Villager villager, boolean marketDay) {
         DaySchedule schedule = VillageSchedule.schedule();
         Schedules current = schedules;
         if (current == null || !current.source().equals(schedule)) {
@@ -120,12 +120,12 @@ public final class WorkerBrains {
             schedules = current;
         }
         UUID id = villager.getUUID();
-        List<Schedule> steps = marketDay ? current.marketSteps() : current.steps();
+        List<ActivitySchedule> steps = marketDay ? current.marketSteps() : current.steps();
         return steps.get(schedule.workerStep(id.getMostSignificantBits() ^ id.getLeastSignificantBits()));
     }
 
     /**
-     * Makes a vanilla brain schedule from the phase changes of a delay step on a day (see
+     * Makes a brain schedule from the phase changes of a delay step on a day (see
      * {@link DaySchedule#transitions(int, boolean)}).
      *
      * @param schedule  the daily schedule
@@ -133,12 +133,12 @@ public final class WorkerBrains {
      * @param marketDay true for the schedule of a market day
      * @return the brain schedule
      */
-    public static Schedule toVanilla(DaySchedule schedule, int step, boolean marketDay) {
-        ScheduleBuilder builder = new ScheduleBuilder(new Schedule());
+    public static ActivitySchedule toActivities(DaySchedule schedule, int step, boolean marketDay) {
+        List<ActivitySchedule.Change> changes = new ArrayList<>();
         for (DaySchedule.Transition change : schedule.transitions(step, marketDay)) {
-            builder.changeActivityAt(change.time(), activity(change.phase()));
+            changes.add(new ActivitySchedule.Change(change.time(), activity(change.phase())));
         }
-        return builder.build();
+        return new ActivitySchedule(changes);
     }
 
     /**
@@ -161,28 +161,33 @@ public final class WorkerBrains {
      * and the activity of this schedule at once. An other villager loses a job sign as its job site (see
      * {@link #forgetJobSign}).
      *
+     * <p>A villager that the game loads is not in the level. The first build of its brain goals comes before the read
+     * of its profession, so a worker looks like a villager with no job. Thus a villager that is not in the level
+     * keeps its job site, and the check of the heart erases a wrong job sign.
+     *
      * @param villager the villager
      * @param brain    the new brain of the villager
      */
     public static void onBrainGoals(Villager villager, Brain<Villager> brain) {
         if (isWorker(villager)) {
             setSchedule(villager, brain, scheduleOf(villager));
-        } else {
+        } else if (villager.isAddedToLevel()) {
             forgetJobSign(villager, brain, null);
         }
     }
 
     /**
-     * Gives a schedule to a brain, and sets the activity of the schedule at the time of the level. The vanilla brain
-     * reads its schedule at most once each second, so this method does not wait for the next read. An activity with
-     * priority over the schedule ({@code HIDE}, {@code PANIC}, {@code RAID}, {@code PRE_RAID}) stays active.
+     * Gives a schedule to a brain, and sets the activity of the schedule at the time of the level. The brain reads its
+     * schedule at most once each second (see {@link ScheduledBrain}), so this method does not wait for the next read.
+     * A null schedule gives the vanilla schedule back to the brain. An activity with priority over the schedule
+     * ({@code HIDE}, {@code PANIC}, {@code RAID}, {@code PRE_RAID}) stays active.
      */
-    static void setSchedule(Villager villager, Brain<Villager> brain, Schedule schedule) {
-        brain.setSchedule(schedule);
-        if (PRIORITY_ACTIVITIES.stream().anyMatch(brain::isActive)) {
+    static void setSchedule(Villager villager, Brain<Villager> brain, @Nullable ActivitySchedule schedule) {
+        ((ScheduledBrain) brain).folkhold_world$setSchedule(schedule);
+        if (schedule == null || PRIORITY_ACTIVITIES.stream().anyMatch(brain::isActive)) {
             return;
         }
-        Activity activity = schedule.getActivityAt(DaySchedule.timeOfDay(villager.level().getDayTime()));
+        Activity activity = schedule.activityAt(DaySchedule.timeOfDay(villager.level().getOverworldClockTime()));
         if (!brain.isActive(activity)) {
             brain.setActiveActivityIfPossible(activity);
         }
@@ -316,6 +321,41 @@ public final class WorkerBrains {
     }
 
     /**
+     * The walk of a villager to its bed. The vanilla walk has a limit of distance: above the limit, the villager walks
+     * to a random position toward the bed. In a wide town, the way to the bed can go away from the bed first, for
+     * example to a gate. Then the villager crosses the limit again and again, and it walks to and fro all night. Thus a
+     * villager of a faction village walks to its bed from each distance.
+     *
+     * <p>The vanilla walk also has a limit of time. When the memory {@code CANT_REACH_WALK_TARGET_SINCE} is older than
+     * this limit, the walk erases the memory {@code HOME} and releases the ticket of the bed, also for a villager that
+     * sleeps in this bed. For a villager of a faction village, the memory gets the current time, and the villager keeps
+     * its bed. {@link io.github.nicolasgoyon.folkhold.world.village.VillageHomes#reroute} gives another bed to a
+     * villager with no way to its bed.
+     *
+     * @param vanilla          the vanilla walk
+     * @param noLimit          the vanilla walk with no limit of distance
+     * @param unreachableTicks the limit of time of the vanilla walk, in ticks
+     * @return the walk with no limit for a villager of a faction village, else the vanilla walk
+     */
+    public static OneShot<Villager> fromEachDistance(OneShot<Villager> vanilla, OneShot<Villager> noLimit,
+            int unreachableTicks) {
+        return new FromEachDistance(vanilla, noLimit, unreachableTicks);
+    }
+
+    /**
+     * Gives the current time to the memory {@code CANT_REACH_WALK_TARGET_SINCE} when it is older than the limit of a
+     * walk that can start now. The vanilla walk then sets a walk target, and does not erase the place.
+     */
+    private static void renewUnreachableTime(Villager villager, long gameTime, int unreachableTicks) {
+        Brain<Villager> brain = villager.getBrain();
+        if (!brain.hasMemoryValue(MemoryModuleType.WALK_TARGET)
+                && brain.getMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE)
+                        .filter(since -> gameTime - since > unreachableTicks).isPresent()) {
+            brain.setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, gameTime);
+        }
+    }
+
+    /**
      * The validator of the memory {@code JOB_SITE} of the core package of a villager: the job site of the profession,
      * or a job sign. A job sign does not match the job site of the profession, so the vanilla rules that share or
      * release a job site ignore it.
@@ -346,6 +386,11 @@ public final class WorkerBrains {
         }
 
         @Override
+        public Set<MemoryModuleType<?>> getRequiredMemories() {
+            return behavior.getRequiredMemories();
+        }
+
+        @Override
         public boolean tryStart(ServerLevel level, E entity, long gameTime) {
             if (entity instanceof Villager villager && VillageFolk.isVillageFolk(villager)) {
                 return false;
@@ -369,6 +414,40 @@ public final class WorkerBrains {
         }
     }
 
+    /** The walk to the bed (see {@link #fromEachDistance}). */
+    private static final class FromEachDistance extends OneShot<Villager> {
+        private final OneShot<Villager> vanilla;
+        private final OneShot<Villager> noLimit;
+        private final int unreachableTicks;
+
+        FromEachDistance(OneShot<Villager> vanilla, OneShot<Villager> noLimit, int unreachableTicks) {
+            this.vanilla = vanilla;
+            this.noLimit = noLimit;
+            this.unreachableTicks = unreachableTicks;
+        }
+
+        @Override
+        public Set<MemoryModuleType<?>> getRequiredMemories() {
+            return vanilla.getRequiredMemories();
+        }
+
+        @Override
+        public boolean trigger(ServerLevel level, Villager villager, long gameTime) {
+            if (!VillageFolk.isVillageFolk(villager)) {
+                return vanilla.trigger(level, villager, gameTime);
+            }
+            if (villager.getBrain().hasMemoryValue(MemoryModuleType.HOME)) {
+                renewUnreachableTime(villager, gameTime, unreachableTicks);
+            }
+            return noLimit.trigger(level, villager, gameTime);
+        }
+
+        @Override
+        public String debugString() {
+            return vanilla.debugString();
+        }
+    }
+
     /** The walk to the place of a memory, with no erase of the place for a worker (see {@link #keepPlace}). */
     private static final class KeepPlace extends OneShot<Villager> {
         private final OneShot<Villager> walk;
@@ -387,6 +466,11 @@ public final class WorkerBrains {
         }
 
         @Override
+        public Set<MemoryModuleType<?>> getRequiredMemories() {
+            return walk.getRequiredMemories();
+        }
+
+        @Override
         public boolean trigger(ServerLevel level, Villager villager, long gameTime) {
             Brain<Villager> brain = villager.getBrain();
             Optional<GlobalPos> kept = brain.getMemory(place);
@@ -396,11 +480,7 @@ public final class WorkerBrains {
             if (kept.get().equals(restored) && gameTime < nextTry) {
                 return false;
             }
-            if (!brain.hasMemoryValue(MemoryModuleType.WALK_TARGET)
-                    && brain.getMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE)
-                            .filter(since -> gameTime - since > unreachableTicks).isPresent()) {
-                brain.setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, gameTime);
-            }
+            renewUnreachableTime(villager, gameTime, unreachableTicks);
             boolean started = walk.trigger(level, villager, gameTime);
             if (!brain.hasMemoryValue(place)) {
                 brain.setMemory(place, kept.get());
@@ -417,13 +497,13 @@ public final class WorkerBrains {
     }
 
     /** The brain schedules of the delay steps of one daily schedule, for the other days and for a market day. */
-    private record Schedules(DaySchedule source, List<Schedule> steps, List<Schedule> marketSteps) {
+    private record Schedules(DaySchedule source, List<ActivitySchedule> steps, List<ActivitySchedule> marketSteps) {
         static Schedules of(DaySchedule schedule) {
-            List<Schedule> steps = new ArrayList<>(DaySchedule.WORKER_STEPS);
-            List<Schedule> marketSteps = new ArrayList<>(DaySchedule.WORKER_STEPS);
+            List<ActivitySchedule> steps = new ArrayList<>(DaySchedule.WORKER_STEPS);
+            List<ActivitySchedule> marketSteps = new ArrayList<>(DaySchedule.WORKER_STEPS);
             for (int step = 0; step < DaySchedule.WORKER_STEPS; step++) {
-                steps.add(toVanilla(schedule, step, false));
-                marketSteps.add(toVanilla(schedule, step, true));
+                steps.add(toActivities(schedule, step, false));
+                marketSteps.add(toActivities(schedule, step, true));
             }
             return new Schedules(schedule, List.copyOf(steps), List.copyOf(marketSteps));
         }

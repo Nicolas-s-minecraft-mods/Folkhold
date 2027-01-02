@@ -8,7 +8,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobPosts;
 import io.github.nicolasgoyon.folkhold.core.sim.economy.JobSkills;
 import io.github.nicolasgoyon.folkhold.core.sim.settlement.Settlement;
-import io.github.nicolasgoyon.folkhold.world.admin.AdminActions;
 import io.github.nicolasgoyon.folkhold.world.economy.Economies;
 import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageLife;
@@ -19,7 +18,7 @@ import java.util.Set;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -51,7 +50,7 @@ final class JobSkillCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("folkhold")
                 .then(Commands.literal("settlement")
-                        .requires(source -> source.hasPermission(AdminActions.PERMISSION_LEVEL))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("skill")
                                 .then(Commands.argument("id", StringArgumentType.word())
                                         .suggests(SettlementCommands.SETTLEMENT_IDS)
@@ -61,7 +60,7 @@ final class JobSkillCommands {
                                                         .then(Commands.argument("experience", EXPERIENCE)
                                                                 .executes(JobSkillCommands::setPost))))
                                         .then(Commands.literal("slot")
-                                                .then(Commands.argument("job", ResourceLocationArgument.id())
+                                                .then(Commands.argument("job", IdentifierArgument.id())
                                                         .suggests((context, builder) -> SharedSuggestionProvider
                                                                 .suggest(settlement(context)
                                                                         .map(JobSkillCommands::slotJobs)
@@ -153,7 +152,7 @@ final class JobSkillCommands {
             return 0;
         }
         Settlement settlement = found.get();
-        String jobId = ResourceLocationArgument.getId(context, "job").toString();
+        String jobId = IdentifierArgument.getId(context, "job").toString();
         int experience = IntegerArgumentType.getInteger(context, "experience");
         if (!slotJobs(settlement).contains(jobId)) {
             source.sendFailure(Component.translatable(KEY + "no_slot", settlement.name(), jobId));

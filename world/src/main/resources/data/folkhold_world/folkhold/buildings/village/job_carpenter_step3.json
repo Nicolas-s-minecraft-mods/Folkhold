@@ -70,11 +70,10 @@
       ],
       "facing": "north",
       "form": "job",
-      "mount": "wall",
-      "size": "standard"
+      "mount": "wall"
     },
     "beds": 6,
-    "work_blocks": 5
+    "work_blocks": 7
   },
   "pools": {
     "jobs_step3": 1

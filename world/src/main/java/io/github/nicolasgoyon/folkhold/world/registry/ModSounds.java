@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -15,8 +15,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Sound events of the world mod. The file {@code assets/folkhold_world/sounds.json} gives their sounds and their
- * subtitles. The sounds of the faction golem are the sounds of the vanilla iron golem, with the subtitles of the faction
- * golem.
+ * subtitles. The sounds of the faction golem are the sounds of the vanilla iron golem, with the subtitles of the
+ * faction golem.
  *
  * <p>The voices of the faction units (see {@link UnitVoice}) have one event for each role and each voice, for example
  * {@code entity.unit.guard.alert}. Their sounds are vanilla sounds of illagers, villagers and players, with a pitch and
@@ -95,7 +95,7 @@ public final class ModSounds {
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {
         return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(
-                ResourceLocation.fromNamespaceAndPath(FolkholdWorld.MOD_ID, name)));
+                Identifier.fromNamespaceAndPath(FolkholdWorld.MOD_ID, name)));
     }
 
     public static void register(IEventBus modEventBus) {

@@ -71,7 +71,27 @@ import java.util.OptionalInt;
  *   <li>{@link #SOLID_COVERS}: a block of the fill with no support below it is a block that does not fall: for
  *       example sandstone in place of sand. Thus the covers of a village on sand stay in place.</li>
  *   <li>{@link #GROUND_EXITS}: the check of the fill finds a low place of dry ground with no walk out on dry ground,
- *       for example a bank next to a wide pond. A dry trap next to a template piece gets a stair out at its far end.</li>
+ *       for example a bank next to a wide pond. A dry trap next to a template piece gets a stair out at its far
+ *       end.</li>
+ *   <li>{@link #FISHING_PORTS}: a maritime village gets the buildings of the fishing port of its culture in place of
+ *       the maritime pieces of the same use (the fishing hut, the fish market and the storehouse).</li>
+ *   <li>{@link #HANGING_GROUND}: before the fill, the heart holds the natural sand and gravel with no support below:
+ *       the lowest block of the column becomes a block that does not fall.</li>
+ *   <li>{@link #FREE_OUTLINE}: a village gets a free outline that follows its site.</li>
+ *   <li>{@link #CULTURE_LANDMARKS}: a village of Valeholm or of Sunreach gets the church, the tavern and the market
+ *       hall of its culture. A village of an earlier version gets no church, no tavern and an open market square.</li>
+ *   <li>{@link #TOWN_HALLS}: a city and a capital get the town hall of their culture.</li>
+ *   <li>{@link #GRAND_TOWN_HALLS}: a capital gets the grand town hall of its culture, of 17 x 21.</li>
+ *   <li>{@link #COACHING_INNS}: a city and a capital get the coaching inn of their culture, of 17 x 21.</li>
+ *   <li>{@link #NARROW_STOREYS}: in a village whose ground does not hold all its buildings, the homes have more
+ *       storeys.</li>
+ *   <li>{@link #CLOSED_PALISADE}: the palisade of a free outline has no short space on a steep side.</li>
+ *   <li>{@link #CULTURE_CHAPELS}: a village of Valeholm or of Sunreach below the level of a town gets the chapel of its
+ *       culture in place of the church.</li>
+ *   <li>{@link #WATERMILLS}: a town, a city and a capital next to water get the watermill of their culture.</li>
+ *   <li>{@link #GREAT_CHURCHES}: a capital gets the great church of its culture, of 17 x 25.</li>
+ *   <li>{@link #CELLARS}: in a village whose ground does not hold all its buildings, the homes that get no more storey
+ *       have a cellar with beds.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -143,8 +163,36 @@ public final class PlanVersion {
     public static final int SOLID_COVERS = 27;
     /** The version of the dry traps of the fill and of the stairs out of the low places next to a template piece. */
     public static final int GROUND_EXITS = 28;
+    /** The version of the fishing port of the culture in a maritime village. */
+    public static final int FISHING_PORTS = 29;
+    /** The version of the hearts that hold the natural sand and gravel with no support. */
+    public static final int HANGING_GROUND = 30;
+    /** The version of the villages with a free outline. */
+    public static final int FREE_OUTLINE = 31;
+    /** The version of the church, the tavern and the market hall of the cultures Valeholm and Sunreach. */
+    public static final int CULTURE_LANDMARKS = 32;
+    /** The version of the town halls. */
+    public static final int TOWN_HALLS = 33;
+    /** The version of the grand town halls of the capitals. */
+    public static final int GRAND_TOWN_HALLS = 34;
+    /** The version of the coaching inns of the cities and of the capitals. */
+    public static final int COACHING_INNS = 35;
+    /** The version of the homes with more storeys in a village whose ground holds fewer plots than its level needs. */
+    public static final int NARROW_STOREYS = 35;
+    /** The version of the palisade with no short space at a natural barrier. */
+    public static final int CLOSED_PALISADE = 35;
+    /** The version of the chapels of the cultures Valeholm and Sunreach. */
+    public static final int CULTURE_CHAPELS = 36;
+    /** The version of the watermills. */
+    public static final int WATERMILLS = 37;
+    /** The version of the great churches of the capitals. */
+    public static final int GREAT_CHURCHES = 38;
+    /** The version of the homes with a cellar in a village whose homes with more storeys do not give all the beds. */
+    public static final int CELLARS = 39;
+    /** The version of the villages with ground on the 2 banks of a river and a bridge in the village. */
+    public static final int TWO_BANKS = 40;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = GROUND_EXITS;
+    public static final int LATEST = TWO_BANKS;
 
     private PlanVersion() {
     }

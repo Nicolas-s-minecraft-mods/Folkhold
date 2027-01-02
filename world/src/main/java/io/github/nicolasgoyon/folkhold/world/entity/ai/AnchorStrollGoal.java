@@ -55,8 +55,9 @@ public class AnchorStrollGoal extends WaterAvoidingRandomStrollGoal {
             return false;
         }
         BlockPos village = unit.getVillagePos();
-        boolean watch = unit.getNightPos() != null && unit.level().isNight();
-        boolean inside = unit.getPostPos() == null && village != null && (watch || unit.getStationPos() != null);
+        boolean watch = unit.getNightPos() != null && unit.level().isDarkOutside();
+        boolean inside = unit.getPostPos() == null && !unit.isRallied() && village != null
+                && (watch || unit.getStationPos() != null);
         if (!inside) {
             return true;
         }

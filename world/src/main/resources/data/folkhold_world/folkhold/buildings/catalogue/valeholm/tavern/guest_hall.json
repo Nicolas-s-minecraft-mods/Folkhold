@@ -1,0 +1,48 @@
+{
+  "type": "tavern",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/tavern/guest_hall",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/tavern/plains/guest_hall",
+    "birch": "folkhold_world:catalogue/valeholm/tavern/birch/guest_hall",
+    "savanna": "folkhold_world:catalogue/valeholm/tavern/savanna/guest_hall",
+    "desert": "folkhold_world:catalogue/valeholm/tavern/desert/guest_hall",
+    "swamp": "folkhold_world:catalogue/valeholm/tavern/swamp/guest_hall"
+  },
+  "footprint": [
+    17,
+    21
+  ],
+  "height": 26,
+  "entrance": {
+    "pos": [
+      8,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        12,
+        6,
+        2
+      ],
+      "facing": "north",
+      "form": "building",
+      "mount": "wall"
+    },
+    "beds": 0,
+    "work_blocks": 15
+  },
+  "pools": {},
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

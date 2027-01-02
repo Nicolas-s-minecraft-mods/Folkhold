@@ -1,6 +1,8 @@
 package io.github.nicolasgoyon.folkhold.world.gametest;
 
 import io.github.nicolasgoyon.folkhold.blocks.registry.ModBlocks;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTest;
+import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.faction.FactionSpec;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.Quest;
 import io.github.nicolasgoyon.folkhold.core.sim.quest.QuestKind;
@@ -24,21 +26,22 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 /**
  * In-game tests for the delivery quests. Each test puts the treasury back at the end. See {@link TestSupport} for
  * the templates.
  */
 @GameTestHolder(FolkholdWorld.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class DeliveryGameTests {
     private static final BlockPos HEART = new BlockPos(8, 1, 8);
     private static final String BREAD = "minecraft:bread";
@@ -49,7 +52,8 @@ public final class DeliveryGameTests {
     private static Settlement village(GameTestHelper helper) {
         TestSupport.buildFloor(helper);
         helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
-        VillageHeartBlockEntity heart = helper.getBlockEntity(HEART);
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
         heart.ensureSettlement();
         Settlement settlement = Settlements.of(helper.getLevel().getServer(), heart).orElseThrow();
         settlement.economy().setPopulation(10);
@@ -196,6 +200,41 @@ public final class DeliveryGameTests {
         clear(server, quest);
         helper.assertTrue(!complete && state == QuestState.ACCEPTED, "The quest must stay active");
         helper.assertTrue(bread == 5, "The player must keep the bread: " + bread);
+        helper.succeed();
+    }
+
+    /** A delivery of a helmet takes the plain helmet only: the worn, the enchanted and the named helmets stay. */
+    @GameTest(template = "arena", timeoutTicks = 20, batch = "delivery_special_items")
+    public static void deliveryKeepsTheSpecialItems(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Settlement village = village(helper);
+        ServerPlayer player = TestSupport.mockPlayer(helper);
+        Quest bread = acceptedDelivery(server, village, player, 0);
+        Quest quest = new Quest(UUID.randomUUID().toString(), QuestKind.DELIVERY, village.id(), village.factionId(),
+                "minecraft:leather_helmet", 1, 0, 0, ReputationTier.NEUTRAL, Long.MAX_VALUE / 2, 24_000);
+        QuestData.get(server).quests().add(quest);
+        QuestBoards.accept(player, quest.id());
+        ItemStack enchanted = new ItemStack(Items.LEATHER_HELMET);
+        enchanted.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.UNBREAKING), 1);
+        ItemStack named = new ItemStack(Items.LEATHER_HELMET);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Hat"));
+        player.getInventory().add(enchanted);
+        player.getInventory().add(named);
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+
+        boolean early = Deliveries.deliver(player, quest.id(), village).done();
+        player.getInventory().add(new ItemStack(Items.LEATHER_HELMET));
+        boolean done = Deliveries.deliver(player, quest.id(), village).done();
+
+        int kept = player.getInventory().countItem(Items.LEATHER_HELMET);
+        int plain = Deliveries.count(player.getInventory(), Items.LEATHER_HELMET);
+        server.getPlayerList().remove(player);
+        clear(server, bread);
+        clear(server, quest);
+        helper.assertTrue(!early, "The worn, the enchanted and the named helmets must not count");
+        helper.assertTrue(done && kept == 3 && plain == 0, "The delivery must take the plain helmet only: "
+                + done + ", " + kept + " kept, " + plain + " plain");
         helper.succeed();
     }
 
