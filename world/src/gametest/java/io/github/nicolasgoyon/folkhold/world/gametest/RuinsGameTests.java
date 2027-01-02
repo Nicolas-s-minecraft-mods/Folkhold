@@ -14,8 +14,10 @@ import io.github.nicolasgoyon.folkhold.world.settlement.SettlementData;
 import io.github.nicolasgoyon.folkhold.world.settlement.Settlements;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -257,6 +259,43 @@ public final class RuinsGameTests {
         helper.assertTrue(stock == 10, "The bread must go back into the stock, found " + stock);
         helper.assertTrue(treasury == 100, "The emeralds must go back into the treasury, found " + treasury);
         helper.assertTrue(inChest == 0, "The chest must be empty");
+        helper.succeed();
+    }
+
+    /**
+     * Restore of ruins with no known heart, for example a far natural village that no player visited: the heart of
+     * the generation links to the settlement, and no second heart comes on the roof above it.
+     */
+    @GameTest(template = "arena", timeoutTicks = 40, batch = "ruins_restore_generated")
+    public static void restoreUsesTheHeartOfTheGeneration(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        SettlementData data = SettlementData.get(level.getServer());
+        BlockPos pos = helper.absolutePos(HEART);
+        helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
+        BlockPos roof = HEART.above(3);
+        helper.setBlock(roof, Blocks.STONE);
+        Settlement settlement = new Settlement(UUID.randomUUID().toString(), pos.getX() >> 4, pos.getZ() >> 4,
+                "test_faction", "Far ruins", pos.getX(), pos.getZ());
+        settlement.setState(SettlementState.RUINS);
+        data.registry().add(settlement);
+
+        BlockPos heartPos = Settlements.restore(level, settlement);
+
+        boolean linked = level.getBlockEntity(pos) instanceof VillageHeartBlockEntity heart
+                && heart.getVillageId().toString().equals(settlement.id());
+        boolean second = level.getBlockState(helper.absolutePos(roof.above())).is(ModBlocks.VILLAGE_HEART.get());
+        boolean active = settlement.isActive();
+        int heartY = settlement.heartY();
+        helper.setBlock(HEART, Blocks.AIR);
+        helper.setBlock(roof, Blocks.AIR);
+        helper.setBlock(roof.above(), Blocks.AIR);
+        settlement.setState(SettlementState.RUINS);
+        data.setDirty();
+
+        helper.assertTrue(heartPos.equals(pos) && heartY == pos.getY() && linked,
+                "The restore must use the heart at " + pos + ", not " + heartPos);
+        helper.assertTrue(!second, "The restore must not put a second heart on the roof");
+        helper.assertTrue(active, "The settlement must be active");
         helper.succeed();
     }
 }
