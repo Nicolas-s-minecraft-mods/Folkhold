@@ -7,8 +7,8 @@ existing GitHub Release.
 
 For each module, the script sends <module>/build/libs/folkhold_<module>-<version>.jar with its metadata: the display
 name, the changelog, the release type, the game versions and the required projects. With --jars <folder>, the script
-reads folkhold_<module>-<version>.jar from this folder. The game versions are the ids of "1.21.1", "NeoForge",
-"Java 21", "Client" and "Server" in the list of CurseForge. The release type is the value of --release-type, or else
+reads folkhold_<module>-<version>.jar from this folder. The game versions are the ids of "26.1.2", "NeoForge",
+"Java 25", "Client" and "Server" in the list of CurseForge. The release type is the value of --release-type, or else
 the value of release_type in gradle.properties: "alpha", "beta" or "release" (see scripts/version.py). The modules go
 in the order of the file, so a required Folkhold project gets its file first.
 
@@ -35,7 +35,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 PROJECTS = os.path.join(ROOT, "docs", "curseforge", "projects.json")
 API = "https://minecraft.curseforge.com/api"
 # The game versions of a file: the name in the list of CurseForge, and the start of the slug of its version type.
-GAME_VERSIONS = (("1.21.1", "minecraft-"), ("NeoForge", "modloader"), ("Java 21", "java"), ("Client", "environment"),
+GAME_VERSIONS = (("26.1.2", "minecraft-"), ("NeoForge", "modloader"), ("Java 25", "java"), ("Client", "environment"),
                  ("Server", "environment"))
 # The time limit of each HTTP request, in seconds.
 TIMEOUT = 300
