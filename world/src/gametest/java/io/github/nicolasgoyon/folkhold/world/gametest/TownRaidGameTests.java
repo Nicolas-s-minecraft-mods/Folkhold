@@ -56,8 +56,8 @@ public final class TownRaidGameTests {
     /** The raid must change in this number of ticks: a kill, a loss of health or a new wave. */
     private static final int STALL_TICKS = 4800;
 
-    /** The offset from the heart of a position next to the inner wall, on its outer side. */
-    private static final BlockPos OUT_OF_INNER_WALL = new BlockPos(-24, 0, 46);
+    /** The offset from the heart of a free position next to the inner wall, on its outer side. */
+    private static final BlockPos OUT_OF_INNER_WALL = new BlockPos(-25, 0, 48);
     /** The offset from the heart of a free position in the inner wall, near {@link #OUT_OF_INNER_WALL}. */
     private static final BlockPos IN_INNER_WALL = new BlockPos(-20, 0, 38);
     /** The pillager that leaves the inner wall is at this distance from its start, in blocks. */
@@ -199,6 +199,8 @@ public final class TownRaidGameTests {
                 .thenExecute(() -> {
                     BlockPos heart = town.heart().getBlockPos();
                     start[0] = heart.offset(OUT_OF_INNER_WALL);
+                    assertFree(helper, start[0]);
+                    assertFree(helper, heart.offset(IN_INNER_WALL));
                     Mob villager = spawn(level, EntityType.VILLAGER, heart.offset(IN_INNER_WALL), mobs);
                     villager.setNoAi(true);
                     Pillager pillager = spawn(level, EntityType.PILLAGER, start[0], mobs);
@@ -234,6 +236,14 @@ public final class TownRaidGameTests {
                         "The guard must kill the raider behind the inner wall: "
                                 + offset(mobs.getLast(), town.heart().getBlockPos())))
                 .thenSucceed();
+    }
+
+    /** A mob in a block of the wall goes out on one side or on the other side: the test needs free positions. */
+    private static void assertFree(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty(),
+                "The position of a mob must be free: " + level.getBlockState(pos));
     }
 
     private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, BlockPos pos, List<Mob> mobs) {
