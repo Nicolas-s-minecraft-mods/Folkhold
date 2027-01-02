@@ -23,6 +23,7 @@ import io.github.nicolasgoyon.folkhold.world.level.ReadyChunks;
 import io.github.nicolasgoyon.folkhold.world.quest.QuestData;
 import io.github.nicolasgoyon.folkhold.world.village.BankChests;
 import io.github.nicolasgoyon.folkhold.world.village.VillageHearts;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -330,6 +331,9 @@ public final class Settlements {
      * <ul>
      *   <li>the settlement goes to the state {@link SettlementState#ACTIVE}.</li>
      *   <li>if its heart is not at its position, a new heart comes there, linked to the same settlement.</li>
+     *   <li>if its heart is not known, the heart of the generation links to the settlement. No player was near this
+     *       village before the restore, so this heart has no settlement yet. With no such heart, a new heart comes on
+     *       the surface.</li>
      *   <li>the items of the bank chests go back into the stock and the treasury
      *       ({@link BankChests#recoverFromRuins}).</li>
      * </ul>
@@ -350,7 +354,8 @@ public final class Settlements {
         }
         BlockPos surface = new BlockPos(settlement.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 settlement.x(), settlement.z()), settlement.z());
-        BlockPos heartPos = heartPos(settlement, surface);
+        BlockPos heartPos = settlement.hasHeart() ? heartPos(settlement, surface)
+                : generatedHeart(level, settlement).orElse(surface);
         if (!level.getBlockState(heartPos).is(ModBlocks.VILLAGE_HEART.get())) {
             level.setBlock(heartPos, ModBlocks.VILLAGE_HEART.get().defaultBlockState(), Block.UPDATE_ALL);
         }
@@ -364,6 +369,20 @@ public final class Settlements {
         SettlementData.get(level.getServer()).setDirty();
         FolkholdWorld.LOGGER.info("The settlement {} is active again", settlement);
         return heartPos;
+    }
+
+    /**
+     * The heart of the generation of a settlement with no known heart: the nearest heart with no settlement in the
+     * chunk of the settlement. This chunk must be ready.
+     */
+    private static Optional<BlockPos> generatedHeart(ServerLevel level, Settlement settlement) {
+        BlockPos center = new BlockPos(settlement.x(), seaLevel(level), settlement.z());
+        SettlementData data = SettlementData.get(level.getServer());
+        return level.getChunkAt(center).getBlockEntitiesPos().stream()
+                .filter(pos -> level.getBlockEntity(pos) instanceof VillageHeartBlockEntity heart
+                        && data.registry().byId(heart.getVillageId().toString()).isEmpty())
+                .min(Comparator.comparingDouble(pos -> pos.distSqr(center)))
+                .map(BlockPos::immutable);
     }
 
     /** The position of the heart of a settlement. A settlement with no known heart uses the given position. */
