@@ -293,6 +293,20 @@ public final class BuilderMaterials {
         return result;
     }
 
+    /**
+     * True if the removal of a block gives all the items of its placement (see {@link #itemsOf}): the builders can
+     * remove the block and place it again with no other item, for example a lantern. A stone block does not: it drops
+     * cobblestone.
+     *
+     * @param level the level: it gives the loot tables
+     * @param pos   the position of the block, for the loot table
+     * @param state the block state
+     * @return true if the drops are the items of the placement
+     */
+    public static boolean givesBackItsItems(ServerLevel level, BlockPos pos, BlockState state) {
+        return !state.is(FREE) && stableDrops(level, pos, state).filter(itemsOf(level, pos, state)::equals).isPresent();
+    }
+
     /** The drops of a state with no tool and no block entity, if they are the same for all the seeds. */
     private static Optional<Map<Item, Integer>> stableDrops(ServerLevel level, BlockPos pos, BlockState state) {
         Optional<ResourceKey<LootTable>> key = state.getBlock().getLootTable();
