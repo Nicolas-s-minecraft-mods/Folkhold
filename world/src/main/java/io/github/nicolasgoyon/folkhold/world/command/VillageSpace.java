@@ -73,7 +73,14 @@ final class VillageSpace {
     }
 
     private boolean isFarFromSettlements(ChunkPos chunk, int reach) {
+        int largest = largestReach();
         for (Settlement settlement : SettlementData.get(level.getServer()).registry().all()) {
+            // The reach of a village needs a search on its terrain: only the near settlements have this search. The
+            // heart of a village is in the reach of its start.
+            if (!isNear(settlement.x() - chunk.getMiddleBlockX(), settlement.z() - chunk.getMiddleBlockZ(), reach,
+                    2 * largest)) {
+                continue;
+            }
             Village other = settled.computeIfAbsent(settlement.id(), _ -> village(settlement));
             if (isNear(other.x() - chunk.getMiddleBlockX(), other.z() - chunk.getMiddleBlockZ(), reach,
                     other.reach())) {
@@ -119,9 +126,7 @@ final class VillageSpace {
             return true;
         }
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
-        int top = LevelTables.get().maxLevel();
-        int largest = Math.max(VillageReach.of(structure, top, true), VillageReach.of(structure, top, false));
-        int range = Math.ceilDiv(reach + largest + GAP, 16);
+        int range = Math.ceilDiv(reach + largestReach() + GAP, 16);
         return ChunkPos.rangeClosed(chunk, range)
                 .filter(other -> set.get().placement().isStructureChunk(state, other.x(), other.z()))
                 .noneMatch(other -> {
@@ -130,6 +135,12 @@ final class VillageSpace {
                     return found.isPresent() && isNear(16L * (other.x() - chunk.x()), 16L * (other.z() - chunk.z()),
                             reach, found.getAsInt());
                 });
+    }
+
+    /** The largest reach of a village of the world. */
+    private int largestReach() {
+        int top = LevelTables.get().maxLevel();
+        return Math.max(VillageReach.of(structure, top, true), VillageReach.of(structure, top, false));
     }
 
     private static boolean isNear(long dx, long dz, int reach, int other) {
