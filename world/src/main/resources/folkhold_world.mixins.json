@@ -12,6 +12,7 @@
     "MoveControlMixin",
     "RaidMixin",
     "RaidsMixin",
+    "RandomStateMixin",
     "ServerLevelMixin",
     "StructureCheckAccessor",
     "StructureManagerAccessor",
