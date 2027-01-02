@@ -98,19 +98,31 @@ final class FreeVillage {
     }
 
     /** As {@link #plaza}, or empty if the site has too little ground for a village. */
-    static Optional<BlockPos> plazaWithGround(TerrainCache terrain, ChunkPos chunk, boolean coast) {
+    static Optional<BlockPos> plazaWithGround(TerrainCache terrain, ChunkPos chunk, boolean coast, int ground) {
         VillageSiteGrid site = coast ? plazaSite(terrain, chunk).withStilts() : plazaSite(terrain, chunk);
-        return Plaza.findWithGround(site.grid()).map(plaza -> center(site, plaza));
+        return Plaza.findWithGround(site.grid(), ground).map(plaza -> center(site, plaza));
     }
 
     private static VillageSiteGrid plazaSite(TerrainCache terrain, ChunkPos chunk) {
         return VillageSiteGrid.read(terrain, chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), PLAZA_RADIUS);
     }
 
-    /** The key of the plaza of a village in the cache of the hearts: no search of the heart has this shift. */
-    static HeartSearch.Key key(GenerationContext context) {
+    /** The flat ground that a village of a start level needs, in cells. */
+    static int ground(int level) {
+        if (!VillagePlanVersion.atLeast(PlanVersion.TIER_GROUND)) {
+            return Plaza.MIN_GROUND;
+        }
+        return Plaza.ground(VillageSizes.forLevel(level).plots(LevelTables.get().traits(level).maxPopulation(),
+                VillageBeds.planStaff()));
+    }
+
+    /**
+     * The key of the plaza of a village in the cache of the hearts: no search of the heart has this shift. The ground
+     * that the village needs is in the place of the largest offset.
+     */
+    static HeartSearch.Key key(GenerationContext context, int ground) {
         return new HeartSearch.Key(context.chunkGenerator(), context.randomState(), context.seed(),
-                context.chunkPos().pack(), PLAZA_RADIUS, 0, 0, 0);
+                context.chunkPos().pack(), PLAZA_RADIUS, ground, 0, 0);
     }
 
     private static BlockPos center(VillageSiteGrid site, Plaza plaza) {

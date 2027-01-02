@@ -17,7 +17,7 @@ class PlazaTest {
         Arrays.fill(water, true);
         SiteGrid sea = site(water);
 
-        assertTrue(Plaza.findWithGround(sea).isEmpty());
+        assertTrue(Plaza.findWithGround(sea, Plaza.MIN_GROUND).isEmpty());
         assertEquals(SIZE / 2, Plaza.find(sea).centerX());
         assertEquals(SIZE / 2, Plaza.find(sea).centerZ());
     }
@@ -30,17 +30,18 @@ class PlazaTest {
             water[i] = i % SIZE < SIZE / 2 + 10;
         }
         SiteGrid shore = site(water);
-        Plaza plaza = Plaza.findWithGround(shore).orElseThrow();
+        Plaza plaza = Plaza.findWithGround(shore, Plaza.MIN_GROUND).orElseThrow();
 
         assertTrue(Arrays.stream(plaza.cells(shore)).noneMatch(shore::blocked));
         assertEquals(plaza, Plaza.find(shore));
     }
 
-    /** A flat hill holds a village only when it is large enough. */
+    /** A flat hill holds a village only when it is large enough for the plots of the village. */
     @Test
     void aSmallHillHasTooLittleGround() {
-        assertTrue(Plaza.findWithGround(hill(15)).isEmpty());
-        assertTrue(Plaza.findWithGround(hill(35)).isPresent());
+        assertTrue(Plaza.findWithGround(hill(15), Plaza.ground(14)).isEmpty());
+        assertTrue(Plaza.findWithGround(hill(35), Plaza.ground(14)).isPresent());
+        assertTrue(Plaza.findWithGround(hill(35), Plaza.ground(66)).isEmpty(), "A capital needs more ground");
     }
 
     /** A flat hill with cliffs around it, at the middle of a low ground with no flat place. */
