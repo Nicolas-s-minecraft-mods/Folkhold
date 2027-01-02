@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.core.sim.economy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A job trade: an offer from the trade list of a job (see the design, section "Job trades").
@@ -15,9 +16,10 @@ import java.util.List;
  *                  from the stock. A buy trade has no materials.
  * @param enchant   true if the sell trade can give an enchanted item. A buy trade has the value false.
  * @param weight    the weight of the trade in the weekly selection (1 or more)
+ * @param potion    the potion id of the contents of a sell trade of a potion, or empty
  */
 public record JobTrade(Direction direction, String item, int count, int level, int volume, List<Material> materials,
-        boolean enchant, int weight) {
+        boolean enchant, int weight, Optional<String> potion) {
 
     /** The lowest trade tier. */
     public static final int MIN_LEVEL = 1;
@@ -64,6 +66,15 @@ public record JobTrade(Direction direction, String item, int count, int level, i
         if (direction == Direction.BUY && (!materials.isEmpty() || enchant)) {
             throw new IllegalArgumentException("A buy trade has no materials and no enchantment: " + item);
         }
+        if (potion.isPresent() && (direction == Direction.BUY || materials.isEmpty())) {
+            throw new IllegalArgumentException("A trade of a potion is a sell trade with materials: " + item);
+        }
+    }
+
+    /** A trade of an item with no potion. */
+    public JobTrade(Direction direction, String item, int count, int level, int volume, List<Material> materials,
+            boolean enchant, int weight) {
+        this(direction, item, count, level, volume, materials, enchant, weight, Optional.empty());
     }
 
     /**

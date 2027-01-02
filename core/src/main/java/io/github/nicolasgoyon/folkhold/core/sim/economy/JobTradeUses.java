@@ -39,9 +39,10 @@ public final class JobTradeUses {
         return post.x() + "," + post.y() + "," + post.z();
     }
 
-    /** The key of a trade: the direction and the item. A selection has one trade at most for each key. */
+    /** The key of a trade: the direction, the item and its potion. A selection has one trade at most for each key. */
     public static String tradeKey(JobTrade trade) {
-        return trade.direction().name().toLowerCase(Locale.ROOT) + " " + trade.item();
+        return trade.direction().name().toLowerCase(Locale.ROOT) + " " + trade.item()
+                + trade.potion().map(potion -> " " + potion).orElse("");
     }
 
     /**

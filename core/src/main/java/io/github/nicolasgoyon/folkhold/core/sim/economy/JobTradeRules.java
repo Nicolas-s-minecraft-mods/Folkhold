@@ -389,7 +389,7 @@ public final class JobTradeRules {
         int factor = (int) (sell ? Math.floor(times) : Math.ceil(times));
         factor = Math.max(1, Math.min(factor, Math.max(1, maxStack / trade.count())));
         JobTrade scaled = new JobTrade(trade.direction(), trade.item(), trade.count() * factor, trade.level(),
-                trade.volume(), trade.materials(), trade.enchant(), trade.weight());
+                trade.volume(), trade.materials(), trade.enchant(), trade.weight(), trade.potion());
         return new Offer(scaled, 1);
     }
 

@@ -170,7 +170,7 @@ public final class EconomyData extends SimpleJsonResourceReloadListener<JsonElem
         for (JsonElement element : GsonHelper.getAsJsonArray(json, "inputs", new JsonArray())) {
             JsonObject input = element.getAsJsonObject();
             inputs.add(new Recipe.Input(GsonHelper.getAsString(input, "item"), GsonHelper.getAsInt(input, "count"),
-                    GsonHelper.getAsDouble(input, "chance", 1.0)));
+                    GsonHelper.getAsDouble(input, "chance", 1.0), better(input)));
         }
         List<Recipe.Output> outputs = new ArrayList<>();
         for (JsonElement element : GsonHelper.getAsJsonArray(json, "outputs")) {
@@ -209,12 +209,23 @@ public final class EconomyData extends SimpleJsonResourceReloadListener<JsonElem
                 GsonHelper.getAsBoolean(json, "near_water", false));
     }
 
+    /** The field {@code better} of an input: the item that the job takes first (see {@link Recipe.Better}). */
+    private static Optional<Recipe.Better> better(JsonObject input) {
+        if (!input.has("better")) {
+            return Optional.empty();
+        }
+        JsonObject better = GsonHelper.getAsJsonObject(input, "better");
+        return Optional.of(new Recipe.Better(GsonHelper.getAsString(better, "item"),
+                GsonHelper.getAsInt(better, "count")));
+    }
+
     /**
      * Reads one trade of the list {@code trades} of a job file.
      *
      * <p>A trade is not valid when it has {@code sell} and {@code buy}, or neither of them. An item that the game
      * does not know and a level out of 1 to 5 are not valid. A count, a volume or a weight below 1 is not valid.
-     * A buy trade with {@code materials} or {@code enchant} is not valid.
+     * A buy trade with {@code materials} or {@code enchant} is not valid. The field {@code potion} of {@code sell} is
+     * the potion of the item: a potion that the game does not know is not valid.
      *
      * @param json      the trade
      * @param knownItem true for an item id that the game knows
@@ -239,10 +250,15 @@ public final class EconomyData extends SimpleJsonResourceReloadListener<JsonElem
                         GsonHelper.getAsInt(material, "count")));
             }
         }
+        Optional<String> potion = stack.has("potion") ? Optional.of(GsonHelper.getAsString(stack, "potion"))
+                : Optional.empty();
+        if (potion.filter(id -> JobTradeOffers.potion(id).isEmpty()).isPresent()) {
+            throw new IllegalArgumentException("Unknown potion: " + potion.get());
+        }
         return new JobTrade(sell ? JobTrade.Direction.SELL : JobTrade.Direction.BUY, item,
                 GsonHelper.getAsInt(stack, "count", 1), GsonHelper.getAsInt(json, "level"),
                 GsonHelper.getAsInt(json, "volume"), materials, GsonHelper.getAsBoolean(json, "enchant", false),
-                GsonHelper.getAsInt(json, "weight", 1));
+                GsonHelper.getAsInt(json, "weight", 1), potion);
     }
 
     private static String knownItem(String item, Predicate<String> knownItem) {

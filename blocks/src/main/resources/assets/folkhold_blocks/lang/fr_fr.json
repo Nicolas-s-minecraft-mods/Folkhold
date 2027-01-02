@@ -56,5 +56,6 @@
   "block.folkhold_blocks.job_sign_tinker": "Panneau de ferblantier",
   "block.folkhold_blocks.job_sign_weaver": "Panneau de tisserand",
   "block.folkhold_blocks.job_sign_herbalist": "Panneau d'herboriste",
-  "block.folkhold_blocks.job_sign_stables": "Panneau d'éleveur (écurie)"
+  "block.folkhold_blocks.job_sign_stables": "Panneau d'éleveur (écurie)",
+  "block.folkhold_blocks.job_sign_miller": "Panneau de meunier"
 }

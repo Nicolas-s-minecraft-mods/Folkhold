@@ -49,10 +49,10 @@ public final class HomeStepTemplateGameTests {
     /** The number of beds that each step adds to a home. */
     private static final int STEP_BEDS = 2;
     /**
-     * The number of the homes that grow in place, by folder of the style: the 34 house-workshops and the cottages. The
+     * The number of the homes that grow in place, by folder of the style: the 36 house-workshops and the cottages. The
      * maritime villages have the homes of the base style and the fishing hut.
      */
-    static final Map<String, Integer> STEP_HOMES = Map.of("", 35, "maritime/", 36, "valeholm/", 36, "sunreach/", 36);
+    static final Map<String, Integer> STEP_HOMES = Map.of("", 37, "maritime/", 38, "valeholm/", 38, "sunreach/", 38);
 
     /** The size of the floor and the origin of the pieces of the test of the pens. */
     private static final int PEN_FLOOR = 24;

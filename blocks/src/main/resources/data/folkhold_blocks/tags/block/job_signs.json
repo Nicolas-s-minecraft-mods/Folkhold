@@ -14,6 +14,7 @@
     "folkhold_blocks:job_sign_gardener",
     "folkhold_blocks:job_sign_gardener_jungle",
     "folkhold_blocks:job_sign_gold_smelter",
+    "folkhold_blocks:job_sign_herbalist",
     "folkhold_blocks:job_sign_lumberjack",
     "folkhold_blocks:job_sign_lumberjack_acacia",
     "folkhold_blocks:job_sign_lumberjack_birch",
@@ -23,6 +24,7 @@
     "folkhold_blocks:job_sign_lumberjack_mangrove",
     "folkhold_blocks:job_sign_lumberjack_spruce",
     "folkhold_blocks:job_sign_mason",
+    "folkhold_blocks:job_sign_miller",
     "folkhold_blocks:job_sign_miner",
     "folkhold_blocks:job_sign_papermaker",
     "folkhold_blocks:job_sign_pastry_cook",
@@ -34,7 +36,6 @@
     "folkhold_blocks:job_sign_tanner",
     "folkhold_blocks:job_sign_tinker",
     "folkhold_blocks:job_sign_weaver",
-    "folkhold_blocks:job_sign_herbalist",
     "folkhold_blocks:job_sign_stables",
     "folkhold_blocks:job_sign"
   ]

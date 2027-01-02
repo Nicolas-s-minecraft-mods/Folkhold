@@ -266,6 +266,24 @@
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/sunreach/job_herbalist_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/sunreach/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "folkhold_world:village/sunreach/job_miller_step3",
+        "projection": "rigid",
+        "processors": "folkhold_world:village/sunreach/foundation"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
         "location": "folkhold_world:village/sunreach/job_beekeeper_step3",
         "projection": "rigid",
         "processors": "folkhold_world:village/sunreach/foundation"

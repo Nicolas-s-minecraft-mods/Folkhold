@@ -23,11 +23,17 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.ToIntFunction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 
@@ -120,6 +126,31 @@ public final class JobTradeOffers {
         return source.post() != null
                 ? JobTradeRules.seed(settlement.id(), source.post().x(), source.post().y(), source.post().z(), week)
                 : JobTradeRules.seed(settlement.id() + "/" + source.jobId(), 0, 0, 0, week);
+    }
+
+    /**
+     * The potion with an id.
+     *
+     * @param id the id, for example {@code minecraft:healing}
+     * @return the potion, or empty for a potion that the game does not know
+     */
+    static Optional<Holder.Reference<Potion>> potion(String id) {
+        return Optional.ofNullable(Identifier.tryParse(id)).flatMap(BuiltInRegistries.POTION::get);
+    }
+
+    /**
+     * An item of a trade: with its potion for a trade of a potion, and with no enchantments.
+     *
+     * @param trade the trade
+     * @param item  the item of the trade
+     * @param count the count
+     * @return the item
+     */
+    public static ItemStack stack(JobTrade trade, Item item, int count) {
+        ItemStack stack = new ItemStack(item, count);
+        trade.potion().flatMap(JobTradeOffers::potion).ifPresent(potion -> stack.set(DataComponents.POTION_CONTENTS,
+                new PotionContents(potion)));
+        return stack;
     }
 
     /**
@@ -267,7 +298,7 @@ public final class JobTradeOffers {
                 merchantOffer = new MerchantOffer(new ItemCost(Items.EMERALD, costA),
                         costB > 0 ? Optional.of(new ItemCost(Items.EMERALD, costB)) : Optional.empty(),
                         sellItem(server, settlement, tier, source, week, trade,
-                                new ItemStack(quote.item(), use.count())),
+                                stack(trade, quote.item(), use.count())),
                         quote.uses(), 0, Merchants.PRICE_MULTIPLIER);
             } else {
                 merchantOffer = new MerchantOffer(new ItemCost(quote.item(), use.count()), Optional.empty(),

@@ -92,6 +92,7 @@ import java.util.OptionalInt;
  *   <li>{@link #GREAT_CHURCHES}: a capital gets the great church of its culture, of 17 x 25.</li>
  *   <li>{@link #CELLARS}: in a village whose ground does not hold all its buildings, the homes that get no more storey
  *       have a cellar with beds.</li>
+ *   <li>{@link #WINDMILLS}: a town, a city and a capital get the windmill of their culture, the home of a miller.</li>
  * </ol>
  */
 public final class PlanVersion {
@@ -199,8 +200,10 @@ public final class PlanVersion {
     public static final int FREE_COAST = 43;
     /** The version of the villages that start only with the flat ground for the plots of their tier. */
     public static final int TIER_GROUND = 44;
+    /** The version of the windmills inside the villages, with the home and the job post of a miller. */
+    public static final int WINDMILLS = 45;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = TIER_GROUND;
+    public static final int LATEST = WINDMILLS;
 
     private PlanVersion() {
     }

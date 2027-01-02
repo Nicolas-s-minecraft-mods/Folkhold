@@ -1,0 +1,27 @@
+{
+  "inputs": [
+    {"item": "minecraft:glass", "count": 1}
+  ],
+  "outputs": [
+    {"item": "minecraft:allium", "count": 2},
+    {"item": "minecraft:azure_bluet", "count": 2},
+    {"item": "minecraft:oxeye_daisy", "count": 2},
+    {"item": "minecraft:lily_of_the_valley", "count": 2},
+    {"item": "minecraft:glass_bottle", "count": 1}
+  ],
+  "min_level": 3,
+  "weight": 5,
+  "profession": "folkhold_world:herbalist",
+  "trades": [
+    {"sell": {"item": "minecraft:allium", "count": 2}, "level": 1, "volume": 7},
+    {"sell": {"item": "minecraft:azure_bluet", "count": 2}, "level": 1, "volume": 7},
+    {"sell": {"item": "minecraft:oxeye_daisy", "count": 2}, "level": 1, "volume": 7},
+    {"sell": {"item": "minecraft:lily_of_the_valley", "count": 2}, "level": 1, "volume": 7},
+    {"sell": {"item": "minecraft:glass_bottle", "count": 1}, "level": 1, "volume": 7},
+    {"buy": {"item": "minecraft:glass", "count": 1}, "level": 1, "volume": 7},
+    {"sell": {"item": "minecraft:potion", "count": 1, "potion": "minecraft:night_vision"}, "level": 2, "volume": 2, "materials": [{"item": "minecraft:glass_bottle", "count": 1}, {"item": "minecraft:carrot", "count": 1}, {"item": "minecraft:gold_ingot", "count": 1}, {"item": "minecraft:azure_bluet", "count": 4}]},
+    {"sell": {"item": "minecraft:potion", "count": 1, "potion": "minecraft:swiftness"}, "level": 2, "volume": 2, "materials": [{"item": "minecraft:glass_bottle", "count": 1}, {"item": "minecraft:sugar_cane", "count": 8}, {"item": "minecraft:allium", "count": 8}]},
+    {"sell": {"item": "minecraft:potion", "count": 1, "potion": "minecraft:healing"}, "level": 3, "volume": 1, "materials": [{"item": "minecraft:glass_bottle", "count": 1}, {"item": "minecraft:melon_slice", "count": 1}, {"item": "minecraft:gold_ingot", "count": 2}, {"item": "minecraft:oxeye_daisy", "count": 6}]},
+    {"sell": {"item": "minecraft:potion", "count": 1, "potion": "minecraft:water_breathing"}, "level": 4, "volume": 1, "materials": [{"item": "minecraft:glass_bottle", "count": 1}, {"item": "minecraft:salmon", "count": 4}, {"item": "minecraft:kelp", "count": 8}, {"item": "minecraft:lily_of_the_valley", "count": 8}]}
+  ]
+}

@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.folkhold.world.registry;
 
 import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -31,6 +32,9 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> RIDER_SPAWN_EGG = ITEMS.registerItem("rider_spawn_egg",
             SpawnEggItem::new, properties -> properties.spawnEgg(ModEntities.RIDER.get()));
 
+    /** The flour of the millers: 2 flours make 1 bread, and the bakers use it first. */
+    public static final DeferredItem<Item> FLOUR = ITEMS.registerSimpleItem("flour");
+
     private ModItems() {
     }
 
@@ -40,6 +44,9 @@ public final class ModItems {
     }
 
     private static void onBuildCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            event.accept(FLOUR.get());
+        }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(GUARD_SPAWN_EGG.get());
             event.accept(ARCHER_SPAWN_EGG.get());

@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:forager",
+  "tier": 1,
+  "styles": [
+    "valeholm"
+  ],
+  "structure": "folkhold_world:catalogue/valeholm/forager/forager_moss_lodge",
+  "variants": {
+    "plains": "folkhold_world:catalogue/valeholm/forager/plains/forager_moss_lodge",
+    "birch": "folkhold_world:catalogue/valeholm/forager/birch/forager_moss_lodge",
+    "savanna": "folkhold_world:catalogue/valeholm/forager/savanna/forager_moss_lodge",
+    "desert": "folkhold_world:catalogue/valeholm/forager/desert/forager_moss_lodge",
+    "swamp": "folkhold_world:catalogue/valeholm/forager/swamp/forager_moss_lodge"
+  },
+  "footprint": [
+    9,
+    13
+  ],
+  "height": 11,
+  "entrance": {
+    "pos": [
+      4,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        4,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 3
+  },
+  "pools": {
+    "jobs": 4
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

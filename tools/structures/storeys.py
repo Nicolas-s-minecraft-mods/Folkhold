@@ -53,10 +53,12 @@ LOFTS = {
     "sawyer_saw_hall": (1, 2, 7, 8, 4),
     "sawyer_spruce_saw_hall": (1, 2, 7, 8, 4),
 }
-# The homes with 1 tier only. A hut stays small, a town house has 2 upper storeys, and a manor is the largest home.
+# The homes with 1 tier only. A hut stays small, a town house has 2 upper storeys, a manor is the
+# largest home, and a mill has the height of its wheel or of its sails.
 ONE_TIER = {
     "hut_turf", "hut_wattle", "hut_dome", "shepherd_wool_tent", "digger_turf_hall",
     "townhouse_jettied", "townhouse_brick", "townhouse_loggia", "manor_hall", "manor_tower", "villa_courtyard",
+    "timber_watermill", "turf_watermill", "noria_mill", "smock_windmill", "red_windmill", "white_windmill",
 }
 # The homes with no space for a stair next to the beds and the work blocks: they also have 1 tier only.
 SMALL = {
@@ -66,7 +68,7 @@ SMALL = {
     "gold_smelter_furnace_house", "lumberjack_lodge", "lumberjack_acacia_lodge", "lumberjack_birch_lodge",
     "lumberjack_cherry_lodge", "lumberjack_dark_oak_lodge", "lumberjack_jungle_lodge", "lumberjack_mangrove_lodge",
     "lumberjack_spruce_lodge", "blacksmith_hammer", "herbalist_tree_house", "home_straw_cottage", "home_turret_house",
-    "home_twin_house",
+    "home_twin_house", "forager_mushroom_cottage", "forager_moss_lodge", "forager_cactus_house",
 }
 # The weight of a house of SMALL next to the shared house of its job.
 SMALL_WEIGHT = 4

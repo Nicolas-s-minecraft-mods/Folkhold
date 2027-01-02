@@ -374,6 +374,47 @@ public final class FreeVillageGameTests {
     }
 
     /**
+     * A town, a city and a capital have one windmill of their culture, and its miller is one of the job posts. A
+     * village and a town of an earlier plan version have not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village_water")
+    public static void aTownHasAWindmill(GameTestHelper helper) {
+        int size = 2 * VillageSiteGrid.MAX_RADIUS;
+        boolean[] dry = new boolean[size * size];
+        Map<String, String> mills = Map.of("ashmark", "smock_windmill", "valeholm", "red_windmill", "sunreach",
+                "white_windmill");
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            for (int villageLevel : LEVELS) {
+                compareWindmills(helper.getLevel(), style, villageLevel, dry, mills, villageLevel >= TOWN ? 1 : 0,
+                        problems);
+            }
+            BuildingPlanGameTests.atVersion(PlanVersion.WINDMILLS - 1, () -> {
+                compareWindmills(helper.getLevel(), style, TOWN, dry, mills, 0, problems);
+                return problems;
+            });
+        }
+        helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
+        helper.succeed();
+    }
+
+    /** Adds a problem if the plan of a level on a flat site has not the expected number of windmills. */
+    private static void compareWindmills(ServerLevel level, Style style, int villageLevel, boolean[] dry,
+            Map<String, String> mills, int expected, List<String> problems) {
+        FreeNeeds needs = needs(level, style, villageLevel, Optional.empty());
+        FreePlan plan = FreePlan.of(new SiteGrid(2 * VillageSiteGrid.MAX_RADIUS, new int[dry.length], dry,
+                new boolean[dry.length]), needs.catalogue(), needs.level());
+        List<Building> found = plan.buildings().stream()
+                .filter(building -> building.plot().type().equals("windmill")).toList();
+        boolean own = found.stream().allMatch(building -> needs.element(building)
+                .filter(element -> element.toString().contains(mills.get(style.culture))).isPresent());
+        long millers = needs.jobs().posts().stream().filter("folkhold_world:miller"::equals).count();
+        if (found.size() != expected || !own || (expected == 1 && millers != 1)) {
+            problems.add(style.culture + " " + villageLevel + ": " + found + ", millers " + millers);
+        }
+    }
+
+    /**
      * A village on the coast has the buildings of its culture on land, a part of them on stilts. It has the fish market
      * and the smokehouse of its culture near the water, and the gate of a port.
      */

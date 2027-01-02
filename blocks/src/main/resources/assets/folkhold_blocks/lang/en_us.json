@@ -56,5 +56,6 @@
   "block.folkhold_blocks.job_sign_tinker": "Tinker Sign",
   "block.folkhold_blocks.job_sign_weaver": "Weaver Sign",
   "block.folkhold_blocks.job_sign_herbalist": "Herbalist Sign",
-  "block.folkhold_blocks.job_sign_stables": "Rancher Sign (Stables)"
+  "block.folkhold_blocks.job_sign_stables": "Rancher Sign (Stables)",
+  "block.folkhold_blocks.job_sign_miller": "Miller Sign"
 }

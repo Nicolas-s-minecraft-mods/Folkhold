@@ -6,7 +6,7 @@ and #968 (greedy village plan). The note changes no code.
 
 ## Summary
 
-- The village buildings of the catalogue are 32 types: 19 forms of job buildings for the 34 jobs, 8 village buildings
+- The village buildings of the catalogue are 32 types: 19 forms of job buildings for the 36 jobs, 8 village buildings
   and 5 families of homes.
 - Each type has one signature element. No other type has this element. The signature is on the street side or on the
   roof line, thus a player names the type from 16 blocks.
@@ -22,7 +22,7 @@ and #968 (greedy village plan). The note changes no code.
 
 ## Current state
 
-- The structure script `tools/structures/village.py` writes all the pieces. Each style has 3 shells for the 34 jobs:
+- The structure script `tools/structures/village.py` writes all the pieces. Each style has 3 shells for the 36 jobs:
   a house, a shed with a yard, and a full house. Only the props of the job change, and most props are inside.
 - The homes of a style have one footprint: 9 x 9 (base and maritime), 9 x 13 (Sunreach) or 9 x 17 (Valeholm). The
   wide pieces are the market (15 x 9 or 9 x 15), the Sunreach courtyard houses (13 x 13) and the Valeholm side long
@@ -108,7 +108,7 @@ grove, snowy biomes and maritime sites.
 | Butchery | butcher | S, M | Meat on hooks under an awning on the street | Smoker chimney, chopping block | Shop, back yard with a pen, smoke tower |
 | Carpenter and sawmill | carpenter, sawyers, lumberjacks | S, M, L | An open lean-to with log stacks and a saw bench | Plank stacks, axes on the wall | Shop with goods, saw pit, log yard |
 | Mason yard | mason, digger | M, L | A crane: 3 logs, a chain and a stone block that hangs | Stacks of cut blocks, a kiln | Stone yard, dig yard with heaps, brick kiln |
-| Herbalist | forager | XS 7 x 7, S, M | A deep eave with herbs that dry under it, and a walled herb garden | Brewing stand, cauldron, pots in the window | Turf roof, round tower room, house at the back of a long garden, swamp hut on stilts |
+| Herbalist | herbalist | XS 7 x 7, S, M | A deep eave with herbs that dry under it, and a walled herb garden | Brewing stand, cauldron, pots in the window | Turf roof, round tower room, house at the back of a long garden, swamp hut on stilts |
 | Stables | rancher, village stables | W, L, XL, XXL | A row of half doors on the long side, a hay hoist in the gable, a fenced paddock | Water trough, tack room, hay loft | Central aisle, U shape around a yard, barn stable, open shelter (Sunreach) |
 | Mine head | miner | M | A timber headframe over a shaft, and an ore cart on rails | Ore piles | Adit in a hill, shaft, mouth in a cliff |
 | Fisher hut | fisher | XS, S | Stilts, a jetty and nets on poles | Racks of fish, barrels | Stilt hut, quay house, river hut |
@@ -120,7 +120,7 @@ grove, snowy biomes and maritime sites.
 | Bowyer house | fletcher | M | Archery targets in a long side yard | Bows on the wall | Range, shop, tower |
 | Tinker shop | tinker | S | A shop window full of lanterns | A bell at the door | Shop, cart workshop, stall |
 | Farmstead | farmer, gardeners, shepherd | M, L | A house with a field or a pen and a small barn | Trellis rows (gardener), long low fold (shepherd) | Farm, barn house, field hut |
-| Mill | village mill (a job `miller` is an open question) | Windmill 9 x 9 base, watermill L, mill group XL | Sails, or a water wheel of stairs half in the water | Sacks at the door, a cart, a millstone inside | Tower mill, post mill, smock mill, watermill |
+| Mill | miller, village mill | Windmill 9 x 9 base, watermill L, mill group XL | Sails, or a water wheel of stairs half in the water | Sacks at the door, a cart, a millstone inside | Tower mill, post mill, smock mill, watermill |
 
 The job buildings of the catalogue in the mod (see "Building files" in `docs/design.md`):
 
@@ -456,14 +456,14 @@ The tasks are the sub-issues of #1323. The order is the order of one machine slo
 | Batch 3 | #1344 huts, #1345 cottages, #1348 long houses | 16 | Yes |
 | Batch 4 | #1349 to #1355: bakery and butchery, carpenter, mason, mine, fisher and apiary, tannery, scriptorium, farmstead | 39 | Yes |
 | After #1258 | #1336 large stables, #1337 watermill, #1339 church, #1341 inn, #1343 town hall, #1346 townhouses, #1347 manors, #1356 barracks and granaries | 47 | No |
-| Decision | #1361 jobs of the herbalist and the miller | 4 | Yes |
+| Jobs | #1361 jobs of the herbalist and the miller | 4 | Yes |
 
 Each task of a batch uses a screenshot loop. The agent makes the pieces, runs the structure script, takes the images
 of the debug grid with HeadlessPlaytest, looks at them and corrects the pieces. The agent does 2 or 3 loops at most.
 
 ## Questions for the owner
 
-1. Herbalist and miller: new jobs, or the forager in the herbalist cottage and a mill with no job?
+1. Herbalist and miller: new jobs, or the forager in the herbalist cottage and a mill with no job? Answer: new jobs (#1361).
 2. Church, tavern, town hall and stables: village buildings with no job, or jobs (priest, innkeeper, stablemaster)?
    Do the rooms of an inn give home beds?
 3. One church in each village, or one in each band of a town?

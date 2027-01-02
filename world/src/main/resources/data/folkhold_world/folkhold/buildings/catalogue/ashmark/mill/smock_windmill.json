@@ -1,0 +1,51 @@
+{
+  "type": "job_post",
+  "job": "folkhold_world:miller",
+  "tier": 1,
+  "styles": [
+    "base"
+  ],
+  "structure": "folkhold_world:catalogue/ashmark/mill/smock_windmill",
+  "variants": {
+    "plains": "folkhold_world:catalogue/ashmark/mill/plains/smock_windmill",
+    "birch": "folkhold_world:catalogue/ashmark/mill/birch/smock_windmill",
+    "savanna": "folkhold_world:catalogue/ashmark/mill/savanna/smock_windmill",
+    "desert": "folkhold_world:catalogue/ashmark/mill/desert/smock_windmill",
+    "swamp": "folkhold_world:catalogue/ashmark/mill/swamp/smock_windmill"
+  },
+  "footprint": [
+    13,
+    12
+  ],
+  "height": 23,
+  "entrance": {
+    "pos": [
+      6,
+      1,
+      0
+    ],
+    "side": "north"
+  },
+  "ground_y": 1,
+  "foundation": "fill",
+  "markers": {
+    "sign": {
+      "pos": [
+        9,
+        4,
+        0
+      ],
+      "facing": "north",
+      "form": "job",
+      "mount": "wall"
+    },
+    "beds": 2,
+    "work_blocks": 4
+  },
+  "pools": {
+    "jobs": 1
+  },
+  "author": "nicolas-goyon",
+  "source": "tools/structures/village.py",
+  "license": "CC-BY-4.0"
+}

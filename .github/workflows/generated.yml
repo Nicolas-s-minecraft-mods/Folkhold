@@ -55,6 +55,7 @@ jobs:
           python3 tools/pixvox/building_signs.py
           python3 tools/pixvox/quest_board.py
           python3 tools/textures/villager_professions.py
+          python3 tools/textures/items.py
           python3 tools/textures/golem_armband.py
           python3 tools/textures/map_decorations.py
           python3 tools/textures/mod_logos.py

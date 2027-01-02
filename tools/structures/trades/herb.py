@@ -1,4 +1,4 @@
-"""The herbalist houses of Valeholm and Sunreach: the house-workshop of the forager."""
+"""The herbalist houses of Valeholm and Sunreach: the house-workshop of the herbalist."""
 import random
 
 import village as v
@@ -117,4 +117,4 @@ def roof_garden():
 
 
 for _culture, _build in (("valeholm", tree_house), ("sunreach", roof_garden)):
-    v.CATALOGUE[f"herbalist_{_build.__name__}"] = kit.trade("herbalist", _build, "forager", _culture)
+    v.CATALOGUE[f"herbalist_{_build.__name__}"] = kit.trade("herbalist", _build, "herbalist", _culture)

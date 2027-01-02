@@ -1,0 +1,16 @@
+{
+  "inputs": [
+    {"item": "minecraft:wheat", "count": 12}
+  ],
+  "outputs": [
+    {"item": "folkhold_world:flour", "count": 12}
+  ],
+  "min_level": 9,
+  "weight": 3,
+  "profession": "folkhold_world:miller",
+  "trades": [
+    {"sell": {"item": "folkhold_world:flour", "count": 12}, "level": 1, "volume": 7},
+    {"buy": {"item": "minecraft:wheat", "count": 12}, "level": 1, "volume": 14},
+    {"sell": {"item": "minecraft:hay_block", "count": 1}, "level": 2, "volume": 3, "materials": [{"item": "minecraft:wheat", "count": 9}]}
+  ]
+}

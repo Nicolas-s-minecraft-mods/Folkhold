@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -87,6 +88,8 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
                     new Distances(0, BuildingType.NO_LIMIT, 45, BuildingType.NO_LIMIT)),
             new Rule("bank", 3, Preference.PLAZA, new Distances(0, 45, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("farmhouse", 3, Preference.EDGE,
+                    new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
+            new Rule("windmill", 3, Preference.EDGE,
                     new Distances(30, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT, BuildingType.NO_LIMIT)),
             new Rule("townhouse", 3, Preference.PLAZA, Distances.FREE),
             new Rule("job_", 3, Preference.PLAZA, Distances.FREE),
@@ -171,8 +174,9 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
             }
         });
         kinds.forEach(kind -> builder.add(kind, builder.ofKind(kind)));
-        List<String> given = builder.files.values().stream().flatMap(List::stream).flatMap(file -> file.job.stream())
-                .sorted().toList();
+        // A building that a village has only near the water does not take the place of a job post.
+        List<String> given = builder.files.entrySet().stream().filter(entry -> !atWater(entry.getKey()))
+                .flatMap(entry -> entry.getValue().stream()).flatMap(file -> file.job.stream()).sorted().toList();
         Jobs posts = jobs.apply(given);
         Optional<WaterJob> water = posts.water();
         posts.posts().stream().filter(job -> !given.contains(job) && water.filter(w -> w.job().equals(job)).isEmpty())
@@ -211,6 +215,41 @@ public record FreeNeeds(Catalogue catalogue, VillageLevel level, Map<String, Lis
     boolean missesWater(FreePlan plan) {
         return jobs.water().map(job -> type(job.job())).filter(type -> plan.counts().getOrDefault(type, 0) > 0
                 && plan.buildings().stream().noneMatch(building -> building.plot().type().equals(type))).isPresent();
+    }
+
+    /**
+     * The needs with no second post of a job: a building near the water takes the place of the other building with its
+     * job. For example, a village with a watermill has no windmill.
+     *
+     * @param plan the plan of these needs
+     * @return the needs without the other buildings, or empty when the plan has no second post
+     */
+    Optional<FreeNeeds> withoutSecondPost(FreePlan plan) {
+        Set<String> wet = waterBuildings(plan).stream().flatMap(type -> files.get(type).stream())
+                .flatMap(file -> file.job.stream()).collect(Collectors.toSet());
+        List<String> second = files.entrySet().stream().filter(entry -> !atWater(entry.getKey())
+                && level.counts().getOrDefault(entry.getKey(), 0) > 0
+                && entry.getValue().stream().anyMatch(file -> file.job.filter(wet::contains).isPresent()))
+                .map(Map.Entry::getKey).toList();
+        if (second.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, Integer> counts = new HashMap<>(level.counts());
+        second.forEach(type -> counts.put(type, 0));
+        return Optional.of(new FreeNeeds(catalogue,
+                new VillageLevel(counts, level.cover(), level.shares(), level.beds(), level.jobs()),
+                files, jobs, missing));
+    }
+
+    /** True if a plan has each building near the water of the other plan. */
+    boolean hasWaterBuildings(FreePlan plan, FreePlan other) {
+        return waterBuildings(plan).containsAll(waterBuildings(other));
+    }
+
+    /** The types of the buildings of a plan that a village has only near the water. */
+    private static Set<String> waterBuildings(FreePlan plan) {
+        return plan.buildings().stream().map(building -> building.plot().type()).filter(FreeNeeds::atWater)
+                .collect(Collectors.toSet());
     }
 
     /** The jobs of the posts of a plan of these needs. */

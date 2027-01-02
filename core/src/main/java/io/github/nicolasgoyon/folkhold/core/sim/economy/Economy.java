@@ -17,7 +17,7 @@ import java.util.random.RandomGenerator;
  *       its size, so each job works in turn when the workers are few. Each active job consumes its inputs and
  *       produces its outputs. A job with a missing input produces nothing, and the input goes into the needs. An
  *       input with a chance below 1 (a tool) must be in the stock, and the job consumes each unit with this
- *       chance.</li>
+ *       chance. An input with a better item (see {@link Recipe.Better}) takes the better item first.</li>
  *   <li><b>Decay</b>: each stock loses {@code decayRate} of its quantity (rounded).</li>
  *   <li><b>Population</b>: the population grows by {@code growthRate} (1 inhabitant or more), up to the maximum.
  *       A population above the maximum goes down to the maximum. A village that lost all its inhabitants gets a
@@ -55,7 +55,8 @@ public final class Economy {
         for (int i = 0; i < active; i++) {
             Recipe recipe = jobs.get((first + i) % jobs.size()).recipe();
             List<String> missing = new ArrayList<>();
-            for (Recipe.Input input : recipe.inputs()) {
+            List<Recipe.Input> inputs = recipe.inputs().stream().map(input -> taken(input, stock)).toList();
+            for (Recipe.Input input : inputs) {
                 if (stock.count(input.item()) < input.count()) {
                     missing.add(input.item());
                 }
@@ -65,7 +66,7 @@ public final class Economy {
                 continue;
             }
             working++;
-            for (Recipe.Input input : recipe.inputs()) {
+            for (Recipe.Input input : inputs) {
                 int used = roll(input.count(), input.chance(), random);
                 if (used > 0) {
                     consumed.merge(input.item(), stock.remove(input.item(), used), Integer::sum);
@@ -90,6 +91,12 @@ public final class Economy {
         state.setLastCycle(report.jobsWorking());
         state.setCycles(state.cycles() + 1);
         return report;
+    }
+
+    /** The item that a job takes for an input: the better item when the stock contains it, else the input. */
+    private static Recipe.Input taken(Recipe.Input input, Stock stock) {
+        return input.better().filter(better -> stock.count(better.item()) >= better.count())
+                .map(better -> new Recipe.Input(better.item(), better.count(), input.chance())).orElse(input);
     }
 
     /** Number of units of an output: each unit has the chance of the output. */

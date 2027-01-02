@@ -45,6 +45,14 @@ public final class ModProfessions {
     public static final DeferredHolder<VillagerProfession, VillagerProfession> BAKER = PROFESSIONS.register(
             "baker", () -> profession("baker", null));
 
+    /** Miller: no trades, no job site block. */
+    public static final DeferredHolder<VillagerProfession, VillagerProfession> MILLER = PROFESSIONS.register(
+            "miller", () -> profession("miller", null));
+
+    /** Herbalist: no trades, no job site block. */
+    public static final DeferredHolder<VillagerProfession, VillagerProfession> HERBALIST = PROFESSIONS.register(
+            "herbalist", () -> profession("herbalist", null));
+
     /**
      * Builder: does the constructions of the village. No trades, no job site block. The model of a builder is
      * animated (see {@link io.github.nicolasgoyon.folkhold.world.entity.AnimatedVillagers}).

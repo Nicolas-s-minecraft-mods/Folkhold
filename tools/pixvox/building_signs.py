@@ -62,6 +62,7 @@ JOBS = {
     "gardener": {"en": "Gardener Sign", "fr": "Panneau de jardinier"},
     "gardener_jungle": {"en": "Gardener Sign (Jungle)", "fr": "Panneau de jardinier (jungle)"},
     "gold_smelter": {"en": "Gold Smelter Sign", "fr": "Panneau de fondeur d'or"},
+    "herbalist": {"en": "Herbalist Sign", "fr": "Panneau d'herboriste"},
     "lumberjack": {"en": "Lumberjack Sign", "fr": "Panneau de bûcheron"},
     "lumberjack_acacia": {"en": "Lumberjack Sign (Acacia)", "fr": "Panneau de bûcheron (acacia)"},
     "lumberjack_birch": {"en": "Lumberjack Sign (Birch)", "fr": "Panneau de bûcheron (bouleau)"},
@@ -71,6 +72,7 @@ JOBS = {
     "lumberjack_mangrove": {"en": "Lumberjack Sign (Mangrove)", "fr": "Panneau de bûcheron (palétuvier)"},
     "lumberjack_spruce": {"en": "Lumberjack Sign (Spruce)", "fr": "Panneau de bûcheron (épicéa)"},
     "mason": {"en": "Mason Sign", "fr": "Panneau de maçon"},
+    "miller": {"en": "Miller Sign", "fr": "Panneau de meunier"},
     "miner": {"en": "Miner Sign", "fr": "Panneau de mineur"},
     "papermaker": {"en": "Papermaker Sign", "fr": "Panneau de papetier"},
     "pastry_cook": {"en": "Pastry Cook Sign", "fr": "Panneau de pâtissier"},
@@ -82,7 +84,6 @@ JOBS = {
     "tanner": {"en": "Tanner Sign", "fr": "Panneau de tanneur"},
     "tinker": {"en": "Tinker Sign", "fr": "Panneau de ferblantier"},
     "weaver": {"en": "Weaver Sign", "fr": "Panneau de tisserand"},
-    "herbalist": {"en": "Herbalist Sign", "fr": "Panneau d'herboriste"},
     "stables": {"en": "Rancher Sign (Stables)", "fr": "Panneau d'éleveur (écurie)"},
 }
 
