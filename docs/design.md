@@ -63,7 +63,17 @@ The pinned versions are in `modpack/mods/*.pw.toml`.
 | Library | MaFgLib | `mafglib` | 0.5.7 | Pinned. Client only. LGPL-3.0 license. The NeoForge port of MaLiLib, required by Forgematica |
 | Building | Schematic Browser | `schematicbrowser` | 0.10.0 | Client only. MIT license. The key K opens a browser of public schematics: search, download, and placement in Forgematica. The jar of the GitHub Release of Nicolas-s-minecraft-mods/SchematicBrowser. See "Schematics" below |
 | Structures | YUNG's Better Mineshafts | `yungs-better-mineshafts` | 6.1.1 | LGPL-3.0 license. Replaces the vanilla abandoned mineshafts with larger networks of tunnels in 13 biome variants. Requires YUNG's API. See "Mineshafts" below |
-| Library | YUNG's API | `yungs-api` | 6.1.3 | LGPL-3.0 license. Required by YUNG's Better Mineshafts |
+| Structures | YUNG's Better Dungeons | `yungs-better-dungeons` | 6.1.1 | LGPL-3.0 license. Replaces the vanilla dungeons, and adds catacombs, fortresses of the undead and spider caves. Requires YUNG's API |
+| Structures | YUNG's Better Strongholds | `yungs-better-strongholds` | 6.1.1 | LGPL-3.0 license. Replaces the vanilla strongholds. Requires YUNG's API |
+| Structures | YUNG's Better Ocean Monuments | `yungs-better-ocean-monuments` | 5.1.1 | LGPL-3.0 license. Replaces the vanilla ocean monuments. Requires YUNG's API |
+| Structures | YUNG's Better Jungle Temples | `yungs-better-jungle-temples` | 4.1.1 | LGPL-3.0 license. Replaces the vanilla jungle temples. Requires YUNG's API |
+| Structures | YUNG's Better Nether Fortresses | `yungs-better-nether-fortresses` | 4.1.1 | LGPL-3.0 license. Replaces the vanilla Nether fortresses. Requires YUNG's API |
+| Structures | YUNG's Better End Island | `yungs-better-end-island` | 4.1.0 | LGPL-3.0 license. Replaces the main island of the End. The dragon comes when a player goes near the tower. Requires YUNG's API |
+| Structures | YUNG's Better Desert Temples | `yungs-better-desert-temples` | 5.1.1 | LGPL-3.0 license. Replaces the vanilla desert temples. See "Structures of YUNG" below. Requires YUNG's API |
+| Structures | YUNG's Better Witch Huts | `yungs-better-witch-huts` | 5.1.1 | LGPL-3.0 license. Replaces the vanilla witch huts, and adds witch circles. See "Structures of YUNG" below. Requires YUNG's API |
+| Structures | YUNG's Bridges | `yungs-bridges` | 6.1.0 | LGPL-3.0 license. Adds bridges on the rivers. See "Structures of YUNG" below. Requires YUNG's API |
+| Structures | YUNG's Extras | `yungs-extras` | 6.1.0 | LGPL-3.0 license. Adds wells, obelisks and ruins in the deserts and in the swamps. Requires YUNG's API |
+| Library | YUNG's API | `yungs-api` | 6.1.3 | LGPL-3.0 license. Required by the structure mods of YUNG |
 
 packwiz resolves most dependencies automatically (for example GlitchCore for Serene Seasons). Some mods do not declare a required library in their Modrinth metadata. Add these libraries explicitly:
 
@@ -87,6 +97,13 @@ packwiz resolves most dependencies automatically (for example GlitchCore for Ser
 - A tunnel can be under a village. The foundation of a building fills the space down to the first ground block (`FoundationProcessor`, `max_depth` blocks at most). Thus it does not go down into a tunnel under rock. A rare surface opening under a building can give a deep foundation.
 - The earthquakes of `folkhold_events` can make the roof of a tunnel collapse near the surface (see "Collapses"). The mod is a structure mod: it does not change the terrain of Tectonic and Lithostitched.
 - The two mods run on the server. The pack installs them on both sides (`side = "both"`): a single player world runs an integrated server.
+
+**Structures of YUNG** (the mods `yungs-*` of the table):
+
+- **Desert temples, witch huts and witch circles**: no start near a faction village. The rule uses the structure set tag `#folkhold_world:away_from_villages`. A set of this tag has no start when a possible faction village start is 12 chunks or nearer on the two axes (`VillageClearance`, `StructurePlacementMixin`). The tag also contains the vanilla desert pyramids and swamp huts, for a game without these mods. The check reads the seed only, so a desert temple can also be absent near a village start that the terrain refuses. A data pack can add other sets to the tag.
+- **Bridges**: no bridge in a faction village or in a chunk beside it, ring districts included. The bridges are features, and the features of a chunk generate after its structures. The world mod removes the feature `yungsbridges:bridge_list` from the biomes and adds `folkhold_world:yungs_bridges` in its place. This placed feature has the placement modifier `folkhold_world:away_from_villages` (`AwayFromVillagesFilter`), which reads the structure references of the chunks. The three files apply only with YUNG's Bridges.
+- **Extras**: the wells, the obelisks and the ruins have no rule. They can be in a village.
+- The dungeons and the strongholds are underground. The faction villages do not start in the jungles or in the oceans.
 
 **Sleep** (Nightwork 0.2.0): when enough players sleep, the clock goes fast to the morning. A full night takes 40 s of real time. The game does not run the ticks of the night.
 

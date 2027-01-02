@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "yungsbridges"
+    }
+  ],
+  "feature": "yungsbridges:bridge_list",
+  "placement": [
+    {
+      "type": "folkhold_world:away_from_villages"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

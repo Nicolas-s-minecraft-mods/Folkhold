@@ -214,8 +214,58 @@ hash = "db43028e075ddd03cc71424b19586912e47f9a7779e0a599d440906507621428"
 metafile = true
 
 [[files]]
+file = "mods/yungs-better-desert-temples.pw.toml"
+hash = "fcbabffd1fb7550dd8b584667508d4348eef5b710774a1726814b530aee717d5"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-dungeons.pw.toml"
+hash = "4d02465fd51e80a1181f66c5342799ba3f67afc598f16a02e58e1352a5d6c0e9"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-end-island.pw.toml"
+hash = "5cb348ce3140ad8c241d41ee55a3b001e15b2d24a217253b72e1525f3578a5b4"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-jungle-temples.pw.toml"
+hash = "5ee2062405957c4199644f8ed63b686476930e06e8a8aa73ef4cace47881e6ab"
+metafile = true
+
+[[files]]
 file = "mods/yungs-better-mineshafts.pw.toml"
 hash = "eea1c85fbdaf262f39b083ce70c207ceeb7ff55098c4db6b8d6b653c0d71309f"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-nether-fortresses.pw.toml"
+hash = "12ee0f51beb3e3a1fba2eddc465447256e36877741b75f2bb18b851cbdc27767"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-ocean-monuments.pw.toml"
+hash = "c38ca24530f4182457792ec449cec2899ee7280ad22040a5c96cc68563398487"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-strongholds.pw.toml"
+hash = "1b6725123447d56930bc03d29defc34659a7d20dc61cf2a834836fbed716efbe"
+metafile = true
+
+[[files]]
+file = "mods/yungs-better-witch-huts.pw.toml"
+hash = "dbe1bac095f77c23dfca8d0e85e5a4b16562963222ec28d363710eb625ffbc14"
+metafile = true
+
+[[files]]
+file = "mods/yungs-bridges.pw.toml"
+hash = "9a2a7452658d3e83d50e9f482a3e5cb4a5778ab24acd0927a296c34110275001"
+metafile = true
+
+[[files]]
+file = "mods/yungs-extras.pw.toml"
+hash = "0faa953931ee1b5d0ad655d064b1047a3315f749bc4d6c343294576bd7b46722"
 metafile = true
 
 [[files]]

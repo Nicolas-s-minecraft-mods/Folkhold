@@ -54,6 +54,7 @@ import io.github.nicolasgoyon.folkhold.world.registry.ModBlockFeatures;
 import io.github.nicolasgoyon.folkhold.world.registry.ModEntities;
 import io.github.nicolasgoyon.folkhold.world.registry.ModItems;
 import io.github.nicolasgoyon.folkhold.world.registry.ModMapDecorations;
+import io.github.nicolasgoyon.folkhold.world.registry.ModPlacementModifiers;
 import io.github.nicolasgoyon.folkhold.world.registry.ModPoiTypes;
 import io.github.nicolasgoyon.folkhold.world.registry.ModProfessions;
 import io.github.nicolasgoyon.folkhold.world.registry.ModSounds;
@@ -125,6 +126,7 @@ public final class FolkholdWorld {
         ModItems.register(modEventBus);
         ModSounds.register(modEventBus);
         ModStructurePlacements.register(modEventBus);
+        ModPlacementModifiers.register(modEventBus);
         ModStructures.register(modEventBus);
         ModMapDecorations.register(modEventBus);
         VillageMapMarkers.register();
