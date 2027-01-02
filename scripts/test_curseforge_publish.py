@@ -12,11 +12,11 @@ from unittest import mock
 import curseforge_publish
 import version
 
-TYPES = [{"id": 1, "slug": "minecraft-1-21"}, {"id": 2, "slug": "modloader"}, {"id": 3, "slug": "java"},
+TYPES = [{"id": 1, "slug": "minecraft-26-1"}, {"id": 2, "slug": "modloader"}, {"id": 3, "slug": "java"},
          {"id": 4, "slug": "environment"}, {"id": 5, "slug": "bukkit"}]
-VERSIONS = [{"id": 10, "gameVersionTypeID": 1, "name": "1.21.1"}, {"id": 11, "gameVersionTypeID": 5, "name": "1.21.1"},
+VERSIONS = [{"id": 10, "gameVersionTypeID": 1, "name": "26.1.2"}, {"id": 11, "gameVersionTypeID": 5, "name": "26.1.2"},
             {"id": 20, "gameVersionTypeID": 2, "name": "NeoForge"}, {"id": 21, "gameVersionTypeID": 2, "name": "Forge"},
-            {"id": 30, "gameVersionTypeID": 3, "name": "Java 21"}, {"id": 40, "gameVersionTypeID": 4, "name": "Client"},
+            {"id": 30, "gameVersionTypeID": 3, "name": "Java 25"}, {"id": 40, "gameVersionTypeID": 4, "name": "Client"},
             {"id": 41, "gameVersionTypeID": 4, "name": "Server"}]
 
 
@@ -50,6 +50,16 @@ class GameVersionTest(unittest.TestCase):
     def test_missing_version(self):
         with self.assertRaises(ValueError):
             curseforge_publish.game_version_ids([v for v in VERSIONS if v["name"] != "NeoForge"], TYPES)
+
+    def test_versions_of_the_build(self):
+        """The Minecraft version and the Java version are the versions of the Gradle files."""
+        with open(os.path.join(curseforge_publish.ROOT, "gradle.properties"), encoding="utf-8") as file:
+            minecraft = re.search(r"^minecraft_version=(.+)$", file.read(), re.MULTILINE).group(1).strip()
+        with open(os.path.join(curseforge_publish.ROOT, "gradle", "mod-common.gradle"), encoding="utf-8") as file:
+            java = re.search(r"JavaLanguageVersion\.of\((\d+)\)", file.read()).group(1)
+        names = [name for name, _ in curseforge_publish.GAME_VERSIONS]
+        self.assertIn(minecraft, names)
+        self.assertIn(f"Java {java}", names)
 
 
 class MetadataTest(unittest.TestCase):
