@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.folkhold.world.FolkholdWorld;
 import io.github.nicolasgoyon.folkhold.world.config.WorldConfig;
 import io.github.nicolasgoyon.folkhold.world.economy.EconomyData;
 import io.github.nicolasgoyon.folkhold.world.economy.ItemIds;
+import io.github.nicolasgoyon.folkhold.world.village.RepairRules;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -62,9 +63,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *
  * <ul>
  *   <li>The materials of a block are the items of its state (see {@link #itemsOf}): usually its item, 2 slabs for a
- *       double slab, a flower pot and a plant for a pot with a plant. The cost of an item comes from the recipes of
- *       the server: the crafting, smelting and stonecutting recipes, and the axe that strips a log. The cost is in
- *       items of the economy (see {@link MaterialCosts}). Example: 1 oak stairs costs 3/8 of an oak log.</li>
+ *       double slab, a flower pot and a plant for a pot with a plant, dirt for a grass block.
+ *       The cost of an item comes from the recipes of the server: the crafting, smelting and stonecutting recipes,
+ *       and the axe that strips a log. The cost is in items of the economy
+ *       (see {@link MaterialCosts}). Example: 1 oak stairs costs 3/8 of an oak log.</li>
  *   <li>A common block has a cost: the builders take it from the stock of the village.</li>
  *   <li>A rare block has no cost: no recipe makes it from the items of the economy, for example calcite. A valuable
  *       block has a cost at the price {@link WorldConfig#CONSTRUCTION_VALUABLE_PRICE} or more, for example a gold
@@ -255,6 +257,7 @@ public final class BuilderMaterials {
      *   <li>A block with an item: its stable drops when they are only this item, for example 2 slabs for a double
      *       slab, 4 candles for {@code candles=4}, 3 sea pickles for {@code pickles=3}. Else 1 item of the block, for
      *       example 1 stone (its drop is cobblestone) or 1 leaves block (its drops are random).</li>
+     *   <li>A soil that drops dirt, for example a grass block: dirt. The farmland and the paths are free.</li>
      *   <li>A block with no item: its stable drops, for example a flower pot and a poppy for a pot with a poppy. With
      *       no stable drops, the block has no items.</li>
      *   <li>A cake with a candle also has a cake: its loot table drops only the candle.</li>
@@ -271,11 +274,13 @@ public final class BuilderMaterials {
             return known;
         }
         Item item = state.getBlock().asItem();
+        boolean isSoil = state.is(RepairRules.SOIL) && !state.is(FREE);
         Optional<Map<Item, Integer>> drops = stableDrops(level, pos, state);
         Map<Item, Integer> items = new LinkedHashMap<>();
         if (item == Items.AIR) {
             drops.ifPresent(items::putAll);
-        } else if (drops.filter(found -> found.keySet().equals(Set.of(item))).isPresent()) {
+        } else if (drops.filter(found -> found.keySet().equals(Set.of(item))
+                || (isSoil && found.keySet().equals(Set.of(Items.DIRT)))).isPresent()) {
             items.putAll(drops.get());
         } else {
             items.put(item, 1);

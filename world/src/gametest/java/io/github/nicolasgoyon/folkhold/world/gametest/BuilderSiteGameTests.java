@@ -1404,9 +1404,10 @@ public final class BuilderSiteGameTests {
 
     /**
      * The items of a block state come from its loot table with no tool: a double slab has 2 slabs, {@code candles=4}
-     * has 4 candles, a pot with a poppy has a pot and a poppy, a cake with a candle has a cake and a candle. A block
-     * with another drop has its item. On the same block, a placement costs only the items that the block in place
-     * does not have. The removal of a block gives the cost of its placement: no gain.
+     * has 4 candles, a pot with a poppy has a pot and a poppy, a cake with a candle has a cake and a candle.
+     * A grass block has its drop: dirt. Another block with another drop has its item.
+     * On the same block, a placement costs only the items that the block in place does not have. The removal of a
+     * block gives the cost of its placement: no gain.
      */
     @GameTest(template = "arena_large", timeoutTicks = 200, batch = "builder_materials_states", skyAccess = true)
     public static void placementCostsTheItemsOfTheState(GameTestHelper helper) {
@@ -1429,6 +1430,12 @@ public final class BuilderSiteGameTests {
                 wrong.add(state + ": " + found);
             }
         });
+        for (Block soil : List.of(Blocks.GRASS_BLOCK, Blocks.PODZOL, Blocks.MYCELIUM)) {
+            Map<Item, Integer> found = BuilderMaterials.itemsOf(level, pos, soil.defaultBlockState());
+            if (!found.equals(Map.of(Items.DIRT, 1))) {
+                wrong.add(soil + ": " + found);
+            }
+        }
         helper.setBlock(relative, Blocks.AIR);
         int doubleSlabMaterials = BuilderMaterials.placement(level, pos, doubleSlab, Blocks.AIR.defaultBlockState())
                 .size();
