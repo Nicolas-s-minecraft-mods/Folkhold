@@ -14,7 +14,8 @@ import net.minecraft.util.FormattedCharSequence;
  * A confirmation dialog for an action that the player cannot undo: pillage, abandon a quest, ruin a settlement.
  *
  * <ul>
- *   <li>The cancel button has the focus when the dialog opens. Escape cancels.</li>
+ *   <li>The cancel button has the focus when the dialog opens. With a name to type, the text field has the focus.
+ *       Escape cancels.</li>
  *   <li>The dialog shows what the action does: a message, a "before → after" comparison, a list of consequences.</li>
  *   <li>Three ways to confirm: a click, a hold of the button ({@link Builder#hold}), or the name of the target in a
  *       text field ({@link Builder#typeToConfirm}).</li>
@@ -171,7 +172,7 @@ public final class UiDialog extends UiOverlay {
         addRenderableWidget(cancel);
         confirmButton = addRenderableWidget(confirm);
         updateConfirm();
-        setInitialFocus(cancel);
+        setInitialFocus(nameField != null ? nameField : cancel);
     }
 
     private boolean nameMatches() {

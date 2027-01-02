@@ -84,7 +84,9 @@ import net.minecraft.server.permissions.PermissionLevel;
  *       (see {@link AdminTeleports}).</li>
  * </ul>
  * After an action, the server sends the result ({@link AdminResultPayload}), the list and the details of the
- * settlement again. A teleport or a restore that waits for its chunks sends only its result later, after the action.
+ * settlement again. A teleport that waits for its chunks sends only its result later, after the action. A restore that
+ * waits for its chunks sends its result and the details later. It does not send the list, because the list opens the
+ * screen.
  */
 public final class AdminActions {
     /** The permission level of the admin screen, its actions and the operator commands. */
@@ -177,9 +179,13 @@ public final class AdminActions {
             sendList(player);
         }
         if (!payload.settlementId().isEmpty()) {
-            details(player.level().getServer(), payload.settlementId())
-                    .ifPresent(details -> ModNetwork.send(player, details));
+            sendDetails(player, payload.settlementId());
         }
+    }
+
+    /** Sends the details of a settlement to the player. The client shows them only in the open admin screen. */
+    private static void sendDetails(ServerPlayer player, String id) {
+        details(player.level().getServer(), id).ifPresent(details -> ModNetwork.send(player, details));
     }
 
     /**
@@ -402,8 +408,14 @@ public final class AdminActions {
             return area.isReady(server.overworld()) ? restoreNow(server, id)
                     : Result.refused("heart_not_loaded", Component.literal(settlement.name()));
         }
-        return RESTORES.request(player, server.overworld(), area, AreaWaits.TIMEOUT_SECONDS,
-                current -> restoreNow(server, id));
+        boolean waits = !area.isReady(server.overworld());
+        return RESTORES.request(player, server.overworld(), area, AreaWaits.TIMEOUT_SECONDS, current -> {
+            Result result = restoreNow(server, id);
+            if (waits) {
+                sendDetails(current, id);
+            }
+            return result;
+        });
     }
 
     /** Finds the settlement again by its id and restores it. The chunks of {@link #restoreArea} must be ready. */
