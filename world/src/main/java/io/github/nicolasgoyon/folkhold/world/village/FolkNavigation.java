@@ -1872,14 +1872,16 @@ public final class FolkNavigation extends GroundPathNavigation {
          * must touch no block. For example, a villager on a flower pot is 0.375 blocks higher than the floor: its head
          * touches a block that is 2 blocks above the floor next to the pot, and the villager stays on the pot. A stair
          * has 2 heights in its cell: this rule does not apply to it. A jump has its own rule (see
-         * {@link #hasJumpRoom}).
+         * {@link #hasJumpRoom}). The first step starts at the feet of the villager: on a block of 1.5 blocks, for
+         * example a brazier, the floor of the start node is lower than the top of the block.
          */
         private boolean hasStepRoom(Node node) {
             Node from = expanded;
             if (from == null || isOnStair(from) || isOnStair(node)) {
                 return true;
             }
-            double start = getFloorLevel(new BlockPos(from.x, from.y, from.z));
+            double start = from.cameFrom == null && mob.onGround() ? mob.getY()
+                    : getFloorLevel(new BlockPos(from.x, from.y, from.z));
             double end = getFloorLevel(new BlockPos(node.x, node.y, node.z));
             if (start == end || end - start > mob.maxUpStep()) {
                 return true;

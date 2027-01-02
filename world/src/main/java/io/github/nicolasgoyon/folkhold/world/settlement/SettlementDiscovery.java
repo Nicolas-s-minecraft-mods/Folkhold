@@ -25,7 +25,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheck;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
@@ -415,7 +419,8 @@ public final class SettlementDiscovery {
             return Optional.of(known.get(0));
         }
         BlockPos plaza = middle != null ? middle : candidate.getMiddleBlockPosition(0);
-        BlockPos pos = new BlockPos(plaza.getX(), Settlements.seaLevel(level), plaza.getZ());
+        BlockPos pos = surface(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level,
+                plaza.getX(), plaza.getZ());
         Settlement settlement = Settlements.create(level.getServer(), UUID.randomUUID(), candidate, pos);
         data.registry().add(settlement);
         data.setDirty();
@@ -424,6 +429,22 @@ public final class SettlementDiscovery {
         }
         FolkholdWorld.LOGGER.debug("Discovered the settlement {}", settlement);
         return Optional.of(settlement);
+    }
+
+    /**
+     * The first free position above the terrain of a column, water included, before the generation of its chunk. The
+     * biome of a settlement comes from this position: under high terrain, the sea level can be in the biome of a cave.
+     *
+     * @param generator the chunk generator
+     * @param random    the random state of the generator
+     * @param height    the heights of the level
+     * @param x         the X of the column
+     * @param z         the Z of the column
+     * @return the position
+     */
+    public static BlockPos surface(ChunkGenerator generator, RandomState random, LevelHeightAccessor height, int x,
+            int z) {
+        return new BlockPos(x, generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, height, random), z);
     }
 
     /**

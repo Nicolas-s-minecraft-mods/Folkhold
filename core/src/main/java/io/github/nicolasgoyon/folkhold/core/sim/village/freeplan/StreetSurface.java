@@ -12,6 +12,8 @@ import java.util.Optional;
  *   <li>The plaza is flat. A street goes up or down to it with steps of 1 block.</li>
  *   <li>Each other cell on a center line has the height of the ground. A cell on a side has the height of the center
  *       line next to it. Thus a villager walks on each street with steps of 1 block or less.</li>
+ *   <li>The street behind a gate with a bridge or a pier is not lower than the water. It goes down from there with
+ *       steps of 1 block.</li>
  *   <li>A cell with a street cell 1 block higher next to it gets a stair that faces the higher cell. The stair goes
  *       along the street where this is possible.</li>
  *   <li>The lamps stand next to the streets, on free ground, with {@link #LAMP_DISTANCE} cells or more between
@@ -21,6 +23,8 @@ import java.util.Optional;
 public final class StreetSurface {
     /** The smallest distance between 2 lamps, in cells. */
     public static final int LAMP_DISTANCE = 10;
+    /** The distance from the line of a gate to the street behind its rows, in cells. */
+    private static final int GATE_ROWS = 2;
     private static final int NONE = Integer.MIN_VALUE;
 
     private final SiteGrid site;
@@ -57,12 +61,33 @@ public final class StreetSurface {
     }
 
     /**
-     * The height of the ground of a cell, with 1 block of difference from the plaza at most for each cell away from it.
+     * The height of the street on a cell: the height of the ground, or of the water near a gate on water. It has 1
+     * block of difference from the plaza at most for each cell away from it.
      */
     static int nearPlaza(PlanDraft draft, int cell) {
         Plaza plaza = draft.ground.plaza();
         int distance = plaza.distance(cell % draft.site.size(), cell / draft.site.size());
-        return Math.clamp(draft.site.height(cell), plaza.height() - distance, plaza.height() + distance);
+        int height = Math.max(draft.site.height(cell), nearWater(draft, cell));
+        return Math.clamp(height, plaza.height() - distance, plaza.height() + distance);
+    }
+
+    /**
+     * The lowest height of a cell near the gates on water: the height of the water on the rows of a gate and on the
+     * street behind them, then 1 block less for each cell away from them.
+     */
+    private static int nearWater(PlanDraft draft, int cell) {
+        SiteGrid site = draft.site;
+        int size = site.size();
+        int lowest = NONE;
+        for (Gate gate : draft.ground.gates()) {
+            int away = Math.max(Math.abs(cell % size - gate.cell() % size), Math.abs(cell / size - gate.cell() / size));
+            for (int i : gate.span()) {
+                if (site.water(i)) {
+                    lowest = Math.max(lowest, site.height(i) - Math.max(0, away - GATE_ROWS));
+                }
+            }
+        }
+        return lowest;
     }
 
     private static List<Integer> lamps(PlanDraft draft) {

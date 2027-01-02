@@ -76,6 +76,26 @@ class StreetSurfaceTest {
         }
     }
 
+    /** The street behind a gate with a bridge or a pier is not lower than the water, on ground lower than the water. */
+    @Test
+    void streetAtAWaterGateIsNotUnderTheWater() {
+        int size = 160;
+        int[] heights = new int[size * size];
+        boolean[] water = new boolean[size * size];
+        for (int i = 0; i < heights.length; i++) {
+            water[i] = i % size >= 110 && i % size < 120;
+            heights[i] = water[i] ? 63 : 62;
+        }
+        SiteGrid site = new SiteGrid(size, heights, water, new boolean[size * size]);
+        FreePlan plan = FreePlan.of(site, TestSites.catalogue(), TestSites.level("town"));
+        List<WallSurface.Gateway> gates = plan.walls(plan.surface(), 0, 0).getLast().gateways().stream()
+                .filter(gate -> !gate.span().isEmpty()).toList();
+        assertFalse(gates.isEmpty(), "The village must have a gate on the water");
+        gates.forEach(gate -> assertEquals(63, gate.height(), gate.toString()));
+        boolean[] walk = walk(site, plan, plan.surface());
+        gates.forEach(gate -> assertTrue(walk[gate.cell()], () -> "No walk to " + gate));
+    }
+
     /** The lamps are out of the streets, the plots and the plaza, with a distance between them. */
     @ParameterizedTest
     @MethodSource(SITES)

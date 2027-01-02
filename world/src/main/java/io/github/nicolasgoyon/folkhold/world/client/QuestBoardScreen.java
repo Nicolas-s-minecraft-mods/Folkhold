@@ -14,6 +14,7 @@ import io.github.nicolasgoyon.folkhold.core.client.ui.UiText;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTheme;
 import io.github.nicolasgoyon.folkhold.core.client.ui.UiTone;
 import io.github.nicolasgoyon.folkhold.core.sim.reputation.ReputationTier;
+import io.github.nicolasgoyon.folkhold.world.CountedText;
 import io.github.nicolasgoyon.folkhold.world.faction.FactionVisuals;
 import io.github.nicolasgoyon.folkhold.world.network.QuestActionPayload;
 import io.github.nicolasgoyon.folkhold.world.network.QuestBoardPayload;
@@ -339,8 +340,8 @@ public class QuestBoardScreen extends UiScreen {
      * @return the text
      */
     static Component rowText(Offer offer) {
-        return Component.translatable(KEY + "row", Component.translatable("quest.folkhold_world.kind." + offer.kind()),
-                offer.emeralds());
+        return Component.translatable(CountedText.key(KEY + "row", offer.emeralds()),
+                Component.translatable("quest.folkhold_world.kind." + offer.kind()), offer.emeralds());
     }
 
     /**

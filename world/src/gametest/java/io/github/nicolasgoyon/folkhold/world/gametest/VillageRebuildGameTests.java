@@ -38,6 +38,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,6 +46,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -60,6 +64,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplace
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.phys.AABB;
 
 /** The rebuild of the villages of an old world (see {@link VillageRebuild}). */
 @GameTestHolder(FolkholdWorld.MOD_ID)
@@ -213,8 +218,8 @@ public final class VillageRebuildGameTests {
     }
 
     /**
-     * A building with a thing of a player stays: a block in it or on its wall, an item in a barrel, an armor stand, an
-     * animal. It also stays with a block that only the repairs know.
+     * A building with a thing of a player stays: a block in it or on its wall, an item in a barrel, an armor stand, a
+     * tamed or named animal. It also stays with a block that only the repairs know.
      */
     @GameTest(template = "arena_large", timeoutTicks = 40, batch = "village_rebuild_player")
     public static void buildingWithAThingOfAPlayerStays(GameTestHelper helper) {
@@ -252,15 +257,27 @@ public final class VillageRebuildGameTests {
             barrel.clearContent();
             level.setBlock(inside, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 
-            for (EntityType<?> type : List.of(EntityType.ARMOR_STAND, EntityType.COW, EntityType.MINECART)) {
-                Entity entity = type.create(level, EntitySpawnReason.COMMAND);
-                entity.snapTo(inside, 0, 0);
-                level.addFreshEntity(entity);
+            for (EntityType<?> type : List.of(EntityType.ARMOR_STAND, EntityType.MINECART)) {
+                Entity entity = spawn(level, type, inside);
                 boolean stays = check(level, heart, PlanVersion.FIRST).isEmpty();
                 entity.discard();
                 helper.assertTrue(stays, "The building must stay with " + type);
             }
-            helper.assertTrue(check(level, heart, PlanVersion.FIRST).isPresent(), "An empty building must go");
+            Entity cow = spawn(level, EntityType.COW, inside);
+            cow.setCustomName(Component.literal("Daisy"));
+            Wolf wolf = spawn(level, EntityType.WOLF, inside);
+            wolf.setTame(true, false);
+            Horse horse = spawn(level, EntityType.HORSE, inside);
+            horse.setTamed(true);
+            for (Entity animal : List.of(cow, wolf, horse)) {
+                helper.assertTrue(check(level, heart, PlanVersion.FIRST).isEmpty(),
+                        "The building must stay with the animal of a player: " + animal);
+                animal.discard();
+            }
+            Entity pig = spawn(level, EntityType.PIG, inside);
+            boolean goes = check(level, heart, PlanVersion.FIRST).isPresent();
+            pig.discard();
+            helper.assertTrue(goes, "A building with a wild animal only must go");
         } finally {
             end(helper, village);
         }
@@ -401,8 +418,9 @@ public final class VillageRebuildGameTests {
     }
 
     /**
-     * The builders of a village with an empty stock replace a farm, with its crops. A builder can trample the farmland:
-     * the repairs plant these crops again.
+     * The builders of a village with an empty stock replace a farm, with its crops. A builder can trample the
+     * farmland: the repairs plant these crops again. A wild pig in the yard lives. An item that a player puts in a
+     * container during the work stays in the container, or on the ground when the builders remove the container.
      */
     @GameTest(template = "arena_large", timeoutTicks = FARM_TICKS, batch = "village_rebuild_farm")
     public static void buildersReplaceAFarm(GameTestHelper helper) {
@@ -412,7 +430,14 @@ public final class VillageRebuildGameTests {
         TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, false);
         TestSupport.emptyStock(village.settlement());
         VillageHeartBlockEntity heart = village.heart();
+        Entity pig = spawn(level, EntityType.PIG, village.origin().offset(4, 1, 6));
         BuilderSite site = check(level, heart, PlanVersion.FIRST).orElseThrow();
+        // A new farm can have its barrel at the same position. No new farm has a barrel above the yard.
+        BlockPos barrel = village.origin().offset(3, 1, 2);
+        ((BarrelBlockEntity) level.getBlockEntity(barrel)).setItem(0, new ItemStack(Items.EMERALD));
+        BlockPos removed = village.origin().offset(4, 4, 6);
+        level.setBlock(removed, Blocks.BARREL.defaultBlockState(), Block.UPDATE_CLIENTS);
+        ((BarrelBlockEntity) level.getBlockEntity(removed)).setItem(0, new ItemStack(Items.DIAMOND));
         // The work is longer than a day: the day stays at noon, else the builders stop at night.
         helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, TestSupport.NOON));
         // The heart does not start a second rebuild: the test world has the latest plan version.
@@ -429,6 +454,17 @@ public final class VillageRebuildGameTests {
                     .map(entry -> entry.getKey().subtract(site.origin())).toList();
             helper.assertTrue(damaged.isEmpty(), "Not complete: " + damaged);
             helper.assertTrue(crops.get(false) > crops.get(true), "Most of the crops must grow: " + crops);
+            helper.assertTrue(pig.isAlive(), "The pig must live");
+            List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class,
+                    AABB.of(village.box().inflatedBy(4)), item -> item.getAge() < 0);
+            helper.assertTrue(items.stream().anyMatch(item -> item.getItem().is(Items.DIAMOND)),
+                    "The diamond must stay on the ground with no time limit: " + items);
+            helper.assertTrue(items.stream().anyMatch(item -> item.getItem().is(Items.EMERALD))
+                    || (level.getBlockEntity(barrel) instanceof BarrelBlockEntity container
+                            && container.countItem(Items.EMERALD) == 1),
+                    "The emerald must stay in its barrel or on the ground: " + items);
+            items.forEach(Entity::discard);
+            pig.discard();
             end(helper, village);
         });
     }
@@ -487,6 +523,13 @@ public final class VillageRebuildGameTests {
         helper.setBlock(HEART, Blocks.AIR);
         BlockPos.betweenClosedStream(village.box().inflatedBy(2)).filter(pos -> pos.getY() >= village.box().minY())
                 .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+    }
+
+    private static <T extends Entity> T spawn(ServerLevel level, EntityType<T> type, BlockPos pos) {
+        T entity = type.create(level, EntitySpawnReason.COMMAND);
+        entity.snapTo(pos, 0, 0);
+        level.addFreshEntity(entity);
+        return entity;
     }
 
     private static ServerPlayer.RespawnConfig respawn(ServerLevel level, BlockPos pos) {

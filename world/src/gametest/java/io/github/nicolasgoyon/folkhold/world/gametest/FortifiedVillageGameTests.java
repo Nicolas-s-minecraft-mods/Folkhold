@@ -19,6 +19,7 @@ import io.github.nicolasgoyon.folkhold.world.village.VillageRepairData;
 import io.github.nicolasgoyon.folkhold.world.village.VillageRepairs;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.OptionalReplaceProcessor;
+import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadeBlocks;
 import io.github.nicolasgoyon.folkhold.world.village.structure.PalisadePiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillagePathPiece;
 import java.util.ArrayDeque;
@@ -639,6 +640,9 @@ public final class FortifiedVillageGameTests {
      *   <li>no natural leaves stay with no log at {@link #LEAVES_REACH} blocks or less.</li>
      *   <li>with the gates open, a walk on the ground from the heart goes to the approach of each gate.</li>
      * </ul>
+     *
+     * <p>The test does the same with giant mushrooms in these places. Then it generates a segment of palisade on a
+     * giant mushroom that the game placed first: the column keeps its height.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "fortified_village_trees")
     public static void heartClearsOnlyTheTreesInTheWay(GameTestHelper helper) {
@@ -748,6 +752,24 @@ public final class FortifiedVillageGameTests {
             List<BlockPos> left = blocks.stream().filter(pos -> !level.getBlockState(pos).isAir()).toList();
             helper.assertTrue(left.isEmpty(), "The tree in the way (" + zone + ") must go with its leaves: " + left);
         });
+        freeTree.forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        List<BlockPos> freeMushroom = mushroom(level, free);
+        Map<String, List<BlockPos>> mushrooms = Map.of("street", mushroom(level, street), "house",
+                mushroom(level, house), "palisade", mushroom(level, wall), "approach", mushroom(level, approach));
+
+        helper.assertTrue(VillageClearing.clear(level, village.heart(), reference).isPresent(),
+                "The chunks of the village must be ready");
+
+        List<BlockPos> lostMushroom = freeMushroom.stream().filter(pos -> level.getBlockState(pos).isAir()).toList();
+        helper.assertTrue(!freeMushroom.isEmpty() && lostMushroom.isEmpty(),
+                "The giant mushroom in the free part " + free + " must stay: " + lostMushroom);
+        mushrooms.forEach((zone, blocks) -> {
+            List<BlockPos> left = blocks.stream().filter(pos -> !level.getBlockState(pos).isAir()).toList();
+            helper.assertTrue(!blocks.isEmpty() && left.isEmpty(),
+                    "The giant mushroom in the way (" + zone + ") must go: " + left);
+        });
+        assertPalisadeStaysLow(helper, village, new BlockPos(clearing.maxX() + 2 * SPIKE_HEIGHT, 0,
+                village.heart().getZ()));
         Map<BlockPos, BlockState> expected = VillageRepairs.expectedBlocks(level, reference);
         List<BlockPos> leaves = blocksIn(level, clearing, state -> state.is(BlockTags.LEAVES)
                 && !state.getValue(LeavesBlock.PERSISTENT));
@@ -998,15 +1020,49 @@ public final class FortifiedVillageGameTests {
      * @return the positions of the blocks of the tree
      */
     private static List<BlockPos> tree(ServerLevel level, BlockPos base) {
+        return tree(level, base, Blocks.OAK_LOG.defaultBlockState(),
+                Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1));
+    }
+
+    /** Puts a giant mushroom on a base, with the shape of {@link #tree(ServerLevel, BlockPos)}. */
+    private static List<BlockPos> mushroom(ServerLevel level, BlockPos base) {
+        return tree(level, base, Blocks.MUSHROOM_STEM.defaultBlockState(),
+                Blocks.RED_MUSHROOM_BLOCK.defaultBlockState());
+    }
+
+    /** Generates a segment of palisade on a giant mushroom: the column must not go up on the mushroom. */
+    private static void assertPalisadeStaysLow(GameTestHelper helper, Village village, BlockPos column) {
+        ServerLevel level = helper.getLevel();
+        for (int dz = -1; dz <= 1; dz++) {
+            level.getChunk(column.offset(CROWN, 0, dz * CROWN));
+            level.getChunk(column.offset(-CROWN, 0, dz * CROWN));
+        }
+        BlockPos alone = ground(level, column);
+        int base = alone.getY() - 1;
+        mushroom(level, alone);
+        PalisadeBlocks blocks = village.start().getPieces().stream().filter(PalisadePiece.class::isInstance)
+                .map(PalisadePiece.class::cast).findFirst().orElseThrow().blocks();
+        PalisadePiece segment = new PalisadePiece(alone.getX(), alone.getZ() - 1, 0, 1, new int[] {base, base, base},
+                blocks);
+        segment.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(),
+                segment.getBoundingBox(), ChunkPos.containing(alone), alone);
+        helper.assertTrue(level.getBlockState(alone.atY(base + PalisadeHeights.LOGS)).is(blocks.log().getBlock())
+                && !level.getBlockState(alone.atY(base + PalisadeHeights.LOGS + 2)).is(BlockTags.LOGS),
+                "The column on the giant mushroom must keep its height: " + columnStates(level, alone, base));
+    }
+
+    /**
+     * Puts a tree on a base, as {@link #tree(ServerLevel, BlockPos)}, with the blocks of its trunk and of its crown.
+     */
+    private static List<BlockPos> tree(ServerLevel level, BlockPos base, BlockState log, BlockState leaves) {
         List<BlockPos> blocks = new ArrayList<>();
         for (int y = 0; y < TRUNK; y++) {
             BlockPos pos = base.above(y);
             if (level.getBlockState(pos).isAir()) {
-                level.setBlock(pos, Blocks.OAK_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(pos, log, Block.UPDATE_CLIENTS);
                 blocks.add(pos);
             }
         }
-        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
         BlockPos top = base.above(TRUNK - 1);
         for (BlockPos pos : BlockPos.betweenClosed(top.offset(-CROWN, -1, -CROWN), top.offset(CROWN, 1, CROWN))) {
             if (level.getBlockState(pos).isAir()) {

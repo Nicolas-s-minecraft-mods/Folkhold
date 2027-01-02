@@ -53,6 +53,7 @@ import io.github.nicolasgoyon.folkhold.world.village.RingWall;
 import io.github.nicolasgoyon.folkhold.world.village.RoundGuards;
 import io.github.nicolasgoyon.folkhold.world.village.StoneWall;
 import io.github.nicolasgoyon.folkhold.world.village.StrandedVillagers;
+import io.github.nicolasgoyon.folkhold.world.village.VillageBedHalves;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBeds;
 import io.github.nicolasgoyon.folkhold.world.village.VillageBraziers;
 import io.github.nicolasgoyon.folkhold.world.village.VillageClearing;
@@ -862,7 +863,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
      * Removes the trees of the village, replaces its powder snow with snow blocks, and fills its ground traps, once,
      * before its first garrison (see {@link VillageClearing} and {@link GroundTrapFill}). Each of the 3 steps occurs
      * once, and a call does one step at most: the large reads of blocks do not occur in the same tick. A heart with no
-     * village structure has nothing to clear. The heart waits while a chunk of a step is not ready. The fill of the
+     * village structure has nothing to clear. The first step also gives the two halves to each bed (see
+     * {@link VillageBedHalves}). The heart waits while a chunk of a step is not ready. The fill of the
      * ground traps applies only in a world of the plan version {@link PlanVersion#GROUND_TRAPS} or later: the villages
      * of an older world keep their ground. The water rule of the fill (the removal of the currents and the leaks)
      * applies only in a world of the plan version {@link PlanVersion#WATER_CURRENTS} or later. The plaza rule of the
@@ -891,6 +893,8 @@ public class VillageHeartBlockEntity extends BlockEntity {
             Optional<Integer> removed = VillageClearing.clear(serverLevel, worldPosition, reference.get());
             if (removed.isPresent()) {
                 FolkholdWorld.LOGGER.debug("Village {}: {} blocks of trees removed", worldPosition, removed.get());
+                int halves = VillageBedHalves.restore(serverLevel, worldPosition, reference.get());
+                FolkholdWorld.LOGGER.debug("Village {}: {} halves of beds restored", worldPosition, halves);
                 cleared = true;
                 setChanged();
             }
