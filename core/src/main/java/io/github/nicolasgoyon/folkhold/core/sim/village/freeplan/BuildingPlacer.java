@@ -80,7 +80,8 @@ final class BuildingPlacer {
     }
 
     /**
-     * Adds plots of homes for a later growth, until the plots cover {@link #SPARE_COVER} of an area.
+     * Adds plots of homes for a later growth, until the plots cover {@link #SPARE_COVER} of an area. A spare plot is
+     * not on stilts.
      *
      * @param cells the number of cells of the area
      */
@@ -92,7 +93,7 @@ final class BuildingPlacer {
                 return;
             }
             Plot plot = candidate.plot();
-            if (placer.fits(plot)) {
+            if (placer.fits(plot) && plot.cells(draft.site).stream().noneMatch(draft.site::stilts)) {
                 draft.addPlot(plot);
                 area += plot.sizeX() * plot.sizeZ();
             }

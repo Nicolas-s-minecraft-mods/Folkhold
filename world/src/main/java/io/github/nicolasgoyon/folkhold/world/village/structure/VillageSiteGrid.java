@@ -32,6 +32,8 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
      * bridges are in the grid.
      */
     static final int SIDE_MARGIN = 12;
+    /** The largest distance of the ground on stilts from the dry ground, in blocks. */
+    private static final int STILTS_REACH = 20;
 
     /**
      * Reads the ground around a position. A village on this ground stays in a circle, {@link #SIDE_MARGIN} blocks or
@@ -101,6 +103,11 @@ public record VillageSiteGrid(SiteGrid grid, int minX, int minZ) {
     /** The same ground for a village that can have ground on the 2 banks of a river. */
     public VillageSiteGrid withTwoBanks() {
         return new VillageSiteGrid(grid.withTwoBanks(), minX, minZ);
+    }
+
+    /** The same ground for a village on the coast, with ground on stilts (see {@link SiteGrid#withStilts}). */
+    public VillageSiteGrid withStilts() {
+        return new VillageSiteGrid(grid.withStilts(STILTS_REACH), minX, minZ);
     }
 
     /** The X of a cell in the world. */

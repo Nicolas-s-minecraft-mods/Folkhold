@@ -39,7 +39,7 @@ public final class Wall {
             if (j >= 0 && inside[j]) {
                 continue;
             }
-            if (j >= 0 && (site.blocked(j) || site.step(cell, j) >= SiteGrid.CLIFF_DROP)) {
+            if (j >= 0 && (site.barrier(cell) || site.barrier(j) || site.step(cell, j) >= SiteGrid.CLIFF_DROP)) {
                 return Part.NATURAL;
             }
             part = Part.PALISADE;

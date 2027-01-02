@@ -123,7 +123,7 @@ public record Plaza(int x, int z, int height) {
     private static Candidate candidate(SiteGrid site, int centerX, int centerZ, int distance) {
         Plaza place = new Plaza(centerX - SIZE / 2, centerZ - SIZE / 2, 0);
         if (place.x < 0 || place.z < 0 || place.x + SIZE > site.size() || place.z + SIZE > site.size()
-                || Arrays.stream(place.cells(site)).anyMatch(site::blocked)) {
+                || Arrays.stream(place.cells(site)).anyMatch(site::barrier)) {
             return null;
         }
         int[] heights = sortedHeights(site, place);

@@ -2,16 +2,21 @@ package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
- * The end of the lanes that serve no building goes away.
+ * The streets that serve no building go away: the end of a lane, and the part of a street of a band on stilts.
  *
  * <p>A lane keeps the part from its junction to the last cell near an entrance, or to the last junction with a kept
- * lane. Thus the streets stay one network.
+ * lane. A street of a band connects 2 main streets: it loses its longest part with no entrance and no junction, when
+ * {@link #EMPTY_STILTS} cells or more of this part are on stilts. Thus the streets stay one network.
  */
 final class LanePruner {
     /** The largest distance of a lane from the street cell of an entrance, on the 2 axes. */
     private static final int REACH = 2;
+
+    /** A street of a band keeps a shorter part on stilts, in cells. */
+    private static final int EMPTY_STILTS = 12;
 
     private LanePruner() {
     }
@@ -47,7 +52,30 @@ final class LanePruner {
             }
             kept.addFirst(new Street(Street.Kind.LANE, part));
         }
-        draft.replaceStreets(kept);
+        draft.replaceStreets(kept.stream().flatMap(street -> street.kind() == Street.Kind.BAND
+                ? withoutEmptyStilts(site, street, needed) : Stream.of(street)).toList());
+    }
+
+    private static Stream<Street> withoutEmptyStilts(SiteGrid site, Street street, boolean[] needed) {
+        List<Integer> path = street.path();
+        int from = 0;
+        int to = 0;
+        for (int start = 0; start < path.size(); start++) {
+            int end = start;
+            while (end < path.size() && !needed[path.get(end)]) {
+                end++;
+            }
+            if (end - start > to - from) {
+                from = start;
+                to = end;
+            }
+            start = end;
+        }
+        if (path.subList(from, to).stream().filter(site::stilts).count() < EMPTY_STILTS) {
+            return Stream.of(street);
+        }
+        return Stream.of(path.subList(0, from), path.subList(to, path.size())).filter(part -> !part.isEmpty())
+                .map(part -> new Street(Street.Kind.BAND, part));
     }
 
     private static boolean[] nearEntrances(PlanDraft draft) {

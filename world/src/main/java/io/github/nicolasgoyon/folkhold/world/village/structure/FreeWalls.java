@@ -4,6 +4,7 @@ import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Bridge;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Facing;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.GroundPlan;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Tower;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  *   <li>A bridge and a pier are a {@link PierPiece} at the level of the gate. A bridge goes to the last cell in front
  *       of the other bank. The deck starts after the outer row of the gate. The bridges and the piers come before the
  *       palisade: a column at the side of a deck replaces the rail there.</li>
+ *   <li>A port is a {@link PortPiece} at the level of its gate.</li>
  *   <li>The bridge of a village on 2 banks is a wide {@link PierPiece} in the main street (see {@link #bridge}).</li>
  * </ul>
  */
@@ -141,8 +143,16 @@ public final class FreeWalls {
                 bridge.out().dx(), bridge.out().dz(), bridge.rows(), bridge.height() - 1, blocks, Bridge.WIDTH / 2));
     }
 
-    /** The deck of a bridge or of a pier, empty for a land gate. The outer row of the gate is on the first cell. */
-    private static Optional<PierPiece> deck(VillageSiteGrid site, WallSurface.Gateway gateway, PierBlocks blocks) {
+    /** The Y of the lowest step to the water of a cell: one block under the top block of the water. */
+    private static int lowestStep(VillageSiteGrid site, int cell) {
+        return site.grid().height(cell) - (site.grid().stilts(cell) ? 3 : 2);
+    }
+
+    /**
+     * The deck of a bridge, of a pier or of a port, empty for a land gate. The outer row of the gate is on the first
+     * cell.
+     */
+    private static Optional<StructurePiece> deck(VillageSiteGrid site, WallSurface.Gateway gateway, PierBlocks blocks) {
         int length = gateway.span().size() - 1;
         if (length < 1) {
             return Optional.empty();
@@ -150,7 +160,11 @@ public final class FreeWalls {
         int first = gateway.span().get(1);
         // The steps go down to the water in the middle of the span. A crevasse has no steps.
         int middle = gateway.span().get(gateway.span().size() / 2);
-        int lowest = site.grid().water(middle) ? site.grid().height(middle) - 2 : PierPiece.NO_STEPS;
+        int lowest = site.grid().water(middle) ? lowestStep(site, middle) : PierPiece.NO_STEPS;
+        if (gateway.kind() == Gate.Kind.PORT) {
+            return Optional.of(new PortPiece(site.x(gateway.cell()), site.z(gateway.cell()), gateway.out().dx(),
+                    gateway.out().dz(), gateway.height() - 1, lowest, blocks));
+        }
         return Optional.of(new PierPiece(site.x(first), site.z(first), gateway.out().dx(), gateway.out().dz(), length,
                 gateway.height() - 1, blocks, lowest, gateway.bridge()));
     }

@@ -195,8 +195,10 @@ public final class PlanVersion {
     public static final int JOB_BUILDINGS = 41;
     /** The version of the villages that start only with flat and dry ground for their plaza and their buildings. */
     public static final int PLAZA_GROUND = 42;
+    /** The version of the maritime villages with a free outline, with streets and homes on stilts. */
+    public static final int FREE_COAST = 43;
     /** The version of a new world: the version of the last rule. */
-    public static final int LATEST = PLAZA_GROUND;
+    public static final int LATEST = FREE_COAST;
 
     private PlanVersion() {
     }

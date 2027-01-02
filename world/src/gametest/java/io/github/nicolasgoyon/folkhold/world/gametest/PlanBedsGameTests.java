@@ -100,7 +100,8 @@ public final class PlanBedsGameTests {
                                 + "population {} | missing plots {} |", seed, context.chunkPos(), tier.id(),
                                 style.getKey(), tier.maxLevel(), beds, population, missing);
                         if (missing > 0) {
-                            int flat = bedsWithNoStorey(level, terrain, context, style.getValue(), tier);
+                            int flat = bedsWithNoStorey(level, terrain, context,
+                                    variant.maritime() ? styles.get("base") : variant, tier);
                             narrow += beds > flat ? 1 : 0;
                             long homes = cellars(level, layout.get());
                             cellars += homes > 0 ? 1 : 0;
@@ -147,7 +148,10 @@ public final class PlanBedsGameTests {
                 .filter(templates::contains).count();
     }
 
-    /** The home beds of the village of a site in a world of the plan version before the new storeys. */
+    /**
+     * The home beds of the village of a site in a world of the plan version before the new storeys. A maritime village
+     * has street pieces in this version, thus its comparison is the village on land with the same buildings.
+     */
     private static int bedsWithNoStorey(ServerLevel level, Terrain terrain, Structure.GenerationContext context,
             FortifiedVillageStructure.Variant variant, Tier tier) {
         VillagePlanVersion.set(PlanVersion.NARROW_STOREYS - 1);

@@ -1,5 +1,6 @@
 package io.github.nicolasgoyon.folkhold.core.sim.village.freeplan;
 
+import io.github.nicolasgoyon.folkhold.core.sim.village.WaterExit;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * Selects the gates of the outer wall. Each new gate is the candidate that makes the walk from the ground of the
@@ -20,7 +22,8 @@ import java.util.stream.IntStream;
  * <p>A gate needs a street from the plaza with steps of {@link Region#MAX_STEP} blocks or less. A gate in the palisade
  * needs walkable ground out of the wall. A natural barrier can have a bridge to the other bank. A village with no
  * bridge gets one pier, if it is next to wide water. In a village with 2 banks, one land gate or more is on the other
- * bank: the last gate goes there when no other gate does.
+ * bank: the last gate goes there when no other gate does. A village on the coast has a port on open water, and a pier
+ * that is far from it: a ferry goes between them.
  */
 final class GateFinder {
     /** The largest number of gates. The pier is not in this number. */
@@ -35,6 +38,10 @@ final class GateFinder {
     /** One candidate for each square of this number of cells. */
     private static final int SQUARE = 12;
     private static final int SAMPLE_STEP = 4;
+    /** A port with this number of cells of open water more than another port is better. */
+    private static final int WATER_STEP = 16;
+    /** The smallest distance between the port and the pier of a village on the coast, in cells. */
+    private static final int LANDING_DISTANCE = 40;
     /** A new gate makes the sum of the walks shorter by this share, or more. */
     private static final double MIN_GAIN = 0.05;
 
@@ -160,10 +167,64 @@ final class GateFinder {
         candidates.removeIf(candidate -> !allowed.test(candidate.gate));
         piers.removeIf(candidate -> !allowed.test(candidate.gate));
         List<Gate> gates = spread(candidates);
-        if (!piers.isEmpty() && gates.stream().noneMatch(g -> g.kind() == Gate.Kind.BRIDGE)) {
+        if (site.coast()) {
+            gates.addAll(landings(piers));
+        } else if (!piers.isEmpty() && gates.stream().noneMatch(g -> g.kind() == Gate.Kind.BRIDGE)) {
             gates.add(Collections.min(piers, ORDER).gate);
         }
         return List.copyOf(gates);
+    }
+
+    /** The port of a village on the coast, or a pier with no open water, and a pier that is far from it. */
+    private List<Gate> landings(List<Candidate> piers) {
+        if (piers.isEmpty()) {
+            return List.of();
+        }
+        List<Candidate> ports = piers.stream().filter(pier -> openWater(pier.gate)).toList();
+        Gate first = ports.isEmpty() ? Collections.min(piers, ORDER).gate : Collections.min(ports,
+                Comparator.<Candidate>comparingInt(port -> -waterOut(port.gate) / WATER_STEP)
+                        .thenComparing(ORDER)).gate;
+        Gate main = ports.isEmpty() ? first : new Gate(first.cell(), Gate.Kind.PORT, first.span());
+        int size = site.size();
+        return Stream.concat(Stream.of(main), piers.stream().filter(pier -> Math.max(
+                Math.abs(pier.gate.cell() % size - first.cell() % size),
+                Math.abs(pier.gate.cell() / size - first.cell() / size)) >= LANDING_DISTANCE).min(ORDER).stream()
+                .map(Candidate::gate)).toList();
+    }
+
+    /** The cells of water in front of a pier, {@link WaterExit#PORT_REACH} at most. */
+    private int waterOut(Gate pier) {
+        int out = pier.span().getFirst() - pier.cell();
+        int side = IntStream.range(0, Cells.SIDES).filter(s -> site.neighbor(pier.cell(), s) == pier.cell() + out)
+                .findFirst().orElseThrow();
+        int cells = 0;
+        for (int j = site.neighbor(pier.cell(), side); j >= 0 && site.water(j) && !wall.inside(j)
+                && cells < WaterExit.PORT_REACH; j = site.neighbor(j, side)) {
+            cells++;
+        }
+        return cells;
+    }
+
+    /** True if the water in front of a pier has the space of a port, with no part of the village in it. */
+    private boolean openWater(Gate pier) {
+        int size = site.size();
+        int x = pier.cell() % size;
+        int z = pier.cell() / size;
+        int out = pier.span().getFirst() - pier.cell();
+        int dx = Math.abs(out) == 1 ? out : 0;
+        int dz = dx == 0 ? Integer.signum(out) : 0;
+        for (int row = 1; row <= WaterExit.PORT_ROWS; row++) {
+            for (int along = -WaterExit.PORT_HALF; along <= WaterExit.PORT_HALF; along++) {
+                int cellX = x + row * dx + along * dz;
+                int cellZ = z + row * dz + along * dx;
+                int cell = cellZ * size + cellX;
+                if (cellX < 0 || cellZ < 0 || cellX >= size || cellZ >= size || !site.water(cell)
+                        || wall.inside(cell)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private int steepest(int cell) {
@@ -250,7 +311,7 @@ final class GateFinder {
     }
 
     private boolean outside(int cell) {
-        return !wall.inside(cell) && !site.blocked(cell);
+        return !wall.inside(cell) && !site.barrier(cell);
     }
 
     /** True if a walk out of the wall gets {@link #RUN} cells away from a cell. */
@@ -290,7 +351,7 @@ final class GateFinder {
             if (wall.inside(j)) {
                 return null;
             }
-            if (!site.blocked(j)) {
+            if (!site.barrier(j)) {
                 boolean gap = span.stream().anyMatch(i -> site.water(i) || site.crevasse(i));
                 if (gap && site.step(cell, j) <= MAX_BANK_RISE && walkOut(List.of(j), j)) {
                     return new Gate(cell, Gate.Kind.BRIDGE, span);

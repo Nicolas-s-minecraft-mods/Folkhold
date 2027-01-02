@@ -200,9 +200,9 @@ public final class PlotTerrainGameTests {
     }
 
     /**
-     * The reach of the capital at some natural sites, in a world of the last plan version. A maritime capital has its
-     * rings, and a village on land has a free outline with no ring. A start chunk in the sea gives no village, thus it
-     * takes no space.
+     * The reach of the capital at some natural sites, in a world of the last plan version. The village has a free
+     * outline with no ring. In a world with street pieces on the coast, a maritime capital has its rings. A start
+     * chunk in the sea gives no village, thus it takes no space.
      */
     @GameTest(template = "empty", timeoutTicks = 20, batch = "village_reach")
     public static void aVillageTakesOnlyItsRealSpace(GameTestHelper helper) {
@@ -210,12 +210,14 @@ public final class PlotTerrainGameTests {
         Map<VillageSite.Result, OptionalInt> reaches = new EnumMap<>(VillageSite.Result.class);
         int capital = LevelTables.get().maxLevel();
         int version = VillagePlanVersion.current();
+        Structure.GenerationContext coast = IntStream.range(0, TRIES).mapToObj(measure::maritimeSite)
+                .flatMap(Optional::stream).findFirst().orElseThrow();
+        int rings;
         try {
+            VillagePlanVersion.set(PlanVersion.FREE_COAST - 1);
+            rings = VillageReach.at(measure.structure, coast, capital).orElseThrow();
             VillagePlanVersion.set(PlanVersion.LATEST);
-            for (int i = 0; i < TRIES && !reaches.containsKey(VillageSite.Result.MARITIME); i++) {
-                measure.maritimeSite(i).ifPresent(context -> reaches.put(VillageSite.Result.MARITIME,
-                        VillageReach.at(measure.structure, context, capital)));
-            }
+            reaches.put(VillageSite.Result.MARITIME, VillageReach.at(measure.structure, coast, capital));
             for (int i = 0; i < TRIES && reaches.size() < 3; i++) {
                 Structure.GenerationContext context = measure.context(new ChunkPos((i % ROW) * COAST_STEP,
                         (i / ROW) * COAST_STEP));
@@ -227,11 +229,11 @@ public final class PlotTerrainGameTests {
             VillagePlanVersion.set(version);
         }
         helper.assertTrue(reaches.equals(Map.of(
-                VillageSite.Result.MARITIME, OptionalInt.of(VillageReach.of(measure.structure, capital, true)),
+                VillageSite.Result.MARITIME, OptionalInt.of(VillageSiteGrid.MAX_RADIUS),
                 VillageSite.Result.ACCEPTED, OptionalInt.of(VillageSiteGrid.MAX_RADIUS),
                 VillageSite.Result.WATER_IN_THE_MIDDLE, OptionalInt.empty())), "The reach at each site: " + reaches);
-        helper.assertTrue(reaches.get(VillageSite.Result.MARITIME).getAsInt() > VillageSiteGrid.MAX_RADIUS,
-                "A maritime capital must have the space of its rings: " + reaches);
+        helper.assertTrue(rings > VillageSiteGrid.MAX_RADIUS,
+                "A maritime capital with street pieces must have the space of its rings: " + rings);
         helper.succeed();
     }
 
@@ -1272,9 +1274,11 @@ public final class PlotTerrainGameTests {
                 if (result != PlotTerrain.Result.GOOD) {
                     bad.merge(result, 1, Integer::sum);
                     // A home on a plot over deep water, when the good plots are short, stands on its foundation: the
-                    // same test as the plan (no lava, no steep slope, no water deeper than the stilts).
+                    // same test as the plan (no lava, no steep slope, no water deeper than the stilts). So does a home
+                    // of a village on the coast with a free outline, which has no list of plots.
                     boolean foundation = result == PlotTerrain.Result.DEEP_WATER
-                            && plot.filter(value -> !value.good()).isPresent() && terrain.onFoundation(box);
+                            && (layout.plots().isEmpty() || plot.filter(value -> !value.good()).isPresent())
+                            && terrain.onFoundation(box);
                     if (!foundation) {
                         problems.add(name + ": a building at " + box + " on bad terrain: " + result);
                     }

@@ -24,9 +24,9 @@ public final class StreetPlanBatches {
             "plot_terrain_ground", "plot_terrain_heart_shift", "ring_plans", "ring_wall", "site_water",
             "street_holes_band", "village_generate_command_heart", "village_generate_command_rings",
             "village_growth_sunreach",
-            "village_lava_cover", "village_measure_sunreach", "village_plan_base", "village_plan_sunreach",
-            "village_plan_valeholm", "village_ring_districts", "village_ring_terrain", "village_rings",
-            "village_rings_city", "village_street_blocks", "village_streets", "wall_towers_archers",
+            "village_lava_cover", "village_measure_sunreach", "village_plan_base", "village_plan_maritime",
+            "village_plan_sunreach", "village_plan_valeholm", "village_ring_districts", "village_ring_terrain",
+            "village_rings", "village_rings_city", "village_street_blocks", "village_streets", "wall_towers_archers",
             "wall_towers_measure");
 
     private StreetPlanBatches() {

@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.folkhold.core.gametest.GameTestHolder;
 import io.github.nicolasgoyon.folkhold.core.sim.village.PlanVersion;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Building;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.FreePlan;
+import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Gate;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.Plot;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.SiteGrid;
 import io.github.nicolasgoyon.folkhold.core.sim.village.freeplan.WallSurface;
@@ -20,8 +21,10 @@ import io.github.nicolasgoyon.folkhold.world.village.building.BuildingPools;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FortifiedVillageStructure;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeBuildings;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeNeeds;
+import io.github.nicolasgoyon.folkhold.world.village.structure.FreeStreetPiece;
 import io.github.nicolasgoyon.folkhold.world.village.structure.FreeWalls;
 import io.github.nicolasgoyon.folkhold.world.village.structure.VillageSiteGrid;
+import io.github.nicolasgoyon.folkhold.world.village.structure.WallSettings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +38,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -60,11 +62,18 @@ public final class FreeVillageGameTests {
     /** The start level of a capital. */
     private static final int CAPITAL = 17;
     private static final int TOWERS = 4;
+    /** The height of the coast above the base of the test, with a sea 3 blocks deep. */
+    private static final int SEA_DEPTH = 5;
     /** The first X of the river, and its width: it is on the east side of the middle of the site. */
     private static final int RIVER = VillageSiteGrid.MAX_RADIUS + 26;
     private static final int RIVER_WIDTH = 8;
     /** The largest distance of the house of the fisher to the river. */
     private static final int FISHER_REACH = 12;
+
+    /** The first X of the sea of a village on the coast. */
+    private static final int SHORE = VillageSiteGrid.MAX_RADIUS + 14;
+    /** The reach of the ground on stilts from the shore. */
+    private static final int STILTS = 20;
 
     private FreeVillageGameTests() {
     }
@@ -81,8 +90,12 @@ public final class FreeVillageGameTests {
 
     private static FreeNeeds needs(ServerLevel level, Style style, int villageLevel,
             Optional<FreeNeeds.WaterJob> water) {
-        BuildingPools pools = BuildingPools.of(level.registryAccess(), style.pool("homes"), Optional.of(style.culture))
-                .orElseThrow();
+        return needs(level, BuildingPools.of(level.registryAccess(), style.pool("homes"), Optional.of(style.culture))
+                .orElseThrow(), style, villageLevel, water);
+    }
+
+    private static FreeNeeds needs(ServerLevel level, BuildingPools pools, Style style, int villageLevel,
+            Optional<FreeNeeds.WaterJob> water) {
         List<String> jobs = Economies.eligibleJobs(level.registryAccess().lookupOrThrow(Registries.BIOME)
                 .getOrThrow(Biomes.PLAINS), villageLevel, style.culture).stream().map(job -> job.id())
                 .limit(LevelTables.get().traits(villageLevel).jobSlots()).toList();
@@ -361,6 +374,42 @@ public final class FreeVillageGameTests {
     }
 
     /**
+     * A village on the coast has the buildings of its culture on land, a part of them on stilts. It has the fish market
+     * and the smokehouse of its culture near the water, and the gate of a port.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "free_village_water")
+    public static void aVillageOnTheCoastHasAFishingPort(GameTestHelper helper) {
+        int size = 2 * VillageSiteGrid.MAX_RADIUS;
+        boolean[] sea = new boolean[size * size];
+        for (int cell = 0; cell < sea.length; cell++) {
+            sea[cell] = cell % size >= SHORE;
+        }
+        SiteGrid site = new SiteGrid(size, new int[sea.length], sea, new boolean[sea.length]).withStilts(STILTS);
+        List<String> problems = new ArrayList<>();
+        for (Style style : STYLES) {
+            BuildingPools pools = BuildingPools.ofCoast(helper.getLevel().registryAccess(),
+                    new Style("maritime/", style.culture).pool("homes"), style.culture).orElseThrow();
+            for (int villageLevel : LEVELS.subList(1, LEVELS.size())) {
+                FreeNeeds needs = needs(helper.getLevel(), pools, style, villageLevel, Optional.empty());
+                FreePlan plan = FreePlan.of(site, needs.catalogue(), needs.level());
+                List<String> files = plan.buildings().stream().map(needs::element).flatMap(Optional::stream)
+                        .map(Object::toString).toList();
+                String port = style.culture + "/fishing_port/";
+                long stilts = plan.buildings().stream().map(Building::plot)
+                        .filter(plot -> site.stilts(plot.z() * size + plot.x())).count();
+                if (!needs.missing().isEmpty() || files.stream().filter(file -> file.contains(port)).count() != 2
+                        || files.stream().anyMatch(file -> file.contains("village/maritime/")) || stilts == 0
+                        || plan.ground().gates().stream().noneMatch(gate -> gate.kind() == Gate.Kind.PORT)) {
+                    problems.add(style.culture + " " + villageLevel + ": " + stilts + " buildings on stilts, "
+                            + plan.ground().gates().stream().map(Gate::kind).toList() + ", " + files);
+                }
+            }
+        }
+        helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(20).toList());
+        helper.succeed();
+    }
+
+    /**
      * Adds a problem if the plan of a level on a flat site has not the expected number of watermills near the water.
      */
     private static void compareMills(ServerLevel level, Style style, int villageLevel, boolean[] water,
@@ -387,10 +436,38 @@ public final class FreeVillageGameTests {
     public static void heartFindsTheBuildingsOfAVillage(GameTestHelper helper) {
         List<String> problems = new ArrayList<>();
         for (int i = 0; i < STYLES.size(); i++) {
-            check(helper.getLevel(), STYLES.get(i), new ChunkPos(DISTANCE + i * 16, DISTANCE), problems);
+            Style style = STYLES.get(i);
+            check(helper.getLevel(), style, FreeSites.hill(helper.getLevel(),
+                    TestSupport.villageStart(DISTANCE + i * 16, DISTANCE), SIZE, x -> x / 12),
+                    BuildingPools.of(helper.getLevel().registryAccess(), style.pool("homes"),
+                            Optional.of(style.culture)).orElseThrow(), FreeSites.MATERIALS, problems);
         }
         helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(12).toList());
         helper.succeed();
+    }
+
+    /** As {@link #heartFindsTheBuildingsOfAVillage}, for a village on the coast with streets on stilts. */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "free_village_coast")
+    public static void heartFindsTheBuildingsOfAVillageOnTheCoast(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FreeStreetPiece.Materials land = FreeSites.MATERIALS;
+        FreeStreetPiece.Materials decks = new FreeStreetPiece.Materials(land.stairs(), land.post(), land.lantern(),
+                Optional.of(wall(level).pier()));
+        List<String> problems = new ArrayList<>();
+        for (int i = 0; i < STYLES.size(); i++) {
+            Style style = STYLES.get(i);
+            VillageSiteGrid site = FreeSites.river(level, TestSupport.villageStart(DISTANCE + i * 16, DISTANCE + 16),
+                    SIZE, x -> SEA_DEPTH, x -> x >= SIZE / 2 + 12).withStilts();
+            check(level, style, site, BuildingPools.ofCoast(level.registryAccess(),
+                    new Style("maritime/", style.culture).pool("homes"), style.culture).orElseThrow(), decks, problems);
+        }
+        helper.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems.stream().limit(12).toList());
+        helper.succeed();
+    }
+
+    private static WallSettings wall(ServerLevel level) {
+        return ((FortifiedVillageStructure) level.registryAccess().lookupOrThrow(Registries.STRUCTURE)
+                .getOrThrow(Settlements.VILLAGE_STRUCTURE).value()).wall();
     }
 
     /** True if a path goes to a bed: to the floor next to it, or to its top when no floor is next to its head. */
@@ -403,23 +480,21 @@ public final class FreeVillageGameTests {
         });
     }
 
-    private static void check(ServerLevel level, Style style, ChunkPos chunk, List<String> problems) {
-        VillageSiteGrid site = FreeSites.hill(level, TestSupport.villageStart(chunk.x(), chunk.z()), SIZE, x -> x / 12);
-        FreeNeeds needs = needs(level, style, 5, Optional.empty());
+    private static void check(ServerLevel level, Style style, VillageSiteGrid site, BuildingPools pools,
+            FreeStreetPiece.Materials materials, List<String> problems) {
+        FreeNeeds needs = needs(level, pools, style, 5, Optional.empty());
         FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
         List<WallSurface> walls = plan.walls(plan.surface(), TOWERS, 12);
         var templates = level.getServer().getStructureManager();
-        FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
-                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
         StructurePoolElement plaza = level.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL)
                 .getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, style.pool("plaza"))).value()
                 .getRandomTemplate(level.getRandom());
-        FreeBuildings.Result village = FreeBuildings.of(templates, site, plan, walls, FreeSites.MATERIALS,
+        FreeBuildings.Result village = FreeBuildings.of(templates, site, plan, walls, materials,
                 needs::element);
         village.missing().forEach(building -> problems.add(style.culture + ": no piece for " + building.plot()));
         List<StructurePiece> pieces = new ArrayList<>(village.pieces());
         pieces.add(FreeBuildings.plaza(templates, site, plan, plaza));
-        walls.forEach(wall -> pieces.addAll(FreeWalls.of(templates, site, wall, structure.wall())));
+        walls.forEach(wall -> pieces.addAll(FreeWalls.of(templates, site, wall, wall(level))));
         pieces.forEach(piece -> FreeSites.build(level, piece));
 
         int middle = plan.ground().plaza().centerZ() * SIZE + plan.ground().plaza().centerX();

@@ -44,7 +44,7 @@ public record VillageOutline(int size, BitSet cells, Plaza plaza, List<WallSurfa
                 gates.stream().map(gate -> new WallSurface.Gateway(move(gate.cell(), newSize, dx, dz), gate.out(),
                         gate.height(), gate.span().stream()
                                 .filter(cell -> inside(cell, newSize, dx, dz))
-                                .map(cell -> move(cell, newSize, dx, dz)).toList(), gate.bridge())).toList());
+                                .map(cell -> move(cell, newSize, dx, dz)).toList(), gate.kind())).toList());
     }
 
     private boolean inside(int cell, int newSize, int dx, int dz) {

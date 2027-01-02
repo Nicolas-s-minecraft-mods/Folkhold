@@ -36,8 +36,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * {@link PlanVersion#FREE_OUTLINE}.
  *
  * <ul>
- *   <li>A cave village, a maritime village and a village with no catalogue of buildings keep the plan of street
- *       pieces.</li>
+ *   <li>A cave village and a village with no catalogue of buildings keep the plan of street pieces. A maritime
+ *       village has a free outline from the plan version {@link PlanVersion#FREE_COAST}.</li>
+ *   <li>A maritime village has streets and buildings on stilts on the water near the shore (see
+ *       {@link VillageSiteGrid#withStilts}). Its buildings are those of its culture on land, with a fish market near
+ *       the water and a smokehouse.</li>
  *   <li>The plaza goes to the best flat ground near the middle of the start chunk (see {@link Plaza}).</li>
  *   <li>When the ground does not hold all the buildings, the homes get more storeys (see {@link TallerHomes}).</li>
  *   <li>All the walls and all the bands are in the pieces of the village structure: the village has no ring
@@ -60,8 +63,14 @@ final class FreeVillage {
      * @param start   the start
      */
     static boolean applies(GenerationContext context, FortifiedVillageStructure.Start start) {
-        return VillagePlanVersion.atLeast(PlanVersion.FREE_OUTLINE) && start.cave().isEmpty() && !start.maritime()
+        return VillagePlanVersion.atLeast(version(start.maritime()))
+                && start.cave().isEmpty()
                 && pools(context, start.variant(), start.center()).isPresent();
+    }
+
+    /** The first plan version with a free outline for a village on the coast or on land. */
+    static int version(boolean maritime) {
+        return maritime ? PlanVersion.FREE_COAST : PlanVersion.FREE_OUTLINE;
     }
 
     /** The buildings of the catalogue for a variant, in the culture of the middle of the village. */
@@ -70,6 +79,9 @@ final class FreeVillage {
         Identifier homes = variant.homes().unwrapKey().orElseThrow().identifier();
         String culture = new CultureMap(context.seed(), context.biomeSource(), context.randomState().sampler())
                 .cultureAt(center.getX(), center.getZ());
+        if (variant.maritime()) {
+            return BuildingPools.ofCoast(context.registryAccess(), homes, culture);
+        }
         return BuildingPools.of(context.registryAccess(), homes, Optional.of(culture));
     }
 
@@ -86,8 +98,8 @@ final class FreeVillage {
     }
 
     /** As {@link #plaza}, or empty if the site has too little ground for a village. */
-    static Optional<BlockPos> plazaWithGround(TerrainCache terrain, ChunkPos chunk) {
-        VillageSiteGrid site = plazaSite(terrain, chunk);
+    static Optional<BlockPos> plazaWithGround(TerrainCache terrain, ChunkPos chunk, boolean coast) {
+        VillageSiteGrid site = coast ? plazaSite(terrain, chunk).withStilts() : plazaSite(terrain, chunk);
         return Plaza.findWithGround(site.grid()).map(plaza -> center(site, plaza));
     }
 
@@ -136,7 +148,9 @@ final class FreeVillage {
         }
         VillageSiteGrid site = VillageSiteGrid.read(start.terrain(), context.chunkPos().getMiddleBlockX(),
                 context.chunkPos().getMiddleBlockZ(), VillageSiteGrid.MAX_RADIUS);
-        if (VillagePlanVersion.atLeast(PlanVersion.TWO_BANKS)) {
+        if (start.maritime()) {
+            site = site.withStilts();
+        } else if (VillagePlanVersion.atLeast(PlanVersion.TWO_BANKS)) {
             site = site.withTwoBanks();
         }
         FreePlan plan = FreePlan.of(site.grid(), needs.catalogue(), needs.level());
@@ -155,7 +169,8 @@ final class FreeVillage {
         List<WallSurface> walls = plan.walls(plan.surface(), FortifiedVillageStructure.towers(size),
                 FreeWalls.shortSpace());
         FreeStreetPiece.Materials materials = new FreeStreetPiece.Materials(variant.wall().streetStairs(),
-                variant.wall().pier().rail(), Blocks.LANTERN.defaultBlockState());
+                variant.wall().pier().rail(), Blocks.LANTERN.defaultBlockState(),
+                start.maritime() ? Optional.of(variant.wall().pier()) : Optional.empty());
         FreeBuildings.Result buildings = FreeBuildings.of(templates, site, plan, walls, materials, needs::element);
 
         List<PoolElementStructurePiece> village = new ArrayList<>();

@@ -17,6 +17,8 @@ final class Region {
     /** The largest height difference from the plaza, in blocks. */
     static final int MAX_RISE = 12;
     private static final double RISE_COST = 2.0;
+    /** The cost of a cell on stilts: the village takes the dry ground first. */
+    private static final double STILTS_COST = 0.5;
     private static final double DIAGONAL = Math.sqrt(2.0);
     /** The window of the usable ground: the footprint of a small home. */
     private static final int USABLE_WINDOW = 9;
@@ -84,7 +86,8 @@ final class Region {
                             || (diagonal && !corner(i, i + dx, j) && !corner(i, i + dz * size, j))) {
                         continue;
                     }
-                    double next = cost[i] + (diagonal ? DIAGONAL : 1.0) + RISE_COST * site.step(i, j);
+                    double next = cost[i] + (diagonal ? DIAGONAL : 1.0) + RISE_COST * site.step(i, j)
+                            + (site.stilts(j) ? STILTS_COST : 0.0);
                     if (next < cost[j]) {
                         cost[j] = next;
                         queue.add(new Node(next, j));
