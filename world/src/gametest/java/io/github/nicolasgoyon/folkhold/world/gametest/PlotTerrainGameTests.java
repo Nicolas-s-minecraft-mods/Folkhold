@@ -254,12 +254,12 @@ public final class PlotTerrainGameTests {
                 Structure.GenerationContext context = measure.context(new ChunkPos((i % 60) * 23 - 700,
                         (i / 60) * 23));
                 VillagePlanVersion.set(PlanVersion.JOB_BUILDINGS);
-                if (!measure.structure.canStart(context, variant -> !variant.cave())
+                if (!measure.structure.canStart(context, 1, variant -> !variant.cave())
                         || measure.structure.site(context).orElseThrow() != VillageSite.Result.ACCEPTED) {
                     continue;
                 }
                 VillagePlanVersion.set(PlanVersion.PLAZA_GROUND);
-                boolean starts = measure.structure.canStart(context, _ -> true);
+                boolean starts = measure.structure.canStart(context, 1, _ -> true);
                 if (starts) {
                     accepted++;
                 } else {
@@ -276,6 +276,41 @@ public final class PlotTerrainGameTests {
         }
         helper.assertTrue(refused > 0, "No start with too little ground in " + accepted + " starts");
         helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
+        helper.succeed();
+    }
+
+    /**
+     * A large village needs more flat ground than a hamlet: on a small plateau a hamlet starts, and a capital does not
+     * start. With the plan version before the rule, the capital starts there and misses buildings.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20, batch = "tier_ground")
+    public static void aLargeVillageNeedsMoreGround(GameTestHelper helper) {
+        Measure measure = new Measure(helper.getLevel());
+        int capital = LevelTables.get().maxLevel();
+        int version = VillagePlanVersion.current();
+        Structure.GenerationContext small = null;
+        for (int i = 0; i < TRIES && small == null; i++) {
+            Structure.GenerationContext context = measure.context(new ChunkPos((i % 60) * 23 - 700, (i / 60) * 23));
+            if (measure.structure.site(context).equals(Optional.of(VillageSite.Result.ACCEPTED))
+                    && measure.structure.canStart(context, 1, _ -> true)
+                    && !measure.structure.canStart(context, capital, _ -> true)) {
+                small = context;
+            }
+        }
+        helper.assertTrue(small != null, "No site with ground for a hamlet only");
+        Structure.GenerationContext site = small;
+        helper.assertTrue(measure.structure.layout(site, capital, _ -> true).isEmpty(),
+                "No capital must start at " + site.chunkPos());
+        try {
+            VillagePlanVersion.set(PlanVersion.TIER_GROUND - 1);
+            int missing = measure.structure.layout(site, capital, _ -> true).orElseThrow().plans().stream()
+                    .mapToInt(VillagePlan::missingPlots).sum();
+            FolkholdWorld.LOGGER.info("Tier ground | {} | missing buildings of a capital {} |", site.chunkPos(),
+                    missing);
+            helper.assertTrue(missing > 0, "The capital must miss buildings at " + site.chunkPos());
+        } finally {
+            VillagePlanVersion.set(version);
+        }
         helper.succeed();
     }
 

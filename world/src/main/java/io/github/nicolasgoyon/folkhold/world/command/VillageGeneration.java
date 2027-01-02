@@ -330,7 +330,7 @@ public final class VillageGeneration {
                 name -> FortifiedVillageStructure.styleOf(site).name().equals(name)).orElse(true);
         List<Site> sites = tries.parallelStream().map(index -> {
             Structure.GenerationContext context = space.context(candidates.get(index));
-            boolean accepted = structure.canStart(context, variant);
+            boolean accepted = structure.canStart(context, startLevel, variant);
             return new Site(index, accepted, !accepted
                     && structure.site(context).equals(Optional.of(VillageSite.Result.WET_HEART)));
         }).toList();

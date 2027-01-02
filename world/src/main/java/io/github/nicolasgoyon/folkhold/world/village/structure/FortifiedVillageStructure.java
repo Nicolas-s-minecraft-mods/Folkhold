@@ -271,7 +271,7 @@ public final class FortifiedVillageStructure extends Structure {
      * @return the start, or empty if no village of these variants starts there
      */
     Optional<Start> generatedStart(GenerationContext context, int level, Predicate<Variant> variant) {
-        return possibleStart(context).filter(start -> variant.test(start.variant()))
+        return possibleStart(context, level).filter(start -> variant.test(start.variant()))
                 .map(start -> shifted(context, start, level));
     }
 
@@ -279,29 +279,36 @@ public final class FortifiedVillageStructure extends Structure {
      * True if a village of some variants starts at the start chunk of a context. The method makes no layout.
      *
      * @param context the context of the generation at the start chunk
+     * @param level   the start level
      * @param variant the test of the variant of the site
      * @return true if a village starts there
      */
-    public boolean canStart(GenerationContext context, Predicate<Variant> variant) {
-        return possibleStart(context).filter(start -> variant.test(start.variant())).isPresent();
+    public boolean canStart(GenerationContext context, int level, Predicate<Variant> variant) {
+        return possibleStart(context, level).filter(start -> variant.test(start.variant())).isPresent();
     }
 
     /** The start of the village at the start chunk of a context, before the search of the heart. */
     Optional<Start> possibleStart(GenerationContext context) {
-        return start(context).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
-                .filter(start -> hasGround(context, start));
+        return possibleStart(context, Settlements.startLevel(context.seed(), context.chunkPos()));
     }
 
-    /** True if a start has enough flat and dry ground for a village with a free outline. */
-    private static boolean hasGround(GenerationContext context, Start start) {
+    /** As {@link #possibleStart(GenerationContext)}, for a given start level. */
+    private Optional<Start> possibleStart(GenerationContext context, int level) {
+        return start(context).filter(start -> context.validBiome().test(biomeAt(context, start.biomePosition())))
+                .filter(start -> hasGround(context, start, level));
+    }
+
+    /** True if a start has enough flat and dry ground for a village of a start level with a free outline. */
+    private static boolean hasGround(GenerationContext context, Start start, int level) {
         return !VillagePlanVersion.atLeast(PlanVersion.PLAZA_GROUND) || !FreeVillage.applies(context, start)
-                || freeOffset(context, start).isPresent();
+                || freeOffset(context, start, level).isPresent();
     }
 
     /** The offset of the plaza of a village with a free outline, or empty with too little ground. */
-    private static Optional<HeartSite.Offset> freeOffset(GenerationContext context, Start start) {
-        return HeartSearch.offset(FreeVillage.key(context), () -> FreeVillage.plazaWithGround(start.terrain(),
-                context.chunkPos(), start.maritime()).map(plaza -> offset(start, plaza)));
+    private static Optional<HeartSite.Offset> freeOffset(GenerationContext context, Start start, int level) {
+        int ground = FreeVillage.ground(level);
+        return HeartSearch.offset(FreeVillage.key(context, ground), () -> FreeVillage.plazaWithGround(start.terrain(),
+                context.chunkPos(), start.maritime(), ground).map(plaza -> offset(start, plaza)));
     }
 
     private static HeartSite.Offset offset(Start start, BlockPos plaza) {
@@ -316,7 +323,7 @@ public final class FortifiedVillageStructure extends Structure {
      */
     private Start shifted(GenerationContext context, Start start, int level) {
         if (FreeVillage.applies(context, start)) {
-            return moved(context, start, freeOffset(context, start).orElseGet(() -> offset(start,
+            return moved(context, start, freeOffset(context, start, level).orElseGet(() -> offset(start,
                     FreeVillage.plaza(start.terrain(), context.chunkPos()))));
         }
         int shift = HeartSearch.shift();
@@ -615,7 +622,7 @@ public final class FortifiedVillageStructure extends Structure {
      */
     public Optional<Layout> layout(GenerationContext context) {
         int level = Settlements.startLevel(context.seed(), context.chunkPos());
-        return start(context).filter(start -> hasGround(context, start))
+        return start(context).filter(start -> hasGround(context, start, level))
                 .map(start -> layout(context, shifted(context, start, level), level));
     }
 

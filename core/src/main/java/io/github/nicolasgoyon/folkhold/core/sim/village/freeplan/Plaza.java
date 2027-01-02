@@ -20,8 +20,10 @@ public record Plaza(int x, int z, int height) {
     private static final int SEARCH_STEP = 8;
     private static final int SCORE_RADIUS = 40;
     private static final int SCORE_STEP = 4;
-    /** The flat ground that a village needs, in cells: a hamlet and a village have all their buildings on it. */
-    private static final int MIN_GROUND = 1500;
+    /** The flat ground that each village needs, in cells: a hamlet has all its buildings on it. */
+    public static final int MIN_GROUND = 1500;
+    /** The flat ground that a village needs for each of its plots, in cells. */
+    private static final int PLOT_GROUND = 110;
 
     private record Candidate(int score, int distance, Plaza plaza) {
         boolean before(Candidate other) {
@@ -89,13 +91,24 @@ public record Plaza(int x, int z, int height) {
 
     /**
      * Finds the plaza as {@link #find}, only with enough ground for a village: the plaza is flat and not blocked, and a
-     * walk goes from it to {@link #MIN_GROUND} flat cells or more.
+     * walk goes from it to enough flat cells.
      *
-     * @param site the site
+     * @param site   the site
+     * @param ground the flat ground that the village needs, in cells (see {@link #ground})
      * @return the plaza, or empty if the site has too little ground
      */
-    public static Optional<Plaza> findWithGround(SiteGrid site) {
-        return findFlat(site).filter(plaza -> new Region(site, plaza).usable() >= MIN_GROUND);
+    public static Optional<Plaza> findWithGround(SiteGrid site, int ground) {
+        return findFlat(site).filter(plaza -> new Region(site, plaza).usable() >= ground);
+    }
+
+    /**
+     * The flat ground that a village needs.
+     *
+     * @param plots the plots of the village, with the spare plots
+     * @return the ground, in cells
+     */
+    public static int ground(int plots) {
+        return Math.max(MIN_GROUND, plots * PLOT_GROUND);
     }
 
     private static Optional<Plaza> findFlat(SiteGrid site) {

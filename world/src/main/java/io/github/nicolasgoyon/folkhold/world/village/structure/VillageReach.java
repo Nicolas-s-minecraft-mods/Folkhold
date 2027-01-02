@@ -30,7 +30,7 @@ public final class VillageReach {
      *
      * @param structure the village structure
      * @param context   the context of the generation at the start chunk
-     * @param level     the start level
+     * @param level     the level of the village. The start level of the chunk decides if a village starts
      * @return the reach, or empty if no village starts there
      */
     public static OptionalInt at(FortifiedVillageStructure structure, Structure.GenerationContext context, int level) {
