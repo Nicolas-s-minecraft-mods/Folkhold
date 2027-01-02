@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 @GameTestHolder(FolkholdWorld.MOD_ID)
 public final class StoneWallGameTests {
     private static final int SIZE = 32;
+    private static final String LANTERN = "minecraft:lantern";
     private static final BlockPos HEART = new BlockPos(16, 1, 24);
     private static final BlockPos TOWER = new BlockPos(2, 1, 2);
     private static final BlockPos GATE = new BlockPos(20, 1, 2);
@@ -264,6 +266,85 @@ public final class StoneWallGameTests {
                 })
                 .thenExecute(() -> assertLogs(helper, level, segment, wall))
                 .thenSucceed();
+    }
+
+    /**
+     * A first wall with only a gate, at the level 5 (village), with no lantern in the stock of the village. The plan
+     * removes the 2 lanterns of the gate with their logs and places them again. Their removal gives them to the
+     * stock: the site asks for the stone, but never for a lantern, and it ends with the 2 lanterns in place.
+     */
+    @GameTest(template = "arena_large", timeoutTicks = 6000, batch = "stone_wall_lanterns")
+    public static void gateSiteUsesItsOwnLanterns(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        TestSupport.buildFloor(helper, SIZE);
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_BUILDER_TICKS, 1);
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_MATERIALS, false);
+        TestSupport.setConfigForTest(helper, WorldConfig.CONSTRUCTION_FREE_REPAIRS, false);
+        FortifiedVillageStructure structure = (FortifiedVillageStructure) level.registryAccess()
+                .lookupOrThrow(Registries.STRUCTURE).getOrThrow(Settlements.VILLAGE_STRUCTURE).value();
+        WallSettings wall = structure.wall();
+        VillageReference.Piece gate = place(helper, wall.gate(), GATE);
+        BoundingBox area = BoundingBox.fromCorners(helper.absolutePos(BlockPos.ZERO),
+                helper.absolutePos(new BlockPos(SIZE - 1, 16, SIZE - 1)));
+        long lanterns = lanterns(level, area);
+
+        helper.setBlock(HEART, ModBlocks.VILLAGE_HEART.get());
+        VillageHeartBlockEntity heart = (VillageHeartBlockEntity) helper.getLevel()
+                .getBlockEntity(helper.absolutePos(HEART));
+        BlockPos heartPos = heart.getBlockPos();
+        heart.ensureSettlement();
+        VillageHearts.register(level, heartPos);
+        heart.setRepairReference(new VillageReference(List.of(gate), List.of(), Optional.of(area)));
+        heart.stoneWall().clear();
+        heart.stoneWall().setFirstWall(new StoneWall.FirstWall(List.of(), List.of(gate), List.of(),
+                wall.palisade(), wall.stone().orElseThrow()));
+        Settlement settlement = Settlements.of(level.getServer(), heart).orElseThrow();
+        Settlements.startEconomy(level.getServer(), settlement);
+        Map.copyOf(settlement.economy().stock().asMap()).keySet()
+                .forEach(item -> settlement.economy().stock().set(item, 0));
+        settlement.setProgress(5, 0);
+        List<Villager> builders = new ArrayList<>();
+        for (int i = 0; i < BUILDERS; i++) {
+            Villager builder = VillageFolk.spawn(level, heartPos, ModProfessions.BUILDER.get());
+            helper.assertTrue(builder != null, "The builder must spawn");
+            builders.add(builder);
+        }
+        long[] time = {TestSupport.NOON};
+        helper.onEachTick(() -> TestSupport.setDayTimeForTest(helper, time[0]));
+        TestSupport.atTestEnd(helper, () -> {
+            BuilderSites.stop(level);
+            builders.forEach(Entity::discard);
+            heart.stoneWall().clear();
+            VillageRepairData.get(level).forget(heartPos);
+            level.setBlock(heartPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        });
+        Set<String> asked = new TreeSet<>();
+        helper.onEachTick(() -> BuilderSites.of(level, heartPos).forEach(site -> {
+            // The players bring each item that the site asks for, but no lantern.
+            asked.addAll(site.missingMaterials());
+            site.missingMaterials().stream().filter(item -> !item.equals(LANTERN))
+                    .forEach(item -> settlement.economy().stock().set(item, 500));
+        }));
+        helper.startSequence()
+                .thenExecute(() -> helper.assertTrue(StoneWall.check(level, heart).isPresent(),
+                        "The builders must start the wall site of the gate"))
+                .thenWaitUntil(() -> {
+                    List<BuilderSite> open = BuilderSites.of(level, heartPos);
+                    helper.assertTrue(open.isEmpty(), "The site must end: " + open.stream().map(site -> site.phase()
+                            + " " + site.appliedSteps() + "/" + site.totalSteps() + " missing "
+                            + site.missingMaterials()).toList());
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(!asked.isEmpty() && !asked.contains(LANTERN),
+                            "The site must ask for the stone, and not for a lantern: " + asked);
+                    helper.assertTrue(lanterns == 2 && lanterns(level, area) == lanterns,
+                            "The gate must keep its 2 lanterns: " + lanterns + ", then " + lanterns(level, area));
+                })
+                .thenSucceed();
+    }
+
+    private static long lanterns(ServerLevel level, BoundingBox area) {
+        return BlockPos.betweenClosedStream(area).filter(pos -> level.getBlockState(pos).is(Blocks.LANTERN)).count();
     }
 
     /** Asserts that each column of the segment has its logs: no removal opened a gap in the wall line. */

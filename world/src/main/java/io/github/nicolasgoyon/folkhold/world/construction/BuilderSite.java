@@ -659,7 +659,8 @@ public final class BuilderSite {
      * True if a step can remove its block now: a step that is not a removal of a repair site, a removal with no later
      * placement at its position, or a removal with the materials of all the placements that replace the removed blocks
      * of the plan in the stock. The check records the missing materials: the site asks for them (see
-     * {@link SiteMaterials}).
+     * {@link SiteMaterials}). A block that goes for a short time and comes back is not in these materials when its
+     * removal gives its items (see {@link #comesBack}), for example a lantern on a log that becomes stone.
      *
      * @param level the level
      * @param index the index of the step
@@ -678,13 +679,26 @@ public final class BuilderSite {
         Set<Integer> replacements = new TreeSet<>();
         removals.forEach((pos, removal) -> {
             Integer place = placements.get(pos);
-            if (place != null && place > removal && !schedule().isApplied(place)) {
+            if (place != null && place > removal && !schedule().isApplied(place)
+                    && !comesBack(level, pos, removal, place)) {
                 replacements.add(place);
             }
         });
         List<BuilderMaterials.Material> needed = new ArrayList<>();
         replacements.forEach(place -> needed.addAll(materialsOf(level, place, true)));
         return materials.has(needed, settlement, level.getGameTime());
+    }
+
+    /**
+     * True if a block of the level goes for a short time and comes back, and its removal gives all the items of its
+     * placement to the village (see {@link BuilderMaterials#givesBackItsItems}).
+     */
+    private boolean comesBack(ServerLevel level, BlockPos pos, int removal, int place) {
+        ConstructionRun plan = run;
+        BlockState current = level.getBlockState(pos);
+        return plan != null && !schedule().isApplied(removal) && keepsItems(pos)
+                && plan.state(stepAt(place).state()).filter(current::equals).isPresent()
+                && BuilderMaterials.givesBackItsItems(level, pos, current);
     }
 
     /** The items that the builders wait for now, by item id. */
